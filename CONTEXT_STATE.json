@@ -1,0 +1,47 @@
+{
+  "project_name": "desenvolve-to-argon-viabilidade",
+  "version": "1.1.0",
+  "supabase_project_ref": "lgtphbbpgqnzduhtyate",
+  "cloudflare_account_email": "tdsdados@gmail.com",
+  "graph_schema_status": "INITIALIZED",
+  "legacy_xls_bugs_patched": true,
+  "completed_milestones": [
+    "M1_REVERSE_ENGINEERING_XLS_DAG",
+    "M2_SYSTEMATIC_LEGAL_REVIEW_FNO_FCO_BNDES_FINEP",
+    "M3_AGENTIC_CODESPACES_CI_CD_SETUP",
+    "M4_PACKAGE_REFACTOR_API_TESTS"
+  ],
+  "deploy_targets": {
+    "staging": {
+      "branch": "develop",
+      "domain": "staging-dto.ipexdesenvolvimento.cloud"
+    },
+    "production": {
+      "branch": "main",
+      "domain": "desenvolveto.ipexdesenvolvimento.cloud"
+    }
+  },
+  "pending_human_inputs": [
+    {
+      "node_id": "SUPABASE_KEY",
+      "pergunta_ao_usuario": "Chave service_role do projeto lgtphbbpgqnzduhtyate para Codespaces secrets e Dokploy env"
+    },
+    {
+      "node_id": "SUPABASE_SCHEMA_VERIFY",
+      "pergunta_ao_usuario": "Confirmar que viabilidade_graph (strategic_vectors, projects, graph_nodes, graph_edges) existe no projeto e está em Exposed schemas"
+    }
+  ],
+  "active_connectors": [
+    "supabase",
+    "cloudflare-api",
+    "github",
+    "google-workspace-keep-drive",
+    "n8n-ipex",
+    "junctio",
+    "mercadopago",
+    "rag-dados",
+    "figma",
+    "youtube",
+    "desktop-commander-mcp"
+  ]
+}

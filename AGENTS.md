@@ -1,0 +1,77 @@
+# AGENTS.md — Plataforma Desenvolve TO (Tocantins 2045)
+
+Contrato operacional raiz para agentes autônomos (swe-2, Claude, Gemini, Devin) que atuam no desenvolvimento de ponta a ponta da plataforma **Desenvolve TO**, vinculada ao projeto **Tocantins 2045: Planejamento Estratégico de Desenvolvimento Econômico Sustentável** (Governo do Tocantins / SICS + Unitins + UFT + FAPTO) e à linhagem histórica do **Plano Estratégico de Desenvolvimento do Estado do Tocantins (1993–2010, ASPLAN)** (`T2D00003.pdf`).
+
+Leitura obrigatória no início de toda sessão (Turn 0), junto com `CONTEXT_STATE.json`.
+
+## 0. Comandos do repositório
+
+```bash
+pip install -r requirements-dev.txt          # (o Codespaces já executa no postCreateCommand)
+python -m src.cli --self-test                # regressão planilha legada vs. DAG corrigido
+pytest -q                                    # suíte completa (sem rede)
+uvicorn src.api:app --reload --port 8000     # API local
+docker build -t desenvolveto . && docker run -p 8000:8000 --env-file .env desenvolveto
+```
+
+Variáveis de ambiente (Codespaces secrets / Dokploy env):
+
+| Variável | Uso |
+| :--- | :--- |
+| `SUPABASE_URL` | Padrão `https://lgtphbbpgqnzduhtyate.supabase.co` |
+| `SUPABASE_KEY` | Chave **service_role** (somente servidor). Sem ela, a API usa os vetores estratégicos embutidos (`source: "fallback"`) e não persiste projetos. |
+
+O schema `viabilidade_graph` precisa estar listado em *Exposed schemas* (Supabase → Settings → API) para o PostgREST responder.
+
+## 1. Infraestrutura provisionada
+
+| Recurso | Identificador / Domínio | Status |
+| :--- | :--- | :--- |
+| Produção (Cloudflare DNS) | `https://desenvolveto.ipexdesenvolvimento.cloud` — Record `ae09ae57eaac7303b36285ca06d4f2bf` (A 46.202.150.132, proxied) | Ativo (zona `1e8289647f4d3a4232baef2f91715f2f`) |
+| Staging (Cloudflare DNS) | `https://staging-dto.ipexdesenvolvimento.cloud` — Record `9580c3ad02da6f494847fec8f87e8946` (A 46.202.150.132, proxied) | Ativo (mesma zona) |
+| PaaS (Dokploy) | `https://dokploy.ipexdesenvolvimento.cloud` (46.202.150.132) — Gateway MCP `mcp.ipexdesenvolvimento.cloud` | Ativo; serviços `desenvolveto-prod` (branch `main`) e `desenvolveto-staging` (branch `develop`) |
+| Banco e grafo (Supabase) | Ref `lgtphbbpgqnzduhtyate` (tutor-tds-staging), schema `viabilidade_graph` | Migration aplicada: `strategic_vectors`, `projects`, `graph_nodes`, `graph_edges` com RLS |
+| Orquestração / mensageria | `n8n.ipexdesenvolvimento.cloud`, `evolution.ipexdesenvolvimento.cloud` | Ativo (coleta de nós-raiz faltantes via WhatsApp/Webhook) |
+
+## 2. Contexto histórico e estratégico no grafo (1993 → 2026 → 2045)
+
+A plataforma resolve um problema estrutural apontado desde o primeiro Plano Estratégico do Estado (1993) até o Tocantins 2045: transformar diagnósticos territoriais e vocações regionais em projetos empresariais bancáveis e aprovados em linhas de financiamento. A tabela `viabilidade_graph.strategic_vectors` contém os vetores históricos e futuros (com cópia de fallback em `src/territorial.py`):
+
+**Matriz fundacional — Plano Estratégico do Tocantins (1993–2010, T2D00003.pdf)**
+- Tese da Reestruturação Social Produtiva: **Eixo Vertical** (agricultura moderna de exportação integrada ao corredor intermodal Ferrovia Norte-Sul + Hidrovia Tocantins-Araguaia + BR-235 + BR-242, economia de frete de US$ 30/t rumo ao Porto de Itaqui) e **Eixo Horizontal** (mercado interno, emprego e agroindustrialização; pág. 42/46: a pré-industrialização agropecuária eleva em +70% a oferta de empregos diretos e indiretos).
+- US$ 368,64 milhões em 12 projetos estruturantes: Infraestrutura (US$ 226,53 M), ZPE de Araguaína (US$ 7,00 M), Irrigação Javaés/Tocantins/Araguaia e Projeto Soja com indústria esmagadora (US$ 68,70 M para 257.750 ha e 140 mil empregos), PROGER-TO com metodologia FAO (US$ 59,40 M para 50 mil empregos em 1.000 unidades comunitárias/cooperativas, a US$ 1.000/emprego) e ZEE-TO (US$ 7,57 M).
+- Pág. 36: quatro pilares institucionais — Conselho Estadual e Conselhos Regionais de Desenvolvimento, Companhia Estadual de Desenvolvimento, Banco de Desenvolvimento do Tocantins (mobilizando 15x seu capital social) e Fundação de Geociências e Economia Aplicada, com a UNITINS como braço de pesquisa e transferência tecnológica para PMEs (pág. 43).
+
+**Camada empírica atual — FNO, agroindústria e diagnóstico de campo (2026)**
+- Planilha `anexo 3 planilhas para apoio de elaboração a projetos empresariais.xls` (indústria de charque em Palmas/TO — materializa a diretriz de verticalização pecuária da pág. 18 do Plano de 1993), base de mutuários `FNO - Palmas.xlsx` (Google Drive) e as 34 variáveis produtivas da nota *variáveis* (Google Keep) nos municípios da nota *Cidades*.
+
+**Visão de futuro — Tocantins 2045 (SICS + Unitins + UFT + FAPTO)**
+- Governança tripartite (Estado/SICS, Academia/Unitins e UFT, Fundação de Apoio/FAPTO): diversificação e sofisticação econômica, vocações regionais, inovação tecnológica, qualificação humana, sustentabilidade ambiental e inclusão social.
+
+## 3. Arquitetura do código
+
+| Módulo | Responsabilidade |
+| :--- | :--- |
+| `src/engine.py` | `MinimumViableProjectInputs` (22 nós-raiz MVPS) e `FinancialViabilityDAG`, com correção dos 7 bugs da planilha legada (`corrigir_bugs_planilha_legada=False` reproduz a planilha original). `detect_missing_human_inputs`. |
+| `src/legal.py` | Enquadramento por porte e jurisdição: Lei nº 7.827/1989 (FNO/FCO/FNE), Programação Financeira FNO 2026, Porte BNDES, Lei nº 13.999/2020 (Pronampe), FINEP Inovacred, Resolução CMN nº 4.889/2021. |
+| `src/territorial.py` | Vetores estratégicos Tocantins 2045 e linha de base 1993–2010 (`viabilidade_graph.strategic_vectors`, com fallback embutido). |
+| `src/db.py` | Cliente REST (PostgREST) do Supabase, schema `viabilidade_graph`. |
+| `src/api.py` | FastAPI (porta 8000): `GET /health`, `GET /vectors/tocantins-2045`, `POST /projects/evaluate`, `POST /projects/missing-inputs`. |
+| `src/cli.py` | `python -m src.cli --self-test` (comparativo legado vs. corrigido). |
+| `supabase/migrations/` | Schema relacional/grafo versionado. |
+| `legacy/argon_viabilidade_graph_engine.py` | Script original (referência histórica; não importar). |
+
+### Topologia do grafo (MVPS)
+A planilha original tinha 1.384 nós ativos, 2.084 arestas e 197 células de entrada manual. O motor separa:
+1. **Nós-raiz humanos (22):** CNPJ/CPF, município/UF, produto, capacidade anual, preço de venda, coeficientes técnicos, CAPEX e quadro de pessoal.
+2. **Nós enriquecidos por conectores (175):** CNAE, tipologia PNDR, fundo constitucional, alíquotas, depreciação (Receita/IBGE/RAG), Google Keep/Drive, Mercado Pago/NF-e.
+3. **Derivação topológica (984 intermediários + 203 KPIs):** Carta Consulta e Projeto Definitivo (DRE, capital de giro, fluxo de caixa, PEO, PEF, payback descontado, VPL, TIR).
+
+## 4. Regras para agentes
+
+- **Invariantes:** `Usos == Fontes`; o modo legado deve reproduzir exatamente a planilha (investimento total R$ 351.712,47; financiamento R$ 224.900,92; VP dos fluxos R$ 809.125,53; VPL R$ 457.413,06). Qualquer mudança no motor exige `pytest` verde.
+- **Sem perguntas redundantes:** nunca perguntar ao usuário alíquotas, depreciação, fundo constitucional, limites por porte ou fórmulas financeiras.
+- **Human-in-the-loop mínimo:** antes de pedir dados, executar `detect_missing_human_inputs(payload)` (ou `POST /projects/missing-inputs`); só os nós-raiz não resolvíveis via conectores vão em um único bloco de perguntas (n8n / Evolution WhatsApp / GitHub Issue).
+- **Segredos:** nunca commitar chaves; `SUPABASE_KEY` somente via Codespaces secrets / Dokploy env.
+- **Branches:** `develop` → staging (`staging-dto.ipexdesenvolvimento.cloud`); `main` → produção (`desenvolveto.ipexdesenvolvimento.cloud`). PRs para `main` passam pelo CI `.github/workflows/agentic-ci.yml`.
+- **Checkpoint:** atualizar `CONTEXT_STATE.json` a cada milestone concluído.

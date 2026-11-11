@@ -1,0 +1,111 @@
+"""Testes da API FastAPI (TestClient, sem rede)."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from src.api import app
+from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
+
+
+@pytest.fixture(autouse=True)
+def _no_supabase_key(monkeypatch):
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+
+
+@pytest.fixture()
+def client():
+    return TestClient(app)
+
+
+def test_health(client):
+    res = client.get("/health")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "ok"
+    assert body["version"] == "1.1.0"
+    assert body["db_configured"] is False
+
+
+def test_vectors_fallback(client):
+    res = client.get("/vectors/tocantins-2045")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["source"] == "fallback"
+    assert len(body["vectors"]) == 3
+
+
+def test_evaluate_defaults_match_engine(client):
+    res = client.post("/projects/evaluate", json={})
+    assert res.status_code == 200
+    expected = FinancialViabilityDAG(MinimumViableProjectInputs()).evaluate()
+    assert res.json() == expected
+
+
+def test_evaluate_go_fco(client):
+    res = client.post("/projects/evaluate", json={"inputs": {"uf": "GO"}})
+    assert res.status_code == 200
+    assert res.json()["enquadramento_e_financiadores"]["fundo_constitucional_competente"] == "FCO"
+
+
+def test_evaluate_unknown_key_422(client):
+    res = client.post("/projects/evaluate", json={"inputs": {"campo_inexistente": 1}})
+    assert res.status_code == 422
+
+
+def test_evaluate_wrong_type_422(client):
+    res = client.post("/projects/evaluate", json={"inputs": {"capacidade_instalada_anual_kg": "abc"}})
+    assert res.status_code == 422
+
+
+def test_evaluate_curva_len_3_422(client):
+    res = client.post(
+        "/projects/evaluate",
+        json={"inputs": {"curva_ocupacao_capacidade": [0.5, 0.6, 0.7]}},
+    )
+    assert res.status_code == 422
+
+
+def test_evaluate_persist_without_key_503(client):
+    res = client.post("/projects/evaluate?persist=true", json={})
+    assert res.status_code == 503
+
+
+def test_evaluate_persist_with_fake_client(client, monkeypatch):
+    recorded = {}
+
+    class _FakeClient:
+        def insert(self, table, rows):
+            recorded["table"] = table
+            recorded["rows"] = rows
+            return [{"id": "00000000-0000-0000-0000-000000000001"}]
+
+    monkeypatch.setattr("src.db.get_client", lambda: _FakeClient())
+    res = client.post("/projects/evaluate?persist=true", json={"inputs": {"uf": "GO"}})
+    assert res.status_code == 200
+    assert res.json()["project_id"] == "00000000-0000-0000-0000-000000000001"
+    assert recorded["table"] == "projects"
+    row = recorded["rows"][0] if isinstance(recorded["rows"], list) else recorded["rows"]
+    assert row["uf"] == "GO"
+    assert row["fundo_competente"] == "FCO"
+    assert row["status"] == "EVALUATED"
+
+
+def test_missing_inputs_endpoint(client):
+    res = client.post("/projects/missing-inputs", json={})
+    assert res.status_code == 200
+    body = res.json()
+    assert len(body["missing"]) == 7
+    assert body["complete"] is False
+
+    full = {
+        "cnpj_ou_cpf": "x",
+        "produto_principal": "x",
+        "capacidade_instalada_anual_kg": 1,
+        "preco_venda_principal_kg": 1,
+        "coeficientes_insumos": {},
+        "orcamento_capex": "x",
+        "quadro_pessoal": "x",
+    }
+    body = client.post("/projects/missing-inputs", json=full).json()
+    assert [m["node_id"] for m in body["missing"]] == ["coeficientes_insumos"]
+    assert body["complete"] is False

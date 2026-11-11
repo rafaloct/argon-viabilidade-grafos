@@ -1,0 +1,60 @@
+"""Cliente REST (PostgREST) do Supabase, schema `viabilidade_graph`."""
+
+from __future__ import annotations
+import os
+from typing import Optional
+
+import httpx
+
+DEFAULT_SUPABASE_URL = "https://lgtphbbpgqnzduhtyate.supabase.co"
+DEFAULT_SCHEMA = "viabilidade_graph"
+TIMEOUT_SECONDS = 10.0
+
+
+class SupabaseRest:
+    """Cliente minimo para a API PostgREST do Supabase."""
+
+    def __init__(self, url: str, key: str, schema: str = DEFAULT_SCHEMA,
+                 client: Optional[httpx.Client] = None) -> None:
+        self.url = url.rstrip("/")
+        self.schema = schema
+        self.client = client or httpx.Client(timeout=TIMEOUT_SECONDS)
+        self._owns_client = client is None
+        self._headers = {
+            "apikey": key,
+            "Authorization": f"Bearer {key}",
+            "Accept-Profile": schema,
+            "Content-Profile": schema,
+        }
+
+    def select(self, table: str, params: Optional[dict] = None) -> list[dict]:
+        resp = self.client.get(
+            f"{self.url}/rest/v1/{table}",
+            headers=self._headers,
+            params=params or {},
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+    def insert(self, table: str, rows: list[dict] | dict) -> list[dict]:
+        if isinstance(rows, dict):
+            rows = [rows]
+        resp = self.client.post(
+            f"{self.url}/rest/v1/{table}",
+            headers={**self._headers, "Prefer": "return=representation"},
+            json=rows,
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+    def close(self) -> None:
+        if self._owns_client:
+            self.client.close()
+
+
+def get_client() -> Optional[SupabaseRest]:
+    key = os.environ.get("SUPABASE_KEY", "").strip()
+    if not key:
+        return None
+    url = os.environ.get("SUPABASE_URL", DEFAULT_SUPABASE_URL).strip() or DEFAULT_SUPABASE_URL
+    return SupabaseRest(url=url, key=key)

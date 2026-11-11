@@ -1,0 +1,40 @@
+{
+  "name": "Desenvolve TO — Argon Viabilidade Graph & Agentic Workspace",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "20"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers-extra/features/supabase-cli:1": {}
+  },
+  "postCreateCommand": "pip install -r requirements-dev.txt && npm install -g wrangler",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "github.vscode-pull-request-github"
+      ]
+    }
+  },
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "Desenvolve TO API",
+      "onAutoForward": "notify"
+    }
+  },
+  "secrets": {
+    "SUPABASE_URL": {
+      "description": "URL do projeto Supabase (padrão https://lgtphbbpgqnzduhtyate.supabase.co). Recomendado como Codespaces secret."
+    },
+    "SUPABASE_KEY": {
+      "description": "Chave service_role do projeto Supabase (somente servidor). Recomendado como Codespaces secret e Dokploy env."
+    },
+    "DOKPLOY_API_KEY": {
+      "description": "Chave de API do Dokploy para deploys staging/production. Recomendado como secret de CI/Dokploy env."
+    }
+  }
+}
