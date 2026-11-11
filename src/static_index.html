@@ -289,6 +289,7 @@
 
     <div class="nav-tabs">
       <button class="tab-btn active" onclick="switchTab('simulador')">⚡ Simulador &amp; Docs</button>
+      <button class="tab-btn" onclick="switchTab('planilha')">📑 Painel da Planilha (14 Abas K-Dense)</button>
       <button class="tab-btn" onclick="switchTab('grafo')">🕸️ Grafo DAG (Cytoscape)</button>
       <button class="tab-btn" onclick="switchTab('tornado')">🌪️ Sensibilidade &amp; Tornado</button>
       <button class="tab-btn" onclick="switchTab('montecarlo')">🎲 Risco Monte Carlo</button>
@@ -451,6 +452,33 @@
             <button class="btn btn-primary" onclick="openDoc('definitivo', 'html')">📘 Projeto Definitivo (HTML)</button>
             <button class="btn btn-secondary" onclick="openDoc('definitivo', 'pdf')">📕 Projeto Definitivo (PDF)</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB PLANILHA: MEGA-PAINEL VERTICAL & 14 ABAS VIRTUAIS (PADRÃO K-DENSE) -->
+    <div id="tab-planilha" class="tab-content">
+      <div class="panel">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem;">
+          <div>
+            <h2 class="panel-title">📑 Mega-Painel Vertical da Folha 1 (Padrão K-Dense AI)</h2>
+            <p class="panel-subtitle">A planilha legada foi construída como um painel contínuo na Folha 1. Cada bloco opera como uma <strong>aba virtual modular</strong> conectada por células-âncora fundamentais.</p>
+          </div>
+          <span class="badge badge-purple">K-Dense AI Architecture</span>
+        </div>
+
+        <h3 style="font-size: 1rem; color: var(--primary); margin: 1.25rem 0 0.5rem 0;">🔗 Células-Âncora e Pontes de Cálculo Auditadas</h3>
+        <div id="anchorCardsGrid" class="grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 0.5rem; margin-bottom: 1.5rem;">
+          <!-- Inserido dinamicamente via JS -->
+        </div>
+
+        <h3 style="font-size: 1rem; color: #fff; margin-bottom: 0.5rem;">🧭 Navegador das 14 Seções Verticais (Abas Conceituais)</h3>
+        <div id="sectionPills" style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.25rem;">
+          <!-- Inserido dinamicamente via JS -->
+        </div>
+
+        <div id="sectionDetailCard" style="background: #090d16; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
+          <!-- Detalhes da seção selecionada -->
         </div>
       </div>
     </div>
@@ -678,6 +706,8 @@
     let lastCNPJData = null;
     let cyInstance = null;
     let lastEvaluatedResult = null;
+    let sheetSectionsData = null;
+    let selectedSectionId = 'sec_01_identificacao';
 
     const PRESETS = {
       charque: {
@@ -743,7 +773,122 @@
       if (name === 'cidades') {
         filterMunicipalities();
       }
+      if (name === 'planilha') {
+        loadSheetSections();
+      }
     }
+
+    async function loadSheetSections() {
+      if (sheetSectionsData) {
+        renderSheetSections();
+        return;
+      }
+      try {
+        const resp = await fetch('/sheet-sections');
+        sheetSectionsData = await resp.json();
+        renderSheetSections();
+      } catch (e) {
+        console.error('Erro ao carregar seções da planilha:', e);
+      }
+    }
+
+    function renderSheetSections() {
+      if (!sheetSectionsData) return;
+
+      const grid = document.getElementById('anchorCardsGrid');
+      if (grid && sheetSectionsData.celulas_ancora) {
+        grid.innerHTML = '';
+        Object.entries(sheetSectionsData.celulas_ancora).forEach(([cell, info]) => {
+          grid.innerHTML += `
+            <div class="card" style="padding: 0.85rem; cursor: pointer; border-left: 3px solid var(--primary);" onclick="selectSheetSection('${info.secao_id}')">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <code style="font-size: 1rem; font-weight: 700; color: var(--accent);">${cell}</code>
+                <span style="font-size: 0.72rem; color: var(--text-muted);">${info.status.includes('Corrigida') ? '⚠️ Anomalia Corrigida' : '✅ Auditada'}</span>
+              </div>
+              <div style="font-weight: 600; font-size: 0.85rem; margin-top: 0.3rem;">${info.nome}</div>
+              <p style="font-size: 0.78rem; margin-top: 0.25rem;">${info.papel}</p>
+            </div>
+          `;
+        });
+      }
+
+      const pillsContainer = document.getElementById('sectionPills');
+      if (pillsContainer && sheetSectionsData.secoes) {
+        pillsContainer.innerHTML = '';
+        sheetSectionsData.secoes.forEach(sec => {
+          const isActive = sec.id === selectedSectionId;
+          const bg = isActive ? 'var(--primary)' : 'var(--card-bg)';
+          const color = isActive ? '#090d16' : 'var(--text)';
+          pillsContainer.innerHTML += `
+            <button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; background: ${bg}; color: ${color}; border: 1px solid var(--card-border);" onclick="selectSheetSection('${sec.id}')">
+              ${sec.nome_aba_virtual}
+            </button>
+          `;
+        });
+      }
+
+      renderSelectedSectionDetail();
+    }
+
+    function selectSheetSection(sectionId) {
+      selectedSectionId = sectionId;
+      renderSheetSections();
+    }
+
+    function renderSelectedSectionDetail() {
+      const container = document.getElementById('sectionDetailCard');
+      if (!container || !sheetSectionsData || !sheetSectionsData.secoes) return;
+      const sec = sheetSectionsData.secoes.find(s => s.id === selectedSectionId) || sheetSectionsData.secoes[0];
+      if (!sec) return;
+
+      const hasAnomalia = sec.anomalias_relacionadas && sec.anomalias_relacionadas.length > 0;
+      const anomaliaHtml = hasAnomalia
+        ? `<div class="info-box" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); color: #fca5a5; margin-top: 0.75rem;">
+            <strong>⚠️ Auditoria de Anomalia na Planilha Legada:</strong>
+            <ul style="margin-left: 1.25rem; margin-top: 0.3rem;">
+              ${sec.anomalias_relacionadas.map(a => `<li>${a}</li>`).join('')}
+            </ul>
+          </div>`
+        : '';
+
+      container.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem;">
+          <div>
+            <span class="badge badge-primary">Seção ${sec.numero} de 14</span>
+            <span class="badge" style="background: rgba(168,85,247,0.15); color: #c084fc;">Aba Virtual: ${sec.nome_aba_virtual}</span>
+            <h3 style="font-size: 1.3rem; color: #fff; margin-top: 0.4rem;">${sec.titulo}</h3>
+          </div>
+          <div>
+            ${sec.celulas_ancora.map(c => `<code style="font-size: 0.85rem; color: var(--accent); background: #131c2e; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.25rem;">Âncora: ${c}</code>`).join('')}
+          </div>
+        </div>
+        <p style="color: var(--text-muted); margin-top: 0.6rem; font-size: 0.95rem;">${sec.descricao}</p>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;">
+          <div style="background: #131c2e; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--primary); font-weight: 700;">Inputs Humanos Requeridos (MVPS)</div>
+            <div style="margin-top: 0.4rem; font-size: 0.85rem;">
+              ${sec.inputs_humanos_mvps.length > 0 
+                ? sec.inputs_humanos_mvps.map(i => `<span class="badge" style="background: rgba(56,189,248,0.1); color: #38bdf8; font-family: monospace;">${i}</span>`).join(' ')
+                : '<span style="color: var(--text-muted); font-size: 0.8rem;">Nenhum (100% derivado via DAG)</span>'}
+            </div>
+          </div>
+          <div style="background: #131c2e; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--accent); font-weight: 700;">KPIs e Variáveis Produzidas</div>
+            <div style="margin-top: 0.4rem; font-size: 0.85rem;">
+              ${sec.kpis_produzidos.map(k => `<span class="badge" style="background: rgba(34,197,94,0.1); color: #22c55e; font-family: monospace;">${k}</span>`).join(' ')}
+            </div>
+          </div>
+        </div>
+
+        ${anomaliaHtml}
+
+        <div class="info-box" style="margin-top: 1rem;">
+          <strong>💡 Card Explicativo K-Dense:</strong> ${sec.explicacao_didatica}
+        </div>
+      `;
+    }
+
 
     function applyPreset() {
       const p = PRESETS[document.getElementById('presetSelect').value];

@@ -14,6 +14,8 @@ Todo o conhecimento aprofundado, auditoria matemática e histórico territorial 
 - [`06_GUIA_AGENTES_CODESPACES.md`](./docs/vault/06_GUIA_AGENTES_CODESPACES.md): Guia operacional passo a passo para agentes de IA no Codespaces.
 - [`07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md`](./docs/vault/07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md): Expansão institucional para prefeituras e rede tripartite (Unitins/UFT/FAPTO).
 - [`08_MATRIZ_DEMANDAS_E_MILESTONES_AGENTIC.md`](./docs/vault/08_MATRIZ_DEMANDAS_E_MILESTONES_AGENTIC.md): Matriz de demandas E2E, contratos de aceitação e fundamentação bibliográfica para assumir os milestones M12 a M16.
+- [`09_REVISAO_SISTEMATICA_POLITICAS_DESENVOLVIMENTO_REGIONAL.md`](./docs/vault/09_REVISAO_SISTEMATICA_POLITICAS_DESENVOLVIMENTO_REGIONAL.md): Revisão sistemática PNDR, FNO, PROSPERAR, PROINDÚSTRIA e Score Territorial.
+- [`10_ARQUITETURA_KDENSE_E_PAINEL_VERTICAL_PLANILHA.md`](./docs/vault/10_ARQUITETURA_KDENSE_E_PAINEL_VERTICAL_PLANILHA.md): Padrão K-Dense AI, decomposição da folha 1 em 14 seções/abas virtuais e células-âncora (D3, GV9, FC14, HU12).
 
 ## 1. Comandos do repositório
 

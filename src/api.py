@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from src import __version__, db, documents, enrich, regional_policies, territorial
+from src import __version__, db, documents, enrich, regional_policies, sheet_sections, territorial
 from src.engine import (
     FinancialViabilityDAG,
     MinimumViableProjectInputs,
@@ -671,5 +671,28 @@ def projects_regional_policy(body: EvaluateRequest) -> dict:
     dag = FinancialViabilityDAG(inp)
     result = dag.evaluate()
     return regional_policies.evaluate_regional_policy_benefits(inp, result)
+
+
+@app.get("/sheet-sections")
+def get_sheet_sections() -> dict:
+    """Retorna as 14 seções conceituais do Mega-Painel Vertical da Folha 1 (Padrão K-Dense AI)."""
+    sections = [s.to_dict() for s in sheet_sections.list_sheet_sections()]
+    anchors = sheet_sections.get_anchor_cells_map()
+    return {
+        "paradigma": "Mega-Painel Vertical Contínuo (Folha 1 como 14 Abas Virtuais)",
+        "padrao_arquitetural": "K-Dense AI Scientific Agent Architecture",
+        "total_secoes": len(sections),
+        "secoes": sections,
+        "celulas_ancora": anchors,
+    }
+
+
+@app.get("/sheet-sections/{section_id}")
+def get_sheet_section_detail(section_id: str) -> dict:
+    """Retorna os detalhes e células-âncora de uma seção específica da planilha."""
+    sec = sheet_sections.get_section_by_id(section_id)
+    if sec is None:
+        raise HTTPException(status_code=404, detail=f"Seção '{section_id}' não encontrada.")
+    return sec.to_dict()
 
 
