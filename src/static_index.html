@@ -371,14 +371,14 @@
     </div>
     <div class="status-pill">
       <div class="status-dot"></div>
-      HOMOLOGADO FNO (BASA) &bull; FCO &bull; BNDES (v1.6.0)
+      HOMOLOGADO FNO (BASA) &bull; FCO &bull; BNDES (v1.7.0)
     </div>
   </div>
 
   <div class="container">
     <header>
       <div>
-        <span class="badge">v1.6.0 Produção</span>
+        <span class="badge">v1.7.0 Produção</span>
         <span class="badge badge-primary">Motor DAG em Teoria dos Grafos</span>
         <span class="badge badge-purple">12 Entidades Relacionais &bull; 249 Colunas</span>
         <span class="badge badge-warn">Protocolo Digital e-FNO</span>
@@ -397,39 +397,39 @@
 
     <!-- STEPPER DOS 9 MÓDULOS ESPECIFICADOS -->
     <div class="stepper-bar">
-      <div class="step-item active" onclick="switchTab('simulador')">
+      <div class="step-item active" onclick="goToModule(1)">
         <div class="step-num">Módulo 1</div>
         <div class="step-name">Identificação</div>
       </div>
-      <div class="step-item" onclick="switchTab('simulador')">
+      <div class="step-item" onclick="goToModule(2)">
         <div class="step-num">Módulo 2</div>
         <div class="step-name">CAPEX &amp; Bens</div>
       </div>
-      <div class="step-item" onclick="switchTab('simulador')">
+      <div class="step-item" onclick="goToModule(3)">
         <div class="step-num">Módulo 3</div>
         <div class="step-name">Financiamento</div>
       </div>
-      <div class="step-item" onclick="switchTab('simulador')">
+      <div class="step-item" onclick="goToModule(4)">
         <div class="step-num">Módulo 4</div>
         <div class="step-name">Produção &amp; BOM</div>
       </div>
-      <div class="step-item" onclick="switchTab('simulador')">
+      <div class="step-item" onclick="goToModule(5)">
         <div class="step-num">Módulo 5</div>
         <div class="step-name">Vendas &amp; ICMS</div>
       </div>
-      <div class="step-item" onclick="switchTab('simulador')">
+      <div class="step-item" onclick="goToModule(6)">
         <div class="step-num">Módulo 6</div>
         <div class="step-name">DRE &amp; Lucro</div>
       </div>
-      <div class="step-item" onclick="switchTab('simulador')">
+      <div class="step-item" onclick="goToModule(7)">
         <div class="step-num">Módulo 7</div>
         <div class="step-name">Giro (NCG)</div>
       </div>
-      <div class="step-item" onclick="switchTab('simulador')">
+      <div class="step-item" onclick="goToModule(8)">
         <div class="step-num">Módulo 8</div>
         <div class="step-name">Fluxo Caixa</div>
       </div>
-      <div class="step-item" onclick="switchTab('simulador')">
+      <div class="step-item" onclick="goToModule(9)">
         <div class="step-num">Módulo 9</div>
         <div class="step-name">Retorno &amp; VPL</div>
       </div>
@@ -464,79 +464,104 @@
         </div>
 
         <form id="viabilityForm" onsubmit="event.preventDefault(); evaluateProject();">
-          <div class="form-grid">
-            <div class="form-group">
-              <label>Razão Social / Proponente</label>
-              <input type="text" id="razaoSocial" value="Duty Indústria e Comércio de Charque Ltda" required>
+          <!-- MÓDULO 1: IDENTIFICAÇÃO & PROCESSO -->
+          <div id="sec-modulo-1" style="margin-bottom: 1rem;">
+            <div style="font-size: 0.85rem; font-weight: 700; color: var(--primary); text-transform: uppercase; margin-bottom: 0.5rem; letter-spacing: 0.05em;">
+              🏛️ Módulo 1 &bull; Identificação do Empreendimento e Vetor Tocantins 2045
             </div>
-            <div class="form-group">
-              <label>CNPJ / CPF</label>
-              <input type="text" id="cnpjCpf" value="00000000000191">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Razão Social / Proponente</label>
+                <input type="text" id="razaoSocial" value="Duty Indústria e Comércio de Charque Ltda" required>
+              </div>
+              <div class="form-group">
+                <label>CNPJ / CPF</label>
+                <input type="text" id="cnpjCpf" value="00000000000191">
+              </div>
+              <div class="form-group">
+                <label>Município (TO)</label>
+                <select id="municipio">
+                  <option value="Palmas" selected>Palmas</option>
+                  <option value="Araguaína">Araguaína</option>
+                  <option value="Gurupi">Gurupi</option>
+                  <option value="Porto Nacional">Porto Nacional</option>
+                  <option value="Dianópolis">Dianópolis</option>
+                  <option value="Araguatins">Araguatins</option>
+                  <option value="Colinas do Tocantins">Colinas do Tocantins</option>
+                  <option value="Guaraí">Guaraí</option>
+                  <option value="Formoso do Araguaia">Formoso do Araguaia</option>
+                  <option value="Mateiros">Mateiros</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Setor Produtivo</label>
+                <select id="setor">
+                  <option value="INDUSTRIA" selected>Indústria / Agroindústria</option>
+                  <option value="AGROPECUARIA">Agropecuária</option>
+                  <option value="COMERCIO">Comércio</option>
+                  <option value="SERVICOS">Serviços</option>
+                  <option value="INOVACAO_CTI">Inovação e C&amp;T</option>
+                </select>
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label>Vetor Tocantins 2045</label>
+                <select id="vetor2045">
+                  <option value="TO2045_DIVERSIFICACAO_SOFISTICACAO" selected>Diversificação e Sofisticação Econômica</option>
+                  <option value="TO2045_AGREGACAO_VALOR_REGIONAL">Agroindústria 4.0 e Arranjos Produtivos Locais</option>
+                  <option value="TO2045_SUSTENTABILIDADE_TRANSICAO">Sustentabilidade, Bioeconomia e Energia Solar</option>
+                  <option value="TO1993_EIXO_VERTICAL_LOGISTICA">Corredor Logístico Intermodal FNS</option>
+                  <option value="TO1993_EIXO_HORIZONTAL_AGROINDUSTRIA">Verticalização Agropecuária e Emprego</option>
+                  <option value="TO1993_DESCENTRALIZACAO_REGIONAL">Interiorização e Cidades Médias</option>
+                </select>
+              </div>
             </div>
-            <div class="form-group">
-              <label>Município (TO)</label>
-              <select id="municipio">
-                <option value="Palmas" selected>Palmas</option>
-                <option value="Araguaína">Araguaína</option>
-                <option value="Gurupi">Gurupi</option>
-                <option value="Porto Nacional">Porto Nacional</option>
-                <option value="Dianópolis">Dianópolis</option>
-                <option value="Araguatins">Araguatins</option>
-                <option value="Colinas do Tocantins">Colinas do Tocantins</option>
-                <option value="Guaraí">Guaraí</option>
-                <option value="Formoso do Araguaia">Formoso do Araguaia</option>
-                <option value="Mateiros">Mateiros</option>
-              </select>
+          </div>
+
+          <!-- MÓDULO 2: CAPEX & BENS DO IMOBILIZADO -->
+          <div id="sec-modulo-2" style="margin-bottom: 1rem; padding-top: 0.5rem; border-top: 1px dashed var(--card-border);">
+            <div style="font-size: 0.85rem; font-weight: 700; color: #a855f7; text-transform: uppercase; margin-bottom: 0.5rem; letter-spacing: 0.05em;">
+              🏭 Módulo 2 &bull; Orçamento de CAPEX &amp; Bens do Imobilizado
             </div>
-            <div class="form-group">
-              <label>Setor Produtivo</label>
-              <select id="setor">
-                <option value="INDUSTRIA" selected>Indústria / Agroindústria</option>
-                <option value="AGROPECUARIA">Agropecuária</option>
-                <option value="COMERCIO">Comércio</option>
-                <option value="SERVICOS">Serviços</option>
-                <option value="INOVACAO_CTI">Inovação e C&amp;T</option>
-              </select>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Investimento em Máquinas (R$)</label>
+                <input type="number" step="0.01" id="maquinas" value="78623.50">
+              </div>
+              <div class="form-group">
+                <label>Investimento em Obras Civis (R$)</label>
+                <input type="number" step="0.01" id="obras" value="134221.86">
+              </div>
+              <div class="form-group">
+                <label>Móveis e Utensílios (R$)</label>
+                <input type="number" step="0.01" id="moveis" value="8064.00">
+              </div>
             </div>
-            <div class="form-group">
-              <label>Vetor Tocantins 2045</label>
-              <select id="vetor2045">
-                <option value="TO2045_DIVERSIFICACAO_SOFISTICACAO" selected>Diversificação e Sofisticação Econômica</option>
-                <option value="TO2045_AGREGACAO_VALOR_REGIONAL">Agroindústria 4.0 e Arranjos Produtivos Locais</option>
-                <option value="TO2045_SUSTENTABILIDADE_TRANSICAO">Sustentabilidade, Bioeconomia e Energia Solar</option>
-                <option value="TO1993_EIXO_VERTICAL_LOGISTICA">Corredor Logístico Intermodal FNS</option>
-                <option value="TO1993_EIXO_HORIZONTAL_AGROINDUSTRIA">Verticalização Agropecuária e Emprego</option>
-                <option value="TO1993_DESCENTRALIZACAO_REGIONAL">Interiorização e Cidades Médias</option>
-              </select>
+          </div>
+
+          <!-- MÓDULO 4 & 5: PRODUÇÃO, BOM E VENDAS -->
+          <div id="sec-modulo-4" style="margin-bottom: 1.25rem; padding-top: 0.5rem; border-top: 1px dashed var(--card-border);">
+            <div style="font-size: 0.85rem; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 0.5rem; letter-spacing: 0.05em;">
+              📦 Módulos 4 e 5 &bull; Capacidade Produtiva, Preços &amp; Insumos (BOM)
             </div>
-            <div class="form-group">
-              <label>Investimento em Máquinas (R$)</label>
-              <input type="number" step="0.01" id="maquinas" value="78623.50">
-            </div>
-            <div class="form-group">
-              <label>Investimento em Obras Civis (R$)</label>
-              <input type="number" step="0.01" id="obras" value="134221.86">
-            </div>
-            <div class="form-group">
-              <label>Móveis e Utensílios (R$)</label>
-              <input type="number" step="0.01" id="moveis" value="8064.00">
-            </div>
-            <div class="form-group">
-              <label>Capacidade Anual (kg ou un)</label>
-              <input type="number" step="0.01" id="capacidade" value="2000000.0">
-            </div>
-            <div class="form-group">
-              <label>Preço Venda Unitário (R$)</label>
-              <input type="number" step="0.01" id="precoVenda" value="2.20">
-            </div>
-            <div class="form-group">
-              <label>Preço Matéria-Prima (R$)</label>
-              <input type="number" step="0.01" id="precoMP" value="1.00">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Capacidade Anual (kg ou un)</label>
+                <input type="number" step="0.01" id="capacidade" value="2000000.0">
+              </div>
+              <div class="form-group" id="sec-modulo-5">
+                <label>Preço Venda Unitário (R$)</label>
+                <input type="number" step="0.01" id="precoVenda" value="2.20">
+              </div>
+              <div class="form-group">
+                <label>Preço Matéria-Prima (R$)</label>
+                <input type="number" step="0.01" id="precoMP" value="1.00">
+              </div>
             </div>
           </div>
 
           <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
             <button type="submit" class="btn btn-accent" id="btnSubmit">⚡ Avaliar Projeto (Grafo DAG)</button>
+            <button type="button" class="btn btn-primary" onclick="exportXLSXFromSimulator()">📊 Exportar Planilha Excel (.xlsx)</button>
             <button type="button" class="btn btn-secondary" onclick="exportEFNOFromSimulator()">📥 Exportar e-FNO (BASA)</button>
             <button type="button" class="btn btn-secondary" onclick="viewInCytoscape()">🕸️ Ver Grafo Interativo</button>
             <button type="button" class="btn btn-secondary" onclick="viewTornadoFromSimulator()">🌪️ Ver Tornado</button>
@@ -627,7 +652,8 @@
           </div>
 
           <div class="doc-actions" style="margin-top: 1.25rem;">
-            <span style="font-size: 0.88rem; font-weight: 600; color: #cbd5e1;">Documentos Oficiais Gerados:</span>
+            <span style="font-size: 0.88rem; font-weight: 600; color: #cbd5e1;">Dossiês e Relatórios Oficiais:</span>
+            <button class="btn btn-accent" onclick="exportXLSXFromSimulator()">📗 Planilha Bancária Auditada (.xlsx)</button>
             <button class="btn btn-primary" onclick="openDoc('carta_consulta', 'html')">📄 Carta Consulta (HTML)</button>
             <button class="btn btn-secondary" onclick="openDoc('carta_consulta', 'pdf')">📑 Carta Consulta (PDF)</button>
             <button class="btn btn-primary" onclick="openDoc('definitivo', 'html')">📘 Projeto Definitivo (HTML)</button>
@@ -956,6 +982,84 @@
       }
       if (name === 'planilha') {
         loadSheetSections();
+      }
+    }
+
+    function goToModule(modIndex) {
+      const steps = document.querySelectorAll('.stepper-bar .step-item');
+      steps.forEach((st, idx) => {
+        st.classList.toggle('active', idx === (modIndex - 1));
+      });
+
+      switchTab('simulador');
+
+      if (modIndex === 1) {
+        const el = document.getElementById('sec-modulo-1');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (modIndex === 2) {
+        const el = document.getElementById('sec-modulo-2');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (modIndex === 3) {
+        const el = document.getElementById('enquadramentoAlert');
+        if (el && el.offsetParent !== null) {
+          switchStatementsTab('usosfontes');
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          evaluateProject().then(() => {
+            switchStatementsTab('usosfontes');
+            const target = document.getElementById('enquadramentoAlert');
+            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+        }
+      } else if (modIndex === 4) {
+        const el = document.getElementById('sec-modulo-4');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (modIndex === 5) {
+        const el = document.getElementById('sec-modulo-5');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (modIndex === 6) {
+        const showDRE = () => {
+          switchStatementsTab('dre');
+          const target = document.getElementById('statementViewDRE');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        if (!lastEvaluationResult) {
+          evaluateProject().then(showDRE);
+        } else {
+          showDRE();
+        }
+      } else if (modIndex === 7) {
+        const showGiro = () => {
+          switchStatementsTab('usosfontes');
+          const target = document.getElementById('statementViewUsosFontes');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        if (!lastEvaluationResult) {
+          evaluateProject().then(showGiro);
+        } else {
+          showGiro();
+        }
+      } else if (modIndex === 8) {
+        const showFC = () => {
+          switchStatementsTab('fc');
+          const target = document.getElementById('statementViewFC');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        if (!lastEvaluationResult) {
+          evaluateProject().then(showFC);
+        } else {
+          showFC();
+        }
+      } else if (modIndex === 9) {
+        const showRetorno = () => {
+          const target = document.getElementById('resultsPanel');
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        if (!lastEvaluationResult) {
+          evaluateProject().then(showRetorno);
+        } else {
+          showRetorno();
+        }
       }
     }
 
@@ -1664,6 +1768,40 @@
     function exportEFNOFromSimulator() {
       switchTab('efno');
       generateEFNOPreview();
+    }
+
+    async function exportXLSXFromSimulator() {
+      const inputs = getSimulatorInputs();
+      const btn = event && event.target ? event.target : null;
+      const originalText = btn ? btn.innerHTML : '';
+      if (btn) btn.innerHTML = '⏳ Gerando Planilha XLSX...';
+      try {
+        const resp = await fetch('/projects/export/xlsx', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inputs: inputs, persist_graph: false })
+        });
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          alert('Erro ao gerar planilha XLSX: ' + (err.detail || 'Falha na resposta do servidor'));
+          return;
+        }
+        const blob = await resp.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        const safeName = (inputs.razao_social || 'Projeto').replace(/[^a-zA-Z0-9_-]/g, '_');
+        a.download = `Viabilidade_DesenvolveTO_${safeName}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        a.remove();
+      } catch (err) {
+        alert('Erro ao exportar planilha Excel: ' + err.message);
+      } finally {
+        if (btn) btn.innerHTML = originalText;
+      }
     }
 
     function downloadEFNOJSON() {

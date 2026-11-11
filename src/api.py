@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from src import __version__, api_fco, db, documents, enrich, regional_policies, sheet_sections, territorial
+from src import __version__, api_fco, db, documents, enrich, export_xlsx, regional_policies, sheet_sections, territorial
 from src.engine import (
     FinancialViabilityDAG,
     MinimumViableProjectInputs,
@@ -639,6 +639,52 @@ def projects_export_efno_direct(body: EvaluateRequest) -> dict:
     dag = FinancialViabilityDAG(inp)
     result = dag.evaluate()
     return documents.generate_efno_payload(result, inp)
+
+
+@app.get("/projects/{project_id}/export/xlsx")
+def project_export_xlsx(project_id: str):
+    """Exporta dossiê completo de viabilidade em planilha Excel (.xlsx) com 6 abas auditadas."""
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    row = rows[0]
+    kpis = row.get("calculated_kpis") or {}
+    try:
+        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"mvps_inputs armazenado é inválido: {exc}",
+        )
+    output = export_xlsx.generate_viability_xlsx(kpis, inp)
+    filename = f"Viabilidade_{re.sub(r'[^a-zA-Z0-9_-]', '_', inp.razao_social or 'Projeto')}_{project_id[:8]}.xlsx"
+    return Response(
+        content=output.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/projects/export/xlsx")
+def projects_export_xlsx_direct(body: EvaluateRequest):
+    """Exporta dossiê completo de viabilidade em planilha Excel (.xlsx) a partir de inputs diretos do simulador."""
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    result = dag.evaluate()
+    output = export_xlsx.generate_viability_xlsx(result, inp)
+    safe_name = re.sub(r'[^a-zA-Z0-9_-]', '_', inp.razao_social or "Projeto")
+    filename = f"Viabilidade_DesenvolveTO_{safe_name}.xlsx"
+    return Response(
+        content=output.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @app.get("/territorial/municipalities")
