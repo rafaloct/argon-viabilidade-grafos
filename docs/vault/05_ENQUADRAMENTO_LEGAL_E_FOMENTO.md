@@ -80,3 +80,4 @@ A tabela a seguir consolida as réguas de enquadramento implementadas em `src/le
 O motor já projeta a substituição dos tributos sobre o consumo:
 - Extinção gradual de PIS/COFINS e ICMS.
 - Introdução da **CBS (Contribuição sobre Bens e Serviços - Federal)** e do **IBS (Imposto sobre Bens e Serviços - Estadual/Municipal)** sob o princípio da não-cumulatividade plena no destino da mercadoria.
+

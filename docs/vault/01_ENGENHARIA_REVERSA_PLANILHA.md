@@ -126,3 +126,4 @@ dag_legado = FinancialViabilityDAG(inputs, corrigir_bugs_planilha_legada=False) 
 | **VPL Líquido (TMA 12% a.a.)** | R$ 457.413,06 | R$ 518.942,12 | +13,4% (eliminação de distorções de estoque) |
 | **TIR Anual Equivalente** | 44,2% a.a. | 47,8% a.a. | Fluxo operacional desasfixiado |
 | **Invariante Usos == Fontes** | Válida | Válida | Equilíbrio garantido nas duas pontas |
+

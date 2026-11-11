@@ -87,3 +87,4 @@ O repositório é integrado ao Dokploy com deploy contínuo em contêineres Dock
 
 - Cada alteração aceita em `develop` ou `main` roda automaticamente a suíte de testes no GitHub Actions (`.github/workflows/agentic-ci.yml`).
 - Atualize sempre o arquivo `CONTEXT_STATE.json` ao finalizar um novo marco para garantir que o próximo agente identifique o estado exato da aplicação.
+

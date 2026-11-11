@@ -75,3 +75,4 @@ O **Desenvolve TO** foi concebido como uma infraestrutura pública digital para 
      - Pousada e Ecoturismo no Jalapão.
 3. **Módulo de Análise de Risco (Simulação de Monte Carlo):**
    - Rodar 1.000 iterações aleatórias sobre preços de venda e custos para fornecer a probabilidade estatística de o VPL ser positivo.
+

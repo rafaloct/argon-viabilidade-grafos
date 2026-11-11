@@ -95,3 +95,4 @@ Quando o usuário seleciona um município prioritário (ex.: Araguatins ou Dian�
 1. Informa na Carta Consulta que o projeto está em **Município Prioritário da PNDR**.
 2. Eleva o limite máximo financiável pelo FNO para **100% dos investimentos fixos e até 30% do giro associado**.
 3. Adiciona automaticamente a justificativa regional de fixação de mão de obra e elevação do IDH municipal para avaliação pelo Banco da Amazônia.
+

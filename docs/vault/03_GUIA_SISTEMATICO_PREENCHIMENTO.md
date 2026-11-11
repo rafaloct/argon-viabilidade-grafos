@@ -95,3 +95,4 @@ Antes de gerar relatórios ou solicitar dados ao empreendedor, a função `detec
   - `uf`
   - `setor` (via mapeamento CNAE Fiscal)
 - Apenas os parâmetros intrinsecamente negociais que permanecerem vazios (ex: valor das máquinas ou capacidade desejada) são consolidados em uma lista de perguntas objetivas enviadas via **n8n / WhatsApp (Evolution API)**.
+

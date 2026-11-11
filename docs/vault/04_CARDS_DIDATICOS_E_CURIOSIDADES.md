@@ -141,3 +141,4 @@ Pelo artigo 159, inciso I, alínea "c" da Constituição Federal e pela **Lei n�
 - **3% da arrecadação do IPI e do IR** são destinados obrigatoriamente aos Fundos Constitucionais de Financiamento do Norte (**FNO** - 0,6%), Nordeste (**FNE** - 1,8%) e Centro-Oeste (**FCO** - 0,6%).
 - O Tocantins é atendido privativamente pelo **FNO**, cuja gestão e operacionalização cabem ao **Banco da Amazônia S.A. (BASA)**.
 - O FNO oferece taxas substancialmente mais baixas do que o crédito comercial tradicional, carência de até 3 a 5 anos e amortização em até 12 a 20 anos para investimentos agroindustriais prioritários no interior do estado.
+

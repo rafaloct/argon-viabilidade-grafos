@@ -18,6 +18,44 @@
     "M10_INTERACTIVE_WEB_PORTAL_DEPLOYED",
     "M11_AGENTIC_KNOWLEDGE_VAULT_AND_EDUCATIONAL_UI_ESTABLISHED"
   ],
+  "active_milestone": "M12_CYTOSCAPE_DAG_VISUALIZER",
+  "planned_milestones": [
+    {
+      "id": "M12_CYTOSCAPE_DAG_VISUALIZER",
+      "title": "Visualizador Interativo do Grafo DAG na UI",
+      "bibliographic_grounding": "Cormen et al. (2009) Topological Sort; Bertin (1983) Semiology of Graphics; Euler (1736)",
+      "target_files": ["src/static_index.html", "src/api.py", "tests/test_api.py"],
+      "acceptance_criteria": "Modal/painel renderizando 152 nós e 235 arestas interativamente por tipo de nó com zoom e tooltips."
+    },
+    {
+      "id": "M13_SENSITIVITY_TORNADO_ANALYSIS",
+      "title": "Módulo de Análise de Sensibilidade & Diagrama de Tornado",
+      "bibliographic_grounding": "Gitman & Zutter (2018) Principles of Managerial Finance; Copeland et al. (2000) Valuation; BASA/SUDAM",
+      "target_files": ["src/engine.py", "src/api.py", "tests/test_engine.py"],
+      "acceptance_criteria": "Variação paramétrica de +/-10% e 20% em preço, insumo e taxa gerando elasticidade no VPL e TIR."
+    },
+    {
+      "id": "M14_EFNO_BANCO_AMAZONIA_EXPORT",
+      "title": "Exportador e Protocolador Digital compatível com e-FNO (BASA)",
+      "bibliographic_grounding": "Programação FNO 2026; Res. CMN nº 4.889/2021; MCR Capítulo 10; Portaria Interministerial 424/2016",
+      "target_files": ["src/documents.py", "src/api.py", "tests/test_documents.py"],
+      "acceptance_criteria": "Endpoint GET /projects/{id}/export/e-fno gerando payload estruturado compatível com o portal digital do Banco da Amazônia."
+    },
+    {
+      "id": "M15_MONTE_CARLO_RISK_SIMULATOR",
+      "title": "Simulador Estocástico de Risco de Crédito (Monte Carlo com Distribuição Beta/Pert)",
+      "bibliographic_grounding": "Hertz (1964) HBR; Metropolis & Ulam (1949); Normas de Basileia III / BACEN",
+      "target_files": ["src/engine.py", "src/api.py", "tests/test_engine.py"],
+      "acceptance_criteria": "Execução de 1.000 iterações em < 1.5s com probabilidade de VPL > 0 e Value at Risk (VaR 95%)."
+    },
+    {
+      "id": "M16_MUNICIPALITIES_139_TERRITORIAL_OBSERVATORY",
+      "title": "Observatório Territorial dos 139 Municípios do Tocantins",
+      "bibliographic_grounding": "Plano Estratégico ASPLAN 1993 (T2D00003.pdf); Tocantins 2045; PNDR (Dec. 9.810/2019); IPEA",
+      "target_files": ["src/territorial.py", "src/api.py", "tests/test_territorial.py"],
+      "acceptance_criteria": "Base de dados municipalizada dos 139 municípios com tipologia PNDR, vocações e incentivos fiscais estaduais (PROSPERAR/PROINDÚSTRIA)."
+    }
+  ],
   "deploy_targets": {
     "staging": {
       "branch": "develop",

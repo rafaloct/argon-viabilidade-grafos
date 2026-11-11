@@ -13,6 +13,7 @@ Todo o conhecimento aprofundado, auditoria matemática e histórico territorial 
 - [`05_ENQUADRAMENTO_LEGAL_E_FOMENTO.md`](./docs/vault/05_ENQUADRAMENTO_LEGAL_E_FOMENTO.md): Regras de FNO, BNDES, Pronampe, FINEP e Reforma Tributária.
 - [`06_GUIA_AGENTES_CODESPACES.md`](./docs/vault/06_GUIA_AGENTES_CODESPACES.md): Guia operacional passo a passo para agentes de IA no Codespaces.
 - [`07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md`](./docs/vault/07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md): Expansão institucional para prefeituras e rede tripartite (Unitins/UFT/FAPTO).
+- [`08_MATRIZ_DEMANDAS_E_MILESTONES_AGENTIC.md`](./docs/vault/08_MATRIZ_DEMANDAS_E_MILESTONES_AGENTIC.md): Matriz de demandas E2E, contratos de aceitação e fundamentação bibliográfica para assumir os milestones M12 a M16.
 
 ## 1. Comandos do repositório
 

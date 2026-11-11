@@ -37,6 +37,7 @@ O repositório foi desenhado como um **Vault de Conhecimento (Obsidian / Agentic
 - ⚖️ **[05. Matriz de Enquadramento Legal e Linhas de Fomento](./docs/vault/05_ENQUADRAMENTO_LEGAL_E_FOMENTO.md)**: FNO, BNDES, Pronampe, FINEP, Reforma Tributária e incentivos fiscais (PROSPERAR/PROINDÚSTRIA).
 - 🤖 **[06. Guia Operacional para Agentes no Codespaces](./docs/vault/06_GUIA_AGENTES_CODESPACES.md)**: Contrato operacional de Turn 0, regras de desenvolvimento e limites de código.
 - 🚀 **[07. Roadmap do Produto, Expansão e Impacto Social](./docs/vault/07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md)**: Democratização do crédito, prefeituras, parceria tripartite (Unitins + UFT + FAPTO).
+- 🎯 **[08. Matriz de Demandas E2E e Milestones Agentic](./docs/vault/08_MATRIZ_DEMANDAS_E_MILESTONES_AGENTIC.md)**: Especificação formal dos milestones (M12 a M16), fundamentação bibliográfica e critérios de aceitação para agentes de IA no Codespaces.
 
 ---
 
@@ -132,3 +133,4 @@ O desenvolvimento desta plataforma está alinhado às diretrizes do **Governo do
 - **Universidade Estadual do Tocantins (UNITINS)**
 - **Universidade Federal do Tocantins (UFT)**
 - **Fundação de Apoio Científico e Tecnológico do Tocantins (FAPTO)**
+
