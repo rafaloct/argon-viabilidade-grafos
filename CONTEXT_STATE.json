@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -14,7 +14,8 @@
     "M6_SUPABASE_REST_CONNECTED",
     "M7_GRAPH_PERSISTENCE_DOCS_ENRICH_NOTIFY",
     "M8_PERSISTENCE_E2E_VERIFIED_STAGING_PROD",
-    "M9_N8N_WORKFLOW_DEPLOYED_AND_E2E_VERIFIED"
+    "M9_N8N_WORKFLOW_DEPLOYED_AND_E2E_VERIFIED",
+    "M10_INTERACTIVE_WEB_PORTAL_DEPLOYED"
   ],
   "deploy_targets": {
     "staging": {

@@ -29,7 +29,7 @@ def test_health(client):
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ok"
-    assert body["version"] == "1.2.0"
+    assert body["version"] == "1.3.0"
     assert body["db_configured"] is False
 
 

@@ -283,8 +283,17 @@ _INDEX_HTML = """<!DOCTYPE html>
 """
 
 
+_STATIC_INDEX_FILE = os.path.join(os.path.dirname(__file__), "static_index.html")
+
+
 @app.get("/", response_class=HTMLResponse)
 def index() -> HTMLResponse:
+    if os.path.isfile(_STATIC_INDEX_FILE):
+        try:
+            with open(_STATIC_INDEX_FILE, "r", encoding="utf-8") as f:
+                return HTMLResponse(content=f.read())
+        except Exception:
+            pass
     return HTMLResponse(content=_INDEX_HTML)
 
 

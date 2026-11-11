@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desenvolve TO — Argon Viabilidade</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #131c2e;
+      --card-border: #1e293b;
+      --card-hover: #1e2d4a;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0284c7;
+      --accent: #22c55e;
+      --accent-muted: rgba(34, 197, 94, 0.15);
+      --warning: #f59e0b;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.6;
+      padding: 1.5rem 1rem 3rem 1rem;
+    }
+    .container { max-width: 1040px; margin: 0 auto; }
+    header {
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 1.5rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-right: 0.5rem;
+      margin-bottom: 0.5rem;
+      background: var(--accent-muted);
+      color: var(--accent);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+    .badge-primary {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+    .badge-warn {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warning);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+    h1 { font-size: 2.2rem; margin: 0.5rem 0 0.25rem 0; color: #fff; letter-spacing: -0.02em; }
+    p.lead { color: var(--text-muted); font-size: 1.05rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.15s ease-in-out;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--primary); color: #090d16; }
+    .btn-primary:hover { background: var(--primary-hover); color: #fff; }
+    .btn-accent { background: var(--accent); color: #090d16; }
+    .btn-accent:hover { background: #16a34a; color: #fff; }
+    .btn-secondary { background: var(--card-bg); color: var(--text); border-color: var(--card-border); }
+    .btn-secondary:hover { border-color: var(--primary); background: var(--card-hover); }
+    
+    .nav-tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--card-border);
+      margin-top: 1.5rem;
+      margin-bottom: 1.5rem;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 0.65rem 1.1rem;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .panel-title { font-size: 1.25rem; color: #fff; margin-bottom: 0.35rem; }
+    .panel-subtitle { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem; }
+    
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+    label { font-size: 0.85rem; font-weight: 600; color: #cbd5e1; }
+    input, select, textarea {
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      background: #090d16;
+      border: 1px solid var(--card-border);
+      color: #fff;
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+    
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 0.85rem;
+      margin: 1.25rem 0;
+    }
+    .kpi-card {
+      background: #090d16;
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 1rem;
+    }
+    .kpi-card .label { font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; }
+    .kpi-card .value { font-size: 1.4rem; font-weight: 700; color: var(--accent); margin-top: 0.2rem; }
+    .kpi-card .value.blue { color: var(--primary); }
+    .kpi-card .value.warn { color: var(--warning); }
+    
+    .doc-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      background: #090d16;
+      padding: 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--card-border);
+      margin-top: 1rem;
+      align-items: center;
+    }
+    
+    .info-box {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      font-size: 0.88rem;
+      color: #bae6fd;
+      margin-top: 1rem;
+    }
+    
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+    .card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; padding: 1.25rem; }
+    .card h3 { font-size: 1.1rem; color: var(--primary); margin-bottom: 0.4rem; }
+    .card p { color: var(--text-muted); font-size: 0.88rem; }
+    .card code { display: inline-block; margin-top: 0.6rem; padding: 0.2rem 0.4rem; border-radius: 4px; background: #090d16; font-family: monospace; font-size: 0.82rem; color: #e2e8f0; }
+
+    footer {
+      margin-top: 3rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--card-border);
+      padding-top: 1.5rem;
+    }
+    pre {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #090d16;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      max-height: 260px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="badge">v1.2.0</span>
+        <span class="badge badge-primary">Motor DAG FastAPI</span>
+        <span class="badge">PostgREST Supabase</span>
+        <span class="badge badge-primary">n8n + Evolution WA</span>
+      </div>
+      <h1>Desenvolve TO — Argon Viabilidade</h1>
+      <p class="lead">Governança em Grafos, Análise de Viabilidade Econômico-Financeira e Enquadramento Legal Estratégico (FNO, FCO, BNDES e Pronampe).</p>
+      <div class="actions">
+        <a href="/docs" class="btn btn-primary" target="_blank">📖 Swagger UI (/docs)</a>
+        <a href="/redoc" class="btn btn-secondary" target="_blank">📑 ReDoc (/redoc)</a>
+        <a href="/health" class="btn btn-secondary" target="_blank">💓 Health (/health)</a>
+        <a href="/vectors/tocantins-2045" class="btn btn-secondary" target="_blank">🧭 Vetores 2045</a>
+      </div>
+    </header>
+
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('simulador')">⚡ Simulador de Viabilidade &amp; Docs</button>
+      <button class="tab-btn" onclick="switchTab('cnpj')">🔍 Enriquecimento CNPJ (BrasilAPI)</button>
+      <button class="tab-btn" onclick="switchTab('missing')">📲 Coleta WhatsApp (Human-in-the-Loop)</button>
+      <button class="tab-btn" onclick="switchTab('vetores')">🏛️ Vetores Estratégicos (1993 → 2045)</button>
+    </div>
+
+    <!-- TAB 1: SIMULADOR DE VIABILIDADE -->
+    <div id="tab-simulador" class="tab-content active">
+      <div class="panel">
+        <h2 class="panel-title">Simulação de Viabilidade &amp; Emissão de Documentos</h2>
+        <p class="panel-subtitle">Carregue um projeto de referência do Tocantins ou customize os nós de investimento e receita para avaliar o DAG e gerar os documentos bancários:</p>
+        
+        <div style="margin-bottom: 1.25rem;">
+          <label style="margin-bottom: 0.35rem; display: block;">Modelos Pré-Calibrados do Tocantins:</label>
+          <select id="presetSelect" onchange="applyPreset()" style="width: 100%;">
+            <option value="charque">🥩 Frigorífico &amp; Charque Bovina (Palmas/TO — R$ 377 mil / FNO Banco da Amazônia)</option>
+            <option value="graos">🌾 Agroindústria de Beneficiamento de Grãos (Porto Nacional/TO — R$ 850 mil / FNO + BNDES)</option>
+            <option value="solar">☀️ Usina Solar Fotovoltaica e Geração Distribuída (Araguaína/TO — R$ 600 mil / Pronampe + FNO)</option>
+            <option value="pescado">🐟 Piscicultura &amp; Frigorífico de Tambaqui (Gurupi/TO — R$ 450 mil / FNO Amazônia)</option>
+          </select>
+        </div>
+
+        <form id="viabilityForm" onsubmit="event.preventDefault(); evaluateProject();">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Razão Social / Nome Fantasia</label>
+              <input type="text" id="razaoSocial" value="Duty Indústria e Comércio de Charque Ltda" required>
+            </div>
+            <div class="form-group">
+              <label>CNPJ / CPF</label>
+              <input type="text" id="cnpjCpf" value="00000000000191">
+            </div>
+            <div class="form-group">
+              <label>Município (TO)</label>
+              <select id="municipio">
+                <option value="Palmas" selected>Palmas</option>
+                <option value="Araguaína">Araguaína</option>
+                <option value="Gurupi">Gurupi</option>
+                <option value="Porto Nacional">Porto Nacional</option>
+                <option value="Paraíso do Tocantins">Paraíso do Tocantins</option>
+                <option value="Dianópolis">Dianópolis</option>
+                <option value="Colinas do Tocantins">Colinas do Tocantins</option>
+                <option value="Guaraí">Guaraí</option>
+                <option value="Araguatins">Araguatins</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Setor Econômico</label>
+              <select id="setor">
+                <option value="INDUSTRIA" selected>Indústria</option>
+                <option value="AGROPECUARIA">Agropecuária</option>
+                <option value="COMERCIO">Comércio</option>
+                <option value="SERVICOS">Serviços</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Vetor Estratégico Tocantins 2045</label>
+              <select id="vetor2045">
+                <option value="TO2045_DIVERSIFICACAO_SOFISTICACAO" selected>Diversificação e Sofisticação Econômica</option>
+                <option value="TO2045_AGREGACAO_VALOR_REGIONAL">Agregação de Valor e Industrialização</option>
+                <option value="TO2045_SUSTENTABILIDADE_TRANSICAO">Sustentabilidade e Transição Energética</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Investimento em Máquinas (R$)</label>
+              <input type="number" id="maquinas" value="200000" step="1000" required>
+            </div>
+            <div class="form-group">
+              <label>Obras Civis &amp; Instalações (R$)</label>
+              <input type="number" id="obras" value="30000" step="1000" required>
+            </div>
+            <div class="form-group">
+              <label>Móveis &amp; Utensílios (R$)</label>
+              <input type="number" id="moveis" value="8909.36" step="100" required>
+            </div>
+            <div class="form-group">
+              <label>Capacidade Anual de Produção (kg/un)</label>
+              <input type="number" id="capacidade" value="260000" step="1000" required>
+            </div>
+            <div class="form-group">
+              <label>Preço de Venda Unitário (R$)</label>
+              <input type="number" id="precoVenda" value="19.0" step="0.5" required>
+            </div>
+            <div class="form-group">
+              <label>Custo Unitário Matéria-Prima (R$)</label>
+              <input type="number" id="precoMP" value="8.5" step="0.1" required>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+            <button type="submit" id="btnSubmit" class="btn btn-accent">⚡ Avaliar Viabilidade &amp; Gravar no Grafo</button>
+            <button type="button" class="btn btn-secondary" onclick="applyPreset()">↺ Restaurar Padrões</button>
+          </div>
+        </form>
+
+        <div id="resultsArea" style="display: none; margin-top: 1.5rem; border-top: 1px solid var(--card-border); padding-top: 1.5rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <h3 style="color: #fff; font-size: 1.2rem;">Resultado da Análise do Grafo (DAG)</h3>
+            <span id="resProjectIdBadge" class="badge badge-primary">ID: gravando...</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="label">VPL Líquido (12a)</div>
+              <div class="value" id="kpiVpl">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="label">TIR Interna (6a)</div>
+              <div class="value blue" id="kpiTir">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="label">Payback Descontado</div>
+              <div class="value blue" id="kpiPayback">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="label">Financiamento Fomento</div>
+              <div class="value" id="kpiFin">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="label">Investimento Total</div>
+              <div class="value warn" id="kpiTotal">—</div>
+            </div>
+            <div class="kpi-card">
+              <div class="label">Fundo Competente</div>
+              <div class="value blue" id="kpiFundo">—</div>
+            </div>
+          </div>
+
+          <div class="info-box" id="enquadramentoAlert">
+            Enquadramento bancário verificado com base na Lei nº 7.827/1989 (FNO) e diretrizes do Banco da Amazônia.
+          </div>
+
+          <div class="doc-actions" id="docActionsBar">
+            <span style="font-weight: 600; font-size: 0.9rem;">Documentos Gerados:</span>
+            <a id="btnCarta" href="#" target="_blank" class="btn btn-primary">📄 Visualizar Carta Consulta (HTML)</a>
+            <a id="btnPdf" href="#" target="_blank" class="btn btn-accent">📥 Baixar Projeto Definitivo (PDF)</a>
+            <button class="btn btn-secondary" onclick="triggerMissingInputs()">📲 Enviar WhatsApp com Pendências</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: CONSULTA CNPJ -->
+    <div id="tab-cnpj" class="tab-content">
+      <div class="panel">
+        <h2 class="panel-title">Enriquecimento Cadastral via CNPJ (BrasilAPI)</h2>
+        <p class="panel-subtitle">Infere automaticamente razão social, município, UF e setor a partir do CNAE fiscal para pré-preencher o projeto:</p>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+          <input type="text" id="cnpjSearchInput" placeholder="Digite o CNPJ (ex: 00000000000191)" value="00000000000191" style="flex: 1; min-width: 220px;">
+          <button class="btn btn-primary" onclick="lookupCNPJ()">Buscar Dados</button>
+        </div>
+        <pre id="cnpjOutput" style="display: none;"></pre>
+        <div id="cnpjApplyBar" style="display: none; margin-top: 1rem;">
+          <button class="btn btn-accent" onclick="applyCNPJToSimulator()">Copiar Dados para o Simulador de Viabilidade →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: HUMAN IN THE LOOP (WHATSAPP) -->
+    <div id="tab-missing" class="tab-content">
+      <div class="panel">
+        <h2 class="panel-title">Human-in-the-Loop: Notificação via WhatsApp</h2>
+        <p class="panel-subtitle">Detecta os nós-raiz faltantes do projeto e envia uma solicitação direta via WhatsApp através do n8n e Evolution API:</p>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Nome do Contato</label>
+            <input type="text" id="notifyNome" value="Empreendedor Tocantins">
+          </div>
+          <div class="form-group">
+            <label>Telefone WhatsApp (com DDI + DDD)</label>
+            <input type="text" id="notifyPhone" value="5563999990000">
+          </div>
+        </div>
+        <button class="btn btn-accent" onclick="sendMissingNotification()">Disparar Notificação ao Empreendedor</button>
+        <pre id="notifyOutput" style="display: none;"></pre>
+      </div>
+    </div>
+
+    <!-- TAB 4: VETORES ESTRATÉGICOS -->
+    <div id="tab-vetores" class="tab-content">
+      <div class="panel">
+        <h2 class="panel-title">Vetores Estratégicos: Plano 1993 → Tocantins 2045</h2>
+        <p class="panel-subtitle">Conexão direta entre o Plano Histórico de Reestruturação Produtiva (1993) e os 3 Eixos de Futuro do Tocantins 2045:</p>
+        <button class="btn btn-secondary" onclick="loadVectors()">Carregar Vetores Estratégicos da API</button>
+        <pre id="vectorsOutput" style="display: none;"></pre>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Grafo e Persistência</h3>
+        <p>Gera o Grafo Direcionado Acíclico (DAG) completo com 152 nós e 235 arestas, DRE projetada e linkage aos vetores estratégicos.</p>
+        <code>POST /projects/evaluate?persist_graph=true</code>
+      </div>
+      <div class="card">
+        <h3>Enriquecimento de Dados</h3>
+        <p>Resolve dados cadastrais, município, UF e infere o setor econômico a partir dos primeiros dígitos do CNAE fiscal.</p>
+        <code>POST /projects/enrich</code>
+      </div>
+      <div class="card">
+        <h3>Human-in-the-Loop</h3>
+        <p>Detecta nós-raiz pendentes e aciona automaticamente o webhook do n8n para envio das perguntas via WhatsApp (Evolution API).</p>
+        <code>POST /projects/missing-inputs</code>
+      </div>
+      <div class="card">
+        <h3>Emissão de Documentos</h3>
+        <p>Gera a Carta Consulta executiva em HTML e o Projeto Definitivo de Viabilidade formatado para protocolo bancário.</p>
+        <code>GET /projects/{id}/documents</code>
+      </div>
+    </div>
+
+    <footer>
+      <p>Desenvolve TO &bull; Governo do Estado do Tocantins &bull; Unitins &bull; UFT &bull; FAPTO</p>
+    </footer>
+  </div>
+
+  <script>
+    let activeProjectId = null;
+    let lastCNPJData = null;
+
+    const PRESETS = {
+      charque: {
+        razao: "Duty Indústria e Comércio de Charque Ltda",
+        municipio: "Palmas",
+        setor: "INDUSTRIA",
+        vetor: "TO2045_DIVERSIFICACAO_SOFISTICACAO",
+        maquinas: 200000,
+        obras: 30000,
+        moveis: 8909.36,
+        capacidade: 260000,
+        precoVenda: 19.0,
+        precoMP: 8.5
+      },
+      graos: {
+        razao: "Porto Grãos & Nutrição Animal do Tocantins S/A",
+        municipio: "Porto Nacional",
+        setor: "INDUSTRIA",
+        vetor: "TO2045_AGREGACAO_VALOR_REGIONAL",
+        maquinas: 500000,
+        obras: 250000,
+        moveis: 25000,
+        capacidade: 800000,
+        precoVenda: 4.5,
+        precoMP: 2.1
+      },
+      solar: {
+        razao: "Araguaína Sol & Energia Limpa Ltda",
+        municipio: "Araguaína",
+        setor: "SERVICOS",
+        vetor: "TO2045_SUSTENTABILIDADE_TRANSICAO",
+        maquinas: 450000,
+        obras: 80000,
+        moveis: 15000,
+        capacidade: 360000,
+        precoVenda: 0.85,
+        precoMP: 0.05
+      },
+      pescado: {
+        razao: "Gurupi Pescados Sustentáveis da Amazônia Ltda",
+        municipio: "Gurupi",
+        setor: "AGROPECUARIA",
+        vetor: "TO2045_DIVERSIFICACAO_SOFISTICACAO",
+        maquinas: 280000,
+        obras: 110000,
+        moveis: 18000,
+        capacidade: 180000,
+        precoVenda: 16.5,
+        precoMP: 7.2
+      }
+    };
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById('tab-' + name).classList.add('active');
+    }
+
+    function applyPreset() {
+      const p = PRESETS[document.getElementById('presetSelect').value];
+      if (!p) return;
+      document.getElementById('razaoSocial').value = p.razao;
+      document.getElementById('municipio').value = p.municipio;
+      document.getElementById('setor').value = p.setor;
+      document.getElementById('vetor2045').value = p.vetor;
+      document.getElementById('maquinas').value = p.maquinas;
+      document.getElementById('obras').value = p.obras;
+      document.getElementById('moveis').value = p.moveis;
+      document.getElementById('capacidade').value = p.capacidade;
+      document.getElementById('precoVenda').value = p.precoVenda;
+      document.getElementById('precoMP').value = p.precoMP;
+    }
+
+    function fmtBRL(val) {
+      return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    async function evaluateProject() {
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      btn.innerText = 'Calculando DAG e Persistindo Grafo...';
+
+      const payload = {
+        inputs: {
+          razao_social: document.getElementById('razaoSocial').value,
+          cnpj_ou_cpf: document.getElementById('cnpjCpf').value,
+          municipio: document.getElementById('municipio').value,
+          uf: 'TO',
+          setor: document.getElementById('setor').value,
+          vetor_tocantins_2045_code: document.getElementById('vetor2045').value,
+          maquinas_equipamentos_total_rs: parseFloat(document.getElementById('maquinas').value) || 0,
+          obras_civis_total_rs: parseFloat(document.getElementById('obras').value) || 0,
+          moveis_utensilios_total_rs: parseFloat(document.getElementById('moveis').value) || 0,
+          capacidade_instalada_anual_kg: parseFloat(document.getElementById('capacidade').value) || 0,
+          preco_venda_principal_kg: parseFloat(document.getElementById('precoVenda').value) || 0,
+          preco_materia_prima_kg: parseFloat(document.getElementById('precoMP').value) || 0
+        }
+      };
+
+      try {
+        const resp = await fetch('/projects/evaluate?persist_graph=true', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'Erro na avaliação');
+
+        activeProjectId = data.project_id;
+        document.getElementById('resultsArea').style.display = 'block';
+        document.getElementById('resProjectIdBadge').innerText = 'ID: ' + (activeProjectId ? activeProjectId.slice(0, 8) + '...' : 'Memória');
+
+        const kpis = data.indicadores_viabilidade || {};
+        const res = data.resumo_investimento || {};
+        const enq = data.enquadramento_e_financiadores || {};
+
+        document.getElementById('kpiVpl').innerText = fmtBRL(kpis.vpl_liquido_12aa_rs);
+        document.getElementById('kpiTir').innerText = (kpis.tir_interna_6_anos_pct || 0).toFixed(2) + '% a.a.';
+        document.getElementById('kpiPayback').innerText = (kpis.payback_descontado_anos || 0).toFixed(2) + ' anos';
+        document.getElementById('kpiFin').innerText = fmtBRL(res.financiamento_fomento_rs);
+        document.getElementById('kpiTotal').innerText = fmtBRL(res.inv_total_empreendimento_rs);
+        document.getElementById('kpiFundo').innerText = enq.fundo_constitucional_competente || 'FNO';
+
+        document.getElementById('enquadramentoAlert').innerHTML = 
+          `<b>Enquadramento:</b> ${enq.enquadramento_societario_tributario || 'EPP'} &bull; ` +
+          `<b>Gestor:</b> ${enq.instituicao_gestora_regional || 'Banco da Amazônia'} &bull; ` +
+          `<b>Grafo:</b> ${data.graph ? data.graph.nodes + ' nós e ' + data.graph.edges + ' arestas gravados' : '152 nós'}.`;
+
+        if (activeProjectId) {
+          document.getElementById('btnCarta').href = `/projects/${activeProjectId}/documents?type=carta_consulta`;
+          document.getElementById('btnPdf').href = `/projects/${activeProjectId}/documents?type=definitivo`;
+          document.getElementById('docActionsBar').style.display = 'flex';
+        }
+
+        // Scroll to results
+        document.getElementById('resultsArea').scrollIntoView({ behavior: 'smooth' });
+      } catch (e) {
+        alert('Erro ao avaliar projeto: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '⚡ Avaliar Viabilidade & Gravar no Grafo';
+      }
+    }
+
+    async function lookupCNPJ() {
+      const cnpj = document.getElementById('cnpjSearchInput').value.replace(/\\D/g, '');
+      const out = document.getElementById('cnpjOutput');
+      out.style.display = 'block';
+      out.innerText = 'Buscando dados cadastrais e CNAE...';
+      try {
+        const resp = await fetch('/projects/enrich', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cnpj_ou_cpf: cnpj })
+        });
+        const data = await resp.json();
+        lastCNPJData = data;
+        out.innerText = JSON.stringify(data, null, 2);
+        if (data.resolved) {
+          document.getElementById('cnpjApplyBar').style.display = 'block';
+        }
+      } catch (e) {
+        out.innerText = 'Erro: ' + e.message;
+      }
+    }
+
+    function applyCNPJToSimulator() {
+      if (!lastCNPJData || !lastCNPJData.resolved) return;
+      const r = lastCNPJData.resolved;
+      if (r.razao_social) document.getElementById('razaoSocial').value = r.razao_social;
+      if (r.cnpj_ou_cpf) document.getElementById('cnpjCpf').value = r.cnpj_ou_cpf;
+      if (r.municipio) document.getElementById('municipio').value = r.municipio;
+      if (r.setor) document.getElementById('setor').value = r.setor;
+      document.querySelectorAll('.tab-btn')[0].click();
+      alert('Dados do CNPJ copiados para o formulário do Simulador!');
+    }
+
+    async function sendMissingNotification() {
+      const nome = document.getElementById('notifyNome').value;
+      const phone = document.getElementById('notifyPhone').value;
+      const out = document.getElementById('notifyOutput');
+      out.style.display = 'block';
+      out.innerText = 'Disparando webhook do n8n / Evolution...';
+      try {
+        const resp = await fetch('/projects/missing-inputs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome, phone })
+        });
+        const data = await resp.json();
+        out.innerText = JSON.stringify(data, null, 2);
+      } catch (e) {
+        out.innerText = 'Erro: ' + e.message;
+      }
+    }
+
+    function triggerMissingInputs() {
+      document.querySelectorAll('.tab-btn')[2].click();
+      sendMissingNotification();
+    }
+
+    async function loadVectors() {
+      const out = document.getElementById('vectorsOutput');
+      out.style.display = 'block';
+      out.innerText = 'Carregando vetores...';
+      try {
+        const resp = await fetch('/vectors/tocantins-2045');
+        const data = await resp.json();
+        out.innerText = JSON.stringify(data, null, 2);
+      } catch (e) {
+        out.innerText = 'Erro: ' + e.message;
+      }
+    }
+  </script>
+</body>
+</html>
+

@@ -74,3 +74,4 @@ CREATE POLICY "allow_public_read_strategic_vectors"
     FOR SELECT
     TO anon, authenticated, service_role
     USING (true);
+
