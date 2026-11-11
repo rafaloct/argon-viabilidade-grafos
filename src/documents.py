@@ -10,6 +10,9 @@ from typing import Any, Dict, List
 
 from fpdf import FPDF
 
+from src import regional_policies
+
+
 
 _CSS = """
 body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 32px; font-size: 13px; }
@@ -205,14 +208,36 @@ def _page(title: str, inp: Any, body_sections: List[str], subtitle: str) -> str:
 </html>"""
 
 
+def _politica_regional_html(inp: Any, result: Dict[str, Any]) -> str:
+    pol = regional_policies.evaluate_regional_policy_benefits(inp, result)
+    score_info = pol.get("score_tocantins_2045", {})
+    fno_info = pol.get("diretrizes_fno_basa", {})
+    est_info = pol.get("incentivos_estaduais_to", {})
+    tabela = _table(
+        ["Dimensão da Política Regional", "Diagnóstico e Benefício Aplicável"],
+        [
+            ["Tipologia PNDR (Decreto nº 9.810/2019)", f"{pol.get('tipologia_pndr')} ({pol.get('microrregiao')})"],
+            ["Prioridade Legal FNO (Art. 159 CF/88)", fno_info.get("prioridade_legal_art159")],
+            ["Teto Financiável de Itens Fixos", f"{fno_info.get('teto_financiamento_fixos_pct')}% (Giro Associado: até {fno_info.get('teto_giro_associado_pct')}%)"],
+            ["Bônus de Adimplência FNO", f"Taxa cai de {fno_info.get('taxa_nominal_anual_pct')}% para {fno_info.get('taxa_com_bonus_adimplencia_pct')}% a.a."],
+            ["Incentivos Fiscais Estaduais (TO)", f"{', '.join(est_info.get('programas_elegiveis', []))} (ICMS efetivo ~{est_info.get('aliquota_efetiva_com_prosperar_pct')}%)"],
+            ["Score de Impacto Tocantins 2045", f"{score_info.get('score_total')}/100 — {score_info.get('classificacao')}"],
+        ]
+    )
+    parecer = f'<div class="alert" style="background: #f0fdf4; border-color: #22c55e; color: #14532d;"><strong>Parecer Socioeconômico Oficial:</strong><br/>{_esc(pol.get("parecer_socioeconomico_formal"))}</div>'
+    return tabela + parecer
+
+
 def _shared_sections(result: Dict[str, Any], inp: Any) -> List[str]:
     return [
         "<h2>Identificação do Empreendimento</h2>" + _identificacao_html(inp),
         "<h2>Usos e Fontes</h2>" + _usos_e_fontes_html(result),
         "<h2>Quadro de Financiamento</h2>" + _financiamento_html(result),
         "<h2>Enquadramento Legal e Linhas de Fomento</h2>" + _enquadramento_html(result),
+        "<h2>Políticas de Desenvolvimento Regional &amp; Incentivos Fiscais</h2>" + _politica_regional_html(inp, result),
         "<h2>Indicadores de Viabilidade (KPIs)</h2>" + _kpis_html(result),
     ]
+
 
 
 def render_carta_consulta(result: Dict[str, Any], inp: Any) -> str:
@@ -431,5 +456,7 @@ def generate_efno_payload(result: Dict[str, Any], inp: Any) -> Dict[str, Any]:
             "tma_desconto_pct": round(inp.tma_desconto_anual * 100, 2),
             "carencia_meses": 12,
         },
+        "parecer_politica_regional": regional_policies.evaluate_regional_policy_benefits(inp, result),
     }
+
 

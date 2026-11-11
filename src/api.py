@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from src import __version__, db, documents, enrich, territorial
+from src import __version__, db, documents, enrich, regional_policies, territorial
 from src.engine import (
     FinancialViabilityDAG,
     MinimumViableProjectInputs,
@@ -662,4 +662,14 @@ def territorial_municipality_detail(name: str) -> dict:
     if profile is None:
         raise HTTPException(status_code=404, detail=f"Município '{name}' não encontrado no Tocantins.")
     return profile
+
+
+@app.post("/projects/regional-policy")
+def projects_regional_policy(body: EvaluateRequest) -> dict:
+    """Avaliação de incentivos fiscais (PROSPERAR/PROINDÚSTRIA), PNDR e Score Tocantins 2045."""
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    result = dag.evaluate()
+    return regional_policies.evaluate_regional_policy_benefits(inp, result)
+
 

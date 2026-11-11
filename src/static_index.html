@@ -435,6 +435,15 @@
             <strong>Invariante Usos == Fontes:</strong> <span id="enqInvariante" style="color: var(--accent); font-weight: bold;">PRESERVADA</span>
           </div>
 
+          <div class="info-box" id="regionalPolicyBox" style="background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.3); color: #86efac; margin-top: 0.75rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
+              <strong>🏛️ Enquadramento PNDR &amp; Tocantins 2045:</strong>
+              <span id="policyScoreBadge" class="badge" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; margin: 0;">Score: 0/100</span>
+            </div>
+            <div id="policyDetailsText" style="font-size: 0.84rem; color: #cbd5e1; line-height: 1.5;"></div>
+          </div>
+
+
           <div class="doc-actions">
             <span style="font-size: 0.88rem; font-weight: 600; color: #cbd5e1;">Documentos Oficiais Gerados:</span>
             <button class="btn btn-primary" onclick="openDoc('carta_consulta', 'html')">📄 Carta Consulta (HTML)</button>
@@ -808,7 +817,32 @@
         document.getElementById('enqFundo').innerText = enq.fundo_constitucional_competente || 'FNO';
         document.getElementById('enqPorte').innerText = enq.enquadramento_societario_tributario || 'EPP';
 
+        // Consulta de Políticas Regionais & Score 2045
+        try {
+          const polResp = await fetch('/projects/regional-policy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          const polData = await polResp.json();
+          const score = polData.score_tocantins_2045 || {};
+          const fno = polData.diretrizes_fno_basa || {};
+          const est = polData.incentivos_estaduais_to || {};
+
+          document.getElementById('policyScoreBadge').innerText = `Score: ${score.score_total || 0}/100 — ${score.selo || ''}`;
+          document.getElementById('policyDetailsText').innerHTML = `
+            <strong>Tipologia PNDR:</strong> ${polData.tipologia_pndr} (${polData.microrregiao}) &bull; 
+            <strong>Teto FNO:</strong> até ${fno.teto_financiamento_fixos_pct}% dos fixos &bull; 
+            <strong>Bônus Adimplência:</strong> ${fno.taxa_nominal_anual_pct}% ➔ ${fno.taxa_com_bonus_adimplencia_pct}% a.a.<br/>
+            <strong>Incentivo Estadual:</strong> ${(est.programas_elegiveis || []).join(', ')} (ICMS efetivo ~${est.aliquota_efetiva_com_prosperar_pct}%)<br/>
+            <em>"${polData.parecer_socioeconomico_formal}"</em>
+          `;
+        } catch (e) {
+          console.warn('Falha ao carregar políticas regionais:', e);
+        }
+
         document.getElementById('resultsPanel').style.display = 'block';
+
       } catch (e) {
         alert('Erro ao calcular projeto: ' + e.message);
       } finally {

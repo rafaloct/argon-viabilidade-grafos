@@ -19,6 +19,7 @@ O objetivo deste Vault é garantir **continuidade cognitiva de perda zero (Zero-
 | [`06_GUIA_AGENTES_CODESPACES.md`](./06_GUIA_AGENTES_CODESPACES.md) | Contrato de operação para agentes autônomos no Codespaces: regras de Turn 0, CLI `--self-test`, preservação de invariantes e conectores MCP (PostgREST, n8n, Evolution WhatsApp). | Agentes Autônomos de IA, Arquitetos de Software |
 | [`07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md`](./07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md) | Estratégia de produto público: expansão para prefeituras, cooperativas agropecuárias, integração com Unitins/UFT e governança aberta para o cidadão tocantinense. | Gestores de Políticas Públicas, Secretarias de Estado |
 | [`08_MATRIZ_DEMANDAS_E_MILESTONES_AGENTIC.md`](./08_MATRIZ_DEMANDAS_E_MILESTONES_AGENTIC.md) | Central de demandas E2E, contratos de aceitação, fundamentação bibliográfica acadêmica/legal e Definition of Done (DoD) para agentes autônomos no Codespaces. | Agentes Autônomos de IA, Tech Leads, Arquitetos |
+| [`09_REVISAO_SISTEMATICA_POLITICAS_DESENVOLVIMENTO_REGIONAL.md`](./09_REVISAO_SISTEMATICA_POLITICAS_DESENVOLVIMENTO_REGIONAL.md) | Revisão sistemática das políticas regionais: PNDR, FNO/BASA, PROSPERAR, PROINDÚSTRIA, ZEE-TO e matriz de score socioeconômico Tocantins 2045. | Gestores de Políticas Públicas, Analistas de Crédito, Agentes de Fomento |
 
 ---
 
