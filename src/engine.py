@@ -157,6 +157,10 @@ class MinimumViableProjectInputs:
     prazo_caixa_minimo_dias: float = 5.0
     prazo_fornecedores_dias: float = 10.0
 
+    # Reforma Tributária do Consumo (EC 132/2023 + LC 214/2025) — parâmetros consultivos
+    produto_cesta_basica: Optional[bool] = None  # None → inferência pelo nome do produto (Anexo I LC 214/2025)
+    aliquota_referencia_iva: float = 0.265  # Alíquota de referência estimada IVA dual (IBS+CBS)
+
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 
@@ -532,6 +536,114 @@ class FinancialViabilityDAG:
         media_icsd = round(sum(icsd_validos) / len(icsd_validos), 2) if icsd_validos else 0.0
         status_aprovacao = "Aprovado / Alta Solvência (ICSD > 1.30)" if media_icsd >= 1.30 else "Em Análise de Risco pelo Comitê"
 
+        # --- Aprimoramentos científicos (M27, aditivos): CFADS, TIR FCFF/FCFE ---
+        # CFADS (Cash Flow Available for Debt Service): padrão-ouro de DSCR em project
+        # finance — inclui a variação de capital de giro (World Bank PPP Guide).
+        cfads = [ebitda[t] - ir_pago[t] - max(0.0, var_cap_giro[t]) for t in range(n_years)]
+        icsd_cfads_list = [
+            round(cfads[t] / servico_divida[t], 2) if servico_divida[t] > 0.01 else None
+            for t in range(n_years)
+        ]
+        icsd_cfads_validos = [x for x in icsd_cfads_list if x is not None]
+        media_icsd_cfads = round(sum(icsd_cfads_validos) / len(icsd_cfads_validos), 2) if icsd_cfads_validos else 0.0
+
+        # TIR do Projeto (FCFF, desalavancada) e TIR do Acionista (FCFE, alavancada) —
+        # separação recomendada pela metodologia UNIDO COMFAR e pela prática de
+        # avaliação bancária (a TIR do relatório legado é híbrida — vault doc 15, L5).
+        fcff = [-inv_total_empreendimento] + [
+            auto_geracao_caixa[t] - max(0.0, var_cap_giro[t]) for t in range(n_years)
+        ]
+        tir_projeto_fcff = self._compute_irr(fcff)
+        tir_acionista_fcfe = self._compute_irr([-aporte_proprio_total] + saldo_caixa) if aporte_proprio_total > 0.01 else 0.0
+        self._add_node("tir_projeto_fcff", tir_projeto_fcff, ["inv_total_empreendimento", "auto_geracao_caixa", "var_cap_giro"])
+        self._add_node("tir_acionista_fcfe", tir_acionista_fcfe, ["aporte_proprio_total", "saldo_caixa"])
+        self._add_node("icsd_cfads", icsd_cfads_list, ["ebitda", "ir_pago", "var_cap_giro", "servico_divida"])
+
+        # Análise comparativa de regimes tributários (L1, vault 15) — consultiva:
+        # não altera o fluxo de caixa certificado (Golden Master preservado).
+        ir_legado = [csll[t] + irpj[t] for t in range(n_years)]
+        ir_lucro_real = [
+            (max(0.0, lol) * 0.15 + max(0.0, lol - 240_000.0) * 0.10) + max(0.0, lol) * 0.09
+            for lol in lucro_op_liquido
+        ]
+        # Lucro Presumido (indústria): presunção 8% (IRPJ) e 12% (CSLL) sobre a receita
+        ir_lucro_presumido = [
+            (r * 0.08 * 0.15 + max(0.0, r * 0.08 - 240_000.0) * 0.10) + (r * 0.12 * 0.09)
+            for r in rob
+        ]
+        # Simples Nacional — Anexo II (Indústria): alíquota efetiva pela fórmula do DAS
+        SIMPLES_ANEXO_II = [
+            (180_000.0, 0.040, 0.0), (360_000.0, 0.073, 5_940.0),
+            (720_000.0, 0.095, 13_860.0), (1_800_000.0, 0.104, 22_500.0),
+            (3_600_000.0, 0.112, 36_900.0), (4_800_000.0, 0.147, 85_500.0),
+        ]
+
+        def _simples_efetiva(rbt12: float) -> float:
+            faixa = next((f for f in SIMPLES_ANEXO_II if rbt12 <= f[0]), SIMPLES_ANEXO_II[-1])
+            return max(0.0, (rbt12 * faixa[1] - faixa[2]) / rbt12) if rbt12 > 0 else faixa[1]
+
+        simples_efetiva = [_simples_efetiva(r) for r in rob]
+        analise_regime_tributario = {
+            "nota_metodologica": (
+                "Comparativo consultivo (ano-base = Ano 1 plena capacidade projetada). "
+                "O fluxo de caixa certificado mantém a convenção efetiva da planilha "
+                "auditada; os regimes abaixo indicam a carga estatutária alternativa."
+            ),
+            "carga_ir_csll_legado_rs": [round(x, 2) for x in ir_legado],
+            "irpj_csll_lucro_real_rs": [round(x, 2) for x in ir_lucro_real],
+            "irpj_csll_lucro_presumido_rs": [round(x, 2) for x in ir_lucro_presumido],
+            "simples_anexo_ii_aliquota_efetiva_pct": [round(x * 100, 2) for x in simples_efetiva],
+            "das_simples_anexo_ii_rs": [round(rob[t] * simples_efetiva[t], 2) for t in range(n_years)],
+            "observacao": (
+                "No Lucro Presumido, PIS/COFINS são cumulativos (3,65%) sem crédito; "
+                "no Simples Anexo II o DAS unifica IRPJ, CSLL, PIS, COFINS, IPI, ICMS e CPP. "
+                "EPP pode optar pelo Simples até R$ 4,8 mi de receita (LC 123/2006)."
+            ),
+        }
+
+        # Reforma Tributária do Consumo (EC 132/2023 + LC 214/2025) — bloco consultivo
+        CESTA_BASICA_KW = (
+            "carne", "charque", "alimento", "leite", "arroz", "feij", "peixe", "frango",
+            "ovo", "farinha", "mandioca", "fruta", "hortal", "acucar", "oleo", "cafe",
+            "manteiga", "sardinha", "atum", "salame", "defumado", "embutido",
+        )
+        nome_produtos = f"{inp.produto_principal} {inp.subproduto_nome}".lower()
+        cesta_basica = (
+            inp.produto_cesta_basica
+            if inp.produto_cesta_basica is not None
+            else any(k in nome_produtos for k in CESTA_BASICA_KW)
+        )
+        cronograma_rt = [
+            {"periodo": "2026", "cbs": "0,9% (ano-teste, compensa PIS/Cofins)", "ibs": "0,1% estadual", "icms_iss": "integral"},
+            {"periodo": "2027-2028", "cbs": "alíquota de referência (PIS/Cofins extintos; IPI→0)", "ibs": "0,05% est. + 0,05% mun.", "icms_iss": "integral"},
+            {"periodo": "2029-2032", "cbs": "alíquota de referência", "ibs": "cresce na razão inversa", "icms_iss": "reduz a 9/10→6/10"},
+            {"periodo": "2033", "cbs": "alíquota plena", "ibs": "alíquota plena", "icms_iss": "extintos"},
+        ]
+        carga_consumo_atual_pct = round(
+            (sum(deducoes_vendas) / sum(rob) * 100.0) if sum(rob) > 0 else 0.0, 2
+        )
+        reforma_tributaria_consumo = {
+            "base_legal": "EC nº 132/2023 (ADCT arts. 125–128) e LC nº 214/2025 (IBS, CBS, Imposto Seletivo)",
+            "fonte_oficial": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
+            "cronograma_transicao": cronograma_rt,
+            "produto_cesta_basica_nacional": cesta_basica,
+            "regra_cesta_basica": (
+                "Anexo I da LC 214/2025: alíquota zero de IBS e CBS (inclui carnes e derivados). "
+                if cesta_basica else
+                "Fora do Anexo I: alíquota de referência do IVA dual, salvo redução setorial (Anexo VII: −60%)."
+            ),
+            "carga_consumo_atual_pct_rob": carga_consumo_atual_pct,
+            "carga_iva_dual_estimada_pct": 0.0 if cesta_basica else round(inp.aliquota_referencia_iva * 100, 2),
+            "impacto_estimado_na_deducao_pct": (
+                round(carga_consumo_atual_pct - (0.0 if cesta_basica else inp.aliquota_referencia_iva * 100), 2)
+            ),
+            "nao_cumulatividade_plena": (
+                "O IVA dual permite crédito amplo (bens, serviços e ativo imobilizado) e devolução "
+                "de créditos acumulados — favorece indústria exportadora e de alimentos."
+            ),
+            "imposto_seletivo": "Não incide sobre alimentos básicos; incide sobre fumo, bebidas, veículos e minérios (art. 409 LC 214/2025).",
+        }
+
         cronograma_divida = []
         for t in range(n_years):
             s_ini = fin_total if t == 0 else saldo_devedor[t - 1]
@@ -574,6 +686,9 @@ class FinancialViabilityDAG:
         solvencia_bancaria = {
             "icsd_ano_a_ano": icsd_list,
             "media_icsd": media_icsd,
+            "cfads_rs": [round(x, 2) for x in cfads],
+            "icsd_cfads_ano_a_ano": icsd_cfads_list,
+            "media_icsd_cfads": media_icsd_cfads,
             "parecer_solvencia_comite": status_aprovacao,
             "margem_ebitda_media_pct": round(sum(ebitda[t] / rob[t] for t in range(n_years)) / n_years * 100.0, 1),
             "margem_liquida_media_pct": round(sum(lucro_liquido[t] / rob[t] for t in range(n_years)) / n_years * 100.0, 1),
@@ -588,6 +703,7 @@ class FinancialViabilityDAG:
             "Passo 5: Resolução topológica do Fluxo de Caixa Livre e Amortização da Dívida SAC/Price",
             "Passo 6: Convergência numérica da Taxa Interna de Retorno (TIR via Newton-Raphson com resíduo < 10⁻⁷)",
             "Passo 7: Certificação da Invariante Contábil Fundamental (Total de Usos == Total de Fontes, R$ 0,00 de resíduo)",
+            "Passo 8: Análise consultiva — regimes tributários (Simples/LP/LR), Reforma Tributária EC 132/2023 + LC 214/2025, TIR FCFF/FCFE e DSCR sobre CFADS",
         ]
 
         return {
@@ -610,11 +726,15 @@ class FinancialViabilityDAG:
             "fluxo_caixa_detalhado": fluxo_caixa_detalhado,
             "cronograma_divida": cronograma_divida,
             "solvencia_bancaria": solvencia_bancaria,
+            "analise_regime_tributario": analise_regime_tributario,
+            "reforma_tributaria_consumo": reforma_tributaria_consumo,
             "trilha_auditoria": trilha_auditoria,
             "indicadores_viabilidade": {
                 "vp_fluxos_descontados_rs": round(vp_fluxos, 2),
                 "vpl_liquido_12aa_rs": round(vpl_liquido, 2),
                 "tir_interna_6_anos_pct": round(tir_periodo_6y * 100.0, 2),
+                "tir_projeto_fcff_pct": round(tir_projeto_fcff * 100.0, 2),
+                "tir_acionista_fcfe_pct": round(tir_acionista_fcfe * 100.0, 2),
                 "payback_descontado_anos": round(payback_descontado_anos, 2),
             },
             "usos_e_fontes": {

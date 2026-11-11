@@ -34,6 +34,19 @@ Milestone **M26** — *Scientific & Methodological Audit*.
 | C3 | `sensitivity_analysis`: exceção de avaliação virava `vpl=0`, contaminando amplitude e elasticidade do Tornado. | `continue` — cenário inviável não entra no ranking. |
 | C4 | Monte Carlo amostrava preço de venda e matéria-prima **independentes** — subestimava correlação positiva de commodities (repasse inflacionário). | Fator de mercado comum (±10%) × choque idiossincrático (±5%) — induz correlação positiva entre preço e MP. |
 
+## 3b. Aprimoramentos M27 (aditivos — Golden Master preservado)
+
+Implementados após pesquisa da Reforma Tributária (EC 132/2023 + LC 214/2025)
+e das práticas de project finance:
+
+| # | Entrega | Detalhe |
+| :--- | :--- | :--- |
+| A1 | **TIR do Projeto (FCFF)** `tir_projeto_fcff_pct` | Desalavancada: `[-inv_total] + [auto_geracao − Δgiro]`. Charque: 53,98% a.a. |
+| A2 | **TIR do Acionista (FCFE)** `tir_acionista_fcfe_pct` | Alavancada: `[-aporte] + saldo_caixa`. Charque: 113,16% a.a. — o FNO a 8% cria alavancagem positiva massiva (separação UNIDO COMFAR). |
+| A3 | **CFADS + DSCR completo** | `cfads = EBITDA − IR pago − ΔNCG` e `icsd_cfads` (média 6,04 vs 7,39 do ICSD simplificado) em `solvencia_bancaria`. |
+| A4 | **Comparativo de regimes** `analise_regime_tributario` | IRPJ+CSLL: legado × Lucro Real (15%+10%>R$240k / CSLL 9%) × Lucro Presumido (presunção 8%/12%) × Simples Anexo II (DAS efetivo por faixa, fórmula oficial). Consultivo. |
+| A5 | **Bloco Reforma Tributária** `reforma_tributaria_consumo` | Cronograma IBS/CBS 2026→2033 (LC 214/2025, arts. 343-348), detecção de Cesta Básica Nacional (Anexo I → alíquota zero, carnes inclusas), carga atual × IVA dual estimado, nota de não-cumulatividade plena e Imposto Seletivo. Override via input `produto_cesta_basica`. |
+
 ## 4. Limitações conhecidas (preservadas para manter o Golden Master / paridade legada)
 
 | # | Item | Observação científica | Roadmap |

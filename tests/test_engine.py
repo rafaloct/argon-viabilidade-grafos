@@ -95,8 +95,12 @@ def test_output_parity_with_legacy_script(corrigido):
         "cronograma_divida",
         "solvencia_bancaria",
         "trilha_auditoria",
+        "analise_regime_tributario",
+        "reforma_tributaria_consumo",
     ]:
         new_res.pop(extra, None)
+    for k in ("tir_projeto_fcff_pct", "tir_acionista_fcfe_pct"):
+        new_res["indicadores_viabilidade"].pop(k, None)
     legacy_res.pop("auditoria_grafo", None)
     assert new_res == legacy_res
 
@@ -129,7 +133,7 @@ def test_bancario_financial_statements_and_audit_trail():
 
     # Trilha de Auditoria
     trilha = res["trilha_auditoria"]
-    assert len(trilha) == 7
+    assert len(trilha) == 8
     assert "Passo 1" in trilha[0]
-    assert "Passo 7" in trilha[6]
+    assert "Passo 8" in trilha[7]
 
