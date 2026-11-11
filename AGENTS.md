@@ -33,6 +33,17 @@ O schema `viabilidade_graph` precisa estar listado em *Exposed schemas* (Supabas
 | Banco e grafo (Supabase) | Ref `lgtphbbpgqnzduhtyate` (tutor-tds-staging), schema `viabilidade_graph` | Migration aplicada: `strategic_vectors`, `projects`, `graph_nodes`, `graph_edges` com RLS |
 | Orquestração / mensageria | `n8n.ipexdesenvolvimento.cloud`, `evolution.ipexdesenvolvimento.cloud` | Ativo (coleta de nós-raiz faltantes via WhatsApp/Webhook) |
 
+### Dokploy (projeto `desenvolve-to`, id `GHa95rAaf2-BR-2jtl4xH`)
+
+| App | applicationId | Ambiente | Branch | Domínio |
+| :--- | :--- | :--- | :--- | :--- |
+| `desenvolveto-staging` | `EbyWj4XkD-FvvBpkXdGYw` | staging (`Q9QVQF7g5J2Tm9mHkKDu6`) | `develop` | `staging-dto.ipexdesenvolvimento.cloud` |
+| `desenvolveto-prod` | `10e8rRTc89tqnapVM7V5i` | production (`4_tE9TWa686ypu5KtdKLA`) | `main` | `desenvolveto.ipexdesenvolvimento.cloud` |
+
+Fonte: GitHub App Dokploy `EC7-q7PlAe2OFCCcOSx9K` (conta `rafaloct`), build `Dockerfile`, porta 8000, Let's Encrypt, autodeploy no push.
+
+> **Atenção (2026-11-11):** o conector `dados` (`pg-tutor-staging`, `pg-tutor`, `pg-kreativ`) aponta para Postgres self-hosted e **não** contém o schema `viabilidade_graph`. A existência do schema no Supabase `lgtphbbpgqnzduhtyate` ainda não foi verificada (requer `supabase-mcp-server` autenticado ou `SUPABASE_KEY`).
+
 ## 2. Contexto histórico e estratégico no grafo (1993 → 2026 → 2045)
 
 A plataforma resolve um problema estrutural apontado desde o primeiro Plano Estratégico do Estado (1993) até o Tocantins 2045: transformar diagnósticos territoriais e vocações regionais em projetos empresariais bancáveis e aprovados em linhas de financiamento. A tabela `viabilidade_graph.strategic_vectors` contém os vetores históricos e futuros (com cópia de fallback em `src/territorial.py`):

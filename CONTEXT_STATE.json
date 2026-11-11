@@ -9,16 +9,19 @@
     "M1_REVERSE_ENGINEERING_XLS_DAG",
     "M2_SYSTEMATIC_LEGAL_REVIEW_FNO_FCO_BNDES_FINEP",
     "M3_AGENTIC_CODESPACES_CI_CD_SETUP",
-    "M4_PACKAGE_REFACTOR_API_TESTS"
+    "M4_PACKAGE_REFACTOR_API_TESTS",
+    "M5_DOKPLOY_STAGING_PROD_DEPLOY"
   ],
   "deploy_targets": {
     "staging": {
       "branch": "develop",
-      "domain": "staging-dto.ipexdesenvolvimento.cloud"
+      "domain": "staging-dto.ipexdesenvolvimento.cloud",
+      "dokploy_application_id": "EbyWj4XkD-FvvBpkXdGYw"
     },
     "production": {
       "branch": "main",
-      "domain": "desenvolveto.ipexdesenvolvimento.cloud"
+      "domain": "desenvolveto.ipexdesenvolvimento.cloud",
+      "dokploy_application_id": "10e8rRTc89tqnapVM7V5i"
     }
   },
   "pending_human_inputs": [
@@ -43,5 +46,6 @@
     "figma",
     "youtube",
     "desktop-commander-mcp"
-  ]
+  ],
+  "github_repo": "rafaloct/argon-viabilidade-grafos"
 }
