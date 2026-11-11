@@ -16,6 +16,7 @@ Todo o conhecimento aprofundado, auditoria matemática e histórico territorial 
 - [`08_MATRIZ_DEMANDAS_E_MILESTONES_AGENTIC.md`](./docs/vault/08_MATRIZ_DEMANDAS_E_MILESTONES_AGENTIC.md): Matriz de demandas E2E, contratos de aceitação e fundamentação bibliográfica para assumir os milestones M12 a M16.
 - [`09_REVISAO_SISTEMATICA_POLITICAS_DESENVOLVIMENTO_REGIONAL.md`](./docs/vault/09_REVISAO_SISTEMATICA_POLITICAS_DESENVOLVIMENTO_REGIONAL.md): Revisão sistemática PNDR, FNO, PROSPERAR, PROINDÚSTRIA e Score Territorial.
 - [`10_ARQUITETURA_KDENSE_E_PAINEL_VERTICAL_PLANILHA.md`](./docs/vault/10_ARQUITETURA_KDENSE_E_PAINEL_VERTICAL_PLANILHA.md): Padrão K-Dense AI, decomposição da folha 1 em 14 seções/abas virtuais e células-âncora (D3, GV9, FC14, HU12).
+- [`11_O_QUE_O_BANQUEIRO_E_MINISTERIOS_PENSAM.md`](./docs/vault/11_O_QUE_O_BANQUEIRO_E_MINISTERIOS_PENSAM.md): Manual dos 5 Cs do Crédito no BASA/BNDES, exigências do MIDR/SUDAM, por que 80% das planilhas são recusadas e trilha de auditoria bancária.
 
 ## 1. Comandos do repositório
 

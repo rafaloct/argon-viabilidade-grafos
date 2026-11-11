@@ -84,11 +84,52 @@ def test_output_parity_with_legacy_script(corrigido):
         legacy.MinimumViableProjectInputs(corrigir_bugs_planilha_legada=corrigido)
     ).evaluate()
     new_res = _dag(corrigido=corrigido).evaluate()
-    # Paridade numérica: "usos_e_fontes" é seção extra do pacote e
-    # "auditoria_grafo" conta nós/arestas, que cresceram com o registro
-    # explícito dos intermediários (metadados, sem efeito nos valores).
+    # Paridade numérica: "usos_e_fontes" e os demonstrativos detalhados são seções
+    # extras do pacote para comitê bancário e auditoria.
     assert new_res["auditoria_grafo"]["modo_corrigido"] == legacy_res["auditoria_grafo"]["modo_corrigido"]
-    new_res.pop("usos_e_fontes")
-    new_res.pop("auditoria_grafo")
-    legacy_res.pop("auditoria_grafo")
+    for extra in [
+        "usos_e_fontes",
+        "auditoria_grafo",
+        "dre_detalhada",
+        "fluxo_caixa_detalhado",
+        "cronograma_divida",
+        "solvencia_bancaria",
+        "trilha_auditoria",
+    ]:
+        new_res.pop(extra, None)
+    legacy_res.pop("auditoria_grafo", None)
     assert new_res == legacy_res
+
+
+def test_bancario_financial_statements_and_audit_trail():
+    dag = _dag(corrigido=True)
+    res = dag.evaluate()
+
+    # DRE Detalhada
+    dre = res["dre_detalhada"]
+    assert len(dre["anos"]) == 6
+    assert len(dre["receita_bruta_rs"]) == 6
+    assert len(dre["ebitda_lajida_rs"]) == 6
+    assert len(dre["lucro_liquido_rs"]) == 6
+    # Lucro bruto = Receita Líquida - CPV
+    for t in range(6):
+        assert abs(dre["lucro_bruto_rs"][t] - (dre["receita_liquida_rs"][t] - dre["custo_produtos_vendidos_rs"][t])) < 0.05
+
+    # Cronograma da Dívida
+    divida = res["cronograma_divida"]
+    assert len(divida) == 6
+    # No ano final o saldo devedor deve ser zero
+    assert divida[-1]["saldo_devedor_final_rs"] == 0.0
+
+    # Solvência Bancária (ICSD)
+    solvencia = res["solvencia_bancaria"]
+    assert solvencia["media_icsd"] > 0
+    assert "invariante_usos_fontes_residuo_rs" in solvencia
+    assert solvencia["invariante_usos_fontes_residuo_rs"] < 0.01
+
+    # Trilha de Auditoria
+    trilha = res["trilha_auditoria"]
+    assert len(trilha) == 7
+    assert "Passo 1" in trilha[0]
+    assert "Passo 7" in trilha[6]
+

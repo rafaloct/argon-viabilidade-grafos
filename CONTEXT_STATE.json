@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -23,7 +23,8 @@
     "M15_MONTE_CARLO_RISK_SIMULATOR",
     "M16_MUNICIPALITIES_139_TERRITORIAL_OBSERVATORY",
     "M17_REGIONAL_POLICIES_AND_PNDR_INCENTIVES_SYSTEMATIC_REVIEW",
-    "M18_KDENSE_SPREADSHEET_VERTICAL_PANEL_DECOMPOSITION"
+    "M18_KDENSE_SPREADSHEET_VERTICAL_PANEL_DECOMPOSITION",
+    "M19_BANKING_FINANCIAL_STATEMENTS_AUDIT_TRAIL_AND_ICSD_SOLVENCY"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
