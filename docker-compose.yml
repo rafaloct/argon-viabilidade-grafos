@@ -1,0 +1,82 @@
+services:
+  # 1. Banco Relacional PostgreSQL 16
+  postgres:
+    image: postgres:16-alpine
+    container_name: fco-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: fco_db
+      POSTGRES_USER: fco_user
+      POSTGRES_PASSWORD: fco_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fco_user -d fco_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. Storage de Arquivos S3/MinIO
+  minio:
+    image: minio/minio:RELEASE.2024-05-10T01-41-38Z
+    container_name: fco-minio
+    restart: always
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin_secret
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+
+  # 3. Core Backend em Java 21 + Spring Boot 3.3 (80%-85% do Sistema)
+  backend-java:
+    build:
+      context: ./backend-java
+      dockerfile: Dockerfile
+    container_name: fco-backend-java
+    restart: always
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/fco_db
+      SPRING_DATASOURCE_USERNAME: fco_user
+      SPRING_DATASOURCE_PASSWORD: fco_pass
+      PYTHON_ANALYTICS_URL: http://python-analytics-worker:8001
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      python-analytics-worker:
+        condition: service_started
+
+  # 4. Worker Analítico Sidecar em Python (15%-20% do Sistema)
+  python-analytics-worker:
+    build:
+      context: ./python-analytics-worker
+      dockerfile: Dockerfile
+    container_name: fco-python-analytics-worker
+    restart: always
+    ports:
+      - "8001:8001"
+    environment:
+      PORT: 8001
+
+  # 5. Gateway e Portal Interativo Desenvolve TO (Retrocompatibilidade)
+  desenvolveto-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: desenvolveto-web
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: 8000
+
+volumes:
+  postgres_data:
+  minio_data:

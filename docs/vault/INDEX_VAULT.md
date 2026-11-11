@@ -23,6 +23,7 @@ O objetivo deste Vault é garantir **continuidade cognitiva de perda zero (Zero-
 | [`10_ARQUITETURA_KDENSE_E_PAINEL_VERTICAL_PLANILHA.md`](./10_ARQUITETURA_KDENSE_E_PAINEL_VERTICAL_PLANILHA.md) | Engenharia reversa do mega-painel vertical contínuo da folha 1, mapeamento das 14 seções em abas virtuais, células-âncora (D3, FC14, GV9, HU12) e arquitetura K-Dense AI. | Modeladores Financeiros, Arquitetos de IA, Consultores FNO |
 | [`11_O_QUE_O_BANQUEIRO_E_MINISTERIOS_PENSAM.md`](./11_O_QUE_O_BANQUEIRO_E_MINISTERIOS_PENSAM.md) | Guia de credibilidade e segurança bancária: por que 80% dos projetos são recusados, os 5 Cs do Crédito no BASA/BNDES, exigências dos Ministérios (MIDR/Fazenda/SUDAM) e o que acontece "por baixo do capô". | Comitês de Crédito, Gerentes BASA, Analistas BNDES, Gestores Públicos |
 | [`12_ESPECIFICACAO_PRODUTO_CRUD_DAG_STORAGE_ENVIOS.md`](./12_ESPECIFICACAO_PRODUTO_CRUD_DAG_STORAGE_ENVIOS.md) | Especificação ponta a ponta: 249 colunas em 12 tabelas relacionais, 9 módulos funcionais, contratos de API /api/v1/projects, snapshots imutáveis em JSONB e máquina de estados. | Engenheiros de Dados, Arquitetos de Software, Gestores de Produto |
+| [`13_ARQUITETURA_EM_FUSAO_JAVA_CORE_E_PYTHON_SIDECAR.md`](./13_ARQUITETURA_EM_FUSAO_JAVA_CORE_E_PYTHON_SIDECAR.md) | Arquitetura em fusão (Java 21 Core + Python Sidecar): 12 entidades JPA, Flyway V1, motor DAG BigDecimal (< 30ms), paridade centavo a centavo Golden Master no JUnit 5 e múltiplos métodos de alimentação. | Arquitetos de Software, Engenheiros Financeiros, Líderes Técnicos |
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -26,7 +26,8 @@
     "M18_KDENSE_SPREADSHEET_VERTICAL_PANEL_DECOMPOSITION",
     "M19_BANKING_FINANCIAL_STATEMENTS_AUDIT_TRAIL_AND_ICSD_SOLVENCY",
     "M20_FCO_CRUD_12_ENTITIES_HYBRID_STORAGE_AND_STATE_MACHINE",
-    "M21_OFFICIAL_XLSX_EXPORT_AND_STEPPER_9_MODULES_NAV"
+    "M21_OFFICIAL_XLSX_EXPORT_AND_STEPPER_9_MODULES_NAV",
+    "M22_FUSION_ARCHITECTURE_JAVA_CORE_AND_PYTHON_SIDECAR"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],

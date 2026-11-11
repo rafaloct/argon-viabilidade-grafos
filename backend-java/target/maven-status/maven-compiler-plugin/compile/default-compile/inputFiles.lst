@@ -1,0 +1,12 @@
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/FcoCoreApplication.java
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/client/PythonAnalyticsClient.java
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/config/WebConfig.java
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/controller/ProjectFcoController.java
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/domain/ProjectEntity.java
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/domain/ProjectSubmissionEntity.java
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoCalculationResult.java
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoProjectInputs.java
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/engine/FcoCalculationEngineService.java
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/repository/ProjectRepository.java
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/repository/ProjectSubmissionRepository.java
+/workspaces/argon-viabilidade-grafos/backend-java/src/main/java/br/gov/to/desenvolve/fco/service/ProjectWorkflowService.java
