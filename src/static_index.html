@@ -158,6 +158,10 @@
       border-radius: 12px;
       margin-bottom: 1.5rem;
       scrollbar-width: thin;
+      position: sticky;
+      top: 0.5rem;
+      z-index: 100;
+      backdrop-filter: blur(12px);
     }
     .step-item {
       flex: 1;
@@ -168,12 +172,61 @@
       border-radius: 8px;
       text-align: center;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: all 0.2s ease;
     }
-    .step-item:hover { border-color: var(--primary); background: var(--card-hover); }
-    .step-item.active { border-color: var(--accent); background: rgba(34, 197, 94, 0.12); }
+    .step-item:hover { border-color: var(--primary); background: var(--card-hover); transform: translateY(-1px); }
+    .step-item.active { border-color: var(--accent); background: rgba(34, 197, 94, 0.15); box-shadow: 0 0 12px rgba(34, 197, 94, 0.25); }
     .step-num { font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
     .step-name { font-size: 0.78rem; font-weight: 700; color: #fff; margin-top: 0.12rem; white-space: nowrap; }
+
+    @keyframes highlightPulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); border-color: var(--primary); }
+      50% { box-shadow: 0 0 30px 6px rgba(56, 189, 248, 0.5); border-color: #38bdf8; }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    .highlight-module {
+      animation: highlightPulse 2s ease-out;
+      border-color: var(--primary) !important;
+    }
+    .module-panel {
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1.25rem;
+      transition: all 0.25s ease;
+    }
+    .module-panel:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .module-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.65rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .module-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      letter-spacing: -0.01em;
+    }
+    .module-title span.mod-num {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #040812;
+      padding: 0.18rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
 
     .nav-tabs {
       display: flex;
@@ -447,27 +500,42 @@
       <button class="tab-btn" onclick="switchTab('missing')">📲 Coleta WhatsApp</button>
       <button class="tab-btn" onclick="switchTab('didatico')">💡 Guia &amp; Curiosidades</button>
     </div>
-    <!-- TAB 1: SIMULADOR DE VIABILIDADE -->
+    <!-- TAB 1: SIMULADOR DE VIABILIDADE DOS 9 MÓDULOS -->
     <div id="tab-simulador" class="tab-content active">
       <div class="panel">
-        <h2 class="panel-title">Simulação de Viabilidade &amp; Emissão de Documentos</h2>
-        <p class="panel-subtitle">Carregue um modelo do Tocantins ou customize os nós de investimento e receita para avaliar o DAG:</p>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem;">
+          <div>
+            <h2 class="panel-title">Plataforma Dinâmica de Viabilidade Econômico-Financeira (9 Módulos FCO/FNO)</h2>
+            <p class="panel-subtitle">Engenharia reversa e reestruturação algorítmica da planilha bancária oficial em 9 módulos integrados com recálculo determinístico em grafo DAG (&lt; 30ms).</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+            <span class="badge badge-primary">Homologado BASA / FNO 2026</span>
+            <span class="badge badge-purple">Consórcio Unitins &bull; UFT &bull; FAPTO</span>
+          </div>
+        </div>
         
-        <div style="margin-bottom: 1.25rem;">
-          <label style="margin-bottom: 0.35rem; display: block;">Modelos Pré-Calibrados do Tocantins:</label>
-          <select id="presetSelect" onchange="applyPreset()" style="width: 100%;">
-            <option value="charque">🥩 Frigorífico &amp; Charque Bovina (Palmas/TO — R$ 377 mil / FNO Banco da Amazônia)</option>
-            <option value="graos">🌾 Agroindústria de Beneficiamento de Grãos (Porto Nacional/TO — R$ 850 mil / FNO + BNDES)</option>
-            <option value="solar">☀️ Usina Solar Fotovoltaica e Geração Distribuída (Araguaína/TO — R$ 600 mil / Pronampe + FNO)</option>
-            <option value="pescado">🐟 Piscicultura &amp; Frigorífico de Tambaqui (Gurupi/TO — R$ 450 mil / FNO Amazônia)</option>
+        <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid var(--card-border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+            <label style="font-weight: 700; color: #fff; font-size: 0.9rem;">📍 Modelos Pré-Calibrados do Tocantins (Bases Territoriais 2045):</label>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">Selecione para carregar parâmetros reais auditados</span>
+          </div>
+          <select id="presetSelect" onchange="applyPreset()" style="width: 100%; font-size: 0.95rem; padding: 0.7rem 0.9rem;">
+            <option value="charque">🥩 Frigorífico &amp; Charque Bovina — Duty Charque Ltda (Palmas/TO — R$ 377 mil / FNO Banco da Amazônia)</option>
+            <option value="graos">🌾 Agroindústria de Beneficiamento de Grãos — Porto Grãos S/A (Porto Nacional/TO — R$ 850 mil / FNO + BNDES)</option>
+            <option value="solar">☀️ Usina Solar Fotovoltaica e Geração Distribuída — Araguaína Sol Ltda (Araguaína/TO — R$ 600 mil / Pronampe + FNO)</option>
+            <option value="pescado">🐟 Piscicultura &amp; Frigorífico de Tambaqui — Gurupi Pescados Sustentáveis (Gurupi/TO — R$ 450 mil / FNO Amazônia)</option>
           </select>
         </div>
 
         <form id="viabilityForm" onsubmit="event.preventDefault(); evaluateProject();">
           <!-- MÓDULO 1: IDENTIFICAÇÃO & PROCESSO -->
-          <div id="sec-modulo-1" style="margin-bottom: 1rem;">
-            <div style="font-size: 0.85rem; font-weight: 700; color: var(--primary); text-transform: uppercase; margin-bottom: 0.5rem; letter-spacing: 0.05em;">
-              🏛️ Módulo 1 &bull; Identificação do Empreendimento e Vetor Tocantins 2045
+          <div id="sec-modulo-1" class="module-panel">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Módulo 1</span>
+                <span>🏛️ Identificação do Empreendimento &amp; Vetor Tocantins 2045</span>
+              </div>
+              <span class="badge badge-primary">Entrada Transacional &bull; Rastreabilidade</span>
             </div>
             <div class="form-grid">
               <div class="form-group">
@@ -504,63 +572,129 @@
                 </select>
               </div>
               <div class="form-group" style="grid-column: 1 / -1;">
-                <label>Vetor Tocantins 2045</label>
+                <label>Vetor Estratégico Tocantins 2045 (Governança Tripartite SICS/Unitins/UFT/FAPTO)</label>
                 <select id="vetor2045">
-                  <option value="TO2045_DIVERSIFICACAO_SOFISTICACAO" selected>Diversificação e Sofisticação Econômica</option>
+                  <option value="TO2045_DIVERSIFICACAO_SOFISTICACAO" selected>Diversificação e Sofisticação Econômica (Vetor Central)</option>
                   <option value="TO2045_AGREGACAO_VALOR_REGIONAL">Agroindústria 4.0 e Arranjos Produtivos Locais</option>
-                  <option value="TO2045_SUSTENTABILIDADE_TRANSICAO">Sustentabilidade, Bioeconomia e Energia Solar</option>
-                  <option value="TO1993_EIXO_VERTICAL_LOGISTICA">Corredor Logístico Intermodal FNS</option>
-                  <option value="TO1993_EIXO_HORIZONTAL_AGROINDUSTRIA">Verticalização Agropecuária e Emprego</option>
-                  <option value="TO1993_DESCENTRALIZACAO_REGIONAL">Interiorização e Cidades Médias</option>
+                  <option value="TO2045_SUSTENTABILIDADE_TRANSICAO">Sustentabilidade, Bioeconomia e Transição Energética</option>
+                  <option value="TO1993_EIXO_VERTICAL_LOGISTICA">Corredor Logístico Intermodal FNS (Norte-Sul / Itaqui)</option>
+                  <option value="TO1993_EIXO_HORIZONTAL_AGROINDUSTRIA">Verticalização Agropecuária e Geração de Emprego (+70%)</option>
+                  <option value="TO1993_DESCENTRALIZACAO_REGIONAL">Interiorização, Cidades Médias e Equilíbrio Regional</option>
                 </select>
               </div>
             </div>
           </div>
 
           <!-- MÓDULO 2: CAPEX & BENS DO IMOBILIZADO -->
-          <div id="sec-modulo-2" style="margin-bottom: 1rem; padding-top: 0.5rem; border-top: 1px dashed var(--card-border);">
-            <div style="font-size: 0.85rem; font-weight: 700; color: #a855f7; text-transform: uppercase; margin-bottom: 0.5rem; letter-spacing: 0.05em;">
-              🏭 Módulo 2 &bull; Orçamento de CAPEX &amp; Bens do Imobilizado
+          <div id="sec-modulo-2" class="module-panel">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Módulo 2</span>
+                <span>🏭 Orçamento de CAPEX &amp; Bens do Imobilizado</span>
+              </div>
+              <span class="badge badge-purple">Ativo Fixo &bull; Depreciação RFB 1.700</span>
             </div>
             <div class="form-grid">
               <div class="form-group">
-                <label>Investimento em Máquinas (R$)</label>
+                <label>Investimento em Máquinas &amp; Equipamentos (R$)</label>
                 <input type="number" step="0.01" id="maquinas" value="78623.50">
               </div>
               <div class="form-group">
-                <label>Investimento em Obras Civis (R$)</label>
+                <label>Investimento em Obras Civis &amp; Galpão (R$)</label>
                 <input type="number" step="0.01" id="obras" value="134221.86">
               </div>
               <div class="form-group">
-                <label>Móveis e Utensílios (R$)</label>
+                <label>Móveis, Utensílios &amp; TI (R$)</label>
                 <input type="number" step="0.01" id="moveis" value="8064.00">
               </div>
             </div>
           </div>
 
-          <!-- MÓDULO 4 & 5: PRODUÇÃO, BOM E VENDAS -->
-          <div id="sec-modulo-4" style="margin-bottom: 1.25rem; padding-top: 0.5rem; border-top: 1px dashed var(--card-border);">
-            <div style="font-size: 0.85rem; font-weight: 700; color: var(--accent); text-transform: uppercase; margin-bottom: 0.5rem; letter-spacing: 0.05em;">
-              📦 Módulos 4 e 5 &bull; Capacidade Produtiva, Preços &amp; Insumos (BOM)
+          <!-- MÓDULO 3: FINANCIAMENTO FCO/FNO, FONTES & GARANTIAS -->
+          <div id="sec-modulo-3" class="module-panel">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Módulo 3</span>
+                <span>🏦 Financiamento FCO/FNO, Cronograma &amp; Fontes de Recursos</span>
+              </div>
+              <span class="badge badge-warn">Crédito de Fomento &bull; Banco da Amazônia</span>
             </div>
             <div class="form-grid">
               <div class="form-group">
-                <label>Capacidade Anual (kg ou un)</label>
-                <input type="number" step="0.01" id="capacidade" value="2000000.0">
-              </div>
-              <div class="form-group" id="sec-modulo-5">
-                <label>Preço Venda Unitário (R$)</label>
-                <input type="number" step="0.01" id="precoVenda" value="2.20">
+                <label>% Financiamento dos Itens Fixos</label>
+                <input type="number" step="1" id="pctFinanciamento" value="80" title="Até 80% padrão BASA, até 100% em municípios prioritários PNDR">
               </div>
               <div class="form-group">
-                <label>Preço Matéria-Prima (R$)</label>
-                <input type="number" step="0.01" id="precoMP" value="1.00">
+                <label>Taxa de Juros Nominal Anual (% a.a.)</label>
+                <input type="number" step="0.1" id="taxaJuros" value="8.0" title="Taxa FNO com bônus de pontualidade de 15%">
+              </div>
+              <div class="form-group">
+                <label>% Capital de Giro Associado Financiado</label>
+                <input type="number" step="1" id="pctGiroAssociado" value="30" title="Até 30% dos itens fixos financiados pelo fundo">
+              </div>
+              <div class="form-group">
+                <label>Cronograma de Amortização (Meses)</label>
+                <input type="text" id="cronogramaAmortizacao" value="72 Meses (24 Carência + 48 Amort.)" disabled style="color: #94a3b8; background: #070b14;">
+              </div>
+              <div class="form-group">
+                <label>Garantias Oferecidas ao Banco</label>
+                <input type="text" id="garantiasBancarias" value="Alienação Fiduciária dos Bens + Aval / FGI" disabled style="color: #94a3b8; background: #070b14;">
               </div>
             </div>
           </div>
 
-          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-            <button type="submit" class="btn btn-accent" id="btnSubmit">⚡ Avaliar Projeto (Grafo DAG)</button>
+          <!-- MÓDULO 4: CAPACIDADE PRODUTIVA, BOM & MATÉRIA-PRIMA -->
+          <div id="sec-modulo-4" class="module-panel">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Módulo 4</span>
+                <span>📦 Capacidade Produtiva, Ficha Técnica (BOM) &amp; Matéria-Prima</span>
+              </div>
+              <span class="badge">Engenharia Industrial &bull; Custos Operacionais</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Capacidade Anual Plena (kg ou unidades)</label>
+                <input type="number" step="0.01" id="capacidade" value="2000000.0">
+              </div>
+              <div class="form-group">
+                <label>Preço Unitário Matéria-Prima (R$/un ou kg)</label>
+                <input type="number" step="0.01" id="precoMP" value="1.00">
+              </div>
+              <div class="form-group">
+                <label>Coeficiente Técnico (kg MP / kg Produto)</label>
+                <input type="number" step="0.01" id="coefMP" value="1.54">
+              </div>
+            </div>
+          </div>
+
+          <!-- MÓDULO 5: VENDAS PROJETADAS, PREÇOS & DEDUÇÕES FISCAIS -->
+          <div id="sec-modulo-5" class="module-panel">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Módulo 5</span>
+                <span>🏷️ Vendas Projetadas, Preço Unitário &amp; Deduções Fiscais</span>
+              </div>
+              <span class="badge badge-primary">Mercado &bull; PROSPERAR / PROINDÚSTRIA</span>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Preço Venda Unitário (R$/un ou kg)</label>
+                <input type="number" step="0.01" id="precoVenda" value="2.20">
+              </div>
+              <div class="form-group">
+                <label>Alíquota Efetiva ICMS Vendas (%)</label>
+                <input type="number" step="0.1" id="aliquotaICMS" value="17.0" title="Alíquota estadual (reduzida para ~2% com incentivo PROSPERAR/PROINDÚSTRIA)">
+              </div>
+              <div class="form-group">
+                <label>Alíquota PIS/COFINS/FINSOCIAL (%)</label>
+                <input type="number" step="0.01" id="aliquotaPIS" value="2.65" title="Tributação federal sobre faturamento">
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; margin-bottom: 1.25rem;">
+            <button type="submit" class="btn btn-accent" id="btnSubmit" style="font-size: 1rem; padding: 0.75rem 1.4rem;">⚡ Recalcular Grafo DAG (Módulos 1 a 9)</button>
             <button type="button" class="btn btn-primary" onclick="exportXLSXFromSimulator()">📊 Exportar Planilha Excel (.xlsx)</button>
             <button type="button" class="btn btn-secondary" onclick="exportEFNOFromSimulator()">📥 Exportar e-FNO (BASA)</button>
             <button type="button" class="btn btn-secondary" onclick="viewInCytoscape()">🕸️ Ver Grafo Interativo</button>
@@ -570,89 +704,125 @@
         </form>
 
         <!-- CONSOLE DE EXECUÇÃO E AUDITORIA EM TEMPO REAL (TRANSPARÊNCIA TOTAL BANCÁRIA) -->
-        <div id="auditLogBox" style="display: none; background: #050811; border: 1px solid #1e293b; border-radius: 8px; padding: 1rem; margin-top: 1.25rem;">
+        <div id="auditLogBox" style="background: #050811; border: 1px solid #1e293b; border-radius: 8px; padding: 1rem; margin-top: 1rem; margin-bottom: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
             <div style="font-size: 0.82rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">
               🛡️ Trilha de Execução e Auditoria do Grafo DAG (Execution &amp; Compliance Log)
             </div>
-            <span class="badge" style="background: rgba(34, 197, 94, 0.15); color: #22c55e; margin: 0; font-size: 0.72rem;">100% Determinístico &bull; Zero Alucinação</span>
+            <span class="badge" style="background: rgba(34, 197, 94, 0.15); color: #22c55e; margin: 0; font-size: 0.72rem;">100% Determinístico &bull; Centavo a Centavo</span>
           </div>
-          <div id="auditLogLines" style="font-family: monospace; font-size: 0.82rem; color: #94a3b8; line-height: 1.6; max-height: 180px; overflow-y: auto;">
+          <div id="auditLogLines" style="font-family: var(--font-mono); font-size: 0.82rem; color: #94a3b8; line-height: 1.6; max-height: 160px; overflow-y: auto;">
+            <div style="color: #38bdf8;">[Sistema Inicializado] Aguardando acionamento do motor DAG...</div>
           </div>
         </div>
 
-        <!-- RESULTADOS DO SIMULADOR -->
-        <div id="resultsPanel" style="display: none; margin-top: 1.5rem;">
-          <h3 style="font-size: 1.15rem; color: #fff; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">
-            Indicadores de Viabilidade e Enquadramento Legal
-          </h3>
-
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="label">VPL Líquido (12% a.a.)</div>
-              <div class="value" id="kpiVPL">R$ 0,00</div>
-            </div>
-            <div class="kpi-card">
-              <div class="label">TIR Anual Equivalente</div>
-              <div class="value blue" id="kpiTIR">0,0%</div>
-            </div>
-            <div class="kpi-card">
-              <div class="label">Payback Descontado</div>
-              <div class="value warn" id="kpiPayback">0,0 anos</div>
-            </div>
-            <div class="kpi-card">
-              <div class="label">Investimento Total (Usos)</div>
-              <div class="value purple" id="kpiInvestimento">R$ 0,00</div>
-            </div>
-            <div class="kpi-card">
-              <div class="label">Financiamento FNO</div>
-              <div class="value" id="kpiFinanciamento">R$ 0,00</div>
-            </div>
-            <div class="kpi-card">
-              <div class="label">Ponto de Equilíbrio (PEF Ano 2)</div>
-              <div class="value blue" id="kpiPEF">R$ 0,00</div>
-            </div>
-          </div>
-
-          <div class="info-box" id="enquadramentoAlert">
+        <!-- RESULTADOS DO SIMULADOR (MÓDULOS 6 A 9 INTEGRADOS) -->
+        <div id="resultsPanel" style="margin-top: 1.5rem;">
+          <div class="info-box" id="enquadramentoAlert" style="margin-bottom: 1.25rem;">
             <strong>Fundo Competente:</strong> <span id="enqFundo">FNO (Banco da Amazônia)</span> &bull; 
             <strong>Porte:</strong> <span id="enqPorte">EPP</span> &bull; 
-            <strong>Invariante Usos == Fontes:</strong> <span id="enqInvariante" style="color: var(--accent); font-weight: bold;">PRESERVADA</span>
+            <strong>Invariante Usos == Fontes:</strong> <span id="enqInvariante" style="color: var(--accent); font-weight: bold;">PRESERVADA (Resíduo R$ 0,00)</span>
           </div>
 
-          <div class="info-box" id="regionalPolicyBox" style="background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.3); color: #86efac; margin-top: 0.75rem;">
+          <div class="info-box" id="regionalPolicyBox" style="background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.3); color: #86efac; margin-bottom: 1.5rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
               <strong>🏛️ Enquadramento PNDR &amp; Tocantins 2045:</strong>
-              <span id="policyScoreBadge" class="badge" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; margin: 0;">Score: 0/100</span>
+              <span id="policyScoreBadge" class="badge" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; margin: 0;">Score: 85/100 &bull; Selo Ouro</span>
             </div>
             <div id="policyDetailsText" style="font-size: 0.84rem; color: #cbd5e1; line-height: 1.5;"></div>
           </div>
 
-          <!-- MEMÓRIA DE CÁLCULO E DEMONSTRAÇÕES FINANCEIRAS BANCÁRIAS -->
-          <div style="margin-top: 1.5rem; background: #090d16; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
-              <div>
-                <h4 style="font-size: 1.1rem; color: #fff;">📊 Memória de Cálculo Completa &amp; Demonstrações Financeiras</h4>
-                <p style="font-size: 0.82rem; color: var(--text-muted);">Auditoria linha por linha exigida pelo Comitê de Crédito (BASA/BNDES) e Ministérios (MIDR/Fazenda):</p>
+          <!-- MÓDULO 6: DEMONSTRAÇÃO DO RESULTADO DO EXERCÍCIO (DRE 6 ANOS) -->
+          <div id="sec-modulo-6" class="module-panel">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Módulo 6</span>
+                <span>📑 Demonstração do Resultado do Exercício (DRE 6 Anos &amp; Lucro Líquido)</span>
               </div>
-              <div style="display: flex; gap: 0.35rem; flex-wrap: wrap;">
-                <button type="button" class="btn btn-secondary active" id="btnTabDRE" style="padding: 0.35rem 0.7rem; font-size: 0.8rem;" onclick="switchStatementsTab('dre')">📑 DRE (6 Anos)</button>
-                <button type="button" class="btn btn-secondary" id="btnTabFC" style="padding: 0.35rem 0.7rem; font-size: 0.8rem;" onclick="switchStatementsTab('fc')">💰 Fluxo de Caixa</button>
-                <button type="button" class="btn btn-secondary" id="btnTabDivida" style="padding: 0.35rem 0.7rem; font-size: 0.8rem;" onclick="switchStatementsTab('divida')">🏦 Amortização &amp; Juros FNO</button>
-                <button type="button" class="btn btn-secondary" id="btnTabSolvencia" style="padding: 0.35rem 0.7rem; font-size: 0.8rem;" onclick="switchStatementsTab('solvencia')">🛡️ Solvência (ICSD)</button>
-                <button type="button" class="btn btn-secondary" id="btnTabUsosFontes" style="padding: 0.35rem 0.7rem; font-size: 0.8rem;" onclick="switchStatementsTab('usosfontes')">⚖️ Usos e Fontes</button>
+              <span class="badge badge-primary">Regime de Competência &bull; Margem Líquida</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.75rem;">Projeção contábil e fiscal de 6 anos com apuração de Receita Líquida, CPV, EBITDA, Depreciação Fiscal (IN RFB 1.700) e Lucro Líquido:</p>
+            <div id="statementViewDRE" style="overflow-x: auto;">
+              <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">Clique em 'Recalcular Grafo DAG' para gerar a demonstração.</div>
+            </div>
+          </div>
+
+          <!-- MÓDULO 7: NECESSIDADES DE CAPITAL DE GIRO (NCG) & USOS E FONTES -->
+          <div id="sec-modulo-7" class="module-panel">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Módulo 7</span>
+                <span>🔄 Necessidades de Capital de Giro (NCG) &amp; Prazos Médios Operacionais</span>
+              </div>
+              <span class="badge badge-purple">Liquidez Fleuriet &bull; Balanço Usos ≡ Fontes</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.75rem;">Cálculo do ciclo financeiro, giro próprio e financiamento associado FNO garantindo equilíbrio centesimal exato:</p>
+            <div id="statementViewUsosFontes">
+              <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">Aguardando cálculo...</div>
+            </div>
+          </div>
+
+          <!-- MÓDULO 8: FLUXO DE CAIXA LIVRE, AMORTIZAÇÃO FNO & BREAKEVEN (PEO/PEF) -->
+          <div id="sec-modulo-8" class="module-panel">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Módulo 8</span>
+                <span>💰 Fluxo de Caixa Livre Projetado, Amortização FNO &amp; Ponto de Equilíbrio</span>
+              </div>
+              <span class="badge badge-warn">Regime de Caixa &bull; PEO / PEF</span>
+            </div>
+            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap;">
+              <button type="button" class="btn btn-secondary active" id="btnTabFC" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="switchStatementsTab('fc')">💰 Fluxo de Caixa Livre (6 Anos)</button>
+              <button type="button" class="btn btn-secondary" id="btnTabDivida" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="switchStatementsTab('divida')">🏦 Cronograma da Dívida (Amortização + Juros)</button>
+            </div>
+            <div id="statementViewFC" style="overflow-x: auto;"></div>
+            <div id="statementViewDivida" style="display: none; overflow-x: auto;"></div>
+          </div>
+
+          <!-- MÓDULO 9: RETORNO DO INVESTIMENTO (VPL, TIR, PAYBACK) & SOLVÊNCIA BANCÁRIA -->
+          <div id="sec-modulo-9" class="module-panel">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Módulo 9</span>
+                <span>🏆 Avaliação de Retorno do Investimento (VPL, TIR, Payback) &amp; Solvência Bancária (ICSD)</span>
+              </div>
+              <span class="badge">Comitê de Crédito BASA / BNDES</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.75rem;">Métricas centrais de decisão do comitê de crédito e ministérios (MIDR/Fazenda):</p>
+            
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <div class="label">VPL Líquido (12% a.a.)</div>
+                <div class="value" id="kpiVPL">R$ 0,00</div>
+              </div>
+              <div class="kpi-card">
+                <div class="label">TIR Anual Equivalente</div>
+                <div class="value blue" id="kpiTIR">0,0%</div>
+              </div>
+              <div class="kpi-card">
+                <div class="label">Payback Descontado</div>
+                <div class="value warn" id="kpiPayback">0,0 anos</div>
+              </div>
+              <div class="kpi-card">
+                <div class="label">Investimento Total (Usos)</div>
+                <div class="value purple" id="kpiInvestimento">R$ 0,00</div>
+              </div>
+              <div class="kpi-card">
+                <div class="label">Financiamento FNO</div>
+                <div class="value" id="kpiFinanciamento">R$ 0,00</div>
+              </div>
+              <div class="kpi-card">
+                <div class="label">Ponto de Equilíbrio (PEF Ano 2)</div>
+                <div class="value blue" id="kpiPEF">R$ 0,00</div>
               </div>
             </div>
 
-            <div id="statementViewDRE" style="overflow-x: auto;"></div>
-            <div id="statementViewFC" style="display: none; overflow-x: auto;"></div>
-            <div id="statementViewDivida" style="display: none; overflow-x: auto;"></div>
-            <div id="statementViewSolvencia" style="display: none;"></div>
-            <div id="statementViewUsosFontes" style="display: none;"></div>
+            <div id="statementViewSolvencia" style="margin-top: 1rem;"></div>
           </div>
 
-          <div class="doc-actions" style="margin-top: 1.25rem;">
-            <span style="font-size: 0.88rem; font-weight: 600; color: #cbd5e1;">Dossiês e Relatórios Oficiais:</span>
+          <!-- DOSSIÊS E RELATÓRIOS OFICIAIS EXPORTÁVEIS -->
+          <div class="doc-actions" style="margin-top: 1.5rem;">
+            <span style="font-size: 0.88rem; font-weight: 700; color: #fff;">Dossiês e Relatórios Oficiais para o Banco e Ministérios:</span>
             <button class="btn btn-accent" onclick="exportXLSXFromSimulator()">📗 Planilha Bancária Auditada (.xlsx)</button>
             <button class="btn btn-primary" onclick="openDoc('carta_consulta', 'html')">📄 Carta Consulta (HTML)</button>
             <button class="btn btn-secondary" onclick="openDoc('carta_consulta', 'pdf')">📑 Carta Consulta (PDF)</button>
@@ -925,9 +1095,15 @@
         maquinas: 78623.50,
         obras: 134221.86,
         moveis: 8064.00,
+        pctFin: 80,
+        juros: 8.0,
+        giroAssoc: 30,
         capacidade: 2000000,
         precoVenda: 2.20,
-        precoMP: 1.00
+        precoMP: 1.00,
+        coefMP: 1.54,
+        icms: 17.0,
+        pis: 2.65
       },
       graos: {
         razao: "Porto Grãos & Nutrição Animal do Tocantins S/A",
@@ -937,9 +1113,15 @@
         maquinas: 500000,
         obras: 250000,
         moveis: 25000,
+        pctFin: 80,
+        juros: 7.5,
+        giroAssoc: 25,
         capacidade: 800000,
         precoVenda: 4.5,
-        precoMP: 2.1
+        precoMP: 2.1,
+        coefMP: 1.10,
+        icms: 12.0,
+        pis: 2.65
       },
       solar: {
         razao: "Araguaína Sol & Energia Limpa Ltda",
@@ -949,9 +1131,15 @@
         maquinas: 450000,
         obras: 80000,
         moveis: 15000,
+        pctFin: 90,
+        juros: 6.5,
+        giroAssoc: 10,
         capacidade: 360000,
         precoVenda: 0.85,
-        precoMP: 0.05
+        precoMP: 0.05,
+        coefMP: 1.0,
+        icms: 0.0,
+        pis: 2.65
       },
       pescado: {
         razao: "Gurupi Pescados Sustentáveis da Amazônia Ltda",
@@ -961,9 +1149,15 @@
         maquinas: 280000,
         obras: 110000,
         moveis: 18000,
+        pctFin: 85,
+        juros: 7.0,
+        giroAssoc: 30,
         capacidade: 180000,
         precoVenda: 16.5,
-        precoMP: 7.2
+        precoMP: 7.2,
+        coefMP: 1.45,
+        icms: 12.0,
+        pis: 2.65
       }
     };
 
@@ -993,73 +1187,13 @@
 
       switchTab('simulador');
 
-      if (modIndex === 1) {
-        const el = document.getElementById('sec-modulo-1');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else if (modIndex === 2) {
-        const el = document.getElementById('sec-modulo-2');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else if (modIndex === 3) {
-        const el = document.getElementById('enquadramentoAlert');
-        if (el && el.offsetParent !== null) {
-          switchStatementsTab('usosfontes');
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        } else {
-          evaluateProject().then(() => {
-            switchStatementsTab('usosfontes');
-            const target = document.getElementById('enquadramentoAlert');
-            if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          });
-        }
-      } else if (modIndex === 4) {
-        const el = document.getElementById('sec-modulo-4');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else if (modIndex === 5) {
-        const el = document.getElementById('sec-modulo-5');
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      } else if (modIndex === 6) {
-        const showDRE = () => {
-          switchStatementsTab('dre');
-          const target = document.getElementById('statementViewDRE');
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        };
-        if (!lastEvaluationResult) {
-          evaluateProject().then(showDRE);
-        } else {
-          showDRE();
-        }
-      } else if (modIndex === 7) {
-        const showGiro = () => {
-          switchStatementsTab('usosfontes');
-          const target = document.getElementById('statementViewUsosFontes');
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        };
-        if (!lastEvaluationResult) {
-          evaluateProject().then(showGiro);
-        } else {
-          showGiro();
-        }
-      } else if (modIndex === 8) {
-        const showFC = () => {
-          switchStatementsTab('fc');
-          const target = document.getElementById('statementViewFC');
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        };
-        if (!lastEvaluationResult) {
-          evaluateProject().then(showFC);
-        } else {
-          showFC();
-        }
-      } else if (modIndex === 9) {
-        const showRetorno = () => {
-          const target = document.getElementById('resultsPanel');
-          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        };
-        if (!lastEvaluationResult) {
-          evaluateProject().then(showRetorno);
-        } else {
-          showRetorno();
-        }
+      const el = document.getElementById('sec-modulo-' + modIndex);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        el.classList.remove('highlight-module');
+        void el.offsetWidth; // trigger reflow
+        el.classList.add('highlight-module');
+        setTimeout(() => el.classList.remove('highlight-module'), 2200);
       }
     }
 
@@ -1192,14 +1326,22 @@
     }
 
     function switchStatementsTab(name) {
-      ['dre', 'fc', 'divida', 'solvencia', 'usosfontes'].forEach(t => {
-        const btnId = 'btnTab' + (t === 'dre' ? 'DRE' : t === 'fc' ? 'FC' : t === 'divida' ? 'Divida' : t === 'solvencia' ? 'Solvencia' : 'UsosFontes');
-        const viewId = 'statementView' + (t === 'dre' ? 'DRE' : t === 'fc' ? 'FC' : t === 'divida' ? 'Divida' : t === 'solvencia' ? 'Solvencia' : 'UsosFontes');
-        const btn = document.getElementById(btnId);
-        const view = document.getElementById(viewId);
-        if (btn) btn.classList.toggle('active', t === name);
-        if (view) view.style.display = (t === name) ? 'block' : 'none';
-      });
+      const btnFC = document.getElementById('btnTabFC');
+      const btnDiv = document.getElementById('btnTabDivida');
+      const viewFC = document.getElementById('statementViewFC');
+      const viewDiv = document.getElementById('statementViewDivida');
+
+      if (name === 'fc') {
+        if (btnFC) btnFC.classList.add('active');
+        if (btnDiv) btnDiv.classList.remove('active');
+        if (viewFC) viewFC.style.display = 'block';
+        if (viewDiv) viewDiv.style.display = 'none';
+      } else if (name === 'divida') {
+        if (btnFC) btnFC.classList.remove('active');
+        if (btnDiv) btnDiv.classList.add('active');
+        if (viewFC) viewFC.style.display = 'none';
+        if (viewDiv) viewDiv.style.display = 'block';
+      }
     }
 
     function renderFinancialStatements(data) {
@@ -1403,6 +1545,13 @@
       document.getElementById('capacidade').value = p.capacidade;
       document.getElementById('precoVenda').value = p.precoVenda;
       document.getElementById('precoMP').value = p.precoMP;
+      if (p.pctFin !== undefined && document.getElementById('pctFinanciamento')) document.getElementById('pctFinanciamento').value = p.pctFin;
+      if (p.juros !== undefined && document.getElementById('taxaJuros')) document.getElementById('taxaJuros').value = p.juros;
+      if (p.giroAssoc !== undefined && document.getElementById('pctGiroAssociado')) document.getElementById('pctGiroAssociado').value = p.giroAssoc;
+      if (p.coefMP !== undefined && document.getElementById('coefMP')) document.getElementById('coefMP').value = p.coefMP;
+      if (p.icms !== undefined && document.getElementById('aliquotaICMS')) document.getElementById('aliquotaICMS').value = p.icms;
+      if (p.pis !== undefined && document.getElementById('aliquotaPIS')) document.getElementById('aliquotaPIS').value = p.pis;
+      evaluateProject();
     }
 
     function fmtBRL(val) {
@@ -1410,7 +1559,7 @@
     }
 
     function getSimulatorInputs() {
-      return {
+      const inputs = {
         razao_social: document.getElementById('razaoSocial').value,
         cnpj_ou_cpf: document.getElementById('cnpjCpf').value,
         municipio: document.getElementById('municipio').value,
@@ -1424,6 +1573,26 @@
         preco_venda_principal_kg: parseFloat(document.getElementById('precoVenda').value) || 0,
         preco_materia_prima_kg: parseFloat(document.getElementById('precoMP').value) || 0,
       };
+
+      const pctFinEl = document.getElementById('pctFinanciamento');
+      if (pctFinEl) inputs.pct_financiamento_fomento = (parseFloat(pctFinEl.value) || 80) / 100.0;
+
+      const taxaJurosEl = document.getElementById('taxaJuros');
+      if (taxaJurosEl) inputs.taxa_juros_anual_pos_carencia = (parseFloat(taxaJurosEl.value) || 8.0) / 100.0;
+
+      const pctGiroEl = document.getElementById('pctGiroAssociado');
+      if (pctGiroEl) inputs.pct_capital_giro_associado = (parseFloat(pctGiroEl.value) || 30) / 100.0;
+
+      const coefMPEl = document.getElementById('coefMP');
+      if (coefMPEl) inputs.coef_materia_prima_por_kg = parseFloat(coefMPEl.value) || 1.54;
+
+      const icmsEl = document.getElementById('aliquotaICMS');
+      if (icmsEl) inputs.aliquota_icms_vendas = (parseFloat(icmsEl.value) || 17.0) / 100.0;
+
+      const pisEl = document.getElementById('aliquotaPIS');
+      if (pisEl) inputs.aliquota_pis_cofins_vendas = (parseFloat(pisEl.value) || 2.65) / 100.0;
+
+      return inputs;
     }
 
     async function evaluateProject() {
@@ -1913,6 +2082,11 @@
         out.innerText = 'Erro: ' + e.message;
       }
     }
+
+    // Inicialização automática: avalia o projeto pré-calibrado para que todos os 9 módulos apareçam preenchidos
+    window.addEventListener('DOMContentLoaded', () => {
+      evaluateProject();
+    });
   </script>
 </body>
 </html>

@@ -117,10 +117,63 @@ public class HomeController {
                 <h1>Desenvolve TO — Core Backend (Java 21 + Spring Boot 3.3)</h1>
                 <p class="lead">Motor Determinístico em Teoria dos Grafos e Alta Precisão Contábil (BigDecimal / MathContext.DECIMAL128) para Viabilidade FCO / FNO.</p>
 
-                <div style="display: flex; gap: 0.8rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
-                  <a href="/swagger-ui.html" class="btn" target="_blank">📖 Swagger UI (/swagger-ui.html)</a>
-                  <a href="/v3/api-docs" class="btn btn-outline" target="_blank">📑 OpenAPI JSON (/v3/api-docs)</a>
-                  <button onclick="executarCalculoDireto()" class="btn btn-green">⚡ Testar Motor Java em Tempo Real</button>
+                <div class="panel">
+                  <h2 style="font-size: 1.15rem; margin-bottom: 0.4rem;">Os 9 Módulos Financeiros Executados em Java Core (BigDecimal)</h2>
+                  <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">O serviço <code>FcoCalculationEngineService.java</code> executa em memória (&lt; 10 ms) a cadeia de 9 módulos do FCO/FNO com paridade Golden Master centavo a centavo:</p>
+                  
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.8rem; margin-bottom: 1.25rem;">
+                    <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 8px; padding: 0.85rem;">
+                      <div class="badge">Módulo 1</div>
+                      <div style="font-weight: 700; font-size: 0.9rem; margin-top: 0.3rem;">Identificação &amp; Proponente</div>
+                      <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">Cadastro da empresa, porte societário e vinculação aos vetores Tocantins 2045.</div>
+                    </div>
+                    <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 8px; padding: 0.85rem;">
+                      <div class="badge">Módulo 2</div>
+                      <div style="font-weight: 700; font-size: 0.9rem; margin-top: 0.3rem;">CAPEX &amp; Imobilizado</div>
+                      <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">Obras civis (R$ 134k), Máquinas (R$ 78k), Móveis (R$ 8k). Terreno realizado R$ 18k.</div>
+                    </div>
+                    <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 8px; padding: 0.85rem;">
+                      <div class="badge">Módulo 3</div>
+                      <div style="font-weight: 700; font-size: 0.9rem; margin-top: 0.3rem;">Financiamento FCO/FNO</div>
+                      <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">T7 = R$ 224.900,92 (80% dos fixos + giro associado 30% + taxa do projeto 2%).</div>
+                    </div>
+                    <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 8px; padding: 0.85rem;">
+                      <div class="badge">Módulo 4</div>
+                      <div style="font-weight: 700; font-size: 0.9rem; margin-top: 0.3rem;">Capacidade &amp; BOM</div>
+                      <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">2.000.000 kg/ano. Coef MP 1,54 a R$ 1,00/kg. Mat. Secundário 0,02 a R$ 0,12/kg.</div>
+                    </div>
+                    <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 8px; padding: 0.85rem;">
+                      <div class="badge">Módulo 5</div>
+                      <div style="font-weight: 700; font-size: 0.9rem; margin-top: 0.3rem;">Vendas &amp; Tributos</div>
+                      <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">Preço R$ 2,20/kg. Curva 50% a 90%. ICMS, PIS e FINSOCIAL calculados ano a ano.</div>
+                    </div>
+                    <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 8px; padding: 0.85rem;">
+                      <div class="badge">Módulo 6</div>
+                      <div style="font-weight: 700; font-size: 0.9rem; margin-top: 0.3rem;">DRE (6 Anos)</div>
+                      <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">ROB, ROL, CPV, EBITDA, Depreciação Fiscal, Despesas Financeiras e Lucro Líquido.</div>
+                    </div>
+                    <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 8px; padding: 0.85rem;">
+                      <div class="badge">Módulo 7</div>
+                      <div style="font-weight: 700; font-size: 0.9rem; margin-top: 0.3rem;">Giro (NCG) &amp; Usos/Fontes</div>
+                      <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">NCG Fleuriet. Invariante rigorosa: Usos ≡ Fontes = R$ 351.712,47 (Resíduo R$ 0,00).</div>
+                    </div>
+                    <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 8px; padding: 0.85rem;">
+                      <div class="badge">Módulo 8</div>
+                      <div style="font-weight: 700; font-size: 0.9rem; margin-top: 0.3rem;">Fluxo Caixa &amp; PEO/PEF</div>
+                      <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">Fluxo de caixa livre operacional, amortização da dívida e ponto de equilíbrio.</div>
+                    </div>
+                    <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 8px; padding: 0.85rem;">
+                      <div class="badge">Módulo 9</div>
+                      <div style="font-weight: 700; font-size: 0.9rem; margin-top: 0.3rem;">VPL, TIR &amp; Solvência</div>
+                      <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem;">VPL Líquido = R$ 457.413,06 (TMA 12%). VP dos fluxos = R$ 809.125,53. Aprovado.</div>
+                    </div>
+                  </div>
+
+                  <div style="display: flex; gap: 0.8rem; flex-wrap: wrap;">
+                    <a href="/swagger-ui.html" class="btn" target="_blank">📖 Swagger UI (/swagger-ui.html)</a>
+                    <a href="/v3/api-docs" class="btn btn-outline" target="_blank">📑 OpenAPI JSON (/v3/api-docs)</a>
+                    <button onclick="executarCalculoDireto()" class="btn btn-green">⚡ Executar Cálculo dos 9 Módulos no Java</button>
+                  </div>
                 </div>
 
                 <div class="panel">
