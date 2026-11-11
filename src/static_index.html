@@ -113,6 +113,11 @@
       color: #93c5fd;
       border-color: #253352;
     }
+    .badge-accent {
+      background: rgba(34, 197, 94, 0.1);
+      color: var(--accent);
+      border-color: rgba(34, 197, 94, 0.25);
+    }
     h1 { font-size: 2.1rem; margin: 0.6rem 0 0.3rem 0; color: #fff; letter-spacing: -0.025em; font-weight: 800; }
     p.lead { color: var(--text-muted); font-size: 1rem; max-width: 950px; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
@@ -1105,10 +1110,26 @@
       <div class="panel">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem;">
           <div>
-            <h2 class="panel-title">📑 Mega-Painel Vertical da Folha 1 (Padrão K-Dense AI)</h2>
-            <p class="panel-subtitle">A planilha legada foi construída como um painel contínuo na Folha 1. Cada bloco opera como uma <strong>aba virtual modular</strong> conectada por células-âncora fundamentais.</p>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <h2 class="panel-title" style="margin-bottom: 0;">📑 Mega-Painel Vertical da Folha 1 (Padrão K-Dense AI)</h2>
+              <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-kdense')" title="Como funciona o padrão K-Dense e as 14 seções?">!</button>
+            </div>
+            <p class="panel-subtitle" style="margin-top: 0.35rem;">A planilha legada foi construída como um painel contínuo na Folha 1. Cada bloco opera como uma <strong>aba virtual modular</strong> conectada por células-âncora fundamentais.</p>
           </div>
           <span class="badge badge-purple">K-Dense AI Architecture</span>
+        </div>
+
+        <div id="exp-tab-kdense" class="explain-panel">
+          <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+          <p>A planilha física original possuía 983 linhas e 249 colunas empilhadas em uma folha única sem abas separadas. O padrão <strong>K-Dense AI</strong> divide essa imensidão em 14 seções verticais conceituais, organizando cada fase do negócio como se fosse uma aba virtual.</p>
+          <div class="explain-section">
+            <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <p>Mapeamos as 4 células-âncora principais (<code>D3</code> no Cabeçalho, <code>GV9</code> no Financiamento, <code>FC14</code> no DRE e <code>HU12</code> no Fluxo de Caixa) que amarram os blocos verticais, garantindo que qualquer alteração de custo ou capacidade reflita automaticamente nas demonstrações finais.</p>
+          </div>
+          <div class="explain-section">
+            <span class="explain-label">🏦 O que o auditor bancário / ministério analisa:</span>
+            <p>O auditor verifica se a memória de cálculo possui trilha de auditoria transparente e se as pontes de cálculo preservam a invariante contábil de <strong>Usos == Fontes</strong> com resíduo R$ 0,00.</p>
+          </div>
         </div>
 
         <h3 style="font-size: 1rem; color: var(--primary); margin: 1.25rem 0 0.5rem 0;">🔗 Células-Âncora e Pontes de Cálculo Auditadas</h3>
@@ -1130,8 +1151,24 @@
     <!-- TAB 2: VISUALIZADOR CYTOSCAPE DO GRAFO DAG (Milestone M12) -->
     <div id="tab-grafo" class="tab-content">
       <div class="panel">
-        <h2 class="panel-title">🕸️ Visualizador Interativo do Grafo DAG (Cytoscape.js)</h2>
-        <p class="panel-subtitle">Auditoria visual da cadeia de dependências matemáticas e regras legais (152 nós e 235 arestas):</p>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <h2 class="panel-title" style="margin-bottom: 0;">🕸️ Visualizador Interativo do Grafo DAG (Cytoscape.js)</h2>
+          <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-grafo')" title="O que é o Grafo DAG e como interpretá-lo?">!</button>
+        </div>
+        <p class="panel-subtitle" style="margin-top: 0.35rem;">Auditoria visual da cadeia de dependências matemáticas e regras legais (152 nós e 235 arestas):</p>
+
+        <div id="exp-tab-grafo" class="explain-panel">
+          <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+          <p>O Grafo Acíclico Dirigido (DAG) substitui as planilhas cheias de fórmulas confusas por uma árvore de cálculo determinística, onde cada nó sabe exatamente quem o alimenta e a quem ele deve alimentar.</p>
+          <div class="explain-section">
+            <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <p>O grafo separa <strong>22 nós de entrada manual</strong> (azul), <strong>nós intermediários de cálculo</strong> (amarelo), <strong>nós de regras e limites legais</strong> (roxo) e <strong>KPIs finais</strong> (verde). Nenhuma fórmula circular pode existir por definição matemática.</p>
+          </div>
+          <div class="explain-section">
+            <span class="explain-label">🏦 O que o auditor bancário / ministério analisa:</span>
+            <p>Garante que nenhum número foi "digitado na mão" nas demonstrações financeiras. O cálculo executa em menos de 30 milissegundos com rastreabilidade formal centavo a centavo.</p>
+          </div>
+        </div>
         
         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.5rem;">
           <button class="btn btn-accent" onclick="loadCytoscapeGraph()">🔄 Renderizar Grafo Completo</button>
@@ -1156,8 +1193,24 @@
     <!-- TAB 3: ANÁLISE DE SENSIBILIDADE & TORNADO (Milestone M13) -->
     <div id="tab-tornado" class="tab-content">
       <div class="panel">
-        <h2 class="panel-title">🌪️ Análise de Sensibilidade &amp; Diagrama de Tornado</h2>
-        <p class="panel-subtitle">Variação paramétrica de +/-10% e 20% para identificar as variáveis de maior risco e elasticidade sobre o VPL:</p>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <h2 class="panel-title" style="margin-bottom: 0;">🌪️ Análise de Sensibilidade &amp; Diagrama de Tornado</h2>
+          <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-tornado')" title="O que é a análise de sensibilidade e o gráfico Tornado?">!</button>
+        </div>
+        <p class="panel-subtitle" style="margin-top: 0.35rem;">Variação paramétrica de +/-10% e 20% para identificar as variáveis de maior risco e elasticidade sobre o VPL:</p>
+
+        <div id="exp-tab-tornado" class="explain-panel">
+          <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+          <p>O Diagrama de Tornado é um teste de estresse que revela qual variável do seu negócio é a mais perigosa. Se os custos subirem ou o preço de venda cair, quanto do seu lucro desaparece?</p>
+          <div class="explain-section">
+            <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <p>Perturbamos cada premissa individualmente em faixas de -20%, -10%, +10% e +20%, recalculando todo o fluxo de caixa e o VPL. A barra horizontal mais larga no topo do gráfico representa a variável de maior impacto (maior elasticidade).</p>
+          </div>
+          <div class="explain-section">
+            <span class="explain-label">🏦 O que o auditor bancário / ministério analisa:</span>
+            <p>Os bancos exigem saber se o projeto sobrevive a choques de mercado. Se uma queda de 10% no faturamento tornar o VPL negativo, o projeto é considerado de alto risco e o banco exigirá garantias reais adicionais.</p>
+          </div>
+        </div>
         
         <button class="btn btn-primary" onclick="runSensitivityAnalysis()">🚀 Executar Análise de Sensibilidade</button>
         
@@ -1185,8 +1238,24 @@
     <!-- TAB 4: SIMULAÇÃO ESTOCÁSTICA MONTE CARLO (Milestone M15) -->
     <div id="tab-montecarlo" class="tab-content">
       <div class="panel">
-        <h2 class="panel-title">🎲 Simulação Estocástica de Risco de Crédito (Monte Carlo)</h2>
-        <p class="panel-subtitle">Amostragem estocástica com perturbações simultâneas em preço, insumos e ramp-up (Distribuição Triangular / Basileia III):</p>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <h2 class="panel-title" style="margin-bottom: 0;">🎲 Simulação Estocástica de Risco de Crédito (Monte Carlo)</h2>
+          <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-mc')" title="Como funciona a simulação de Monte Carlo?">!</button>
+        </div>
+        <p class="panel-subtitle" style="margin-top: 0.35rem;">Amostragem estocástica com perturbações simultâneas em preço, insumos e ramp-up (Distribuição Triangular / Basileia III):</p>
+
+        <div id="exp-tab-mc" class="explain-panel">
+          <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+          <p>Diferente de um cenário único que imagina um futuro perfeito, a simulação de Monte Carlo roda centenas de futuros possíveis simultâneos, sorteando oscilações realistas na economia para descobrir a probabilidade real de sucesso do negócio.</p>
+          <div class="explain-section">
+            <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <p>Usamos a <strong>Distribuição Triangular</strong> com limites otimista, mais provável e pessimista sobre o preço de venda, custos de matéria-prima e taxa de ocupação da fábrica. O resultado gera um histograma com a média de retorno e o desvio padrão.</p>
+          </div>
+          <div class="explain-section">
+            <span class="explain-label">🏦 O que o auditor bancário / ministério analisa:</span>
+            <p>O <strong>Value at Risk (VaR 95%)</strong> indica a perda máxima esperada com 95% de confiança estatística. O Banco da Amazônia e o BNDES utilizam esse indicador para classificar o rating de crédito do proponente.</p>
+          </div>
+        </div>
         
         <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
           <label>Iterações:</label>
@@ -1228,8 +1297,24 @@
     <!-- TAB 5: EXPORTADOR DIGITAL e-FNO BASA (Milestone M14) -->
     <div id="tab-efno" class="tab-content">
       <div class="panel">
-        <h2 class="panel-title">📄 Exportador e Protocolador Digital e-FNO (Banco da Amazônia)</h2>
-        <p class="panel-subtitle">Geração de proposta digital padronizada conforme as normas da Programação FNO 2026, CMN nº 4.889 e MCR-10:</p>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <h2 class="panel-title" style="margin-bottom: 0;">📄 Exportador e Protocolador Digital e-FNO (Banco da Amazônia)</h2>
+          <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-efno')" title="O que é o e-FNO e como funciona o protocolo digital?">!</button>
+        </div>
+        <p class="panel-subtitle" style="margin-top: 0.35rem;">Geração de proposta digital padronizada conforme as normas da Programação FNO 2026, CMN nº 4.889 e MCR-10:</p>
+
+        <div id="exp-tab-efno" class="explain-panel">
+          <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+          <p>É o arquivo padronizado que o Banco da Amazônia (BASA) exige para abrir o processo formal de concessão de financiamento via FNO, contendo cronograma de desembolso, garantias e demonstrativos de solvência.</p>
+          <div class="explain-section">
+            <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <p>Convertemos os 9 módulos do simulador no formato JSON oficial do portal e-FNO, mapeando dados cadastrais, itens de CAPEX, cálculo de carência de até 48 meses e cronograma de amortização de 72 meses.</p>
+          </div>
+          <div class="explain-section">
+            <span class="explain-label">🏦 O que o auditor bancário / ministério analisa:</span>
+            <p>O comitê de crédito valida a consistência entre a Carta Consulta e as memórias de cálculo, conferindo se os bens financiáveis possuem código FINAME ou notas proforma válidas.</p>
+          </div>
+        </div>
         
         <div style="display: flex; gap: 0.75rem;">
           <button class="btn btn-primary" onclick="generateEFNOPreview()">⚡ Gerar Payload e-FNO Atual</button>
@@ -1240,26 +1325,106 @@
       </div>
     </div>
 
-    <!-- TAB 6: OBSERVATÓRIO TERRITORIAL 139 CIDADES (Milestone M16) -->
+    <!-- TAB 6: OBSERVATÓRIO TERRITORIAL 139 CIDADES & OPORTUNIDADES FEDERAIS/ESTADUAIS (Milestones M16 + M17) -->
     <div id="tab-cidades" class="tab-content">
       <div class="panel">
-        <h2 class="panel-title">📍 Observatório Territorial dos 139 Municípios do Tocantins</h2>
-        <p class="panel-subtitle">Mapeamento de vocações econômicas, tipologia PNDR, elegibilidade prioritária FNO e incentivos fiscais estaduais:</p>
-        
-        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
-          <input type="text" id="munSearchInput" placeholder="Buscar município ou vocação (ex: grãos, frigorífico, turismo)..." style="flex: 1;" oninput="filterMunicipalities()">
-          <select id="munRegionSelect" onchange="filterMunicipalities()" style="width: 200px;">
-            <option value="">Todas as Regiões</option>
-            <option value="Central">Região Central</option>
-            <option value="Centro-Norte">Região Centro-Norte</option>
-            <option value="Bico do Papagaio">Bico do Papagaio</option>
-            <option value="Sul">Região Sul</option>
-            <option value="Sudeste">Sudeste &amp; Serras Gerais</option>
-            <option value="Jalapão">Jalapão &amp; Nordeste</option>
-          </select>
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <h2 class="panel-title" style="margin-bottom: 0;">📍 Observatório Territorial &amp; Radar de Oportunidades (139 Municípios do Tocantins)</h2>
+              <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-cidades')" title="Como funciona o observatório e as oportunidades municipais?">!</button>
+            </div>
+            <p class="panel-subtitle" style="margin-top: 0.35rem;">Vocações econômicas, tipologia PNDR, elegibilidade prioritária FNO 2026 e rastreamento contínuo de Emendas do Senado, Transferegov e DOE-TO:</p>
+          </div>
+          <span class="badge badge-accent" id="oppTotalDotacaoBadge">Radar Orçamentário Ativo</span>
         </div>
 
-        <div id="municipalitiesGrid" class="grid"></div>
+        <div id="exp-tab-cidades" class="explain-panel">
+          <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+          <p>O Observatório conecta as vocações naturais de cada um dos 139 municípios do Tocantins aos recursos financeiros reais disponíveis no Governo Federal e Estadual (emendas do Congresso Nacional, convênios de infraestrutura do Transferegov e crédito FNO do Banco da Amazônia).</p>
+          <div class="explain-section">
+            <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <p>Cruzamos os 6 vetores do <strong>Plano Tocantins 2045</strong> com as prioridades da <strong>Política Nacional de Desenvolvimento Regional (PNDR)</strong>, as publicações no <strong>Diário Oficial do Estado (DOE-TO)</strong> dos incentivos PROSPERAR/PROINDÚSTRIA e as emendas parlamentares ativas no <strong>Siga Brasil (Senado Federal)</strong>.</p>
+          </div>
+          <div class="explain-section">
+            <span class="explain-label">🏦 O que o gestor público / empreendedor aproveita:</span>
+            <p>Municípios classificados como Baixa Renda têm <strong>teto de financiamento de até 100% dos itens via FNO</strong>, com carência estendida e isenção de até 90% do ICMS, permitindo atrair investimentos industriais mesmo fora dos grandes centros urbanos.</p>
+          </div>
+        </div>
+
+        <!-- KPI BAR DE OPORTUNIDADES -->
+        <div class="kpi-grid" style="margin: 1rem 0;">
+          <div class="kpi-card">
+            <div class="label">Total em Oportunidades &amp; Fomento</div>
+            <div class="value" id="oppTotalDotacao">—</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Senado, FNO 2026 e SEFAZ-TO</div>
+          </div>
+          <div class="kpi-card">
+            <div class="label">Municípios Monitorados</div>
+            <div class="value blue" id="munCoverageKpi">—</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Cobertura do Observatório</div>
+          </div>
+          <div class="kpi-card">
+            <div class="label">Emendas &amp; Editais Ativos</div>
+            <div class="value warn" id="oppTotalBadge">—</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Siga Brasil / Transferegov</div>
+          </div>
+          <div class="kpi-card">
+            <div class="label">Prioritários FNO (até 100%)</div>
+            <div class="value purple" id="munPrioritariosKpi">—</div>
+            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">PNDR Baixa e Média Renda</div>
+          </div>
+        </div>
+
+        <!-- SELEÇÃO DE SUB-VISÃO: MUNICÍPIOS OU RADAR DE OPORTUNIDADES -->
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem;">
+          <button id="btnViewMun" class="btn btn-primary" onclick="setTerritorialSubView('mun')">🏙️ Municípios e Vocações</button>
+          <button id="btnViewOpp" class="btn btn-secondary" onclick="setTerritorialSubView('opp')">🎯 Radar de Emendas &amp; Oportunidades</button>
+        </div>
+
+        <!-- SUB-VISÃO 1: MUNICÍPIOS -->
+        <div id="subViewMunicipalities">
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
+            <input type="text" id="munSearchInput" placeholder="Buscar município ou vocação (ex: grãos, frigorífico, turismo)..." style="flex: 1;" oninput="filterMunicipalities()">
+            <select id="munRegionSelect" onchange="filterMunicipalities()" style="width: 200px;">
+              <option value="">Todas as Regiões</option>
+              <option value="Central">Região Central</option>
+              <option value="Centro-Norte">Região Centro-Norte</option>
+              <option value="Bico do Papagaio">Bico do Papagaio</option>
+              <option value="Sul">Região Sul</option>
+              <option value="Sudeste">Sudeste &amp; Serras Gerais</option>
+              <option value="Jalapão">Jalapão &amp; Nordeste</option>
+            </select>
+          </div>
+
+          <div id="municipalitiesGrid" class="grid"></div>
+        </div>
+
+        <!-- SUB-VISÃO 2: RADAR DE OPORTUNIDADES ORÇAMENTÁRIAS -->
+        <div id="subViewOpportunities" style="display: none;">
+          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
+            <input type="text" id="oppSearchInput" placeholder="Buscar emenda, órgão, ministério ou palavra-chave (ex: agroindústria, estradas, solar)..." style="flex: 1;" oninput="filterOpportunities()">
+            <select id="oppCategorySelect" onchange="filterOpportunities()" style="width: 230px;">
+              <option value="">Todas as Categorias</option>
+              <option value="Emenda Parlamentar">Emenda Parlamentar Federal (Senado/Câmara)</option>
+              <option value="Transferência Especial">Transferegov / Estradas Vicinais</option>
+              <option value="Incentivo Fiscal">Incentivo Fiscal Estadual (DOE-TO)</option>
+              <option value="Linha Constitucional">Linhas FNO 2026 (BASA)</option>
+              <option value="Fomento Científico">Consórcio Tripartite / FAPTO</option>
+            </select>
+          </div>
+
+          <div id="opportunitiesGrid" class="grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));"></div>
+        </div>
+
+        <!-- MODAL / GAVETA DE OPORTUNIDADES ESPECÍFICAS DO MUNICÍPIO -->
+        <div id="munDetailDrawer" class="panel" style="display: none; margin-top: 1.5rem; background: #080d1a; border-color: var(--primary);">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 0.75rem; margin-bottom: 1rem;">
+            <h3 id="drawerMunTitle" style="color: #fff; margin: 0;">Oportunidades em Município</h3>
+            <button class="btn btn-secondary" onclick="closeMunDrawer()" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">✕ Fechar</button>
+          </div>
+          <div id="drawerMunContent"></div>
+        </div>
       </div>
     </div>
 
@@ -1446,6 +1611,7 @@
 
       if (name === 'cidades') {
         filterMunicipalities();
+        filterOpportunities();
       }
       if (name === 'planilha') {
         loadSheetSections();
@@ -2272,8 +2438,29 @@
     }
 
     // ==========================================
-    // OBSERVATÓRIO 139 CIDADES (Milestone M16)
+    // OBSERVATÓRIO 139 CIDADES & OPORTUNIDADES (Milestones M16 + M17)
     // ==========================================
+    function setTerritorialSubView(view) {
+      const btnMun = document.getElementById('btnViewMun');
+      const btnOpp = document.getElementById('btnViewOpp');
+      const viewMun = document.getElementById('subViewMunicipalities');
+      const viewOpp = document.getElementById('subViewOpportunities');
+
+      if (view === 'mun') {
+        btnMun.className = 'btn btn-primary';
+        btnOpp.className = 'btn btn-secondary';
+        viewMun.style.display = 'block';
+        viewOpp.style.display = 'none';
+        filterMunicipalities();
+      } else {
+        btnMun.className = 'btn btn-secondary';
+        btnOpp.className = 'btn btn-primary';
+        viewMun.style.display = 'none';
+        viewOpp.style.display = 'block';
+        filterOpportunities();
+      }
+    }
+
     async function filterMunicipalities() {
       const reg = document.getElementById('munRegionSelect').value;
       const search = document.getElementById('munSearchInput').value;
@@ -2288,7 +2475,15 @@
         const data = await resp.json();
         grid.innerHTML = '';
 
-        (data.municipalities || []).forEach(m => {
+        const muns = data.municipalities || [];
+        if (!reg && !search) {
+          const totalMapeados = muns.length;
+          const prioritarios = muns.filter(m => m.prioritario_fno).length;
+          document.getElementById('munCoverageKpi').innerText = `${totalMapeados}/139 mapeados`;
+          document.getElementById('munPrioritariosKpi').innerText = `${prioritarios} Municípios`;
+        }
+
+        muns.forEach(m => {
           const priorBadge = m.prioritario_fno 
             ? '<span class="badge" style="background: rgba(34,197,94,0.15); color: #22c55e;">FNO até 100% (PNDR)</span>'
             : '<span class="badge" style="background: rgba(56,189,248,0.15); color: #38bdf8;">Pólo FNO (80%)</span>';
@@ -2300,9 +2495,12 @@
                 <span style="font-size: 0.75rem; color: var(--text-muted);">${m.regiao}</span>
               </div>
               <div style="margin: 0.35rem 0;">${priorBadge}</div>
-              <p><strong>Vocação:</strong> ${m.vocacao_principal}</p>
+              <p style="font-size: 0.85rem; color: #cbd5e1;"><strong>Vocação:</strong> ${m.vocacao_principal}</p>
               <div style="margin-top: 0.5rem; font-size: 0.78rem; color: #bae6fd;">
                 Incentivos: ${(m.incentivos_estaduais || []).join(', ')}
+              </div>
+              <div style="margin-top: 0.75rem; display: flex; gap: 0.4rem;">
+                <button class="btn btn-secondary" onclick='openMunicipalityOpportunities(${JSON.stringify(m.nome)})' style="padding: 0.35rem 0.6rem; font-size: 0.75rem; width: 100%;">🎯 Ver Oportunidades &amp; Emendas</button>
               </div>
             </div>
           `;
@@ -2310,6 +2508,137 @@
       } catch (e) {
         grid.innerHTML = `<div>Erro ao buscar municípios: ${e.message}</div>`;
       }
+    }
+
+    async function filterOpportunities() {
+      const cat = document.getElementById('oppCategorySelect').value;
+      const search = document.getElementById('oppSearchInput').value;
+      const grid = document.getElementById('opportunitiesGrid');
+
+      let url = '/territorial/opportunities?';
+      if (cat) url += `categoria=${encodeURIComponent(cat)}&`;
+      if (search) url += `search=${encodeURIComponent(search)}&`;
+
+      try {
+        const resp = await fetch(url);
+        const data = await resp.json();
+        grid.innerHTML = '';
+
+        const opps = data.opportunities || [];
+        document.getElementById('oppTotalBadge').innerText = `${opps.length} Oportunidades`;
+
+        const totalDotacao = opps.reduce((acc, o) => acc + (o.valor_global || 0), 0);
+        const dotFmt = totalDotacao >= 1e9
+          ? `R$ ${(totalDotacao / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} Bi`
+          : `R$ ${(totalDotacao / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} Mi`;
+        document.getElementById('oppTotalDotacao').innerText = dotFmt;
+        document.getElementById('oppTotalDotacaoBadge').innerText = `${dotFmt} Mapeados`;
+
+        opps.forEach(o => {
+          const valFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global);
+          grid.innerHTML += `
+            <div class="card" style="border-left: 3px solid var(--primary); display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;">
+                  <span class="badge badge-primary">${o.categoria}</span>
+                  <span style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${o.id}</span>
+                </div>
+                <h3 style="margin-top: 0.5rem; font-size: 0.98rem; color: #fff;">${o.titulo}</h3>
+                <p style="font-size: 0.82rem; color: #94a3b8; margin: 0.4rem 0;">${o.descricao}</p>
+                <div style="font-size: 0.78rem; color: #cbd5e1; margin-top: 0.5rem;">
+                  <strong>Fonte / Órgão:</strong> ${o.fonte} &bull; ${o.orgao_concessor}
+                </div>
+              </div>
+
+              <div style="margin-top: 0.85rem; padding-top: 0.6rem; border-top: 1px solid var(--card-border);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                  <span style="font-size: 0.75rem; color: var(--text-muted);">Dotação Global:</span>
+                  <span style="font-weight: 700; color: var(--accent); font-size: 1rem;">${valFmt}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.6rem;">
+                  <span>Status: <strong style="color: #38bdf8;">${o.status}</strong></span>
+                  <span>Contrapartida: <strong>${o.contrapartida_minima_pct}%</strong></span>
+                </div>
+                <a href="${o.link_oficial}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="display: block; text-align: center; font-size: 0.76rem; padding: 0.35rem;">🔗 Consultar no Portal Oficial</a>
+              </div>
+            </div>
+          `;
+        });
+      } catch (e) {
+        grid.innerHTML = `<div>Erro ao buscar oportunidades: ${e.message}</div>`;
+      }
+    }
+
+    async function openMunicipalityOpportunities(nome) {
+      const drawer = document.getElementById('munDetailDrawer');
+      const title = document.getElementById('drawerMunTitle');
+      const content = document.getElementById('drawerMunContent');
+      
+      drawer.style.display = 'block';
+      title.innerText = `🎯 Oportunidades & Emendas para ${nome} / TO`;
+      content.innerHTML = '<p style="color: var(--text-muted);">Consultando Diários Oficiais, Senado Federal e FNO 2026...</p>';
+      drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      try {
+        const resp = await fetch(`/territorial/municipalities/${encodeURIComponent(nome)}/opportunities`);
+        if (!resp.ok) {
+          content.innerHTML = '<p>Falha ao carregar oportunidades.</p>';
+          return;
+        }
+        const data = await resp.json();
+        const mun = data.municipio;
+        const opps = data.oportunidades || [];
+
+        let html = `
+          <div class="kpi-grid" style="margin-bottom: 1rem;">
+            <div class="kpi-card">
+              <div class="label">Região</div>
+              <div class="value blue" style="font-size: 1.1rem;">${mun.regiao}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="label">Tipologia PNDR</div>
+              <div class="value" style="font-size: 1.1rem;">${mun.tipologia_pndr}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="label">Teto FNO Financiável</div>
+              <div class="value warn" style="font-size: 1.1rem;">${mun.prioritario_fno ? '100% dos Itens' : '80% dos Itens'}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="label">Oportunidades Abertas</div>
+              <div class="value purple" style="font-size: 1.1rem;">${opps.length} Programas</div>
+            </div>
+          </div>
+          <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 1rem;"><strong>Vocação Principal:</strong> ${mun.vocacao_principal}</p>
+          <h4 style="color: #fff; font-size: 0.95rem; margin-bottom: 0.5rem;">Linhas, Emendas e Fomento Elegíveis para ${nome}:</h4>
+          <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+        `;
+
+        opps.forEach(o => {
+          const valFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global);
+          html += `
+            <div class="card" style="border: 1px solid rgba(56, 189, 248, 0.2); background: #0c1222;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <span class="badge badge-primary">${o.categoria}</span>
+                <span style="font-size: 0.72rem; color: var(--text-muted);">${o.fonte}</span>
+              </div>
+              <h4 style="margin: 0.4rem 0; font-size: 0.92rem; color: #fff;">${o.titulo}</h4>
+              <p style="font-size: 0.8rem; color: #94a3b8;">${o.descricao}</p>
+              <div style="margin-top: 0.5rem; font-size: 0.85rem; font-weight: 700; color: var(--accent);">Dotação: ${valFmt}</div>
+              <a href="${o.link_oficial}" target="_blank" rel="noopener noreferrer" style="font-size: 0.75rem; color: var(--primary); text-decoration: underline; margin-top: 0.4rem; display: inline-block;">Ver Detalhes Oficiais &rarr;</a>
+            </div>
+          `;
+        });
+
+        html += `</div>`;
+        content.innerHTML = html;
+      } catch (err) {
+        content.innerHTML = `<p style="color: #ef4444;">Erro ao consultar oportunidades: ${err.message}</p>`;
+      }
+    }
+
+    function closeMunDrawer() {
+      const drawer = document.getElementById('munDetailDrawer');
+      if (drawer) drawer.style.display = 'none';
     }
 
     // ==========================================

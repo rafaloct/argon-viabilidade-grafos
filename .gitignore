@@ -8,3 +8,6 @@ venv/
 .devin/mcp_config.local.json
 .e2e/
 *.egg-info/
+
+# Java build artifacts
+backend-java/target/

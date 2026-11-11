@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -28,7 +28,8 @@
     "M20_FCO_CRUD_12_ENTITIES_HYBRID_STORAGE_AND_STATE_MACHINE",
     "M21_OFFICIAL_XLSX_EXPORT_AND_STEPPER_9_MODULES_NAV",
     "M22_FUSION_ARCHITECTURE_JAVA_CORE_AND_PYTHON_SIDECAR",
-    "M23_NINE_MODULES_E2E_UI_STEPPER_AND_DIRECT_CALCULATION"
+    "M23_NINE_MODULES_E2E_UI_STEPPER_AND_DIRECT_CALCULATION",
+    "M24_SCREEN_LIBRARY_MULTIUSER_CRITIQUE_AND_MUNICIPAL_OPPORTUNITIES_RADAR"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -48,6 +49,14 @@
     {
       "node_id": "SUPABASE_SERVICE_ROLE_AND_RLS_HARDENING",
       "pergunta_ao_usuario": "Trocar SUPABASE_KEY no Dokploy/Codespaces pela service_role e restringir policies anon (migration 002 ja deu GRANTs de tabela; anon ainda le/grava projects, graph_nodes, graph_edges)"
+    },
+    {
+      "node_id": "MUNICIPALITIES_COVERAGE_119_OF_139",
+      "pergunta_ao_usuario": "MUNICIPALITIES_DATA cobre 119 dos 139 municipios oficiais do Tocantins (IBGE); faltam ~20 cidades com vocacao/tipologia PNDR a completar via conector IBGE Localidades (ver docs/vault/14 secao 5)"
+    },
+    {
+      "node_id": "OPPORTUNITIES_LIVE_INGESTION",
+      "pergunta_ao_usuario": "OPPORTUNITIES_DATABASE e um snapshot estatico (2026-11); implementar ingestao periodica via API Dados Abertos Senado/Camara (emendas), API Transferegov (convenios) e scraper do DOE-TO (portarias SICS/SEFAZ)"
     }
   ],
   "active_connectors": [

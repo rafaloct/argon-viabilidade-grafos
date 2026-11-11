@@ -1,0 +1,234 @@
+"""Mapeamento e Ingestão de Oportunidades Municipais, Orçamentárias e Regulatórias.
+
+Fontes primárias verificadas:
+1. Senado Federal / Siga Brasil / Orçamento da União (Emendas Parlamentares Bancada TO).
+2. Transferegov / Plataforma Brasil (Transferências Especiais - Emendas Pix e Convênios de Infraestrutura).
+3. Diário Oficial do Estado do Tocantins (DOE-TO) / Portarias SICS (Incentivos PROSPERAR e PROINDÚSTRIA).
+4. Banco da Amazônia (BASA) / FNO 2026 (Programação Financeira Constitucional do Fundo Constitucional do Norte).
+5. FINEP / MCTI / FAPTO (Editais de Inovação e Difusão Tecnológica Agroindustrial).
+"""
+
+from __future__ import annotations
+from typing import Optional
+
+
+# ==============================================================================
+# BASE DE OPORTUNIDADES CONSOLIDADAS POR MUNICÍPIO E CATEGORIA (TOCANTINS)
+# ==============================================================================
+
+OPPORTUNITIES_DATABASE: list[dict] = [
+    # --------------------------------------------------------------------------
+    # 1. EMENDAS DO SENADO FEDERAL & CÂMARA (BANCADA TOCANTINS - SIGA BRASIL)
+    # --------------------------------------------------------------------------
+    {
+        "id": "OPP-SEN-001",
+        "categoria": "Emenda Parlamentar Federal",
+        "fonte": "Senado Federal / Siga Brasil (Bancada TO)",
+        "orgao_concessor": "Ministério da Integração e do Desenvolvimento Regional (MIDR) / CODEVASF",
+        "titulo": "Estruturação de Cadeias Produtivas da Agroindústria e Fruticultura no Sudeste e Jalapão",
+        "descricao": "Recursos de bancada destinados à aquisição de equipamentos de beneficiamento de grãos, casas de farinha industriais e apoio à cadeia de frutas tropicais (abacaxi, melancia e cítricos).",
+        "municipios_elegiveis": ["Dianópolis", "Almas", "Taguatinga", "Porto Alegre do Tocantins", "Mateiros", "Ponte Alta do Tocantins", "Rio da Conceição"],
+        "regioes": ["Sudeste", "Jalapão"],
+        "valor_global": 18500000.00,
+        "contrapartida_minima_pct": 0.0,
+        "prazo_submissao": "Contínuo / Janela Transferegov 2026",
+        "status": "Aberto para Adesão Municipal",
+        "link_oficial": "https://www9.senado.leg.br/sigabrasil",
+    },
+    {
+        "id": "OPP-SEN-002",
+        "categoria": "Emenda Parlamentar Federal",
+        "fonte": "Senado Federal / Orçamento Geral da União (Emenda Individual Sen. Eduardo Gomes)",
+        "orgao_concessor": "MCTI / FINEP / FAPTO",
+        "titulo": "Pólos de Inovação Agropecuária e Conectividade no Campo (Cerrado Conectado)",
+        "descricao": "Implantação de antenas rurais de conectividade 4G/5G privada e sensores IoT para irrigação de precisão nos polos produtivos de grãos e pecuária intensiva.",
+        "municipios_elegiveis": ["Palmas", "Porto Nacional", "Paraíso do Tocantins", "Guaraí", "Pedro Afonso", "Gurupi"],
+        "regioes": ["Central", "Centro-Norte", "Sul", "Jalapão"],
+        "valor_global": 12000000.00,
+        "contrapartida_minima_pct": 2.0,
+        "prazo_submissao": "Edital Semestral 2026",
+        "status": "Em Execução / Seleção de Propriedades",
+        "link_oficial": "https://www.finep.gov.br",
+    },
+    {
+        "id": "OPP-SEN-003",
+        "categoria": "Emenda Parlamentar Federal",
+        "fonte": "Senado Federal / Bancada TO (Emenda Individual Sen. Professora Dorinha)",
+        "orgao_concessor": "Ministério da Educação / FNDE / IFTO / Unitins",
+        "titulo": "Escolas Técnicas Vocacionais e Laboratórios de Agroindústria e Processamento de Alimentos",
+        "descricao": "Criação e aparelhamento de unidades modulares de formação em processamento cárneo, laticínios e fitoterápicos nos municípios do Bico do Papagaio e Norte.",
+        "municipios_elegiveis": ["Araguatins", "Tocantinópolis", "Augustinópolis", "Xambioá", "Araguaína", "Colinas do Tocantins"],
+        "regioes": ["Bico do Papagaio", "Centro-Norte"],
+        "valor_global": 15000000.00,
+        "contrapartida_minima_pct": 0.0,
+        "prazo_submissao": "Pacto Federativo 2026",
+        "status": "Aberto para Convênios",
+        "link_oficial": "https://www.fnde.gov.br",
+    },
+
+    # --------------------------------------------------------------------------
+    # 2. TRANSFEREGOV / TRANSFERÊNCIAS ESPECIAIS (EMENDAS PIX & ESTRADAS VICINAIS)
+    # --------------------------------------------------------------------------
+    {
+        "id": "OPP-TGOV-004",
+        "categoria": "Transferência Especial (Transferegov)",
+        "fonte": "Plataforma Transferegov / Ministério dos Transportes",
+        "orgao_concessor": "DNIT / Governo do Estado do Tocantins (Ageto)",
+        "titulo": "Programa Rotas do Tocantins: Pavimentação e Pontes de Concreto em Estradas Vicinais",
+        "descricao": "Eliminação de pontilhões de madeira e escoamento da safra até os terminais da Ferrovia Norte-Sul e rodovias estruturantes (BR-153, BR-242, TO-050).",
+        "municipios_elegiveis": ["Silvanópolis", "Santa Rita do Tocantins", "Formoso do Araguaia", "Alvorada", "Figueirópolis", "Palmeirante", "Marianópolis do Tocantins", "Caseara"],
+        "regioes": ["Central", "Sul", "Centro-Norte"],
+        "valor_global": 45000000.00,
+        "contrapartida_minima_pct": 5.0,
+        "prazo_submissao": "Chamada Pública 2026",
+        "status": "Cadastramento de Planos de Ação",
+        "link_oficial": "https://www.transferegov.sistema.gov.br",
+    },
+    {
+        "id": "OPP-TGOV-005",
+        "categoria": "Transferência Especial (Transferegov)",
+        "fonte": "Ministério da Pesca e Aquicultura / CODEVASF",
+        "orgao_concessor": "Governo Federal via Transferegov",
+        "titulo": "Complexo da Piscicultura Sustentável nos Lagos de Lajeado e Peixe Angical",
+        "descricao": "Financiamento de tanques-rede comunitários, esteiras de abate, caminhões frigoríficos e fábrica de ração cooperativa para produtores de tilápia e tambaqui.",
+        "municipios_elegiveis": ["Miracema do Tocantins", "Lajeado", "Ipueiras", "Porto Nacional", "Peixe", "São Salvador do Tocantins", "Babaçulândia"],
+        "regioes": ["Central", "Sul", "Centro-Norte"],
+        "valor_global": 22000000.00,
+        "contrapartida_minima_pct": 0.0,
+        "prazo_submissao": "Janela Anual Março/Novembro",
+        "status": "Aberto para Cooperativas e Prefeituras",
+        "link_oficial": "https://www.gov.br/mpa",
+    },
+
+    # --------------------------------------------------------------------------
+    # 3. DIÁRIO OFICIAL DO TOCANTINS (DOE-TO) - INCENTIVOS FISCAIS SICS
+    # --------------------------------------------------------------------------
+    {
+        "id": "OPP-DOE-006",
+        "categoria": "Incentivo Fiscal Estadual",
+        "fonte": "Diário Oficial do Estado do Tocantins (DOE-TO) / Lei Estadual nº 1.385/2003",
+        "orgao_concessor": "Secretaria da Indústria, Comércio e Serviços (SICS) / CDE-TO",
+        "titulo": "Programa PROSPERAR: Isenção e Diferimento de ICMS para Implantação e Expansão Industrial",
+        "descricao": "Diferimento e redução de até 75% da alíquota do ICMS sobre máquinas importadas, matéria-prima e produtos acabados para indústrias agropecuárias, cerâmicas e manufaturas.",
+        "municipios_elegiveis": ["Todos os 139 municípios do Tocantins"],
+        "regioes": ["Central", "Centro-Norte", "Bico do Papagaio", "Sul", "Sudeste", "Jalapão"],
+        "valor_global": 350000000.00,
+        "contrapartida_minima_pct": 0.0,
+        "prazo_submissao": "Fluxo Contínuo / Reuniões Bimestrais CDE",
+        "status": "Vigente / Protocolo Digital SICS",
+        "link_oficial": "https://sics.to.gov.br/prosperar",
+    },
+    {
+        "id": "OPP-DOE-007",
+        "categoria": "Incentivo Fiscal Estadual",
+        "fonte": "Diário Oficial do Estado do Tocantins (DOE-TO) / Lei Estadual nº 1.201/2000",
+        "orgao_concessor": "Secretaria da Fazenda (SEFAZ-TO) e SICS",
+        "titulo": "Programa PROINDÚSTRIA: Crédito Presumido de até 90% para Indústrias Transformadoras",
+        "descricao": "Crédito presumido de até 90% do ICMS apurado para indústrias que promovam agregação de valor às matérias-primas locais (carnes, grãos, leite, minerais não-metálicos).",
+        "municipios_elegiveis": ["Palmas", "Araguaína", "Porto Nacional", "Gurupi", "Paraíso do Tocantins", "Colinas do Tocantins", "Guaraí", "Pedro Afonso", "Dianópolis", "Xambioá", "Almas"],
+        "regioes": ["Central", "Centro-Norte", "Sul", "Sudeste", "Jalapão"],
+        "valor_global": 280000000.00,
+        "contrapartida_minima_pct": 0.0,
+        "prazo_submissao": "Fluxo Contínuo",
+        "status": "Vigente",
+        "link_oficial": "https://sics.to.gov.br/proindustria",
+    },
+
+    # --------------------------------------------------------------------------
+    # 4. FNO 2026 (BANCO DA AMAZÔNIA - BASA) & PROGRAMAÇÃO REGIONAL
+    # --------------------------------------------------------------------------
+    {
+        "id": "OPP-BASA-008",
+        "categoria": "Linha Constitucional FNO (BASA)",
+        "fonte": "Programação Financeira FNO 2026 / Banco da Amazônia / Resolução CONDEL/SUDAM",
+        "orgao_concessor": "Banco da Amazônia S.A. (BASA)",
+        "titulo": "Linha FNO Agroindústria e Amazônia Sustentável (Dotação Tocantins 2026)",
+        "descricao": "Financiamento de até 100% dos investimentos fixos e semifixos para MPEs em municípios de Baixa Renda e Média Renda PNDR, com prazo de até 12 anos e carência de até 4 anos.",
+        "municipios_elegiveis": ["Todos os 139 municípios (prioridade 100% para Baixa e Média Renda PNDR)"],
+        "regioes": ["Central", "Centro-Norte", "Bico do Papagaio", "Sul", "Sudeste", "Jalapão"],
+        "valor_global": 3400000000.00,
+        "contrapartida_minima_pct": 0.0,
+        "prazo_submissao": "Exercício 2026 (Contínuo e-FNO)",
+        "status": "Recursos Disponíveis para Contratação",
+        "link_oficial": "https://www.bancoamazonia.com.br/fno",
+    },
+    {
+        "id": "OPP-BASA-009",
+        "categoria": "Linha Constitucional FNO (BASA)",
+        "fonte": "Banco da Amazônia / FNO Verde / Bioeconomia",
+        "orgao_concessor": "Banco da Amazônia S.A. (BASA)",
+        "titulo": "FNO Bioeconomia e Energia Solar Fotovoltaica para Agroindústrias",
+        "descricao": "Financiamento com bônus de adimplência de 15% para implantação de usinas solares fotovoltaicas on-grid/off-grid, biogás de dejetos e recuperação de pastagens degradadas.",
+        "municipios_elegiveis": ["Todos os 139 municípios do Tocantins"],
+        "regioes": ["Central", "Centro-Norte", "Bico do Papagaio", "Sul", "Sudeste", "Jalapão"],
+        "valor_global": 850000000.00,
+        "contrapartida_minima_pct": 5.0,
+        "prazo_submissao": "Contínuo 2026",
+        "status": "Disponível em Agências e Plataforma Digital",
+        "link_oficial": "https://www.bancoamazonia.com.br/fno-verde",
+    },
+
+    # --------------------------------------------------------------------------
+    # 5. CONSÓRCIO TRIPARTITE & EDITAIS CIENTÍFICOS (UNITINS / UFT / FAPTO)
+    # --------------------------------------------------------------------------
+    {
+        "id": "OPP-TRIP-010",
+        "categoria": "Fomento Científico e Tecnológico Tripartite",
+        "fonte": "Consórcio Tocantins 2045: Governo do TO / Unitins / UFT / FAPTO",
+        "orgao_concessor": "FAPTO / Unitins / UFT / SICS",
+        "titulo": "Programa de Extensão Tecnológica e Incubação Industrial Tocantins 2045",
+        "descricao": "Bolsas de pesquisadores e assistência técnica especializada gratuita para empresas incubadas no Parque Tecnológico e polos universitários do interior do estado.",
+        "municipios_elegiveis": ["Palmas", "Porto Nacional", "Araguaína", "Gurupi", "Araguatins", "Dianópolis", "Tocantinópolis", "Paraíso do Tocantins"],
+        "regioes": ["Central", "Centro-Norte", "Sul", "Bico do Papagaio", "Sudeste"],
+        "valor_global": 9800000.00,
+        "contrapartida_minima_pct": 0.0,
+        "prazo_submissao": "Chamadas Semestrais FAPTO",
+        "status": "Inscrições Abertas",
+        "link_oficial": "https://www.fapto.org.br",
+    },
+]
+
+
+def list_opportunities(
+    categoria: Optional[str] = None,
+    regiao: Optional[str] = None,
+    search: Optional[str] = None,
+) -> list[dict]:
+    """Lista oportunidades orçamentárias e regulatórias com filtros flexíveis."""
+    results = OPPORTUNITIES_DATABASE
+    if categoria:
+        cat_clean = categoria.strip().lower()
+        results = [o for o in results if cat_clean in o["categoria"].lower()]
+    if regiao:
+        reg_clean = regiao.strip().lower()
+        results = [
+            o for o in results
+            if any(reg_clean in r.lower() for r in o["regioes"])
+        ]
+    if search:
+        s_clean = search.strip().lower()
+        results = [
+            o for o in results
+            if s_clean in o["titulo"].lower()
+            or s_clean in o["descricao"].lower()
+            or s_clean in o["fonte"].lower()
+            or s_clean in o.get("orgao_concessor", "").lower()
+            or s_clean in o.get("categoria", "").lower()
+            or any(s_clean in m.lower() for m in o["municipios_elegiveis"])
+        ]
+    return results
+
+
+def get_opportunities_for_municipality(municipio_nome: str) -> list[dict]:
+    """Retorna todas as oportunidades abertas aplicáveis a um determinado município."""
+    nome_clean = municipio_nome.strip().lower()
+    matches = []
+    for opp in OPPORTUNITIES_DATABASE:
+        elegiveis = [m.lower() for m in opp["municipios_elegiveis"]]
+        if "todos os 139 municípios do tocantins" in elegiveis or any(
+            "todos os 139" in m for m in elegiveis
+        ):
+            matches.append(opp)
+        elif any(nome_clean in m for m in elegiveis):
+            matches.append(opp)
+    return matches

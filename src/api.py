@@ -11,7 +11,18 @@ from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from src import __version__, api_fco, db, documents, enrich, export_xlsx, regional_policies, sheet_sections, territorial
+from src import (
+    __version__,
+    api_fco,
+    db,
+    documents,
+    enrich,
+    export_xlsx,
+    opportunities,
+    regional_policies,
+    sheet_sections,
+    territorial,
+)
 from src.engine import (
     FinancialViabilityDAG,
     MinimumViableProjectInputs,
@@ -741,5 +752,41 @@ def get_sheet_section_detail(section_id: str) -> dict:
     if sec is None:
         raise HTTPException(status_code=404, detail=f"Seção '{section_id}' não encontrada.")
     return sec.to_dict()
+
+
+@app.get("/territorial/opportunities")
+def territorial_opportunities(
+    categoria: Optional[str] = Query(None),
+    regiao: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+) -> dict:
+    """Oportunidades Municipais, Orçamentárias (Senado/Transferegov), Regulatórias e FNO 2026."""
+    items = opportunities.list_opportunities(
+        categoria=categoria,
+        regiao=regiao,
+        search=search,
+    )
+    return {
+        "total": len(items),
+        "categoria_filter": categoria,
+        "regiao_filter": regiao,
+        "search_filter": search,
+        "opportunities": items,
+    }
+
+
+@app.get("/territorial/municipalities/{name}/opportunities")
+def territorial_municipality_opportunities(name: str) -> dict:
+    """Perfil socioeconômico com oportunidades orçamentárias (Senado, Transferegov, FNO, DOE-TO) do município."""
+    profile = territorial.get_municipality_profile(name)
+    if profile is None:
+        raise HTTPException(status_code=404, detail=f"Município '{name}' não encontrado no Tocantins.")
+    opps = opportunities.get_opportunities_for_municipality(name)
+    return {
+        "municipio": profile,
+        "total_oportunidades": len(opps),
+        "oportunidades": opps,
+    }
+
 
 

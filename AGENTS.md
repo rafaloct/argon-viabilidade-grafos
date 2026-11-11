@@ -19,6 +19,7 @@ Todo o conhecimento aprofundado, auditoria matemática e histórico territorial 
 - [`11_O_QUE_O_BANQUEIRO_E_MINISTERIOS_PENSAM.md`](./docs/vault/11_O_QUE_O_BANQUEIRO_E_MINISTERIOS_PENSAM.md): Manual dos 5 Cs do Crédito no BASA/BNDES, exigências do MIDR/SUDAM, por que 80% das planilhas são recusadas e trilha de auditoria bancária.
 - [`12_ESPECIFICACAO_PRODUTO_CRUD_DAG_STORAGE_ENVIOS.md`](./docs/vault/12_ESPECIFICACAO_PRODUTO_CRUD_DAG_STORAGE_ENVIOS.md): Especificação ponta a ponta: 249 colunas em 12 tabelas relacionais, 9 módulos funcionais, contratos de API /api/v1/projects e snapshots em JSONB.
 - [`13_ARQUITETURA_EM_FUSAO_JAVA_CORE_E_PYTHON_SIDECAR.md`](./docs/vault/13_ARQUITETURA_EM_FUSAO_JAVA_CORE_E_PYTHON_SIDECAR.md): Arquitetura em fusão (Java 21 Core + Python Sidecar): 12 entidades JPA, Flyway V1, motor DAG BigDecimal (< 30ms), paridade centavo a centavo Golden Master no JUnit 5 e múltiplos métodos de alimentação.
+- [`14_BIBLIOTECA_TELAS_CRITICA_MULTIUSUARIO_E_OPORTUNIDADES.md`](./docs/vault/14_BIBLIOTECA_TELAS_CRITICA_MULTIUSUARIO_E_OPORTUNIDADES.md): Biblioteca de telas e mockups Flat UI, crítica analítica multiusuário (Gestão, Operadores, Produtores, Sistemas) e Radar de Oportunidades Municipais (Senado, Transferegov, DOE-TO, FNO 2026).
 
 ## 1. Comandos do repositório
 
