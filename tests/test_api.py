@@ -17,6 +17,13 @@ def client():
     return TestClient(app)
 
 
+def test_index(client):
+    res = client.get("/")
+    assert res.status_code == 200
+    assert "Desenvolve TO — Argon Viabilidade" in res.text
+    assert "/docs" in res.text
+
+
 def test_health(client):
     res = client.get("/health")
     assert res.status_code == 200

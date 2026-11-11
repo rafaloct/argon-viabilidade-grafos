@@ -28,6 +28,266 @@ CURVA_MAX_LEN = 10
 _PERSIST_503 = "SUPABASE_KEY não configurada; persistência indisponível."
 
 
+_INDEX_HTML = """<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desenvolve TO — Argon Viabilidade</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0284c7;
+      --accent: #22c55e;
+      --accent-muted: rgba(34, 197, 94, 0.15);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    header {
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 1.5rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-right: 0.5rem;
+      background: var(--accent-muted);
+      color: var(--accent);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+    .badge-primary {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+    h1 {
+      font-size: 2.25rem;
+      margin-top: 0.75rem;
+      margin-bottom: 0.5rem;
+      color: #fff;
+    }
+    p.lead {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+    .btn {
+      display: inline-block;
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.15s ease-in-out;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #0f172a;
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      color: #fff;
+    }
+    .btn-secondary {
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+    }
+    .btn-secondary:hover {
+      border-color: var(--primary);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+      margin-top: 2rem;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+    .card h3 {
+      font-size: 1.15rem;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    .card code {
+      display: inline-block;
+      margin-top: 0.75rem;
+      padding: 0.2rem 0.4rem;
+      border-radius: 4px;
+      background: #0f172a;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+    }
+    .interactive-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-top: 2rem;
+    }
+    .interactive-card h2 {
+      font-size: 1.3rem;
+      margin-bottom: 0.5rem;
+    }
+    .form-group {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+      padding: 0.6rem 0.8rem;
+      border-radius: 8px;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      color: #fff;
+      font-size: 0.95rem;
+    }
+    pre {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #0f172a;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #38bdf8;
+      max-height: 250px;
+      display: none;
+    }
+    footer {
+      margin-top: 3rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--card-border);
+      padding-top: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="badge">v1.2.0</span>
+        <span class="badge badge-primary">FastAPI Engine</span>
+        <span class="badge">Grafo DAG &amp; PostgREST</span>
+        <span class="badge badge-primary">n8n + Evolution WA</span>
+      </div>
+      <h1>Desenvolve TO — Argon Viabilidade</h1>
+      <p class="lead">Plataforma de Viabilidade Financeira, Governança em Grafos e Enquadramento Legal Estratégico (FCO, FNO, BNDES e Pronampe).</p>
+      <div class="actions">
+        <a href="/docs" class="btn btn-primary">📖 Swagger UI (/docs)</a>
+        <a href="/redoc" class="btn btn-secondary">📑 ReDoc (/redoc)</a>
+        <a href="/health" class="btn btn-secondary">💓 Status (/health)</a>
+        <a href="/vectors/tocantins-2045" class="btn btn-secondary">🧭 Vetores 2045</a>
+      </div>
+    </header>
+
+    <div class="interactive-card">
+      <h2>Simulador Rápido: Enriquecer CNPJ</h2>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">Consulte dados cadastrais e o setor derivado do CNAE fiscal via BrasilAPI:</p>
+      <div class="form-group">
+        <input type="text" id="cnpjInput" placeholder="Digite o CNPJ (ex: 00000000000191)" value="00000000000191">
+        <button class="btn btn-primary" onclick="enrichCNPJ()">Consultar</button>
+      </div>
+      <pre id="resultOutput"></pre>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>Grafo e Persistência</h3>
+        <p>Gera o Grafo Direcionado Acíclico (DAG) completo com 152 nós e 235 arestas, DRE projetada e linkage aos vetores estratégicos.</p>
+        <code>POST /projects/evaluate?persist_graph=true</code>
+      </div>
+      <div class="card">
+        <h3>Enriquecimento de Dados</h3>
+        <p>Resolve dados cadastrais, município, UF e infere o setor econômico a partir dos primeiros dígitos do CNAE fiscal.</p>
+        <code>POST /projects/enrich</code>
+      </div>
+      <div class="card">
+        <h3>Human-in-the-Loop</h3>
+        <p>Detecta nós-raiz pendentes e aciona automaticamente o webhook do n8n para envio das perguntas via WhatsApp (Evolution API).</p>
+        <code>POST /projects/missing-inputs</code>
+      </div>
+      <div class="card">
+        <h3>Emissão de Documentos</h3>
+        <p>Gera a Carta Consulta executiva em HTML e o Projeto Definitivo de Viabilidade formatado para protocolo bancário.</p>
+        <code>GET /projects/{id}/documents</code>
+      </div>
+    </div>
+
+    <footer>
+      <p>Desenvolve TO &bull; Governo do Estado do Tocantins &bull; Unitins &bull; UFT &bull; FAPTO</p>
+    </footer>
+  </div>
+
+  <script>
+    async function enrichCNPJ() {
+      const cnpj = document.getElementById('cnpjInput').value.replace(/\\D/g, '');
+      const out = document.getElementById('resultOutput');
+      out.style.display = 'block';
+      out.innerText = 'Consultando...';
+      try {
+        const resp = await fetch('/projects/enrich', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cnpj_ou_cpf: cnpj })
+        });
+        const data = await resp.json();
+        out.innerText = JSON.stringify(data, null, 2);
+      } catch (e) {
+        out.innerText = 'Erro: ' + e.message;
+      }
+    }
+  </script>
+</body>
+</html>
+"""
+
+
+@app.get("/", response_class=HTMLResponse)
+def index() -> HTMLResponse:
+    return HTMLResponse(content=_INDEX_HTML)
+
+
 class EvaluateRequest(BaseModel):
     inputs: Dict[str, Any] = Field(default_factory=dict)
 
