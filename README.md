@@ -1,0 +1,134 @@
+# Desenvolve TO — Argon Viabilidade (Tocantins 2045)
+### Motor em Teoria dos Grafos (DAG) para Análise de Viabilidade Econômico-Financeira, Governança Territorial e Enquadramento Legal
+
+[![CI / CD](https://github.com/rafaloct/argon-viabilidade-grafos/actions/workflows/agentic-ci.yml/badge.svg)](https://github.com/rafaloct/argon-viabilidade-grafos/actions)
+[![Python Version](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com)
+[![Supabase PostgREST](https://img.shields.io/badge/Supabase-PostgreSQL%2017-3ECF8E.svg?logo=supabase)](https://supabase.com)
+[![Dokploy](https://img.shields.io/badge/Deploy-Dokploy%20PaaS-6366F1.svg)](https://dokploy.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+Plataforma de alta precisão para elaboração, avaliação e estruturação de projetos de financiamento empresarial perante fundos constitucionais (**FNO — Banco da Amazônia**, **FCO**, **FNE**), bancos de desenvolvimento (**BNDES**), agências de fomento (**FINEP**) e programas de crédito (**Pronampe**).
+
+Vinculada ao planejamento estratégico **Tocantins 2045** e à matriz histórica do **Plano Estratégico de Desenvolvimento do Estado do Tocantins (1993–2010, ASPLAN)**, a plataforma substitui planilhas manuais frágeis por um **Grafo Direcionado Acíclico (DAG)** determinístico, eliminando anomalias matemáticas e integrando resolução cadastral automática (BrasilAPI) e mensageria via WhatsApp (n8n + Evolution API).
+
+---
+
+## 🌐 Ambientes e Aplicações no Ar
+
+| Ambiente | Domínio Oficial | Branch Git | Propósito |
+| :--- | :--- | :--- | :--- |
+| **Produção** | [desenvolveto.ipexdesenvolvimento.cloud](https://desenvolveto.ipexdesenvolvimento.cloud/) | `main` | Ambiente estável para uso público, empresários e secretarias |
+| **Staging** | [staging-dto.ipexdesenvolvimento.cloud](https://staging-dto.ipexdesenvolvimento.cloud/) | `develop` | Validação de novos recursos e homologação contínua |
+| **Swagger API** | [/docs](https://desenvolveto.ipexdesenvolvimento.cloud/docs) | — | Documentação interativa de rotas e schemas da API |
+| **ReDoc** | [/redoc](https://desenvolveto.ipexdesenvolvimento.cloud/redoc) | — | Especificação OpenAPI para integração com outros sistemas |
+
+---
+
+## 🏛️ Vault de Conhecimento e Documentação Completa
+
+O repositório foi desenhado como um **Vault de Conhecimento (Obsidian / Agentic Vault)** estruturado para permitir que desenvolvedores e agentes autônomos de IA no **GitHub Codespaces** operem com **Zero Perda de Contexto**:
+
+- 📖 **[Mapa Central de Conteúdo (MOC)](./docs/vault/INDEX_VAULT.md)**
+- 🔬 **[01. Engenharia Reversa da Planilha e Auditoria em Grafos](./docs/vault/01_ENGENHARIA_REVERSA_PLANILHA.md)**: Auditoria das 1.193 fórmulas e correção das 7 anomalias matemáticas/legais.
+- 🏛️ **[02. Plano Estratégico Tocantins 2045 e Matriz Territorial](./docs/vault/02_PLANO_TOCANTINS_2045_E_TERRITORIO.md)**: Matriz de 1993 (ASPLAN), 6 vetores estratégicos e vocações dos 139 municípios.
+- 📋 **[03. Guia Sistemático de Preenchimento e Prevenção de Falhas](./docs/vault/03_GUIA_SISTEMATICO_PREENCHIMENTO.md)**: Redução de 197 células manuais para 22 nós-raiz essenciais (MVPS).
+- 💡 **[04. Cards Didáticos e Curiosidades sobre os Cálculos](./docs/vault/04_CARDS_DIDATICOS_E_CURIOSIDADES.md)**: Intuição matemática e financeira sobre VPL, TIR (Newton-Raphson), PEO/PEF e Usos e Fontes.
+- ⚖️ **[05. Matriz de Enquadramento Legal e Linhas de Fomento](./docs/vault/05_ENQUADRAMENTO_LEGAL_E_FOMENTO.md)**: FNO, BNDES, Pronampe, FINEP, Reforma Tributária e incentivos fiscais (PROSPERAR/PROINDÚSTRIA).
+- 🤖 **[06. Guia Operacional para Agentes no Codespaces](./docs/vault/06_GUIA_AGENTES_CODESPACES.md)**: Contrato operacional de Turn 0, regras de desenvolvimento e limites de código.
+- 🚀 **[07. Roadmap do Produto, Expansão e Impacto Social](./docs/vault/07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md)**: Democratização do crédito, prefeituras, parceria tripartite (Unitins + UFT + FAPTO).
+
+---
+
+## 🏗️ Arquitetura do Sistema
+
+```mermaid
+graph TD
+    subgraph Frontend["Interface Web & Clientes"]
+        WEB["Portal Web Desenvolve TO (HTML/CSS responsivo)"]
+        CLIENT_EXT["Sistemas de Prefeituras & APIs Externas"]
+        WA["WhatsApp do Empreendedor (Evolution API)"]
+    end
+
+    subgraph API_Engine["API & Motor Algorítmico (FastAPI)"]
+        ROUTER["FastAPI Router (src/api.py)"]
+        DAG["FinancialViabilityDAG (src/engine.py)<br/>• 152 Nós Ativos | 235 Arestas Topológicas<br/>• Newton-Raphson TIR | VPL | PEO/PEF | NCG"]
+        LEGAL["Legal Matching Engine (src/legal.py)<br/>• FNO / FCO / BNDES / Pronampe / FINEP"]
+        TERRITORIAL["Territorial Alignment (src/territorial.py)<br/>• Tocantins 2045 & PNDR"]
+        DOCS["Document Engine (src/documents.py)<br/>• Carta Consulta (HTML) & Projeto Definitivo (PDF)"]
+        ENRICH["BrasilAPI Client (src/enrich.py)<br/>• Resolução Cadastral de CNPJ & CNAE"]
+    end
+
+    subgraph Persistence_Integration["Persistência & Mensageria"]
+        SUPABASE[("Supabase PostgREST (PostgreSQL 17)<br/>Schema: viabilidade_graph<br/>Tabelas: projects, graph_nodes, graph_edges")]
+        N8N["n8n Workflow Engine<br/>• Workflow: Desenvolve TO — Missing Inputs"]
+    end
+
+    WEB --> ROUTER
+    CLIENT_EXT --> ROUTER
+    ROUTER --> DAG
+    ROUTER --> LEGAL
+    ROUTER --> TERRITORIAL
+    ROUTER --> DOCS
+    ROUTER --> ENRICH
+    ROUTER --> SUPABASE
+    ROUTER -.->|Webhook Missing Inputs| N8N
+    N8N -.->|Disparo de Mensagem| WA
+```
+
+---
+
+## ⚡ Inicialização Rápida
+
+### 1. Clonar o Repositório e Instalar Dependências
+```bash
+git clone https://github.com/rafaloct/argon-viabilidade-grafos.git
+cd argon-viabilidade-grafos
+
+# Criar ambiente virtual Python
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows: .venv\Scripts\Activate.ps1
+
+pip install -r requirements-dev.txt
+```
+
+### 2. Executar Verificação e Testes
+```bash
+# Teste de regressão estrito (Planilha Legada vs DAG Corrigido)
+python -m src.cli --self-test
+
+# Executar a suíte de 84 testes automatizados
+pytest -q
+```
+
+### 3. Rodar a API Localmente
+```bash
+uvicorn src.api:app --reload --port 8000
+# Acesse http://localhost:8000 no navegador
+```
+
+### 4. Executar via Docker
+```bash
+docker build -t desenvolveto .
+docker run -p 8000:8000 desenvolveto
+```
+
+---
+
+## 📊 Presets de Estudo de Caso Pré-Calibrados
+
+O sistema acompanha 4 modelos pré-calibrados com as cadeias produtivas prioritárias do Tocantins:
+1. **Frigorífico e Charque Bovina (Palmas/TO):** R$ 377 mil / FNO Banco da Amazônia.
+2. **Agroindústria de Grãos (Porto Nacional/TO):** R$ 850 mil / FNO + BNDES Finame.
+3. **Usina Solar Fotovoltaica e Geração Distribuída (Araguaína/TO):** R$ 600 mil / Pronampe + FNO Energia Verde.
+4. **Piscicultura e Frigorífico de Tambaqui (Gurupi/TO):** R$ 450 mil / FNO Amazônia Agroindústria.
+
+---
+
+## 🏛️ Governança Institucional e Parcerias
+
+O desenvolvimento desta plataforma está alinhado às diretrizes do **Governo do Estado do Tocantins** (Secretaria da Indústria, Comércio e Serviços - SICS) em cooperação com as instituições de ciência e tecnologia do estado:
+- **Universidade Estadual do Tocantins (UNITINS)**
+- **Universidade Federal do Tocantins (UFT)**
+- **Fundação de Apoio Científico e Tecnológico do Tocantins (FAPTO)**

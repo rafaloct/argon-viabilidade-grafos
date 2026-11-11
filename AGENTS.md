@@ -2,9 +2,19 @@
 
 Contrato operacional raiz para agentes autônomos (swe-2, Claude, Gemini, Devin) que atuam no desenvolvimento de ponta a ponta da plataforma **Desenvolve TO**, vinculada ao projeto **Tocantins 2045: Planejamento Estratégico de Desenvolvimento Econômico Sustentável** (Governo do Tocantins / SICS + Unitins + UFT + FAPTO) e à linhagem histórica do **Plano Estratégico de Desenvolvimento do Estado do Tocantins (1993–2010, ASPLAN)** (`T2D00003.pdf`).
 
-Leitura obrigatória no início de toda sessão (Turn 0), junto com `CONTEXT_STATE.json`.
+Leitura obrigatória no início de toda sessão (Turn 0), junto com `CONTEXT_STATE.json` e o [Vault de Conhecimento](./docs/vault/INDEX_VAULT.md).
 
-## 0. Comandos do repositório
+## 0. Vault de Conhecimento (Agentic Memory)
+Todo o conhecimento aprofundado, auditoria matemática e histórico territorial estão disponíveis em `docs/vault/`:
+- [`01_ENGENHARIA_REVERSA_PLANILHA.md`](./docs/vault/01_ENGENHARIA_REVERSA_PLANILHA.md): Auditoria das 1.193 fórmulas, 1.384 nós e as 7 anomalias corrigidas.
+- [`02_PLANO_TOCANTINS_2045_E_TERRITORIO.md`](./docs/vault/02_PLANO_TOCANTINS_2045_E_TERRITORIO.md): Matriz de 1993 (ASPLAN), 6 vetores estratégicos e prioridades PNDR dos 139 municípios.
+- [`03_GUIA_SISTEMATICO_PREENCHIMENTO.md`](./docs/vault/03_GUIA_SISTEMATICO_PREENCHIMENTO.md): Redução de 197 células para 22 nós MVPS e prevenção de recusa bancária.
+- [`04_CARDS_DIDATICOS_E_CURIOSIDADES.md`](./docs/vault/04_CARDS_DIDATICOS_E_CURIOSIDADES.md): Fundamentação de VPL, TIR (Newton-Raphson), PEO/PEF e Usos e Fontes.
+- [`05_ENQUADRAMENTO_LEGAL_E_FOMENTO.md`](./docs/vault/05_ENQUADRAMENTO_LEGAL_E_FOMENTO.md): Regras de FNO, BNDES, Pronampe, FINEP e Reforma Tributária.
+- [`06_GUIA_AGENTES_CODESPACES.md`](./docs/vault/06_GUIA_AGENTES_CODESPACES.md): Guia operacional passo a passo para agentes de IA no Codespaces.
+- [`07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md`](./docs/vault/07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md): Expansão institucional para prefeituras e rede tripartite (Unitins/UFT/FAPTO).
+
+## 1. Comandos do repositório
 
 ```bash
 pip install -r requirements-dev.txt          # (o Codespaces já executa no postCreateCommand)

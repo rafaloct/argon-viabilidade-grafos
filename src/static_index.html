@@ -227,6 +227,7 @@
       <button class="tab-btn" onclick="switchTab('cnpj')">🔍 Enriquecimento CNPJ (BrasilAPI)</button>
       <button class="tab-btn" onclick="switchTab('missing')">📲 Coleta WhatsApp (Human-in-the-Loop)</button>
       <button class="tab-btn" onclick="switchTab('vetores')">🏛️ Vetores Estratégicos (1993 → 2045)</button>
+      <button class="tab-btn" onclick="switchTab('didatico')">💡 Guia Didático &amp; Curiosidades</button>
     </div>
 
     <!-- TAB 1: SIMULADOR DE VIABILIDADE -->
@@ -408,6 +409,114 @@
         <p class="panel-subtitle">Conexão direta entre o Plano Histórico de Reestruturação Produtiva (1993) e os 3 Eixos de Futuro do Tocantins 2045:</p>
         <button class="btn btn-secondary" onclick="loadVectors()">Carregar Vetores Estratégicos da API</button>
         <pre id="vectorsOutput" style="display: none;"></pre>
+      </div>
+    </div>
+
+    <!-- TAB 5: GUIA DIDÁTICO & CARDS DE CURIOSIDADES -->
+    <div id="tab-didatico" class="tab-content">
+      <div class="panel">
+        <h2 class="panel-title">💡 Guia Didático: Entenda os Cálculos Financeiros &amp; Curiosidades do Fomento</h2>
+        <p class="panel-subtitle">Desmistificando a matemática contábil e as regras dos fundos constitucionais para empreendedores, estudantes e analistas:</p>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 1rem; margin-top: 1rem;">
+          
+          <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+              <span style="font-size: 1.4rem;">⏳</span>
+              <h3 style="font-size: 1.05rem; color: var(--primary);">VPL: A Máquina do Tempo do Dinheiro</h3>
+            </div>
+            <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 0.75rem;">
+              <strong>Você sabia?</strong> R$ 100.000 recebidos daqui a 5 anos valem muito menos do que R$ 100.000 hoje na sua mão, por causa da inflação e do custo de oportunidade!
+            </p>
+            <div style="background: rgba(56, 189, 248, 0.08); border-left: 3px solid var(--primary); padding: 0.5rem 0.75rem; font-family: monospace; font-size: 0.82rem; color: #bae6fd;">
+              VPL = -I₀ + Σ [ FCₜ / (1 + TMA)ᵗ ]
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.6rem;">
+              Se o <strong>VPL for positivo</strong>, o negócio remunera os sócios, quita o empréstimo com juros, bate a taxa de mercado (TMA de 12%) e ainda gera riqueza extra.
+            </p>
+          </div>
+
+          <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+              <span style="font-size: 1.4rem;">🎯</span>
+              <h3 style="font-size: 1.05rem; color: var(--accent);">TIR: O Algoritmo de Newton-Raphson</h3>
+            </div>
+            <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 0.75rem;">
+              <strong>Curiosidade Matemática:</strong> Não existe fórmula direta (como Bhaskara) para calcular a TIR em projetos de mais de 4 anos (Teorema de Abel-Ruffini)!
+            </p>
+            <div style="background: rgba(34, 197, 94, 0.08); border-left: 3px solid var(--accent); padding: 0.5rem 0.75rem; font-family: monospace; font-size: 0.82rem; color: #bbf7d0;">
+              TIRₖ₊₁ = TIRₖ - [ f(TIRₖ) / f'(TIRₖ) ]
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.6rem;">
+              O motor em Python usa derivadas para aproximar a taxa que zera o VPL em milissegundos. Se a TIR for maior que o custo do financiamento (ex: FNO a 8%), o projeto é rentável!
+            </p>
+          </div>
+
+          <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+              <span style="font-size: 1.4rem;">⚖️</span>
+              <h3 style="font-size: 1.05rem; color: var(--warning);">Usos ≡ Fontes: A Invariante de Ouro</h3>
+            </div>
+            <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 0.75rem;">
+              <strong>Por que os bancos recusam propostas?</strong> Se a soma de onde você vai gastar (Usos) for R$ 0,01 diferente de onde vem o dinheiro (Fontes), o sistema do banco recusa!
+            </p>
+            <div style="background: rgba(245, 158, 11, 0.08); border-left: 3px solid var(--warning); padding: 0.5rem 0.75rem; font-family: monospace; font-size: 0.82rem; color: #fde68a;">
+              Total de Usos ≡ Total de Fontes
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.6rem;">
+              Nosso motor calcula o capital próprio dos sócios de forma residual exata: Máquinas + Obras + Giro + Projeto = FNO + Contrapartida Própria.
+            </p>
+          </div>
+
+          <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+              <span style="font-size: 1.4rem;">🩺</span>
+              <h3 style="font-size: 1.05rem; color: #f43f5e);">PEO vs PEF: O Teste de Sobrevivência</h3>
+            </div>
+            <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 0.75rem;">
+              <strong>O termômetro do analista bancário:</strong> O PEO cobre os custos da fábrica; o PEF cobre a fábrica <em>mais</em> a parcela de amortização do empréstimo!
+            </p>
+            <div style="background: rgba(244, 63, 94, 0.08); border-left: 3px solid #f43f5e; padding: 0.5rem 0.75rem; font-family: monospace; font-size: 0.82rem; color: #fecdd3;">
+              PEF = (Custos Fixos + Amortização) / Margem Contribuição
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.6rem;">
+              Se o seu faturamento previsto no 2º ano for menor que o PEF, o banco sabe com certeza matemática que haverá calote. O sistema recalibra o prazo para evitar isso.
+            </p>
+          </div>
+
+          <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+              <span style="font-size: 1.4rem;">🔄</span>
+              <h3 style="font-size: 1.05rem; color: #a855f7);">Capital de Giro: Por que Empresas Quebram?</h3>
+            </div>
+            <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 0.75rem;">
+              <strong>O paradoxo das vendas:</strong> Vender muito a prazo (em 60 dias) e ter que pagar matéria-prima em 7 dias quebra a empresa mesmo com lucro na DRE!
+            </p>
+            <div style="background: rgba(168, 85, 247, 0.08); border-left: 3px solid #a855f7; padding: 0.5rem 0.75rem; font-family: monospace; font-size: 0.82rem; color: #e9d5ff;">
+              NCG = Clientes a Receber + Estoques - Fornecedores
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.6rem;">
+              O Desenvolve TO dimensiona o <strong>Giro Associado Financiado</strong> (até 30% do FNO), garantindo que a fábrica não asfixie o fluxo de caixa na largada.
+            </p>
+          </div>
+
+          <div style="background: #090d16; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+              <span style="font-size: 1.4rem;">🏛️</span>
+              <h3 style="font-size: 1.05rem; color: #38bdf8;">Tocantins na Amazônia Legal (FNO vs FCO)</h3>
+            </div>
+            <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 0.75rem;">
+              <strong>Geografia Constitucional:</strong> Por determinação da CF/1988 e Lei 7.827/1989, o Tocantins é financiado privativamente pelo <strong>FNO (Banco da Amazônia)</strong>.
+            </p>
+            <div style="background: rgba(56, 189, 248, 0.08); border-left: 3px solid #38bdf8; padding: 0.5rem 0.75rem; font-family: monospace; font-size: 0.82rem; color: #bae6fd;">
+              Art. 159, I, "c" da CF/88 ➔ 0,6% do IR/IPI para o FNO
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.6rem;">
+              Cidades prioritárias da PNDR no Tocantins financiam <strong>até 100% dos itens fixos</strong> e ganham até <strong>15% de bônus de adimplência</strong> nas parcelas em dia!
+            </p>
+          </div>
+
+        </div>
       </div>
     </div>
 

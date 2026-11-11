@@ -1,0 +1,49 @@
+# Vault de Conhecimento — Plataforma Desenvolve TO (Tocantins 2045)
+## Map of Content (MOC) e Arquitetura Cognitiva para Agentes e Desenvolvedores
+
+Bem-vindo ao **Vault de Conhecimento do Desenvolve TO**. Este acervo centraliza todo o conhecimento técnico, matemático, legal, territorial e agentic da plataforma de viabilidade econômico-financeira governada por Grafos Direcionados Acíclicos (DAG).
+
+O objetivo deste Vault é garantir **continuidade cognitiva de perda zero (Zero-Loss Cognition)** para desenvolvedores humanos e agentes autônomos de IA (Claude, Gemini, SWE-bench, Devin, Copilot) operando no **GitHub Codespaces**, servidores Dokploy ou pipelines CI/CD.
+
+---
+
+## 🗺️ Mapa de Conteúdo (MOC)
+
+| Documento | Foco Temático | Público-Alvo |
+| :--- | :--- | :--- |
+| [`01_ENGENHARIA_REVERSA_PLANILHA.md`](./01_ENGENHARIA_REVERSA_PLANILHA.md) | Desmontagem topológica das 1.193 fórmulas da planilha legada `.xls`, 1.384 nós, 2.084 arestas e correção algorítmica das 7 anomalias matemáticas/contábeis. | Engenheiros de Dados, Auditores Contábeis, Agentes de Cálculo |
+| [`02_PLANO_TOCANTINS_2045_E_TERRITORIO.md`](./02_PLANO_TOCANTINS_2045_E_TERRITORIO.md) | Integração do planejamento territorial: Plano Estratégico 1993–2010 (ASPLAN) vs Tocantins 2045 (SICS/Unitins/UFT/FAPTO), 6 vetores estratégicos e vocações regionais dos 139 municípios. | Planejadores Públicos, Economistas Regionais, Pesquisadores |
+| [`03_GUIA_SISTEMATICO_PREENCHIMENTO.md`](./03_GUIA_SISTEMATICO_PREENCHIMENTO.md) | Manual sistemático de preenchimento: redução de 197 células manuais para 22 nós-raiz MVPS, validações de integridade e prevenção de recusa bancária. | Empreendedores, Consultores de Projetos, Agentes de UX |
+| [`04_CARDS_DIDATICOS_E_CURIOSIDADES.md`](./04_CARDS_DIDATICOS_E_CURIOSIDADES.md) | Acervo pedagógico e didático com "Cards de Curiosidades", intuição matemática profunda sobre VPL, TIR (Newton-Raphson), PEO vs PEF e Usos e Fontes. | Usuários Finais, Estudantes, Gestores de Crédito |
+| [`05_ENQUADRAMENTO_LEGAL_E_FOMENTO.md`](./05_ENQUADRAMENTO_LEGAL_E_FOMENTO.md) | Arcabouço regulatório: Lei nº 7.827/1989 (FNO/FCO/FNE), Programação FNO 2026, Porte BNDES, Pronampe (Lei nº 13.999/2020), FINEP Inovacred e Reforma Tributária (EC 132/2023). | Advogados, Analistas de Crédito Bancário, Compliance |
+| [`06_GUIA_AGENTES_CODESPACES.md`](./06_GUIA_AGENTES_CODESPACES.md) | Contrato de operação para agentes autônomos no Codespaces: regras de Turn 0, CLI `--self-test`, preservação de invariantes e conectores MCP (PostgREST, n8n, Evolution WhatsApp). | Agentes Autônomos de IA, Arquitetos de Software |
+| [`07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md`](./07_ROADMAP_PRODUTO_IMPACTO_SOCIAL.md) | Estratégia de produto público: expansão para prefeituras, cooperativas agropecuárias, integração com Unitins/UFT e governança aberta para o cidadão tocantinense. | Gestores de Políticas Públicas, Secretarias de Estado |
+
+---
+
+## 🏛️ Invariantes Estruturais da Plataforma
+
+Qualquer alteração em código, schemas de banco de dados ou documentação deve obrigatoriamente respeitar as **Quatro Invariantes Fundamentais**:
+
+1. **Invariante Contábil de Fechamento:**
+   $$\text{Total de Usos} \equiv \text{Total de Fontes}$$
+   $$\text{Investimento Fixo} + \text{Giro Associado} + \text{Custo de Elaboração} \equiv \text{Financiamento de Fomento} + \text{Capital Próprio} + \text{Terceiros}$$
+2. **Determinismo Numérico e Paridade Histórica:**
+   O modo legado (`corrigir_bugs_planilha_legada=False`) em `src/engine.py` deve reproduzir exatamente os valores da planilha original `anexo 3 planilhas para apoio de elaboração a projetos empresariais.xls` (ex: VPL R$ 457.413,06; Investimento Total R$ 351.712,47).
+3. **Autonomia com Zero Perguntas Redundantes:**
+   O sistema e os agentes nunca devem solicitar ao usuário dados deriváveis via APIs ou tabelas de referência (alíquotas de ICMS, tabelas de depreciação da Receita Federal, CNAE, regras de fundos constitucionais por UF).
+4. **Isolamento de Segurança e RLS:**
+   Nenhuma chave com privilégios de gravação desprotegida deve trafegar no frontend público. Operações de persistência relacional utilizam PostgREST com schema explícito (`viabilidade_graph`).
+
+---
+
+## 🚀 Como Utilizar Este Vault no GitHub Codespaces
+
+Quando uma nova sessão for iniciada no Codespaces:
+1. O agente ou desenvolvedor lê `AGENTS.md` e este `INDEX_VAULT.md`.
+2. Executa a validação de sanidade imediata:
+   ```bash
+   python -m src.cli --self-test
+   pytest -q
+   ```
+3. Consulta o arquivo temático correspondente à sua tarefa antes de modificar qualquer código de cálculo financeiro ou enquadramento legal.
