@@ -5,8 +5,10 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "desenvolve-to-missing-inputs",
-        "responseMode": "responseNode",
-        "options": {}
+        "responseMode": "onReceived",
+        "options": {
+          "noResponseBody": false
+        }
       },
       "id": "a1b2c3d4-0001-4a01-9a01-desenv01webhook",
       "name": "Webhook Missing Inputs",
@@ -28,17 +30,20 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.EVOLUTION_API_URL }}/message/sendText/{{ $env.EVOLUTION_INSTANCE }}",
+        "url": "https://evolution.ipexdesenvolvimento.cloud/message/sendText/tds_suporte_audiovisual",
         "sendHeaders": true,
+        "specifyHeaders": "keypair",
         "headerParameters": {
           "parameters": [
-            { "name": "apikey", "value": "={{ $env.EVOLUTION_API_KEY }}" },
             { "name": "Content-Type", "value": "application/json" }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
+        "contentType": "json",
         "jsonBody": "={{ JSON.stringify({ number: $json.phone, text: $json.text }) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "options": {}
       },
       "id": "a1b2c3d4-0003-4a03-9a03-desenv03http",
@@ -46,7 +51,13 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [480, 0],
-      "onError": "continueRegularOutput"
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "tdsEvoCred001x",
+          "name": "TDS Evolution apikey"
+        }
+      }
     }
   ],
   "connections": {
