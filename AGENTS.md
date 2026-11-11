@@ -42,7 +42,7 @@ O schema `viabilidade_graph` precisa estar listado em *Exposed schemas* (Supabas
 
 Fonte: GitHub App Dokploy `EC7-q7PlAe2OFCCcOSx9K` (conta `rafaloct`), build `Dockerfile`, porta 8000, Let's Encrypt, autodeploy no push.
 
-> **Atenção (2026-11-11):** o conector `dados` (`pg-tutor-staging`, `pg-tutor`, `pg-kreativ`) aponta para Postgres self-hosted e **não** contém o schema `viabilidade_graph`. A existência do schema no Supabase `lgtphbbpgqnzduhtyate` ainda não foi verificada (requer `supabase-mcp-server` autenticado ou `SUPABASE_KEY`).
+> **Supabase (2026-11-11):** `viabilidade_graph` verificado via REST (`strategic_vectors` com 6 vetores `TO1993_*`/`TO2045_*`; `projects` com baseline Duty Charque). Dokploy e Codespaces usam hoje a chave **anon**; as policies RLS permitem escrita por `anon` em `projects`/`graph_nodes`/`graph_edges` — endurecer e migrar para `service_role`. O conector MCP `dados` aponta para Postgres self-hosted, não para este projeto.
 
 ## 2. Contexto histórico e estratégico no grafo (1993 → 2026 → 2045)
 
