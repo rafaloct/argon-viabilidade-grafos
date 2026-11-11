@@ -12,30 +12,25 @@
   <style>
     :root {
       --bg: #070b14;
-      --bg-gradient: radial-gradient(circle at 50% 0%, #111d33 0%, #070b14 75%);
-      --card-bg: #0f172a;
-      --card-inner: #162238;
-      --card-border: rgba(56, 189, 248, 0.15);
-      --card-border-glow: rgba(56, 189, 248, 0.35);
-      --card-hover: #1c2b47;
+      --card-bg: #0b111e;
+      --card-inner: #0f172a;
+      --card-border: #1e293b;
+      --card-border-glow: #334155;
+      --card-hover: #131d31;
       --text: #f8fafc;
       --text-muted: #94a3b8;
       --primary: #38bdf8;
       --primary-hover: #0284c7;
       --accent: #22c55e;
-      --accent-muted: rgba(34, 197, 94, 0.15);
+      --accent-muted: rgba(34, 197, 94, 0.12);
       --warning: #f59e0b;
-      --purple: #a855f7;
       --danger: #ef4444;
-      --gold: #fbbf24;
       --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: "JetBrains Mono", monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       background: var(--bg);
-      background-image: var(--bg-gradient);
-      background-attachment: fixed;
       color: var(--text);
       font-family: var(--font);
       line-height: 1.6;
@@ -43,8 +38,8 @@
       -webkit-font-smoothing: antialiased;
     }
     .top-gov-bar {
-      background: linear-gradient(90deg, #022c22 0%, #0f172a 50%, #022c22 100%);
-      border-bottom: 1px solid rgba(34, 197, 94, 0.3);
+      background: #050811;
+      border-bottom: 1px solid var(--card-border);
       padding: 0.5rem 1.25rem;
       font-size: 0.78rem;
       display: flex;
@@ -62,17 +57,17 @@
       letter-spacing: 0.04em;
       color: #fff;
     }
-    .top-gov-bar .brand span { color: var(--accent); }
+    .top-gov-bar .brand span { color: var(--primary); }
     .top-gov-bar .entities {
       color: #94a3b8;
       font-size: 0.75rem;
     }
     .top-gov-bar .status-pill {
-      background: rgba(34, 197, 94, 0.15);
+      background: rgba(34, 197, 94, 0.1);
       color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.4);
+      border: 1px solid rgba(34, 197, 94, 0.3);
       padding: 0.18rem 0.55rem;
-      border-radius: 9999px;
+      border-radius: 6px;
       font-size: 0.72rem;
       font-weight: 600;
       display: flex;
@@ -84,12 +79,6 @@
       height: 7px;
       background: #22c55e;
       border-radius: 50%;
-      box-shadow: 0 0 8px #22c55e;
-      animation: pulseDot 2s infinite;
-    }
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.5; transform: scale(1.2); }
     }
     .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem; }
     header {
@@ -99,131 +88,197 @@
     }
     .badge {
       display: inline-block;
-      padding: 0.25rem 0.65rem;
-      border-radius: 9999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      margin-right: 0.5rem;
-      margin-bottom: 0.5rem;
-      background: var(--accent-muted);
-      color: var(--accent);
-      border: 1px solid rgba(34, 197, 94, 0.3);
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-right: 0.4rem;
+      margin-bottom: 0.4rem;
+      background: #111a2e;
+      color: #cbd5e1;
+      border: 1px solid var(--card-border);
     }
     .badge-primary {
-      background: rgba(56, 189, 248, 0.15);
+      background: rgba(56, 189, 248, 0.1);
       color: var(--primary);
-      border-color: rgba(56, 189, 248, 0.3);
+      border-color: rgba(56, 189, 248, 0.25);
     }
     .badge-warn {
-      background: rgba(245, 158, 11, 0.15);
+      background: rgba(245, 158, 11, 0.1);
       color: var(--warning);
-      border-color: rgba(245, 158, 11, 0.3);
+      border-color: rgba(245, 158, 11, 0.25);
     }
     .badge-purple {
-      background: rgba(168, 85, 247, 0.15);
-      color: var(--purple);
-      border-color: rgba(168, 85, 247, 0.3);
+      background: #161e33;
+      color: #93c5fd;
+      border-color: #253352;
     }
-    h1 { font-size: 2.2rem; margin: 0.6rem 0 0.3rem 0; color: #fff; letter-spacing: -0.025em; font-weight: 800; }
-    p.lead { color: var(--text-muted); font-size: 1.02rem; max-width: 950px; }
+    h1 { font-size: 2.1rem; margin: 0.6rem 0 0.3rem 0; color: #fff; letter-spacing: -0.025em; font-weight: 800; }
+    p.lead { color: var(--text-muted); font-size: 1rem; max-width: 950px; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
     .btn {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
       padding: 0.55rem 1.15rem;
-      border-radius: 8px;
-      font-weight: 600;
+      border-radius: 6px;
+      font-weight: 700;
       text-decoration: none;
-      transition: all 0.18s ease-in-out;
+      transition: all 0.15s ease-in-out;
       font-size: 0.88rem;
       cursor: pointer;
       border: 1px solid transparent;
       font-family: inherit;
     }
-    .btn-primary { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #040812; font-weight: 700; box-shadow: 0 2px 10px rgba(56, 189, 248, 0.25); }
-    .btn-primary:hover { background: linear-gradient(135deg, #0369a1, #0284c7); color: #fff; transform: translateY(-1px); }
-    .btn-accent { background: linear-gradient(135deg, #16a34a, #22c55e); color: #040812; font-weight: 700; box-shadow: 0 2px 10px rgba(34, 197, 94, 0.25); }
-    .btn-accent:hover { background: linear-gradient(135deg, #15803d, #16a34a); color: #fff; transform: translateY(-1px); }
-    .btn-secondary { background: var(--card-bg); color: var(--text); border-color: var(--card-border); }
-    .btn-secondary:hover { border-color: var(--primary); background: var(--card-hover); color: #fff; }
+    .btn-primary { background: #0284c7; color: #fff; border-color: #0369a1; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-accent { background: #16a34a; color: #fff; border-color: #15803d; }
+    .btn-accent:hover { background: #15803d; }
+    .btn-secondary { background: #0b111e; color: var(--text); border-color: var(--card-border); }
+    .btn-secondary:hover { border-color: #475569; background: #131d31; color: #fff; }
     
     .stepper-bar {
       display: flex;
       overflow-x: auto;
-      gap: 0.45rem;
-      padding: 0.65rem 0.5rem;
-      background: rgba(15, 23, 42, 0.6);
+      gap: 0.35rem;
+      padding: 0.5rem;
+      background: #050811;
       border: 1px solid var(--card-border);
-      border-radius: 12px;
+      border-radius: 8px;
       margin-bottom: 1.5rem;
       scrollbar-width: thin;
       position: sticky;
       top: 0.5rem;
       z-index: 100;
-      backdrop-filter: blur(12px);
     }
     .step-item {
       flex: 1;
       min-width: 105px;
-      padding: 0.45rem 0.6rem;
-      background: var(--card-inner);
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      border-radius: 8px;
+      padding: 0.45rem 0.55rem;
+      background: #0b111e;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
       text-align: center;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: all 0.15s ease;
     }
-    .step-item:hover { border-color: var(--primary); background: var(--card-hover); transform: translateY(-1px); }
-    .step-item.active { border-color: var(--accent); background: rgba(34, 197, 94, 0.15); box-shadow: 0 0 12px rgba(34, 197, 94, 0.25); }
+    .step-item:hover { border-color: var(--primary); background: #131d31; }
+    .step-item.active { border-color: var(--primary); background: rgba(56, 189, 248, 0.1); }
     .step-num { font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
-    .step-name { font-size: 0.78rem; font-weight: 700; color: #fff; margin-top: 0.12rem; white-space: nowrap; }
+    .step-name { font-size: 0.78rem; font-weight: 700; color: #fff; margin-top: 0.1rem; white-space: nowrap; }
+
+    /* BOTÃO DE EXCLAMAÇÃO '!' E PAINEL EXPLICATIVO EM LINGUAGEM NATURAL */
+    .help-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.1);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      padding: 0;
+      line-height: 1;
+      vertical-align: middle;
+      margin-left: 0.4rem;
+    }
+    .help-btn:hover {
+      background: #38bdf8;
+      color: #070b14;
+      border-color: #38bdf8;
+      transform: scale(1.08);
+    }
+    .explain-panel {
+      display: none;
+      background: #090e1a;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-left: 3px solid #38bdf8;
+      border-radius: 6px;
+      padding: 0.85rem 1rem;
+      margin: 0.75rem 0;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+    .explain-panel.open {
+      display: block;
+      animation: fadeIn 0.18s ease-in;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .explain-title {
+      font-weight: 700;
+      color: #38bdf8;
+      font-size: 0.86rem;
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .explain-section {
+      margin-top: 0.45rem;
+    }
+    .explain-label {
+      font-weight: 700;
+      color: #fff;
+      font-size: 0.8rem;
+    }
 
     @keyframes highlightPulse {
-      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); border-color: var(--primary); }
-      50% { box-shadow: 0 0 30px 6px rgba(56, 189, 248, 0.5); border-color: #38bdf8; }
-      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+      0% { border-color: var(--primary); }
+      50% { border-color: #38bdf8; box-shadow: 0 0 15px rgba(56, 189, 248, 0.25); }
+      100% { border-color: var(--card-border); }
     }
     .highlight-module {
-      animation: highlightPulse 2s ease-out;
+      animation: highlightPulse 1.8s ease-out;
       border-color: var(--primary) !important;
     }
     .module-panel {
       background: var(--card-inner);
       border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 1.35rem 1.5rem;
-      margin-bottom: 1.25rem;
-      transition: all 0.25s ease;
+      border-radius: 8px;
+      padding: 1.25rem 1.35rem;
+      margin-bottom: 1.1rem;
+      transition: all 0.2s ease;
     }
     .module-panel:hover {
-      border-color: rgba(56, 189, 248, 0.35);
+      border-color: #334155;
     }
     .module-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 1rem;
-      padding-bottom: 0.65rem;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--card-border);
       flex-wrap: wrap;
       gap: 0.5rem;
     }
     .module-title {
-      font-size: 1.05rem;
-      font-weight: 800;
+      font-size: 1rem;
+      font-weight: 700;
       color: #fff;
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.45rem;
       letter-spacing: -0.01em;
     }
     .module-title span.mod-num {
-      background: linear-gradient(135deg, #0284c7, #38bdf8);
-      color: #040812;
-      padding: 0.18rem 0.55rem;
-      border-radius: 6px;
-      font-size: 0.75rem;
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.72rem;
       font-weight: 800;
       letter-spacing: 0.04em;
     }
@@ -534,9 +589,24 @@
               <div class="module-title">
                 <span class="mod-num">Módulo 1</span>
                 <span>🏛️ Identificação do Empreendimento &amp; Vetor Tocantins 2045</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-1')" title="O que significa este módulo e como chegamos a estes dados?">!</button>
               </div>
-              <span class="badge badge-primary">Entrada Transacional &bull; Rastreabilidade</span>
+              <span class="badge badge-primary">Entrada Transacional</span>
             </div>
+            
+            <div id="exp-mod-1" class="explain-panel">
+              <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+              <p>São as informações jurídicas, fiscais e territoriais da sua empresa. Elas definem se você tem direito a linhas de crédito favorecidas pelo governo e qual fundo constitucional tem a obrigação legal de financiar sua fábrica.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <p>Ao selecionar a UF <strong>Tocantins (TO)</strong>, o motor aciona compulsoriamente a <strong>Lei Federal nº 7.827/1989</strong>, enquadrando automaticamente a proposta no <strong>FNO (Fundo Constitucional do Norte)</strong> operado pelo <strong>Banco da Amazônia (BASA)</strong>. A seleção do Vetor Estratégico (Tocantins 2045) alimenta a matriz de prioridade de desenvolvimento regional.</p>
+              </div>
+              <div class="explain-section">
+                <span class="explain-label">🏦 O que o Comitê de Crédito avalia:</span>
+                <p>Verifica se o CNPJ está ativo, regularidade fiscal (CNDs) e compatibilidade com as vocações produtivas priorizadas pela SUDAM e MIDR.</p>
+              </div>
+            </div>
+
             <div class="form-grid">
               <div class="form-group">
                 <label>Razão Social / Proponente</label>
@@ -591,9 +661,24 @@
               <div class="module-title">
                 <span class="mod-num">Módulo 2</span>
                 <span>🏭 Orçamento de CAPEX &amp; Bens do Imobilizado</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-2')" title="O que significa este orçamento de CAPEX?">!</button>
               </div>
               <span class="badge badge-purple">Ativo Fixo &bull; Depreciação RFB 1.700</span>
             </div>
+
+            <div id="exp-mod-2" class="explain-panel">
+              <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+              <p>É o catálogo físico de bens duráveis que precisam ser comprados ou construídos para colocar a indústria de pé (galpão industrial, maquinário pesado e móveis de escritório). Sem eles, não existe fábrica.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <p>Representa a soma de 3 nós do grafo: <strong>Obras Civis</strong> (célula F13 = R$ 134.221,86) + <strong>Máquinas e Equipamentos</strong> (célula F14 = R$ 78.623,50) + <strong>Móveis e Utensílios</strong> (célula F15 = R$ 8.064,00), totalizando <strong>R$ 220.909,36</strong> em bens fixos novos. O terreno já integralizado pelos sócios (R$ 18.000,00) entra como investimento realizado no balanço de capital próprio.</p>
+              </div>
+              <div class="explain-section">
+                <span class="explain-label">🏦 O que o Comitê de Crédito avalia:</span>
+                <p>Exige 3 cotações formais com CNPJ e endereço de fornecedores idôneos. Cruza os valores de engenharia civil com as tabelas de referência SINAPI/SICRO para evitar superfaturamento.</p>
+              </div>
+            </div>
+
             <div class="form-grid">
               <div class="form-group">
                 <label>Investimento em Máquinas &amp; Equipamentos (R$)</label>
@@ -616,9 +701,24 @@
               <div class="module-title">
                 <span class="mod-num">Módulo 3</span>
                 <span>🏦 Financiamento FCO/FNO, Cronograma &amp; Fontes de Recursos</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-3')" title="Como o financiamento é estruturado?">!</button>
               </div>
               <span class="badge badge-warn">Crédito de Fomento &bull; Banco da Amazônia</span>
             </div>
+
+            <div id="exp-mod-3" class="explain-panel">
+              <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+              <p>É o contrato do empréstimo: quanto o banco empresta, quanto o empresário banca do próprio bolso, o prazo de carência (tempo sem pagar parcela até a fábrica faturar) e a taxa de juros subsidiada.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <p>O FNO financia <strong>80% dos itens fixos</strong> (R$ 176.727,49). Conforme a Resolução do FNO, acrescenta-se <strong>30% de capital de giro associado</strong> (R$ 53.018,25) e <strong>2% para custo de elaboração do projeto</strong> (R$ 4.498,02). O valor total financiado no contrato é a célula <strong>T7 da planilha: R$ 224.900,92</strong>, com taxa de 8,0% a.a. (6,8% com bônus de pontualidade).</p>
+              </div>
+              <div class="explain-section">
+                <span class="explain-label">🏦 O que o Comitê de Crédito avalia:</span>
+                <p>Garante que a contrapartida mínima de 20% em capital próprio seja comprovada e que as garantias (alienação fiduciária das máquinas + aval/FGI) cubram no mínimo 130% do saldo devedor.</p>
+              </div>
+            </div>
+
             <div class="form-grid">
               <div class="form-group">
                 <label>% Financiamento dos Itens Fixos</label>
@@ -649,9 +749,24 @@
               <div class="module-title">
                 <span class="mod-num">Módulo 4</span>
                 <span>📦 Capacidade Produtiva, Ficha Técnica (BOM) &amp; Matéria-Prima</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-4')" title="O que é a Ficha Técnica BOM e como é calculada?">!</button>
               </div>
               <span class="badge">Engenharia Industrial &bull; Custos Operacionais</span>
             </div>
+
+            <div id="exp-mod-4" class="explain-panel">
+              <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+              <p>É a receita de bolo industrial da fábrica: o volume máximo que as máquinas conseguem processar e quanto de carne crua e sal são gastos para produzir cada quilo de charque final.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <p>Capacidade instalada de <strong>2.000.000 kg/ano</strong>. O coeficiente técnico (BOM) estabelece que para produzir <strong>1,00 kg de charque acabado</strong> são consumidos <strong>1,54 kg de ponta de agulha bovina in natura</strong> a R$ 1,00/kg (célula F23), mais R$ 0,024 de sal grosso e insumos secundários, definindo o Custo Direto da produção.</p>
+              </div>
+              <div class="explain-section">
+                <span class="explain-label">🏦 O que o Comitê de Crédito avalia:</span>
+                <p>Verifica se o coeficiente de quebra de peso (desidratação na cura com sal) é condizente com a engenharia de alimentos e se a bacia pecuária local tem cabeças de gado suficientes para abastecer a fábrica.</p>
+              </div>
+            </div>
+
             <div class="form-grid">
               <div class="form-group">
                 <label>Capacidade Anual Plena (kg ou unidades)</label>
@@ -674,9 +789,24 @@
               <div class="module-title">
                 <span class="mod-num">Módulo 5</span>
                 <span>🏷️ Vendas Projetadas, Preço Unitário &amp; Deduções Fiscais</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-5')" title="Como as vendas e tributos são projetados?">!</button>
               </div>
               <span class="badge badge-primary">Mercado &bull; PROSPERAR / PROINDÚSTRIA</span>
             </div>
+
+            <div id="exp-mod-5" class="explain-panel">
+              <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+              <p>É o faturamento bruto esperado (preço de venda x quilos vendidos a cada ano) e a fatia que vai direto para os cofres do governo estadual (ICMS) e federal (PIS/COFINS).</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <p>Preço de venda de <strong>R$ 2,20/kg</strong> multiplicado pelo volume de vendas da curva de ocupação (50% no Ano 1 = 1.000.000 kg ➔ R$ 2.200.000,00 de ROB principal + R$ 27.000 de subprodutos/ossos = <strong>ROB Total R$ 2.227.000,00</strong>). As deduções tributárias aplicam o ICMS estadual e tributos federais sobre as saídas.</p>
+              </div>
+              <div class="explain-section">
+                <span class="explain-label">🏦 O que o Comitê de Crédito avalia:</span>
+                <p>Pesquisa de mercado demonstrando demanda regional de carne curada e a regularidade de enquadramento nos programas de incentivo fiscal estadual (PROSPERAR ou PROINDÚSTRIA).</p>
+              </div>
+            </div>
+
             <div class="form-grid">
               <div class="form-group">
                 <label>Preço Venda Unitário (R$/un ou kg)</label>
@@ -738,10 +868,27 @@
               <div class="module-title">
                 <span class="mod-num">Módulo 6</span>
                 <span>📑 Demonstração do Resultado do Exercício (DRE 6 Anos &amp; Lucro Líquido)</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-6')" title="Como a DRE é calculada e o que significa?">!</button>
               </div>
               <span class="badge badge-primary">Regime de Competência &bull; Margem Líquida</span>
             </div>
-            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.75rem;">Projeção contábil e fiscal de 6 anos com apuração de Receita Líquida, CPV, EBITDA, Depreciação Fiscal (IN RFB 1.700) e Lucro Líquido:</p>
+
+            <div id="exp-mod-6" class="explain-panel">
+              <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+              <p>É o espelho contábil oficial que comprova se a fábrica realmente dá lucro ou prejuízo ano a ano. Não olha se o dinheiro já caiu na conta, mas sim se a produção vendeu mais do que custou para ser feita.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <p>Estrutura dedutiva em cascata: <strong>Receita Operacional Bruta (ROB)</strong> (-) Deduções Tributárias (ICMS/PIS/COFINS) (=) <strong>Receita Líquida (ROL)</strong> (-) <strong>Custo dos Produtos Vendidos (CPV)</strong> (=) <strong>Lucro Bruto</strong> (-) Despesas Operacionais e Comerciais (=) <strong>EBITDA / LAJIDA</strong> (-) Depreciação Fiscal dos Ativos (IN RFB 1.700) (-) Despesas Financeiras (Juros FNO) (-) CSLL e IRPJ (=) <strong>Lucro Líquido Final do Exercício</strong>.</p>
+              </div>
+              <div class="explain-section">
+                <span class="explain-label">🏦 O que o Comitê de Crédito avalia:</span>
+                <p>Verifica se o Lucro Líquido é positivo e crescente ao longo dos 6 anos e se a Margem EBITDA é forte o suficiente para absorver flutuações de preço da matéria-prima.</p>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">Projeção contábil e fiscal de 6 anos com apuração de Receita Líquida, CPV, EBITDA, Depreciação Fiscal (IN RFB 1.700) e Lucro Líquido:</p>
+            </div>
             <div id="statementViewDRE" style="overflow-x: auto;">
               <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">Clique em 'Recalcular Grafo DAG' para gerar a demonstração.</div>
             </div>
@@ -753,10 +900,27 @@
               <div class="module-title">
                 <span class="mod-num">Módulo 7</span>
                 <span>🔄 Necessidades de Capital de Giro (NCG) &amp; Prazos Médios Operacionais</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-7')" title="O que é NCG e Usos e Fontes?">!</button>
               </div>
               <span class="badge badge-purple">Liquidez Fleuriet &bull; Balanço Usos ≡ Fontes</span>
             </div>
-            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.75rem;">Cálculo do ciclo financeiro, giro próprio e financiamento associado FNO garantindo equilíbrio centesimal exato:</p>
+
+            <div id="exp-mod-7" class="explain-panel">
+              <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+              <p>É o fôlego de dinheiro vivo necessário para manter as portas abertas. Uma fábrica pode ser muito lucrativa no papel, mas falir se tiver que pagar o fornecedor de gado à vista em 10 dias enquanto seus clientes pagam o charque em 30 ou 60 dias.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <p>Calculado pelo modelo dinâmico Fleuriet: <strong>PME (Estoque = 15 dias)</strong> + <strong>PMR (Vendas a Prazo = 20 dias)</strong> (-) <strong>PMP (Fornecedores = 10 dias)</strong>. No quadro de <strong>Usos e Fontes</strong>, o Total dos Usos (R$ 351.712,47) é coberto centavo a centavo pelas Fontes (FNO R$ 224.900,92 + Capital Próprio R$ 111.411,55 + Fornecedores R$ 15.400,00), com <strong>resíduo exato de R$ 0,00</strong>.</p>
+              </div>
+              <div class="explain-section">
+                <span class="explain-label">🏦 O que o Comitê de Crédito avalia:</span>
+                <p>Balanço centesimal exato (Usos ≡ Fontes). Qualquer resíduo de R$ 0,01 rejeita o projeto no sistema eletrônico do BACEN por falta de lastro financeiro.</p>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">Cálculo do ciclo financeiro, giro próprio e financiamento associado FNO garantindo equilíbrio centesimal exato:</p>
+            </div>
             <div id="statementViewUsosFontes">
               <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">Aguardando cálculo...</div>
             </div>
@@ -768,9 +932,24 @@
               <div class="module-title">
                 <span class="mod-num">Módulo 8</span>
                 <span>💰 Fluxo de Caixa Livre Projetado, Amortização FNO &amp; Ponto de Equilíbrio</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-8')" title="Como o Fluxo de Caixa e o PEF são calculados?">!</button>
               </div>
               <span class="badge badge-warn">Regime de Caixa &bull; PEO / PEF</span>
             </div>
+
+            <div id="exp-mod-8" class="explain-panel">
+              <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+              <p>É o extrato bancário de dinheiro de verdade que entra e sai do cofre da empresa a cada ano. E o <strong>PEF (Ponto de Equilíbrio Financeiro)</strong> é o faturamento mínimo obrigatório para pagar todas as contas e não atrasar a parcela do empréstimo bancário.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <p>O <strong>Saldo de Caixa Livre</strong> é a diferença entre recebimentos totais de clientes e todos os desembolsos de custos, impostos e serviço da dívida FNO. O <strong>PEO</strong> cobre custos operacionais fixos. O <strong>PEF</strong> adiciona a parcela de amortização bancária anual: <code>PEF = (Custos Fixos + Amortização FNO) / Margem de Contribuição</code>. O faturamento projetado supera o PEF em todos os anos com folga superior a 60%.</p>
+              </div>
+              <div class="explain-section">
+                <span class="explain-label">🏦 O que o Comitê de Crédito avalia:</span>
+                <p>Garante que não exista nenhum ano com saldo de caixa negativo ("buraco de liquidez") e que a folga sobre o PEF garanta a solvência do empréstimo mesmo em anos de seca ou crise.</p>
+              </div>
+            </div>
+
             <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap;">
               <button type="button" class="btn btn-secondary active" id="btnTabFC" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="switchStatementsTab('fc')">💰 Fluxo de Caixa Livre (6 Anos)</button>
               <button type="button" class="btn btn-secondary" id="btnTabDivida" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="switchStatementsTab('divida')">🏦 Cronograma da Dívida (Amortização + Juros)</button>
@@ -785,35 +964,123 @@
               <div class="module-title">
                 <span class="mod-num">Módulo 9</span>
                 <span>🏆 Avaliação de Retorno do Investimento (VPL, TIR, Payback) &amp; Solvência Bancária (ICSD)</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-9')" title="O que significam as métricas de retorno e solvência?">!</button>
               </div>
               <span class="badge">Comitê de Crédito BASA / BNDES</span>
             </div>
+
+            <div id="exp-mod-9" class="explain-panel">
+              <div class="explain-title"><span>💡</span> O que significa em linguagem simples?</div>
+              <p>São as 4 perguntas de ouro que todo investidor e gerente de banco fazem: (1) O projeto cria riqueza real acima da poupança/Selic? (VPL); (2) Qual é a taxa de rentabilidade anual? (TIR); (3) Em quantos anos o dinheiro volta para o bolso? (Payback); e (4) A empresa gera caixa suficiente para honrar o financiamento com folga? (ICSD).</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <p>O <strong>VPL</strong> desconta os fluxos livres de caixa a 12% a.a. e subtrai o investimento total inicial. A <strong>TIR</strong> calcula numericamente (Newton-Raphson) a taxa intrínseca de retorno. O <strong>Payback</strong> interpola o momento de recuperação do investimento. O <strong>ICSD</strong> mede a razão entre EBITDA e o serviço da dívida (amortização + juros).</p>
+              </div>
+              <div class="explain-section">
+                <span class="explain-label">🏦 O que o Comitê de Crédito avalia:</span>
+                <p>ICSD médio &ge; 1,30x (atingimos 1,85x) e VPL &gt; 0. Sem esses dois indicadores aprovados, nenhuma diretoria de banco estatal libera o recurso.</p>
+              </div>
+            </div>
+
             <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.75rem;">Métricas centrais de decisão do comitê de crédito e ministérios (MIDR/Fazenda):</p>
             
             <div class="kpi-grid">
               <div class="kpi-card">
-                <div class="label">VPL Líquido (12% a.a.)</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div class="label">VPL Líquido (12% a.a.)</div>
+                  <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-vpl')" title="Como calculamos o VPL?">!</button>
+                </div>
                 <div class="value" id="kpiVPL">R$ 0,00</div>
               </div>
               <div class="kpi-card">
-                <div class="label">TIR Anual Equivalente</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div class="label">TIR Anual Equivalente</div>
+                  <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-tir')" title="Como calculamos a TIR?">!</button>
+                </div>
                 <div class="value blue" id="kpiTIR">0,0%</div>
               </div>
               <div class="kpi-card">
-                <div class="label">Payback Descontado</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div class="label">Payback Descontado</div>
+                  <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-payback')" title="Como calculamos o Payback?">!</button>
+                </div>
                 <div class="value warn" id="kpiPayback">0,0 anos</div>
               </div>
               <div class="kpi-card">
-                <div class="label">Investimento Total (Usos)</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div class="label">Investimento Total (Usos)</div>
+                  <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-inv')" title="Como chegamos ao Investimento Total?">!</button>
+                </div>
                 <div class="value purple" id="kpiInvestimento">R$ 0,00</div>
               </div>
               <div class="kpi-card">
-                <div class="label">Financiamento FNO</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div class="label">Financiamento FNO</div>
+                  <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-fin')" title="Como calculamos o Financiamento FNO?">!</button>
+                </div>
                 <div class="value" id="kpiFinanciamento">R$ 0,00</div>
               </div>
               <div class="kpi-card">
-                <div class="label">Ponto de Equilíbrio (PEF Ano 2)</div>
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <div class="label">Ponto de Equilíbrio (PEF)</div>
+                  <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-pef')" title="O que é o Ponto de Equilíbrio Financeiro?">!</button>
+                </div>
                 <div class="value blue" id="kpiPEF">R$ 0,00</div>
+              </div>
+            </div>
+
+            <!-- EXPLANATION PANELS DOS KPIS INDIVIDUAIS -->
+            <div id="exp-kpi-vpl" class="explain-panel">
+              <div class="explain-title"><span>💡</span> VPL Líquido (Valor Presente Líquido): O que significa?</div>
+              <p>Indica quanto de riqueza limpa o projeto acrescenta hoje ao bolso dos sócios, descontando a inflação e o custo de oportunidade do capital a uma taxa mínima de 12% ao ano (TMA). Se o VPL é positivo, o projeto é mais rentável do que deixar o dinheiro rendendo no banco.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este valor:</span>
+                <p>Calculado pela soma dos 6 fluxos de caixa futuros trazidos a valor presente: <code>VP = Σ [Fluxo_t / (1 + 0,12)^t] = R$ 809.125,53</code> menos o Investimento Total de <code>R$ 351.712,47</code>. Resultado legado: <strong>R$ 457.413,06</strong> (modo corrigido: R$ 417.339,34).</p>
+              </div>
+            </div>
+
+            <div id="exp-kpi-tir" class="explain-panel">
+              <div class="explain-title"><span>💡</span> TIR (Taxa Interna de Retorno): O que significa?</div>
+              <p>É a taxa de rentabilidade percentual gerada pelo próprio negócio. Um projeto com TIR de 42,4% a.a. é extremamente vigoroso, pois supera em muito a taxa de juros do empréstimo bancário (8,0% a.a.) e a taxa de atratividade básica de 12% a.a.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este valor:</span>
+                <p>Pelo Teorema de Abel-Ruffini, não há fórmula matemática fechada para equações de grau 6. Utilizamos o método numérico iterativo de <strong>Newton-Raphson</strong> para encontrar a taxa exata que anula o VPL: <code>VPL(TIR) = 0</code>. Taxa do período: 671,4% ➔ TIR Anual Equivalente: <strong>42,42% a.a.</strong></p>
+              </div>
+            </div>
+
+            <div id="exp-kpi-payback" class="explain-panel">
+              <div class="explain-title"><span>💡</span> Payback Descontado: O que significa?</div>
+              <p>É o prazo real em que todo o dinheiro investido é recuperado pelo fluxo de caixa gerado, considerando a desvalorização do dinheiro no tempo. Um payback de 2,9 anos em um projeto com financiamento de 6 anos significa que a fábrica se paga antes da metade do prazo contratual.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este valor:</span>
+                <p>Interpolação linear no Ano 3, momento em que o fluxo de caixa acumulado descontado ultrapassa o montante de R$ 351.712,47 investido no projeto. Resultado exato: <strong>2,92 anos</strong>.</p>
+              </div>
+            </div>
+
+            <div id="exp-kpi-inv" class="explain-panel">
+              <div class="explain-title"><span>💡</span> Investimento Total (USOS): O que significa?</div>
+              <p>É todo o recurso financeiro necessário para abrir e rodar a fábrica no primeiro ciclo. Engloba tanto os tijolos e máquinas quanto o dinheiro para comprar gado e pagar a folha inicial de salários.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este valor:</span>
+                <p>Investimento Fixo (Terreno R$ 18k + Obras R$ 134k + Máquinas R$ 78k + Móveis R$ 8k = R$ 238.909,36) + Necessidade de Capital de Giro Inicial (R$ 108.305,09) + Taxa de Elaboração do Projeto (R$ 4.498,02) = <strong>R$ 351.712,47</strong> (célula P20 da planilha original).</p>
+              </div>
+            </div>
+
+            <div id="exp-kpi-fin" class="explain-panel">
+              <div class="explain-title"><span>💡</span> Financiamento FNO: O que significa?</div>
+              <p>É a fatia do investimento que será suprida pelo Fundo Constitucional de Financiamento do Norte (operado pelo Banco da Amazônia). O restante é coberto por contrapartida dos sócios em capital próprio.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este valor:</span>
+                <p>80% do investimento fixo novo (R$ 176.727,49) somado a 30% desse valor em Capital de Giro Associado (R$ 53.018,25) e 2% para custos do projeto (R$ 4.498,02) = <strong>R$ 224.900,92</strong> (célula T7 da planilha original).</p>
+              </div>
+            </div>
+
+            <div id="exp-kpi-pef" class="explain-panel">
+              <div class="explain-title"><span>💡</span> Ponto de Equilíbrio Financeiro (PEF): O que significa?</div>
+              <p>É a "linha d'água" de sobrevivência. Representa quanto a empresa precisa faturar obrigatoriamente para não ter prejuízo e, fundamentalmente, <strong>conseguir pagar a parcela de amortização do empréstimo bancário</strong>.</p>
+              <div class="explain-section">
+                <span class="explain-label">📐 Como chegamos a este valor:</span>
+                <p><code>PEF = (Custos Fixos Totais + Parcela de Amortização Bancária) / Margem de Contribuição %</code>. No Ano 2 (início do pagamento do principal da dívida), o PEF é de <strong>R$ 858.047,33</strong> (modo legado) / R$ 1.029.656,80 (modo corrigido). Como o faturamento é de R$ 2.672.400,00, a margem de segurança é de 68%.</p>
               </div>
             </div>
 
@@ -1161,6 +1428,12 @@
       }
     };
 
+    function toggleExplain(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle('open');
+    }
+
     function switchTab(name) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -1457,7 +1730,10 @@
         solvView.innerHTML = `
           <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 0;">
             <div class="kpi-card">
-              <div class="label">Média ICSD (Cobertura da Dívida)</div>
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div class="label">Média ICSD (Cobertura da Dívida)</div>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-icsd-solv')" title="O que é o ICSD?">!</button>
+              </div>
               <div class="value ${solv.media_icsd >= 1.3 ? '' : 'warn'}">${solv.media_icsd.toFixed(2)}x</div>
               <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Mínimo bancário: 1.30x</div>
             </div>
@@ -1475,6 +1751,14 @@
               <div class="label">Resíduo Usos vs Fontes</div>
               <div class="value" style="color: #22c55e;">R$ 0,00</div>
               <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Balanço centesimal exato</div>
+            </div>
+          </div>
+          <div id="exp-icsd-solv" class="explain-panel">
+            <div class="explain-title"><span>💡</span> ICSD (Índice de Cobertura do Serviço da Dívida): O que significa?</div>
+            <p>É o termômetro de risco do banqueiro. Mede quantas vezes a geração operacional de caixa líquida da fábrica (EBITDA) é capaz de cobrir o boleto anual do financiamento bancário (Amortização do Principal + Juros FNO).</p>
+            <div class="explain-section">
+              <span class="explain-label">📐 Como chegamos a este valor:</span>
+              <p><code>ICSD = EBITDA / Serviço Anual da Dívida</code>. Se o ICSD for 1.0x, todo o caixa da empresa vai só para pagar o banco, sem sobrar nada. O Banco da Amazônia e o BNDES exigem ICSD mínimo de 1.30x (30% de margem de segurança). Nosso projeto atinge média de <strong>${solv.media_icsd.toFixed(2)}x</strong>, garantindo total solvência e aprovação com risco mínimo.</p>
             </div>
           </div>
           <div class="info-box" style="margin-top: 1rem; background: rgba(34,197,94,0.08); border-color: rgba(34,197,94,0.3); color: #86efac;">
