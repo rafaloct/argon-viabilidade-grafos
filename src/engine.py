@@ -651,6 +651,205 @@ class FinancialViabilityDAG:
             rate = max(-0.95, new_rate)
         return rate
 
+    def sensitivity_analysis(
+        self,
+        variations: Optional[List[float]] = None,
+        parameters: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """
+        Executa análise paramétrica de sensibilidade variando variáveis críticas
+        e medindo o impacto no VPL, TIR e Payback (Milestone M13).
+        Retorna o ranking de elasticidade para o Diagrama de Tornado.
+        """
+        if variations is None:
+            variations = [-0.20, -0.10, 0.0, 0.10, 0.20]
+
+        base_result = self.evaluate()
+        base_vpl = base_result["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+        base_tir = base_result["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
+        base_payback = base_result["indicadores_viabilidade"]["payback_descontado_anos"]
+
+        param_catalog = {
+            "preco_venda_principal_kg": "Preço de Venda do Produto Principal (R$/kg)",
+            "preco_materia_prima_kg": "Preço da Matéria-Prima Principal (R$/kg)",
+            "capacidade_instalada_anual_kg": "Capacidade Instalada Anual (kg)",
+            "taxa_juros_anual_pos_carencia": "Taxa de Juros do Fomento (% a.a.)",
+            "maquinas_equipamentos_total_rs": "Investimento em Máquinas e Equipamentos (R$)",
+            "obras_civis_total_rs": "Investimento em Obras Civis (R$)",
+        }
+
+        target_params = parameters or list(param_catalog.keys())
+        tornado_data = []
+
+        for param in target_params:
+            if param not in param_catalog:
+                continue
+            base_val = getattr(self.inp, param)
+            curve = []
+            vpls = []
+            for var in sorted(variations):
+                new_val = base_val * (1.0 + var)
+                if new_val < 0:
+                    new_val = 0.0
+                mod_inp = dataclasses.replace(self.inp, **{param: new_val})
+                dag = FinancialViabilityDAG(mod_inp)
+                try:
+                    res = dag.evaluate()
+                    vpl = res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+                    tir = res["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
+                    payback = res["indicadores_viabilidade"]["payback_descontado_anos"]
+                except Exception:
+                    vpl = 0.0
+                    tir = 0.0
+                    payback = 99.0
+                curve.append({
+                    "variacao_pct": round(var * 100, 1),
+                    "param_valor": round(new_val, 4),
+                    "vpl_rs": round(vpl, 2),
+                    "tir_pct": round(tir, 2),
+                    "payback_anos": round(payback, 2),
+                })
+                vpls.append(vpl)
+
+            min_vpl = min(vpls)
+            max_vpl = max(vpls)
+            amplitude = max_vpl - min_vpl
+
+            vpl_plus10 = next((c["vpl_rs"] for c in curve if abs(c["variacao_pct"] - 10.0) < 0.1), max_vpl)
+            vpl_minus10 = next((c["vpl_rs"] for c in curve if abs(c["variacao_pct"] - (-10.0)) < 0.1), min_vpl)
+            elasticidade = (
+                ((vpl_plus10 - vpl_minus10) / base_vpl) / 0.20
+                if base_vpl not in (0, None)
+                else 0.0
+            )
+
+            tornado_data.append({
+                "parametro": param,
+                "label": param_catalog[param],
+                "valor_base": base_val,
+                "amplitude_vpl_rs": round(amplitude, 2),
+                "elasticidade": round(elasticidade, 3),
+                "vpl_min": round(min_vpl, 2),
+                "vpl_max": round(max_vpl, 2),
+                "curva": curve,
+            })
+
+        tornado_data.sort(key=lambda x: x["amplitude_vpl_rs"], reverse=True)
+
+        return {
+            "base": {
+                "vpl_rs": round(base_vpl, 2),
+                "tir_pct": round(base_tir, 2),
+                "payback_anos": round(base_payback, 2),
+            },
+            "tornado_ranking": tornado_data,
+        }
+
+    def monte_carlo_simulation(
+        self,
+        iterations: int = 500,
+        seed: Optional[int] = 42,
+    ) -> Dict[str, Any]:
+        """
+        Executa simulação estocástica de Monte Carlo (Milestone M15)
+        com distribuições triangulares para variáveis de mercado.
+        Calcula probabilidade de VPL > 0, VaR 95% e percentis de risco.
+        """
+        import random
+        rng = random.Random(seed)
+
+        base_res = self.evaluate()
+        base_vpl = base_res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+        base_preco_venda = self.inp.preco_venda_principal_kg
+        base_preco_mp = self.inp.preco_materia_prima_kg
+        base_curva = list(self.inp.curva_ocupacao_capacidade)
+
+        vpl_samples: List[float] = []
+        tir_samples: List[float] = []
+
+        for _ in range(iterations):
+            p_venda = base_preco_venda * rng.triangular(0.85, 1.15, 1.0)
+            p_mp = base_preco_mp * rng.triangular(0.85, 1.15, 1.0)
+            curva_pert = [
+                min(1.0, max(0.1, c * rng.triangular(0.92, 1.08, 1.0)))
+                for c in base_curva
+            ]
+            mod_inp = dataclasses.replace(
+                self.inp,
+                preco_venda_principal_kg=p_venda,
+                preco_materia_prima_kg=p_mp,
+                curva_ocupacao_capacidade=curva_pert,
+            )
+            dag = FinancialViabilityDAG(mod_inp)
+            try:
+                r = dag.evaluate()
+                vpl_s = r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+                tir_s = r["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
+                vpl_samples.append(vpl_s)
+                tir_samples.append(tir_s)
+            except Exception:
+                pass
+
+        if not vpl_samples:
+            return {"error": "Falha na amostragem estocástica"}
+
+        vpl_sorted = sorted(vpl_samples)
+        n = len(vpl_sorted)
+
+        def _quantile(p: float) -> float:
+            idx = int(p * (n - 1))
+            return vpl_sorted[idx]
+
+        media_vpl = sum(vpl_samples) / n
+        var_vpl = sum((x - media_vpl) ** 2 for x in vpl_samples) / (n - 1 if n > 1 else 1)
+        desvio_padrao = var_vpl ** 0.5
+        vitorias = sum(1 for v in vpl_samples if v > 0)
+        prob_sucesso = (vitorias / n) * 100.0
+
+        p5 = _quantile(0.05)
+        p10 = _quantile(0.10)
+        p25 = _quantile(0.25)
+        p50 = _quantile(0.50)
+        p75 = _quantile(0.75)
+        p90 = _quantile(0.90)
+        p95 = _quantile(0.95)
+
+        var_95_rs = max(0.0, base_vpl - p5)
+
+        min_val = vpl_sorted[0]
+        max_val = vpl_sorted[-1]
+        bucket_size = (max_val - min_val) / 10 if max_val > min_val else 1.0
+        buckets = []
+        for i in range(10):
+            b_start = min_val + i * bucket_size
+            b_end = b_start + bucket_size
+            count = sum(1 for v in vpl_samples if b_start <= v < b_end or (i == 9 and v == b_end))
+            buckets.append({
+                "faixa_inicio": round(b_start, 2),
+                "faixa_fim": round(b_end, 2),
+                "frequencia": count,
+                "pct": round((count / n) * 100, 1),
+            })
+
+        return {
+            "iteracoes": n,
+            "vpl_base_rs": round(base_vpl, 2),
+            "media_vpl_rs": round(media_vpl, 2),
+            "desvio_padrao_rs": round(desvio_padrao, 2),
+            "probabilidade_vpl_positivo_pct": round(prob_sucesso, 2),
+            "value_at_risk_95_rs": round(var_95_rs, 2),
+            "percentis": {
+                "p5": round(p5, 2),
+                "p10": round(p10, 2),
+                "p25": round(p25, 2),
+                "p50_mediana": round(p50, 2),
+                "p75": round(p75, 2),
+                "p90": round(p90, 2),
+                "p95": round(p95, 2),
+            },
+            "histograma": buckets,
+        }
+
 
 # ==============================================================================
 # 4. DETECTOR DE NÓS FALTANTES (PROTOCOLO HUMAN-IN-THE-LOOP MÍNIMO)

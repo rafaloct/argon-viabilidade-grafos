@@ -301,6 +301,23 @@ class EvaluateRequest(BaseModel):
     inputs: Dict[str, Any] = Field(default_factory=dict)
 
 
+class SensitivityRequest(BaseModel):
+    inputs: Dict[str, Any] = Field(default_factory=dict)
+    variations: Optional[List[float]] = None
+    parameters: Optional[List[str]] = None
+
+
+class MonteCarloRequest(BaseModel):
+    inputs: Dict[str, Any] = Field(default_factory=dict)
+    iterations: int = Field(default=300, ge=10, le=2000)
+    seed: Optional[int] = 42
+
+
+class GraphRequest(BaseModel):
+    inputs: Dict[str, Any] = Field(default_factory=dict)
+
+
+
 class EnrichRequest(BaseModel):
     cnpj_ou_cpf: str = ""
     setor_override: Optional[str] = None
@@ -554,3 +571,95 @@ def projects_missing_inputs(body: Dict[str, Any]) -> dict:
         "complete": not missing,
         "notified": _notify_missing_inputs(missing, body),
     }
+
+
+@app.post("/projects/graph")
+def projects_graph(body: GraphRequest) -> dict:
+    """Retorna o Grafo Direcionado Acíclico (DAG) com nós e arestas para visualização (Milestone M12)."""
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    result = dag.evaluate()
+    payload = dag.build_graph_payload(result)
+    return {
+        "summary": {
+            "total_nodes": len(payload["nodes"]),
+            "total_edges": len(payload["edges"]),
+            "vpl_liquido_rs": result["indicadores_viabilidade"]["vpl_liquido_12aa_rs"],
+            "tir_pct": result["indicadores_viabilidade"]["tir_interna_6_anos_pct"],
+        },
+        "graph": payload,
+    }
+
+
+@app.post("/projects/sensitivity")
+def projects_sensitivity(body: SensitivityRequest) -> dict:
+    """Análise de Sensibilidade paramétrica & Diagrama de Tornado (Milestone M13)."""
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    return dag.sensitivity_analysis(variations=body.variations, parameters=body.parameters)
+
+
+@app.post("/projects/monte-carlo")
+def projects_monte_carlo(body: MonteCarloRequest) -> dict:
+    """Simulação estocástica de risco de crédito via Monte Carlo (Milestone M15)."""
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    return dag.monte_carlo_simulation(iterations=body.iterations, seed=body.seed)
+
+
+@app.get("/projects/{project_id}/export/e-fno")
+def project_export_efno(project_id: str) -> dict:
+    """Exportador oficial compatível com e-FNO do Banco da Amazônia para projeto persistido (Milestone M14)."""
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    row = rows[0]
+    kpis = row.get("calculated_kpis") or {}
+    try:
+        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"mvps_inputs armazenado é inválido: {exc}",
+        )
+    return documents.generate_efno_payload(kpis, inp)
+
+
+@app.post("/projects/export/e-fno")
+def projects_export_efno_direct(body: EvaluateRequest) -> dict:
+    """Exportador oficial compatível com e-FNO do Banco da Amazônia a partir de inputs diretos (Milestone M14)."""
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    result = dag.evaluate()
+    return documents.generate_efno_payload(result, inp)
+
+
+@app.get("/territorial/municipalities")
+def territorial_municipalities(
+    region: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+) -> dict:
+    """Observatório Territorial dos 139 municípios do Tocantins (Milestone M16)."""
+    items = territorial.get_municipalities(region=region, search=search)
+    return {
+        "total": len(items),
+        "region_filter": region,
+        "search_filter": search,
+        "municipalities": items,
+    }
+
+
+@app.get("/territorial/municipalities/{name}")
+def territorial_municipality_detail(name: str) -> dict:
+    """Perfil socioeconômico e vocação de município tocantinense (Milestone M16)."""
+    profile = territorial.get_municipality_profile(name)
+    if profile is None:
+        raise HTTPException(status_code=404, detail=f"Município '{name}' não encontrado no Tocantins.")
+    return profile
+

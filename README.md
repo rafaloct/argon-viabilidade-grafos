@@ -99,9 +99,31 @@ pip install -r requirements-dev.txt
 # Teste de regressão estrito (Planilha Legada vs DAG Corrigido)
 python -m src.cli --self-test
 
-# Executar a suíte de 84 testes automatizados
-pytest -q
+# Executar a suíte de 95 testes automatizados (unit, integration e e2e)
+pytest -v
 ```
+
+---
+
+## 📡 Rotas Principais da API (FastAPI v1.4.0)
+
+| Método | Endpoint | Descrição e Propósito |
+| :--- | :--- | :--- |
+| `GET` | `/` | Portal Web Interativo com Cytoscape, Tornado, Monte Carlo e e-FNO |
+| `GET` | `/health` | Health check da API e status da conexão Supabase PostgREST |
+| `GET` | `/vectors/tocantins-2045` | Consulta aos 6 vetores estratégicos (1993 → 2045) |
+| `POST` | `/projects/evaluate` | Avaliação do projeto pelo DAG, cálculo dos KPIs e persistência opcional |
+| `POST` | `/projects/graph` | Retorna o Grafo DAG completo (nós e arestas) para renderização no Cytoscape.js |
+| `POST` | `/projects/sensitivity` | Análise de sensibilidade paramétrica e ranking para Diagrama de Tornado |
+| `POST` | `/projects/monte-carlo` | Simulação estocástica de risco (100 a 1.000 iterações, VaR 95% e histograma) |
+| `GET` | `/projects/{id}/export/e-fno` | Exporta proposta padronizada compatível com e-FNO do Banco da Amazônia |
+| `POST` | `/projects/export/e-fno` | Exportação direta para e-FNO a partir de inputs sem exigência de persistência |
+| `GET` | `/territorial/municipalities` | Observatório dos 139 municípios do Tocantins (filtro por microrregião e busca) |
+| `GET` | `/territorial/municipalities/{name}` | Perfil socioeconômico e vocação produtiva de um município específico |
+| `POST` | `/projects/enrich` | Resolução cadastral automática via BrasilAPI (CNPJ, endereço, CNAE e setor) |
+| `POST` | `/projects/missing-inputs` | Identificação de dados faltantes e disparo via n8n / Evolution WhatsApp |
+| `GET` | `/projects/{id}/documents` | Emissão da Carta Consulta e Projeto Definitivo em HTML ou PDF |
+
 
 ### 3. Rodar a API Localmente
 ```bash

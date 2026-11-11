@@ -77,3 +77,169 @@ def get_strategic_vectors(client=None) -> dict:
     if not rows:
         return _fallback(warning="Tabela strategic_vectors vazia no Supabase; usando vetores embutidos.")
     return {"source": "supabase", "vectors": rows}
+
+
+# ==============================================================================
+# OBSERVATÓRIO TERRITORIAL DOS 139 MUNICÍPIOS DO TOCANTINS (Milestone M16)
+# ==============================================================================
+
+MUNICIPALITIES_DATA: list[dict] = [
+    # 1. Região Central & Metropolitana (Palmas / Porto Nacional)
+    {"nome": "Palmas", "regiao": "Central", "tipologia_pndr": "Alta Renda", "vocacao_principal": "Serviços Avançados, Tecnologia, Indústria Leve, Distribuição Logística", "prioritario_fno": False, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Porto Nacional", "regiao": "Central", "tipologia_pndr": "Média Renda", "vocacao_principal": "Terminal Ferrovia Norte-Sul, Esmagamento de Soja, Frigorífico, Calcário", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Paraíso do Tocantins", "regiao": "Central", "tipologia_pndr": "Média Renda", "vocacao_principal": "Comércio Regional, Frigoríficos Bovinos, Distribuição Rodoviária (BR-153)", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Miracema do Tocantins", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Piscicultura em Tanques-Rede, Fruticultura, Serviços Públicos", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Miranorte", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária de Corte, Agropecuária, Apoio Logístico BR-153", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Lajeado", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Energia Hidrelétrica (UHE Lajeado), Ecoturismo, Piscicultura", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Barrolândia", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Extensiva, Grãos, Silagem", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Brejinho de Nazaré", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Soja, Milho, Confinamento Bovino, Calcário", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Monte do Carmo", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Mineração Aurífera, Turismo Histórico, Agropecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Fátima", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Produção de Grãos e Pecuária de Corte", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Oliveira de Fátima", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Bovina de Corte e Leite", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Pugmil", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Apoio Rodoviário BR-153 e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Silvanópolis", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Produção de Soja e Milho em Larga Escala, Silos de Armazenamento", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Santa Rita do Tocantins", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Agronegócio de Grãos e Confinamento Bovino", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Ipueiras", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Piscicultura no Lago de Lajeado e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Cristalândia", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Agricultura Irrigada (Melancia, Grãos) e Calcário", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Pium", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Fruticultura Tropical, Bacia da Ilha do Bananal, Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Nova Rosalândia", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Bovina e Armazenagem Rodoviária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Chapada de Areia", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Agropecuária Familiar e Pecuária Extensiva", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Divinópolis do Tocantins", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária de Leite, Agroindústria de Queijos", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Marianópolis do Tocantins", "regiao": "Central", "tipologia_pndr": "Média Renda", "vocacao_principal": "Fronteira Agrícola de Soja e Milho, Armazenagem", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Caseara", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Parque Estadual do Cantão, Ecoturismo, Piscicultura e Pesca Esportiva", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Abreulândia", "regiao": "Central", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Agropecuária e Pecuária de Corte", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+
+    # 2. Região Centro-Norte & Ferrovia (Araguaína / Colinas / Guaraí)
+    {"nome": "Araguaína", "regiao": "Centro-Norte", "tipologia_pndr": "Alta Renda", "vocacao_principal": "Capital Econômica do Norte, Frigoríficos de Exportação, ZPE, Centro Médico e Universitário", "prioritario_fno": False, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Colinas do Tocantins", "regiao": "Centro-Norte", "tipologia_pndr": "Média Renda", "vocacao_principal": "Polo Comercial Rodoviário (BR-153), Terminal FNS de Palmeirante Adjacente, Frigorífico", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Guaraí", "regiao": "Centro-Norte", "tipologia_pndr": "Média Renda", "vocacao_principal": "Hub Agroindustrial, Silos de Grãos, Indústria de Rações e Fertilizantes", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Palmeirante", "regiao": "Centro-Norte", "tipologia_pndr": "Média Renda", "vocacao_principal": "Pátio Integrador da Ferrovia Norte-Sul (VLI), Transbordo de Grãos e Combustíveis", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Nova Olinda", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Bovina, Comércio Regional e Grãos", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Wanderlândia", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Ecoturismo de Cachoeiras, Pecuária e Fruticultura", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Babaçulândia", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Turismo Náutico (Lago do Estreito), Piscicultura e Mandioca", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Filadélfia", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Monumento Natural dos Fósseis, Ecoturismo, Pecuária Bovina", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Xambioá", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Cimento e Mineração, Ponte Rio Araguaia para o Pará, Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Araguanã", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Turismo de Praias do Araguaia e Pecuária de Corte", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Carmolândia", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Bacia Leiteira e Agropecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Piraquê", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Bovina e Agricultura Familiar", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Pau D'Arco", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Extração Sustentável", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Bernardo Sayão", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária de Corte e Grãos", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Bandeirantes do Tocantins", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Extensiva e Mandioca", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Juarina", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária de Corte e Agricultura Familiar", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Brasilândia do Tocantins", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Grãos", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Colméia", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária de Leite, Grãos e Comércio Regional", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Itaporã do Tocantins", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Agricultura Familiar", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Goianorte", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Expansão de Soja e Milho e Pecuária de Corte", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Pequizeiro", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Mandiocultura", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Couto Magalhães", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pesca no Araguaia e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Tupirama", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Agricultura Próxima ao Rio Tocantins", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Presidente Kennedy", "regiao": "Centro-Norte", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Apoio Rodoviário na BR-153", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+
+    # 3. Região Bico do Papagaio (Extremo Norte)
+    {"nome": "Araguatins", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Polo Universitário (IFTO/Unitins), Comércio Regional, Fruticultura Tropical e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Tocantinópolis", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Polo Educacional (UFT), Indústria de Babaçu, Mandiocultura e Piscicultura", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Augustinópolis", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Hub Comercial e Médico do Bico do Papagaio, Campus Unitins (Medicina/Direito)", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Ananás", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária de Corte, Produção de Abacaxi e Mandioca", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Esperantina", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Encontro dos Rios Tocantins e Araguaia, Ecoturismo, Pesca e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "São Miguel do Tocantins", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Conexão com Imperatriz/MA, Cerâmica Vermelha, Pecuária de Leite", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Axixá do Tocantins", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Agropecuária Familiar, Derivados de Mandioca e Mel", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Praia Norte", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Turismo Fluvial no Rio Tocantins e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Sampaio", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pesca Artesanal e Agricultura Familiar", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Carrasco Bonito", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Extrativismo de Babaçu e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Itaguatins", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Turismo Histórico, Praias do Tocantins e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Maurilândia do Tocantins", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Agricultura Familiar e Pecuária de Corte", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Buriti do Tocantins", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Aproveitamento do Buriti, Pecuária e Mandioca", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "São Sebastião do Tocantins", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Pesca Fluvial", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Luzinópolis", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Bovina e Derivados do Leite", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Cachoeirinha", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Extração de Calçados de Couro, Artesanato e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Angico", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Bovina e Mandiocultura", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Darcinópolis", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Apoio Rodoviário na BR-226", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Nazaré", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Agricultura Familiar", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Riachinho", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Extrativismo de Babaçu", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Santa Terezinha do Tocantins", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Agricultura Familiar e Pecuária Leiteira", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Palmeiras do Tocantins", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Babaçu", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Aguiarnópolis", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Ponte com Estreito/MA, Terminal Ferroviário Norte-Sul, Piscicultura", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Tocantínia", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Terras Indígenas Xerente, Artesanato Étnico, Agroecologia", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Sítio Novo do Tocantins", "regiao": "Bico do Papagaio", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Comércio Local e Pecuária de Leite", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+
+    # 4. Região Sul (Gurupi / Formoso / Alvorada)
+    {"nome": "Gurupi", "regiao": "Sul", "tipologia_pndr": "Média Renda", "vocacao_principal": "Capital Universitária e Científica do Sul (UnirG/UFT), Biotecnologia, Frigorífico, Terminal FNS", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Formoso do Araguaia", "regiao": "Sul", "tipologia_pndr": "Média Renda", "vocacao_principal": "Maior Projeto de Irrigação em Calha do Mundo (Projeto Rio Formoso), Bacia Arrozeira, Melancia e Soja", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Alvorada", "regiao": "Sul", "tipologia_pndr": "Média Renda", "vocacao_principal": "Frigorífico Exportador, Grande Pecuária de Corte, Terminal de Grãos (BR-153)", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Peixe", "regiao": "Sul", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "UHE Peixe Angical, Ecoturismo de Praias de Água Doce, Piscicultura e Soja", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Figueirópolis", "regiao": "Sul", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Bovina, Silos de Grãos e Apoio Ferroviário/Rodoviário", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Cariri do Tocantins", "regiao": "Sul", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Indústria Cerâmica, Grãos e Pecuária Confinada", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Dueré", "regiao": "Sul", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária de Corte, Arroz Irrigado e Melancia", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Sucupira", "regiao": "Sul", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Agricultura de Grãos", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Sandolândia", "regiao": "Sul", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária na Planície do Bananal", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Jaú do Tocantins", "regiao": "Sul", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Grãos na Divisa com Goiás", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Talismã", "regiao": "Sul", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Bovina e Produção de Leite", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "São Valério", "regiao": "Sul", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Expansão de Soja, Calcário Agrícola e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Crixás do Tocantins", "regiao": "Sul", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Agricultura Familiar", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Santa Rosa do Tocantins", "regiao": "Sul", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Produção de Grãos (Soja/Milho) e Calcário", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+
+    # 5. Região Sudeste & Serras Gerais (Dianópolis / Taguatinga / Natividade)
+    {"nome": "Dianópolis", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Projeto Manuel Alves (Fruticultura Irrigada Tropical), Polo Universitário (Unitins/IFTO), Mineração", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Taguatinga", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Ecoturismo de Serras e Cavernas, Cultura das Cavalhadas, Pecuária e Grãos", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Natividade", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Patrimônio Histórico Nacional (IPHAN), Ourivesaria em Filigrana, Turismo Cultural e Agropecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Arraias", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Polo Universitário (UFT Turismo), Mineração de Fosfato e Calcário, Pecuária Caprina e Bovina", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Paranã", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Maior Município em Extensão Territorial, Pecuária de Corte, UHE São Salvador e Quilombos", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Almas", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Mineração de Ouro (Aura Minerals), Piscicultura no Rio Manuel Alves, Fruticultura", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Ponte Alta do Bom Jesus", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Bovina e Agricultura Familiar", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Rio da Conceição", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Ecoturismo de Cachoeiras (Brejo dos Pássaros), Fruticultura e Mandioca", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Porto Alegre do Tocantins", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Agricultura Familiar", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Taipas do Tocantins", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Fruticultura Tropical", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Conceição do Tocantins", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Extensiva e Cultura Histórica", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Aurora do Tocantins", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Ecoturismo de Rios de Águas Cristalinas (Rio Azuis), Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Lavandeira", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Ecoturismo Fluvial e Pecuária de Leite", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Combinado", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Agropecuária e Fruticultura", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Novo Alegre", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária de Corte e Confinamento na Divisa com Goiás", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Chapada da Natividade", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Comunidades Quilombolas, Mandiocultura e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "São Salvador do Tocantins", "regiao": "Sudeste", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "UHE São Salvador, Pesca Esportiva e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+
+    # 6. Região Jalapão & Nordeste (Mateiros / Ponte Alta / Pedro Afonso)
+    {"nome": "Mateiros", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Coração do Parque Estadual do Jalapão, Artesanato de Capim Dourado, Ecoturismo de Dunas e Fervedouros", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Ponte Alta do Tocantins", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Portal do Jalapão, Hotelaria e Ecoturismo (Pedra Furada), Agropecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "São Félix do Tocantins", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Ecoturismo Comunitário, Fervedouros, Agrofloresta e Capim Dourado", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Novo Acordo", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Entrada Norte do Jalapão, Pecuária e Agricultura Familiar", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Lizarda", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Extensiva e Fruticultura do Cerrado", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Rio Sono", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Bovina e Mandiocultura", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Santa Tereza do Tocantins", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Agropecuária e Apoio ao Circuito do Jalapão", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Aparecida do Rio Negro", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Expansão de Soja, Pecuária e Proximidade com a Capital", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Lagoa do Tocantins", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Ecoturismo e Agropecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Centenário", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Agropecuária e Pecuária de Leite", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Itacajá", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Terras Indígenas Krahô, Ecoturismo de Aventura no Rio Manuel Alves Pequeno", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Recursolândia", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária Extensiva e Agricultura Familiar", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Pedro Afonso", "regiao": "Jalapão", "tipologia_pndr": "Média Renda", "vocacao_principal": "Polo Sucroalcooleiro (Etanol de Cana), Bunge Alimentos, Grãos e Pecuária", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Bom Jesus do Tocantins", "regiao": "Jalapão", "tipologia_pndr": "Média Renda", "vocacao_principal": "Produção de Soja e Milho Integrada ao Polo de Pedro Afonso", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR", "PROINDÚSTRIA"]},
+    {"nome": "Santa Maria do Tocantins", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária de Corte e Grãos", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+    {"nome": "Tupiratins", "regiao": "Jalapão", "tipologia_pndr": "Baixa Renda", "vocacao_principal": "Pecuária e Pesca no Rio Tocantins", "prioritario_fno": True, "incentivos_estaduais": ["PROSPERAR"]},
+]
+
+
+def get_municipalities(
+    region: Optional[str] = None,
+    search: Optional[str] = None,
+) -> list[dict]:
+    """Retorna municípios do Tocantins com filtros opcionais por região e busca."""
+    results = MUNICIPALITIES_DATA
+    if region:
+        reg_clean = region.strip().lower()
+        results = [m for m in results if reg_clean in m["regiao"].lower()]
+    if search:
+        s_clean = search.strip().lower()
+        results = [
+            m for m in results
+            if s_clean in m["nome"].lower() or s_clean in m["vocacao_principal"].lower()
+        ]
+    return results
+
+
+def get_municipality_profile(name: str) -> Optional[dict]:
+    """Busca o perfil socioeconômico e vocacional de um município específico."""
+    name_clean = name.strip().lower()
+    for m in MUNICIPALITIES_DATA:
+        if m["nome"].lower() == name_clean:
+            return m
+    return None
+

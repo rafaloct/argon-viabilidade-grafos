@@ -11,11 +11,11 @@ Cada demanda aqui listada possui **fundamentação bibliográfica rigorosa (acad
 | ID | Milestone | Área | Status | Fundamentação Central |
 | :--- | :--- | :--- | :---: | :--- |
 | **M1..M11** | Núcleo DAG, PostgREST, n8n, Portal Web & Vault | Core / Infra | **Concluído (v1.3.0)** | Teoria dos Grafos, Lei nº 7.827/89, ASPLAN 1993, Tocantins 2045 |
-| **M12** | Visualizador Interativo do Grafo DAG (Cytoscape.js) | Frontend / UX | **Apto para Execução** | Cormen et al. (2009), Euler (1736), Bertin (1983) |
-| **M13** | Análise de Sensibilidade & Gráfico de Tornado | Engenharia Financeira | **Apto para Execução** | Gitman & Zutter (2018), Copeland et al. (2000), SUDAM/BASA |
-| **M14** | Exportador Digital e-FNO (Banco da Amazônia) | Regulação / Bancário | **Apto para Execução** | Programação FNO 2026, Res. CMN nº 4.889/21, MCR |
-| **M15** | Simulador Estocástico de Risco (Monte Carlo) | Ciência de Dados / Risco | **Apto para Execução** | Hertz (1964) HBR, Metropolis & Ulam (1949), Basileia III |
-| **M16** | Observatório Territorial dos 139 Municípios do Tocantins | Inteligência Regional | **Apto para Execução** | PNDR (Dec. 9.810/19), IPEA, ASPLAN 1993 (T2D00003.pdf) |
+| **M12** | Visualizador Interativo do Grafo DAG (Cytoscape.js) | Frontend / UX | **Concluído (v1.4.0)** | Cormen et al. (2009), Euler (1736), Bertin (1983) |
+| **M13** | Análise de Sensibilidade & Gráfico de Tornado | Engenharia Financeira | **Concluído (v1.4.0)** | Gitman & Zutter (2018), Copeland et al. (2000), SUDAM/BASA |
+| **M14** | Exportador Digital e-FNO (Banco da Amazônia) | Regulação / Bancário | **Concluído (v1.4.0)** | Programação FNO 2026, Res. CMN nº 4.889/21, MCR |
+| **M15** | Simulador Estocástico de Risco (Monte Carlo) | Ciência de Dados / Risco | **Concluído (v1.4.0)** | Hertz (1964) HBR, Metropolis & Ulam (1949), Basileia III |
+| **M16** | Observatório Territorial dos 139 Municípios do Tocantins | Inteligência Regional | **Concluído (v1.4.0)** | PNDR (Dec. 9.810/19), IPEA, ASPLAN 1993 (T2D00003.pdf) |
 
 ---
 

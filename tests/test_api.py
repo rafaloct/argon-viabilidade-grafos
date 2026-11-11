@@ -3,6 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from src import __version__
 from src.api import app
 from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
 
@@ -29,7 +30,7 @@ def test_health(client):
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ok"
-    assert body["version"] == "1.3.0"
+    assert body["version"] == __version__
     assert body["db_configured"] is False
 
 

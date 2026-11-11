@@ -352,3 +352,84 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
             pdf.set_font("helvetica", "", 9)
             pdf.multi_cell(0, 5, _latin1(line) if line else " ", new_x="LMARGIN", new_y="NEXT")
     return bytes(pdf.output())
+
+
+def generate_efno_payload(result: Dict[str, Any], inp: Any) -> Dict[str, Any]:
+    """
+    Gera o espelho estruturado para protocolo e preenchimento digital no
+    portal e-FNO do Banco da Amazônia (BASA) (Milestone M14).
+    """
+    enq = result.get("enquadramento_e_financiadores", {})
+    ind = result.get("indicadores_viabilidade", {})
+    uf = result.get("usos_e_fontes", {})
+    usos_total = uf.get("usos_total_rs", 0.0)
+    fin_fomento = uf.get("financiamento_fomento_rs", 0.0)
+    rec_proprios = uf.get("recursos_proprios_rs", 0.0)
+    rec_terceiros = uf.get("recursos_terceiros_giro_rs", 0.0)
+    fontes_total = uf.get("fontes_total_rs", 0.0)
+    proj = result.get("projecao_anual", {})
+
+    linhas = enq.get("linhas_elegiveis", [])
+    fno_info = next(
+        (l for l in linhas if "FNO" in l.get("linha", "")),
+        linhas[0] if linhas else {},
+    )
+
+    return {
+        "cabecalho_sistema": {
+            "plataforma_emissora": "Desenvolve TO — Argon Viabilidade",
+            "padrao_integracao": "e-FNO Digital BASA / CMN 4.889 / MCR-10",
+            "versao_layout": "2026.2",
+            "uf_jurisdicao": inp.uf,
+            "municipio_empreendimento": inp.municipio,
+        },
+        "identificacao_proponente": {
+            "razao_social": inp.razao_social,
+            "cnpj_ou_cpf": inp.cnpj_ou_cpf or "Nao informado",
+            "setor_economico": inp.setor,
+            "produto_principal": inp.produto_principal,
+            "capacidade_anual_kg": inp.capacidade_instalada_anual_kg,
+            "vetor_estrategico_2045": inp.vetor_tocantins_2045_code,
+            "possui_inovacao_pdi": inp.possui_inovacao_pdi,
+        },
+        "enquadramento_fno_basa": {
+            "fundo_competente": enq.get("fundo_constitucional_competente", "FNO"),
+            "instituicao_gestora": enq.get("instituicao_gestora_regional", "Banco da Amazônia (BASA)"),
+            "classificacao_porte": enq.get("enquadramento_societario_tributario", "EPP"),
+            "classificacao_bndes": enq.get("classificacao_bndes", "Pequena Empresa"),
+            "linha_operacional": fno_info.get("linha", "FNO Empresarial / Industrial"),
+            "amparo_legal": fno_info.get("amparo_legal", "Lei nº 7.827/1989"),
+            "teto_financiamento_pct": fno_info.get("teto_financiavel_pct", 100.0),
+            "garantias_admissiveis": fno_info.get("garantias_aceitas", []),
+        },
+        "discriminacao_usos_e_inversoes": {
+            "terreno_realizado_rs": getattr(inp, "terreno_realizado_rs", 0.0),
+            "obras_civis_rs": getattr(inp, "obras_civis_total_rs", 0.0),
+            "maquinas_equipamentos_rs": getattr(inp, "maquinas_equipamentos_total_rs", 0.0),
+            "moveis_utensilios_rs": getattr(inp, "moveis_utensilios_total_rs", 0.0),
+            "total_usos_investimento_rs": usos_total,
+        },
+        "discriminacao_fontes_recursos": {
+            "financiamento_fno_solicitado_rs": fin_fomento,
+            "capital_proprio_contrapartida_rs": rec_proprios,
+            "recursos_terceiros_rs": rec_terceiros,
+            "total_fontes_rs": fontes_total,
+            "invariante_equilibrada": abs(usos_total - fontes_total) < 0.01,
+        },
+        "indicadores_viabilidade_basa": {
+            "vpl_liquido_12aa_rs": ind.get("vpl_liquido_12aa_rs", 0.0),
+            "tir_anual_equivalente_pct": ind.get("tir_interna_6_anos_pct", 0.0),
+            "payback_descontado_anos": ind.get("payback_descontado_anos", 0.0),
+            "vp_fluxos_descontados_rs": ind.get("vp_fluxos_descontados_rs", 0.0),
+            "peo_ano1_rs": (proj.get("peo_rs") or [0.0])[0],
+            "pef_ano2_rs": (proj.get("pef_rs") or [0.0, 0.0])[1] if len(proj.get("pef_rs", [])) > 1 else 0.0,
+        },
+        "cronograma_operacional": {
+            "horizonte_anos": len(inp.curva_ocupacao_capacidade),
+            "curva_ocupacao_pct": [round(c * 100, 1) for c in inp.curva_ocupacao_capacidade],
+            "taxa_juros_anual_pct": round(inp.taxa_juros_anual_pos_carencia * 100, 2),
+            "tma_desconto_pct": round(inp.tma_desconto_anual * 100, 2),
+            "carencia_meses": 12,
+        },
+    }
+
