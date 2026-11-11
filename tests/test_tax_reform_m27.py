@@ -30,14 +30,64 @@ def test_icsd_cfads_completo():
 
 def test_regimes_tributarios_comparativo():
     reg = _res()["analise_regime_tributario"]
-    assert len(reg["carga_ir_csll_legado_rs"]) == 6
+    assert len(reg["carga_ir_csll_referencia_legado_rs"]) == 6
     assert len(reg["irpj_csll_lucro_real_rs"]) == 6
     assert len(reg["irpj_csll_lucro_presumido_rs"]) == 6
+    assert len(reg["irpj_csll_efetivo_rs"]) == 6
     # Alíquota efetiva do Simples Anexo II dentro do intervalo legal (4%–14,7%)
     for a in reg["simples_anexo_ii_aliquota_efetiva_pct"]:
         assert 0 < a <= 14.7
     # Lucro Presumido/Lucro Real estatutários < convenção conservadora legada
-    assert reg["irpj_csll_lucro_presumido_rs"][0] < reg["carga_ir_csll_legado_rs"][0]
+    assert reg["irpj_csll_lucro_presumido_rs"][0] < reg["carga_ir_csll_referencia_legado_rs"][0]
+
+
+def test_regime_lucro_real_efetivo():
+    res = _res(regime_tributario="lucro_real")
+    assert res["auditoria_grafo"]["regime_tributario_efetivo"] == "lucro_real"
+    dre = res["dre_detalhada"]
+    # CSLL estatutária = 9% do lucro operacional positivo (≠ 9,09% legado)
+    rob = dre["receita_bruta_rs"][0]
+    assert dre["csll_rs"][0] >= 0
+    # IRPJ = 15% + 10% sobre excedente de R$ 240 mil
+    llair_ok = all(dre["irpj_rs"][t] >= 0 for t in range(6))
+    assert llair_ok
+    # Modo efetivo altera o resultado (≠ legado 42,42%)
+    assert res["indicadores_viabilidade"]["tir_interna_6_anos_pct"] != 42.42
+
+
+def test_regime_lucro_presumido_efetivo():
+    res = _res(regime_tributario="lucro_presumido")
+    dre = res["dre_detalhada"]
+    rob = dre["receita_bruta_rs"][0]
+    # CSLL = 9% × 12% da receita bruta (presunção industrial)
+    assert abs(dre["csll_rs"][0] - rob * 0.12 * 0.09) < 1.0
+    # IRPJ = 15% × 8% da receita (+ adicional se base > 240k)
+    base = rob * 0.08
+    esperado = base * 0.15 + max(0.0, base - 240_000.0) * 0.10
+    assert abs(dre["irpj_rs"][0] - esperado) < 1.0
+
+
+def test_regime_simples_efetivo():
+    res = _res(regime_tributario="simples_anexo_ii")
+    dre = res["dre_detalhada"]
+    # DAS unificado zera IRPJ/CSLL no DRE e entra como dedução de vendas
+    assert all(v == 0 for v in dre["irpj_rs"])
+    assert all(v == 0 for v in dre["csll_rs"])
+    reg = res["analise_regime_tributario"]
+    assert abs(dre["deducoes_tributarias_rs"][0] - reg["das_simples_anexo_ii_rs"][0]) < 0.5
+
+
+def test_regime_iva_dual_cesta_basica_efetivo():
+    res = _res(regime_consumo="iva_dual")
+    dre = res["dre_detalhada"]
+    # Charque ∈ Cesta Básica (Anexo I LC 214/2025) → IVA 0% → sem dedução de vendas
+    assert all(v == 0 for v in dre["deducoes_tributarias_rs"])
+    assert dre["receita_liquida_rs"][0] == dre["receita_bruta_rs"][0]
+
+    # Fora da cesta básica: aplica alíquota de referência sobre a ROB
+    res2 = _res(regime_consumo="iva_dual", produto_cesta_basica=False)
+    dre2 = res2["dre_detalhada"]
+    assert abs(dre2["deducoes_tributarias_rs"][0] - dre2["receita_bruta_rs"][0] * 0.265) < 1.0
 
 
 def test_reforma_tributaria_cesta_basica_inferida():

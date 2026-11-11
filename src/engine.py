@@ -161,6 +161,10 @@ class MinimumViableProjectInputs:
     produto_cesta_basica: Optional[bool] = None  # None → inferência pelo nome do produto (Anexo I LC 214/2025)
     aliquota_referencia_iva: float = 0.265  # Alíquota de referência estimada IVA dual (IBS+CBS)
 
+    # Modos de cálculo efetivos (M28) — "legado" preserva o Golden Master certificado
+    regime_tributario: str = "legado"  # legado | lucro_real | lucro_presumido | simples_anexo_ii
+    regime_consumo: str = "legado"  # legado (ICMS+PIS/COFINS) | iva_dual (IBS+CBS cenário 2033)
+
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 
@@ -306,12 +310,49 @@ class FinancialViabilityDAG:
         rec_subproduto = [(mp_kg[t] - qtd_produzida[t]) * inp.preco_venda_subproduto_kg for t in range(n_years)]
         rob = [rec_principal[t] + rec_subproduto[t] for t in range(n_years)]
 
+        # --- Modos de cálculo efetivos (M28): pré-cálculo das alíquotas de regime ---
+        CESTA_BASICA_KW = (
+            "carne", "charque", "alimento", "leite", "arroz", "feij", "peixe", "frango",
+            "ovo", "farinha", "mandioca", "fruta", "hortal", "acucar", "oleo", "cafe",
+            "manteiga", "sardinha", "atum", "salame", "defumado", "embutido",
+        )
+        nome_produtos = f"{inp.produto_principal} {inp.subproduto_nome}".lower()
+        cesta_basica = (
+            inp.produto_cesta_basica
+            if inp.produto_cesta_basica is not None
+            else any(k in nome_produtos for k in CESTA_BASICA_KW)
+        )
+        SIMPLES_ANEXO_II = [
+            (180_000.0, 0.040, 0.0), (360_000.0, 0.073, 5_940.0),
+            (720_000.0, 0.095, 13_860.0), (1_800_000.0, 0.104, 22_500.0),
+            (3_600_000.0, 0.112, 36_900.0), (4_800_000.0, 0.147, 85_500.0),
+        ]
+
+        def _simples_efetiva(rbt12: float) -> float:
+            faixa = next((f for f in SIMPLES_ANEXO_II if rbt12 <= f[0]), SIMPLES_ANEXO_II[-1])
+            return max(0.0, (rbt12 * faixa[1] - faixa[2]) / rbt12) if rbt12 > 0 else faixa[1]
+
+        simples_efetiva = [_simples_efetiva(r) for r in rob]
+        das_simples = [rob[t] * simples_efetiva[t] for t in range(n_years)]
+        aliq_iva_dual = 0.0 if cesta_basica else inp.aliquota_referencia_iva
+        iva_dual = [r * aliq_iva_dual for r in rob]
+
         icms_debito = [r * inp.aliquota_icms_vendas for r in rob]
         gastos_gerais_icms = [custo_mp[t] + custo_ms[t] + custo_emb[t] + custo_energia[t] for t in range(n_years)]
         icms_credito = [g * inp.aliquota_icms_vendas for g in gastos_gerais_icms]
         icms_recolher = [icms_debito[t] - icms_credito[t] for t in range(n_years)]
         pis_cofins = [r * inp.aliquota_pis_cofins_vendas for r in rob]
-        deducoes_vendas = [icms_recolher[t] + pis_cofins[t] for t in range(n_years)]
+
+        # Tributo sobre o consumo efetivamente recolhido, conforme o regime de cálculo:
+        # - simples_anexo_ii: DAS unificado substitui ICMS+PIS/COFINS (+IRPJ/CSLL/CPP)
+        # - iva_dual: IBS+CBS do cenário pleno 2033 (0% cesta básica — Anexo I LC 214/2025)
+        # - legado: ICMS a recolher (débito−crédito) + PIS/COFINS (paridade planilha)
+        if inp.regime_tributario == "simples_anexo_ii":
+            deducoes_vendas = list(das_simples)
+        elif inp.regime_consumo == "iva_dual":
+            deducoes_vendas = list(iva_dual)
+        else:
+            deducoes_vendas = [icms_recolher[t] + pis_cofins[t] for t in range(n_years)]
         rol_receita_liquida = [rob[t] - deducoes_vendas[t] for t in range(n_years)]
         lucro_bruto = [rol_receita_liquida[t] - cpv_total[t] for t in range(n_years)]
 
@@ -325,9 +366,32 @@ class FinancialViabilityDAG:
         desp_operacionais = [desp_comerciais[t] + desp_adm[t] + desp_fin[t] for t in range(n_years)]
 
         lucro_op_liquido = [lucro_bruto[t] - desp_operacionais[t] for t in range(n_years)]
-        csll = [lol * 0.0909 for lol in lucro_op_liquido]
-        llair = [lucro_op_liquido[t] - csll[t] for t in range(n_years)]
-        irpj = [val * 0.30 if val > 179_999.99 else val * 0.25 for val in llair]
+        if inp.regime_tributario == "lucro_real":
+            # IRPJ 15% + adicional 10% sobre excedente de R$ 240 mil/ano; CSLL 9%
+            csll = [max(0.0, lol) * 0.09 for lol in lucro_op_liquido]
+            llair = [lucro_op_liquido[t] - csll[t] for t in range(n_years)]
+            irpj = [
+                max(0.0, val) * 0.15 + max(0.0, val - 240_000.0) * 0.10
+                for val in llair
+            ]
+        elif inp.regime_tributario == "lucro_presumido":
+            # Presunção industrial: base IRPJ 8% da ROB; base CSLL 12% da ROB
+            csll = [r * 0.12 * 0.09 for r in rob]
+            llair = [lucro_op_liquido[t] - csll[t] for t in range(n_years)]
+            irpj = [
+                r * 0.08 * 0.15 + max(0.0, r * 0.08 - 240_000.0) * 0.10
+                for r in rob
+            ]
+        elif inp.regime_tributario == "simples_anexo_ii":
+            # DAS unificado já recolhe IRPJ/CSLL (substituídos nas deduções de vendas)
+            csll = [0.0] * n_years
+            llair = list(lucro_op_liquido)
+            irpj = [0.0] * n_years
+        else:
+            # Convenção efetiva da planilha legada auditada (CSLL 9,09%; IRPJ 25%/30%)
+            csll = [lol * 0.0909 for lol in lucro_op_liquido]
+            llair = [lucro_op_liquido[t] - csll[t] for t in range(n_years)]
+            irpj = [val * 0.30 if val > 179_999.99 else val * 0.25 for val in llair]
         lucro_liquido = [llair[t] - irpj[t] for t in range(n_years)]
 
         self._add_node("rob", rob, ["rec_principal", "rec_subproduto"])
@@ -359,7 +423,12 @@ class FinancialViabilityDAG:
             for t in range(n_years)
         ]
         desc_duplicatas = [(rob[t] * 0.70 * 5.0) / 360.0 for t in range(n_years)]
-        impostos_giro = [(icms_recolher[t] * 15.0) / 360.0 for t in range(n_years)]
+        tributo_giro_base = (
+            deducoes_vendas
+            if (inp.regime_consumo == "iva_dual" or inp.regime_tributario == "simples_anexo_ii")
+            else icms_recolher
+        )
+        impostos_giro = [(tributo_giro_base[t] * 15.0) / 360.0 for t in range(n_years)]
         fco_giro_recurso = [fin_giro_assoc if t == 0 else 0.0 for t in range(n_years)]
         recursos_giro = [
             cred_fornec[t] + desc_duplicatas[t] + impostos_giro[t] + fco_giro_recurso[t]
@@ -559,9 +628,16 @@ class FinancialViabilityDAG:
         self._add_node("tir_acionista_fcfe", tir_acionista_fcfe, ["aporte_proprio_total", "saldo_caixa"])
         self._add_node("icsd_cfads", icsd_cfads_list, ["ebitda", "ir_pago", "var_cap_giro", "servico_divida"])
 
-        # Análise comparativa de regimes tributários (L1, vault 15) — consultiva:
-        # não altera o fluxo de caixa certificado (Golden Master preservado).
-        ir_legado = [csll[t] + irpj[t] for t in range(n_years)]
+        # Análise comparativa de regimes tributários — consultiva; exibe as três
+        # alternativas estatutárias lado a lado com o regime efetivo selecionado.
+        ir_legado_ref = [
+            (lucro_op_liquido[t] * 0.0909) + (
+                (lucro_op_liquido[t] * 0.9091) * 0.30
+                if (lucro_op_liquido[t] * 0.9091) > 179_999.99
+                else (lucro_op_liquido[t] * 0.9091) * 0.25
+            )
+            for t in range(n_years)
+        ]
         ir_lucro_real = [
             (max(0.0, lol) * 0.15 + max(0.0, lol - 240_000.0) * 0.10) + max(0.0, lol) * 0.09
             for lol in lucro_op_liquido
@@ -571,48 +647,29 @@ class FinancialViabilityDAG:
             (r * 0.08 * 0.15 + max(0.0, r * 0.08 - 240_000.0) * 0.10) + (r * 0.12 * 0.09)
             for r in rob
         ]
-        # Simples Nacional — Anexo II (Indústria): alíquota efetiva pela fórmula do DAS
-        SIMPLES_ANEXO_II = [
-            (180_000.0, 0.040, 0.0), (360_000.0, 0.073, 5_940.0),
-            (720_000.0, 0.095, 13_860.0), (1_800_000.0, 0.104, 22_500.0),
-            (3_600_000.0, 0.112, 36_900.0), (4_800_000.0, 0.147, 85_500.0),
-        ]
-
-        def _simples_efetiva(rbt12: float) -> float:
-            faixa = next((f for f in SIMPLES_ANEXO_II if rbt12 <= f[0]), SIMPLES_ANEXO_II[-1])
-            return max(0.0, (rbt12 * faixa[1] - faixa[2]) / rbt12) if rbt12 > 0 else faixa[1]
-
-        simples_efetiva = [_simples_efetiva(r) for r in rob]
         analise_regime_tributario = {
+            "regime_efetivo_selecionado": inp.regime_tributario,
+            "regime_consumo_efetivo": inp.regime_consumo,
             "nota_metodologica": (
                 "Comparativo consultivo (ano-base = Ano 1 plena capacidade projetada). "
-                "O fluxo de caixa certificado mantém a convenção efetiva da planilha "
-                "auditada; os regimes abaixo indicam a carga estatutária alternativa."
+                "O regime efetivo do fluxo de caixa segue o parâmetro regime_tributario "
+                "('legado' reproduz a planilha auditada; demais aplicam o estatutário)."
             ),
-            "carga_ir_csll_legado_rs": [round(x, 2) for x in ir_legado],
+            "carga_ir_csll_referencia_legado_rs": [round(x, 2) for x in ir_legado_ref],
             "irpj_csll_lucro_real_rs": [round(x, 2) for x in ir_lucro_real],
             "irpj_csll_lucro_presumido_rs": [round(x, 2) for x in ir_lucro_presumido],
+            "irpj_csll_efetivo_rs": [round(csll[t] + irpj[t], 2) for t in range(n_years)],
             "simples_anexo_ii_aliquota_efetiva_pct": [round(x * 100, 2) for x in simples_efetiva],
-            "das_simples_anexo_ii_rs": [round(rob[t] * simples_efetiva[t], 2) for t in range(n_years)],
+            "das_simples_anexo_ii_rs": [round(x, 2) for x in das_simples],
             "observacao": (
                 "No Lucro Presumido, PIS/COFINS são cumulativos (3,65%) sem crédito; "
-                "no Simples Anexo II o DAS unifica IRPJ, CSLL, PIS, COFINS, IPI, ICMS e CPP. "
+                "no Simples Anexo II o DAS unifica IRPJ, CSLL, PIS, COFINS, IPI, ICMS e CPP "
+                "(aproximação: o DAS inteiro é tratado como dedução de vendas). "
                 "EPP pode optar pelo Simples até R$ 4,8 mi de receita (LC 123/2006)."
             ),
         }
 
         # Reforma Tributária do Consumo (EC 132/2023 + LC 214/2025) — bloco consultivo
-        CESTA_BASICA_KW = (
-            "carne", "charque", "alimento", "leite", "arroz", "feij", "peixe", "frango",
-            "ovo", "farinha", "mandioca", "fruta", "hortal", "acucar", "oleo", "cafe",
-            "manteiga", "sardinha", "atum", "salame", "defumado", "embutido",
-        )
-        nome_produtos = f"{inp.produto_principal} {inp.subproduto_nome}".lower()
-        cesta_basica = (
-            inp.produto_cesta_basica
-            if inp.produto_cesta_basica is not None
-            else any(k in nome_produtos for k in CESTA_BASICA_KW)
-        )
         cronograma_rt = [
             {"periodo": "2026", "cbs": "0,9% (ano-teste, compensa PIS/Cofins)", "ibs": "0,1% estadual", "icms_iss": "integral"},
             {"periodo": "2027-2028", "cbs": "alíquota de referência (PIS/Cofins extintos; IPI→0)", "ibs": "0,05% est. + 0,05% mun.", "icms_iss": "integral"},
@@ -752,6 +809,8 @@ class FinancialViabilityDAG:
             ),
             "auditoria_grafo": {
                 "modo_corrigido": inp.corrigir_bugs_planilha_legada,
+                "regime_tributario_efetivo": inp.regime_tributario,
+                "regime_consumo_efetivo": inp.regime_consumo,
                 "nos_calculados": len(self.nodes),
                 "arestas_ativas": len(self.edges),
             },

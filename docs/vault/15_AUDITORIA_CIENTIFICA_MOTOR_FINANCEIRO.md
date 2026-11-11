@@ -51,7 +51,7 @@ e das práticas de project finance:
 
 | # | Item | Observação científica | Roadmap |
 | :--- | :--- | :--- | :--- |
-| L1 | CSLL 9,09% e IRPJ 25%/30% efetivos | Não correspondem ao estatutário (CSLL 9%; IRPJ 15% + adicional 10% > R$ 240 mil/ano). Convenção conservadora da planilha legada. EPP em Simples Nacional nem Lucro Presumido são modelados. | Parâmetro `regime_tributario` (Simples/LP/LR) preservando o legado via flag. |
+| L1 | ~~CSLL 9,09% e IRPJ 25%/30% efetivos~~ **RESOLVIDO (M28)** | `regime_tributario` agora aceita `lucro_real` (15%+10%>240k / CSLL 9%), `lucro_presumido` (presunção 8%/12%) e `simples_anexo_ii` (DAS unificado); `regime_consumo="iva_dual"` aplica IBS/CBS pleno (0% cesta básica). Default `"legado"` preserva o Golden Master. Sensibilidade do case charque: LP/legado VPL R$ 538,3k · TIR 47,7% vs Simples VPL R$ 326,8k · TIR 37,0% vs LP+IVA-dual VPL R$ 1,44 M · TIR 95,3%. | ✅ Implementado — parâmetros `regime_tributario`/`regime_consumo` nos inputs MVPS. |
 | L2 | Assimetria caixa×competência | IRPJ é diferido 1 ano no fluxo (`ir_pago[t]=irpj[t−1]`); CSLL é deduzida no DRE mas nunca sai de caixa. | Tratar CSLL com a mesma convenção do IRPJ. |
 | L3 | Pró-labore dentro de custos variáveis | `desp_operacionais` inteiro entra no denominador da margem de contribuição → distorce PEO/PEF marginais (pró-labore é custo fixo por natureza). | Reclassificar pró-labore para `custos_fixos_anual` no modo corrigido-2. |
 | L4 | `desc_duplicatas` = 70% da ROB descontada a 5 dias | Fonte de giro implícita otimista (pressupõe desconto bancário permanente de recebíveis). | Tornar percentual e prazo parâmetros explícitos. |
