@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Desenvolve TO — Plataforma de Viabilidade Econômico-Financeira (Tocantins 2045)</title>
+  <title>Desenvolve TO — Argon Viabilidade Econômico-Financeira (Tocantins 2045)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -11,20 +11,23 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js"></script>
   <style>
     :root {
-      --bg: #070b14;
-      --card-bg: #0b111e;
-      --card-inner: #0f172a;
-      --card-border: #1e293b;
-      --card-border-glow: #334155;
-      --card-hover: #131d31;
-      --text: #f8fafc;
-      --text-muted: #94a3b8;
-      --primary: #38bdf8;
-      --primary-hover: #0284c7;
-      --accent: #22c55e;
-      --accent-muted: rgba(34, 197, 94, 0.12);
-      --warning: #f59e0b;
-      --danger: #ef4444;
+      --bg: #f4f1e8;
+      --card-bg: #ffffff;
+      --card-inner: #faf8f1;
+      --card-border: #e0d9c4;
+      --card-border-glow: #c9c0a4;
+      --card-hover: #f6f2e6;
+      --text: #2b2a23;
+      --text-muted: #7a7260;
+      --primary: #2e7d5b;
+      --primary-hover: #236148;
+      --accent: #1e7a4a;
+      --accent-muted: rgba(30, 122, 74, 0.10);
+      --warning: #b07c10;
+      --danger: #b8432e;
+      --purple: #7a4fa3;
+      --agua: #2f7e8f;
+      --dourado: #c9992e;
       --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: "JetBrains Mono", monospace;
     }
@@ -38,8 +41,8 @@
       -webkit-font-smoothing: antialiased;
     }
     .top-gov-bar {
-      background: #050811;
-      border-bottom: 1px solid var(--card-border);
+      background: #1f4433;
+      border-bottom: 3px solid var(--dourado);
       padding: 0.5rem 1.25rem;
       font-size: 0.78rem;
       display: flex;
@@ -47,7 +50,7 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 0.5rem;
-      color: #cbd5e1;
+      color: #e6e0cf;
     }
     .top-gov-bar .brand {
       display: flex;
@@ -55,17 +58,17 @@
       gap: 0.5rem;
       font-weight: 700;
       letter-spacing: 0.04em;
-      color: #fff;
+      color: #ffffff;
     }
-    .top-gov-bar .brand span { color: var(--primary); }
+    .top-gov-bar .brand span { color: #e8c26a; }
     .top-gov-bar .entities {
-      color: #94a3b8;
+      color: #c9c0a4;
       font-size: 0.75rem;
     }
     .top-gov-bar .status-pill {
-      background: rgba(34, 197, 94, 0.1);
-      color: #4ade80;
-      border: 1px solid rgba(34, 197, 94, 0.3);
+      background: rgba(233, 226, 207, 0.12);
+      color: #e8dfc4;
+      border: 1px solid rgba(233, 226, 207, 0.28);
       padding: 0.18rem 0.55rem;
       border-radius: 6px;
       font-size: 0.72rem;
@@ -77,7 +80,7 @@
     .status-dot {
       width: 7px;
       height: 7px;
-      background: #22c55e;
+      background: #1e7a4a;
       border-radius: 50%;
     }
     .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem; }
@@ -94,31 +97,31 @@
       font-weight: 700;
       margin-right: 0.4rem;
       margin-bottom: 0.4rem;
-      background: #111a2e;
-      color: #cbd5e1;
+      background: #f0ecdf;
+      color: #57534a;
       border: 1px solid var(--card-border);
     }
     .badge-primary {
-      background: rgba(56, 189, 248, 0.1);
+      background: rgba(47, 126, 143, 0.1);
       color: var(--primary);
-      border-color: rgba(56, 189, 248, 0.25);
+      border-color: rgba(47, 126, 143, 0.25);
     }
     .badge-warn {
-      background: rgba(245, 158, 11, 0.1);
+      background: rgba(176, 124, 16, 0.1);
       color: var(--warning);
-      border-color: rgba(245, 158, 11, 0.25);
+      border-color: rgba(176, 124, 16, 0.25);
     }
     .badge-purple {
-      background: #161e33;
-      color: #93c5fd;
-      border-color: #253352;
+      background: #f0ecdf;
+      color: #5b93a0;
+      border-color: #d5ccae;
     }
     .badge-accent {
-      background: rgba(34, 197, 94, 0.1);
+      background: rgba(30, 122, 74, 0.1);
       color: var(--accent);
-      border-color: rgba(34, 197, 94, 0.25);
+      border-color: rgba(30, 122, 74, 0.25);
     }
-    h1 { font-size: 2.1rem; margin: 0.6rem 0 0.3rem 0; color: #fff; letter-spacing: -0.025em; font-weight: 800; }
+    h1 { font-size: 2.1rem; margin: 0.6rem 0 0.3rem 0; color: var(--text); letter-spacing: -0.025em; font-weight: 800; }
     p.lead { color: var(--text-muted); font-size: 1rem; max-width: 950px; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
     .btn {
@@ -135,19 +138,19 @@
       border: 1px solid transparent;
       font-family: inherit;
     }
-    .btn-primary { background: #0284c7; color: #fff; border-color: #0369a1; }
-    .btn-primary:hover { background: #0369a1; }
-    .btn-accent { background: #16a34a; color: #fff; border-color: #15803d; }
-    .btn-accent:hover { background: #15803d; }
-    .btn-secondary { background: #0b111e; color: var(--text); border-color: var(--card-border); }
-    .btn-secondary:hover { border-color: #475569; background: #131d31; color: #fff; }
+    .btn-primary { background: var(--primary); color: #ffffff; border-color: #236148; }
+    .btn-primary:hover { background: #236148; }
+    .btn-accent { background: #a8780f; color: #ffffff; border-color: #8a650c; }
+    .btn-accent:hover { background: #8a650c; }
+    .btn-secondary { background: #ffffff; color: var(--text); border-color: var(--card-border); }
+    .btn-secondary:hover { border-color: #b3ab90; background: #f6f2e6; color: var(--text); }
     
     .stepper-bar {
       display: flex;
       overflow-x: auto;
       gap: 0.35rem;
       padding: 0.5rem;
-      background: #050811;
+      background: #1f4433;
       border: 1px solid var(--card-border);
       border-radius: 8px;
       margin-bottom: 1.5rem;
@@ -160,17 +163,17 @@
       flex: 1;
       min-width: 105px;
       padding: 0.45rem 0.55rem;
-      background: #0b111e;
+      background: #ffffff;
       border: 1px solid var(--card-border);
       border-radius: 6px;
       text-align: center;
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .step-item:hover { border-color: var(--primary); background: #131d31; }
-    .step-item.active { border-color: var(--primary); background: rgba(56, 189, 248, 0.1); }
+    .step-item:hover { border-color: var(--primary); background: #f6f2e6; }
+    .step-item.active { border-color: var(--primary); background: rgba(47, 126, 143, 0.1); }
     .step-num { font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
-    .step-name { font-size: 0.78rem; font-weight: 700; color: #fff; margin-top: 0.1rem; white-space: nowrap; }
+    .step-name { font-size: 0.78rem; font-weight: 700; color: var(--text); margin-top: 0.1rem; white-space: nowrap; }
 
     /* BOTÃO DE EXCLAMAÇÃO '!' E PAINEL EXPLICATIVO EM LINGUAGEM NATURAL */
     .help-btn {
@@ -181,9 +184,9 @@
       height: 20px;
       min-width: 20px;
       border-radius: 50%;
-      background: rgba(56, 189, 248, 0.1);
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      background: rgba(47, 126, 143, 0.1);
+      color: #2f7e8f;
+      border: 1px solid rgba(47, 126, 143, 0.3);
       font-family: var(--font-mono);
       font-size: 0.74rem;
       font-weight: 800;
@@ -195,22 +198,22 @@
       margin-left: 0.4rem;
     }
     .help-btn:hover {
-      background: #38bdf8;
-      color: #070b14;
-      border-color: #38bdf8;
+      background: #2f7e8f;
+      color: #f4f1e8;
+      border-color: #2f7e8f;
       transform: scale(1.08);
     }
     .explain-panel {
       display: none;
-      background: #090e1a;
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-left: 3px solid #38bdf8;
+      background: #f2f6f2;
+      border: 1px solid rgba(47, 126, 143, 0.25);
+      border-left: 3px solid #2f7e8f;
       border-radius: 6px;
       padding: 0.85rem 1rem;
       margin: 0.75rem 0;
       font-size: 0.84rem;
       line-height: 1.55;
-      color: #cbd5e1;
+      color: #57534a;
     }
     .explain-panel.open {
       display: block;
@@ -222,7 +225,7 @@
     }
     .explain-title {
       font-weight: 700;
-      color: #38bdf8;
+      color: #2f7e8f;
       font-size: 0.86rem;
       margin-bottom: 0.35rem;
       display: flex;
@@ -234,13 +237,13 @@
     }
     .explain-label {
       font-weight: 700;
-      color: #fff;
+      color: var(--text);
       font-size: 0.8rem;
     }
 
     @keyframes highlightPulse {
       0% { border-color: var(--primary); }
-      50% { border-color: #38bdf8; box-shadow: 0 0 15px rgba(56, 189, 248, 0.25); }
+      50% { border-color: #2f7e8f; box-shadow: 0 0 15px rgba(47, 126, 143, 0.25); }
       100% { border-color: var(--card-border); }
     }
     .highlight-module {
@@ -256,7 +259,7 @@
       transition: all 0.2s ease;
     }
     .module-panel:hover {
-      border-color: #334155;
+      border-color: #c9c0a4;
     }
     .module-header {
       display: flex;
@@ -271,16 +274,16 @@
     .module-title {
       font-size: 1rem;
       font-weight: 700;
-      color: #fff;
+      color: var(--text);
       display: flex;
       align-items: center;
       gap: 0.45rem;
       letter-spacing: -0.01em;
     }
     .module-title span.mod-num {
-      background: #1e293b;
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.2);
+      background: #e0d9c4;
+      color: #2f7e8f;
+      border: 1px solid rgba(47, 126, 143, 0.2);
       padding: 0.15rem 0.5rem;
       border-radius: 4px;
       font-size: 0.72rem;
@@ -310,7 +313,7 @@
       transition: color 0.15s, border-color 0.15s;
       font-family: inherit;
     }
-    .tab-btn:hover { color: #fff; }
+    .tab-btn:hover { color: var(--text); }
     .tab-btn.active {
       color: var(--primary);
       border-bottom-color: var(--primary);
@@ -324,9 +327,9 @@
       border-radius: 14px;
       padding: 1.75rem;
       margin-bottom: 1.5rem;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 4px 20px rgba(60, 55, 40, 0.14);
     }
-    .panel-title { font-size: 1.35rem; color: #fff; margin-bottom: 0.35rem; font-weight: 700; }
+    .panel-title { font-size: 1.35rem; color: var(--text); margin-bottom: 0.35rem; font-weight: 700; }
     .panel-subtitle { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 1.25rem; }
     
     .form-grid {
@@ -336,13 +339,13 @@
       margin-bottom: 1.25rem;
     }
     .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
-    label { font-size: 0.84rem; font-weight: 600; color: #cbd5e1; }
+    label { font-size: 0.84rem; font-weight: 600; color: #57534a; }
     input, select, textarea {
       padding: 0.65rem 0.85rem;
       border-radius: 8px;
-      background: #090d16;
+      background: #ffffff;
       border: 1px solid var(--card-border);
-      color: #fff;
+      color: var(--text);
       font-size: 0.92rem;
       font-family: inherit;
       transition: border-color 0.15s;
@@ -350,7 +353,7 @@
     input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 0 2px rgba(47, 126, 143, 0.2);
     }
     
     .kpi-grid {
@@ -364,7 +367,7 @@
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 1.1rem;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      box-shadow: 0 2px 10px rgba(60, 55, 40, 0.10);
     }
     .kpi-card .label { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.03em; }
     .kpi-card .value { font-size: 1.45rem; font-weight: 800; color: var(--accent); margin-top: 0.25rem; font-family: var(--font-mono); }
@@ -385,19 +388,19 @@
     }
     
     .info-box {
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.25);
+      background: rgba(47, 126, 143, 0.08);
+      border: 1px solid rgba(47, 126, 143, 0.25);
       border-radius: 10px;
       padding: 0.9rem 1.1rem;
       font-size: 0.88rem;
-      color: #bae6fd;
+      color: #2f7e8f;
       margin-top: 1rem;
     }
 
     #cy {
       width: 100%;
       height: 560px;
-      background: #090d16;
+      background: #ffffff;
       border: 1px solid var(--card-border);
       border-radius: 12px;
       margin-top: 1rem;
@@ -414,8 +417,8 @@
       border: 1px solid var(--card-border);
     }
     .tornado-label { flex: 0 0 260px; font-size: 0.85rem; font-weight: 600; }
-    .tornado-bar-wrap { flex: 1; display: flex; align-items: center; height: 22px; background: #090d16; border-radius: 4px; overflow: hidden; position: relative; }
-    .tornado-bar-fill { height: 100%; background: linear-gradient(90deg, #0284c7, #38bdf8); border-radius: 4px; transition: width 0.3s; }
+    .tornado-bar-wrap { flex: 1; display: flex; align-items: center; height: 22px; background: #ffffff; border-radius: 4px; overflow: hidden; position: relative; }
+    .tornado-bar-fill { height: 100%; background: linear-gradient(90deg, #2e7d5b, #2f7e8f); border-radius: 4px; transition: width 0.3s; }
     .tornado-val { flex: 0 0 120px; text-align: right; font-size: 0.85rem; font-weight: 700; color: var(--primary); font-family: var(--font-mono); }
 
     .hist-container {
@@ -423,7 +426,7 @@
       align-items: flex-end;
       gap: 0.5rem;
       height: 200px;
-      background: #090d16;
+      background: #ffffff;
       padding: 1rem;
       border-radius: 10px;
       border: 1px solid var(--card-border);
@@ -439,7 +442,7 @@
     }
     .hist-bar {
       width: 100%;
-      background: linear-gradient(180deg, #38bdf8, #0284c7);
+      background: linear-gradient(180deg, #2f7e8f, #2e7d5b);
       border-radius: 4px 4px 0 0;
       transition: height 0.4s;
     }
@@ -447,10 +450,10 @@
 
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.1rem; margin-top: 1.5rem; }
     .card { background: var(--card-inner); border: 1px solid var(--card-border); border-radius: 12px; padding: 1.25rem; transition: transform 0.15s, border-color 0.15s; }
-    .card:hover { border-color: rgba(56, 189, 248, 0.4); transform: translateY(-2px); }
+    .card:hover { border-color: rgba(47, 126, 143, 0.4); transform: translateY(-2px); }
     .card h3 { font-size: 1.1rem; color: var(--primary); margin-bottom: 0.4rem; font-weight: 700; }
     .card p { color: var(--text-muted); font-size: 0.88rem; }
-    .card code { display: inline-block; margin-top: 0.6rem; padding: 0.25rem 0.5rem; border-radius: 4px; background: #090d16; font-family: var(--font-mono); font-size: 0.82rem; color: #e2e8f0; }
+    .card code { display: inline-block; margin-top: 0.6rem; padding: 0.25rem 0.5rem; border-radius: 4px; background: #ffffff; font-family: var(--font-mono); font-size: 0.82rem; color: #57534a; }
 
     footer {
       margin-top: 3.5rem;
@@ -463,14 +466,80 @@
     pre {
       margin-top: 1rem;
       padding: 1rem;
-      background: #090d16;
+      background: #ffffff;
       border-radius: 8px;
       overflow-x: auto;
       font-family: var(--font-mono);
       font-size: 0.85rem;
-      color: #38bdf8;
+      color: #2f7e8f;
       max-height: 280px;
     }
+
+    /* ================= TRILHA GUIADA DO PRODUTOR (FLAT CERRADO) ================= */
+    .trilha-hero { max-width: 780px; margin: 0 auto 1.75rem auto; text-align: center; }
+    .trilha-hero h2 { font-size: 2rem; color: var(--text); letter-spacing: -0.02em; margin: 0.75rem 0 0.5rem 0; font-weight: 800; line-height: 1.25; }
+    .trilha-hero p { color: var(--text-muted); font-size: 1rem; max-width: 640px; margin: 0 auto; }
+    .trilha-flags { display: flex; justify-content: center; gap: 0.4rem; margin-top: 1rem; }
+    .trilha-flag { width: 42px; height: 5px; border-radius: 3px; }
+
+    .trilha-rail { display: flex; align-items: flex-start; max-width: 760px; margin: 0 auto 2rem auto; }
+    .trilha-dot-wrap { flex: 1; text-align: center; position: relative; }
+    .trilha-dot-wrap::before {
+      content: ''; position: absolute; top: 15px; left: -50%; width: 100%; height: 2px; background: var(--card-border); z-index: 0;
+    }
+    .trilha-dot-wrap:first-child::before { display: none; }
+    .trilha-dot {
+      width: 32px; height: 32px; border-radius: 50%; margin: 0 auto;
+      background: var(--card-bg); border: 2px solid var(--card-border);
+      color: var(--text-muted); font-weight: 800; font-size: 0.85rem;
+      display: flex; align-items: center; justify-content: center;
+      position: relative; z-index: 1;
+    }
+    .trilha-dot-wrap.done .trilha-dot { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .trilha-dot-wrap.done::before { background: var(--primary); }
+    .trilha-dot-wrap.active .trilha-dot { border-color: var(--primary); color: var(--primary); }
+    .trilha-dot-label { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-top: 0.4rem; }
+    .trilha-dot-wrap.active .trilha-dot-label { color: var(--primary); }
+
+    .trilha-step { display: none; max-width: 780px; margin: 0 auto; }
+    .trilha-step.active { display: block; animation: fadeIn 0.2s ease-in; }
+    .trilha-card {
+      background: var(--card-bg); border: 1px solid var(--card-border);
+      border-radius: 14px; padding: 1.75rem; margin-bottom: 1.25rem;
+      box-shadow: 0 2px 12px rgba(60, 55, 40, 0.08);
+    }
+    .trilha-card h3 { font-size: 1.15rem; color: var(--text); margin-bottom: 0.3rem; }
+    .trilha-card .trilha-sub { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.25rem; }
+    .trilha-nav { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .trilha-hint { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.3rem; }
+    .trilha-hint b { color: var(--primary); }
+
+    .mun-info-card {
+      display: none; background: #f2f6f2; border: 1px solid rgba(30, 122, 74, 0.2);
+      border-left: 3px solid var(--primary); border-radius: 10px;
+      padding: 0.9rem 1.1rem; margin-top: 1rem; font-size: 0.86rem; color: #57534a;
+    }
+    .mun-info-card.open { display: block; }
+    .verdict-card {
+      border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem;
+      border: 1px solid var(--card-border); display: flex; gap: 1rem; align-items: flex-start;
+    }
+    .verdict-card.viavel { background: #eef6ef; border-color: rgba(30, 122, 74, 0.35); }
+    .verdict-card.ressalva { background: #faf5e6; border-color: rgba(176, 124, 16, 0.4); }
+    .verdict-icon { font-size: 1.6rem; line-height: 1; }
+    .verdict-title { font-weight: 800; font-size: 1.05rem; color: var(--text); }
+    .verdict-text { font-size: 0.86rem; color: #57534a; margin-top: 0.25rem; }
+    .trilha-doc-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.85rem 0; }
+    .trilha-status {
+      display: none; margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: 8px;
+      background: #f2f6f2; border: 1px solid rgba(30, 122, 74, 0.25); font-size: 0.85rem; color: #2b2a23;
+    }
+    .trilha-status.open { display: block; }
+    .expert-callout {
+      text-align: center; margin: 2rem auto 0 auto; max-width: 780px;
+      padding: 1rem; border-top: 1px solid var(--card-border);
+    }
+    .expert-callout a { color: var(--agua); font-weight: 700; cursor: pointer; text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -484,29 +553,196 @@
     </div>
     <div class="status-pill">
       <div class="status-dot"></div>
-      HOMOLOGADO FNO (BASA) &bull; FCO &bull; BNDES (v1.7.0)
+      HOMOLOGADO FNO (BASA) &bull; FCO &bull; BNDES (v1.9.0)
     </div>
   </div>
 
   <div class="container">
-    <header>
-      <div>
-        <span class="badge">v1.7.0 Produção</span>
-        <span class="badge badge-primary">Motor DAG em Teoria dos Grafos</span>
-        <span class="badge badge-purple">12 Entidades Relacionais &bull; 249 Colunas</span>
-        <span class="badge badge-warn">Protocolo Digital e-FNO</span>
-        <span class="badge">Auditoria Bancária R$ 0,00</span>
-      </div>
-      <h1>Desenvolve TO — Argon Viabilidade Econômico-Financeira</h1>
-      <p class="lead">Sistema Dinâmico de Engenharia Financeira, Modelagem em Grafos DAG e Estruturação de Projetos Bancáveis para o Banco da Amazônia (FNO), BNDES, Pronampe e Políticas Regionais Tocantins 2045.</p>
-      <div class="actions">
-        <a href="/docs" class="btn btn-primary" target="_blank">📖 Swagger UI (/docs)</a>
-        <a href="/redoc" class="btn btn-secondary" target="_blank">📑 ReDoc (/redoc)</a>
-        <a href="/health" class="btn btn-secondary" target="_blank">💓 Health Check</a>
-        <a href="/sheet-sections" class="btn btn-secondary" target="_blank">📑 14 Seções K-Dense</a>
-        <a href="/vectors/tocantins-2045" class="btn btn-secondary" target="_blank">🧭 Vetores 2045</a>
-      </div>
+    <header style="margin-bottom: 1.5rem; border-bottom: none; padding-bottom: 0.25rem;">
+      <h1 style="font-size: 1.6rem; margin: 0;">Desenvolve TO <span style="color: var(--text-muted); font-weight: 600;">— Argon Viabilidade</span></h1>
+      <p class="lead" style="font-size: 0.92rem;">Viabilidade econômico-financeira de projetos para o Tocantins — FNO / Banco da Amazônia, BNDES, Pronampe e Plano Tocantins 2045.</p>
     </header>
+
+    <!-- ============================================================
+         TRILHA GUIADA DO PRODUTOR — experiência padrão (4 passos)
+         O modo técnico completo fica em #expertZone, revelado sob demanda.
+         ============================================================ -->
+    <div id="trilhaZone">
+
+      <div class="trilha-hero">
+        <span class="badge badge-accent">Gratuito &bull; Oficial Governo do Tocantins</span>
+        <h2>Da sua ideia ao projeto pronto para o banco — em 4 passos.</h2>
+        <p>Você responde perguntas simples. A plataforma monta toda a engenharia financeira, gera os documentos oficiais para o Banco da Amazônia (FNO) e ainda chama você no WhatsApp se faltar algum dado.</p>
+        <div class="trilha-flags">
+          <span class="trilha-flag" style="background: var(--primary);"></span>
+          <span class="trilha-flag" style="background: var(--dourado);"></span>
+          <span class="trilha-flag" style="background: var(--agua);"></span>
+        </div>
+      </div>
+
+      <!-- RAIL DE PROGRESSO -->
+      <div class="trilha-rail">
+        <div class="trilha-dot-wrap active" id="trilhaDot1"><div class="trilha-dot">1</div><div class="trilha-dot-label">Você &amp; seu município</div></div>
+        <div class="trilha-dot-wrap" id="trilhaDot2"><div class="trilha-dot">2</div><div class="trilha-dot-label">Sua produção</div></div>
+        <div class="trilha-dot-wrap" id="trilhaDot3"><div class="trilha-dot">3</div><div class="trilha-dot-label">Seu investimento</div></div>
+        <div class="trilha-dot-wrap" id="trilhaDot4"><div class="trilha-dot">4</div><div class="trilha-dot-label">Resultado &amp; documentos</div></div>
+      </div>
+
+      <!-- PASSO 1: IDENTIFICAÇÃO -->
+      <div class="trilha-step active" id="trilhaStep1">
+        <div class="trilha-card">
+          <h3>Quem é você e onde fica o projeto?</h3>
+          <p class="trilha-sub">Com o município, a plataforma já descobre sua vocação econômica, o teto de financiamento FNO e as emendas federais disponíveis.</p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Nome do projeto ou da empresa *</label>
+              <input type="text" id="trilhaNome" placeholder="Ex.: Queijaria São José do Cerrado">
+            </div>
+            <div class="form-group">
+              <label>CNPJ ou CPF</label>
+              <input type="text" id="trilhaDoc" placeholder="Somente números (se tiver)">
+              <span class="trilha-hint">Não tem CNPJ ainda? Tudo bem — o projeto pode ser de pessoa física ou associação.</span>
+            </div>
+            <div class="form-group">
+              <label>Município do empreendimento *</label>
+              <select id="trilhaMunicipio" onchange="onTrilhaMunicipioChange()">
+                <option value="Palmas" selected>Palmas</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Seu WhatsApp (com DDD)</label>
+              <input type="text" id="trilhaWhats" placeholder="Ex.: 63999999999">
+              <span class="trilha-hint">Usaremos <b>apenas</b> para devolver o resultado e pedir dados que faltarem.</span>
+            </div>
+          </div>
+          <div class="mun-info-card" id="trilhaMunInfo"></div>
+          <div class="trilha-nav">
+            <a class="expert-link" style="font-size: 0.82rem; color: var(--agua); cursor: pointer;" onclick="toggleExpertMode(true)">Sou técnico / analista → abrir plataforma completa</a>
+            <button class="btn btn-primary" onclick="trilhaNext(1)">Continuar →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASSO 2: PRODUÇÃO -->
+      <div class="trilha-step" id="trilhaStep2">
+        <div class="trilha-card">
+          <h3>O que você vai produzir?</h3>
+          <p class="trilha-sub">Fale da sua produção em linguagem simples — o motor traduz para a contabilidade do banco.</p>
+          <div class="form-grid">
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label>Produto ou atividade principal *</label>
+              <input type="text" id="trilhaProduto" placeholder="Ex.: carne de charque, queijo coalho, polpa de fruta, energia solar">
+            </div>
+            <div class="form-group">
+              <label>Tipo de atividade</label>
+              <select id="trilhaSetor">
+                <option value="INDUSTRIA" selected>Indústria / Agroindústria</option>
+                <option value="AGROPECUARIA">Agropecuária</option>
+                <option value="COMERCIO">Comércio</option>
+                <option value="SERVICOS">Serviços</option>
+                <option value="INOVACAO_CTI">Inovação e C&amp;T</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Quanto produz por ano? (kg ou unidades) *</label>
+              <input type="number" step="1" id="trilhaCapacidade" placeholder="Ex.: 2000000">
+            </div>
+            <div class="form-group">
+              <label>Preço de venda por kg/unidade (R$) *</label>
+              <input type="number" step="0.01" id="trilhaPreco" placeholder="Ex.: 2.20">
+            </div>
+            <div class="form-group">
+              <label>Custo da matéria-prima por kg/unidade (R$)</label>
+              <input type="number" step="0.01" id="trilhaCustoMP" placeholder="Ex.: 1.00">
+            </div>
+            <div class="form-group">
+              <label>Matéria-prima por unidade produzida</label>
+              <input type="number" step="0.01" id="trilhaCoef" value="1.54">
+              <span class="trilha-hint">Quantos kg de insumo para 1 kg de produto. Ex.: 1,54 kg de carne in natura → 1 kg de charque.</span>
+            </div>
+          </div>
+          <div class="trilha-nav">
+            <button class="btn btn-secondary" onclick="trilhaGoTo(1)">← Voltar</button>
+            <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+              <button class="btn btn-secondary" onclick="trilhaLoadExample('charque')" title="Preenche tudo com um exemplo real auditado">🥩 Carregar exemplo real (charque)</button>
+              <button class="btn btn-primary" onclick="trilhaNext(2)">Continuar →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASSO 3: INVESTIMENTO -->
+      <div class="trilha-step" id="trilhaStep3">
+        <div class="trilha-card">
+          <h3>Quanto você precisa investir?</h3>
+          <p class="trilha-sub">Valores aproximados bastam. O banco pedirá orçamentos formais depois — agora é só uma estimativa honesta.</p>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Galpão, obras e benfeitorias (R$)</label>
+              <input type="number" step="0.01" id="trilhaObras" placeholder="Ex.: 134000">
+            </div>
+            <div class="form-group">
+              <label>Máquinas e equipamentos (R$)</label>
+              <input type="number" step="0.01" id="trilhaMaquinas" placeholder="Ex.: 78000">
+            </div>
+            <div class="form-group">
+              <label>Móveis, veículos e TI (R$)</label>
+              <input type="number" step="0.01" id="trilhaMoveis" placeholder="Ex.: 8000">
+            </div>
+          </div>
+          <div class="mun-info-card" id="trilhaFinInfo"></div>
+          <div class="trilha-nav">
+            <button class="btn btn-secondary" onclick="trilhaGoTo(2)">← Voltar</button>
+            <button class="btn btn-primary" id="btnTrilhaFinish" onclick="trilhaFinish()">Ver meu resultado →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASSO 4: RESULTADO -->
+      <div class="trilha-step" id="trilhaStep4">
+        <div class="trilha-card">
+          <h3>Seu projeto, em linguagem simples</h3>
+          <p class="trilha-sub" id="trilhaResultSub">Resumo executivo calculado pelo motor de viabilidade (grafo DAG, paridade centavo a centavo com a planilha bancária).</p>
+          <div id="trilhaVerdict"></div>
+          <div class="kpi-grid" id="trilhaKpis" style="margin: 0.5rem 0 1rem 0;"></div>
+
+          <h3 style="margin-top: 1.25rem;">Seus documentos para o banco</h3>
+          <p class="trilha-sub">Prontos para protocolo no Banco da Amazônia (e-FNO), BNDES ou editais de fomento.</p>
+          <div class="trilha-doc-row">
+            <button class="btn btn-primary" onclick="openDoc('carta_consulta', 'html')">📄 Carta Consulta</button>
+            <button class="btn btn-secondary" onclick="openDoc('carta_consulta', 'pdf')">PDF</button>
+            <button class="btn btn-primary" onclick="openDoc('definitivo', 'html')">📘 Projeto Definitivo</button>
+            <button class="btn btn-secondary" onclick="openDoc('definitivo', 'pdf')">PDF</button>
+            <button class="btn btn-accent" onclick="exportXLSXFromSimulator()">📗 Planilha do Banco (.xlsx)</button>
+            <button class="btn btn-secondary" onclick="downloadEFNOJSON()">📁 Arquivo e-FNO (BASA)</button>
+          </div>
+
+          <h3 style="margin-top: 1.25rem;">Canal de acompanhamento</h3>
+          <p class="trilha-sub">Faltou algum dado ou quer que um técnico revise? Enviamos as próximas orientações direto no seu WhatsApp.</p>
+          <button class="btn btn-primary" id="btnTrilhaWhats" onclick="trilhaWhatsApp()">📲 Receber acompanhamento no WhatsApp</button>
+          <div class="trilha-status" id="trilhaWhatsStatus"></div>
+
+          <div class="trilha-nav" style="margin-top: 1.5rem;">
+            <button class="btn btn-secondary" onclick="trilhaGoTo(3)">← Ajustar investimento</button>
+            <button class="btn btn-secondary" onclick="toggleExpertMode(true)">🧭 Ver análise completa (modo técnico)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="expert-callout">
+        Ferramentas avançadas (grafo de cálculo, simulação de risco, observatório territorial, 14 seções da planilha):
+        <a onclick="toggleExpertMode(true)">abrir modo técnico</a>
+      </div>
+    </div>
+
+    <!-- ============ MODO TÉCNICO / ESPECIALISTA (divulgação progressiva) ============ -->
+    <div id="expertZone" style="display: none;">
+      <div class="actions" style="margin-bottom: 1.25rem;">
+        <button class="btn btn-secondary" onclick="toggleExpertMode(false)">← Voltar à Trilha do Produtor</button>
+        <a href="/docs" class="btn btn-secondary" target="_blank">📖 Swagger (/docs)</a>
+        <a href="/redoc" class="btn btn-secondary" target="_blank">📑 ReDoc</a>
+        <a href="/health" class="btn btn-secondary" target="_blank">💓 Health</a>
+      </div>
 
     <!-- STEPPER DOS 9 MÓDULOS ESPECIFICADOS -->
     <div class="stepper-bar">
@@ -574,9 +810,9 @@
           </div>
         </div>
         
-        <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid var(--card-border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
+        <div style="background: rgba(240, 236, 223, 0.7); border: 1px solid var(--card-border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-            <label style="font-weight: 700; color: #fff; font-size: 0.9rem;">📍 Modelos Pré-Calibrados do Tocantins (Bases Territoriais 2045):</label>
+            <label style="font-weight: 700; color: var(--text); font-size: 0.9rem;">📍 Modelos Pré-Calibrados do Tocantins (Bases Territoriais 2045):</label>
             <span style="font-size: 0.78rem; color: var(--text-muted);">Selecione para carregar parâmetros reais auditados</span>
           </div>
           <select id="presetSelect" onchange="applyPreset()" style="width: 100%; font-size: 0.95rem; padding: 0.7rem 0.9rem;">
@@ -739,11 +975,11 @@
               </div>
               <div class="form-group">
                 <label>Cronograma de Amortização (Meses)</label>
-                <input type="text" id="cronogramaAmortizacao" value="72 Meses (24 Carência + 48 Amort.)" disabled style="color: #94a3b8; background: #070b14;">
+                <input type="text" id="cronogramaAmortizacao" value="72 Meses (24 Carência + 48 Amort.)" disabled style="color: #7a7260; background: #f4f1e8;">
               </div>
               <div class="form-group">
                 <label>Garantias Oferecidas ao Banco</label>
-                <input type="text" id="garantiasBancarias" value="Alienação Fiduciária dos Bens + Aval / FGI" disabled style="color: #94a3b8; background: #070b14;">
+                <input type="text" id="garantiasBancarias" value="Alienação Fiduciária dos Bens + Aval / FGI" disabled style="color: #7a7260; background: #f4f1e8;">
               </div>
             </div>
           </div>
@@ -839,15 +1075,15 @@
         </form>
 
         <!-- CONSOLE DE EXECUÇÃO E AUDITORIA EM TEMPO REAL (TRANSPARÊNCIA TOTAL BANCÁRIA) -->
-        <div id="auditLogBox" style="background: #050811; border: 1px solid #1e293b; border-radius: 8px; padding: 1rem; margin-top: 1rem; margin-bottom: 1.5rem;">
+        <div id="auditLogBox" style="background: #1f4433; border: 1px solid #e0d9c4; border-radius: 8px; padding: 1rem; margin-top: 1rem; margin-bottom: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
             <div style="font-size: 0.82rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">
               🛡️ Trilha de Execução e Auditoria do Grafo DAG (Execution &amp; Compliance Log)
             </div>
-            <span class="badge" style="background: rgba(34, 197, 94, 0.15); color: #22c55e; margin: 0; font-size: 0.72rem;">100% Determinístico &bull; Centavo a Centavo</span>
+            <span class="badge" style="background: rgba(30, 122, 74, 0.15); color: #1e7a4a; margin: 0; font-size: 0.72rem;">100% Determinístico &bull; Centavo a Centavo</span>
           </div>
-          <div id="auditLogLines" style="font-family: var(--font-mono); font-size: 0.82rem; color: #94a3b8; line-height: 1.6; max-height: 160px; overflow-y: auto;">
-            <div style="color: #38bdf8;">[Sistema Inicializado] Aguardando acionamento do motor DAG...</div>
+          <div id="auditLogLines" style="font-family: var(--font-mono); font-size: 0.82rem; color: #7a7260; line-height: 1.6; max-height: 160px; overflow-y: auto;">
+            <div style="color: #2f7e8f;">[Sistema Inicializado] Aguardando acionamento do motor DAG...</div>
           </div>
         </div>
 
@@ -859,12 +1095,12 @@
             <strong>Invariante Usos == Fontes:</strong> <span id="enqInvariante" style="color: var(--accent); font-weight: bold;">PRESERVADA (Resíduo R$ 0,00)</span>
           </div>
 
-          <div class="info-box" id="regionalPolicyBox" style="background: rgba(34, 197, 94, 0.08); border-color: rgba(34, 197, 94, 0.3); color: #86efac; margin-bottom: 1.5rem;">
+          <div class="info-box" id="regionalPolicyBox" style="background: rgba(30, 122, 74, 0.08); border-color: rgba(30, 122, 74, 0.3); color: #3d8f66; margin-bottom: 1.5rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
               <strong>🏛️ Enquadramento PNDR &amp; Tocantins 2045:</strong>
-              <span id="policyScoreBadge" class="badge" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; margin: 0;">Score: 85/100 &bull; Selo Ouro</span>
+              <span id="policyScoreBadge" class="badge" style="background: rgba(30, 122, 74, 0.2); color: #1e7a4a; margin: 0;">Score: 85/100 &bull; Selo Ouro</span>
             </div>
-            <div id="policyDetailsText" style="font-size: 0.84rem; color: #cbd5e1; line-height: 1.5;"></div>
+            <div id="policyDetailsText" style="font-size: 0.84rem; color: #57534a; line-height: 1.5;"></div>
           </div>
 
           <!-- MÓDULO 6: DEMONSTRAÇÃO DO RESULTADO DO EXERCÍCIO (DRE 6 ANOS) -->
@@ -1094,7 +1330,7 @@
 
           <!-- DOSSIÊS E RELATÓRIOS OFICIAIS EXPORTÁVEIS -->
           <div class="doc-actions" style="margin-top: 1.5rem;">
-            <span style="font-size: 0.88rem; font-weight: 700; color: #fff;">Dossiês e Relatórios Oficiais para o Banco e Ministérios:</span>
+            <span style="font-size: 0.88rem; font-weight: 700; color: var(--text);">Dossiês e Relatórios Oficiais para o Banco e Ministérios:</span>
             <button class="btn btn-accent" onclick="exportXLSXFromSimulator()">📗 Planilha Bancária Auditada (.xlsx)</button>
             <button class="btn btn-primary" onclick="openDoc('carta_consulta', 'html')">📄 Carta Consulta (HTML)</button>
             <button class="btn btn-secondary" onclick="openDoc('carta_consulta', 'pdf')">📑 Carta Consulta (PDF)</button>
@@ -1137,12 +1373,12 @@
           <!-- Inserido dinamicamente via JS -->
         </div>
 
-        <h3 style="font-size: 1rem; color: #fff; margin-bottom: 0.5rem;">🧭 Navegador das 14 Seções Verticais (Abas Conceituais)</h3>
+        <h3 style="font-size: 1rem; color: var(--text); margin-bottom: 0.5rem;">🧭 Navegador das 14 Seções Verticais (Abas Conceituais)</h3>
         <div id="sectionPills" style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.25rem;">
           <!-- Inserido dinamicamente via JS -->
         </div>
 
-        <div id="sectionDetailCard" style="background: #090d16; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
+        <div id="sectionDetailCard" style="background: #ffffff; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
           <!-- Detalhes da seção selecionada -->
         </div>
       </div>
@@ -1175,10 +1411,10 @@
           <input type="text" id="graphFilterInput" placeholder="Buscar nó (ex: rob, vpl, pef, obras)..." style="max-width: 250px;" oninput="filterGraphNodes()">
           <span style="font-size: 0.8rem; color: var(--text-muted);">
             Legenda: 
-            <span style="color: #38bdf8; font-weight: bold;">● Entrada</span> | 
-            <span style="color: #eab308; font-weight: bold;">● DRE/Cálculo</span> | 
-            <span style="color: #a855f7; font-weight: bold;">● Regra Legal</span> | 
-            <span style="color: #22c55e; font-weight: bold;">● KPI Final</span>
+            <span style="color: #2f7e8f; font-weight: bold;">● Entrada</span> | 
+            <span style="color: #b07c10; font-weight: bold;">● DRE/Cálculo</span> | 
+            <span style="color: #7a4fa3; font-weight: bold;">● Regra Legal</span> | 
+            <span style="color: #1e7a4a; font-weight: bold;">● KPI Final</span>
           </span>
         </div>
 
@@ -1288,7 +1524,7 @@
             </div>
           </div>
 
-          <h4 style="margin-top: 1rem; color: #cbd5e1; font-size: 0.95rem;">Histograma de Frequências do VPL:</h4>
+          <h4 style="margin-top: 1rem; color: #57534a; font-size: 0.95rem;">Histograma de Frequências do VPL:</h4>
           <div class="hist-container" id="mcHistogram"></div>
         </div>
       </div>
@@ -1418,9 +1654,9 @@
         </div>
 
         <!-- MODAL / GAVETA DE OPORTUNIDADES ESPECÍFICAS DO MUNICÍPIO -->
-        <div id="munDetailDrawer" class="panel" style="display: none; margin-top: 1.5rem; background: #080d1a; border-color: var(--primary);">
+        <div id="munDetailDrawer" class="panel" style="display: none; margin-top: 1.5rem; background: #ffffff; border-color: var(--primary);">
           <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 0.75rem; margin-bottom: 1rem;">
-            <h3 id="drawerMunTitle" style="color: #fff; margin: 0;">Oportunidades em Município</h3>
+            <h3 id="drawerMunTitle" style="color: var(--text); margin: 0;">Oportunidades em Município</h3>
             <button class="btn btn-secondary" onclick="closeMunDrawer()" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">✕ Fechar</button>
           </div>
           <div id="drawerMunContent"></div>
@@ -1504,6 +1740,7 @@
         </div>
       </div>
     </div>
+    </div><!-- /#expertZone -->
 
     <footer>
       <p>Desenvolve TO &bull; Governo do Estado do Tocantins &bull; Unitins &bull; UFT &bull; FAPTO</p>
@@ -1676,7 +1913,7 @@
         sheetSectionsData.secoes.forEach(sec => {
           const isActive = sec.id === selectedSectionId;
           const bg = isActive ? 'var(--primary)' : 'var(--card-bg)';
-          const color = isActive ? '#090d16' : 'var(--text)';
+          const color = isActive ? '#ffffff' : 'var(--text)';
           pillsContainer.innerHTML += `
             <button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; background: ${bg}; color: ${color}; border: 1px solid var(--card-border);" onclick="selectSheetSection('${sec.id}')">
               ${sec.nome_aba_virtual}
@@ -1701,7 +1938,7 @@
 
       const hasAnomalia = sec.anomalias_relacionadas && sec.anomalias_relacionadas.length > 0;
       const anomaliaHtml = hasAnomalia
-        ? `<div class="info-box" style="background: rgba(239, 68, 68, 0.1); border-color: rgba(239, 68, 68, 0.3); color: #fca5a5; margin-top: 0.75rem;">
+        ? `<div class="info-box" style="background: rgba(184, 67, 46, 0.1); border-color: rgba(184, 67, 46, 0.3); color: #c96f55; margin-top: 0.75rem;">
             <strong>⚠️ Auditoria de Anomalia na Planilha Legada:</strong>
             <ul style="margin-left: 1.25rem; margin-top: 0.3rem;">
               ${sec.anomalias_relacionadas.map(a => `<li>${a}</li>`).join('')}
@@ -1713,28 +1950,28 @@
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem;">
           <div>
             <span class="badge badge-primary">Seção ${sec.numero} de 14</span>
-            <span class="badge" style="background: rgba(168,85,247,0.15); color: #c084fc;">Aba Virtual: ${sec.nome_aba_virtual}</span>
-            <h3 style="font-size: 1.3rem; color: #fff; margin-top: 0.4rem;">${sec.titulo}</h3>
+            <span class="badge" style="background: rgba(122, 79, 163,0.15); color: #8f67b8;">Aba Virtual: ${sec.nome_aba_virtual}</span>
+            <h3 style="font-size: 1.3rem; color: var(--text); margin-top: 0.4rem;">${sec.titulo}</h3>
           </div>
           <div>
-            ${sec.celulas_ancora.map(c => `<code style="font-size: 0.85rem; color: var(--accent); background: #131c2e; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.25rem;">Âncora: ${c}</code>`).join('')}
+            ${sec.celulas_ancora.map(c => `<code style="font-size: 0.85rem; color: var(--accent); background: #f6f2e6; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.25rem;">Âncora: ${c}</code>`).join('')}
           </div>
         </div>
         <p style="color: var(--text-muted); margin-top: 0.6rem; font-size: 0.95rem;">${sec.descricao}</p>
         
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;">
-          <div style="background: #131c2e; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
+          <div style="background: #f6f2e6; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--primary); font-weight: 700;">Inputs Humanos Requeridos (MVPS)</div>
             <div style="margin-top: 0.4rem; font-size: 0.85rem;">
               ${sec.inputs_humanos_mvps.length > 0 
-                ? sec.inputs_humanos_mvps.map(i => `<span class="badge" style="background: rgba(56,189,248,0.1); color: #38bdf8; font-family: monospace;">${i}</span>`).join(' ')
+                ? sec.inputs_humanos_mvps.map(i => `<span class="badge" style="background: rgba(47,126,143,0.1); color: #2f7e8f; font-family: monospace;">${i}</span>`).join(' ')
                 : '<span style="color: var(--text-muted); font-size: 0.8rem;">Nenhum (100% derivado via DAG)</span>'}
             </div>
           </div>
-          <div style="background: #131c2e; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
+          <div style="background: #f6f2e6; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--accent); font-weight: 700;">KPIs e Variáveis Produzidas</div>
             <div style="margin-top: 0.4rem; font-size: 0.85rem;">
-              ${sec.kpis_produzidos.map(k => `<span class="badge" style="background: rgba(34,197,94,0.1); color: #22c55e; font-family: monospace;">${k}</span>`).join(' ')}
+              ${sec.kpis_produzidos.map(k => `<span class="badge" style="background: rgba(30,122,74,0.1); color: #1e7a4a; font-family: monospace;">${k}</span>`).join(' ')}
             </div>
           </div>
         </div>
@@ -1755,13 +1992,13 @@
       lines.innerHTML = '';
 
       const now = new Date().toLocaleTimeString('pt-BR');
-      lines.innerHTML += `<div style="color: #38bdf8; margin-bottom: 0.25rem;">[${now}] ⚡ Iniciando motor de viabilidade e travessia do Grafo DAG...</div>`;
+      lines.innerHTML += `<div style="color: #2f7e8f; margin-bottom: 0.25rem;">[${now}] ⚡ Iniciando motor de viabilidade e travessia do Grafo DAG...</div>`;
 
       (trilha || []).forEach(passo => {
-        lines.innerHTML += `<div>[${now}] <span style="color: #22c55e;">✔</span> ${passo}</div>`;
+        lines.innerHTML += `<div>[${now}] <span style="color: #1e7a4a;">✔</span> ${passo}</div>`;
       });
 
-      lines.innerHTML += `<div style="color: #22c55e; font-weight: bold; margin-top: 0.35rem;">[${now}] ✅ PROJETO AUDITADO: Invariante equilibrada a R$ 0,00 e parecer bancário favorável.</div>`;
+      lines.innerHTML += `<div style="color: #1e7a4a; font-weight: bold; margin-top: 0.35rem;">[${now}] ✅ PROJETO AUDITADO: Invariante equilibrada a R$ 0,00 e parecer bancário favorável.</div>`;
     }
 
     function switchStatementsTab(name) {
@@ -1792,29 +2029,29 @@
       if (dreView && dre) {
         let h = `<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
           <thead>
-            <tr style="border-bottom: 2px solid var(--card-border); color: #fff;">
+            <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
               <th style="text-align: left; padding: 0.5rem;">Demonstração do Resultado (DRE)</th>
               ${dre.anos.map(a => `<th style="padding: 0.5rem;">Ano ${a}</th>`).join('')}
             </tr>
           </thead>
           <tbody>`;
         const rows = [
-          { l: "(+) Receita Operacional Bruta (ROB)", v: dre.receita_bruta_rs, b: true, c: "#38bdf8" },
+          { l: "(+) Receita Operacional Bruta (ROB)", v: dre.receita_bruta_rs, b: true, c: "#2f7e8f" },
           { l: "(-) Deduções Tributárias (ICMS/PIS/COFINS)", v: dre.deducoes_tributarias_rs, b: false },
           { l: "(=) Receita Operacional Líquida (ROL)", v: dre.receita_liquida_rs, b: true },
           { l: "(-) Custos dos Produtos Vendidos (CPV)", v: dre.custo_produtos_vendidos_rs, b: false },
-          { l: "(=) Lucro Bruto Operacional", v: dre.lucro_bruto_rs, b: true, c: "#22c55e" },
+          { l: "(=) Lucro Bruto Operacional", v: dre.lucro_bruto_rs, b: true, c: "#1e7a4a" },
           { l: "(-) Despesas Operacionais (Comerciais/ADM)", v: dre.despesas_operacionais_rs, b: false },
-          { l: "(=) EBITDA / LAJIDA (Geração de Caixa)", v: dre.ebitda_lajida_rs, b: true, c: "#a855f7" },
+          { l: "(=) EBITDA / LAJIDA (Geração de Caixa)", v: dre.ebitda_lajida_rs, b: true, c: "#7a4fa3" },
           { l: "(-) Depreciação Fiscal (IN RFB 1.700)", v: dre.depreciacao_fiscal_rs, b: false },
           { l: "(-) Despesas Financeiras (Juros FNO)", v: dre.juros_financiamento_fno_rs, b: false },
           { l: "(-) CSLL", v: dre.csll_rs, b: false },
           { l: "(-) IRPJ", v: dre.irpj_rs, b: false },
-          { l: "(=) Lucro Líquido do Exercício", v: dre.lucro_liquido_rs, b: true, c: "#22c55e" },
+          { l: "(=) Lucro Líquido do Exercício", v: dre.lucro_liquido_rs, b: true, c: "#1e7a4a" },
         ];
         rows.forEach(r => {
-          const style = r.b ? `font-weight: 700; background: rgba(255,255,255,0.02); color: ${r.c || '#fff'};` : 'color: var(--text-muted);';
-          h += `<tr style="border-bottom: 1px solid rgba(255,255,255,0.05); ${style}">
+          const style = r.b ? `font-weight: 700; background: rgba(43,42,35,0.02); color: ${r.c || '#2b2a23'};` : 'color: var(--text-muted);';
+          h += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05); ${style}">
             <td style="text-align: left; padding: 0.4rem 0.5rem;">${r.l}</td>
             ${r.v.map(val => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(val)}</td>`).join('')}
           </tr>`;
@@ -1829,29 +2066,29 @@
       if (fcView && fc) {
         let h = `<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
           <thead>
-            <tr style="border-bottom: 2px solid var(--card-border); color: #fff;">
+            <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
               <th style="text-align: left; padding: 0.5rem;">Fluxo de Caixa Livre Operacional</th>
               ${fc.anos.map(a => `<th style="padding: 0.5rem;">Ano ${a}</th>`).join('')}
             </tr>
           </thead>
           <tbody>
-            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); color: #fff;">
+            <tr style="border-bottom: 1px solid rgba(43,42,35,0.05); color: var(--text);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(+) Geração Operacional de Caixa</td>
               ${fc.geracao_operacional_caixa_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
-            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted);">
+            <tr style="border-bottom: 1px solid rgba(43,42,35,0.05); color: var(--text-muted);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(+) Recebimentos Totais do FC</td>
               ${fc.recebimentos_totais_fc_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
-            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted);">
+            <tr style="border-bottom: 1px solid rgba(43,42,35,0.05); color: var(--text-muted);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(-) Pagamentos Totais do FC</td>
               ${fc.pagamentos_totais_fc_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
-            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); font-weight: 700; color: #38bdf8;">
+            <tr style="border-bottom: 1px solid rgba(43,42,35,0.05); font-weight: 700; color: #2f7e8f;">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(=) Saldo de Caixa Líquido Anual</td>
               ${fc.saldo_caixa_liquido_anual_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
-            <tr style="font-weight: 700; color: #22c55e; background: rgba(34,197,94,0.05);">
+            <tr style="font-weight: 700; color: #1e7a4a; background: rgba(30,122,74,0.05);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(=) Saldo de Caixa Acumulado</td>
               ${fc.saldo_caixa_acumulado_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
@@ -1865,7 +2102,7 @@
       if (divView && div) {
         let h = `<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
           <thead>
-            <tr style="border-bottom: 2px solid var(--card-border); color: #fff;">
+            <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
               <th style="text-align: center; padding: 0.5rem;">Ano</th>
               <th style="padding: 0.5rem;">Saldo Inicial</th>
               <th style="padding: 0.5rem;">Amortização Principal</th>
@@ -1876,13 +2113,13 @@
           </thead>
           <tbody>`;
         div.forEach(d => {
-          h += `<tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
-            <td style="text-align: center; padding: 0.4rem 0.5rem; color: #fff; font-weight: 700;">Ano ${d.ano}</td>
+          h += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+            <td style="text-align: center; padding: 0.4rem 0.5rem; color: var(--text); font-weight: 700;">Ano ${d.ano}</td>
             <td style="padding: 0.4rem 0.5rem;">${fmtBRL(d.saldo_devedor_inicial_rs)}</td>
             <td style="padding: 0.4rem 0.5rem; color: var(--accent);">${fmtBRL(d.amortizacao_principal_rs)}</td>
             <td style="padding: 0.4rem 0.5rem; color: var(--warning);">${fmtBRL(d.juros_fno_rs)}</td>
-            <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: #fff;">${fmtBRL(d.servico_total_divida_rs)}</td>
-            <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${d.saldo_devedor_final_rs === 0 ? '#22c55e' : '#38bdf8'};">${fmtBRL(d.saldo_devedor_final_rs)}</td>
+            <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: var(--text);">${fmtBRL(d.servico_total_divida_rs)}</td>
+            <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${d.saldo_devedor_final_rs === 0 ? '#1e7a4a' : '#2f7e8f'};">${fmtBRL(d.saldo_devedor_final_rs)}</td>
           </tr>`;
         });
         h += `</tbody></table>`;
@@ -1915,7 +2152,7 @@
             </div>
             <div class="kpi-card">
               <div class="label">Resíduo Usos vs Fontes</div>
-              <div class="value" style="color: #22c55e;">R$ 0,00</div>
+              <div class="value" style="color: #1e7a4a;">R$ 0,00</div>
               <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Balanço centesimal exato</div>
             </div>
           </div>
@@ -1927,7 +2164,7 @@
               <p><code>ICSD = EBITDA / Serviço Anual da Dívida</code>. Se o ICSD for 1.0x, todo o caixa da empresa vai só para pagar o banco, sem sobrar nada. O Banco da Amazônia e o BNDES exigem ICSD mínimo de 1.30x (30% de margem de segurança). Nosso projeto atinge média de <strong>${solv.media_icsd.toFixed(2)}x</strong>, garantindo total solvência e aprovação com risco mínimo.</p>
             </div>
           </div>
-          <div class="info-box" style="margin-top: 1rem; background: rgba(34,197,94,0.08); border-color: rgba(34,197,94,0.3); color: #86efac;">
+          <div class="info-box" style="margin-top: 1rem; background: rgba(30,122,74,0.08); border-color: rgba(30,122,74,0.3); color: #3d8f66;">
             <strong>Parecer Pré-Comitê de Crédito (BASA/BNDES):</strong> ${solv.parecer_solvencia_comite}. O fluxo de caixa suporta com folga o serviço da dívida (amortização + juros).
           </div>
         `;
@@ -1939,43 +2176,43 @@
       if (ufView && uf) {
         ufView.innerHTML = `
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem;">
-            <div style="background: #131c2e; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
+            <div style="background: #f6f2e6; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
               <h5 style="color: var(--primary); font-size: 0.95rem; margin-bottom: 0.75rem;">1. Aplicação de Recursos (USOS)</h5>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,42,35,0.05);">
                 <span>Investimento Fixo (Obras + Máq + Móv):</span>
                 <strong>${fmtBRL(data.resumo_investimento.inv_fixo_total_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,42,35,0.05);">
                 <span>Capital de Giro Inicial &amp; NCG:</span>
                 <strong>${fmtBRL(uf.usos_total_rs - data.resumo_investimento.inv_fixo_total_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: 0.95rem; font-weight: 700; color: #fff; margin-top: 0.5rem; border-top: 2px solid var(--primary);">
+              <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: 0.95rem; font-weight: 700; color: var(--text); margin-top: 0.5rem; border-top: 2px solid var(--primary);">
                 <span>TOTAL DOS USOS:</span>
                 <span style="color: var(--primary);">${fmtBRL(uf.usos_total_rs)}</span>
               </div>
             </div>
 
-            <div style="background: #131c2e; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
+            <div style="background: #f6f2e6; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
               <h5 style="color: var(--accent); font-size: 0.95rem; margin-bottom: 0.75rem;">2. Origem dos Recursos (FONTES)</h5>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,42,35,0.05);">
                 <span>Financiamento FNO (Banco da Amazônia):</span>
                 <strong>${fmtBRL(uf.financiamento_fomento_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,42,35,0.05);">
                 <span>Capital Próprio do Proponente:</span>
                 <strong>${fmtBRL(uf.recursos_proprios_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,42,35,0.05);">
                 <span>Crédito de Terceiros / Fornecedores:</span>
                 <strong>${fmtBRL(uf.recursos_terceiros_giro_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: 0.95rem; font-weight: 700; color: #fff; margin-top: 0.5rem; border-top: 2px solid var(--accent);">
+              <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: 0.95rem; font-weight: 700; color: var(--text); margin-top: 0.5rem; border-top: 2px solid var(--accent);">
                 <span>TOTAL DAS FONTES:</span>
                 <span style="color: var(--accent);">${fmtBRL(uf.fontes_total_rs)}</span>
               </div>
             </div>
           </div>
-          <div style="margin-top: 1rem; text-align: center; font-size: 0.85rem; color: #86efac; font-weight: 600;">
+          <div style="margin-top: 1rem; text-align: center; font-size: 0.85rem; color: #3d8f66; font-weight: 600;">
             ✓ Balanço Fechado: Total de Usos (${fmtBRL(uf.usos_total_rs)}) ≡ Total de Fontes (${fmtBRL(uf.fontes_total_rs)}) &bull; Resíduo: R$ 0,00
           </div>
         `;
@@ -2132,7 +2369,7 @@
     // ==========================================
     async function loadCytoscapeGraph() {
       const cyContainer = document.getElementById('cy');
-      cyContainer.innerHTML = '<div style="padding: 2rem; color: #38bdf8; text-align: center;">Carregando Grafo DAG...</div>';
+      cyContainer.innerHTML = '<div style="padding: 2rem; color: #2f7e8f; text-align: center;">Carregando Grafo DAG...</div>';
       
       const payload = { inputs: getSimulatorInputs() };
       try {
@@ -2146,10 +2383,10 @@
 
         const elements = [];
         const colorMap = {
-          INPUT_ROOT: '#38bdf8',
-          INTERMEDIATE: '#eab308',
-          LEGAL_RULE: '#a855f7',
-          TERMINAL_KPI: '#22c55e',
+          INPUT_ROOT: '#2f7e8f',
+          INTERMEDIATE: '#b07c10',
+          LEGAL_RULE: '#7a4fa3',
+          TERMINAL_KPI: '#1e7a4a',
         };
 
         g.nodes.forEach(n => {
@@ -2158,7 +2395,7 @@
               id: n.node_key,
               label: n.node_key,
               type: n.node_type,
-              color: colorMap[n.node_type] || '#94a3b8',
+              color: colorMap[n.node_type] || '#7a7260',
               formula: n.formula_expr || 'Valor de Entrada / Parâmetro',
               value: JSON.stringify(n.node_value ? n.node_value.value : null)
             }
@@ -2185,7 +2422,7 @@
               style: {
                 'background-color': 'data(color)',
                 'label': 'data(label)',
-                'color': '#fff',
+                'color': '#2b2a23',
                 'font-size': '10px',
                 'text-valign': 'bottom',
                 'text-margin-y': '4px',
@@ -2197,8 +2434,8 @@
               selector: 'edge',
               style: {
                 'width': 1.5,
-                'line-color': '#334155',
-                'target-arrow-color': '#64748b',
+                'line-color': '#c9c0a4',
+                'target-arrow-color': '#7a7260',
                 'target-arrow-shape': 'triangle',
                 'curve-style': 'bezier',
                 'arrow-scale': 0.8
@@ -2208,7 +2445,7 @@
               selector: 'node:selected',
               style: {
                 'border-width': 3,
-                'border-color': '#fff',
+                'border-color': '#2b2a23',
                 'width': 28,
                 'height': 28
               }
@@ -2226,14 +2463,14 @@
           const d = evt.target.data();
           document.getElementById('nodeDetailsBox').style.display = 'block';
           document.getElementById('nodeDetailsContent').innerHTML = `
-            <div><strong>Nó:</strong> ${d.id} <span class="badge" style="background: rgba(255,255,255,0.1);">${d.type}</span></div>
+            <div><strong>Nó:</strong> ${d.id} <span class="badge" style="background: rgba(43,42,35,0.08);">${d.type}</span></div>
             <div><strong>Fórmula / Rótulo:</strong> ${d.formula}</div>
             <div><strong>Valor:</strong> ${d.value}</div>
           `;
         });
 
       } catch (e) {
-        cyContainer.innerHTML = `<div style="padding: 2rem; color: #ef4444;">Erro ao renderizar Cytoscape: ${e.message}</div>`;
+        cyContainer.innerHTML = `<div style="padding: 2rem; color: #b8432e;">Erro ao renderizar Cytoscape: ${e.message}</div>`;
       }
     }
 
@@ -2255,7 +2492,7 @@
         if (id.includes(q)) {
           node.style('opacity', 1);
           node.style('border-width', 2);
-          node.style('border-color', '#fff');
+          node.style('border-color', '#2b2a23');
         } else {
           node.style('opacity', 0.15);
           node.style('border-width', 0);
@@ -2341,7 +2578,7 @@
           const heightPct = Math.min(100, (b.frequencia / maxFreq) * 100);
           histContainer.innerHTML += `
             <div class="hist-col">
-              <div style="font-size: 0.7rem; color: #fff; margin-bottom: 2px;">${b.frequencia}</div>
+              <div style="font-size: 0.7rem; color: var(--text); margin-bottom: 2px;">${b.frequencia}</div>
               <div class="hist-bar" style="height: ${heightPct}%;"></div>
               <div class="hist-label">${fmtBRL(b.faixa_inicio).replace(',00', '')}</div>
             </div>
@@ -2485,8 +2722,8 @@
 
         muns.forEach(m => {
           const priorBadge = m.prioritario_fno 
-            ? '<span class="badge" style="background: rgba(34,197,94,0.15); color: #22c55e;">FNO até 100% (PNDR)</span>'
-            : '<span class="badge" style="background: rgba(56,189,248,0.15); color: #38bdf8;">Pólo FNO (80%)</span>';
+            ? '<span class="badge" style="background: rgba(30,122,74,0.15); color: #1e7a4a;">FNO até 100% (PNDR)</span>'
+            : '<span class="badge" style="background: rgba(47,126,143,0.15); color: #2f7e8f;">Pólo FNO (80%)</span>';
           
           grid.innerHTML += `
             <div class="card">
@@ -2495,8 +2732,8 @@
                 <span style="font-size: 0.75rem; color: var(--text-muted);">${m.regiao}</span>
               </div>
               <div style="margin: 0.35rem 0;">${priorBadge}</div>
-              <p style="font-size: 0.85rem; color: #cbd5e1;"><strong>Vocação:</strong> ${m.vocacao_principal}</p>
-              <div style="margin-top: 0.5rem; font-size: 0.78rem; color: #bae6fd;">
+              <p style="font-size: 0.85rem; color: #57534a;"><strong>Vocação:</strong> ${m.vocacao_principal}</p>
+              <div style="margin-top: 0.5rem; font-size: 0.78rem; color: #2f7e8f;">
                 Incentivos: ${(m.incentivos_estaduais || []).join(', ')}
               </div>
               <div style="margin-top: 0.75rem; display: flex; gap: 0.4rem;">
@@ -2543,9 +2780,9 @@
                   <span class="badge badge-primary">${o.categoria}</span>
                   <span style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${o.id}</span>
                 </div>
-                <h3 style="margin-top: 0.5rem; font-size: 0.98rem; color: #fff;">${o.titulo}</h3>
-                <p style="font-size: 0.82rem; color: #94a3b8; margin: 0.4rem 0;">${o.descricao}</p>
-                <div style="font-size: 0.78rem; color: #cbd5e1; margin-top: 0.5rem;">
+                <h3 style="margin-top: 0.5rem; font-size: 0.98rem; color: var(--text);">${o.titulo}</h3>
+                <p style="font-size: 0.82rem; color: #7a7260; margin: 0.4rem 0;">${o.descricao}</p>
+                <div style="font-size: 0.78rem; color: #57534a; margin-top: 0.5rem;">
                   <strong>Fonte / Órgão:</strong> ${o.fonte} &bull; ${o.orgao_concessor}
                 </div>
               </div>
@@ -2556,7 +2793,7 @@
                   <span style="font-weight: 700; color: var(--accent); font-size: 1rem;">${valFmt}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.6rem;">
-                  <span>Status: <strong style="color: #38bdf8;">${o.status}</strong></span>
+                  <span>Status: <strong style="color: #2f7e8f;">${o.status}</strong></span>
                   <span>Contrapartida: <strong>${o.contrapartida_minima_pct}%</strong></span>
                 </div>
                 <a href="${o.link_oficial}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="display: block; text-align: center; font-size: 0.76rem; padding: 0.35rem;">🔗 Consultar no Portal Oficial</a>
@@ -2608,21 +2845,21 @@
               <div class="value purple" style="font-size: 1.1rem;">${opps.length} Programas</div>
             </div>
           </div>
-          <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 1rem;"><strong>Vocação Principal:</strong> ${mun.vocacao_principal}</p>
-          <h4 style="color: #fff; font-size: 0.95rem; margin-bottom: 0.5rem;">Linhas, Emendas e Fomento Elegíveis para ${nome}:</h4>
+          <p style="font-size: 0.88rem; color: #57534a; margin-bottom: 1rem;"><strong>Vocação Principal:</strong> ${mun.vocacao_principal}</p>
+          <h4 style="color: var(--text); font-size: 0.95rem; margin-bottom: 0.5rem;">Linhas, Emendas e Fomento Elegíveis para ${nome}:</h4>
           <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
         `;
 
         opps.forEach(o => {
           const valFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global);
           html += `
-            <div class="card" style="border: 1px solid rgba(56, 189, 248, 0.2); background: #0c1222;">
+            <div class="card" style="border: 1px solid rgba(47, 126, 143, 0.2); background: #faf8f1;">
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <span class="badge badge-primary">${o.categoria}</span>
                 <span style="font-size: 0.72rem; color: var(--text-muted);">${o.fonte}</span>
               </div>
-              <h4 style="margin: 0.4rem 0; font-size: 0.92rem; color: #fff;">${o.titulo}</h4>
-              <p style="font-size: 0.8rem; color: #94a3b8;">${o.descricao}</p>
+              <h4 style="margin: 0.4rem 0; font-size: 0.92rem; color: var(--text);">${o.titulo}</h4>
+              <p style="font-size: 0.8rem; color: #7a7260;">${o.descricao}</p>
               <div style="margin-top: 0.5rem; font-size: 0.85rem; font-weight: 700; color: var(--accent);">Dotação: ${valFmt}</div>
               <a href="${o.link_oficial}" target="_blank" rel="noopener noreferrer" style="font-size: 0.75rem; color: var(--primary); text-decoration: underline; margin-top: 0.4rem; display: inline-block;">Ver Detalhes Oficiais &rarr;</a>
             </div>
@@ -2632,7 +2869,7 @@
         html += `</div>`;
         content.innerHTML = html;
       } catch (err) {
-        content.innerHTML = `<p style="color: #ef4444;">Erro ao consultar oportunidades: ${err.message}</p>`;
+        content.innerHTML = `<p style="color: #b8432e;">Erro ao consultar oportunidades: ${err.message}</p>`;
       }
     }
 
@@ -2673,6 +2910,7 @@
       if (r.cnpj_ou_cpf) document.getElementById('cnpjCpf').value = r.cnpj_ou_cpf;
       if (r.municipio) document.getElementById('municipio').value = r.municipio;
       if (r.setor) document.getElementById('setor').value = r.setor;
+      toggleExpertMode(true);
       switchTab('simulador');
       alert('Dados do CNPJ aplicados no formulário do Simulador!');
     }
@@ -2696,8 +2934,238 @@
       }
     }
 
+    // ==========================================
+    // TRILHA GUIADA DO PRODUTOR (progressive disclosure)
+    // ==========================================
+    let trilhaMunProfile = null;
+
+    function trilhaGoTo(n) {
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById('trilhaStep' + i).classList.toggle('active', i === n);
+        const dot = document.getElementById('trilhaDot' + i);
+        dot.classList.toggle('active', i === n);
+        dot.classList.toggle('done', i < n);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function trilhaNext(from) {
+      if (from === 1) {
+        if (!document.getElementById('trilhaNome').value.trim()) {
+          alert('Informe o nome do projeto ou da empresa para continuar.');
+          return;
+        }
+      }
+      if (from === 2) {
+        const cap = parseFloat(document.getElementById('trilhaCapacidade').value) || 0;
+        const preco = parseFloat(document.getElementById('trilhaPreco').value) || 0;
+        if (!document.getElementById('trilhaProduto').value.trim()) {
+          alert('Descreva o produto ou atividade principal.');
+          return;
+        }
+        if (cap <= 0 || preco <= 0) {
+          alert('Informe a quantidade produzida por ano e o preço de venda (valores aproximados servem).');
+          return;
+        }
+      }
+      trilhaGoTo(from + 1);
+    }
+
+    async function initTrilhaMunicipios() {
+      try {
+        const resp = await fetch('/territorial/municipalities');
+        const data = await resp.json();
+        const muns = (data.municipalities || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        if (!muns.length) return;
+        const opts = muns.map(m => `<option value="${m.nome}" ${m.nome === 'Palmas' ? 'selected' : ''}>${m.nome}</option>`).join('');
+        document.getElementById('trilhaMunicipio').innerHTML = opts;
+        const modSel = document.getElementById('municipio');
+        if (modSel) modSel.innerHTML = opts;
+        onTrilhaMunicipioChange();
+      } catch (e) {
+        console.warn('Falha ao carregar municípios:', e);
+      }
+    }
+
+    async function onTrilhaMunicipioChange() {
+      const nome = document.getElementById('trilhaMunicipio').value;
+      const box = document.getElementById('trilhaMunInfo');
+      try {
+        const resp = await fetch(`/territorial/municipalities/${encodeURIComponent(nome)}/opportunities`);
+        if (!resp.ok) { box.classList.remove('open'); return; }
+        const data = await resp.json();
+        const m = data.municipio;
+        trilhaMunProfile = m;
+        const opps = data.oportunidades || [];
+        const teto = m.prioritario_fno ? 'até <strong>100% do investimento</strong> pelo FNO' : 'até <strong>80% do investimento</strong> pelo FNO';
+        box.innerHTML = `
+          <strong>${m.nome}</strong> &bull; Região <strong>${m.regiao}</strong> &bull; Tipologia PNDR: <strong>${m.tipologia_pndr}</strong><br>
+          Vocação: ${m.vocacao_principal}<br>
+          🏦 Seu município pode financiar ${teto} &bull; 🎯 <strong>${opps.length}</strong> linhas/emendas de fomento elegíveis agora.
+        `;
+        box.classList.add('open');
+        // teto FNO por tipologia PNDR já refletido no módulo técnico
+        const pctEl = document.getElementById('pctFinanciamento');
+        if (pctEl) pctEl.value = m.prioritario_fno ? 100 : 80;
+        const finBox = document.getElementById('trilhaFinInfo');
+        finBox.innerHTML = `Pelo perfil do seu município, o Banco da Amazônia pode financiar ${teto}. O restante é contrapartida sua (pode ser terreno, obra já feita ou dinheiro).`;
+        finBox.classList.add('open');
+      } catch (e) {
+        box.classList.remove('open');
+      }
+    }
+
+    function trilhaLoadExample(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      document.getElementById('trilhaNome').value = p.razao;
+      document.getElementById('trilhaMunicipio').value = p.municipio;
+      document.getElementById('trilhaSetor').value = p.setor;
+      document.getElementById('trilhaProduto').value = key === 'charque' ? 'Carne de charque bovina' : p.razao;
+      document.getElementById('trilhaCapacidade').value = p.capacidade;
+      document.getElementById('trilhaPreco').value = p.precoVenda;
+      document.getElementById('trilhaCustoMP').value = p.precoMP;
+      document.getElementById('trilhaCoef').value = p.coefMP;
+      document.getElementById('trilhaObras').value = p.obras;
+      document.getElementById('trilhaMaquinas').value = p.maquinas;
+      document.getElementById('trilhaMoveis').value = p.moveis;
+      onTrilhaMunicipioChange();
+      alert('Exemplo carregado! Pode ajustar qualquer valor — ou avançar para ver o resultado.');
+    }
+
+    function trilhaSyncToEngine() {
+      const nome = document.getElementById('trilhaNome').value.trim();
+      const doc = document.getElementById('trilhaDoc').value.trim();
+      if (nome) document.getElementById('razaoSocial').value = nome;
+      if (doc) document.getElementById('cnpjCpf').value = doc;
+      document.getElementById('municipio').value = document.getElementById('trilhaMunicipio').value;
+      document.getElementById('setor').value = document.getElementById('trilhaSetor').value;
+      document.getElementById('obras').value = parseFloat(document.getElementById('trilhaObras').value) || 0;
+      document.getElementById('maquinas').value = parseFloat(document.getElementById('trilhaMaquinas').value) || 0;
+      document.getElementById('moveis').value = parseFloat(document.getElementById('trilhaMoveis').value) || 0;
+      document.getElementById('capacidade').value = parseFloat(document.getElementById('trilhaCapacidade').value) || 0;
+      document.getElementById('precoVenda').value = parseFloat(document.getElementById('trilhaPreco').value) || 0;
+      document.getElementById('precoMP').value = parseFloat(document.getElementById('trilhaCustoMP').value) || 0;
+      document.getElementById('coefMP').value = parseFloat(document.getElementById('trilhaCoef').value) || 1;
+    }
+
+    async function trilhaFinish() {
+      const capex = (parseFloat(document.getElementById('trilhaObras').value) || 0)
+        + (parseFloat(document.getElementById('trilhaMaquinas').value) || 0)
+        + (parseFloat(document.getElementById('trilhaMoveis').value) || 0);
+      if (capex <= 0) {
+        alert('Informe pelo menos uma estimativa de investimento (obras, máquinas ou móveis).');
+        return;
+      }
+      const btn = document.getElementById('btnTrilhaFinish');
+      btn.disabled = true;
+      btn.innerText = 'Calculando seu projeto...';
+      try {
+        trilhaSyncToEngine();
+        await evaluateProject();
+        renderTrilhaResult();
+        trilhaGoTo(4);
+      } catch (e) {
+        alert('Erro ao calcular: ' + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Ver meu resultado →';
+      }
+    }
+
+    function renderTrilhaResult() {
+      const data = lastEvaluatedResult || {};
+      const ind = data.indicadores_viabilidade || {};
+      const uf = data.usos_e_fontes || {};
+      const solv = data.solvencia_bancaria || {};
+      const vpl = ind.vpl_liquido_12aa_rs || 0;
+      const tir = ind.tir_interna_6_anos_pct || 0;
+      const payback = ind.payback_descontado_anos || 0;
+      const icsd = solv.media_icsd || 0;
+
+      const ok = vpl > 0 && tir >= 12 && (icsd === 0 || icsd >= 1.3);
+      const parcial = vpl > 0;
+      const verdict = document.getElementById('trilhaVerdict');
+      if (ok) {
+        verdict.innerHTML = `
+          <div class="verdict-card viavel">
+            <div class="verdict-icon">✅</div>
+            <div>
+              <div class="verdict-title">Seu projeto é viável e tem estrutura para ir ao banco.</div>
+              <div class="verdict-text">${solv.parecer_solvencia_comite || 'O caixa projetado paga o financiamento com folga e ainda sobra lucro para o empreendedor.'}</div>
+            </div>
+          </div>`;
+      } else if (parcial) {
+        verdict.innerHTML = `
+          <div class="verdict-card ressalva">
+            <div class="verdict-icon">⚠️</div>
+            <div>
+              <div class="verdict-title">O projeto dá lucro, mas precisa de ajustes antes do banco.</div>
+              <div class="verdict-text">${solv.parecer_solvencia_comite || 'Revise preço de venda, custo da matéria-prima ou o valor do investimento com um técnico.'}</div>
+            </div>
+          </div>`;
+      } else {
+        verdict.innerHTML = `
+          <div class="verdict-card ressalva">
+            <div class="verdict-icon">🔎</div>
+            <div>
+              <div class="verdict-title">Ainda não fecha — vamos ajustar juntos.</div>
+              <div class="verdict-text">Com os valores informados, o projeto não gera retorno suficiente. Ajuste preço, custos ou investimento, ou peça acompanhamento técnico pelo WhatsApp abaixo.</div>
+            </div>
+          </div>`;
+      }
+
+      document.getElementById('trilhaKpis').innerHTML = `
+        <div class="kpi-card"><div class="label">Investimento total</div><div class="value purple">${fmtBRL(uf.usos_total_rs)}</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">obras + máquinas + giro inicial</div></div>
+        <div class="kpi-card"><div class="label">Financiamento FNO estimado</div><div class="value blue">${fmtBRL(uf.financiamento_fomento_rs)}</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">Banco da Amazônia</div></div>
+        <div class="kpi-card"><div class="label">Dinheiro que sobra (VPL)</div><div class="value">${fmtBRL(vpl)}</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">lucro em valor de hoje, a 12% a.a.</div></div>
+        <div class="kpi-card"><div class="label">Retorno ao ano (TIR)</div><div class="value warn">${tir.toFixed(1)}% a.a.</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">payback em ${payback.toFixed(1)} anos</div></div>
+        <div class="kpi-card"><div class="label">Folga p/ pagar o banco (ICSD)</div><div class="value ${icsd >= 1.3 ? '' : 'warn'}">${icsd ? icsd.toFixed(2) + 'x' : '—'}</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">mínimo exigido: 1,30x</div></div>
+      `;
+    }
+
+    async function trilhaWhatsApp() {
+      const status = document.getElementById('trilhaWhatsStatus');
+      const nome = document.getElementById('trilhaNome').value.trim();
+      const phone = document.getElementById('trilhaWhats').value.trim();
+      if (!phone) {
+        alert('Informe seu WhatsApp no Passo 1 para receber o acompanhamento.');
+        trilhaGoTo(1);
+        return;
+      }
+      status.classList.add('open');
+      status.innerText = 'Enviando para o canal de atendimento (n8n + Evolution)...';
+      try {
+        const resp = await fetch('/projects/missing-inputs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome: nome || 'Produtor Tocantinense', phone })
+        });
+        const data = await resp.json();
+        const faltam = (data.missing || []);
+        const enviado = data.notified ? 'notificação disparada' : 'registro recebido';
+        status.innerText = faltam.length
+          ? `✅ Solicitação enviada (${enviado})! Você receberá no WhatsApp ${faltam.length} pergunta(s) para finalizar o dossiê.`
+          : `✅ Solicitação enviada (${enviado})! Nossa equipe técnica retorna pelo WhatsApp com os próximos passos.`;
+      } catch (e) {
+        status.innerText = 'Não foi possível enviar agora (' + e.message + '). Tente novamente ou fale com a equipe técnica.';
+      }
+    }
+
+    function toggleExpertMode(show) {
+      document.getElementById('expertZone').style.display = show ? 'block' : 'none';
+      document.getElementById('trilhaZone').style.display = show ? 'none' : 'block';
+      if (show) { switchTab('simulador'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    }
+
     // Inicialização automática: avalia o projeto pré-calibrado para que todos os 9 módulos apareçam preenchidos
     window.addEventListener('DOMContentLoaded', () => {
+      initTrilhaMunicipios();
       evaluateProject();
     });
   </script>
