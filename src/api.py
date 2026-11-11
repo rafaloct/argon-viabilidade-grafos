@@ -11,7 +11,7 @@ from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
-from src import __version__, db, documents, enrich, regional_policies, sheet_sections, territorial
+from src import __version__, api_fco, db, documents, enrich, regional_policies, sheet_sections, territorial
 from src.engine import (
     FinancialViabilityDAG,
     MinimumViableProjectInputs,
@@ -19,6 +19,7 @@ from src.engine import (
 )
 
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__)
+app.include_router(api_fco.router)
 
 _INPUTS_ADAPTER = TypeAdapter(MinimumViableProjectInputs)
 _INPUT_FIELDS = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}

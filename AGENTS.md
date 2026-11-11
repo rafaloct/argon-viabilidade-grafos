@@ -17,6 +17,7 @@ Todo o conhecimento aprofundado, auditoria matemática e histórico territorial 
 - [`09_REVISAO_SISTEMATICA_POLITICAS_DESENVOLVIMENTO_REGIONAL.md`](./docs/vault/09_REVISAO_SISTEMATICA_POLITICAS_DESENVOLVIMENTO_REGIONAL.md): Revisão sistemática PNDR, FNO, PROSPERAR, PROINDÚSTRIA e Score Territorial.
 - [`10_ARQUITETURA_KDENSE_E_PAINEL_VERTICAL_PLANILHA.md`](./docs/vault/10_ARQUITETURA_KDENSE_E_PAINEL_VERTICAL_PLANILHA.md): Padrão K-Dense AI, decomposição da folha 1 em 14 seções/abas virtuais e células-âncora (D3, GV9, FC14, HU12).
 - [`11_O_QUE_O_BANQUEIRO_E_MINISTERIOS_PENSAM.md`](./docs/vault/11_O_QUE_O_BANQUEIRO_E_MINISTERIOS_PENSAM.md): Manual dos 5 Cs do Crédito no BASA/BNDES, exigências do MIDR/SUDAM, por que 80% das planilhas são recusadas e trilha de auditoria bancária.
+- [`12_ESPECIFICACAO_PRODUTO_CRUD_DAG_STORAGE_ENVIOS.md`](./docs/vault/12_ESPECIFICACAO_PRODUTO_CRUD_DAG_STORAGE_ENVIOS.md): Especificação ponta a ponta: 249 colunas em 12 tabelas relacionais, 9 módulos funcionais, contratos de API /api/v1/projects e snapshots em JSONB.
 
 ## 1. Comandos do repositório
 
