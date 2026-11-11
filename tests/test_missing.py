@@ -31,3 +31,31 @@ def test_falsy_values_count_as_missing(falsy):
     payload["cnpj_ou_cpf"] = falsy
     missing = detect_missing_human_inputs(payload)
     assert [m["node_id"] for m in missing] == ["cnpj_ou_cpf"]
+
+
+def test_mvps_payload_derives_logical_composites():
+    """dataclasses.asdict(MinimumViableProjectInputs) deve resolver os compostos."""
+    import dataclasses
+
+    from src.engine import MinimumViableProjectInputs
+
+    mvps = dataclasses.asdict(MinimumViableProjectInputs())
+    missing = detect_missing_human_inputs(mvps)
+    # Somente cnpj_ou_cpf (default "") permanece pendente.
+    assert [m["node_id"] for m in missing] == ["cnpj_ou_cpf"]
+
+
+def test_partial_mvps_keeps_composites_missing():
+    payload = {
+        "cnpj_ou_cpf": "123",
+        "produto_principal": "X",
+        "capacidade_instalada_anual_kg": 1,
+        "preco_venda_principal_kg": 1,
+        "coef_materia_prima_por_kg": 1.5,  # demais componentes ausentes
+    }
+    missing = detect_missing_human_inputs(payload)
+    assert [m["node_id"] for m in missing] == [
+        "coeficientes_insumos",
+        "orcamento_capex",
+        "quadro_pessoal",
+    ]

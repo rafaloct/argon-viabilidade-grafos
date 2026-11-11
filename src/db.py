@@ -47,6 +47,15 @@ class SupabaseRest:
         resp.raise_for_status()
         return resp.json()
 
+    def delete(self, table: str, params: Optional[dict] = None) -> list[dict]:
+        resp = self.client.delete(
+            f"{self.url}/rest/v1/{table}",
+            headers={**self._headers, "Prefer": "return=representation"},
+            params=params or {},
+        )
+        resp.raise_for_status()
+        return resp.json()
+
     def close(self) -> None:
         if self._owns_client:
             self.client.close()

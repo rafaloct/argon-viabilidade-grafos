@@ -1,0 +1,73 @@
+{
+  "name": "Desenvolve TO — Missing Inputs → WhatsApp (Evolution)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "desenvolve-to-missing-inputs",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0001-4a01-9a01-desenv01webhook",
+      "name": "Webhook Missing Inputs",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "desenvolve-to-missing-inputs"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst payload = item.body || item;\nconst missing = payload.missing || [];\nconst nome = payload.nome ? `, ${payload.nome}` : \"\";\nconst phone = payload.phone || \"\";\nconst linhas = missing.map((m, i) => `${i + 1}. ${m.pergunta_ao_usuario || m.node_id || \"dado pendente\"}`);\nconst text = [\n  `Desenvolve TO${nome} — dados pendentes para analise do projeto:`,\n  ...linhas,\n  \"Responda com os dados para continuarmos a viabilidade.\"\n].join(\"\\n\");\nreturn [{ json: { phone, text, missing, origem: payload.origem || \"desenvolveto-api\", nome: payload.nome || \"\" } }];"
+      },
+      "id": "a1b2c3d4-0002-4a02-9a02-desenv02code",
+      "name": "Consolidar Perguntas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.EVOLUTION_API_URL }}/message/sendText/{{ $env.EVOLUTION_INSTANCE }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "={{ $env.EVOLUTION_API_KEY }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $json.phone, text: $json.text }) }}",
+        "options": {}
+      },
+      "id": "a1b2c3d4-0003-4a03-9a03-desenv03http",
+      "name": "Enviar WhatsApp (Evolution)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 0],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Webhook Missing Inputs": {
+      "main": [
+        [
+          { "node": "Consolidar Perguntas", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Consolidar Perguntas": {
+      "main": [
+        [
+          { "node": "Enviar WhatsApp (Evolution)", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": []
+}

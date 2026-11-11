@@ -84,5 +84,11 @@ def test_output_parity_with_legacy_script(corrigido):
         legacy.MinimumViableProjectInputs(corrigir_bugs_planilha_legada=corrigido)
     ).evaluate()
     new_res = _dag(corrigido=corrigido).evaluate()
+    # Paridade numérica: "usos_e_fontes" é seção extra do pacote e
+    # "auditoria_grafo" conta nós/arestas, que cresceram com o registro
+    # explícito dos intermediários (metadados, sem efeito nos valores).
+    assert new_res["auditoria_grafo"]["modo_corrigido"] == legacy_res["auditoria_grafo"]["modo_corrigido"]
     new_res.pop("usos_e_fontes")
+    new_res.pop("auditoria_grafo")
+    legacy_res.pop("auditoria_grafo")
     assert new_res == legacy_res

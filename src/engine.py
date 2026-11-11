@@ -16,6 +16,59 @@ from src import legal
 
 
 # ==============================================================================
+# 1b. MAPAS DE PERSISTÊNCIA DO GRAFO (payload graph_nodes/graph_edges)
+# ==============================================================================
+
+# Deps abreviadas usadas historicamente no DAG -> nomes canônicos dos campos MVPS.
+GRAPH_DEP_ALIASES = {
+    "maquinas": "maquinas_equipamentos_total_rs",
+    "moveis": "moveis_utensilios_total_rs",
+    "obras_civis": "obras_civis_total_rs",
+    "terreno": "terreno_realizado_rs",
+    "pct_fin": "pct_financiamento_fomento",
+    "capacidade": "capacidade_instalada_anual_kg",
+    "coef_mp": "coef_materia_prima_por_kg",
+    "preco_mp": "preco_materia_prima_kg",
+    "preco_venda": "preco_venda_principal_kg",
+    "n_years": "curva_ocupacao_capacidade",
+}
+
+# Rótulos curtos em PT-BR para os nós mais relevantes do grafo.
+GRAPH_FORMULA_LABELS = {
+    "inv_fixo_total": "Terreno realizado + máquinas + móveis + obras civis",
+    "fin_total": "Financiamento de fomento (obras + máquinas + giro associado + custo do projeto)",
+    "fin_projeto": "Custo de elaboração do projeto financiado pelo fundo",
+    "custo_mp": "Quantidade produzida x coeficiente de matéria-prima x preço da matéria-prima",
+    "cpv_total": "Custos diretos + custos indiretos de produção",
+    "rob": "Receita de produtos principais + subprodutos",
+    "deducoes_vendas": "ICMS a recolher + PIS/COFINS sobre a receita bruta",
+    "desp_operacionais": "Despesas comerciais + administrativas + financeiras",
+    "lucro_liquido": "LLAIR - IRPJ",
+    "necessidades_giro": "Caixa mínimo + vendas a prazo + estoques de MP/MS/PA",
+    "var_cap_giro": "Necessidade de capital de giro próprio - variação do ano anterior",
+    "usos_totais": "Investimento fixo total + necessidade de giro + custo do projeto",
+    "aporte_proprio_total": "Usos totais - financiamento - recursos de terceiros",
+    "saldo_caixa": "Recebimentos do fluxo de caixa - pagamentos do fluxo de caixa",
+    "custos_fixos_anual": "Transportes + MOD + MOI + encargos + manutenção + seguros + depreciação",
+    "margem_contribuicao": "Receita operacional bruta - custos variáveis anuais",
+    "peo_pct": "Custos fixos anuais / margem de contribuição",
+    "peo_rs": "PEO% x ROB (ponto de equilíbrio operacional em R$)",
+    "pef_pct": "(Custos fixos + amortização) / margem de contribuição",
+    "pef_rs": "PEF% x ROB (ponto de equilíbrio financeiro em R$)",
+    "fluxo_descontado": "Saldo de caixa do ano / (1 + TMA)^ano",
+    "vp_fluxos_descontados": "Soma dos fluxos de caixa descontados à TMA",
+    "vpl_liquido": "VP dos fluxos de caixa descontados à TMA menos o investimento total",
+    "tir_periodo_6y": "Taxa interna de retorno do período de 6 anos (Newton-Raphson)",
+    "tir_anual_6y": "TIR anual equivalente: (1 + TIR)^(1/n) - 1",
+    "payback_descontado_anos": "Prazo de retorno descontado por interpolação linear",
+    "carta_consulta_total": "Investimento a realizar + custo do projeto + giro associado",
+    "enquadramento_porte": "Classificação do porte (LC 123/2006 e BNDES)",
+    "enquadramento_fundo": "Fundo constitucional competente pela UF (Lei 7.827/1989)",
+    "enquadramento_banco": "Instituição gestora regional do fundo constitucional",
+}
+
+
+# ==============================================================================
 # 2. SCHEMA MÍNIMO VIÁVEL DO PROJETO (MVPS - 22 INPUTS ESSENCIAIS)
 # ==============================================================================
 
@@ -50,11 +103,13 @@ class MinimumViableProjectInputs:
     Os valores padrão reproduzem o estudo de caso da planilha anexada ('Duty Charque').
     """
     # Cluster 1: Identificação e Localização
+    cnpj_ou_cpf: str = ""
     razao_social: str = "Duty Indústria e Comércio de Charque e Derivados de Carne Ltda."
     municipio: str = "Palmas"
     uf: str = "TO"
     setor: str = "INDUSTRIA"  # INDUSTRIA, COMERCIO, SERVICOS, AGROPECUARIA, INOVACAO_CTI
     possui_inovacao_pdi: bool = False
+    vetor_tocantins_2045_code: str = "TO2045_DIVERSIFICACAO_SOFISTICACAO"
 
     # Cluster 2: Capacidade, Produto e Receita
     produto_principal: str = "Charque (kg)"
@@ -182,7 +237,7 @@ class FinancialViabilityDAG:
             saldo_devedor[t] = max(0.0, saldo_devedor[t - 1] - amortizacao[t])
 
         self._add_node("amortizacao_anual", amortizacao, ["fin_total", "fin_giro_assoc"])
-        self._add_node("juros_financiamento_anual", juros_fin, ["fin_total", "amortizacao_anual"])
+        self._add_node("juros_financiamento_anual", juros_fin, ["fin_total", "juros_implantacao_ano1", "amortizacao_anual"])
 
         # 2. Projeção de Produção, Custos Diretos e Indiretos (Seções 5.1 a 5.3)
         qtd_produzida = [inp.capacidade_instalada_anual_kg * cap for cap in inp.curva_ocupacao_capacidade]
@@ -240,7 +295,7 @@ class FinancialViabilityDAG:
         self._add_node("custo_mp", custo_mp, ["capacidade", "coef_mp", "preco_mp"])
         self._add_node("custo_emb", custo_emb, ["capacidade"])
         self._add_node("depreciacao", depreciacao, ["obras_civis", "maquinas", "moveis"])
-        self._add_node("cpv_total", cpv_total, ["custo_mp", "custo_emb", "depreciacao"])
+        self._add_node("cpv_total", cpv_total, ["custos_diretos", "custos_indiretos"])
 
         # 3. Receita Operacional Bruta (ROB), Tributos e DRE (Seções 5.4 e 5.5)
         rec_principal = [q * inp.preco_venda_principal_kg for q in qtd_produzida]
@@ -271,10 +326,10 @@ class FinancialViabilityDAG:
         irpj = [val * 0.30 if val > 179_999.99 else val * 0.25 for val in llair]
         lucro_liquido = [llair[t] - irpj[t] for t in range(n_years)]
 
-        self._add_node("rob", rob, ["capacidade", "preco_venda"])
-        self._add_node("deducoes_vendas", deducoes_vendas, ["rob", "custo_mp", "custo_emb"])
-        self._add_node("desp_operacionais", desp_operacionais, ["rob", "juros_financiamento_anual"])
-        self._add_node("lucro_liquido", lucro_liquido, ["rob", "cpv_total", "desp_operacionais"])
+        self._add_node("rob", rob, ["rec_principal", "rec_subproduto"])
+        self._add_node("deducoes_vendas", deducoes_vendas, ["icms_recolher", "pis_cofins"])
+        self._add_node("desp_operacionais", desp_operacionais, ["desp_comerciais", "desp_adm", "desp_fin"])
+        self._add_node("lucro_liquido", lucro_liquido, ["llair", "irpj"])
 
         # 4. Necessidades de Capital de Giro (Seção 5.6)
         caixa_minimo = [
@@ -313,7 +368,7 @@ class FinancialViabilityDAG:
             var_cap_giro[t] = cap_giro_proprio[t] - cap_giro_proprio[t - 1] - fco_giro_recurso[t - 1]
 
         inv_total_empreendimento = inv_fixo_total + (var_cap_giro[0] + fin_giro_assoc) + custo_projeto_total
-        self._add_node("inv_total_empreendimento", inv_total_empreendimento, ["inv_fixo_total", "var_cap_giro", "custo_projeto_total"])
+        self._add_node("inv_total_empreendimento", inv_total_empreendimento, ["inv_fixo_total", "var_cap_giro", "fin_giro_assoc", "custo_projeto_total"])
 
         # 5. Fluxo de Caixa, PEO, PEF, VPL e TIR (Seção 5.7 e Seção V)
         auto_geracao_caixa = [lucro_liquido[t] + depreciacao[t] + irpj[t] for t in range(n_years)]
@@ -378,10 +433,88 @@ class FinancialViabilityDAG:
                 payback_descontado_anos = t + (abs(prev) / fd)
                 break
 
-        self._add_node("peo_rs", peo_rs, ["custos_fixos", "margem_contribuicao", "rob"])
-        self._add_node("pef_rs", pef_rs, ["custos_fixos", "amortizacao_anual", "margem_contribuicao", "rob"])
-        self._add_node("vpl_liquido", vpl_liquido, ["inv_total_empreendimento", "saldo_caixa"])
+        self._add_node("peo_rs", peo_rs, ["peo_pct", "rob"])
+        self._add_node("pef_rs", pef_rs, ["pef_pct", "rob"])
+        self._add_node("vpl_liquido", vpl_liquido, ["vp_fluxos_descontados", "inv_total_empreendimento"])
         self._add_node("tir_periodo_6y", tir_periodo_6y, ["inv_total_empreendimento", "saldo_caixa"])
+
+        # Registro explícito dos intermediários antes implícitos (somente metadados
+        # de grafo: não altera nenhum valor calculado, apenas enriquece nodes/edges).
+        self._add_node("fin_projeto", fin_projeto, ["custo_projeto_total", "pct_financiamento_fomento"])
+        self._add_node("w1", w1, ["fin_obras", "fin_projeto"])
+        self._add_node("w2", w2, ["fin_obras", "fin_maq"])
+        self._add_node("w3", w3, ["fin_maq", "fin_giro_assoc"])
+        self._add_node("z3", z3, ["w1"])
+        self._add_node("z4", z4, ["z3", "w2"])
+        self._add_node("z5", z5, ["z4", "w3"])
+        self._add_node("juros_implantacao_ano1", juros_ano1, ["z3", "z4", "z5"])
+        self._add_node("qtd_produzida", qtd_produzida, ["capacidade_instalada_anual_kg", "curva_ocupacao_capacidade"])
+        self._add_node("mp_kg", mp_kg, ["qtd_produzida", "coef_materia_prima_por_kg"])
+        self._add_node("ms_kg", ms_kg, ["qtd_produzida", "coef_mat_secundario_por_kg"])
+        self._add_node("custo_ms", custo_ms, ["ms_kg", "preco_mat_secundario_kg"])
+        self._add_node("mod_anual", mod_anual, ["folha_direta_anual_rs"])
+        self._add_node("enc_mod_anual", enc_mod_anual, ["folha_direta_anual_rs", "encargos_sociais_pct"])
+        self._add_node("custos_diretos", custos_diretos, ["custo_mp", "custo_ms", "custo_emb", "mod_anual", "enc_mod_anual"])
+        self._add_node("moi_anual", moi_anual, ["folha_indireta_anual_rs"])
+        self._add_node("enc_moi_anual", enc_moi_anual, ["folha_indireta_anual_rs", "encargos_sociais_pct"])
+        self._add_node("energia_kwh", energia_kwh, ["consumo_energia_cap_plena_kwh", "curva_ocupacao_capacidade"])
+        self._add_node("custo_energia", custo_energia, ["energia_kwh", "tarifa_energia_kwh", "aliquota_icms_energia"])
+        self._add_node("manutencao", manutencao, ["inv_fixo_total"])
+        self._add_node("seguros", seguros, ["obras_civis_total_rs", "maquinas_equipamentos_total_rs"])
+        self._add_node("transporte", transporte)
+        self._add_node("sub_indiretos", sub_indiretos, ["moi_anual", "enc_moi_anual", "custo_energia", "manutencao", "seguros", "depreciacao", "transporte"])
+        self._add_node("outros_indiretos", outros_indiretos, ["sub_indiretos"])
+        self._add_node("custos_indiretos", custos_indiretos, ["sub_indiretos", "outros_indiretos"])
+        self._add_node("rec_principal", rec_principal, ["qtd_produzida", "preco_venda_principal_kg"])
+        self._add_node("rec_subproduto", rec_subproduto, ["mp_kg", "qtd_produzida", "preco_venda_subproduto_kg"])
+        self._add_node("icms_debito", icms_debito, ["rob", "aliquota_icms_vendas"])
+        self._add_node("gastos_gerais_icms", gastos_gerais_icms, ["custo_mp", "custo_ms", "custo_emb", "custo_energia"])
+        self._add_node("icms_credito", icms_credito, ["gastos_gerais_icms", "aliquota_icms_vendas"])
+        self._add_node("icms_recolher", icms_recolher, ["icms_debito", "icms_credito"])
+        self._add_node("pis_cofins", pis_cofins, ["rob", "aliquota_pis_cofins_vendas"])
+        self._add_node("rol_receita_liquida", rol_receita_liquida, ["rob", "deducoes_vendas"])
+        self._add_node("lucro_bruto", lucro_bruto, ["rol_receita_liquida", "cpv_total"])
+        self._add_node("desp_comerciais", desp_comerciais, ["rob"])
+        self._add_node("pro_labore_anual", pro_labore_anual, ["pro_labore_mensal_total_rs"])
+        self._add_node("desp_adm", desp_adm, ["pro_labore_anual", "rob"])
+        self._add_node("vendas_prazo", vendas_prazo, ["rob", "pct_vendas_a_prazo"])
+        self._add_node("outras_desp_fin", outras_desp_fin, ["vendas_prazo"])
+        self._add_node("desp_fin", desp_fin, ["juros_financiamento_anual", "outras_desp_fin"])
+        self._add_node("lucro_op_liquido", lucro_op_liquido, ["lucro_bruto", "desp_operacionais"])
+        self._add_node("csll", csll, ["lucro_op_liquido"])
+        self._add_node("llair", llair, ["lucro_op_liquido", "csll"])
+        self._add_node("irpj", irpj, ["llair"])
+        self._add_node("caixa_minimo", caixa_minimo, ["cpv_total", "desp_comerciais", "desp_adm", "depreciacao", "prazo_caixa_minimo_dias"])
+        self._add_node("financ_vendas", financ_vendas, ["vendas_prazo", "prazo_medio_vendas_dias"])
+        self._add_node("estoque_mp", estoque_mp, ["custo_mp", "prazo_estoque_mp_dias"])
+        self._add_node("estoque_ms", estoque_ms, ["custo_ms", "custo_emb", "prazo_estoque_ms_dias"])
+        self._add_node("estoque_pa", estoque_pa, ["cpv_total", "depreciacao", "prazo_estoque_pa_dias"])
+        self._add_node("necessidades_giro", necessidades_giro, ["caixa_minimo", "financ_vendas", "estoque_mp", "estoque_ms", "estoque_pa"])
+        self._add_node("cred_fornec", cred_fornec, ["custo_mp", "custo_ms", "custo_energia", "manutencao", "prazo_fornecedores_dias"])
+        self._add_node("desc_duplicatas", desc_duplicatas, ["rob"])
+        self._add_node("impostos_giro", impostos_giro, ["icms_recolher"])
+        self._add_node("fco_giro_recurso", fco_giro_recurso, ["fin_giro_assoc"])
+        self._add_node("recursos_giro", recursos_giro, ["cred_fornec", "desc_duplicatas", "impostos_giro", "fco_giro_recurso"])
+        self._add_node("cap_giro_proprio", cap_giro_proprio, ["necessidades_giro", "recursos_giro"])
+        self._add_node("var_cap_giro", var_cap_giro, ["cap_giro_proprio", "fco_giro_recurso"])
+        self._add_node("usos_totais", usos_totais, ["inv_fixo_total", "necessidades_giro", "custo_projeto_total"])
+        self._add_node("rec_terceiros_giro", rec_terceiros_giro, ["recursos_giro", "fin_giro_assoc"])
+        self._add_node("aporte_proprio_total", aporte_proprio_total, ["usos_totais", "fin_total", "rec_terceiros_giro"])
+        self._add_node("auto_geracao_caixa", auto_geracao_caixa, ["lucro_liquido", "depreciacao", "irpj"])
+        self._add_node("recebimentos_fc", recebimentos_fc, ["auto_geracao_caixa", "fin_total", "fin_giro_assoc", "aporte_proprio_total"])
+        self._add_node("ir_pago", ir_pago, ["irpj"])
+        self._add_node("pagamentos_fc", pagamentos_fc, ["inv_fixo_total", "custo_projeto_total", "amortizacao_anual", "ir_pago", "var_cap_giro"])
+        self._add_node("saldo_caixa", saldo_caixa, ["recebimentos_fc", "pagamentos_fc"])
+        self._add_node("custos_fixos_anual", custos_fixos_anual, ["transporte", "mod_anual", "moi_anual", "enc_mod_anual", "enc_moi_anual", "manutencao", "seguros", "depreciacao"])
+        self._add_node("custos_variaveis_anual", custos_variaveis_anual, ["deducoes_vendas", "custo_mp", "custo_ms", "custo_energia", "custo_emb", "desp_operacionais", "outros_indiretos"])
+        self._add_node("margem_contribuicao", margem_contribuicao, ["rob", "custos_variaveis_anual"])
+        self._add_node("peo_pct", peo_pct, ["custos_fixos_anual", "margem_contribuicao"])
+        self._add_node("pef_pct", pef_pct, ["custos_fixos_anual", "amortizacao_anual", "margem_contribuicao"])
+        self._add_node("fluxo_descontado", fluxo_descontado, ["saldo_caixa", "tma_desconto_anual"])
+        self._add_node("vp_fluxos_descontados", vp_fluxos, ["fluxo_descontado"])
+        self._add_node("payback_descontado_anos", payback_descontado_anos, ["fluxo_descontado", "inv_total_empreendimento"])
+        self._add_node("tir_anual_6y", tir_anual_6y, ["tir_periodo_6y"])
+        self._add_node("carta_consulta_total", inv_a_realizar + custo_projeto_total + fin_giro_assoc, ["inv_fixo_a_realizar", "custo_projeto_total", "fin_giro_assoc"])
 
         return {
             "resumo_investimento": {
@@ -425,6 +558,85 @@ class FinancialViabilityDAG:
             },
         }
 
+    def build_graph_payload(self, result: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Monta o payload {"nodes": [...], "edges": [...]} derivado de
+        self.nodes/self.edges para persistência em graph_nodes/graph_edges.
+
+        - INPUT_ROOT: todo nome de dep referenciado nas arestas que não é nó
+          calculado, mais todos os campos do MVPS (com valores reais).
+        - INTERMEDIATE: nó calculado que alimenta outros nós.
+        - TERMINAL_KPI: nó calculado sem dependentes no conjunto de arestas.
+        - LEGAL_RULE: nós de enquadramento legal derivados do resultado.
+        """
+        inp = self.inp
+        field_names = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
+        dep_names = {dep for dep, _ in self.edges}
+        input_root_names = {d for d in dep_names if d not in self.nodes} | field_names
+
+        enquadramento = ((result or {}).get("enquadramento_e_financiadores") or {})
+        legal_nodes = {
+            "enquadramento_porte": enquadramento.get("enquadramento_societario_tributario"),
+            "enquadramento_fundo": enquadramento.get("fundo_constitucional_competente"),
+            "enquadramento_banco": enquadramento.get("instituicao_gestora_regional"),
+        }
+        legal_deps = {
+            "enquadramento_porte": ["rob"],
+            "enquadramento_fundo": ["uf"],
+            "enquadramento_banco": ["uf"],
+        }
+
+        # Arestas: mapeia deps abreviadas para nomes canônicos, remove auto-loops,
+        # deduplica e mantém apenas arestas cujos extremos existem como nós.
+        node_names = set(self.nodes) | input_root_names | set(legal_nodes)
+        edge_set = set()
+        for dep, target in self.edges:
+            src = GRAPH_DEP_ALIASES.get(dep, dep)
+            dst = GRAPH_DEP_ALIASES.get(target, target)
+            if src == dst or src not in node_names or dst not in node_names:
+                continue
+            edge_set.add((src, dst))
+        for lname, ldeps in legal_deps.items():
+            for dep in ldeps:
+                src = GRAPH_DEP_ALIASES.get(dep, dep)
+                if src != lname and src in node_names:
+                    edge_set.add((src, lname))
+        edge_list = sorted(edge_set)
+
+        dependents = {src for src, _ in edge_list}
+
+        nodes = []
+        for name, value in self.nodes.items():
+            node_type = "INTERMEDIATE" if name in dependents else "TERMINAL_KPI"
+            nodes.append({
+                "node_key": name,
+                "node_type": node_type,
+                "formula_expr": GRAPH_FORMULA_LABELS.get(name),
+                "node_value": {"value": value},
+            })
+        for name in sorted(input_root_names):
+            if name in self.nodes or name in legal_nodes:
+                continue
+            value = getattr(inp, name) if name in field_names else None
+            nodes.append({
+                "node_key": name,
+                "node_type": "INPUT_ROOT",
+                "formula_expr": None,
+                "node_value": {"value": value},
+            })
+        for name in sorted(legal_nodes):
+            nodes.append({
+                "node_key": name,
+                "node_type": "LEGAL_RULE",
+                "formula_expr": GRAPH_FORMULA_LABELS.get(name),
+                "node_value": {"value": legal_nodes[name]},
+            })
+        edges = [
+            {"source_node_key": src, "target_node_key": dst, "edge_relation": "FEEDS_INTO"}
+            for src, dst in edge_list
+        ]
+        return {"nodes": nodes, "edges": edges}
+
     @staticmethod
     def _compute_irr(cf: List[float], tol: float = 1e-7, max_iter: int = 200) -> float:
         rate = 0.20
@@ -444,12 +656,49 @@ class FinancialViabilityDAG:
 # 4. DETECTOR DE NÓS FALTANTES (PROTOCOLO HUMAN-IN-THE-LOOP MÍNIMO)
 # ==============================================================================
 
+# Chaves lógicas do protocolo human-in-the-loop derivadas de campos MVPS.
+# Permite que payloads no formato MinimumViableProjectInputs (dataclasses.asdict)
+# também respondam corretamente a detect_missing_human_inputs.
+_MVPS_COMPONENTS = {
+    "coeficientes_insumos": (
+        "coef_materia_prima_por_kg",
+        "preco_materia_prima_kg",
+        "coef_mat_secundario_por_kg",
+        "preco_mat_secundario_kg",
+    ),
+    "orcamento_capex": (
+        "obras_civis_total_rs",
+        "maquinas_equipamentos_total_rs",
+        "moveis_utensilios_total_rs",
+        "obras_civis_m2",
+    ),
+    "quadro_pessoal": (
+        "folha_direta_anual_rs",
+        "folha_indireta_anual_rs",
+        "pro_labore_mensal_total_rs",
+    ),
+}
+
+
+def _logical_view(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Deriva chaves lógicas a partir de campos MVPS quando ausentes."""
+    view = dict(payload)
+    for logical, parts in _MVPS_COMPONENTS.items():
+        if logical in view:
+            continue
+        values = {p: payload.get(p) for p in parts}
+        if all(v not in (None, "", [], {}) for v in values.values()):
+            view[logical] = values
+    return view
+
+
 def detect_missing_human_inputs(payload: Dict[str, Any]) -> List[Dict[str, str]]:
     """
     Avalia um dicionário parcial de projeto e retorna APENAS os nós-raiz que
     não podem ser inferidos por APIs públicas (CNPJ/IBGE/SEFAZ/Tabelas RFB)
     e precisam ser perguntados ao empreendedor.
     """
+    view = _logical_view(payload)
     required_human_nodes = [
         ("cnpj_ou_cpf", "CNPJ da empresa ou CPF do produtor rural (para busca automática de dados cadastrais e CNAE)"),
         ("produto_principal", "Nome do produto ou serviço principal e unidade de venda"),
@@ -461,7 +710,7 @@ def detect_missing_human_inputs(payload: Dict[str, Any]) -> List[Dict[str, str]]
     ]
     missing = []
     for key, prompt_question in required_human_nodes:
-        if key not in payload or payload[key] in (None, "", [], {}):
+        if key not in view or view[key] in (None, "", [], {}):
             missing.append({"node_id": key, "pergunta_ao_usuario": prompt_question})
     return missing
 
