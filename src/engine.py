@@ -59,7 +59,7 @@ GRAPH_FORMULA_LABELS = {
     "vp_fluxos_descontados": "Soma dos fluxos de caixa descontados à TMA",
     "vpl_liquido": "VP dos fluxos de caixa descontados à TMA menos o investimento total",
     "tir_periodo_6y": "Taxa interna de retorno do período de 6 anos (Newton-Raphson)",
-    "tir_anual_6y": "TIR anual equivalente: (1 + TIR)^(1/n) - 1",
+    "tir_anual_6y": "TIR anual (= TIR do período; fluxos já são anuais — Newton-Raphson sobre n=6)",
     "payback_descontado_anos": "Prazo de retorno descontado por interpolação linear",
     "carta_consulta_total": "Investimento a realizar + custo do projeto + giro associado",
     "enquadramento_porte": "Classificação do porte (LC 123/2006 e BNDES)",
@@ -418,10 +418,11 @@ class FinancialViabilityDAG:
         vp_fluxos = sum(fluxo_descontado)
         vpl_liquido = vp_fluxos - inv_total_empreendimento
 
-        # Cálculo de TIR (Newton-Raphson) para 6 anos
+        # Cálculo de TIR (Newton-Raphson com fallback de bisseção) para 6 anos.
+        # Os fluxos são anuais, portanto a raiz de NPV(r)=0 já é a TIR anual.
         cashflows_6y = [-inv_total_empreendimento] + saldo_caixa
         tir_periodo_6y = self._compute_irr(cashflows_6y)
-        tir_anual_6y = ((1.0 + tir_periodo_6y) ** (1.0 / n_years)) - 1.0 if tir_periodo_6y > -1.0 else 0.0
+        tir_anual_6y = tir_periodo_6y if tir_periodo_6y > -1.0 else 0.0
 
         # Payback Descontado exato por interpolação
         acum_desc = -inv_total_empreendimento
@@ -717,16 +718,46 @@ class FinancialViabilityDAG:
 
     @staticmethod
     def _compute_irr(cf: List[float], tol: float = 1e-7, max_iter: int = 200) -> float:
+        def npv(r: float) -> float:
+            return sum(c / ((1.0 + r) ** i) for i, c in enumerate(cf))
+
+        if not any(c < 0 for c in cf) or not any(c > 0 for c in cf):
+            return 0.0
+
         rate = 0.20
         for _ in range(max_iter):
-            npv = sum(c / ((1.0 + rate) ** i) for i, c in enumerate(cf))
+            v = npv(rate)
             d_npv = sum(-i * c / ((1.0 + rate) ** (i + 1)) for i, c in enumerate(cf) if i > 0)
             if abs(d_npv) < 1e-12:
                 break
-            new_rate = rate - (npv / d_npv)
+            new_rate = rate - (v / d_npv)
             if abs(new_rate - rate) < tol:
                 return new_rate
             rate = max(-0.95, new_rate)
+        if abs(npv(rate)) < 1e-4 * max(1.0, abs(cf[0])):
+            return rate
+
+        # Fallback de bisseção: varredura de sinal para fluxos não convencionais
+        # (múltiplas raízes — Hazen, 2003) ou divergência do Newton-Raphson.
+        lo, hi, step = -0.95, 50.0, 0.001
+        prev_r, prev_v = lo, npv(lo)
+        r = lo
+        while r < hi:
+            r = prev_r + step
+            v = npv(r)
+            if v * prev_v < 0:
+                a, b, fa = prev_r, r, prev_v
+                for _ in range(200):
+                    mid = (a + b) / 2.0
+                    fm = npv(mid)
+                    if abs(b - a) < tol:
+                        return mid
+                    if fm * fa < 0:
+                        b = mid
+                    else:
+                        a, fa = mid, fm
+                return (a + b) / 2.0
+            prev_r, prev_v = r, v
         return rate
 
     def sensitivity_analysis(
@@ -777,9 +808,9 @@ class FinancialViabilityDAG:
                     tir = res["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
                     payback = res["indicadores_viabilidade"]["payback_descontado_anos"]
                 except Exception:
-                    vpl = 0.0
-                    tir = 0.0
-                    payback = 99.0
+                    # Cenário inviável matematicamente (ex.: margem <= 0): não contamina
+                    # a amplitude do Tornado com valores artificiais.
+                    continue
                 curve.append({
                     "variacao_pct": round(var * 100, 1),
                     "param_valor": round(new_val, 4),
@@ -846,8 +877,13 @@ class FinancialViabilityDAG:
         tir_samples: List[float] = []
 
         for _ in range(iterations):
-            p_venda = base_preco_venda * rng.triangular(0.85, 1.15, 1.0)
-            p_mp = base_preco_mp * rng.triangular(0.85, 1.15, 1.0)
+            # Choque de mercado compartilhado (fator comum ~ ±10%) induz correlação
+            # positiva entre preço de venda e preço da matéria-prima, refletindo o
+            # repasse inflacionário de commodities — evita subestimar o risco de
+            # compressão simultânea de margem, como faria a amostragem independente.
+            choque_mercado = rng.triangular(0.90, 1.10, 1.0)
+            p_venda = base_preco_venda * choque_mercado * rng.triangular(0.95, 1.05, 1.0)
+            p_mp = base_preco_mp * choque_mercado * rng.triangular(0.95, 1.05, 1.0)
             curva_pert = [
                 min(1.0, max(0.1, c * rng.triangular(0.92, 1.08, 1.0)))
                 for c in base_curva

@@ -1,0 +1,70 @@
+# 15 — Auditoria Científica do Motor Financeiro (M26)
+
+Revisão metodológica do `FinancialViabilityDAG` contra a literatura de avaliação de
+projetos, finanças corporativas e prática bancária de fomento, com verificação
+empírica dos resultados simulados e levantamento de soluções análogas.
+Milestone **M26** — *Scientific & Methodological Audit*.
+
+## 1. Verificação empírica executada
+
+| Verificação | Método | Resultado |
+| :--- | :--- | :--- |
+| TIR = raiz de VPL(r)=0 | Bisseção independente em [−0,90; +20] vs `_compute_irr` | Raiz única **0,424195** — idêntica ao Newton-Raphson (resíduo ≈ 0) |
+| TIR exibida (42,42% a.a.) | `tir_interna_6_anos_pct = tir_periodo_6y × 100` | **Correta** — fluxos anuais ⇒ a raiz já é a taxa anual |
+| Golden values | `python -m src.cli --self-test` | VPL R$ 417.339,34 · TIR 42,42% · payback 2,92 a · Usos≡Fontes preservados |
+
+## 2. Conformidade com a literatura (sem ação)
+
+| Bloco do motor | Referência | Status |
+| :--- | :--- | :--- |
+| NCG por ciclo operacional (caixa mínimo + clientes + estoques − fornecedores/impostos) | Fleuriet (1980); Brasil & Brasil, *RAE* 42(4) 2002; Matarazzo | ✅ Modelo dinâmico corretamente implementado |
+| ICSD = (EBITDA − IR pago) / serviço da dívida; piso 1,30 | World Bank *PPP Guide*; Bodmer (*Debt Sizing*); prática 1,25–1,40 | ✅ Dentro da faixa bancária internacional |
+| VPL descontado à TMA; payback descontado por interpolação | UNIDO, *Manual for the Preparation of Industrial Feasibility Studies*; Gitman | ✅ |
+| Depreciação 4% obras / 10% máquinas / 10–20% móveis | IN RFB nº 1.700/2017 (vida útil fiscal) | ✅ |
+| Amortização SAC/Price, carência e juros de carência | Normas FNO/BASA; Res. CMN 4.889/2021 | ✅ |
+| Estrutura CAPEX→WC→DRE→FCF→VPL/TIR/payback→sensibilidade | UNIDO COMFAR III; "Plano de Negócio" Sebrae | ✅ Arquitetura isomorfa |
+| Tornado ±10%/±20% com elasticidade | Prática FIDIC/lenders; World Bank | ✅ |
+
+## 3. Correções aplicadas nesta auditoria
+
+| # | Defeito | Correção |
+| :--- | :--- | :--- |
+| C1 | `tir_anual_6y` aplicava `(1+i)^(1/n)−1` sobre uma TIR **já anual**, gerando um nó fantasma de ~6% a.a. no grafo (confundiria auditoria BASA). | Identidade: `tir_anual_6y = tir_periodo_6y` + rótulo corrigido. Display 42,42% inalterado (sempre esteve certo). |
+| C2 | `_compute_irr` sem guarda de sinal (fluxos unipolares retornavam taxa espúria) e sem verificação de convergência. | Guarda de sinal + cheque de resíduo de VPL + **fallback de bisseção** com varredura de sinal (múltiplas raízes de fluxos não convencionais — Hazen, 2003). |
+| C3 | `sensitivity_analysis`: exceção de avaliação virava `vpl=0`, contaminando amplitude e elasticidade do Tornado. | `continue` — cenário inviável não entra no ranking. |
+| C4 | Monte Carlo amostrava preço de venda e matéria-prima **independentes** — subestimava correlação positiva de commodities (repasse inflacionário). | Fator de mercado comum (±10%) × choque idiossincrático (±5%) — induz correlação positiva entre preço e MP. |
+
+## 4. Limitações conhecidas (preservadas para manter o Golden Master / paridade legada)
+
+| # | Item | Observação científica | Roadmap |
+| :--- | :--- | :--- | :--- |
+| L1 | CSLL 9,09% e IRPJ 25%/30% efetivos | Não correspondem ao estatutário (CSLL 9%; IRPJ 15% + adicional 10% > R$ 240 mil/ano). Convenção conservadora da planilha legada. EPP em Simples Nacional nem Lucro Presumido são modelados. | Parâmetro `regime_tributario` (Simples/LP/LR) preservando o legado via flag. |
+| L2 | Assimetria caixa×competência | IRPJ é diferido 1 ano no fluxo (`ir_pago[t]=irpj[t−1]`); CSLL é deduzida no DRE mas nunca sai de caixa. | Tratar CSLL com a mesma convenção do IRPJ. |
+| L3 | Pró-labore dentro de custos variáveis | `desp_operacionais` inteiro entra no denominador da margem de contribuição → distorce PEO/PEF marginais (pró-labore é custo fixo por natureza). | Reclassificar pró-labore para `custos_fixos_anual` no modo corrigido-2. |
+| L4 | `desc_duplicatas` = 70% da ROB descontada a 5 dias | Fonte de giro implícita otimista (pressupõe desconto bancário permanente de recebíveis). | Tornar percentual e prazo parâmetros explícitos. |
+| L5 | TIR híbrida | cf₀ = −investimento total enquanto `saldo_caixa[0]` já contém financiamento + aporte: mistura TIR-projeto (unlevered) com TIR-acionista (levered). | Reportar TIR do projeto (FCFE/FCFF separados) como indicador adicional. |
+| L6 | TMA fixa em 12% a.a. | Literatura recomenda Selic + prêmio de risco ou WACC (Metodologia Tesouro 2018; ABNT NBR 14653-4; IBAPE CAPM+MC). | TMA paramétrica sugerida por nó de política (Selic BCB via conector). |
+| L7 | ICMS crédito/débito simplificado | Sem CIAP (crédito de ativo imobilizado 1/48 avos) nem diferencial de alíquota interestadual. | Módulo ICMS-ST/CIAP quando houver CNAE. |
+| L8 | ICSD sem ΔNCG | DSCR padrão-ouro usa CFADS (inclui variação de capital de giro e capex de manutenção). | CFADS completo no `solvencia_bancaria`. |
+
+## 5. Soluções análogas estudadas
+
+- **UNIDO COMFAR III Expert** — padrão-ouro de avaliação industrial por computador; nossa decomposição DAG é isomorfa (módulos CAPEX→WC→DRE→FCF→indicadores). Lição: COMFAR separa explicitamente FCFF/FCFE — apoia o item L5.
+- **Sebrae "Plano de Negócio" / Análise de Viabilidade** — fluxo guiado por etapas como o nosso, mas sem auditoria de fórmulas; nossa vantagem é a trilha de auditoria (K-Dense) — aprendizado já incorporado na Trilha do Produtor (M25).
+- **BNDES / BASA (Carta Consulta e Projeto Definitivo)** — estrutura de anexos replicada; DSCR 1,30 alinhado à prática (L: World Bank PPP Guide recomenda análise de sensibilidade sobre o DSCR — já temos no Tornado).
+- **LivePlan / Upmetrics** — referência de *progressive disclosure* e narrativa "contador → empreendedor"; valida a decisão de UX do M25.
+- **Bodmer (edbodmer.com)** — DSCR como "redução percentual de caixa tolerável": DSCR 1,30 tolera queda de ~23% no CFADS — métrica que pode ser exibida ao usuário como "folga de caixa" didática.
+
+## 6. Bibliografia
+
+1. FLEURIET, M. *Dinâmica Financeira das Empresas Brasileiras*. Fundação Dom Cabral.
+2. BRASIL, H. G.; BRASIL, H. V. "Análise dinâmica do capital de giro: o modelo Fleuriet". *RAE*, v.42 n.4, 2002.
+3. HAZEN, G. B. "A New Perspective on Multiple Internal Rates of Return". *The Engineering Economist*, 48(1), 2003.
+4. SIMERSKÁ, C. "Remarks on the economic criterion — the Internal Rate of Return". *PANM* 14, 2008.
+5. UNIDO. *Manual for the Preparation of Industrial Feasibility Studies*. Vienna.
+6. TESOURO NACIONAL. *Metodologia de Cálculo do WACC*. 2018.
+7. ABNT NBR 14653-4 — Avaliações de empreendimentos (TMA).
+8. BENVENHO, A. C. *Análise de risco e definição da taxa de desconto pelo FCD pela combinação do CAPM e Simulação de Monte Carlo*. IBAPE.
+9. WORLD BANK. *Public-Private Partnerships Reference Guide* — seção de rácios financeiros (DSCR).
+10. BODMER, E. *Project and Corporate Finance — Debt Sizing / DSCR*.
+11. IN RFB nº 1.700/2017 — vidas úteis fiscais; Lei nº 7.827/1989 (fundos constitucionais); Res. CMN nº 4.889/2021.
