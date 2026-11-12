@@ -19,7 +19,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst payload = item.body || item;\nconst missing = payload.missing || [];\nconst nome = payload.nome ? `, ${payload.nome}` : \"\";\nconst phone = payload.phone || \"\";\nconst linhas = missing.map((m, i) => `${i + 1}. ${m.pergunta_ao_usuario || m.node_id || \"dado pendente\"}`);\nconst text = [\n  `Desenvolve TO${nome} — dados pendentes para analise do projeto:`,\n  ...linhas,\n  \"Responda com os dados para continuarmos a viabilidade.\"\n].join(\"\\n\");\nreturn [{ json: { phone, text, missing, origem: payload.origem || \"desenvolveto-api\", nome: payload.nome || \"\" } }];"
+        "jsCode": "const item = $input.first().json;\nconst payload = item.body || item;\nconst missing = payload.missing || [];\nconst nome = payload.nome ? `, ${payload.nome}` : \"\";\nconst phone = payload.phone || \"\";\nconst projectId = payload.project_id || null;\nconst inputs = payload.inputs || {};\nconst callbackPath = payload.callback_path || \"/projects/collect-response\";\nconst linhas = missing.map((m, i) => `${i + 1}. ${m.pergunta_ao_usuario || m.node_id || \"dado pendente\"}`);\nconst text = [\n  `Desenvolve TO${nome} — dados pendentes para analise do projeto:`,\n  ...linhas,\n  \"Responda com os dados para continuarmos a viabilidade.\",\n  // Ref. com o UUID completo: se o produtor responder CITANDO esta mensagem,\n  // o workflow inbound extrai o project_id do contextInfo.quotedMessage.\n  projectId ? `Ref.: ${projectId}` : null,\n].filter(Boolean).join(\"\\n\");\nreturn [{ json: { phone, text, missing, origem: payload.origem || \"desenvolveto-api\", nome: payload.nome || \"\", project_id: projectId, inputs, callback_path: callbackPath } }];"
       },
       "id": "a1b2c3d4-0002-4a02-9a02-desenv02code",
       "name": "Consolidar Perguntas",
@@ -41,7 +41,7 @@
         "sendBody": true,
         "specifyBody": "json",
         "contentType": "json",
-        "jsonBody": "={{ JSON.stringify({ number: $json.phone, text: $json.text }) }}",
+        "jsonBody": "={{ JSON.stringify({ number: $json.phone, text: $json.text, metadata: { project_id: $json.project_id, origem: $json.origem, callback_path: $json.callback_path } }) }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {}
@@ -58,6 +58,18 @@
           "name": "TDS Evolution apikey"
         }
       }
+    },
+    {
+      "parameters": {
+        "content": "## Round trip human-in-the-loop (WhatsApp)\n\n**Outbound (este workflow):**\n1. `POST /projects/missing-inputs` (API) → chama `Webhook Missing Inputs` com `{ missing, phone, nome, origem, project_id, inputs, callback_path }`.\n2. `Consolidar Perguntas` propaga `project_id`/`inputs` e monta o texto com `Ref.: <uuid>`.\n3. `Enviar WhatsApp (Evolution)` envia o texto + `metadata.project_id` no corpo do sendText.\n\n**Roteamento da resposta (inbound):** ver `desenvolveto-whatsapp-inbound.n8n.json`.\n- Se a API persistiu o projeto (`persist: true` ou `project_id` informado), o telefone fica gravado em `projects.mvps_inputs->_respostas_coletadas->_meta->>phone` — o inbound faz lookup no Supabase por esse caminho JSONB.\n- Se o produtor responder CITANDO a mensagem de perguntas, o UUID em `Ref.:` é extraído do `contextInfo.quotedMessage`.\n- O callback final é `POST {{$env.DESENVOLVETO_API_URL}}/projects/collect-response` com `{ project_id, respostas, phone, origem }`.",
+        "height": 420,
+        "width": 520
+      },
+      "id": "a1b2c3d4-0004-4a04-9a04-desenv04note",
+      "name": "Nota — Round Trip WhatsApp",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, 220]
     }
   ],
   "connections": {

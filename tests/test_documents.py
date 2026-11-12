@@ -79,7 +79,7 @@ def test_render_projeto_definitivo_formato_oficial():
     assert html.index('class="capa"') < html.index('class="sumario"') < html.index('class="doc-section"')
     # Numeração de seções estilo legado (1., 2., ...) e page-break por seção
     assert '<h2><span class="sec-num">1.</span> Identificação do Empreendimento</h2>' in html
-    assert '<h2><span class="sec-num">17.</span> Auditoria do Grafo</h2>' in html
+    assert '<h2><span class="sec-num">22.</span> Auditoria do Grafo</h2>' in html
     assert "page-break-before" in html or "break-before" in html
     assert "@media print" in html
     # Rodapé/cabeçalho de página: @page com contador + rodapé fixo de impressão
@@ -189,3 +189,122 @@ def test_render_projeto_definitivo_valores_reais_ncg_fc_peo():
     pef = result["projecao_anual"]["pef_rs"][0]
     assert peo > 0 and pef > 0
     assert "PEO" in html and "PEF" in html
+
+
+def _brl_fmt(v):
+    """Mesmo formato de documents._brl para comparar valores renderizados."""
+    return "R$ " + f"{float(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def test_render_projeto_definitivo_dre_detalhada():
+    """DRE gerencial de 12 linhas renderiza valores reais do motor."""
+    result, inp = _result_and_inputs()
+    html = documents.render_projeto_definitivo(result, inp)
+    assert "DRE — Demonstrativo do Resultado do Exercício" in html
+    assert "EBITDA / LAJIDA" in html
+    dre = result["dre_detalhada"]
+    assert _brl_fmt(dre["receita_bruta_rs"][0]) in html
+    assert _brl_fmt(dre["lucro_bruto_rs"][1]) in html
+    assert _brl_fmt(dre["ebitda_lajida_rs"][2]) in html
+    assert _brl_fmt(dre["lucro_liquido_rs"][-1]) in html
+
+
+def test_render_projeto_definitivo_cronograma_anual_divida():
+    """Cronograma anual da dívida: saldo, amortização, juros e serviço por ano."""
+    result, inp = _result_and_inputs()
+    html = documents.render_projeto_definitivo(result, inp)
+    assert "Cronograma Anual da Dívida" in html
+    crono = result["cronograma_divida"]
+    assert len(crono) == 6
+    assert _brl_fmt(crono[0]["saldo_devedor_inicial_rs"]) in html
+    assert _brl_fmt(crono[1]["amortizacao_principal_rs"]) in html
+    assert _brl_fmt(crono[3]["juros_fno_rs"]) in html
+    assert _brl_fmt(crono[-1]["servico_total_divida_rs"]) in html
+
+
+def test_render_projeto_definitivo_solvencia_icsd_dscr():
+    """Solvência bancária: ICSD ano a ano, CFADS, piso DSCR e parecer do comitê."""
+    result, inp = _result_and_inputs()
+    html = documents.render_projeto_definitivo(result, inp)
+    assert "Solvência Bancária" in html
+    assert "ICSD" in html and "DSCR" in html and "CFADS" in html
+    sol = result["solvencia_bancaria"]
+    assert f"{sol['media_icsd']:.2f}" in html
+    assert f"{sol['media_icsd_cfads']:.2f}" in html
+    assert f"{sol['politica']['piso_dscr']:.2f}" in html
+    assert f"{sol['politica']['dscr_minimo_observado']:.2f}" in html
+    assert _brl_fmt(sol["cfads_rs"][0]) in html
+    import html as _html
+    assert _html.escape(sol["parecer_solvencia_comite"]) in html
+
+
+def test_render_projeto_definitivo_regimes_tributarios():
+    """Comparativo consultivo de regimes: LR, LP, Simples e apuração de ICMS."""
+    result, inp = _result_and_inputs()
+    html = documents.render_projeto_definitivo(result, inp)
+    assert "Análise de Regimes Tributários" in html
+    assert "Apuração de ICMS" in html
+    art = result["analise_regime_tributario"]
+    assert _brl_fmt(art["irpj_csll_efetivo_rs"][0]) in html
+    assert _brl_fmt(art["irpj_csll_lucro_presumido_rs"][0]) in html
+    assert _brl_fmt(art["das_simples_anexo_ii_rs"][-1]) in html
+    assert f"{art['simples_anexo_ii_aliquota_efetiva_pct'][0]:.2f}%" in html
+    assert _brl_fmt(art["icms_detalhado"]["recolher_rs"][0]) in html
+
+
+def test_render_projeto_definitivo_reforma_tributaria_consumo():
+    """Reforma Tributária do Consumo: cronograma de transição + carga atual x IVA."""
+    result, inp = _result_and_inputs()
+    html = documents.render_projeto_definitivo(result, inp)
+    assert "Reforma Tributária do Consumo" in html
+    assert "Cesta Básica Nacional" in html
+    rt = result["reforma_tributaria_consumo"]
+    assert "EC nº 132/2023" in html
+    assert f"{rt['carga_consumo_atual_pct_rob']:.2f}%" in html
+    assert f"{rt['aliquota_referencia_status']['trava_legal_pct']:.2f}%" in html
+    assert rt["cronograma_transicao"][0]["periodo"] in html
+
+
+def test_render_projeto_definitivo_tir_horizonte_completo():
+    """TIR por horizonte: nominal (período/anual/mensal) e descontada completas."""
+    result, inp = _result_and_inputs()
+    html = documents.render_projeto_definitivo(result, inp)
+    assert "TIR anual" in html and "TIR mensal" in html
+    assert "TIR descontada anual" in html and "TIR descontada mensal" in html
+    for t in result["indicadores_viabilidade"]["tir_por_horizonte"]:
+        assert f"{t['tir_anual_pct']:.2f}%" in html
+        assert f"{t['tir_mensal_pct']:.2f}%" in html
+        assert f"{t['tir_descontada_anual_pct']:.2f}%" in html
+
+
+def test_render_projeto_definitivo_usos_fontes_split_realizado():
+    """Split Realizado x A Realizar do quadro de Usos e Fontes."""
+    result, inp = _result_and_inputs()
+    html = documents.render_projeto_definitivo(result, inp)
+    assert "Realizado" in html and "A realizar" in html
+    split = result["usos_fontes_split_realizado"]
+    assert _brl_fmt(split["usos_realizado_rs"]) in html
+    assert _brl_fmt(split["usos_a_realizar_rs"]) in html
+    assert _brl_fmt(split["fontes_a_realizar_rs"]) in html
+
+
+def test_pdf_lines_definitivo_novas_secoes_bancarias():
+    """_pdf_lines (definitivo) carrega as mesmas seções novas do documento HTML."""
+    result, inp = _result_and_inputs()
+    corpo = "\n".join(documents._pdf_lines(result, inp, definitivo=True))
+    for marcador in [
+        "DRE - DEMONSTRATIVO DO RESULTADO",
+        "FLUXO DE CAIXA DO PROJETO",
+        "CRONOGRAMA ANUAL DA DIVIDA",
+        "DEMONSTRATIVO MENSAL DA DIVIDA",
+        "SOLVENCIA BANCARIA (ICSD/DSCR)",
+        "REGIMES TRIBUTARIOS",
+        "REFORMA TRIBUTARIA DO CONSUMO",
+        "ANALISE DE ESTRESSE",
+        "TRILHA DE AUDITORIA",
+    ]:
+        assert marcador in corpo
+    sol = result["solvencia_bancaria"]
+    assert f"{sol['media_icsd']:,.2f}" in corpo
+    dre = result["dre_detalhada"]
+    assert f"{dre['ebitda_lajida_rs'][0]:,.2f}" in corpo

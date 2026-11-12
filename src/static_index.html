@@ -1117,12 +1117,25 @@
                 <input type="number" step="1" id="pctGiroAssociado" value="30" title="Até 30% dos itens fixos financiados pelo fundo">
               </div>
               <div class="form-group">
+                <label>Programa de Fomento (Capa do Documento)</label>
+                <select id="programaFomento" title="Fundo constitucional ou programa que financia o projeto — define a instituição gestora na capa">
+                  <option value="FNO" selected>FNO — Banco da Amazônia (Norte/TO)</option>
+                  <option value="FCO">FCO — Banco do Brasil (Centro-Oeste)</option>
+                  <option value="FNE">FNE — Banco do Nordeste (Nordeste)</option>
+                  <option value="PRONAMPE">Pronampe — Lei nº 13.999/2020</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Data do Documento (Capa)</label>
+                <input type="date" id="dataDocumento" title="Data de emissão impressa na capa da Carta Consulta / Projeto Definitivo — vazio usa a data do dia">
+              </div>
+              <div class="form-group">
                 <label>Cronograma de Amortização (Meses)</label>
                 <input type="text" id="cronogramaAmortizacao" value="72 Meses (24 Carência + 48 Amort.)" disabled style="color: #7a7260; background: #f4f1e8;">
               </div>
-              <div class="form-group">
-                <label>Garantias Oferecidas ao Banco</label>
-                <input type="text" id="garantiasBancarias" value="Alienação Fiduciária dos Bens + Aval / FGI" disabled style="color: #7a7260; background: #f4f1e8;">
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label>Garantias Oferecidas ao Banco (separar por ponto-e-vírgula)</label>
+                <input type="text" id="garantiasBancarias" placeholder="Aval dos sócios; Alienação fiduciária dos bens financiados" title="Lista de garantias da seção 4.6 do documento legado — vazio usa o padrão (aval dos sócios + alienação fiduciária)">
               </div>
             </div>
           </div>
@@ -1235,6 +1248,27 @@
                   <option value="wacc">WACC — custo médio ponderado</option>
                   <option value="selic">Selic BCB + prêmio de risco</option>
                 </select>
+              </div>
+              <div class="form-group">
+                <label>Classificação do Pró-labore (L3)</label>
+                <select id="proLaboreClassificacao" title="'Variável' reproduz a planilha legada (pró-labore na margem de contribuição); 'Fixo' o trata como custo fixo no PEO/PEF">
+                  <option value="variavel" selected>Variável (legado — na margem de contribuição)</option>
+                  <option value="fixo">Fixo (custo fixo — ponto de equilíbrio)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>CSLL Desembolsada em Caixa (L2)</label>
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57534a; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #ffffff; cursor: pointer;" title="Quando marcado, a CSLL sai de caixa no ano seguinte à competência (mesma convenção temporal do IRPJ)" onclick="document.getElementById('csllEmCaixa').click()">
+                  <input type="checkbox" id="csllEmCaixa" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
+                  CSLL paga no ano seguinte (competência → caixa +1)
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Apuração Detalhada do ICMS (L7)</label>
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57534a; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #ffffff; cursor: pointer;" title="Quando marcado, aplica crédito de entradas à alíquota de compras, CIAP do ativo imobilizado (1/48 avos) e piso zero com saldo credor" onclick="document.getElementById('icmsCreditoDetalhado').click()">
+                  <input type="checkbox" id="icmsCreditoDetalhado" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
+                  Crédito real de entradas + CIAP + saldo credor
+                </div>
               </div>
             </div>
           </div>
@@ -1505,6 +1539,35 @@
 
             <div id="statementViewSolvencia" style="margin-top: 1rem;"></div>
             <div id="statementViewRetornoAvancado" style="margin-top: 1rem;"></div>
+            <div id="statementViewCustoCapital" style="margin-top: 1rem;"></div>
+          </div>
+
+          <!-- MÓDULO 10: COMPARATIVO DE REGIMES TRIBUTÁRIOS & REFORMA DO CONSUMO (CONSULTIVO) -->
+          <div id="sec-modulo-10" class="module-panel">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Módulo 10</span>
+                <span><svg class="ico" viewBox="0 0 24 24"><path d="M3 6h18M6 3v3m12-3v3M5 6v15h14V6M9 11h6m-6 4h4"/></svg> Comparativo de Regimes Tributários &amp; Reforma Tributária do Consumo</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-10')" title="O que este bloco consultivo compara?">!</button>
+              </div>
+              <span class="badge badge-purple">Consultivo &bull; EC 132/2023 + LC 214/2025</span>
+            </div>
+
+            <div id="exp-mod-10" class="explain-panel">
+              <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
+              <p>É a vitrine comparativa dos impostos: mostra lado a lado quanto a empresa pagaria no Simples Nacional, no Lucro Presumido e no Lucro Real, e como a Reforma Tributária do Consumo (IBS + CBS) muda a carga sobre as vendas até 2033.</p>
+              <div class="explain-section">
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <p>O bloco <code>analise_regime_tributario</code> recalcula IRPJ+CSLL sob cada regime estatutário sobre a mesma projeção, e <code>reforma_tributaria_consumo</code> confronta a carga atual (ICMS + PIS/COFINS sobre a ROB) com a alíquota de referência do IVA dual — incluindo a regra de alíquota zero da Cesta Básica Nacional (Anexo I da LC 214/2025).</p>
+              </div>
+              <div class="explain-section">
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que o Comitê de Crédito avalia:</span>
+                <p>Confirma que o regime tributário escolhido é o de menor carga legal e que o projeto permanece viável no cenário pós-Reforma — evitando surpresa de enquadramento na revisão anual do financiamento.</p>
+              </div>
+            </div>
+
+            <div id="statementViewRegime" style="margin-top: 0.5rem;"></div>
+            <div id="statementViewReforma" style="margin-top: 0.75rem;"></div>
           </div>
 
           <!-- DOSSIÊS E RELATÓRIOS OFICIAIS EXPORTÁVEIS -->
@@ -2719,6 +2782,199 @@
           capaLine.innerHTML = '';
         }
       }
+
+      // 10. Custo de capital efetivo e convenções de auditoria (auditoria_grafo —
+      //     metodo_tma/tma_efetiva_aa, WACC ponderado e flags L2/L3/L7).
+      const ccView = document.getElementById('statementViewCustoCapital');
+      if (ccView) {
+        const aud = data.auditoria_grafo;
+        let hC = '';
+        if (aud && typeof aud === 'object') {
+          const rotuloTma = {
+            fixo: 'TMA fixa paramétrica (legado)',
+            wacc: 'WACC / CMPC ponderado pelas fontes',
+            selic: 'Selic BCB + prêmio de risco'
+          };
+          const cc = aud.custo_capital || {};
+          const convencoes = [
+            ['Modo corrigido (7 anomalias)', aud.modo_corrigido],
+            ['CSLL em caixa (L2)', aud.csll_em_caixa],
+            ['ICMS detalhado (L7)', aud.icms_credito_detalhado]
+          ];
+          const convHtml = convencoes.map(([rot, ativo]) =>
+            `<span class="badge" style="margin: 0; ${ativo
+              ? 'background: rgba(30, 122, 74, 0.15); color: #1e7a4a;'
+              : 'background: rgba(43, 42, 35, 0.08); color: var(--text-muted);'}">${rot}: ${ativo ? 'ativo' : 'legado'}</span>`
+          ).join(' ');
+          hC = `<details class="disc-panel">
+            <summary>
+              <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+              <span>Custo de Capital &amp; Convenções de Auditoria</span>
+              <span class="disc-hint">${rotuloTma[aud.metodo_tma] || aud.metodo_tma} &bull; TMA efetiva ${fmtPct((Number(aud.tma_efetiva_aa) || 0) * 100)} a.a.</span>
+            </summary>
+            <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 0.75rem;">
+              <div class="kpi-card">
+                <div class="label">TMA Efetiva de Desconto</div>
+                <div class="value blue">${fmtPct((Number(aud.tma_efetiva_aa) || 0) * 100)}</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">${rotuloTma[aud.metodo_tma] || aud.metodo_tma}</div>
+              </div>
+              <div class="kpi-card">
+                <div class="label">Custo do Capital Próprio (a.a.)</div>
+                <div class="value">${fmtPct((Number(cc.custo_equity_anual) || 0) * 100)}</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">peso equity ${fmtPct((Number(cc.peso_equity) || 0) * 100, 1)}</div>
+              </div>
+              <div class="kpi-card">
+                <div class="label">Custo da Dívida pós-Imposto (a.a.)</div>
+                <div class="value warn">${fmtPct((Number(cc.custo_divida_pos_imposto_aa) || 0) * 100)}</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">peso dívida ${fmtPct((Number(cc.peso_divida) || 0) * 100, 1)}</div>
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.75rem;">${convHtml}
+              <span class="badge" style="margin: 0; background: rgba(43, 42, 35, 0.08); color: var(--text-muted);">Pró-labore (L3): ${aud.pro_labore_classificacao === 'fixo' ? 'custo fixo' : 'variável (legado)'}</span>
+              <span class="badge" style="margin: 0; background: rgba(43, 42, 35, 0.08); color: var(--text-muted);">Regime IR: ${aud.regime_tributario_efetivo || 'legado'} &bull; consumo: ${aud.regime_consumo_efetivo || 'legado'}</span>
+              <span class="badge" style="margin: 0; background: rgba(43, 42, 35, 0.08); color: var(--text-muted);">Alíquota ICMS compras efetiva: ${fmtPct((Number(aud.aliquota_icms_compras_efetiva) || 0) * 100, 1)}</span>
+            </div>
+          </details>`;
+        }
+        ccView.innerHTML = hC;
+      }
+
+      // 11. Comparativo consultivo de regimes tributários (analise_regime_tributario):
+      //     IRPJ+CSLL sob legado, Lucro Real, Lucro Presumido e DAS do Simples Anexo II.
+      const regView = document.getElementById('statementViewRegime');
+      if (regView) {
+        const reg = data.analise_regime_tributario;
+        let hR = '';
+        if (reg && typeof reg === 'object') {
+          const rotuloRegime = {
+            legado: 'Legado (convenção planilha)',
+            lucro_real: 'Lucro Real',
+            lucro_presumido: 'Lucro Presumido',
+            simples_anexo_ii: 'Simples Nacional — Anexo II'
+          };
+          const chaveSelecionada = {
+            legado: 'carga_ir_csll_referencia_legado_rs',
+            lucro_real: 'irpj_csll_lucro_real_rs',
+            lucro_presumido: 'irpj_csll_lucro_presumido_rs',
+            simples_anexo_ii: 'das_simples_anexo_ii_rs'
+          }[reg.regime_efetivo_selecionado] || '';
+          const linhasReg = [
+            ['carga_ir_csll_referencia_legado_rs', 'Legado — IR/CSLL de referência (planilha)', 'rs'],
+            ['irpj_csll_lucro_real_rs', 'Lucro Real — IRPJ 15% (+10% exced.) + CSLL 9%', 'rs'],
+            ['irpj_csll_lucro_presumido_rs', 'Lucro Presumido — presunção 8%/12%', 'rs'],
+            ['das_simples_anexo_ii_rs', 'Simples Anexo II — DAS unificado', 'rs'],
+            ['irpj_csll_efetivo_rs', 'Regime efetivo do fluxo de caixa (selecionado)', 'rs'],
+            ['simples_anexo_ii_aliquota_efetiva_pct', 'Alíquota efetiva do Simples (% s/ RBT)', 'pct']
+          ];
+          const nAnosR = Math.max(0, ...linhasReg.map(([k]) => Array.isArray(reg[k]) ? reg[k].length : 0));
+          if (nAnosR > 0) {
+            hR = `<div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">IRPJ + CSLL por regime estatutário &mdash; carga anual comparada</div>
+            <div style="overflow-x: auto;">
+            <table class="disc-table" style="text-align: right;">
+              <thead>
+                <tr>
+                  <th>Regime tributário</th>
+                  ${Array.from({ length: nAnosR }, (_, i) => `<th style="text-align: right;">Ano ${i + 1}</th>`).join('')}
+                </tr>
+              </thead>
+              <tbody>`;
+            linhasReg.forEach(([k, rotulo, tipo]) => {
+              const serie = Array.isArray(reg[k]) ? reg[k] : [];
+              const selecionada = (k === chaveSelecionada);
+              const efetivo = (k === 'irpj_csll_efetivo_rs');
+              const estilo = selecionada
+                ? 'font-weight: 700; background: rgba(30,122,74,0.07);'
+                : (efetivo ? 'font-weight: 700; background: rgba(43,42,35,0.02);' : '');
+              const fmt = tipo === 'pct' ? (v) => fmtPct(v) : (v) => fmtBRL(v);
+              hR += `<tr style="${estilo}">
+                <td style="text-align: left;">${rotulo}${selecionada ? ' <span class="badge" style="margin: 0 0 0 0.3rem; background: rgba(30,122,74,0.15); color: #1e7a4a; font-size: 0.65rem;">em uso</span>' : ''}</td>
+                ${Array.from({ length: nAnosR }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmt(serie[i]) : '—'}</td>`).join('')}
+              </tr>`;
+            });
+            hR += `</tbody></table></div>
+            <p class="disc-note" style="margin-top: 0.5rem;">Regime efetivo selecionado: <strong>${rotuloRegime[reg.regime_efetivo_selecionado] || reg.regime_efetivo_selecionado}</strong> &bull; consumo: <strong>${reg.regime_consumo_efetivo === 'iva_dual' ? 'IVA dual (IBS+CBS)' : 'Atual (ICMS + PIS/COFINS)'}</strong></p>
+            <p class="disc-note">${reg.nota_metodologica || ''}</p>
+            <p class="disc-note">${reg.observacao || ''}</p>`;
+          }
+        }
+        regView.innerHTML = hR;
+      }
+
+      // 12. Reforma Tributária do Consumo (reforma_tributaria_consumo — EC 132/2023 +
+      //     LC 214/2025): carga atual vs. IVA dual, cronograma de transição e fontes.
+      const refView = document.getElementById('statementViewReforma');
+      if (refView) {
+        const ref = data.reforma_tributaria_consumo;
+        let hF = '';
+        if (ref && typeof ref === 'object') {
+          const aliStatus = ref.aliquota_referencia_status || {};
+          const cesta = !!ref.produto_cesta_basica_nacional;
+          const crono = Array.isArray(ref.cronograma_transicao) ? ref.cronograma_transicao : [];
+          const fontes = Array.isArray(ref.fontes_primarias) ? ref.fontes_primarias : [];
+          hF = `<div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">Reforma Tributária do Consumo &mdash; sistema atual vs. IVA dual (IBS + CBS)</div>
+          <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 0;">
+            <div class="kpi-card">
+              <div class="label">Carga Atual sobre a ROB</div>
+              <div class="value blue">${fmtPct(ref.carga_consumo_atual_pct_rob)}</div>
+              <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">ICMS + PIS/COFINS médio das deduções</div>
+            </div>
+            <div class="kpi-card">
+              <div class="label">Carga IVA Dual Estimada</div>
+              <div class="value ${cesta ? '' : 'warn'}">${fmtPct(ref.carga_iva_dual_estimada_pct)}</div>
+              <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">${cesta ? 'alíquota zero — Cesta Básica Nacional' : 'alíquota de referência estimada'}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="label">Impacto na Dedução</div>
+              <div class="value" style="color: ${(Number(ref.impacto_estimado_na_deducao_pct) || 0) <= 0 ? '#1e7a4a' : 'var(--danger)'};">${fmtPct(ref.impacto_estimado_na_deducao_pct, 1)} p.p.</div>
+              <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">variação da carga sobre vendas pós-2033</div>
+            </div>
+            <div class="kpi-card">
+              <div class="label">Trava Legal do IVA</div>
+              <div class="value purple">${fmtPct(aliStatus.trava_legal_pct, 1)}</div>
+              <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">${aliStatus.aliquota_oficial_fixada ? 'alíquota oficial fixada' : 'alíquota de referência ainda não fixada'}</div>
+            </div>
+          </div>`;
+          if (crono.length) {
+            hF += `<div style="overflow-x: auto; margin-top: 0.75rem;">
+            <table class="disc-table">
+              <thead>
+                <tr>
+                  <th>Período de transição</th>
+                  <th>CBS (federal)</th>
+                  <th>IBS (estadual/municipal)</th>
+                  <th>ICMS/ISS atuais</th>
+                </tr>
+              </thead>
+              <tbody>`;
+            crono.forEach(c => {
+              hF += `<tr>
+                <td style="font-weight: 700; white-space: nowrap;">${c.periodo || ''}</td>
+                <td>${c.cbs || ''}</td>
+                <td>${c.ibs || ''}</td>
+                <td>${c.icms_iss || ''}</td>
+              </tr>`;
+            });
+            hF += `</tbody></table></div>`;
+          }
+          hF += `<p class="disc-note" style="margin-top: 0.5rem;"><strong>Cesta Básica:</strong> ${ref.regra_cesta_basica || ''}</p>
+          <p class="disc-note"><strong>Alíquota de referência:</strong> estimativas ${aliStatus.estimativas_recentes_pct || '—'} &bull; cenário alto sugerido ${fmtPct(aliStatus.cenario_alto_sugerido_pct, 1)} &bull; ${aliStatus.detalhe_cbs_2027_2028 || ''}</p>
+          <p class="disc-note"><strong>Não-cumulatividade plena:</strong> ${ref.nao_cumulatividade_plena || ''}</p>
+          <p class="disc-note"><strong>Imposto Seletivo:</strong> ${ref.imposto_seletivo || ''}</p>
+          <p class="disc-note"><strong>Base legal:</strong> ${ref.base_legal || ''}${ref.fonte_oficial ? ` &bull; <a href="${ref.fonte_oficial}" target="_blank" rel="noopener" style="color: var(--primary);">fonte oficial</a>` : ''}</p>`;
+          if (fontes.length) {
+            hF += `<details class="disc-panel" style="margin-top: 0.5rem;">
+            <summary>
+              <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+              <span>Fontes Primárias Oficiais</span>
+              <span class="disc-hint">${fontes.length} referências legislativas e técnicas</span>
+            </summary>
+            <ul style="margin: 0.5rem 0 0 1.1rem; font-size: 0.82rem; color: var(--text-muted); line-height: 1.7;">` +
+            fontes.map(f => `<li><a href="${f.url || '#'}" target="_blank" rel="noopener" style="color: var(--primary);">${f.nome || f.url}</a>${f.orgao ? ` <span style="color: var(--text-muted);">— ${f.orgao}</span>` : ''}</li>`).join('') +
+            `</ul></details>`;
+          }
+        }
+        refView.innerHTML = hF;
+      }
     }
 
     function applyPreset() {
@@ -2882,6 +3138,32 @@
 
       const tmaEl = document.getElementById('metodoTma');
       if (tmaEl && tmaEl.value !== 'fixo') inputs.metodo_tma = tmaEl.value;
+
+      // Convenções da auditoria científica (vault doc 15) e capa do documento —
+      // todos opt-in: só entram no payload quando diferentes do default do motor.
+      const proLaboreEl = document.getElementById('proLaboreClassificacao');
+      if (proLaboreEl && proLaboreEl.value !== 'variavel') inputs.pro_labore_classificacao = proLaboreEl.value;
+
+      const csllCaixaEl = document.getElementById('csllEmCaixa');
+      if (csllCaixaEl && csllCaixaEl.checked) inputs.csll_em_caixa = true;
+
+      const icmsDetEl = document.getElementById('icmsCreditoDetalhado');
+      if (icmsDetEl && icmsDetEl.checked) inputs.icms_credito_detalhado = true;
+
+      const programaEl = document.getElementById('programaFomento');
+      if (programaEl && programaEl.value !== 'FNO') inputs.programa_fomento = programaEl.value;
+
+      const dataDocEl = document.getElementById('dataDocumento');
+      if (dataDocEl && dataDocEl.value) inputs.data_documento = dataDocEl.value;
+
+      const garantiasEl = document.getElementById('garantiasBancarias');
+      if (garantiasEl) {
+        const listaGarantias = (garantiasEl.value || '')
+          .split(';')
+          .map(g => g.trim())
+          .filter(g => g !== '');
+        if (listaGarantias.length > 0) inputs.garantias_oferecidas = listaGarantias;
+      }
 
       // Orçamento discriminado (M30): linha válida = descrição/função preenchida OU valor > 0.
       // Arrays vazios não são enviados — o motor mantém os totais agregados informados acima.

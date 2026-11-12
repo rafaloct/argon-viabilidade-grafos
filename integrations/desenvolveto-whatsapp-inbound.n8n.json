@@ -1,0 +1,237 @@
+{
+  "name": "Desenvolve TO — WhatsApp Inbound → /projects/collect-response",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "desenvolve-to-whatsapp-inbound",
+        "responseMode": "onReceived",
+        "options": {
+          "noResponseBody": true
+        }
+      },
+      "id": "b2c3d4e5-1001-4b01-8b01-inbound01wh",
+      "name": "Webhook WhatsApp Inbound",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "desenvolve-to-whatsapp-inbound"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extrai telefone + texto + Ref. do projeto do payload Evolution (MESSAGES_UPSERT).\nconst item = $input.first().json;\nconst payload = item.body || item;\nconst data = payload.data || payload;\nconst key = data.key || {};\n// Ignora mensagens enviadas pela própria instância e grupos.\nif (key.fromMe) return [];\nconst remoteJid = key.remoteJid || data.remoteJid || \"\";\nif (remoteJid.endsWith(\"@g.us\")) return [];\nconst phone = String(remoteJid).replace(/@(s\\.whatsapp\\.net|c\\.us)$/, \"\").replace(/\\D/g, \"\");\nconst msg = data.message || {};\nconst text = msg.conversation\n  || (msg.extendedTextMessage && msg.extendedTextMessage.text)\n  || (msg.buttonsResponseMessage && (msg.buttonsResponseMessage.selectedDisplayText || msg.buttonsResponseMessage.selectedButtonId))\n  || \"\";\nif (!phone || !text) return [];\n// Roteamento: UUID do projeto na linha \"Ref.:\" da mensagem citada (quotedMessage)\n// ou do próprio texto digitado pelo produtor.\nconst ctx = (msg.extendedTextMessage && msg.extendedTextMessage.contextInfo) || {};\nconst quoted = ctx.quotedMessage || {};\nconst quotedText = quoted.conversation || (quoted.extendedTextMessage && quoted.extendedTextMessage.text) || \"\";\nlet projectRef = null;\nconst m = /Ref\\.?:\\s*([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/.exec(quotedText + \"\\n\" + text);\nif (m) projectRef = m[1];\nreturn [{ json: { phone, text, project_ref: projectRef } }];"
+      },
+      "id": "b2c3d4e5-1002-4b02-8b02-inbound02code",
+      "name": "Extrair Mensagem (Evolution)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ ($env.SUPABASE_URL || 'https://lgtphbbpgqnzduhtyate.supabase.co') + '/rest/v1/projects?select=id,missing_human_nodes&order=created_at.desc&limit=1' + ($json.project_ref ? '&id=eq.' + $json.project_ref : '&mvps_inputs->_respostas_coletadas->_meta->>phone=eq.' + $json.phone) }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            { "name": "apikey", "value": "={{ $env.SUPABASE_KEY }}" },
+            { "name": "Authorization", "value": "=Bearer {{ $env.SUPABASE_KEY }}" },
+            { "name": "Accept-Profile", "value": "viabilidade_graph" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-1003-4b03-8b03-inbound03http",
+      "name": "Buscar Projeto (Supabase)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Monta o payload do callback POST /projects/collect-response.\nconst ctx = $('Extrair Mensagem (Evolution)').first().json;\nconst rows = $input.all().map(i => i.json).filter(r => r && r.id);\nconst projeto = rows[0] || null;\nconst text = ctx.text || '';\nconst pend = ((projeto && projeto.missing_human_nodes) || []).map(m => m.node_id);\nconst respostas = {};\nlet parsed = 0;\nfor (const linha of text.split(/\\n+/).map(l => l.trim()).filter(Boolean)) {\n  const kv = /^([A-Za-z_][A-Za-z0-9_]*)\\s*[:=]\\s*(.+)$/.exec(linha);\n  if (kv) { respostas[kv[1].toLowerCase()] = kv[2].trim(); parsed++; continue; }\n  const num = /^(\\d+)\\s*[\\.\\)\\-:]\\s*(.+)$/.exec(linha);\n  if (num) {\n    const idx = parseInt(num[1], 10) - 1;\n    if (pend[idx]) { respostas[pend[idx]] = num[2].trim(); parsed++; }\n  }\n}\n// Resposta única sem rótulo: se só 1 nó pendente, assume que é a resposta dele.\nif (parsed === 0 && pend.length === 1) { respostas[pend[0]] = text.trim(); parsed = 1; }\n// Sem parse estruturado → texto livre vai para _respostas_coletadas (revisão humana).\nif (parsed === 0) respostas._texto_livre = text;\nreturn [{ json: {\n  project_id: projeto ? projeto.id : (ctx.project_ref || null),\n  respostas,\n  phone: ctx.phone,\n  origem: 'whatsapp-evolution',\n  encontrado: Boolean(projeto || ctx.project_ref)\n} }];"
+      },
+      "id": "b2c3d4e5-1004-4b04-8b04-inbound04code",
+      "name": "Montar Callback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "conditions": [
+            {
+              "id": "cond-projeto-encontrado",
+              "leftValue": "={{ $json.encontrado }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "true" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2c3d4e5-1005-4b05-8b05-inbound05if",
+      "name": "Projeto Encontrado?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [880, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.DESENVOLVETO_API_URL || 'https://desenvolveto.ipexdesenvolvimento.cloud') + '/projects/collect-response' }}",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "contentType": "json",
+        "jsonBody": "={{ JSON.stringify({ project_id: $json.project_id, respostas: $json.respostas, phone: $json.phone, origem: $json.origem }) }}",
+        "options": {}
+      },
+      "id": "b2c3d4e5-1006-4b06-8b06-inbound06http",
+      "name": "Callback collect-response",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, -120],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://evolution.ipexdesenvolvimento.cloud/message/sendText/tds_suporte_audiovisual",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "contentType": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $('Montar Callback').first().json.phone, text: $json.resposta_whatsapp || 'Recebido! Vamos seguir com a análise do seu projeto.' }) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "b2c3d4e5-1007-4b07-8b07-inbound07http",
+      "name": "Responder WhatsApp (Evolution)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1320, -120],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "tdsEvoCred001x",
+          "name": "TDS Evolution apikey"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://evolution.ipexdesenvolvimento.cloud/message/sendText/tds_suporte_audiovisual",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "contentType": "json",
+        "jsonBody": "={{ JSON.stringify({ number: $json.phone, text: 'Não localizei um projeto em coleta para este número. Responda CITANDO a mensagem com as perguntas (Ref.) ou fale com a equipe Desenvolve TO.' }) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "b2c3d4e5-1008-4b08-8b08-inbound08http",
+      "name": "Responder Sem Projeto (Evolution)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1100, 120],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "tdsEvoCred001x",
+          "name": "TDS Evolution apikey"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Inbound — fecha o round trip human-in-the-loop\n\n**Entrada:** Evolution API dispara `MESSAGES_UPSERT` → `Webhook WhatsApp Inbound` (`POST /webhook/desenvolve-to-whatsapp-inbound`).\n\n**Roteamento do project_id:**\n1. `Ref.: <uuid>` na mensagem citada/digitada → `id=eq.<uuid>` no Supabase.\n2. Sem Ref. → lookup `projects.mvps_inputs->_respostas_coletadas->_meta->>phone = <telefone>` (gravado pela API em `/projects/missing-inputs` com `persist: true` ou `project_id`).\n\n**Callback:** `POST $DESENVOLVETO_API_URL/projects/collect-response` com `{ project_id, respostas, phone, origem: 'whatsapp-evolution' }`. A API mescla as respostas nos inputs MVPS, recalcula `missing_restante` e devolve `resposta_whatsapp`, que é reenviada ao produtor.\n\n**Env vars (n8n):** `SUPABASE_URL`, `SUPABASE_KEY`, `DESENVOLVETO_API_URL`.\n**Credencial Evolution:** `TDS Evolution apikey` (instância `tds_suporte_audiovisual`).\n\n**Parse de respostas:** `chave: valor`/`chave=valor` por linha; `1. valor` mapeia ao n-ésimo nó pendente; texto livre → `_respostas_coletadas` para revisão.",
+        "height": 460,
+        "width": 560
+      },
+      "id": "b2c3d4e5-1009-4b09-8b09-inbound09note",
+      "name": "Nota — Inbound Round Trip",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, 240]
+    }
+  ],
+  "connections": {
+    "Webhook WhatsApp Inbound": {
+      "main": [
+        [
+          { "node": "Extrair Mensagem (Evolution)", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Extrair Mensagem (Evolution)": {
+      "main": [
+        [
+          { "node": "Buscar Projeto (Supabase)", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Buscar Projeto (Supabase)": {
+      "main": [
+        [
+          { "node": "Montar Callback", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Montar Callback": {
+      "main": [
+        [
+          { "node": "Projeto Encontrado?", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Projeto Encontrado?": {
+      "main": [
+        [
+          { "node": "Callback collect-response", "type": "main", "index": 0 }
+        ],
+        [
+          { "node": "Responder Sem Projeto (Evolution)", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Callback collect-response": {
+      "main": [
+        [
+          { "node": "Responder WhatsApp (Evolution)", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": []
+}

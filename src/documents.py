@@ -152,13 +152,24 @@ def _identificacao_html(inp: Any) -> str:
 
 def _usos_e_fontes_html(result: Dict[str, Any]) -> str:
     uf = result.get("usos_e_fontes", {})
-    return _money_table([
+    tabela = _money_table([
         ("Usos totais", uf.get("usos_total_rs")),
         ("Financiamento de fomento", uf.get("financiamento_fomento_rs")),
         ("Recursos de terceiros (giro)", uf.get("recursos_terceiros_giro_rs")),
         ("Recursos próprios (aporte)", uf.get("recursos_proprios_rs")),
         ("Fontes totais", uf.get("fontes_total_rs")),
     ])
+    split = result.get("usos_fontes_split_realizado") or {}
+    if split:
+        tabela += "<h3>Realizado x A Realizar</h3>" + _table(
+            ["Grupo", "Realizado", "A realizar"],
+            [
+                ["Usos", _brl(split.get("usos_realizado_rs")), _brl(split.get("usos_a_realizar_rs"))],
+                ["Fontes", _brl(split.get("fontes_realizado_rs")), _brl(split.get("fontes_a_realizar_rs"))],
+            ],
+            numeric_cols={1, 2},
+        )
+    return tabela
 
 
 def _financiamento_html(result: Dict[str, Any]) -> str:
@@ -223,14 +234,22 @@ def _projecao_html(result: Dict[str, Any]) -> str:
 
 def _auditoria_html(result: Dict[str, Any]) -> str:
     aud = result.get("auditoria_grafo", {})
-    return _table(
+    tabela = _table(
         ["Item", "Valor"],
         [
             ["Modo corrigido (bugs da planilha legada)", "Sim" if aud.get("modo_corrigido") else "Não"],
+            ["Regime tributário efetivo", aud.get("regime_tributario_efetivo")],
+            ["Regime de consumo efetivo", aud.get("regime_consumo_efetivo")],
+            ["TMA efetiva (a.a.)", aud.get("tma_efetiva_aa")],
             ["Nós calculados no DAG", aud.get("nos_calculados")],
             ["Arestas ativas", aud.get("arestas_ativas")],
         ],
     )
+    trilha = result.get("trilha_auditoria") or []
+    if trilha:
+        passos = "".join(f"<li>{_esc(p)}</li>" for p in trilha)
+        tabela += f"<h3>Trilha de Auditoria</h3><ul>{passos}</ul>"
+    return tabela
 
 
 def _page(title: str, inp: Any, body_sections: List[str], subtitle: str) -> str:
@@ -368,13 +387,16 @@ def _tir_horizonte_html(result: Dict[str, Any]) -> str:
     if not tir:
         return ""
     rows = [
-        [f"{t['horizonte_anos']} anos", _pct(t.get("tir_periodo_pct")),
-         _pct(t.get("tir_descontada_periodo_pct")), _pct(t.get("tir_descontada_mensal_pct"))]
+        [f"{t['horizonte_anos']} anos",
+         _pct(t.get("tir_periodo_pct")), _pct(t.get("tir_anual_pct")), _pct(t.get("tir_mensal_pct")),
+         _pct(t.get("tir_descontada_periodo_pct")), _pct(t.get("tir_descontada_anual_pct")),
+         _pct(t.get("tir_descontada_mensal_pct"))]
         for t in tir
     ]
     return _table(
-        ["Horizonte", "TIR do período", "TIR descontada (a TMA)", "TIR descontada mensal"],
-        rows, numeric_cols={1, 2, 3},
+        ["Horizonte", "TIR período", "TIR anual", "TIR mensal",
+         "TIR descontada (período)", "TIR descontada anual", "TIR descontada mensal"],
+        rows, numeric_cols={1, 2, 3, 4, 5, 6},
     )
 
 
@@ -392,6 +414,173 @@ def _fluxo_caixa_html(result: Dict[str, Any]) -> str:
     headers = ["Conta"] + [f"Ano {t}" for t in range(n)]
     rows = [[label] + [_brl(v) for v in (fc.get(key) or [])] for key, label in chaves]
     return _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+
+
+_DRE_ROWS = [
+    ("receita_bruta_rs", "Receita Operacional Bruta (ROB)"),
+    ("deducoes_tributarias_rs", "(-) Deduções tributárias sobre vendas"),
+    ("receita_liquida_rs", "Receita Operacional Líquida (ROL)"),
+    ("custo_produtos_vendidos_rs", "(-) Custo dos Produtos Vendidos (CPV)"),
+    ("lucro_bruto_rs", "Lucro Bruto"),
+    ("despesas_operacionais_rs", "(-) Despesas operacionais"),
+    ("ebitda_lajida_rs", "EBITDA / LAJIDA"),
+    ("depreciacao_fiscal_rs", "(-) Depreciação fiscal"),
+    ("juros_financiamento_fno_rs", "(-) Juros do financiamento"),
+    ("csll_rs", "(-) CSLL"),
+    ("irpj_rs", "(-) IRPJ"),
+    ("lucro_liquido_rs", "Lucro Líquido do exercício"),
+]
+
+
+def _dre_html(result: Dict[str, Any]) -> str:
+    """DRE gerencial ano a ano (12 linhas — dre_detalhada do motor)."""
+    dre = result.get("dre_detalhada") or {}
+    if not dre:
+        return ""
+    n = max((len(v) for v in dre.values() if isinstance(v, list)), default=0)
+    headers = ["DRE"] + [f"Ano {t + 1}" for t in range(n)]
+    rows = [[label] + [_brl(v) for v in (dre.get(key) or [])] for key, label in _DRE_ROWS]
+    return _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+
+
+def _cronograma_divida_html(result: Dict[str, Any]) -> str:
+    """Cronograma anual de amortização e juros do financiamento (cronograma_divida)."""
+    crono = result.get("cronograma_divida") or []
+    if not crono:
+        return ""
+    rows = [
+        [f"Ano {x.get('ano')}", _brl(x.get("saldo_devedor_inicial_rs")),
+         _brl(x.get("amortizacao_principal_rs")), _brl(x.get("juros_fno_rs")),
+         _brl(x.get("servico_total_divida_rs")), _brl(x.get("saldo_devedor_final_rs"))]
+        for x in crono
+    ]
+    return _table(
+        ["Período", "Saldo devedor inicial", "Amortização do principal", "Juros",
+         "Serviço total da dívida", "Saldo devedor final"],
+        rows, numeric_cols={1, 2, 3, 4, 5},
+    )
+
+
+def _solvencia_html(result: Dict[str, Any]) -> str:
+    """Solvência bancária: ICSD ano a ano, CFADS, política de crédito (piso DSCR)
+    e parecer do comitê (solvencia_bancaria do motor)."""
+    sol = result.get("solvencia_bancaria") or {}
+    if not sol:
+        return ""
+    n = max((len(v) for v in sol.values() if isinstance(v, list)), default=0)
+
+    def _idx(v: Any) -> str:
+        return f"{v:.2f}" if isinstance(v, (int, float)) else "—"
+
+    headers = ["Indicador"] + [f"Ano {t + 1}" for t in range(n)] + ["Média"]
+    rows = [
+        ["ICSD = (EBITDA − IR pago) / serviço da dívida"]
+        + [_idx(v) for v in (sol.get("icsd_ano_a_ano") or [])]
+        + [_idx(sol.get("media_icsd"))],
+        ["CFADS (caixa disponível para o serviço da dívida)"]
+        + [_brl(v) for v in (sol.get("cfads_rs") or [])]
+        + ["—"],
+        ["ICSD sobre CFADS (DSCR de project finance)"]
+        + [_idx(v) for v in (sol.get("icsd_cfads_ano_a_ano") or [])]
+        + [_idx(sol.get("media_icsd_cfads"))],
+    ]
+    tabela = _table(headers, rows, numeric_cols=set(range(1, n + 2)))
+    pol = sol.get("politica") or {}
+    anos_abaixo = pol.get("anos_abaixo_do_piso") or []
+    tabela += _table(
+        ["Parâmetro da política de crédito", "Valor"],
+        [
+            ["Piso de DSCR exigido (política FNO/BNDES)", _idx(pol.get("piso_dscr"))],
+            ["DSCR mínimo observado na série", _idx(pol.get("dscr_minimo_observado"))],
+            ["Anos abaixo do piso", ", ".join(f"Ano {a}" for a in anos_abaixo) if anos_abaixo else "Nenhum"],
+            ["Resultado da política de crédito", "Aprovado" if pol.get("aprovado") else "Em análise"],
+            ["Margem EBITDA média sobre a ROB", _pct(sol.get("margem_ebitda_media_pct"))],
+            ["Margem líquida média sobre a ROB", _pct(sol.get("margem_liquida_media_pct"))],
+            ["Resíduo da invariante Usos = Fontes", _brl(sol.get("invariante_usos_fontes_residuo_rs"))],
+        ],
+    )
+    parecer = sol.get("parecer_solvencia_comite")
+    parecer_html = (
+        f'<div class="alert" style="background: #f0fdf4; border-color: #22c55e; color: #14532d;">'
+        f"<strong>Parecer do Comitê de Solvência:</strong> {_esc(parecer)}</div>"
+        if parecer else ""
+    )
+    return tabela + parecer_html
+
+
+def _regime_tributario_html(result: Dict[str, Any]) -> str:
+    """Comparativo consultivo de regimes tributários (analise_regime_tributario):
+    IRPJ+CSLL efetivo x referências Legado/Lucro Real/Lucro Presumido/DAS Simples,
+    mais a memória de apuração do ICMS (convenção detalhada ou legada)."""
+    art = result.get("analise_regime_tributario") or {}
+    if not art:
+        return ""
+    chaves = [
+        ("irpj_csll_efetivo_rs", f"IRPJ+CSLL — regime efetivo ({art.get('regime_efetivo_selecionado', '—')})"),
+        ("carga_ir_csll_referencia_legado_rs", "IRPJ+CSLL — referência planilha legada"),
+        ("irpj_csll_lucro_real_rs", "IRPJ+CSLL — Lucro Real"),
+        ("irpj_csll_lucro_presumido_rs", "IRPJ+CSLL — Lucro Presumido"),
+        ("das_simples_anexo_ii_rs", "DAS — Simples Nacional Anexo II"),
+    ]
+    n = max((len(v) for v in art.values() if isinstance(v, list)), default=0)
+    headers = ["Cenário tributário"] + [f"Ano {t + 1}" for t in range(n)]
+    rows = [[label] + [_brl(v) for v in (art.get(key) or [])] for key, label in chaves]
+    rows.append(
+        ["Alíquota efetiva do Simples (DAS/ROB)"]
+        + [_pct(v) for v in (art.get("simples_anexo_ii_aliquota_efetiva_pct") or [])]
+    )
+    html_out = _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+    icms = art.get("icms_detalhado") or {}
+    if icms:
+        html_out += f"<h3>Apuração de ICMS — convenção {_esc(icms.get('convencao'))}</h3>" + _table(
+            ["Conta ICMS"] + [f"Ano {t + 1}" for t in range(n)],
+            [
+                ["Débito sobre vendas"] + [_brl(v) for v in (icms.get("debito_vendas_rs") or [])],
+                ["(-) Crédito de entradas"] + [_brl(v) for v in (icms.get("credito_entradas_rs") or [])],
+                ["(-) Crédito CIAP (ativo imobilizado)"] + [_brl(v) for v in (icms.get("credito_ciap_rs") or [])],
+                ["ICMS a recolher"] + [_brl(v) for v in (icms.get("recolher_rs") or [])],
+                ["Saldo credor acumulado"] + [_brl(v) for v in (icms.get("saldo_credor_rs") or [])],
+            ],
+            numeric_cols=set(range(1, n + 1)),
+        )
+    notas = " ".join(x for x in [art.get("nota_metodologica"), art.get("observacao")] if x)
+    if notas:
+        html_out += f'<div class="alert">{_esc(notas)}</div>'
+    return html_out
+
+
+def _reforma_tributaria_html(result: Dict[str, Any]) -> str:
+    """Reforma Tributária do Consumo (reforma_tributaria_consumo): cronograma de
+    transição EC 132/2023 + LC 214/2025, carga atual x IVA dual e regra da cesta
+    básica — bloco consultivo exigido por MIDR/SUDAM e comitês de crédito."""
+    rt = result.get("reforma_tributaria_consumo") or {}
+    if not rt:
+        return ""
+    cron = rt.get("cronograma_transicao") or []
+    tabela = _table(
+        ["Período", "CBS (federal)", "IBS (estadual/municipal)", "ICMS/ISS"],
+        [[c.get("periodo"), c.get("cbs"), c.get("ibs"), c.get("icms_iss")] for c in cron],
+    )
+    status = rt.get("aliquota_referencia_status") or {}
+    tabela += _table(
+        ["Parâmetro da Reforma Tributária", "Valor"],
+        [
+            ["Produto na Cesta Básica Nacional (Anexo I, LC 214/2025)",
+             "Sim" if rt.get("produto_cesta_basica_nacional") else "Não"],
+            ["Regra aplicável ao produto", rt.get("regra_cesta_basica")],
+            ["Carga sobre consumo atual (% da ROB)", _pct(rt.get("carga_consumo_atual_pct_rob"))],
+            ["Carga estimada no IVA dual (% da ROB)", _pct(rt.get("carga_iva_dual_estimada_pct"))],
+            ["Impacto estimado na dedução de vendas (p.p.)", _pct(rt.get("impacto_estimado_na_deducao_pct"))],
+            ["Trava legal da alíquota de referência", _pct(status.get("trava_legal_pct"))],
+            ["Estimativas recentes da alíquota de referência", status.get("estimativas_recentes_pct")],
+            ["Imposto Seletivo", rt.get("imposto_seletivo")],
+        ],
+    )
+    base = rt.get("base_legal")
+    nota = " ".join(x for x in [f"Base legal: {base}" if base else "", rt.get("nao_cumulatividade_plena")] if x)
+    if nota:
+        tabela += f'<div class="alert">{_esc(nota)}</div>'
+    return tabela
 
 
 def _demonstrativo_mensal_html(result: Dict[str, Any]) -> str:
@@ -575,11 +764,16 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
     numerado e cada seção iniciando em página própria na impressão."""
     pairs = _shared_sections(result, inp) + [
         ("Projeção Anual (6 anos)", _projecao_html(result)),
-        ("Capital de Giro — Composição (NCG/Fleuriet)", _ncg_html(result)),
-        ("Pontos de Equilíbrio (PEO e PEF)", _peo_pef_html(result)),
+        ("DRE — Demonstrativo do Resultado do Exercício", _dre_html(result)),
         ("Fluxo de Caixa do Projeto", _fluxo_caixa_html(result)),
+        ("Capital de Giro — Composição (NCG/Fleuriet)", _ncg_html(result)),
+        ("Cronograma Anual da Dívida", _cronograma_divida_html(result)),
         ("Demonstrativo Mensal da Dívida", _demonstrativo_mensal_html(result)),
+        ("Solvência Bancária — ICSD / DSCR", _solvencia_html(result)),
+        ("Pontos de Equilíbrio (PEO e PEF)", _peo_pef_html(result)),
         ("Retorno por Horizonte — TIR e TIR Descontada", _tir_horizonte_html(result)),
+        ("Análise de Regimes Tributários (Consultivo)", _regime_tributario_html(result)),
+        ("Reforma Tributária do Consumo — IVA Dual", _reforma_tributaria_html(result)),
         ("Análise de Estresse (Cenários Adversos)", _estresse_html(result)),
         ("Garantias do Projeto", _garantias_html(result)),
         ("Auditoria do Grafo", _auditoria_html(result)),
@@ -629,6 +823,16 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         ("Fontes totais", "fontes_total_rs"),
     ]:
         lines.append(f"{label}: R$ {_num(uf.get(key))}")
+    split = result.get("usos_fontes_split_realizado") or {}
+    if split:
+        lines.append(
+            f"Usos: realizado R$ {_num(split.get('usos_realizado_rs'))} | "
+            f"a realizar R$ {_num(split.get('usos_a_realizar_rs'))}"
+        )
+        lines.append(
+            f"Fontes: realizado R$ {_num(split.get('fontes_realizado_rs'))} | "
+            f"a realizar R$ {_num(split.get('fontes_a_realizar_rs'))}"
+        )
     lines.append("")
     lines.append("== QUADRO DE FINANCIAMENTO ==")
     resumo = result.get("resumo_investimento", {})
@@ -669,6 +873,31 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             lines.append(
                 f"{label[:14]:<14} " + " | ".join(f"{_num(v):>12}" for v in valores)
             )
+        dre = result.get("dre_detalhada") or {}
+        if dre:
+            lines.append("")
+            lines.append("== DRE - DEMONSTRATIVO DO RESULTADO ==")
+            lines.append("Ano:              " + " | ".join(f"{t + 1:>12}" for t in range(n_years)))
+            for key, label in _DRE_ROWS:
+                lines.append(
+                    f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (dre.get(key) or []))
+                )
+        fc = result.get("fluxo_caixa_detalhado") or {}
+        if fc:
+            lines.append("")
+            lines.append("== FLUXO DE CAIXA DO PROJETO ==")
+            lines.append("Ano:              " + " | ".join(f"{t + 1:>12}" for t in range(n_years)))
+            for key, label in [
+                ("recebimentos_totais_fc_rs", "Recebimentos"),
+                ("pagamentos_totais_fc_rs", "Pagamentos"),
+                ("ir_pago_rs", "(-) IRPJ pago"),
+                ("csll_pago_rs", "(-) CSLL pago"),
+                ("saldo_caixa_liquido_anual_rs", "Saldo liquido"),
+                ("saldo_caixa_acumulado_rs", "Saldo acumulado"),
+            ]:
+                lines.append(
+                    f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (fc.get(key) or []))
+                )
         ncg = result.get("capital_giro_detalhado", {})
         if ncg:
             lines.append("")
@@ -682,15 +911,162 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 ("capital_giro_proprio_rs", "Giro proprio"),
             ]:
                 lines.append(f"{label[:14]:<14} " + " | ".join(f"{_num(v):>12}" for v in (ncg.get(key) or [])))
+        crono = result.get("cronograma_divida") or []
+        if crono:
+            lines.append("")
+            lines.append("== CRONOGRAMA ANUAL DA DIVIDA ==")
+            for x in crono:
+                lines.append(
+                    f"Ano {x.get('ano')}: saldo inicial R$ {_num(x.get('saldo_devedor_inicial_rs'))} | "
+                    f"amortizacao R$ {_num(x.get('amortizacao_principal_rs'))} | "
+                    f"juros R$ {_num(x.get('juros_fno_rs'))} | "
+                    f"servico R$ {_num(x.get('servico_total_divida_rs'))} | "
+                    f"saldo final R$ {_num(x.get('saldo_devedor_final_rs'))}"
+                )
+        cm = result.get("cronograma_mensal_divida") or []
+        if cm:
+            lines.append("")
+            lines.append("== DEMONSTRATIVO MENSAL DA DIVIDA (FASES) ==")
+            fases: Dict[str, Dict[str, float]] = {}
+            for x in cm:
+                f = fases.setdefault(x["fase"], {"desembolso": 0.0, "juros": 0.0, "amortizacao": 0.0, "ini": x["mes"], "fim": x["mes"]})
+                f["desembolso"] += x["desembolso_rs"]
+                f["juros"] += x["juros_rs"]
+                f["amortizacao"] += x["amortizacao_rs"]
+                f["fim"] = x["mes"]
+            rotulo = {"implantacao": "Implantacao (3 desembolsos)", "carencia": "Carencia",
+                      "amortizacao_giro": "Amortizacao do giro (12m)", "amortizacao_fixo": "Amortizacao do fixo (48m)"}
+            for k, v in fases.items():
+                lines.append(
+                    f"{rotulo.get(k, k)}: m{v['ini']}-m{v['fim']} | "
+                    f"desembolsos R$ {_num(v['desembolso'])} | juros R$ {_num(v['juros'])} | "
+                    f"amortizacoes R$ {_num(v['amortizacao'])}"
+                )
+        sol = result.get("solvencia_bancaria") or {}
+        if sol:
+            lines.append("")
+            lines.append("== SOLVENCIA BANCARIA (ICSD/DSCR) ==")
+            lines.append(
+                "ICSD ano a ano: " + " | ".join(
+                    f"A{t + 1} {_num(v)}" if isinstance(v, (int, float)) else f"A{t + 1} -"
+                    for t, v in enumerate(sol.get("icsd_ano_a_ano") or [])
+                )
+            )
+            lines.append(f"Media ICSD: {_num(sol.get('media_icsd'))}")
+            lines.append(
+                "CFADS (R$): " + " | ".join(f"A{t + 1} {_num(v)}" for t, v in enumerate(sol.get("cfads_rs") or []))
+            )
+            lines.append(
+                "ICSD-CFADS ano a ano: " + " | ".join(
+                    f"A{t + 1} {_num(v)}" if isinstance(v, (int, float)) else f"A{t + 1} -"
+                    for t, v in enumerate(sol.get("icsd_cfads_ano_a_ano") or [])
+                )
+            )
+            lines.append(f"Media ICSD-CFADS (DSCR): {_num(sol.get('media_icsd_cfads'))}")
+            pol = sol.get("politica") or {}
+            if pol:
+                anos_abaixo = pol.get("anos_abaixo_do_piso") or []
+                lines.append(
+                    f"Politica de credito: piso DSCR {_num(pol.get('piso_dscr'))} | "
+                    f"minimo observado {_num(pol.get('dscr_minimo_observado'))} | "
+                    f"anos abaixo do piso: {', '.join(str(a) for a in anos_abaixo) if anos_abaixo else 'nenhum'} | "
+                    f"{'aprovado' if pol.get('aprovado') else 'em analise'}"
+                )
+            lines.append(f"Margem EBITDA media: {_num(sol.get('margem_ebitda_media_pct'))}% | "
+                         f"Margem liquida media: {_num(sol.get('margem_liquida_media_pct'))}%")
+            lines.append(f"Residuo Usos = Fontes: R$ {_num(sol.get('invariante_usos_fontes_residuo_rs'))}")
+            if sol.get("parecer_solvencia_comite"):
+                lines.append(f"Parecer do comite: {sol.get('parecer_solvencia_comite')}")
         lines.append("")
         lines.append("== PONTOS DE EQUILIBRIO E RETORNO ==")
         lines.append(f"PEO kg/mes (ult. ano): {_num((ind.get('peo_equivalente_kg_mes') or [None])[-1] if ind.get('peo_equivalente_kg_mes') else None)}")
         lines.append(f"PEF kg/mes (ult. ano): {_num((ind.get('pef_equivalente_kg_mes') or [None])[-1] if ind.get('pef_equivalente_kg_mes') else None)}")
+        lines.append(f"TIR do projeto (FCFF, desalavancada): {_num(ind.get('tir_projeto_fcff_pct'))}%")
+        lines.append(f"TIR do acionista (FCFE, alavancada): {_num(ind.get('tir_acionista_fcfe_pct'))}%")
         for t in ind.get("tir_por_horizonte", []) or []:
             lines.append(
-                f"TIR {t['horizonte_anos']} anos: {_num(t.get('tir_periodo_pct'))}% "
-                f"(descontada: {_num(t.get('tir_descontada_periodo_pct'))}%)"
+                f"TIR {t['horizonte_anos']} anos: periodo {_num(t.get('tir_periodo_pct'))}% | "
+                f"anual {_num(t.get('tir_anual_pct'))}% | mensal {_num(t.get('tir_mensal_pct'))}% | "
+                f"descontada periodo {_num(t.get('tir_descontada_periodo_pct'))}% | "
+                f"descontada anual {_num(t.get('tir_descontada_anual_pct'))}% | "
+                f"descontada mensal {_num(t.get('tir_descontada_mensal_pct'))}%"
             )
+        art = result.get("analise_regime_tributario") or {}
+        if art:
+            lines.append("")
+            lines.append("== ANALISE DE REGIMES TRIBUTARIOS (CONSULTIVO) ==")
+            lines.append("Ano:              " + " | ".join(f"{t + 1:>12}" for t in range(n_years)))
+            for key, label in [
+                ("irpj_csll_efetivo_rs", "IRPJ+CSLL efetivo"),
+                ("carga_ir_csll_referencia_legado_rs", "Ref. planilha legada"),
+                ("irpj_csll_lucro_real_rs", "Lucro Real"),
+                ("irpj_csll_lucro_presumido_rs", "Lucro Presumido"),
+                ("das_simples_anexo_ii_rs", "DAS Simples AnexoII"),
+            ]:
+                lines.append(
+                    f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (art.get(key) or []))
+                )
+            lines.append(
+                f"{'Aliquota Simples %'[:16]:<16} " + " | ".join(
+                    f"{_num(v):>12}" for v in (art.get("simples_anexo_ii_aliquota_efetiva_pct") or [])
+                )
+            )
+            icms = art.get("icms_detalhado") or {}
+            if icms:
+                lines.append(f"Apuracao ICMS (convencao {icms.get('convencao')}):")
+                for key, label in [
+                    ("debito_vendas_rs", "Debito vendas"),
+                    ("credito_entradas_rs", "(-) Cred. entradas"),
+                    ("credito_ciap_rs", "(-) Cred. CIAP"),
+                    ("recolher_rs", "ICMS a recolher"),
+                    ("saldo_credor_rs", "Saldo credor"),
+                ]:
+                    lines.append(
+                        f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (icms.get(key) or []))
+                    )
+        rt = result.get("reforma_tributaria_consumo") or {}
+        if rt:
+            lines.append("")
+            lines.append("== REFORMA TRIBUTARIA DO CONSUMO (IVA DUAL) ==")
+            if rt.get("base_legal"):
+                lines.append(f"Base legal: {rt.get('base_legal')}")
+            lines.append(
+                f"Cesta Basica Nacional: {'Sim' if rt.get('produto_cesta_basica_nacional') else 'Nao'} | "
+                f"{rt.get('regra_cesta_basica')}"
+            )
+            lines.append(
+                f"Carga consumo atual: {_num(rt.get('carga_consumo_atual_pct_rob'))}% da ROB | "
+                f"IVA dual estimado: {_num(rt.get('carga_iva_dual_estimada_pct'))}% | "
+                f"impacto na deducao: {_num(rt.get('impacto_estimado_na_deducao_pct'))} p.p."
+            )
+            status = rt.get("aliquota_referencia_status") or {}
+            lines.append(
+                f"Aliquota de referencia: trava legal {_num(status.get('trava_legal_pct'))}% | "
+                f"{status.get('estimativas_recentes_pct')}"
+            )
+            for c in rt.get("cronograma_transicao") or []:
+                lines.append(
+                    f"- {c.get('periodo')}: CBS {c.get('cbs')} | IBS {c.get('ibs')} | ICMS/ISS {c.get('icms_iss')}"
+                )
+        est = result.get("analise_estresse") or {}
+        if est:
+            lines.append("")
+            lines.append("== ANALISE DE ESTRESSE (CENARIOS ADVERSOS) ==")
+            rotulo_est = {
+                "receita_-10pct": "Receita -10%",
+                "capex_+15pct": "CAPEX +15%",
+                "mp_+10pct": "Materia-prima +10%",
+                "rampup_atrasado": "Ramp-up atrasado (1 ano)",
+            }
+            for k, v in est.items():
+                if isinstance(v, dict) and "erro" not in v:
+                    lines.append(
+                        f"- {rotulo_est.get(k, k)}: VPL R$ {_num(v.get('vpl_liquido_rs'))} | "
+                        f"TIR {_num(v.get('tir_pct'))}% | payback {_num(v.get('payback_descontado_anos'))} anos | "
+                        f"{'viavel' if v.get('viavel') else 'inviavel'}"
+                    )
+                else:
+                    lines.append(f"- {rotulo_est.get(k, k)}: erro na simulacao")
         capa = result.get("capa_documento", {})
         if capa.get("garantias_oferecidas"):
             lines.append("")
@@ -711,8 +1087,17 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         lines.append("== AUDITORIA DO GRAFO ==")
         aud = result.get("auditoria_grafo", {})
         lines.append(f"Modo corrigido: {'Sim' if aud.get('modo_corrigido') else 'Nao'}")
+        lines.append(f"Regime tributario efetivo: {aud.get('regime_tributario_efetivo')}")
+        lines.append(f"Regime de consumo efetivo: {aud.get('regime_consumo_efetivo')}")
+        lines.append(f"TMA efetiva (a.a.): {_num(aud.get('tma_efetiva_aa'))}")
         lines.append(f"Nos calculados: {_num(aud.get('nos_calculados'))}")
         lines.append(f"Arestas ativas: {_num(aud.get('arestas_ativas'))}")
+        trilha = result.get("trilha_auditoria") or []
+        if trilha:
+            lines.append("")
+            lines.append("== TRILHA DE AUDITORIA ==")
+            for passo in trilha:
+                lines.append(f"- {passo}")
     return lines
 
 

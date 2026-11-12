@@ -218,3 +218,171 @@ def test_collect_empty_respostas_no_write(client, monkeypatch):
     assert fake.updates == []
     assert len(body["missing_restante"]) == 7
     assert "Ainda faltam" in body["resposta_whatsapp"]
+
+
+def test_collect_echoes_project_id_and_merged_inputs(client, monkeypatch):
+    """O callback devolve o project_id e o snapshot de inputs já mesclado."""
+    mvps = dataclasses.asdict(MinimumViableProjectInputs())
+    fake = FakeSupabase(mvps_inputs=mvps)
+    monkeypatch.setattr("src.db.get_client", lambda: fake)
+
+    res = _post(client, {"cnpj_ou_cpf": "12.345.678/0001-90"}, phone="63999990000")
+    assert res.status_code == 200
+    body = res.json()
+
+    assert body["project_id"] == PROJECT_ID
+    assert body["inputs"]["cnpj_ou_cpf"] == "12.345.678/0001-90"
+    assert body["inputs"]["_respostas_coletadas"]["_meta"]["phone"] == "63999990000"
+    assert body["missing_restante"] == []
+
+
+# ---------------------------------------------------------------------------
+# ROUND TRIP: /projects/missing-inputs (outbound) → n8n → /collect-response
+# ---------------------------------------------------------------------------
+
+NOTIFY_ENVS = (
+    "N8N_MISSING_INPUTS_WEBHOOK",
+    "EVOLUTION_API_URL",
+    "EVOLUTION_API_KEY",
+    "EVOLUTION_INSTANCE",
+)
+
+
+@pytest.fixture(autouse=True)
+def _clean_notify_env(monkeypatch):
+    for var in NOTIFY_ENVS:
+        monkeypatch.delenv(var, raising=False)
+
+
+class FakeSupabaseRW(FakeSupabase):
+    """Fake com insert para o caminho persist=true do missing-inputs."""
+
+    def __init__(self, mvps_inputs=None, found=True, new_id=None):
+        super().__init__(mvps_inputs=mvps_inputs, found=found)
+        self.new_id = new_id or "99999999-8888-7777-6666-555555555555"
+        self.inserts = []
+
+    def insert(self, table, rows):
+        normalized = rows if isinstance(rows, list) else [rows]
+        self.inserts.append({"table": table, "rows": normalized})
+        return [dict(row, id=self.new_id) for row in normalized]
+
+
+def test_missing_inputs_echoes_project_id_and_inputs_snapshot(client, monkeypatch):
+    """project_id informado (projeto já persistido) volta no payload outbound."""
+    fake = FakeSupabaseRW(mvps_inputs={"produto_principal": "charque"})
+    monkeypatch.setattr("src.db.get_client", lambda: fake)
+
+    res = client.post("/projects/missing-inputs", json={
+        "project_id": PROJECT_ID,
+        "phone": "63999990000",
+        "produto_principal": "charque",
+        "capacidade_instalada_anual_kg": 1000,
+    })
+    assert res.status_code == 200
+    body = res.json()
+
+    assert body["project_id"] == PROJECT_ID
+    # snapshot preserva os inputs originais e remove chaves de controle
+    assert body["inputs"]["produto_principal"] == "charque"
+    assert "phone" not in body["inputs"]
+    assert "project_id" not in body["inputs"]
+    assert fake.inserts == []
+
+    # contexto de coleta gravado no projeto para roteamento inbound por telefone
+    assert len(fake.updates) == 1
+    patch = fake.updates[0]["patch"]
+    meta = patch["mvps_inputs"]["_respostas_coletadas"]["_meta"]
+    assert meta["phone"] == "63999990000"
+    assert patch["missing_human_nodes"] == body["missing"]
+
+
+def test_missing_inputs_persist_creates_stub_project(client, monkeypatch):
+    """persist=true insere um projeto-stub e o id gerado entra no payload."""
+    fake = FakeSupabaseRW()
+    monkeypatch.setattr("src.db.get_client", lambda: fake)
+
+    res = client.post("/projects/missing-inputs", json={
+        "persist": True,
+        "phone": "63999990000",
+        "nome": "Maria",
+        "inputs": {"municipio": "Palmas", "uf": "TO"},
+    })
+    assert res.status_code == 200
+    body = res.json()
+
+    assert body["project_id"] == fake.new_id
+    assert len(fake.inserts) == 1
+    row = fake.inserts[0]["rows"][0]
+    assert fake.inserts[0]["table"] == "projects"
+    assert row["status"] == "COLLECTING_INPUTS"
+    assert row["razao_social"] == "Maria"
+    assert row["municipio"] == "Palmas"
+    assert row["missing_human_nodes"] == body["missing"]
+    # telefone gravado no meta → lookup inbound do n8n por JSONB path
+    meta = row["mvps_inputs"]["_respostas_coletadas"]["_meta"]
+    assert meta["phone"] == "63999990000"
+
+
+def test_missing_inputs_persist_without_db_503(client, monkeypatch):
+    monkeypatch.setattr("src.db.get_client", lambda: None)
+    res = client.post("/projects/missing-inputs", json={"persist": True})
+    assert res.status_code == 503
+
+
+def test_missing_inputs_webhook_payload_carries_routing(client, monkeypatch):
+    """O payload para o n8n inclui project_id + inputs + callback_path."""
+    import httpx
+
+    monkeypatch.setenv(
+        "N8N_MISSING_INPUTS_WEBHOOK",
+        "https://n8n.example.com/webhook/desenvolve-to-missing-inputs",
+    )
+    calls = []
+
+    def fake_post(url, **kwargs):
+        calls.append((url, kwargs))
+        return httpx.Response(200, json={"ok": True})
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr("src.db.get_client", lambda: None)
+
+    res = client.post("/projects/missing-inputs", json={
+        "project_id": PROJECT_ID,
+        "phone": "63999990000",
+        "produto_principal": "charque",
+    })
+    assert res.status_code == 200
+    assert res.json()["notified"] is True
+    assert len(calls) == 1
+    sent = calls[0][1]["json"]
+    assert sent["project_id"] == PROJECT_ID
+    assert sent["inputs"]["produto_principal"] == "charque"
+    assert sent["callback_path"] == "/projects/collect-response"
+
+
+def test_missing_inputs_evolution_message_carries_metadata(client, monkeypatch):
+    """O sendText da Evolution inclui metadata.project_id e Ref. no texto."""
+    import httpx
+
+    monkeypatch.setenv("EVOLUTION_API_URL", "https://evo.example.com")
+    monkeypatch.setenv("EVOLUTION_API_KEY", "evo-key-123")
+    monkeypatch.setenv("EVOLUTION_INSTANCE", "desenvolve-to")
+    calls = []
+
+    def fake_post(url, **kwargs):
+        calls.append((url, kwargs))
+        return httpx.Response(200, json={"ok": True})
+
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr("src.db.get_client", lambda: None)
+
+    res = client.post("/projects/missing-inputs", json={
+        "project_id": PROJECT_ID,
+        "phone": "63999990000",
+    })
+    assert res.status_code == 200
+    sent = calls[0][1]["json"]
+    assert sent["metadata"]["project_id"] == PROJECT_ID
+    assert sent["metadata"]["callback_path"] == "/projects/collect-response"
+    assert f"Ref.: {PROJECT_ID}" in sent["text"]
