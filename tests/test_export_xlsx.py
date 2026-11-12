@@ -120,7 +120,7 @@ def test_generate_viability_xlsx_legacy_sections():
 
     # Fluxo de Caixa: saldo líquido ano 1 + PEO presente
     ws_fc = wb["4. Fluxo de Caixa"]
-    fc_map = {ws_fc.cell(r, 1).value: ws_fc.cell(r, 2).value for r in range(4, 20) if ws_fc.cell(r, 1).value}
+    fc_map = {ws_fc.cell(r, 1).value: ws_fc.cell(r, 2).value for r in range(4, 32) if ws_fc.cell(r, 1).value}
     assert fc_map["(=) Saldo de Caixa Líquido Anual"] == result["fluxo_caixa_detalhado"]["saldo_caixa_liquido_anual_rs"][0]
     assert fc_map["Ponto de Equilíbrio Operacional — PEO (R$)"] == result["projecao_anual"]["peo_rs"][0]
 

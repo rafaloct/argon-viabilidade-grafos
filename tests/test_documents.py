@@ -85,7 +85,7 @@ def test_render_projeto_definitivo_formato_oficial():
     assert html.index('class="capa"') < html.index('class="sumario"') < html.index('class="doc-section"')
     # Numeração de seções estilo legado (1., 2., ...) e page-break por seção
     assert '<h2><span class="sec-num">1.</span> Identificação do Empreendimento</h2>' in html
-    assert '<h2><span class="sec-num">23.</span> Auditoria do Grafo</h2>' in html
+    assert '<h2><span class="sec-num">24.</span> Auditoria do Grafo</h2>' in html
     assert "page-break-before" in html or "break-before" in html
     assert "@media print" in html
     # Rodapé/cabeçalho de página: @page com contador + rodapé fixo de impressão

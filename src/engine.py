@@ -796,12 +796,19 @@ class FinancialViabilityDAG:
             if h > n_years:
                 break
             tir_h = self._compute_irr([-inv_total_empreendimento] + saldo_caixa[:h])
-            tir_h_anual = ((1.0 + tir_h) ** (1.0 / h)) - 1.0 if tir_h > -1.0 else 0.0
-            tir_h_mensal = ((1.0 + tir_h_anual) ** (1.0 / 12.0)) - 1.0 if tir_h_anual > -1.0 else 0.0
             # TIR descontada: IRR sobre os fluxos já descontados à TMA,
             # conforme o quadro "T.I.R. DESCONTADA" do documento legado.
             tir_desc_h = self._compute_irr([-inv_total_empreendimento] + fluxo_descontado[:h])
-            tir_desc_anual = ((1.0 + tir_desc_h) ** (1.0 / h)) - 1.0 if tir_desc_h > -1.0 else 0.0
+            if inp.corrigir_bugs_planilha_legada:
+                # Correto: a IRR de fluxos anuais já é uma taxa anual — a planilha
+                # original re-derivava a taxa com (1+r)^(1/h)-1 nas colunas
+                # "anual"/"mensal", subestimando o retorno (anomalia auditada).
+                tir_h_anual = tir_h if tir_h > -1.0 else 0.0
+                tir_desc_anual = tir_desc_h if tir_desc_h > -1.0 else 0.0
+            else:
+                tir_h_anual = ((1.0 + tir_h) ** (1.0 / h)) - 1.0 if tir_h > -1.0 else 0.0
+                tir_desc_anual = ((1.0 + tir_desc_h) ** (1.0 / h)) - 1.0 if tir_desc_h > -1.0 else 0.0
+            tir_h_mensal = ((1.0 + tir_h_anual) ** (1.0 / 12.0)) - 1.0 if tir_h_anual > -1.0 else 0.0
             tir_desc_mensal = ((1.0 + tir_desc_anual) ** (1.0 / 12.0)) - 1.0 if tir_desc_anual > -1.0 else 0.0
             tir_por_horizonte.append({
                 "horizonte_anos": h,
@@ -1185,14 +1192,66 @@ class FinancialViabilityDAG:
 
         fluxo_caixa_detalhado = {
             "anos": list(range(1, n_years + 1)),
+            # Memória de cálculo linha a linha (seção 5.7.1 do documento legado):
+            # recebimentos A1-A6 e pagamentos B1-B4 desagregados.
+            "lucro_liquido_fc_rs": [round(x, 2) for x in lucro_liquido],
+            "depreciacao_fc_rs": [round(x, 2) for x in depreciacao],
+            "irpj_provisionado_fc_rs": [round(x, 2) for x in irpj],
             "geracao_operacional_caixa_rs": [round(x, 2) for x in auto_geracao_caixa],
+            "financiamento_fixo_fc_rs": [
+                round(fin_total - fin_giro_assoc, 2) if t == 0 else 0.0
+                for t in range(n_years)
+            ],
+            "var_cap_giro_liberacao_fc_rs": [
+                round(max(0.0, -var_cap_giro[t]), 2) for t in range(n_years)
+            ],
+            "aporte_proprio_fc_rs": [
+                round(aporte_proprio_total, 2) if t == 0 else 0.0
+                for t in range(n_years)
+            ],
             "recebimentos_totais_fc_rs": [round(x, 2) for x in recebimentos_fc],
+            "aquisicao_ativo_fixo_fc_rs": [
+                round(inv_fixo_total + custo_projeto_total, 2) if t == 0 else 0.0
+                for t in range(n_years)
+            ],
+            "amortizacao_fc_rs": [round(x, 2) for x in amortizacao],
+            "var_cap_giro_aplicacao_fc_rs": [
+                round(max(0.0, var_cap_giro[t]), 2) for t in range(n_years)
+            ],
             "pagamentos_totais_fc_rs": [round(x, 2) for x in pagamentos_fc],
             "ir_pago_rs": [round(x, 2) for x in ir_pago],
             "csll_pago_rs": [round(x, 2) for x in csll_pago],
             "saldo_caixa_liquido_anual_rs": [round(x, 2) for x in saldo_caixa],
             "saldo_caixa_acumulado_rs": [
                 round(sum(saldo_caixa[: t + 1]), 2) for t in range(n_years)
+            ],
+        }
+
+        # Análise vertical e margem de contribuição (quadro 1 da seção de
+        # análise econômico-financeira do documento legado): cada bloco de
+        # custos como percentual da receita e a MC que alimenta PEO/PEF.
+        analise_vertical = {
+            "anos": list(range(1, n_years + 1)),
+            "rob_rs": [round(x, 2) for x in rob],
+            "custos_variaveis_rs": [round(x, 2) for x in custos_variaveis_anual],
+            "custos_variaveis_pct_rob": [
+                round(custos_variaveis_anual[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
+                for t in range(n_years)
+            ],
+            "custos_fixos_rs": [round(x, 2) for x in custos_fixos_anual],
+            "custos_fixos_pct_rob": [
+                round(custos_fixos_anual[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
+                for t in range(n_years)
+            ],
+            "margem_contribuicao_rs": [round(x, 2) for x in margem_contribuicao],
+            "margem_contribuicao_pct_rob": [
+                round(margem_contribuicao[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
+                for t in range(n_years)
+            ],
+            "lucro_operacional_rs": [round(x, 2) for x in lucro_op_liquido],
+            "lucro_operacional_pct_rob": [
+                round(lucro_op_liquido[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
+                for t in range(n_years)
             ],
         }
 
@@ -1286,6 +1345,7 @@ class FinancialViabilityDAG:
             },
             "dre_detalhada": dre_detalhada,
             "fluxo_caixa_detalhado": fluxo_caixa_detalhado,
+            "analise_vertical": analise_vertical,
             "cronograma_divida": cronograma_divida,
             "cronograma_mensal_divida": cronograma_mensal,
             "solvencia_bancaria": solvencia_bancaria,

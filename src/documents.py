@@ -554,6 +554,36 @@ def _ncg_html(result: Dict[str, Any], inp: Any) -> str:
     return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1)))
 
 
+def _analise_vertical_html(result: Dict[str, Any]) -> str:
+    """Análise vertical e margem de contribuição (quadro 1 da análise
+    econômico-financeira do documento legado): CV/CF como % da ROB e a MC
+    que alimenta os pontos de equilíbrio."""
+    av = result.get("analise_vertical") or {}
+    if not av:
+        return ""
+    intro = _narrativa(
+        "A análise vertical decompõe a receita em custos variáveis e fixos; a margem de "
+        "contribuição (receita menos custos variáveis) é a parcela do faturamento disponível "
+        "para cobrir os custos fixos e gerar lucro — base do ponto de equilíbrio."
+    )
+    n = len(av.get("anos") or [])
+    headers = ["Indicador"] + [f"Ano {t}" for t in (av.get("anos") or [])]
+    def row(label, key, fmt):
+        return [label] + [fmt(v) if isinstance(v, (int, float)) else "—" for v in (av.get(key) or [])]
+    rows = [
+        row("Receita Operacional Bruta", "rob_rs", _brl),
+        row("(-) Custos variáveis", "custos_variaveis_rs", _brl),
+        row("    % da receita", "custos_variaveis_pct_rob", _pct),
+        row("Margem de contribuição", "margem_contribuicao_rs", _brl),
+        row("    % da receita", "margem_contribuicao_pct_rob", _pct),
+        row("(-) Custos fixos", "custos_fixos_rs", _brl),
+        row("    % da receita", "custos_fixos_pct_rob", _pct),
+        row("Lucro operacional (MC − CF)", "lucro_operacional_rs", _brl),
+        row("    % da receita", "lucro_operacional_pct_rob", _pct),
+    ]
+    return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+
+
 def _peo_pef_html(result: Dict[str, Any]) -> str:
     ind = result.get("indicadores_viabilidade", {})
     proj = result.get("projecao_anual", {})
@@ -612,10 +642,20 @@ def _fluxo_caixa_html(result: Dict[str, Any]) -> str:
         "variação positiva do capital de giro."
     )
     chaves = [
+        ("lucro_liquido_fc_rs", "A1. Lucro líquido"),
+        ("depreciacao_fc_rs", "A2. (+) Depreciação"),
+        ("irpj_provisionado_fc_rs", "A3. (+) IRPJ provisionado"),
+        ("geracao_operacional_caixa_rs", "Autogeração de caixa (A1+A2+A3)"),
+        ("financiamento_fixo_fc_rs", "A4. (+) Financiamento do ativo fixo"),
+        ("var_cap_giro_liberacao_fc_rs", "A5. (+) Liberação de capital de giro"),
+        ("aporte_proprio_fc_rs", "A6. (+) Aporte de capital próprio"),
         ("recebimentos_totais_fc_rs", "Recebimentos totais"),
+        ("aquisicao_ativo_fixo_fc_rs", "B1. (-) Aquisição de ativo fixo (incl. projeto)"),
+        ("amortizacao_fc_rs", "B2. (-) Amortização do financiamento"),
+        ("ir_pago_rs", "B3. (-) IRPJ pago"),
+        ("csll_pago_rs", "B3b. (-) CSLL paga"),
+        ("var_cap_giro_aplicacao_fc_rs", "B4. (-) Variação positiva do capital de giro"),
         ("pagamentos_totais_fc_rs", "Pagamentos totais"),
-        ("ir_pago_rs", "(-) IRPJ pago"),
-        ("csll_pago_rs", "(-) CSLL pago"),
         ("saldo_caixa_liquido_anual_rs", "Saldo líquido anual"),
         ("saldo_caixa_acumulado_rs", "Saldo acumulado"),
     ]
@@ -1068,6 +1108,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         ("DRE — Demonstrativo do Resultado do Exercício", _dre_html(result, inp)),
         ("Fluxo de Caixa do Projeto", _fluxo_caixa_html(result)),
         ("Capital de Giro — Composição (NCG/Fleuriet)", _ncg_html(result, inp)),
+        ("Análise Vertical e Margem de Contribuição", _analise_vertical_html(result)),
         ("Cronograma Anual da Dívida", _cronograma_divida_html(result, inp)),
         ("Demonstrativo Mensal da Dívida", _demonstrativo_mensal_html(result)),
         ("Solvência Bancária — ICSD / DSCR", _solvencia_html(result)),
