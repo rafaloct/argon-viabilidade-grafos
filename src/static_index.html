@@ -2333,7 +2333,7 @@
       }
       try {
         const resp = await fetch('/sheet-sections');
-        sheetSectionsData = await resp.json();
+        sheetSectionsData = await parseJsonResponse(resp);
         renderSheetSections();
       } catch (e) {
         console.error('Erro ao carregar seções da planilha:', e);
@@ -3411,6 +3411,25 @@
       return Number(val).toFixed(d).replace('.', ',');
     }
 
+    // Parse resiliente de resposta JSON: gateways (Cloudflare/Dokploy) devolvem
+    // páginas HTML em 502/503/524 ou durante reinício do container no deploy —
+    // nesse caso lançamos mensagem clara em vez do erro críptico de JSON.parse.
+    // Também propaga o "detail" da API em respostas de erro (resp.ok = false).
+    async function parseJsonResponse(resp) {
+      const text = await resp.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error(`Serviço indisponível ou reiniciando (HTTP ${resp.status}). Aguarde alguns segundos e tente novamente.`);
+      }
+      if (!resp.ok) {
+        const det = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || data);
+        throw new Error(det || `Erro HTTP ${resp.status}`);
+      }
+      return data;
+    }
+
     function fmtPct(val, dec) {
       const d = (dec === undefined) ? 2 : dec;
       if (val === null || val === undefined || isNaN(Number(val))) return '—';
@@ -3661,7 +3680,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
         lastEvaluatedResult = data;
         if (data.project_id) {
           activeProjectId = data.project_id;
@@ -3695,7 +3714,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
-          const polData = await polResp.json();
+          const polData = await parseJsonResponse(polResp);
           const score = polData.score_tocantins_2045 || {};
           const fno = polData.diretrizes_fno_basa || {};
           const est = polData.incentivos_estaduais_to || {};
@@ -3886,7 +3905,7 @@
       if (keys.size === 0) return;
       try {
         const resp = await fetch('/documentos/checklist');
-        const all = await resp.json();
+        const all = await parseJsonResponse(resp);
         const porLinha = {};
         (all.checklist || []).forEach(c => { porLinha[c.linha] = c; });
         host.innerHTML = Array.from(keys).map(k => {
@@ -3953,7 +3972,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      const data = await resp.json();
+      const data = await parseJsonResponse(resp);
       graphDataCache = data;
       return data;
     }
@@ -4168,7 +4187,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
 
         document.getElementById('tornadoBaseVPL').innerText = fmtBRL(data.base.vpl_rs);
         document.getElementById('tornadoBaseTIR').innerText = data.base.tir_pct + '%';
@@ -4219,7 +4238,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
 
         document.getElementById('mcProbSucesso').innerText = data.probabilidade_vpl_positivo_pct + '%';
         document.getElementById('mcVaR').innerText = fmtBRL(data.value_at_risk_95_rs);
@@ -4270,7 +4289,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
         lastEFNOPayload = data;
         out.innerText = JSON.stringify(data, null, 2);
       } catch (e) {
@@ -4366,7 +4385,7 @@
 
       try {
         const resp = await fetch(url);
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
         grid.innerHTML = '';
 
         const muns = data.municipalities || [];
@@ -4419,7 +4438,7 @@
 
       try {
         const resp = await fetch(url);
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
         grid.innerHTML = '';
 
         const opps = data.opportunities || [];
@@ -4483,7 +4502,7 @@
           content.innerHTML = '<p>Falha ao carregar oportunidades.</p>';
           return;
         }
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
         const mun = data.municipio;
         const opps = data.oportunidades || [];
 
@@ -4553,7 +4572,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ cnpj_ou_cpf: cnpj })
         });
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
         lastCNPJData = data;
         out.innerText = JSON.stringify(data, null, 2);
         if (data.resolved) {
@@ -4588,7 +4607,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ nome, phone })
         });
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
         out.innerText = JSON.stringify(data, null, 2);
       } catch (e) {
         out.innerText = 'Erro: ' + e.message;
@@ -4635,7 +4654,7 @@
     async function initTrilhaMunicipios() {
       try {
         const resp = await fetch('/territorial/municipalities');
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
         const muns = (data.municipalities || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
         if (!muns.length) return;
         const opts = muns.map(m => `<option value="${m.nome}" ${m.nome === 'Palmas' ? 'selected' : ''}>${m.nome}</option>`).join('');
@@ -4654,7 +4673,7 @@
       try {
         const resp = await fetch(`/territorial/municipalities/${encodeURIComponent(nome)}/opportunities`);
         if (!resp.ok) { box.classList.remove('open'); return; }
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
         const m = data.municipio;
         trilhaMunProfile = m;
         const opps = data.oportunidades || [];
@@ -4772,7 +4791,7 @@
       try {
         const resp = await fetch('/presets/to');
         if (resp.ok) {
-          const data = await resp.json();
+          const data = await parseJsonResponse(resp);
           if (data && Array.isArray(data.presets) && data.presets.length) {
             list = data.presets.map(normPreset);
           }
@@ -5035,7 +5054,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ nome: nome || 'Produtor Tocantinense', phone })
         });
-        const data = await resp.json();
+        const data = await parseJsonResponse(resp);
         const faltam = (data.missing || []);
         const enviado = data.notified ? 'notificação disparada' : 'registro recebido';
         status.innerText = faltam.length
