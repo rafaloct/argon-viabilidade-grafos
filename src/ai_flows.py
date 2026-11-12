@@ -13,7 +13,10 @@ o contrato de saída idêntico para quando o backend real for conectado.
 
 from __future__ import annotations
 
+import hashlib
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
@@ -548,6 +551,15 @@ _POLISH_PROMPT = (
 
 _POLISH_DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
 
+# Cache do polimento LLM: ``texto_tokens`` é template estático por ``kind``,
+# então cada seção só precisa ser polida 1× por processo — os documentos
+# (Carta Consulta/Projeto Definitivo) chamam ``polish_narrative_llm`` a cada
+# render e, sem cache, pagavam 1 chamada OpenRouter sequencial por seção
+# (~30-80s por documento). Só resultados validados são cacheados — falhas
+# transitórias de provider não ficam "grudadas".
+_POLISH_CACHE: Dict[str, str] = {}
+_POLISH_CACHE_LOCK = threading.Lock()
+
 
 def _polish_llm_config() -> Optional[tuple]:
     """Reusa ``_llm_config`` (OPENROUTER_API_KEY/BASE_URL) com modelo próprio:
@@ -619,10 +631,12 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
     import logging
     log = logging.getLogger(__name__)
 
-    secoes_out: List[NarrativeSection] = []
-    polished_count = 0
-    for s in bundle.secoes:
-        candidate: Optional[str] = None
+    def _polish_section(s: NarrativeSection) -> Optional[str]:
+        ck = hashlib.sha256(f"{model}\x00{s.texto_tokens}".encode()).hexdigest()
+        with _POLISH_CACHE_LOCK:
+            hit = _POLISH_CACHE.get(ck)
+        if hit is not None:
+            return hit
         try:
             candidate = _polish_text_llm(url, key, model, s.texto_tokens)
         except Exception as exc:
@@ -630,19 +644,28 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
                 "narrative-polish: LLM %s falhou na seção %s (%s: %s) — texto determinístico",
                 model, s.secao_id, type(exc).__name__, exc,
             )
-        if candidate is not None:
-            if _token_multiset(candidate) != _token_multiset(s.texto_tokens):
-                log.warning(
-                    "narrative-polish: seção %s rejeitada — conjunto de tokens divergente",
-                    s.secao_id,
-                )
-                candidate = None
-            elif _has_free_digits(candidate):
-                log.warning(
-                    "narrative-polish: seção %s rejeitada — dígito livre fora de token",
-                    s.secao_id,
-                )
-                candidate = None
+            return None
+        if _token_multiset(candidate) != _token_multiset(s.texto_tokens):
+            log.warning(
+                "narrative-polish: seção %s rejeitada — conjunto de tokens divergente",
+                s.secao_id,
+            )
+            return None
+        if _has_free_digits(candidate):
+            log.warning(
+                "narrative-polish: seção %s rejeitada — dígito livre fora de token",
+                s.secao_id,
+            )
+            return None
+        with _POLISH_CACHE_LOCK:
+            _POLISH_CACHE[ck] = candidate
+        return candidate
+
+    secoes_out: List[NarrativeSection] = []
+    polished_count = 0
+    with ThreadPoolExecutor(max_workers=min(4, len(bundle.secoes))) as pool:
+        candidates = list(pool.map(_polish_section, bundle.secoes))
+    for s, candidate in zip(bundle.secoes, candidates):
         if candidate is not None:
             secoes_out.append(NarrativeSection(
                 secao_id=s.secao_id, titulo=s.titulo,

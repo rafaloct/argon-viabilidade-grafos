@@ -19,6 +19,9 @@ def _no_keys(monkeypatch):
     monkeypatch.delenv("SUPABASE_KEY", raising=False)
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     monkeypatch.delenv("AI_POLISH_MODEL", raising=False)
+    # Isolamento do cache de polimento: testes mockam respostas distintas
+    # para os mesmos templates; sem reset, hits de runs anteriores vazam.
+    ai_flows._POLISH_CACHE.clear()
 
 
 def _result_and_inputs():
