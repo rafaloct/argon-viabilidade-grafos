@@ -334,12 +334,12 @@ def _ncg_html(result: Dict[str, Any]) -> str:
         ("financiamento_vendas_rs", "Financiamento de vendas (clientes)"),
         ("estoque_materia_prima_rs", "Estoque de matéria-prima"),
         ("estoque_material_secundario_rs", "Estoque de material secundário"),
-        ("estoque_produtos_acabados_rs", "Estoque de produtos acabados"),
+        ("estoque_produto_acabado_rs", "Estoque de produtos acabados"),
         ("credito_fornecedores_rs", "(-) Crédito de fornecedores"),
-        ("desconto_titulos_rs", "(-) Desconto de títulos"),
-        ("impostos_a_pagar_rs", "(-) Impostos a pagar"),
-        ("recurso_giro_fno_rs", "Recurso de giro FNO"),
-        ("giro_proprio_rs", "Capital de giro próprio"),
+        ("desconto_duplicatas_rs", "(-) Desconto de duplicatas"),
+        ("impostos_a_recolher_rs", "(-) Impostos a recolher"),
+        ("fco_capital_giro_associado_rs", "Recurso de giro FNO/FCO"),
+        ("capital_giro_proprio_rs", "Capital de giro próprio"),
     ]
     n = max((len(v) for v in ncg.values() if isinstance(v, list)), default=0)
     headers = ["Componente"] + [f"Ano {t + 1}" for t in range(n)]
@@ -349,14 +349,17 @@ def _ncg_html(result: Dict[str, Any]) -> str:
 
 def _peo_pef_html(result: Dict[str, Any]) -> str:
     ind = result.get("indicadores_viabilidade", {})
+    proj = result.get("projecao_anual", {})
+    fontes = {"peo_rs": proj, "pef_rs": proj,
+              "peo_equivalente_kg_mes": ind, "pef_equivalente_kg_mes": ind}
     rows = [["Indicador"] + [f"Ano {t + 1}" for t in range(6)]]
     for key, label, fmt in [
-        ("peo_anual_rs", "PEO (R$/ano)", _brl),
-        ("pef_anual_rs", "PEF (R$/ano)", _brl),
+        ("peo_rs", "PEO (R$/ano)", _brl),
+        ("pef_rs", "PEF (R$/ano)", _brl),
         ("peo_equivalente_kg_mes", "PEO equivalente (kg/mês)", lambda v: f"{v:,.0f}".replace(",", ".")),
         ("pef_equivalente_kg_mes", "PEF equivalente (kg/mês)", lambda v: f"{v:,.0f}".replace(",", ".")),
     ]:
-        rows.append([label] + [fmt(v) if isinstance(v, (int, float)) else "—" for v in (ind.get(key) or [])])
+        rows.append([label] + [fmt(v) if isinstance(v, (int, float)) else "—" for v in (fontes[key].get(key) or [])])
     return _table(rows[0], rows[1:], numeric_cols=set(range(1, 7)))
 
 
@@ -378,11 +381,12 @@ def _tir_horizonte_html(result: Dict[str, Any]) -> str:
 def _fluxo_caixa_html(result: Dict[str, Any]) -> str:
     fc = result.get("fluxo_caixa_detalhado", {})
     chaves = [
-        ("receitas_operacionais_rs", "Receitas operacionais"),
-        ("pagamentos_rs", "Pagamentos"),
-        ("saldo_operacional_rs", "Saldo operacional"),
-        ("saldo_inicial_rs", "Saldo inicial"),
-        ("saldo_final_rs", "Saldo final"),
+        ("recebimentos_totais_fc_rs", "Recebimentos totais"),
+        ("pagamentos_totais_fc_rs", "Pagamentos totais"),
+        ("ir_pago_rs", "(-) IRPJ pago"),
+        ("csll_pago_rs", "(-) CSLL pago"),
+        ("saldo_caixa_liquido_anual_rs", "Saldo líquido anual"),
+        ("saldo_caixa_acumulado_rs", "Saldo acumulado"),
     ]
     n = max((len(v) for v in fc.values() if isinstance(v, list)), default=0)
     headers = ["Conta"] + [f"Ano {t}" for t in range(n)]
@@ -673,9 +677,9 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 ("caixa_minimo_rs", "Caixa minimo"),
                 ("financiamento_vendas_rs", "Financ. vendas"),
                 ("estoque_materia_prima_rs", "Estoque MP"),
-                ("estoque_produtos_acabados_rs", "Estoque PA"),
+                ("estoque_produto_acabado_rs", "Estoque PA"),
                 ("credito_fornecedores_rs", "(-) Fornecedores"),
-                ("giro_proprio_rs", "Giro proprio"),
+                ("capital_giro_proprio_rs", "Giro proprio"),
             ]:
                 lines.append(f"{label[:14]:<14} " + " | ".join(f"{_num(v):>12}" for v in (ncg.get(key) or [])))
         lines.append("")

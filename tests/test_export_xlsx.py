@@ -68,10 +68,10 @@ def test_generate_viability_xlsx_legacy_sections():
         "Capa",
         "Orçamento CAPEX",
         "Quadro Pessoal",
-        "DRE",
+        "3. DRE 6 Anos",
         "Capital de Giro",
         "Embalagem",
-        "Fluxo de Caixa",
+        "4. Fluxo de Caixa",
         "Dívida Mensal",
         "TIR Horizonte",
         "Estresse",
@@ -102,7 +102,7 @@ def test_generate_viability_xlsx_legacy_sections():
     assert pes_map["Mão de Obra Direta (MOD)"] == result["detalhamento_pessoal"]["folha_direta_anual_rs"]
 
     # DRE: receita líquida ano 1 = valor do motor (numérico, não string)
-    ws_dre = wb["DRE"]
+    ws_dre = wb["3. DRE 6 Anos"]
     dre_map = {ws_dre.cell(r, 1).value: ws_dre.cell(r, 2).value for r in range(4, 16) if ws_dre.cell(r, 1).value}
     rol = dre_map["(=) Receita Operacional Líquida (ROL)"]
     assert isinstance(rol, (int, float))
@@ -119,7 +119,7 @@ def test_generate_viability_xlsx_legacy_sections():
     assert emb_map["CUSTO TOTAL DE EMBALAGEM"] == result["embalagem_detalhada"]["custo_total_rs"][0]
 
     # Fluxo de Caixa: saldo líquido ano 1 + PEO presente
-    ws_fc = wb["Fluxo de Caixa"]
+    ws_fc = wb["4. Fluxo de Caixa"]
     fc_map = {ws_fc.cell(r, 1).value: ws_fc.cell(r, 2).value for r in range(4, 20) if ws_fc.cell(r, 1).value}
     assert fc_map["(=) Saldo de Caixa Líquido Anual"] == result["fluxo_caixa_detalhado"]["saldo_caixa_liquido_anual_rs"][0]
     assert fc_map["Ponto de Equilíbrio Operacional — PEO (R$)"] == result["projecao_anual"]["peo_rs"][0]
@@ -163,3 +163,68 @@ def test_api_export_xlsx_endpoint():
     assert response.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     assert "attachment; filename=" in response.headers["content-disposition"]
     assert len(response.content) > 1000
+
+
+def test_xlsx_usos_fontes_split_real_fno():
+    """O split Financiamento/Próprio deve usar pct_financiamento_fomento real (0.80),
+    não 70/30 hardcoded — auditoria M44."""
+    inp = MinimumViableProjectInputs(
+        razao_social="Teste FNO", municipio="Palmas",
+        obras_civis_total_rs=100000.0, maquinas_equipamentos_total_rs=50000.0,
+        moveis_utensilios_total_rs=10000.0, capacidade_instalada_anual_kg=500000.0,
+        preco_venda_principal_kg=5.0, preco_materia_prima_kg=2.0,
+        pct_financiamento_fomento=0.80,
+    )
+    result = FinancialViabilityDAG(inp).evaluate()
+    buffer = generate_viability_xlsx(result, inp)
+    wb = openpyxl.load_workbook(buffer)
+    ws = wb["2. Usos e Fontes"]
+    # Linha 4 = Obras Civis: col C = financiamento = 80% de 100000
+    assert abs(ws.cell(row=4, column=3).value - 80000.0) < 0.01
+    assert abs(ws.cell(row=4, column=4).value - 20000.0) < 0.01
+    # TOTAL linha: col C soma == financiamento total do motor
+    total_row = 9
+    for r in range(4, 12):
+        if ws.cell(row=r, column=1).value == "TOTAL DOS USOS DO PROJETO":
+            total_row = r
+    finan = result["usos_e_fontes"]["financiamento_fomento_rs"]
+    assert abs(ws.cell(row=total_row, column=3).value - finan) < 1.0
+
+
+def test_xlsx_parecer_condicional_vpl_negativo():
+    """Parecer deve ser 'COM RESSALVAS' quando VPL < 0 e sem emoji (auditoria M44)."""
+    inp = MinimumViableProjectInputs(
+        razao_social="Teste Inviável", municipio="Palmas",
+        obras_civis_total_rs=900000.0, maquinas_equipamentos_total_rs=800000.0,
+        moveis_utensilios_total_rs=100000.0, capacidade_instalada_anual_kg=100000.0,
+        preco_venda_principal_kg=0.50, preco_materia_prima_kg=5.0,
+    )
+    result = FinancialViabilityDAG(inp).evaluate()
+    if result["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] < 0:
+        buffer = generate_viability_xlsx(result, inp)
+        wb = openpyxl.load_workbook(buffer)
+        ws = wb["1. Resumo Executivo"]
+        textos = [
+            str(ws.cell(row=r, column=c).value)
+            for r in range(1, 60) for c in range(1, 8)
+            if ws.cell(row=r, column=c).value
+        ]
+        parecer = " ".join(t for t in textos if "PARECER" in t)
+        assert "RESSALVAS" in parecer
+        assert "✅" not in parecer and "FAVORÁVEL" not in parecer
+
+
+def test_xlsx_piso_dscr_politica():
+    """Coluna 'Piso Mínimo' na aba ICSD deve refletir dscr_minimo_politica (1.30), não 1.20x."""
+    inp = MinimumViableProjectInputs(
+        razao_social="Duty Indústria de Charque Ltda", municipio="Palmas",
+        obras_civis_total_rs=134221.86, maquinas_equipamentos_total_rs=78623.50,
+        moveis_utensilios_total_rs=8064.00, capacidade_instalada_anual_kg=2000000.0,
+        preco_venda_principal_kg=2.20, preco_materia_prima_kg=1.10,
+    )
+    result = FinancialViabilityDAG(inp).evaluate()
+    buffer = generate_viability_xlsx(result, inp)
+    wb = openpyxl.load_workbook(buffer)
+    ws = wb["6. Solvência Bancária (ICSD)"]
+    pisos = [ws.cell(row=r, column=3).value for r in range(4, 12)]
+    assert all(p == "1.30x" for p in pisos if p)

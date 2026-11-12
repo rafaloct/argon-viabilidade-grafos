@@ -168,3 +168,24 @@ def test_documents_endpoint_without_client_503(client, monkeypatch):
     monkeypatch.setattr("src.db.get_client", lambda: None)
     res = client.get(f"/projects/{PROJECT_ID}/documents")
     assert res.status_code == 503
+
+
+def test_render_projeto_definitivo_valores_reais_ncg_fc_peo():
+    """Regressão: seções NCG, Fluxo de Caixa e PEO/PEF devem renderizar valores
+    reais do motor (auditoria M44 encontrou chaves mortas → células vazias)."""
+    result, inp = _result_and_inputs()
+    html = documents.render_projeto_definitivo(result, inp)
+    # NCG — capital de giro próprio ano 1
+    giro_proprio = result["capital_giro_detalhado"]["capital_giro_proprio_rs"][0]
+    assert giro_proprio > 0
+    assert f"{giro_proprio:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".") in html \
+        or f"{giro_proprio:,.2f}" in html
+    # Fluxo de caixa — saldo líquido ano 1
+    saldo = result["fluxo_caixa_detalhado"]["saldo_caixa_liquido_anual_rs"][0]
+    assert saldo != 0
+    assert "Saldo" in html
+    # PEO/PEF — valores em R$ do primeiro ano
+    peo = result["projecao_anual"]["peo_rs"][0]
+    pef = result["projecao_anual"]["pef_rs"][0]
+    assert peo > 0 and pef > 0
+    assert "PEO" in html and "PEF" in html

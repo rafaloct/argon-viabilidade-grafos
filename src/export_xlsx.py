@@ -307,12 +307,20 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     residuo = solvencia.get("invariante_usos_fontes_residuo_rs", 0.0)
     parecer_box = ws_resumo.cell(row=row_idx, column=1)
     ws_resumo.merge_cells(f"A{row_idx}:G{row_idx+2}")
-    parecer_texto = (
-        f"✅ PARECER BANCÁRIO FAVORÁVEL: O projeto apresenta viabilidade comprovada com VPL positivo de "
-        f"R$ {vpl:,.2f} e TIR de {tir*100:.2f}% a.a., superior à Taxa de Longo Prazo do FNO. "
-        f"A invariante contábil fundamental (Usos == Fontes) foi verificada matematicamente com resíduo exato de R$ {residuo:.2f}. "
-        f"Habilitado para tramitação no Banco da Amazônia (e-FNO), BNDES e Agência de Fomento do Tocantins."
-    )
+    if vpl > 0:
+        parecer_texto = (
+            f"PARECER BANCÁRIO FAVORÁVEL: O projeto apresenta viabilidade com VPL positivo de "
+            f"R$ {vpl:,.2f} e TIR de {tir*100:.2f}% a.a. "
+            f"A invariante contábil fundamental (Usos == Fontes) foi verificada matematicamente com resíduo exato de R$ {residuo:.2f}. "
+            f"Habilitado para tramitação no Banco da Amazônia (e-FNO), BNDES e Agência de Fomento do Tocantins."
+        )
+    else:
+        parecer_texto = (
+            f"PARECER COM RESSALVAS: O projeto apresenta VPL de R$ {vpl:,.2f} à TMA adotada — "
+            f"abaixo do ponto de corte para viabilidade. Recomenda-se revisar premissas de receita, "
+            f"CAPEX e estrutura de capital antes do protocolo. "
+            f"A invariante contábil (Usos == Fontes) foi verificada com resíduo de R$ {residuo:.2f}."
+        )
     parecer_box.value = parecer_texto
     parecer_box.font = Font(name=FONT_NAME, size=9.5, italic=True)
     parecer_box.alignment = Alignment(wrap_text=True, vertical="top")
@@ -340,12 +348,13 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     usos_totais = usos_fontes.get("usos_total_rs", inv_total)
     giro_necessario = usos_totais - total_fixo
 
+    pct_fno = getattr(inputs, "pct_financiamento_fomento", 0.80)
     uf_rows = [
-        ("1. Obras Civis e Instalações Industriais", obras, obras * 0.70, obras * 0.30, obras / usos_totais if usos_totais else 0),
-        ("2. Máquinas e Equipamentos de Produção", maquinas, maquinas * 0.70, maquinas * 0.30, maquinas / usos_totais if usos_totais else 0),
-        ("3. Móveis, Utensílios e Informática", moveis, moveis * 0.70, moveis * 0.30, moveis / usos_totais if usos_totais else 0),
-        ("Subtotal Investimento Fixo (CAPEX)", total_fixo, total_fixo * 0.70, total_fixo * 0.30, total_fixo / usos_totais if usos_totais else 0),
-        ("4. Necessidade de Capital de Giro e Projeto", giro_necessario, finan - (total_fixo * 0.70), proprio - (total_fixo * 0.30), giro_necessario / usos_totais if usos_totais else 0),
+        ("1. Obras Civis e Instalações Industriais", obras, obras * pct_fno, obras * (1.0 - pct_fno), obras / usos_totais if usos_totais else 0),
+        ("2. Máquinas e Equipamentos de Produção", maquinas, maquinas * pct_fno, maquinas * (1.0 - pct_fno), maquinas / usos_totais if usos_totais else 0),
+        ("3. Móveis, Utensílios e Informática", moveis, moveis * pct_fno, moveis * (1.0 - pct_fno), moveis / usos_totais if usos_totais else 0),
+        ("Subtotal Investimento Fixo (CAPEX)", total_fixo, total_fixo * pct_fno, total_fixo * (1.0 - pct_fno), total_fixo / usos_totais if usos_totais else 0),
+        ("4. Necessidade de Capital de Giro e Projeto", giro_necessario, finan - (total_fixo * pct_fno), proprio - (total_fixo * (1.0 - pct_fno)), giro_necessario / usos_totais if usos_totais else 0),
         ("TOTAL DOS USOS DO PROJETO", usos_totais, finan, proprio, 1.0),
     ]
 
@@ -440,8 +449,12 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         ("Geração Operacional de Caixa (EBITDA Líquido)", fc.get("geracao_operacional_caixa_rs", []), True),
         ("Recebimentos Totais do Período", fc.get("recebimentos_totais_fc_rs", []), False),
         ("(-) Pagamentos Totais do Período", fc.get("pagamentos_totais_fc_rs", []), False),
+        ("(-) IRPJ Pago", fc.get("ir_pago_rs", []), False),
+        ("(-) CSLL Paga", fc.get("csll_pago_rs", []), False),
         ("(=) Saldo de Caixa Líquido Anual", fc.get("saldo_caixa_liquido_anual_rs", []), True),
         ("Saldo de Caixa Acumulado", fc.get("saldo_caixa_acumulado_rs", []), True),
+        ("Ponto de Equilíbrio Operacional — PEO (R$)", projecao.get("peo_rs", []), False),
+        ("Ponto de Equilíbrio Financeiro — PEF (R$)", projecao.get("pef_rs", []), False),
     ]
 
     curr_row = 4
@@ -450,6 +463,19 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         for col_idx, val in enumerate(serie, start=2):
             _apply_currency_cell(ws_fc.cell(row=curr_row, column=col_idx), val, bold=is_bold)
         curr_row += 1
+
+    for label, serie in [
+        ("PEO equivalente (kg/mês)", indicadores.get("peo_equivalente_kg_mes", [])),
+        ("PEF equivalente (kg/mês)", indicadores.get("pef_equivalente_kg_mes", [])),
+    ]:
+        _apply_text_cell(ws_fc.cell(row=curr_row, column=1), label)
+        for col_idx, val in enumerate(serie, start=2):
+            _apply_number_cell(ws_fc.cell(row=curr_row, column=col_idx), val)
+        curr_row += 1
+    _apply_text_cell(ws_fc.cell(row=curr_row + 1, column=1), "VP dos Fluxos Descontados à TMA:", bold=True)
+    _apply_currency_cell(ws_fc.cell(row=curr_row + 1, column=2), indicadores.get("vp_fluxos_descontados_rs", 0.0), bold=True)
+    _apply_text_cell(ws_fc.cell(row=curr_row + 2, column=1), "Payback Descontado:", bold=True)
+    _apply_number_cell(ws_fc.cell(row=curr_row + 2, column=2), indicadores.get("payback_descontado_anos", 0.0), number_format='0.00 "anos"', bold=True)
 
     _add_thin_borders(ws_fc, 3, curr_row - 1, 1, 1 + len(fc_anos))
     _auto_fit_columns(ws_fc)
@@ -506,7 +532,8 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         c_icsd.font = Font(name=FONT_NAME, size=10, bold=True)
         c_icsd.alignment = Alignment(horizontal="center", vertical="center")
 
-        _apply_text_cell(ws_solv.cell(row=curr_row, column=3), "1.20x", align="center")
+        piso = (solvencia.get("politica") or {}).get("piso_dscr", 1.30)
+        _apply_text_cell(ws_solv.cell(row=curr_row, column=3), f"{piso:.2f}x", align="center")
         _apply_text_cell(ws_solv.cell(row=curr_row, column=4), f"{m_ebitda:.1f}%", align="center")
 
         c_status = ws_solv.cell(row=curr_row, column=5)
@@ -651,27 +678,6 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
 
     _auto_fit_columns(ws_pes)
 
-    # 9. ABA DRE (seção 5 do legado — DRE + tributos, nome curto)
-    _write_matrix_sheet(
-        wb, "DRE",
-        "DEMONSTRAÇÃO DO RESULTADO DO EXERCÍCIO (DRE — MEMÓRIA DE CÁLCULO)",
-        "Conta da DRE", anos_dre,
-        [
-            ("Receita Operacional Bruta (ROB)", dre.get("receita_bruta_rs", []), False, "currency"),
-            ("(-) Deduções Tributárias (ICMS + PIS/COFINS)", dre.get("deducoes_tributarias_rs", []), False, "currency"),
-            ("(=) Receita Operacional Líquida (ROL)", dre.get("receita_liquida_rs", []), True, "currency"),
-            ("(-) Custo dos Produtos Vendidos (CPV)", dre.get("custo_produtos_vendidos_rs", []), False, "currency"),
-            ("(=) Lucro Bruto", dre.get("lucro_bruto_rs", []), True, "currency"),
-            ("(-) Despesas Operacionais e Fixas", dre.get("despesas_operacionais_rs", []), False, "currency"),
-            ("(=) EBITDA / LAJIDA", dre.get("ebitda_lajida_rs", []), True, "currency"),
-            ("(-) Depreciação Fiscal", dre.get("depreciacao_fiscal_rs", []), False, "currency"),
-            ("(-) Juros do Financiamento FNO", dre.get("juros_financiamento_fno_rs", []), False, "currency"),
-            ("(-) CSLL", dre.get("csll_rs", []), False, "currency"),
-            ("(-) IRPJ", dre.get("irpj_rs", []), False, "currency"),
-            ("(=) LUCRO LÍQUIDO DO EXERCÍCIO", dre.get("lucro_liquido_rs", []), True, "currency"),
-        ],
-    )
-
     # 10. ABA CAPITAL DE GIRO (seção 7 do legado — composição)
     _write_matrix_sheet(
         wb, "Capital de Giro",
@@ -704,30 +710,6 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
             ("CUSTO TOTAL DE EMBALAGEM", embalagem.get("custo_total_rs", []), True, "currency"),
         ],
     )
-
-    # 12. ABA FLUXO DE CAIXA (seção 8 do legado — FC + PEO/PEF equivalente)
-    ws_fcl, fcl_end = _write_matrix_sheet(
-        wb, "Fluxo de Caixa",
-        "FLUXO DE CAIXA LIVRE, PONTOS DE EQUILÍBRIO (PEO/PEF) E EQUIVALENTE FÍSICO",
-        "Linha do Fluxo de Caixa", fc.get("anos", anos_dre),
-        [
-            ("Geração Operacional de Caixa (EBITDA Líquido)", fc.get("geracao_operacional_caixa_rs", []), True, "currency"),
-            ("Recebimentos Totais do Período", fc.get("recebimentos_totais_fc_rs", []), False, "currency"),
-            ("(-) Pagamentos Totais do Período", fc.get("pagamentos_totais_fc_rs", []), False, "currency"),
-            ("(-) IRPJ Pago", fc.get("ir_pago_rs", []), False, "currency"),
-            ("(-) CSLL Paga", fc.get("csll_pago_rs", []), False, "currency"),
-            ("(=) Saldo de Caixa Líquido Anual", fc.get("saldo_caixa_liquido_anual_rs", []), True, "currency"),
-            ("Saldo de Caixa Acumulado", fc.get("saldo_caixa_acumulado_rs", []), True, "currency"),
-            ("Ponto de Equilíbrio Operacional — PEO (R$)", projecao.get("peo_rs", []), False, "currency"),
-            ("Ponto de Equilíbrio Financeiro — PEF (R$)", projecao.get("pef_rs", []), False, "currency"),
-            ("PEO equivalente (kg/mês)", indicadores.get("peo_equivalente_kg_mes", []), False, "number"),
-            ("PEF equivalente (kg/mês)", indicadores.get("pef_equivalente_kg_mes", []), False, "number"),
-        ],
-    )
-    _apply_text_cell(ws_fcl.cell(row=fcl_end + 1, column=1), "VP dos Fluxos Descontados à TMA:", bold=True)
-    _apply_currency_cell(ws_fcl.cell(row=fcl_end + 1, column=2), indicadores.get("vp_fluxos_descontados_rs", 0.0), bold=True)
-    _apply_text_cell(ws_fcl.cell(row=fcl_end + 2, column=1), "Payback Descontado:", bold=True)
-    _apply_number_cell(ws_fcl.cell(row=fcl_end + 2, column=2), indicadores.get("payback_descontado_anos", 0.0), number_format='0.00 "anos"', bold=True)
 
     # 13. ABA DÍVIDA MENSAL (seção 3.1 do legado — 72 meses de implantação/carência/amortização)
     ws_dm = wb.create_sheet(title="Dívida Mensal")
