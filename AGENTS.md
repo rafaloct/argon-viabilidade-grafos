@@ -86,8 +86,15 @@ A plataforma resolve um problema estrutural apontado desde o primeiro Plano Estr
 | `src/legal.py` | Enquadramento por porte e jurisdição: Lei nº 7.827/1989 (FNO/FCO/FNE), Programação Financeira FNO 2026, Porte BNDES, Lei nº 13.999/2020 (Pronampe), FINEP Inovacred, Resolução CMN nº 4.889/2021. |
 | `src/territorial.py` | Vetores estratégicos Tocantins 2045 e linha de base 1993–2010 (`viabilidade_graph.strategic_vectors`, com fallback embutido). |
 | `src/db.py` | Cliente REST (PostgREST) do Supabase, schema `viabilidade_graph`. |
-| `src/api.py` | FastAPI (porta 8000): `GET /health`, `GET /vectors/tocantins-2045`, `POST /projects/evaluate`, `POST /projects/missing-inputs`. |
+| `src/api.py` | FastAPI (porta 8000): `GET /health`, `GET /vectors/tocantins-2045`, `POST /projects/evaluate`, `POST /projects/missing-inputs`, `POST /projects/collect-response` (retorno da coleta WhatsApp/n8n — merge em MVPS com `project_id`). Serve `src/static_index.html` (SPA Trilha + modo técnico). |
+| `src/documents.py` | Carta Consulta e Projeto Definitivo (22 seções numeradas, capa/sumário/page-breaks A4, camada narrativa do PDF legado, paridade HTML/PDF). |
+| `src/export_xlsx.py` | Workbook bancário (abas: Resumo, Usos e Fontes, DRE, Fluxo de Caixa, Cronograma da Dívida, ICSD, CAPEX, Pessoal, Capital de Giro, Embalagem, Dívida Mensal, TIR Horizonte, Estresse). |
+| `src/connectors_bcb.py` | Selic SGS-432 para `metodo_tma="selic"` (TTL 24h, fallback 12%). |
+| `src/importer.py` | Extração de listas brutas → `EquipmentItem`/`LaborRole` validados (itens_investimento, quadro_pessoal). |
+| `src/api_fco.py` + `src/domain_fco.py` | CRUD FCO 12 entidades + state machine do ciclo de financiamento. |
+| `src/opportunities.py` + `src/regional_policies.py` | Observatório territorial 139 municípios, vocações, PNDR, PROSPERAR/PROINDÚSTRIA. |
 | `src/cli.py` | `python -m src.cli --self-test` (comparativo legado vs. corrigido). |
+| `integrations/` | Workflows n8n versionados: `desenvolveto-missing-inputs` (ida: perguntas via Evolution/WhatsApp com `project_id`+`callback_path`) e `desenvolveto-whatsapp-inbound` (volta: Evolution→Supabase→`collect-response`→resposta). |
 | `supabase/migrations/` | Schema relacional/grafo versionado. |
 | `legacy/argon_viabilidade_graph_engine.py` | Script original (referência histórica; não importar). |
 
