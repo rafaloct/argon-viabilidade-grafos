@@ -57,7 +57,7 @@ e das práticas de project finance:
 | L4 | ~~`desc_duplicatas` 70%/5d~~ **RESOLVIDO (M36-cycle)** | `pct_rob_desconto_duplicatas` (0,70) e `prazo_desconto_duplicatas_dias` (5) paramétricos; zerar remove a fonte implícita (giro próprio +R$ 21,6k). | ✅ |
 | L5 | ~~TIR híbrida~~ **RESOLVIDO (M27)** | `tir_projeto_fcff_pct` (desalavancada, 53,98%) e `tir_acionista_fcfe_pct` (113,16%) separados; TIR híbrida mantida para paridade legada. | ✅ |
 | L6 | ~~TMA fixa em 12% a.a.~~ **RESOLVIDO (M34)** | `metodo_tma="wacc"`: custo equity (15%) e dívida pós-IR (8%×0,66=5,28%) ponderados sobre capital remunerado → TMA efetiva 9,21%, VPL R$ 490.897. `"fixo"` preserva golden. | ✅ (Selic via conector BCB ainda pendente) |
-| L7 | ~~ICMS simplificado~~ **RESOLVIDO opt-in (M39)** | `icms_credito_detalhado=True`: crédito de entradas c/ `aliquota_icms_compras` + CIAP 48 avos × 4 anos + `saldo_credor_icms`; VPL 417k→429k no case. ICMS-ST segue pendente (depende CNAE). | ✅ |
+| L7 | ~~ICMS simplificado~~ **RESOLVIDO opt-in (M39/M49)** | `icms_credito_detalhado=True`: crédito de entradas c/ `aliquota_icms_compras` + CIAP 48 avos × 4 anos + `saldo_credor_icms`; VPL 417k→429k no case. **ICMS-ST (M49)**: camada consultiva `icms_st` opt-in (PVPA = receita inter × (1+MVA); ST = PVPA × alíquota destino − ICMS próprio inter) com `cnae_principal`, `pct_vendas_interestaduais`, `mva_ajustada_pct`, alíquota inter 4% (Res. SF 13/2012); renderizado em documento/XLSX/UI (M50). | ✅ |
 | L8 | ~~ICSD sem ΔNCG~~ **RESOLVIDO (M27+M34)** | CFADS com ΔNCG; `solvencia_bancaria.politica`: piso 1,30, mínimo observado 2,97, anos abaixo, `aprovado`. | ✅ |
 
 ## 5. Soluções análogas estudadas
