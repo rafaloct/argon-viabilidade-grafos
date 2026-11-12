@@ -202,11 +202,16 @@
       "id": "M73",
       "data": "2026-11-12",
       "desc": "Roteiro documental + status por projeto + gate de protocolo (docs guia, endpoints documentacao, UI interativa)"
+    },
+    {
+      "id": "M74",
+      "data": "2026-11-12",
+      "desc": "Exports Cerrado + convencoes bancarias + Apresentacao Bancaria PPTX (5 formatos)"
     }
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.42.0",
-  "ultimo_milestone": "M73: Roteiro de documentos obrigatorios em producao — src/documentos_guia.py (guia como obter/canal/custo/prazo/quem_preenche/url oficial por doc + roteiro_despacho por linha), GET/POST /projects/{id}/documentacao (status por projeto persistido em projects.documentacao_status JSONB, migration 004 aplicada), gate pronto_para_protocolo (bloqueante so libera se pronto/dispensado), UI interativa no passo Protocolo (select de status, guia expansivel, barra de progresso, links dos 4 docs gerados). Validado em prod: GET 51 docs/3 linhas, POST em_andamento persistido, status invalido 422. Restam: JAVA_CRUD_PRIMARY, parity_audit_logs persistido, RLS service_role hardening.",
+  "ultimo_milestone": "M74: Exports com identidade Cerrado + convencoes bancarias + deck PPTX. documents.py reescrito nos tokens do portal (papel/terra/dourado/vereda, Fraunces, faixa trancada); linha Ref., nota legal de documento eletronico e bloco Declaracao e Assinaturas no definitivo; PDF com banda terra+filete dourado, barras vereda e fecho de assinaturas. Novo src/presentations.py (python-pptx): kind=apresentacao&format=pptx gera deck 16:9 de 7 slides (capa, KPIs, usos e fontes, projecao, enquadramento, roteiro de protocolo, fechamento); verificado em prod: 5 exports 200. MCP google indisponivel no momento — Slides nativo pendente.",
   "marcos_recentes": [
     {
       "id": "M55",
