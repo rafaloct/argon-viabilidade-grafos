@@ -379,7 +379,7 @@
     "M71": "DONE 2026-11-12: desenvolveto-core-java-staging no ar (H2 standalone), shadow parity LIVE no staging BFF — PASS diff R$0,00",
     "M72": "Zero-Downtime Cutover with Circuit-Breaker fallback to Python DAG",
     "M72_PROD": {
-      "status": "PHASES_1_2_DONE_PRIMARY_PENDING",
+      "status": "DONE_PRIMARY_ACTIVE",
       "evidence": {
         "java_prod_app": "BUiVim6fF1_br6wJ3E-Z7",
         "java_domain": "https://api-java.ipexdesenvolvimento.cloud",
@@ -407,9 +407,22 @@
           "status": "ACTIVE",
           "engine": "openrouter:nvidia/nemotron-3.5-super-vl:free",
           "smoke": "voice-extract extraiu produto/capacidade/preco/municipio de texto livre"
+        },
+        "cutover": {
+          "java_evaluate_primary": true,
+          "engine_observado": "java-core (3/3 requests)",
+          "vpl_corrigido": 417339.34,
+          "vpl_legado": 457413.06,
+          "fallback": "python-fallback automatico se Java falhar/timeout 2s",
+          "shadow_continua": true,
+          "rollback": "JAVA_EVALUATE_PRIMARY=false + redeploy (~2min)"
         }
       },
-      "pending": "M72 gate humano para JAVA_EVALUATE_PRIMARY=true; persistir parity_audit_logs (service_role); OPENROUTER_API_KEY configurada e verificada em prod"
+      "pendencias_pos_cutover": [
+        "persistir parity_audit_logs (service_role)",
+        "RLS hardening",
+        "CRUD Java (fase 4 opcional)"
+      ]
     }
   }
 }
