@@ -1,0 +1,74 @@
+# 16 — Análise de Gaps: Documento Legado (PDF 50p) vs Plataforma (M29)
+
+Auditoria estrutural do PDF "anexo 3 planilhas para apoio de elaboração a projetos
+empresariais" — o artefato final que a plataforma precisa operacionalizar ponta a
+ponta. O PDF é a materialização do Projeto Empresarial que o BASA/FCO aceita:
+o produto da plataforma não é o simulador, é **este documento**.
+
+## 1. Estrutura do documento legado (50 páginas)
+
+| # | Seção legado | Conteúdo |
+| :-- | :--- | :--- |
+| P1 | Capa | Empreendimento, programa (FCO), município/data |
+| P2 | Carta Consulta (§13) | Origem dos recursos + itens do projeto (bens e serviços + giro ≤30%) |
+| P3 | §3.1.3 Investimentos fixos a realizar | **23 itens de máquinas/equipamentos** (qtd × unitário × total) |
+| P4 | §3.1.4 Móveis e utensílios | **17 itens de mobiliário** (qtd × unitário × total) |
+| P5-7 | §4.1–4.3 | Investimentos fixos realizados/a realizar; financiamento por item; condições FCO (carência 24m, amort 48m, 8%+TJLP; giro 12m/12m) |
+| P7-8 | §4.4–4.5 | Demonstrativo mensal de desembolso (3 parcelas) + Usos e Fontes realizado/a realizar |
+| P11 | §4.6 Garantias | Aval dos sócios, terreno, construção, máquinas, outras |
+| P11 | §5.1 Capacidade | Linha de produtos × capacidade × ramp-up |
+| P13-20 | §5.2–5.3 | Custos de produção + **memória itemizada**: MP/MS por nível, MOD/MOI **por cargo**, encargos, energia (HD/DA/HA), manutenção 0,5%, seguros %, depreciação %, embalagens **por tipo e % da produção**, transporte, outros 1% |
+| P24 | §5.4 | Projeção de vendas (produto × preço × ano) |
+| P25-33 | §5.5 | DRE completo + memória de ICMS débito/crédito, PIS/FINSOCIAL, CS (9,09%), IR (25%/30%) |
+| P34-37 | §5.6 | NCG: 5 necessidades + 4 recursos + variação, com fórmulas explícitas |
+| P38-40 | §5.7 | Fluxo de caixa + memória (auto geração, financiamentos, aporte, amortização, IR pago, Δgiro) |
+| P41-43 | §V.1 | Análise vertical + margem de contribuição |
+| P44-47 | §V.2 | PEO/PEF em %, R$ e **volume físico equivalente (t/mês)** |
+| P48 | §V.3 | Quadro de avaliação: fluxo descontado a 12% |
+| P49 | §3.1-3.2 | Payback (anos + **meses**), VAL/VPL |
+| P49-50 | §3.3 | **TIR por horizonte 3/4/5/6 anos (período/anual/mensal) + TIR descontada** |
+
+## 2. Matriz de cobertura da plataforma
+
+| Legado | Status | Onde |
+| :--- | :--- | :--- |
+| Motor de cálculo completo (golden parity) | FEITO | `FinancialViabilityDAG` — VPL/TIR/payback/PEO/PEF/NCG/FC conferidos |
+| Correção dos 7 bugs da planilha | FEITO | flag `corrigir_bugs_planilha_legada` |
+| DRE detalhado, fluxo de caixa, cronograma de dívida | FEITO | `dre_detalhada`, `fluxo_caixa_detalhado`, `cronograma_divida` |
+| Usos e Fontes | PARCIAL | totais ok; falta split **realizado vs a realizar** por categoria |
+| Composição da NCG por componente | **FEITO (M29)** | `capital_giro_detalhado` (10 componentes) |
+| TIR multi-horizonte + TIR descontada + mensal | **FEITO (M29)** | `tir_por_horizonte` (3-6 anos, período/anual/mensal) |
+| PEO/PEF em volume físico (kg/mês) | **FEITO (M29)** | `peo_equivalente_kg_mes`, `pef_equivalente_kg_mes` |
+| Payback em meses | **FEITO (M29)** | `payback_descontado_meses` |
+| Carta Consulta / Projeto Definitivo | PARCIAL | `documents.py` gera resumo executivo — falta profundidade §3.1.3/§4/§5.3 |
+| **Orçamento discriminado de CAPEX (23+17 itens)** | **GAP CRÍTICO** | inputs aceitam só totais; falta `itens_investimento[]` (desc, qtd, unit, total) |
+| **Quadro de pessoal por cargo (MOD/MOI)** | **GAP** | inputs agregados; falta `quadro_pessoal[]` (cargo, qtd, salário) |
+| **Demonstrativo de desembolso mensal (3 parcelas ano 0)** | **GAP** | `cronograma_divida` é anual; falta cronograma mensal carência/desembolso |
+| Seção de garantias do projeto | **GAP** | `legal.match_financing_lines` lista garantias admissíveis genéricas; falta `garantias_oferecidas[]` por projeto |
+| Memória de ICMS débito/crédito exposta | PARCIAL | calculada no motor; não renderizada nos documentos |
+| Itens de CAPEX pré-operacionais (veículo, instalações, montagem, ensaios, treinamento) | **GAP** | só 4 buckets CAPEX; legado tem categorias adicionais |
+| Embalagem por tipo/% da produção | **GAP** | custo agregado por capacidade; falta breakdown por tipo de embalagem |
+| Programa de fomento no cabeçalho (FCO/FNO), data/local | PARCIAL | identificação parcial; falta `programa_fomento`, `data_documento`, `local_documento` |
+| Renderização do documento completo 50p equivalente | **ROADMAP** | gerador `render_projeto_empresarial_completo()` com todas as seções |
+
+## 3. Entregue neste milestone (M29)
+
+- `tir_por_horizonte` — reproduz o quadro TIR período/anual/mensal (3-6 anos) e TIR descontada (IRR sobre fluxos descontados à TMA): 6 anos → período 27,16% vs 31,40% legado (fluxos corrigidos).
+- `payback_descontado_meses` (35,0 meses no case corrigido).
+- `peo_equivalente_kg_mes` / `pef_equivalente_kg_mes` — didática "equivale a vender X toneladas/mês" do legado.
+- `capital_giro_detalhado` — os 10 componentes da NCG expostos para renderização.
+- UI sem emojis: 50 glifos → ícones flat SVG (stroke `currentColor`, classe `.ico`).
+
+## 4. Roadmap de operacionalização (ordem sugerida)
+
+1. **Schema itemizado**: `itens_investimento[]` (categoria, descrição, qtd, valor unitário) e `quadro_pessoal[]` (função, qtd, salário, MO direta/indireta) — alimentam o orçamento discriminado que o banco exige e derivam os totais automaticamente (totais viram nós derivados, não inputs).
+2. **Gerador documento completo**: `render_projeto_empresarial()` reproduzindo as 9 seções do legado (capa → carta consulta → orçamento itemizado → financeiro → projeções → análise), com cronograma mensal de desembolso e seção de garantias.
+3. **Campos de capa**: `programa_fomento` (FCO/FNO/BNDES/Pronampe), `local_documento`, `data_documento`, `garantias_oferecidas[]`.
+4. **Categorias CAPEX pré-operacionais**: veículo, instalações, montagem/engenharia, ensaios operacionais, treinamento (impacto: depreciação e % financiável por item — o legado financia 80%/20% por categoria).
+5. **Breakdown de embalagem** por tipo e participação na produção.
+
+## 5. Nota de UX
+
+A pedido do usuário, a interface migrou de emojis para ícones flat SVG
+(monocromáticos, `currentColor`, traço 2px, cantos arredondados — estilo
+executivo consistente com a identidade Cerrado/institucional).

@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -33,7 +33,8 @@
     "M25_TRILHA_GUIADA_DO_PRODUTOR_AND_CERRADO_FLAT_DESIGN",
     "M26_AUDITORIA_CIENTIFICA_MOTOR_TIR_BISSECAO_TORNADO_MONTECARLO",
     "M27_REGIMES_TRIBUTARIOS_REFORMA_EC132_LC214_FCFF_FCFE_CFADS",
-    "M28_REGIMES_TRIBUTARIOS_E_IVA_DUAL_COMO_MODOS_EFETIVOS_DE_CALCULO"
+    "M28_REGIMES_TRIBUTARIOS_E_IVA_DUAL_COMO_MODOS_EFETIVOS_DE_CALCULO",
+    "M29_ANALISE_GAPS_PDF_LEGADO_TIR_HORIZONTE_NCG_DETALHADA_FLAT_ICONS"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],

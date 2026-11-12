@@ -507,6 +507,46 @@ class FinancialViabilityDAG:
                 payback_descontado_anos = t + (abs(prev) / fd)
                 break
 
+        # TIR por horizonte (3, 4, 5 e 6 anos), TIR descontada e TIR mensal —
+        # reproduz o quadro "T.I.R PERÍODO / ANUAL / MENSAL" do documento legado.
+        tir_por_horizonte = []
+        for h in (3, 4, 5, 6):
+            if h > n_years:
+                break
+            tir_h = self._compute_irr([-inv_total_empreendimento] + saldo_caixa[:h])
+            tir_h_anual = ((1.0 + tir_h) ** (1.0 / h)) - 1.0 if tir_h > -1.0 else 0.0
+            tir_h_mensal = ((1.0 + tir_h_anual) ** (1.0 / 12.0)) - 1.0 if tir_h_anual > -1.0 else 0.0
+            # TIR descontada: IRR sobre os fluxos já descontados à TMA,
+            # conforme o quadro "T.I.R. DESCONTADA" do documento legado.
+            tir_desc_h = self._compute_irr([-inv_total_empreendimento] + fluxo_descontado[:h])
+            tir_desc_anual = ((1.0 + tir_desc_h) ** (1.0 / h)) - 1.0 if tir_desc_h > -1.0 else 0.0
+            tir_desc_mensal = ((1.0 + tir_desc_anual) ** (1.0 / 12.0)) - 1.0 if tir_desc_anual > -1.0 else 0.0
+            tir_por_horizonte.append({
+                "horizonte_anos": h,
+                "tir_periodo_pct": round(tir_h * 100.0, 2),
+                "tir_anual_pct": round(tir_h_anual * 100.0, 2),
+                "tir_mensal_pct": round(tir_h_mensal * 100.0, 2),
+                "tir_descontada_periodo_pct": round(tir_desc_h * 100.0, 2),
+                "tir_descontada_anual_pct": round(tir_desc_anual * 100.0, 2),
+                "tir_descontada_mensal_pct": round(tir_desc_mensal * 100.0, 2),
+            })
+
+        # Equivalência física do ponto de equilíbrio (didática do documento
+        # legado: "equivale a vender X toneladas de charque por mês")
+        preco_medio = (
+            (inp.preco_venda_principal_kg + inp.preco_venda_subproduto_kg) / 2.0
+            if inp.preco_venda_subproduto_kg
+            else inp.preco_venda_principal_kg
+        )
+        peo_kg_mes = [
+            round(peo_rs[t] / preco_medio / 12.0, 1) if preco_medio > 0 else 0.0
+            for t in range(n_years)
+        ]
+        pef_kg_mes = [
+            round(pef_rs[t] / preco_medio / 12.0, 1) if preco_medio > 0 else 0.0
+            for t in range(n_years)
+        ]
+
         self._add_node("peo_rs", peo_rs, ["peo_pct", "rob"])
         self._add_node("pef_rs", pef_rs, ["pef_pct", "rob"])
         self._add_node("vpl_liquido", vpl_liquido, ["vp_fluxos_descontados", "inv_total_empreendimento"])
@@ -783,6 +823,18 @@ class FinancialViabilityDAG:
             "fluxo_caixa_detalhado": fluxo_caixa_detalhado,
             "cronograma_divida": cronograma_divida,
             "solvencia_bancaria": solvencia_bancaria,
+            "capital_giro_detalhado": {
+                "caixa_minimo_rs": [round(x, 2) for x in caixa_minimo],
+                "financiamento_vendas_rs": [round(x, 2) for x in financ_vendas],
+                "estoque_materia_prima_rs": [round(x, 2) for x in estoque_mp],
+                "estoque_material_secundario_rs": [round(x, 2) for x in estoque_ms],
+                "estoque_produto_acabado_rs": [round(x, 2) for x in estoque_pa],
+                "credito_fornecedores_rs": [round(x, 2) for x in cred_fornec],
+                "desconto_duplicatas_rs": [round(x, 2) for x in desc_duplicatas],
+                "impostos_a_recolher_rs": [round(x, 2) for x in impostos_giro],
+                "fco_capital_giro_associado_rs": [round(x, 2) for x in fco_giro_recurso],
+                "capital_giro_proprio_rs": [round(x, 2) for x in cap_giro_proprio],
+            },
             "analise_regime_tributario": analise_regime_tributario,
             "reforma_tributaria_consumo": reforma_tributaria_consumo,
             "trilha_auditoria": trilha_auditoria,
@@ -792,7 +844,11 @@ class FinancialViabilityDAG:
                 "tir_interna_6_anos_pct": round(tir_periodo_6y * 100.0, 2),
                 "tir_projeto_fcff_pct": round(tir_projeto_fcff * 100.0, 2),
                 "tir_acionista_fcfe_pct": round(tir_acionista_fcfe * 100.0, 2),
+                "tir_por_horizonte": tir_por_horizonte,
                 "payback_descontado_anos": round(payback_descontado_anos, 2),
+                "payback_descontado_meses": round(payback_descontado_anos * 12.0, 1),
+                "peo_equivalente_kg_mes": peo_kg_mes,
+                "pef_equivalente_kg_mes": pef_kg_mes,
             },
             "usos_e_fontes": {
                 "usos_total_rs": round(usos_totais, 2),
