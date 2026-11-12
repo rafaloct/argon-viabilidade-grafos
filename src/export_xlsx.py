@@ -679,7 +679,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     _auto_fit_columns(ws_pes)
 
     # 10. ABA CAPITAL DE GIRO (seção 7 do legado — composição)
-    _write_matrix_sheet(
+    ws_cg, cg_end_row = _write_matrix_sheet(
         wb, "Capital de Giro",
         "COMPOSIÇÃO DA NECESSIDADE DE CAPITAL DE GIRO (NCG)",
         "Componente", anos_dre,
@@ -697,6 +697,53 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
             ("Necessidade de Capital de Giro (NCG)", projecao.get("necessidade_giro_rs", []), True, "currency"),
         ],
     )
+
+    # 10a. BLOCO ICMS-ST (CONSULTIVO — opt-in; a substituição tributária é apurada
+    # à parte e NÃO integra deduções de vendas, DRE ou fluxo de caixa neste
+    # milestone). Só é emitido quando o resultado carrega o bloco "icms_st".
+    icms_st = result.get("icms_st") or {}
+    if icms_st:
+        n_anos_st = len(icms_st.get("base_st_rs") or anos_dre)
+        end_col_st = 1 + n_anos_st
+        end_letter_st = get_column_letter(end_col_st)
+        row_st = cg_end_row + 1
+        ws_cg.merge_cells(f"A{row_st}:{end_letter_st}{row_st}")
+        _apply_header_style(
+            ws_cg.cell(row=row_st, column=1),
+            "ICMS SUBSTITUIÇÃO TRIBUTÁRIA (CONSULTIVO — SEM EFEITO EM DEDUÇÕES, DRE OU FLUXO DE CAIXA)",
+            bg_color=COLOR_SUBHEADER_BG, font_size=11,
+        )
+        row_st += 1
+        params_st = (
+            f"CNAE: {icms_st.get('cnae_principal') or '-'}  |  "
+            f"Vendas interestaduais: {(icms_st.get('pct_vendas_interestaduais') or 0.0):.0%} da ROB  |  "
+            f"MVA ajustada: {(icms_st.get('mva_utilizada') or 0.0):.0%}  |  "
+            f"Alíquota interna destino: {(icms_st.get('aliquota_icms_interna_destino_efetiva') or 0.0):.0%}  |  "
+            f"Alíquota interestadual: {(icms_st.get('aliquota_icms_interestadual') or 0.0):.0%}"
+        )
+        ws_cg.cell(row=row_st, column=1).value = params_st
+        ws_cg.cell(row=row_st, column=1).font = Font(name=FONT_NAME, size=9, italic=True)
+        row_st += 1
+        st_header_row = row_st
+        _apply_header_style(ws_cg.cell(row=row_st, column=1), "Conta ICMS-ST", bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        for i in range(n_anos_st):
+            _apply_header_style(ws_cg.cell(row=row_st, column=2 + i), f"Ano {i + 1} (R$)", bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        row_st += 1
+        for label_st, key_st, bold_st in [
+            ("ROB Interestadual (outros UFs)", "rob_interestadual_rs", False),
+            ("Base ST — PVPA (receita × (1 + MVA))", "base_st_rs", False),
+            ("(-) ICMS Próprio Interestadual", "icms_proprio_interestadual_rs", False),
+            ("ICMS-ST Devido (base × alíquota interna)", "icms_st_devido_rs", False),
+            ("(=) ICMS-ST a Recolher (piso zero)", "icms_st_a_recolher_rs", True),
+        ]:
+            _apply_text_cell(ws_cg.cell(row=row_st, column=1), label_st, bold=bold_st)
+            for i, v in enumerate(icms_st.get(key_st) or []):
+                _apply_currency_cell(ws_cg.cell(row=row_st, column=2 + i), v, bold=bold_st)
+            row_st += 1
+        _add_thin_borders(ws_cg, st_header_row, row_st - 1, 1, end_col_st)
+        if icms_st.get("observacao"):
+            ws_cg.cell(row=row_st + 1, column=1).value = f"Nota: {icms_st.get('observacao')}"
+            ws_cg.cell(row=row_st + 1, column=1).font = Font(name=FONT_NAME, size=9, italic=True)
 
     # 11. ABA EMBALAGEM (memória de cálculo do custo de embalagem)
     _write_matrix_sheet(

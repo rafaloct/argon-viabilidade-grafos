@@ -214,6 +214,67 @@ def test_xlsx_parecer_condicional_vpl_negativo():
         assert "✅" not in parecer and "FAVORÁVEL" not in parecer
 
 
+def test_xlsx_icms_st_consultivo_block():
+    """Bloco 'ICMS-ST (Consultivo)' é emitido na aba Capital de Giro apenas
+    quando aplicar_icms_st=True (opt-in; sem efeito no baseline)."""
+    inp = MinimumViableProjectInputs(
+        razao_social="Duty Indústria de Charque Ltda", municipio="Palmas",
+        aplicar_icms_st=True, pct_vendas_interestaduais=0.30,
+    )
+    result = FinancialViabilityDAG(inp).evaluate()
+    buffer = generate_viability_xlsx(result, inp)
+    wb = openpyxl.load_workbook(buffer)
+    ws = wb["Capital de Giro"]
+
+    rotulos = {
+        str(ws.cell(row=r, column=1).value): r
+        for r in range(1, ws.max_row + 1)
+        if ws.cell(row=r, column=1).value
+    }
+    assert any("ICMS SUBSTITUIÇÃO TRIBUTÁRIA" in rotulo for rotulo in rotulos)
+
+    st = result["icms_st"]
+    for rotulo, key in [
+        ("ROB Interestadual (outros UFs)", "rob_interestadual_rs"),
+        ("Base ST — PVPA (receita × (1 + MVA))", "base_st_rs"),
+        ("(-) ICMS Próprio Interestadual", "icms_proprio_interestadual_rs"),
+        ("ICMS-ST Devido (base × alíquota interna)", "icms_st_devido_rs"),
+        ("(=) ICMS-ST a Recolher (piso zero)", "icms_st_a_recolher_rs"),
+    ]:
+        assert rotulo in rotulos, f"Linha '{rotulo}' ausente na aba Capital de Giro"
+        r = rotulos[rotulo]
+        for i, v in enumerate(st[key]):
+            assert abs(ws.cell(row=r, column=2 + i).value - v) < 0.01
+
+    # Nota consultiva (observacao do motor) presente no rodapé do bloco
+    textos = [
+        str(ws.cell(row=r, column=1).value)
+        for r in range(1, ws.max_row + 1)
+        if ws.cell(row=r, column=1).value
+    ]
+    assert any("MVA ajustada" in t for t in textos)
+    assert any(t.startswith("Nota:") and "consultivo" in t.lower() for t in textos)
+
+    # Sem a flag o bloco não é emitido
+    buffer_off = generate_viability_xlsx(*_default_result_inputs())
+    wb_off = openpyxl.load_workbook(buffer_off)
+    ws_off = wb_off["Capital de Giro"]
+    rotulos_off = [
+        str(ws_off.cell(row=r, column=1).value)
+        for r in range(1, ws_off.max_row + 1)
+        if ws_off.cell(row=r, column=1).value
+    ]
+    assert not any("ICMS SUBSTITUIÇÃO TRIBUTÁRIA" in t for t in rotulos_off)
+    assert "(=) ICMS-ST a Recolher (piso zero)" not in rotulos_off
+
+
+def _default_result_inputs():
+    inp = MinimumViableProjectInputs(
+        razao_social="Duty Indústria de Charque Ltda", municipio="Palmas",
+    )
+    return FinancialViabilityDAG(inp).evaluate(), inp
+
+
 def test_xlsx_piso_dscr_politica():
     """Coluna 'Piso Mínimo' na aba ICSD deve refletir dscr_minimo_politica (1.30), não 1.20x."""
     inp = MinimumViableProjectInputs(

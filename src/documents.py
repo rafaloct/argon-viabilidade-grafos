@@ -697,6 +697,31 @@ def _regime_tributario_html(result: Dict[str, Any]) -> str:
             ],
             numeric_cols=set(range(1, n + 1)),
         )
+    st = result.get("icms_st") or {}
+    if st:
+        n_st = max((len(v) for v in st.values() if isinstance(v, list)), default=0)
+        html_out += "<h3>ICMS Substituição Tributária (Consultivo)</h3>" + _table(
+            ["Conta ICMS-ST"] + [f"Ano {t + 1}" for t in range(n_st)],
+            [
+                ["ROB interestadual (outros UFs)"] + [_brl(v) for v in (st.get("rob_interestadual_rs") or [])],
+                ["Base ST — PVPA (receita × (1 + MVA))"] + [_brl(v) for v in (st.get("base_st_rs") or [])],
+                ["(-) ICMS próprio interestadual"] + [_brl(v) for v in (st.get("icms_proprio_interestadual_rs") or [])],
+                ["ICMS-ST devido (base × alíquota interna destino)"] + [_brl(v) for v in (st.get("icms_st_devido_rs") or [])],
+                ["(=) ICMS-ST a recolher (piso zero)"] + [_brl(v) for v in (st.get("icms_st_a_recolher_rs") or [])],
+            ],
+            numeric_cols=set(range(1, n_st + 1)),
+        )
+        params_st = (
+            f"Vendas interestaduais: {_pct((st.get('pct_vendas_interestaduais') or 0.0) * 100)} da ROB · "
+            f"MVA ajustada: {_pct((st.get('mva_utilizada') or 0.0) * 100)} · "
+            f"alíquota interna destino: {_pct((st.get('aliquota_icms_interna_destino_efetiva') or 0.0) * 100)} · "
+            f"alíquota interestadual: {_pct((st.get('aliquota_icms_interestadual') or 0.0) * 100)}"
+        )
+        if st.get("cnae_principal"):
+            params_st += f" · CNAE: {_esc(st.get('cnae_principal'))}"
+        html_out += _narrativa(params_st)
+        if st.get("observacao"):
+            html_out += f'<div class="alert">{_esc(st.get("observacao"))}</div>'
     notas = " ".join(x for x in [art.get("nota_metodologica"), art.get("observacao")] if x)
     if notas:
         html_out += f'<div class="alert">{_esc(notas)}</div>'
@@ -1230,6 +1255,27 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                     lines.append(
                         f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (icms.get(key) or []))
                     )
+            st = result.get("icms_st") or {}
+            if st:
+                lines.append("ICMS Substituicao Tributaria (consultivo):")
+                lines.append(
+                    f"  Vendas interestaduais {_num((st.get('pct_vendas_interestaduais') or 0.0) * 100)}% da ROB | "
+                    f"MVA {_num((st.get('mva_utilizada') or 0.0) * 100)}% | "
+                    f"aliq. interna destino {_num((st.get('aliquota_icms_interna_destino_efetiva') or 0.0) * 100)}% | "
+                    f"aliq. interestadual {_num((st.get('aliquota_icms_interestadual') or 0.0) * 100)}%"
+                )
+                for key, label in [
+                    ("rob_interestadual_rs", "ROB interestadual"),
+                    ("base_st_rs", "Base ST (PVPA)"),
+                    ("icms_proprio_interestadual_rs", "(-) ICMS proprio"),
+                    ("icms_st_devido_rs", "ICMS-ST devido"),
+                    ("icms_st_a_recolher_rs", "(=) ST a recolher"),
+                ]:
+                    lines.append(
+                        f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (st.get(key) or []))
+                    )
+                if st.get("observacao"):
+                    lines.append(f"  Obs.: {st.get('observacao')}")
         rt = result.get("reforma_tributaria_consumo") or {}
         if rt:
             lines.append("")

@@ -1270,6 +1270,33 @@
                   Crédito real de entradas + CIAP + saldo credor
                 </div>
               </div>
+              <div class="form-group">
+                <label>ICMS Substituição Tributária (Consultivo)</label>
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57534a; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #ffffff; cursor: pointer;" title="Quando marcado, apura o ICMS-ST devido nas vendas para outros UFs (base PVPA = receita interestadual x (1 + MVA)). Bloco estritamente consultivo — não altera deduções de vendas, DRE nem fluxo de caixa" onclick="document.getElementById('aplicarIcmsSt').click()">
+                  <input type="checkbox" id="aplicarIcmsSt" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
+                  Apurar ICMS-ST nas vendas interestaduais
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Vendas Interestaduais (% da ROB)</label>
+                <input type="number" step="0.1" min="0" max="100" id="pctVendasInterestaduais" value="30.0" title="Fração da receita bruta destinada a outros UFs — base de incidência da substituição tributária">
+              </div>
+              <div class="form-group">
+                <label>MVA/IVA Ajustada (%)</label>
+                <input type="number" step="0.1" id="mvaAjustadaPct" placeholder="40.0 (padrão)" title="Margem de Valor Agregado do convênio/protocolo ajustada para a operação interestadual. Vazio = padrão documental de 40%">
+              </div>
+              <div class="form-group">
+                <label>Alíquota ICMS Interna Destino (%)</label>
+                <input type="number" step="0.1" id="aliquotaIcmsInternaDestino" placeholder="= alíquota de vendas" title="Alíquota interna do ICMS no UF de destino. Vazio = mesma alíquota efetiva das vendas">
+              </div>
+              <div class="form-group">
+                <label>Alíquota ICMS Interestadual (%)</label>
+                <input type="number" step="0.1" id="aliquotaIcmsInterestadual" value="4.0" title="4% nas operações Sul/Sudeste → Norte/Nordeste/Centro-Oeste/ES (Res. SF nº 13/2012); 7% nas demais rotas internas; 12% para mercadoria importada">
+              </div>
+              <div class="form-group">
+                <label>CNAE Principal</label>
+                <input type="text" id="cnaePrincipal" placeholder="ex.: 10.11-2-01" title="Embasa a lista de mercadorias sujeitas a ST (conector Receita/CNPJ)">
+              </div>
             </div>
           </div>
 
@@ -2762,6 +2789,56 @@
             hI += `</tbody></table></div></details>`;
           }
         }
+
+        // 8b. ICMS Substituição Tributária (data.icms_st — opt-in consultivo; não
+        //     altera deduções de vendas, DRE nem fluxo de caixa neste milestone).
+        const icmsSt = data.icms_st;
+        if (icmsSt && typeof icmsSt === 'object') {
+          const linhasSt = [
+            ['rob_interestadual_rs', 'ROB interestadual (outros UFs)'],
+            ['base_st_rs', 'Base ST — PVPA (receita × (1 + MVA))'],
+            ['icms_proprio_interestadual_rs', '(−) ICMS próprio interestadual'],
+            ['icms_st_devido_rs', 'ICMS-ST devido (base × alíquota interna destino)'],
+            ['icms_st_a_recolher_rs', '(=) ICMS-ST a recolher (piso zero)']
+          ];
+          const nAnosSt = Math.max(0, ...linhasSt.map(([k]) => Array.isArray(icmsSt[k]) ? icmsSt[k].length : 0));
+          if (nAnosSt > 0) {
+            const aplicavelSt = icmsSt.aplicavel !== false;
+            const hintSt = [
+              `MVA ${fmtPct((Number(icmsSt.mva_utilizada) || 0) * 100, 0)}`,
+              `interna destino ${fmtPct((Number(icmsSt.aliquota_icms_interna_destino_efetiva) || 0) * 100, 1)}`,
+              `interestadual ${fmtPct((Number(icmsSt.aliquota_icms_interestadual) || 0) * 100, 1)}`,
+              `${fmtPct((Number(icmsSt.pct_vendas_interestaduais) || 0) * 100, 0)} da ROB`,
+              aplicavelSt ? 'aplicável' : 'não aplicável (sem vendas interestaduais)'
+            ];
+            if (icmsSt.cnae_principal) hintSt.push(`CNAE ${icmsSt.cnae_principal}`);
+            hI += `<details class="disc-panel">
+              <summary>
+                <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+                <span>ICMS Substituição Tributária (Consultivo)</span>
+                <span class="disc-hint">${hintSt.join(' &bull; ')}</span>
+              </summary>
+              ${icmsSt.observacao ? `<p class="disc-note">${icmsSt.observacao}</p>` : ''}
+              <div style="overflow-x: auto;">
+              <table class="disc-table" style="text-align: right;">
+                <thead>
+                  <tr>
+                    <th>Conta ICMS-ST</th>
+                    ${Array.from({ length: nAnosSt }, (_, i) => `<th style="text-align: right;">Ano ${i + 1}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>`;
+            linhasSt.forEach(([k, rotulo]) => {
+              const serie = Array.isArray(icmsSt[k]) ? icmsSt[k] : [];
+              const destaque = (k === 'icms_st_a_recolher_rs');
+              hI += `<tr style="${destaque ? 'font-weight: 700; background: rgba(43,42,35,0.02);' : ''}">
+                <td style="text-align: left;">${rotulo}</td>
+                ${Array.from({ length: nAnosSt }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join('')}
+              </tr>`;
+            });
+            hI += `</tbody></table></div></details>`;
+          }
+        }
         icmsView.innerHTML = hI;
       }
 
@@ -3149,6 +3226,27 @@
 
       const icmsDetEl = document.getElementById('icmsCreditoDetalhado');
       if (icmsDetEl && icmsDetEl.checked) inputs.icms_credito_detalhado = true;
+
+      // ICMS Substituição Tributária (opt-in consultivo): os seis campos só
+      // viajam no payload quando o checkbox está marcado — o motor emite o
+      // bloco "icms_st" aditivo, sem efeito em deduções, DRE ou fluxo de caixa.
+      const icmsStEl = document.getElementById('aplicarIcmsSt');
+      if (icmsStEl && icmsStEl.checked) {
+        inputs.aplicar_icms_st = true;
+        const pctInterEl = document.getElementById('pctVendasInterestaduais');
+        inputs.pct_vendas_interestaduais = (parseFloat((pctInterEl || {}).value) || 0) / 100.0;
+        const mvaEl = document.getElementById('mvaAjustadaPct');
+        const mvaVal = mvaEl ? parseFloat(mvaEl.value) : NaN;
+        if (!isNaN(mvaVal)) inputs.mva_ajustada_pct = mvaVal / 100.0;
+        const aliqDestEl = document.getElementById('aliquotaIcmsInternaDestino');
+        const aliqDestVal = aliqDestEl ? parseFloat(aliqDestEl.value) : NaN;
+        if (!isNaN(aliqDestVal)) inputs.aliquota_icms_interna_destino = aliqDestVal / 100.0;
+        const aliqInterEl = document.getElementById('aliquotaIcmsInterestadual');
+        const aliqInterVal = aliqInterEl ? parseFloat(aliqInterEl.value) : NaN;
+        inputs.aliquota_icms_interestadual = (isNaN(aliqInterVal) ? 4.0 : aliqInterVal) / 100.0;
+        const cnaeEl = document.getElementById('cnaePrincipal');
+        if (cnaeEl && cnaeEl.value.trim() !== '') inputs.cnae_principal = cnaeEl.value.trim();
+      }
 
       const programaEl = document.getElementById('programaFomento');
       if (programaEl && programaEl.value !== 'FNO') inputs.programa_fomento = programaEl.value;

@@ -285,6 +285,31 @@ def test_render_projeto_definitivo_regimes_tributarios():
     assert _brl_fmt(art["icms_detalhado"]["recolher_rs"][0]) in html
 
 
+def test_render_projeto_definitivo_icms_st_consultivo():
+    """ICMS-ST (opt-in): subseção consultiva com tabela ano a ano, parâmetros e
+    observação — só renderiza quando o motor emite o bloco 'icms_st'."""
+    inp = MinimumViableProjectInputs(aplicar_icms_st=True, pct_vendas_interestaduais=0.30)
+    result = FinancialViabilityDAG(inp).evaluate()
+    html = documents.render_projeto_definitivo(result, inp)
+    st = result["icms_st"]
+    assert "ICMS Substituição Tributária (Consultivo)" in html
+    assert _brl_fmt(st["rob_interestadual_rs"][0]) in html
+    assert _brl_fmt(st["base_st_rs"][0]) in html
+    assert _brl_fmt(st["icms_st_a_recolher_rs"][0]) in html  # 132.283,80
+    assert "MVA ajustada" in html and "40.00%" in html
+    assert st["observacao"] in html
+    # Espelho no corpo de linhas do PDF definitivo
+    corpo = "\n".join(documents._pdf_lines(result, inp, definitivo=True))
+    assert "ICMS Substituicao Tributaria" in corpo
+    assert f"{st['icms_st_a_recolher_rs'][0]:,.2f}" in corpo
+    assert st["observacao"] in corpo
+    # Sem a flag o bloco nem é emitido nem renderizado
+    result_off, inp_off = _result_and_inputs()
+    assert "icms_st" not in result_off
+    html_off = documents.render_projeto_definitivo(result_off, inp_off)
+    assert "ICMS Substituição Tributária" not in html_off
+
+
 def test_render_projeto_definitivo_reforma_tributaria_consumo():
     """Reforma Tributária do Consumo: cronograma de transição + carga atual x IVA."""
     result, inp = _result_and_inputs()
