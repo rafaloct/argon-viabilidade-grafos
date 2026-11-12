@@ -1021,6 +1021,12 @@ class FinancialViabilityDAG:
             "cronograma_divida": cronograma_divida,
             "cronograma_mensal_divida": cronograma_mensal,
             "solvencia_bancaria": solvencia_bancaria,
+            "embalagem_detalhada": {
+                "saco_vacuo_30kg_rs": [round((0.70 * q / 30.0) * 0.98, 2) for q in qtd_produzida],
+                "saco_1kg_rs": [round((0.30 * q) * 0.12, 2) for q in qtd_produzida],
+                "caixa_papelao_rs": [round((q / 30.0) * 1.50, 2) for q in qtd_produzida],
+                "custo_total_rs": [round(x, 2) for x in custo_emb],
+            },
             "capa_documento": {
                 "programa_fomento": inp.programa_fomento,
                 "local_documento": inp.local_documento,
@@ -1471,6 +1477,10 @@ def _logical_view(payload: Dict[str, Any]) -> Dict[str, Any]:
         values = {p: payload.get(p) for p in parts}
         if all(v not in (None, "", [], {}) for v in values.values()):
             view[logical] = values
+    # Orçamento discriminado (M30): lista de itens preenchida já satisfaz o nó
+    # lógico orcamento_capex, mesmo sem os totais agregados (o motor os deriva).
+    if view.get("orcamento_capex") in (None, "", [], {}) and payload.get("itens_investimento"):
+        view["orcamento_capex"] = payload["itens_investimento"]
     return view
 
 

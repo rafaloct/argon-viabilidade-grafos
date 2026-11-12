@@ -206,3 +206,19 @@ def test_cronograma_mensal_m32():
     uf = res["usos_e_fontes"]
     assert abs(sp["usos_realizado_rs"] + sp["usos_a_realizar_rs"] - uf["usos_total_rs"]) < 0.01
     assert abs(sp["fontes_realizado_rs"] + sp["fontes_a_realizar_rs"] - uf["fontes_total_rs"]) < 0.01
+
+
+def test_embalagem_e_missing_inputs_itemizado():
+    import dataclasses
+    from src.engine import detect_missing_human_inputs
+    res = _res()
+    emb = res["embalagem_detalhada"]
+    # componentes somam o custo total de embalagem
+    for t in range(6):
+        assert abs(emb["saco_vacuo_30kg_rs"][t] + emb["saco_1kg_rs"][t]
+                   + emb["caixa_papelao_rs"][t] - emb["custo_total_rs"][t]) < 0.01
+    # payload com só itens_investimento → orcamento_capex satisfeito
+    p = dataclasses.asdict(MinimumViableProjectInputs())
+    p["itens_investimento"] = [{"categoria": "veiculo", "descricao": "x", "quantidade": 1, "valor_unitario": 1000}]
+    missing = detect_missing_human_inputs(p)
+    assert "orcamento_capex" not in [m["node_id"] for m in missing]
