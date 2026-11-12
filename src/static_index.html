@@ -3430,6 +3430,27 @@
       return data;
     }
 
+    // fetch + parseJsonResponse com uma nova tentativa automática quando o
+    // gateway devolve HTML (reinício do container no deploy, 502/503/524).
+    // Erros de API em JSON (422, 503 de persistência etc.) NÃO são retentados:
+    // são determinísticos e o detail real já chega ao usuário.
+    async function fetchJsonWithRetry(url, opts) {
+      let lastErr;
+      for (let i = 0; i < 2; i++) {
+        try {
+          return await parseJsonResponse(await fetch(url, opts));
+        } catch (e) {
+          lastErr = e;
+          if (i === 0 && (e.message || '').includes('reiniciando')) {
+            await new Promise(r => setTimeout(r, 3000));
+            continue;
+          }
+          throw e;
+        }
+      }
+      throw lastErr;
+    }
+
     function fmtPct(val, dec) {
       const d = (dec === undefined) ? 2 : dec;
       if (val === null || val === undefined || isNaN(Number(val))) return '—';
@@ -3675,12 +3696,11 @@
       const payload = { inputs: getSimulatorInputs() };
 
       try {
-        const resp = await fetch('/projects/evaluate?persist=true&persist_graph=true', {
+        const data = await fetchJsonWithRetry('/projects/evaluate?persist=true&persist_graph=true', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        const data = await parseJsonResponse(resp);
         lastEvaluatedResult = data;
         if (data.project_id) {
           activeProjectId = data.project_id;
@@ -3709,12 +3729,11 @@
 
         // Consulta de Políticas Regionais & Score 2045
         try {
-          const polResp = await fetch('/projects/regional-policy', {
+          const polData = await fetchJsonWithRetry('/projects/regional-policy', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
-          const polData = await parseJsonResponse(polResp);
           const score = polData.score_tocantins_2045 || {};
           const fno = polData.diretrizes_fno_basa || {};
           const est = polData.incentivos_estaduais_to || {};
