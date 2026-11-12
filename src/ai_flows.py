@@ -235,7 +235,7 @@ def _llm_config() -> Optional[tuple]:
     base = (os.environ.get("OPENROUTER_BASE_URL")
             or "https://openrouter.ai/api/v1").rstrip("/")
     model = (os.environ.get("AI_EXTRACT_MODEL")
-             or "meta-llama/llama-3.3-70b-instruct:free")
+             or "nvidia/nemotron-3.5-super-vl:free")
     return f"{base}/chat/completions", key, model
 
 
@@ -316,7 +316,12 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
         resp.raise_for_status()
         content = resp.json()["choices"][0]["message"]["content"]
         data = _parse_llm_json(content)
-    except Exception:
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning(
+            "voice-extract: LLM %s falhou (%s: %s) — usando extrator determinístico",
+            model, type(exc).__name__, exc,
+        )
         return None
 
     sector = str(data.get("detected_sector") or "").upper()
