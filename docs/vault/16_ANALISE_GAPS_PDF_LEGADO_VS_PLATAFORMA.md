@@ -35,21 +35,21 @@ o produto da plataforma não é o simulador, é **este documento**.
 | Motor de cálculo completo (golden parity) | FEITO | `FinancialViabilityDAG` — VPL/TIR/payback/PEO/PEF/NCG/FC conferidos |
 | Correção dos 7 bugs da planilha | FEITO | flag `corrigir_bugs_planilha_legada` |
 | DRE detalhado, fluxo de caixa, cronograma de dívida | FEITO | `dre_detalhada`, `fluxo_caixa_detalhado`, `cronograma_divida` |
-| Usos e Fontes | PARCIAL | totais ok; falta split **realizado vs a realizar** por categoria |
+| Usos e Fontes | **FEITO (M32/M45)** | totais + split **realizado vs a realizar** (`usos_fontes_split_realizado`), renderizado no documento |
 | Composição da NCG por componente | **FEITO (M29)** | `capital_giro_detalhado` (10 componentes) |
-| TIR multi-horizonte + TIR descontada + mensal | **FEITO (M29)** | `tir_por_horizonte` (3-6 anos, período/anual/mensal) |
+| TIR multi-horizonte + TIR descontada + mensal | **FEITO (M29/M45)** | `tir_por_horizonte` renderizado com 7 colunas (nominal + descontada) |
 | PEO/PEF em volume físico (kg/mês) | **FEITO (M29)** | `peo_equivalente_kg_mes`, `pef_equivalente_kg_mes` |
 | Payback em meses | **FEITO (M29)** | `payback_descontado_meses` |
-| Carta Consulta / Projeto Definitivo | PARCIAL | `documents.py` gera resumo executivo — falta profundidade §3.1.3/§4/§5.3 |
-| **Orçamento discriminado de CAPEX (23+17 itens)** | **GAP CRÍTICO** | inputs aceitam só totais; falta `itens_investimento[]` (desc, qtd, unit, total) |
-| **Quadro de pessoal por cargo (MOD/MOI)** | **GAP** | inputs agregados; falta `quadro_pessoal[]` (cargo, qtd, salário) |
-| **Demonstrativo de desembolso mensal (3 parcelas ano 0)** | **GAP** | `cronograma_divida` é anual; falta cronograma mensal carência/desembolso |
-| Seção de garantias do projeto | **GAP** | `legal.match_financing_lines` lista garantias admissíveis genéricas; falta `garantias_oferecidas[]` por projeto |
-| Memória de ICMS débito/crédito exposta | PARCIAL | calculada no motor; não renderizada nos documentos |
-| Itens de CAPEX pré-operacionais (veículo, instalações, montagem, ensaios, treinamento) | **GAP** | só 4 buckets CAPEX; legado tem categorias adicionais |
-| Embalagem por tipo/% da produção | **GAP** | custo agregado por capacidade; falta breakdown por tipo de embalagem |
-| Programa de fomento no cabeçalho (FCO/FNO), data/local | PARCIAL | identificação parcial; falta `programa_fomento`, `data_documento`, `local_documento` |
-| Renderização do documento completo 50p equivalente | **ROADMAP** | gerador `render_projeto_empresarial_completo()` com todas as seções |
+| Carta Consulta / Projeto Definitivo | **FEITO (M45)** | 22 seções numeradas, DRE completo, cronograma anual, ICSD/DSCR, regimes, reforma — paridade HTML/PDF |
+| **Orçamento discriminado de CAPEX (23+17 itens)** | **FEITO (M30)** | `itens_investimento[]` (categoria, desc, qtd, unit) com totais derivados |
+| **Quadro de pessoal por cargo (MOD/MOI)** | **FEITO (M30)** | `quadro_pessoal[]` (função, qtd, salário, tipo) com MOD/MOI derivados |
+| **Demonstrativo de desembolso mensal (3 parcelas ano 0)** | **FEITO (M32)** | `cronograma_mensal_divida` — 72 meses, 3 desembolsos, carência, amortização giro+fixo |
+| Seção de garantias do projeto | **FEITO (M30/M47)** | `capa_documento.garantias_oferecidas` + input na UI técnica |
+| Memória de ICMS débito/crédito exposta | **FEITO (M39/M45)** | `icms_credito_detalhado` (CIAP 48 avos) renderizado no documento e XLSX |
+| Itens de CAPEX pré-operacionais (veículo, instalações, montagem, ensaios, treinamento) | **FEITO (M30)** | categorias com depreciação própria no pool financiável FNO |
+| Embalagem por tipo/% da produção | **FEITO (M34)** | `embalagem_detalhada` — vácuo 30kg, 1kg, caixa papelão × 6 anos |
+| Programa de fomento no cabeçalho (FCO/FNO), data/local | **FEITO (M30/M47)** | `capa_documento` (programa, local, data) + seletor na UI |
+| Renderização do documento completo 50p equivalente | **FEITO (M41/M45)** | capa formal, sumário, 22 seções numeradas, page-breaks A4 — conteúdo completo |
 
 ## 3. Entregue neste milestone (M29)
 
@@ -104,3 +104,13 @@ O motor agora aceita `itens_investimento[]` (categoria × descrição × qtd × 
 - **M42**: UI de resultados exibe todos os blocos novos (DSCR badge, TIR FCFF/FCFE/horizonte, estresse, NCG, ICMS, dívida mensal).
 
 **Cobertura vs. PDF 50p:** todas as 9 seções estruturais agora têm representação computável + renderizável (HTML/XLSX/PDF-texto). Pendências finas: textos narrativos/memoriais do original (redação "memória de cálculo" em prosa), paginação física idêntica, e ICMS-ST (depende de CNAE/movimentação interestadual).
+
+## §9 Atualizações M43–M47 — auditoria e fechamento de lacunas
+
+- **M43**: payload e-FNO v2.0 — linhas de financiamento itemizadas, emprego, condições, garantias, indicadores bancários, split e embalagem.
+- **M44** (auditoria de chaves mortas): `documents.py` lia nomes de chaves inexistentes — `_fluxo_caixa_html` renderizava 100% vazio, `_ncg_html` metade vazio, `_peo_pef_html` lia bloco errado. Corrigido + testes de conteúdo (valores reais, não só títulos). `export_xlsx.py`: abas duplicadas consolidadas, split 70/30 → `pct_financiamento_fomento` real, piso ICSD 1.20x → `dscr_minimo_politica` (1.30), parecer bancário condicional a VPL>0, emoji removido.
+- **M45**: Projeto Definitivo content-complete — 22 seções numeradas (DRE 12 linhas, cronograma anual, ICSD/DSCR ano a ano + política, análise de regimes, reforma tributária IVA dual, TIR 7 colunas, split realizado×a realizar), paridade HTML/PDF.
+- **M46**: loop WhatsApp fechado — `missing-inputs` carrega `project_id` + snapshot + `callback_path`; novo workflow n8n inbound (Evolution → Supabase → `collect-response` → resposta).
+- **M47**: UI técnica expõe `programa_fomento`, `data_documento`, `garantias_oferecidas`, `pro_labore_classificacao`, `csll_em_caixa`, `icms_credito_detalhado`; blocos de resultado Custo de Capital (WACC/TMA), Regime Tributário e Reforma Tributária. Versão sincronizada (1.24.0); fallback `_INDEX_HTML` legado reduzido a página mínima.
+
+**Nota arquitetural:** `EquipmentItem`/`LaborRole` não são órfãos — são o contrato de `src/importer.py` (extração de listas brutas → objetos validados). Backend Java delega ao sidecar Python (`PythonAnalyticsClient`) — Python é a fonte analítica única, sem reimplementação a sincronizar.
