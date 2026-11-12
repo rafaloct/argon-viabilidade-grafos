@@ -1,6 +1,8 @@
 """API FastAPI da plataforma Desenvolve TO (porta 8000)."""
 
 from __future__ import annotations
+import base64
+import binascii
 import dataclasses
 import os
 import re
@@ -9,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
@@ -17,6 +19,7 @@ from src import (
     __version__,
     ai_flows,
     api_fco,
+    audio_transcribe,
     checklist_documental,
     db,
     documents,
@@ -36,6 +39,7 @@ from src.engine import (
     MinimumViableProjectInputs,
     _MVPS_COMPONENTS,
     detect_missing_human_inputs,
+    detect_template_default_inheritance,
 )
 
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__)
@@ -271,13 +275,11 @@ def projects_evaluate(
                     **result,
                     "graph": {"nodes": len(payload["nodes"]), "edges": len(payload["edges"])},
                 }
-
-    # Barreira anti-contaminação: produto alterado sem atualizar os campos
-    # correlacionados → defaults do modelo de referência exigem confirmação.
-    raw = body.inputs if isinstance(body.inputs, dict) else {}
-    alertas = guardrails.detect_inherited_defaults(raw, MinimumViableProjectInputs)
-    if alertas:
-        result = {**result, "alertas_integridade": alertas}
+    # Guard anti-contaminação de template (campos herdados do caso-base
+    # Charque (kg) quando o produto é outro) — fail-visible, não bloqueia.
+    contaminacao = detect_template_default_inheritance(body.inputs)
+    if contaminacao["campos_suspeitos"]:
+        result = {**result, "avisos_contaminacao_template": contaminacao}
     return result
 
 
@@ -304,15 +306,11 @@ def project_documents(
     project_id: str,
     kind: str = Query("carta_consulta"),
     format: str = Query("html"),
-    narrative: str = Query("padrao"),
 ):
     if kind not in ("carta_consulta", "definitivo"):
         raise HTTPException(status_code=422, detail="kind deve ser 'carta_consulta' ou 'definitivo'")
     if format not in ("html", "pdf"):
         raise HTTPException(status_code=422, detail="format deve ser 'html' ou 'pdf'")
-    if narrative not in ("padrao", "ai"):
-        raise HTTPException(status_code=422, detail="narrative deve ser 'padrao' ou 'ai'")
-    narrative_ai = narrative == "ai"
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)
@@ -333,39 +331,14 @@ def project_documents(
         )
     definitivo = kind == "definitivo"
     if format == "pdf":
-        content = documents.render_pdf(kpis, inp, definitivo=definitivo, narrative_ai=narrative_ai)
+        content = documents.render_pdf(kpis, inp, definitivo=definitivo)
         return Response(content=content, media_type="application/pdf")
     html_text = (
-        documents.render_projeto_definitivo(kpis, inp, narrative_ai=narrative_ai)
+        documents.render_projeto_definitivo(kpis, inp)
         if definitivo
         else documents.render_carta_consulta(kpis, inp)
     )
     return HTMLResponse(html_text)
-
-
-@app.post("/projects/memorial-ia")
-def projects_memorial_ia(body: EvaluateRequest) -> dict:
-    """Memorial Técnico narrativo token-bound ao grafo (Fase 1 do blueprint IA).
-
-    Compõe as cinco seções de análise em padrão de comitê de crédito; cada
-    cifra é resolvida de um nó do DAG via Token Binding e varrida pelo
-    Numeric Leak Detector. ``fonte='llm'`` quando GOOGLE_API_KEY reescreve a
-    prosa com tokens intactos; caso contrário ``fonte='template'``.
-    """
-    inp = _parse_inputs(body.inputs)
-    dag = FinancialViabilityDAG(inp)
-    try:
-        result = dag.evaluate()
-    except ZeroDivisionError as exc:
-        raise HTTPException(status_code=422, detail=f"Divisão por zero durante a avaliação do DAG: {exc}")
-    mem = ai_flows.compose_memorial(result, inp, dag.nodes)
-    return {
-        "sections": [{"titulo": t, "texto": b} for t, b in mem["sections"]],
-        "fonte": mem["fonte"],
-        "leaks": mem["leaks"],
-        "refs": mem["refs"],
-        "unresolved": mem["unresolved"],
-    }
 
 
 @app.get("/documentos/checklist")
@@ -613,9 +586,174 @@ def projects_missing_inputs(body: Dict[str, Any]) -> dict:
         "complete": not missing,
         "project_id": project_id,
         "inputs": inputs_snapshot,
+        "template_defaults": detect_template_default_inheritance(inputs_snapshot),
         "notified": _notify_missing_inputs(
             missing, body, project_id=project_id, inputs=inputs_snapshot
         ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# FASE 1 IA GENERATIVA — scaffold determinístico (Genkit-ready)
+# ---------------------------------------------------------------------------
+
+
+class VoiceExtractRequest(BaseModel):
+    transcript: str = ""
+
+
+class NarrativePreviewRequest(BaseModel):
+    inputs: Dict[str, Any] = Field(default_factory=dict)
+    kind: str = "carta_consulta"
+
+
+def _voice_extraction_payload(transcript: str) -> dict:
+    """Pipeline compartilhado dos endpoints de voz: LLM → mock determinístico →
+    inputs_parciais / missing_human_nodes / template_defaults."""
+    extraction = ai_flows.extract_with_llm(transcript) \
+        or ai_flows.extract_mvps_from_transcript(transcript)
+    inputs_parciais = {
+        n.node_key: n.extracted_value for n in extraction.extracted_nodes
+    }
+    return {
+        "extraction": extraction.model_dump(),
+        "inputs_parciais": inputs_parciais,
+        "missing_human_nodes": detect_missing_human_inputs(inputs_parciais),
+        "template_defaults": detect_template_default_inheritance(inputs_parciais),
+    }
+
+
+@app.post("/ai/voice-extract")
+def ai_voice_extract(body: VoiceExtractRequest) -> dict:
+    """Scaffold do ``voiceToMvpsFlow``: transcrição → nós-raiz MVPS tipados.
+
+    Opera em modo ``mock_deterministic`` até a conexão do backend Genkit
+    (Cloud Speech-to-Text v2 + Gemini structured output). Nunca calcula:
+    apenas estrutura campos e marca defaults contaminados do caso-base.
+    """
+    return _voice_extraction_payload(body.transcript)
+
+
+_AUDIO_MAX_BYTES = 10 * 1024 * 1024
+# Content-Length do envelope: base64 infla ~4/3 e multipart adiciona boundary;
+# acima disso o áudio decodificado certamente excede o limite → 413 antecipado.
+_AUDIO_MAX_ENVELOPE_BYTES = _AUDIO_MAX_BYTES * 3 // 2 + 1024 * 1024
+
+
+@app.post("/ai/voice-extract-audio")
+async def ai_voice_extract_audio(request: Request) -> dict:
+    """STT server-side: áudio (multipart ``file`` ou JSON ``audio_base64``) →
+    transcrição via modelo omni → mesmo pipeline do ``/ai/voice-extract``.
+
+    Pensado para produtores sem Web Speech API no navegador. Se o STT falhar
+    ou não estiver configurado, retorna 501 — o cliente deve transcrever
+    localmente e chamar ``POST /ai/voice-extract`` com o texto.
+    """
+    declared_len = request.headers.get("content-length") or ""
+    if declared_len.isdigit() and int(declared_len) > _AUDIO_MAX_ENVELOPE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Áudio excede o limite de {_AUDIO_MAX_BYTES // (1024 * 1024)} MB.",
+        )
+
+    content_type = (request.headers.get("content-type") or "").lower()
+    if content_type.startswith("multipart/form-data"):
+        try:
+            form = await request.form()
+        except Exception as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Corpo multipart inválido (python-multipart requerido): {exc}",
+            )
+        upload = form.get("file") or form.get("audio")
+        if upload is None or not hasattr(upload, "read"):
+            raise HTTPException(
+                status_code=422,
+                detail="Envie o arquivo de áudio no campo multipart 'file'.",
+            )
+        audio_bytes = await upload.read()
+        media_type = str(
+            form.get("media_type") or getattr(upload, "content_type", "") or "audio/wav"
+        )
+    else:
+        try:
+            body = await request.json()
+        except Exception:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Envie multipart com campo 'file' ou JSON "
+                    "{'audio_base64', 'media_type'}."
+                ),
+            )
+        b64 = body.get("audio_base64")
+        if not isinstance(b64, str) or not b64.strip():
+            raise HTTPException(
+                status_code=422, detail="Campo 'audio_base64' ausente ou inválido."
+            )
+        try:
+            audio_bytes = base64.b64decode(b64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(
+                status_code=422, detail="'audio_base64' não é base64 válido."
+            )
+        media_type = str(body.get("media_type") or "audio/wav")
+
+    if not audio_bytes:
+        raise HTTPException(status_code=422, detail="Payload de áudio vazio.")
+    if len(audio_bytes) > _AUDIO_MAX_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Áudio excede o limite de {_AUDIO_MAX_BYTES // (1024 * 1024)} MB.",
+        )
+
+    transcript = audio_transcribe.transcribe_audio(audio_bytes, media_type)
+    if transcript is None:
+        raise HTTPException(
+            status_code=501,
+            detail=(
+                "Transcrição de áudio indisponível no servidor (STT não "
+                "configurado ou o modelo recusou o formato). Transcreva o "
+                "áudio no cliente (ex.: Web Speech API) e envie o texto para "
+                "POST /ai/voice-extract."
+            ),
+        )
+
+    return {
+        **_voice_extraction_payload(transcript),
+        "transcript": transcript,
+        "stt_engine": audio_transcribe.stt_engine_id(),
+    }
+
+
+@app.post("/ai/narrative-preview")
+def ai_narrative_preview(body: NarrativePreviewRequest) -> dict:
+    """Scaffold do ``narrativeComposerFlow``: narrativa em tokens + render.
+
+    Demonstra o Token Binding ponta a ponta: seções com ``{{NODE:}}/{{KPI:}}``
+    são resolvidas contra o resultado real do DAG; ``leaks`` deve ser zero
+    (Numeric Leak Detector), e ``bindings`` alimenta o lineage manifest.
+    """
+    if body.kind not in ("carta_consulta", "definitivo"):
+        raise HTTPException(422, "kind deve ser 'carta_consulta' ou 'definitivo'")
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    try:
+        result = dag.evaluate()
+    except ZeroDivisionError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Divisão por zero durante a avaliação do DAG: {exc}",
+        )
+    bundle = ai_flows.compose_narrative_tokens(kind=body.kind)
+    bundle = ai_flows.polish_narrative_llm(bundle) or bundle
+    rendered = ai_flows.render_narrative(bundle, result, dataclasses.asdict(inp))
+    return {
+        "engine": bundle.engine,
+        "kind": body.kind,
+        "secoes_tokens": [s.model_dump() for s in bundle.secoes],
+        "leaks": bundle.leaks,
+        **rendered,
     }
 
 

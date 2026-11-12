@@ -1861,3 +1861,135 @@ def detect_missing_human_inputs(payload: Dict[str, Any]) -> List[Dict[str, str]]
     return missing
 
 
+# ==============================================================================
+# 5. GUARD ANTI-CONTAMINAÇÃO DE TEMPLATE (REQUIRES_CONFIRMATION)
+# ==============================================================================
+#
+# Todos os defaults de MinimumViableProjectInputs reproduzem o caso-base
+# "Charque (kg)" (planilha anexo 3 — Duty Charque). Quando o produto do projeto
+# é outro (queijo, peixe, polpa…), campos técnicos que permanecem no default —
+# por herança silenciosa do dataclass (campo ausente no payload) ou por valor
+# idêntico informado — são forte indício de parâmetros não revisados. Este foi
+# o defeito observado em produção (projetos de pescado/carne de bode avaliados
+# com coeficientes e custos de charque).
+#
+# O guard NÃO bloqueia o cálculo: ele etiqueta os campos como
+# REQUIRES_CONFIRMATION para que a UI, o WhatsApp ou o analista exijam revisão.
+
+_TEMPLATE_PRODUTO = "Charque (kg)"
+
+# Campos técnicos sensíveis ao produto/processo (não inclui alíquotas, prazos,
+# depreciação nem parâmetros normativos — esses são resolvidos por conectores).
+_TEMPLATE_SENSITIVE_FIELDS = (
+    "capacidade_instalada_anual_kg",
+    "preco_venda_principal_kg",
+    "subproduto_nome",
+    "preco_venda_subproduto_kg",
+    "coef_materia_prima_por_kg",
+    "preco_materia_prima_kg",
+    "coef_mat_secundario_por_kg",
+    "preco_mat_secundario_kg",
+    "consumo_energia_cap_plena_kwh",
+    "tarifa_energia_kwh",
+    "terreno_realizado_rs",
+    "obras_civis_m2",
+    "obras_civis_total_rs",
+    "maquinas_equipamentos_total_rs",
+    "moveis_utensilios_total_rs",
+    "folha_direta_anual_rs",
+    "folha_indireta_anual_rs",
+    "pro_labore_mensal_total_rs",
+)
+
+# Campos de identificação que não contam como "conteúdo de negócio" ao decidir
+# se um payload sem produto_principal é o caso-base puro ou um projeto real
+# que herdou o produto do template por esquecimento.
+_TEMPLATE_ID_FIELDS = {
+    "cnpj_ou_cpf",
+    "razao_social",
+    "municipio",
+    "uf",
+    "setor",
+    "vetor_tocantins_2045_code",
+    "possui_inovacao_pdi",
+}
+
+
+def detect_template_default_inheritance(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Detecta parâmetros herdados silenciosamente do caso-base Charque (kg).
+
+    Regras (determinísticas, fail-visible — nunca bloqueiam):
+
+    - ``produto_principal`` informado e diferente do caso-base → cada campo
+      sensível ausente no payload (``AUSENTE_HERDADO``) ou presente com valor
+      idêntico ao default (``IDENTICO_AO_MODELO``) vira REQUIRES_CONFIRMATION.
+    - ``produto_principal`` ausente e o payload já traz algum campo de negócio
+      → o próprio produto é sinalizado (herdou "Charque (kg)" por esquecimento).
+    - Caso-base puro (produto == Charque) → nenhum suspeito.
+    """
+    base = MinimumViableProjectInputs()
+    produto = str(payload.get("produto_principal") or "").strip()
+    suspeitos: List[Dict[str, Any]] = []
+
+    def _suspeito(campo: str, valor: Any, status: str) -> Dict[str, Any]:
+        return {
+            "campo": campo,
+            "valor_template": valor,
+            "status": "REQUIRES_CONFIRMATION",
+            "origem": status,
+            "motivo": (
+                f"valor do caso-base '{_TEMPLATE_PRODUTO}' — confirme se se "
+                "aplica ao produto do projeto"
+            ),
+        }
+
+    if not produto:
+        # Produto herdado do template: só sinaliza quando o payload já carrega
+        # algum campo de negócio (não é a invocação do caso-base puro).
+        campos_negocio = {
+            k for k, v in payload.items()
+            if k not in _TEMPLATE_ID_FIELDS and v not in (None, "", [], {})
+        }
+        if campos_negocio:
+            suspeitos.append(
+                _suspeito("produto_principal", _TEMPLATE_PRODUTO, "AUSENTE_HERDADO")
+            )
+        return {
+            "produto_base_template": _TEMPLATE_PRODUTO,
+            "produto_projeto": _TEMPLATE_PRODUTO,
+            "contaminado": bool(suspeitos),
+            "campos_suspeitos": suspeitos,
+            "recomendacao": (
+                "O produto não foi informado e o projeto herdou "
+                f"'{_TEMPLATE_PRODUTO}' do modelo base — confirme o produto "
+                "antes de avaliar ou protocolar."
+            ) if suspeitos else None,
+        }
+
+    if produto.casefold() != _TEMPLATE_PRODUTO.casefold():
+        for campo in _TEMPLATE_SENSITIVE_FIELDS:
+            default = getattr(base, campo)
+            if campo not in payload or payload.get(campo) in (None, ""):
+                suspeitos.append(_suspeito(campo, default, "AUSENTE_HERDADO"))
+                continue
+            valor = payload.get(campo)
+            try:
+                identico = abs(float(valor) - float(default)) < 1e-9
+            except (TypeError, ValueError):
+                identico = valor == default
+            if identico:
+                suspeitos.append(_suspeito(campo, default, "IDENTICO_AO_MODELO"))
+
+    return {
+        "produto_base_template": _TEMPLATE_PRODUTO,
+        "produto_projeto": produto,
+        "contaminado": bool(suspeitos),
+        "campos_suspeitos": suspeitos,
+        "recomendacao": (
+            "Revise cada campo marcado antes de avaliar ou protocolar: "
+            f"coeficientes, preços e custos do caso-base '{_TEMPLATE_PRODUTO}' "
+            "não se aplicam automaticamente a outros produtos."
+        ) if suspeitos else None,
+    }
+
+

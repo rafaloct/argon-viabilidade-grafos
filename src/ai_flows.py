@@ -1,165 +1,672 @@
-"""Camada de IA generativa — Fase 1 do blueprint "Pronto para Protocolo".
+"""Flows de IA generativa — scaffold determinístico da Fase 1 (Genkit-ready).
 
-``narrativeComposerFlow``: compõe o Memorial Técnico em padrão de comitê de
-crédito. Toda cifra vem do catálogo de nós do DAG via Token Binding
-``{{NODE:chave}}`` — números nunca são escritos pela camada de linguagem.
+Fronteira rígida cálculo × semântica: estes módulos apenas **estruturam**
+entradas (upstream) e **compõem** narrativa (downstream). Nenhum número é
+produzido aqui — os flows downstream emitem tokens ``{{NODE:...}}`` /
+``{{KPI:...}}`` resolvidos por ``src.guardrails.bind_tokens`` a partir do
+resultado do FinancialViabilityDAG.
 
-Dois modos de geração:
-- ``template`` (default, sem dependências): prosa bancária determinística com
-  tokens resolvidos — auditável, reproduzível e sempre disponível.
-- ``llm`` (opt-in): se ``GOOGLE_API_KEY``/``GENAI_API_KEY`` estiver definida e
-  o pacote ``google-generativeai`` instalado, o Gemini reescreve a prosa — com
-  a instrução rígida de manter todos os tokens ``{{NODE:...}}`` intactos, PII
-  pseudonimizada e resultado validado pelo Numeric Leak Detector. Qualquer
-  falha degrada para o modo ``template`` (conector que nunca quebra o request).
+Cada flow aceita um ``backend`` plugável: sem credenciais do Firebase Genkit /
+Vertex AI, opera em modo ``mock_deterministic`` (heurísticas locais), mantendo
+o contrato de saída idêntico para quando o backend real for conectado.
 """
 
 from __future__ import annotations
-import os
+
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Literal, Optional
+
+from pydantic import BaseModel, Field
 
 from src import guardrails
 
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+BACKEND_ID = "mock_deterministic"
 
-_LLM_SYSTEM_PROMPT = (
-    "Você é um analista sênior de crédito de banco de desenvolvimento (BASA/BNDES). "
-    "Reescreva a seção a seguir em português formal de comitê de crédito — claro, "
-    "objetivo, sem adjetivação vazia. REGRAS ABSOLUTAS: (1) mantenha intactos todos "
-    "os tokens {{NODE:...}} — eles serão substituídos por valores reais depois; "
-    "(2) NUNCA escreva valores monetários ou percentuais literalmente; "
-    "(3) preserve todos os tokens {{PROPONENTE_*}}; (4) responda só com a prosa."
+
+# ---------------------------------------------------------------------------
+# Flow upstream 1 — voiceToMvpsFlow (transcrição → nós-raiz MVPS)
+# ---------------------------------------------------------------------------
+
+class ExtractedFieldConfidence(BaseModel):
+    node_key: str = Field(description="Chave exata do INPUT_ROOT em MinimumViableProjectInputs")
+    extracted_value: Any
+    unit_mentioned: str = Field(default="", description="Unidade falada pelo produtor")
+    normalized_to_mvps_unit: bool = True
+    conversion_memory: str = ""
+    confidence: float = Field(ge=0.0, le=1.0)
+    verbatim_quote: str = ""
+
+
+class VoiceMvpsExtractionSchema(BaseModel):
+    transcript_raw: str
+    detected_sector: Literal["INDUSTRIA", "AGROPECUARIA", "COMERCIO", "SERVICOS", "TURISMO"]
+    extracted_nodes: List[ExtractedFieldConfidence]
+    contaminated_defaults_to_clear: List[str] = Field(
+        default_factory=list,
+        description="Nós com default do caso-base que devem ir para missing_human_nodes",
+    )
+    confirmation_message_whatsapp: str
+    engine: str = BACKEND_ID
+
+
+_SECTOR_KEYWORDS: List[tuple] = [
+    (r"queij|leite|latic[ií]nio|gado|bovin|frango|gr[aã]o|soja|milho|arroz|"
+     r"tambaqui|peixe|pisci|bode|caprin|ovelha|porco|mel\b|hortali|mandioca|"
+     r"agricult|fazenda|s[ií]tio|ch[aá]cara", "AGROPECUARIA"),
+    (r"f[aá]brica|ind[uú]stria|charque|processamento|beneficiamento|"
+     r"frigor[ií]fico|confecc|m[oó]veis|serralheria", "INDUSTRIA"),
+    (r"turismo|pousada|hotel|jalap[aã]o|restaurante|ecoturismo", "TURISMO"),
+    (r"loja|venda|mercado|com[eé]rcio|revenda|armaz[eé]m", "COMERCIO"),
+    (r"servi[cç]o|oficina|consultoria|energia solar|manuten[cç][aã]o", "SERVICOS"),
+]
+
+_NUM = r"(\d+(?:[.,]\d+)?)"
+
+
+def _find_number_near(text: str, keywords: List[str], window: int = 40) -> Optional[tuple]:
+    """Retorna (valor_float, trecho) do número mais relevante próximo a uma keyword.
+
+    Ordem de preferência por match: número dentro do próprio match, depois à
+    frente, depois o mais próximo atrás — evita capturar cifras de cláusulas
+    vizinhas (ex.: ``vendo a 28`` contaminando ``pago 14``).
+    """
+    for kw in keywords:
+        for m in re.finditer(kw, text):
+            inner = re.search(_NUM, m.group(0))
+            if inner:
+                span = text[max(0, m.start() - 15): m.end() + 15]
+                return float(inner.group(1).replace(",", ".")), span.strip()
+            after = re.search(_NUM, text[m.end(): m.end() + window])
+            if after:
+                span = text[max(0, m.start() - window): m.end() + window]
+                return float(after.group(1).replace(",", ".")), span.strip()
+            before = re.search(
+                _NUM + r"[^\d]*$", text[max(0, m.start() - window): m.start()]
+            )
+            if before:
+                span = text[max(0, m.start() - window): m.end() + window]
+                return float(before.group(1).replace(",", ".")), span.strip()
+    return None
+
+
+def _find_product(text: str) -> Optional[str]:
+    m = re.search(
+        r"(queijo(?:\s+\w+)?|charque|carne de bode|tambaqui|til[aá]pia|"
+        r"polpa de \w+|mel\b|artesanato de \w+|arroz|milho|soja|"
+        r"energia solar|\w+(?=\s+(?:por quilo|por kg|por litro)))",
+        text,
+    )
+    return m.group(0).strip() if m else None
+
+
+def extract_mvps_from_transcript(
+    transcript: str,
+    backend: Optional[Callable[[str], VoiceMvpsExtractionSchema]] = None,
+) -> VoiceMvpsExtractionSchema:
+    """Mock determinístico do ``voiceToMvpsFlow``.
+
+    Em produção, o backend real (Cloud Speech-to-Text v2 + Gemini 2.5 Flash
+    com structured output) é injetado via ``backend``; aqui, heurísticas de
+    regex extraem produto/setor/quantidades da transcrição pt-BR e montam o
+    mesmo contrato ``VoiceMvpsExtractionSchema``.
+    """
+    if backend is not None:
+        return backend(transcript)
+
+    text = (transcript or "").lower()
+    sector = "INDUSTRIA"
+    for pattern, detected in _SECTOR_KEYWORDS:
+        if re.search(pattern, text):
+            sector = detected
+            break
+
+    nodes: List[ExtractedFieldConfidence] = []
+
+    produto = _find_product(text)
+    if produto:
+        nodes.append(ExtractedFieldConfidence(
+            node_key="produto_principal",
+            extracted_value=produto.title(),
+            unit_mentioned="texto",
+            confidence=0.8,
+            verbatim_quote=produto,
+        ))
+
+    specs = [
+        ("capacidade_instalada_anual_kg",
+         [r"\d+(?:[.,]\d+)?\s*(?:kg|quilos?|ton(?:eladas)?|unid(?:ades)?)?[^,;.]{0,30}?por ano"], 0.75),
+        ("preco_venda_principal_kg",
+         [r"\d+(?:[.,]\d+)?\s*reais\s*o\s*(?:quilo|kg|litro|cada|unidade)",
+          r"vend\w*\s*a\s*\d+", r"por\s+\d+[.,]?\d*\s*reais"], 0.7),
+        ("preco_materia_prima_kg",
+         [r"pago\s+\d+", r"custa\s+\d+", r"custo\s+de\s+\d+"], 0.65),
+        ("capacidade_instalada_anual_kg",
+         [r"\d+(?:[.,]\d+)?\s*(?:kg|quilos?|unid(?:ades)?)?[^,;.]{0,30}?por m[êe]s",
+          r"\d+(?:[.,]\d+)?[^,;.]{0,20}?mensal"], 0.7),
+    ]
+    seen = {n.node_key for n in nodes}
+    for node_key, kws, conf in specs:
+        if node_key in seen:
+            continue
+        found = _find_number_near(text, kws)
+        if found:
+            valor, trecho = found
+            monthly = (
+                node_key == "capacidade_instalada_anual_kg"
+                and re.search(r"m[êe]s|mensal", trecho) is not None
+            )
+            nodes.append(ExtractedFieldConfidence(
+                node_key=node_key,
+                extracted_value=valor * 12 if monthly else valor,
+                unit_mentioned="kg/mês" if monthly else ("R$/unidade" if "reais" in trecho or "custa" in trecho or "pago" in trecho else "kg/ano"),
+                normalized_to_mvps_unit=True,
+                conversion_memory=f"{valor} × 12 = {valor * 12}" if monthly else f"{valor} mantido",
+                confidence=conf,
+                verbatim_quote=trecho[:160],
+            ))
+            seen.add(node_key)
+
+    defaults_to_clear: List[str] = []
+    if produto and "charque" not in produto.lower():
+        defaults_to_clear = [
+            "coef_materia_prima_por_kg", "preco_materia_prima_kg",
+            "coef_mat_secundario_por_kg", "preco_mat_secundario_kg",
+            "subproduto_nome", "preco_venda_subproduto_kg",
+            "obras_civis_total_rs", "maquinas_equipamentos_total_rs",
+            "moveis_utensilios_total_rs", "folha_direta_anual_rs",
+        ]
+
+    resumo = ", ".join(
+        f"{n.node_key}={n.extracted_value}" for n in nodes
+    ) or "nenhum dado reconhecido"
+    confirmacao = (
+        f"Entendi que seu projeto é de {produto.title() if produto else 'produção'} "
+        f"({sector.lower()}). Anotei: {resumo}. Está certo? Responda SIM para "
+        "confirmar ou corrija o que estiver errado."
+    )
+
+    return VoiceMvpsExtractionSchema(
+        transcript_raw=transcript or "",
+        detected_sector=sector,
+        extracted_nodes=nodes,
+        contaminated_defaults_to_clear=defaults_to_clear,
+        confirmation_message_whatsapp=confirmacao,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Backend LLM real (OpenRouter) — structured output JSON → mesmo schema tipado
+# ---------------------------------------------------------------------------
+
+_LLM_NODE_KEYS = {
+    "produto_principal", "capacidade_instalada_anual_kg",
+    "preco_venda_principal_kg", "preco_materia_prima_kg", "municipio",
+}
+
+_LLM_PROMPT = """Você extrai campos estruturados do relato falado de um produtor rural \
+do Tocantins sobre seu projeto produtivo. Responda APENAS com JSON válido (sem \
+markdown, sem comentário) neste formato exato:
+
+{
+  "detected_sector": "INDUSTRIA|AGROPECUARIA|COMERCIO|SERVICOS|TURISMO",
+  "produto_principal": "string ou null",
+  "capacidade_instalada_anual_kg": numero ou null,
+  "capacidade_periodo": "mes" | "ano" | null,
+  "preco_venda_principal_kg": numero ou null,
+  "preco_materia_prima_kg": numero ou null,
+  "municipio": "string ou null"
+}
+
+Regras:
+- Se a capacidade for citada "por mês" (ex.: "500 kg por mês"), copie o valor \
+mensal em capacidade_instalada_anual_kg e marque capacidade_periodo="mes". \
+Se for anual, marque "ano". Não faça a conversão — só reporte o período.
+- Preços em R$ por kg/unidade/litro.
+- detected_sector: escolha o melhor dentre os 5 valores.
+- Use null quando o campo não aparecer no relato. Não invente números."""
+
+
+def _llm_config() -> Optional[tuple]:
+    """(api_url, api_key, model) quando OPENROUTER_API_KEY está configurada."""
+    import os
+    key = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
+    if not key:
+        return None
+    base = (os.environ.get("OPENROUTER_BASE_URL")
+            or "https://openrouter.ai/api/v1").rstrip("/")
+    model = (os.environ.get("AI_EXTRACT_MODEL")
+             or "nvidia/nemotron-3.5-super-vl:free")
+    return f"{base}/chat/completions", key, model
+
+
+def _nodes_from_llm_json(data: Dict[str, Any], transcript: str) -> List[ExtractedFieldConfidence]:
+    """Converte o JSON estruturado do LLM em nós-raiz tipados, com a mesma
+    normalização de unidade do extrator determinístico (mensal ×12)."""
+    nodes: List[ExtractedFieldConfidence] = []
+    quote = (transcript or "")[:160]
+
+    def _num(v):
+        try:
+            return float(v) if v is not None else None
+        except (TypeError, ValueError):
+            return None
+
+    produto = data.get("produto_principal")
+    if isinstance(produto, str) and produto.strip():
+        nodes.append(ExtractedFieldConfidence(
+            node_key="produto_principal", extracted_value=produto.strip().title(),
+            unit_mentioned="texto", confidence=0.85, verbatim_quote=quote,
+        ))
+
+    cap = _num(data.get("capacidade_instalada_anual_kg"))
+    if cap is not None and cap > 0:
+        monthly = str(data.get("capacidade_periodo") or "").lower() == "mes"
+        nodes.append(ExtractedFieldConfidence(
+            node_key="capacidade_instalada_anual_kg",
+            extracted_value=cap * 12 if monthly else cap,
+            unit_mentioned="kg/mês" if monthly else "kg/ano",
+            conversion_memory=f"{cap} × 12 = {cap * 12}" if monthly else f"{cap} mantido",
+            confidence=0.8, verbatim_quote=quote,
+        ))
+
+    for key in ("preco_venda_principal_kg", "preco_materia_prima_kg"):
+        val = _num(data.get(key))
+        if val is not None and val > 0:
+            nodes.append(ExtractedFieldConfidence(
+                node_key=key, extracted_value=val, unit_mentioned="R$/unidade",
+                confidence=0.8, verbatim_quote=quote,
+            ))
+
+    municipio = data.get("municipio")
+    if isinstance(municipio, str) and municipio.strip():
+        nodes.append(ExtractedFieldConfidence(
+            node_key="municipio", extracted_value=municipio.strip().title(),
+            unit_mentioned="texto", confidence=0.7, verbatim_quote=quote,
+        ))
+    return nodes
+
+
+def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
+    """Extração real via LLM (OpenRouter, JSON mode) → mesmo contrato do mock.
+
+    Retorna ``None`` quando o provider não está configurado ou falha (timeout,
+    JSON inválido, campo fora do contrato) — o chamador cai no extrator
+    determinístico, que continua sendo o fallback auditável e offline.
+    """
+    cfg = _llm_config()
+    if cfg is None or not (transcript or "").strip():
+        return None
+    url, key, model = cfg
+    import httpx
+    try:
+        resp = httpx.post(
+            url,
+            headers={"Authorization": f"Bearer {key}"},
+            json={
+                "model": model,
+                "temperature": 0,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": _LLM_PROMPT},
+                    {"role": "user", "content": transcript},
+                ],
+            },
+            timeout=20.0,
+        )
+        resp.raise_for_status()
+        content = resp.json()["choices"][0]["message"]["content"]
+        data = _parse_llm_json(content)
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning(
+            "voice-extract: LLM %s falhou (%s: %s) — usando extrator determinístico",
+            model, type(exc).__name__, exc,
+        )
+        return None
+
+    sector = str(data.get("detected_sector") or "").upper()
+    if sector not in ("INDUSTRIA", "AGROPECUARIA", "COMERCIO", "SERVICOS", "TURISMO"):
+        sector = "INDUSTRIA"
+    nodes = _nodes_from_llm_json(data, transcript)
+    produto = data.get("produto_principal") or ""
+    defaults_to_clear = []
+    if produto and "charque" not in str(produto).lower():
+        defaults_to_clear = [
+            "coef_materia_prima_por_kg", "preco_materia_prima_kg",
+            "coef_mat_secundario_por_kg", "preco_mat_secundario_kg",
+            "subproduto_nome", "preco_venda_subproduto_kg",
+            "obras_civis_total_rs", "maquinas_equipamentos_total_rs",
+            "moveis_utensilios_total_rs", "folha_direta_anual_rs",
+        ]
+    resumo = ", ".join(f"{n.node_key}={n.extracted_value}" for n in nodes) or "nenhum dado reconhecido"
+    confirmacao = (
+        f"Entendi que seu projeto é de {str(produto).title() if produto else 'produção'} "
+        f"({sector.lower()}). Anotei: {resumo}. Está certo? Responda SIM para "
+        "confirmar ou corrija o que estiver errado."
+    )
+    return VoiceMvpsExtractionSchema(
+        transcript_raw=transcript or "",
+        detected_sector=sector,
+        extracted_nodes=nodes,
+        contaminated_defaults_to_clear=defaults_to_clear,
+        confirmation_message_whatsapp=confirmacao,
+        engine=f"openrouter:{model}",
+    )
+
+
+def _parse_llm_json(content: str) -> Dict[str, Any]:
+    """Tolera code fences e ruído ao redor do JSON do modelo."""
+    import json
+    text = (content or "").strip()
+    text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.MULTILINE).strip()
+    m = re.search(r"\{.*\}", text, flags=re.DOTALL)
+    if not m:
+        raise ValueError("resposta do LLM sem objeto JSON")
+    return json.loads(m.group(0))
+
+
+# ---------------------------------------------------------------------------
+# Flow downstream — narrativeComposerFlow (tokens {{NODE:}}/{{KPI:}} only)
+# ---------------------------------------------------------------------------
+
+class NarrativeSection(BaseModel):
+    secao_id: str
+    titulo: str
+    texto_tokens: str = Field(
+        description="Prosa com tokens {{NODE:key}}/{{KPI:path}} — zero cifras livres"
+    )
+    polished: bool = Field(
+        default=False,
+        description=(
+            "True quando texto_tokens foi reescrito por LLM "
+            "(polish_narrative_llm) com o conjunto de tokens preservado; "
+            "False = prosa determinística original."
+        ),
+    )
+
+
+class NarrativeBundle(BaseModel):
+    kind: Literal["carta_consulta", "definitivo"] = "carta_consulta"
+    secoes: List[NarrativeSection]
+    engine: str = BACKEND_ID
+    leaks: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+def compose_narrative_tokens(
+    kind: str = "carta_consulta",
+) -> NarrativeBundle:
+    """Esqueleto narrativo de padrão bancário, exclusivamente em tokens.
+
+    O compositor real (Gemini 2.5 Pro + Context Caching das normas) substituirá
+    estes templates; o contrato (tokens + verificação de leaks) permanece.
+    """
+    secoes = [
+        NarrativeSection(
+            secao_id="enquadramento",
+            titulo="Enquadramento Normativo e Jurisdicional",
+            texto_tokens=(
+                "O empreendimento {{NODE:razao_social}}, estabelecido no município de "
+                "{{NODE:municipio}}/{{NODE:uf}}, enquadra-se como {{KPI:enquadramento_e_financiadores.enquadramento_societario_tributario}} "
+                "e é elegível ao {{KPI:enquadramento_e_financiadores.fundo_constitucional_competente}} "
+                "nos termos da Lei nº 7.827/1989 e da Programação Financeira FNO vigente."
+            ),
+        ),
+        NarrativeSection(
+            secao_id="justificativa_regional",
+            titulo="Justificativa Estratégica e Inserção Regional",
+            texto_tokens=(
+                "O projeto de produção de {{NODE:produto_principal}} em {{NODE:municipio}} "
+                "alinha-se ao vetor estratégico {{NODE:vetor_tocantins_2045_code}} do "
+                "planejamento Tocantins 2045, na linhagem do eixo de agroindustrialização "
+                "do Plano Estratégico 1993–2010."
+            ),
+        ),
+        NarrativeSection(
+            secao_id="capacidade_pagamento",
+            titulo="Defesa de Capacidade de Pagamento e Liquidez",
+            texto_tokens=(
+                "O investimento total de {{KPI:usos_e_fontes.usos_total_rs}} é coberto por "
+                "financiamento de {{KPI:usos_e_fontes.financiamento_fomento_rs}} e recursos "
+                "próprios/terceiros, com a invariante Usos ≡ Fontes verificada centavo a "
+                "centavo. O VPL a {{NODE:tma_desconto_anual}} de TMA atinge "
+                "{{KPI:indicadores_viabilidade.vpl_liquido_12aa_rs}}, com TIR de "
+                "{{KPI:indicadores_viabilidade.tir_interna_6_anos_pct}} ao ano e payback "
+                "descontado de {{KPI:indicadores_viabilidade.payback_descontado_anos}} anos. "
+                "O ICSD mínimo observado é {{KPI:solvencia_bancaria.politica.dscr_minimo_observado}}x, "
+                "contra o piso normativo de {{NODE:dscr_minimo_politica}}x."
+            ),
+        ),
+    ]
+    if kind == "definitivo":
+        secoes.append(NarrativeSection(
+            secao_id="processo_produtivo",
+            titulo="Engenharia do Processo Produtivo e Coeficientes Técnicos",
+            texto_tokens=(
+                "À capacidade instalada de {{NODE:capacidade_instalada_anual_kg}} por ano, "
+                "cada unidade de {{NODE:produto_principal}} consome "
+                "{{NODE:coef_materia_prima_por_kg}} de matéria-prima a "
+                "{{NODE:preco_materia_prima_kg}} e {{NODE:coef_mat_secundario_por_kg}} de "
+                "insumos secundários, gerando receita ao preço de "
+                "{{NODE:preco_venda_principal_kg}} por unidade vendida."
+            ),
+        ))
+    bundle = NarrativeBundle(kind=kind, secoes=secoes)
+    bundle.leaks = [
+        {"secao_id": s.secao_id, **leak}
+        for s in secoes
+        for leak in guardrails.scan_numeric_leaks(s.texto_tokens)
+    ]
+    return bundle
+
+
+def _bind_keyed(
+    text: str,
+    resolver: Callable[[str, str], Any],
+    formatter_for: Callable[[str], Callable[[Any], str]],
+) -> tuple:
+    """Variante de ``guardrails.bind_tokens`` cujo formatador recebe a chave do
+    token (permite decidir moeda × percentual por sufixo do campo)."""
+    bindings: List[Dict[str, Any]] = []
+    unresolved: List[str] = []
+
+    def _sub(match: "re.Match[str]") -> str:
+        kind, key = match.group(1), match.group(2)
+        value = resolver(kind, key)
+        if value is None:
+            unresolved.append(key)
+            return match.group(0)
+        rendered = formatter_for(key)(value)
+        bindings.append({
+            "token": match.group(0), "kind": kind, "key": key,
+            "valor": value, "rendered": rendered,
+        })
+        return rendered
+
+    return guardrails.TOKEN_RE.sub(_sub, text), bindings, unresolved
+
+
+def render_narrative(
+    bundle: NarrativeBundle,
+    result: Dict[str, Any],
+    inputs: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Resolve os tokens do bundle contra o resultado do DAG.
+
+    Retorna ``{"secoes_renderizadas": [...], "bindings": [...], "unresolved":
+    [...]}`` — bindings alimenta o lineage manifest do dossiê.
+    """
+    resolver = guardrails.kpi_resolver(result, inputs)
+
+    # Formatador ciente da chave: sufixo ``_pct`` ou fração <= 1 em campo de
+    # taxa/alíquota/TMA rende percentual pt-BR; demais seguem a heurística.
+    def _fmt_keyed(key: str) -> Callable[[Any], str]:
+        def _fmt(value: Any) -> str:
+            if key.endswith("_pct") and isinstance(value, (int, float)):
+                return guardrails.fmt_pct(value)
+            if (
+                isinstance(value, (int, float))
+                and 0 < value <= 1
+                and re.search(r"tma|taxa|aliquota|pct|juros", key)
+            ):
+                return guardrails.fmt_pct(value * 100)
+            return guardrails._heuristic_format(value)
+        return _fmt
+
+    rendered: List[Dict[str, str]] = []
+    bindings: List[Dict[str, Any]] = []
+    unresolved: List[str] = []
+    for s in bundle.secoes:
+        texto, b, u = _bind_keyed(s.texto_tokens, resolver, _fmt_keyed)
+        rendered.append({"secao_id": s.secao_id, "titulo": s.titulo, "texto": texto})
+        bindings.extend({"secao_id": s.secao_id, **x} for x in b)
+        unresolved.extend(u)
+    return {
+        "secoes_renderizadas": rendered,
+        "bindings": bindings,
+        "unresolved": sorted(set(unresolved)),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Polimento LLM das seções narrativas (prosa bancária, tokens preservados)
+# ---------------------------------------------------------------------------
+#
+# O LLM apenas REESCREVE conectivos — nunca transporta cifra. Dupla validação
+# por seção: (a) o multiconjunto de tokens {{NODE:}}/{{KPI:}} deve ser idêntico
+# ao original (ordem pode mudar); (b) nenhum dígito fora de tokens e fora da
+# allowlist normativa de guardrails.py. Falha numa seção → aquela seção cai no
+# texto determinístico (fallback por seção, não global). Se nenhuma seção for
+# polida (sem chave, HTTP down, todas rejeitadas) → retorna None e o caller usa
+# o bundle original.
+
+_POLISH_PROMPT = (
+    "Reescreva o texto para prosa bancária mais natural em pt-BR, MANTENDO "
+    "todos os tokens {{NODE:…}}/{{KPI:…}} intactos e na mesma posição "
+    "semântica. Proibido inserir qualquer número/cifra. Responda apenas o "
+    "texto reescrito."
 )
 
-
-def _llm_available() -> bool:
-    return bool(os.environ.get("GOOGLE_API_KEY") or os.environ.get("GENAI_API_KEY"))
+_POLISH_DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
 
 
-def _llm_rewrite(section_title: str, prose: str) -> str:
-    """Reescrita opcional via Gemini; degrada para ``prose`` em qualquer falha."""
-    try:
-        import google.generativeai as genai  # type: ignore
-
-        genai.configure(api_key=os.environ.get("GOOGLE_API_KEY") or os.environ.get("GENAI_API_KEY"))
-        model = genai.GenerativeModel(GEMINI_MODEL)
-        resp = model.generate_content(
-            [{"role": "user", "parts": [_LLM_SYSTEM_PROMPT]},
-             {"role": "user", "parts": [f"Seção: {section_title}\n\n{prose}"]}],
-            generation_config={"temperature": 0.2, "max_output_tokens": 1200},
-        )
-        text = (resp.text or "").strip()
-        return text if text else prose
-    except Exception:
-        return prose
+def _polish_llm_config() -> Optional[tuple]:
+    """Reusa ``_llm_config`` (OPENROUTER_API_KEY/BASE_URL) com modelo próprio:
+    env ``AI_POLISH_MODEL``, default ``_POLISH_DEFAULT_MODEL``."""
+    cfg = _llm_config()
+    if cfg is None:
+        return None
+    import os
+    url, key, _extract_model = cfg
+    model = (os.environ.get("AI_POLISH_MODEL") or _POLISH_DEFAULT_MODEL).strip()
+    return url, key, model
 
 
-def _section_templates(result: Dict[str, Any], inp: Any) -> List[Tuple[str, str]]:
-    """Prosa bancária token-bound — só referências a nós do DAG, zero cifra livre."""
-    vetor = getattr(inp, "vetor_tocantins_2045_code", "TO2045")
-
-    return [
-        ("Enquadramento Normativo e Jurisdicional",
-         "O pleito de {{PROPONENTE_NOME}} enquadra-se no {{NODE:enquadramento_fundo:raw}}, "
-         "operado regionalmente pelo {{NODE:enquadramento_banco:raw}}, e no "
-         "porte {{NODE:enquadramento_porte:raw}}. A estrutura de financiamento proposta "
-         "alcança {{NODE:pct_fin:pct}} dos investimentos fixos a realizar, dentro dos "
-         "parâmetros normativos da linha, com serviço da dívida de "
-         "{{NODE:amortizacao_anual.ano_2:brl}} ao ano após a carência."),
-        ("Justificativa Estratégica e Inserção Regional",
-         f"O empreendimento localiza-se em {inp.municipio}/{inp.uf} e está ancorado ao "
-         f"vetor estratégico {vetor} do planejamento estadual, na mesma linhagem da "
-         "verticalização agroindustrial prevista desde o Plano Estratégico de 1993. "
-         "A agroindustrialização local multiplica empregos diretos e indiretos e "
-         "aproveita o corredor logístico estadual, cumprindo o papel descentralizador "
-         "que os fundos constitucionais existem para financiar."),
-        ("Engenharia do Processo Produtivo e Coeficientes Técnicos",
-         "Na capacidade plena o processo transforma {{NODE:mp_kg.ano_6:num}} kg de "
-         "matéria-prima em {{NODE:qtd_produzida.ano_6:num}} kg de produto acabado ao "
-         "coeficiente técnico de {{NODE:coef_mp:num}} kg/kg, mais {{NODE:ms_kg.ano_6:num}} kg de "
-         "insumos secundários ({{NODE:coef_ms:num}} kg/kg). A receita operacional bruta "
-         "projeta {{NODE:rob.ano_1:brl}} no primeiro ano ({{NODE:ocupacao.ano_1:pct}} de "
-         "ocupação) até {{NODE:rob.ano_6:brl}} na plena — contra custos diretos de "
-         "{{NODE:cpv_total.ano_1:brl}} e custos indiretos de {{NODE:custos_indiretos.ano_1:brl}}."),
-        ("Capacidade de Pagamento, Liquidez e Estresse",
-         "A solvência do projeto é aferida ano a ano pelo ICSD sobre o CFADS: no "
-         "pior exercício — o ano de transição carência→amortização — o índice fica "
-         "em {{NODE:icsd_cfads.ano_2:num}}x, contra piso normativo de 1,30x, com média "
-         "de {{NODE:media_icsd_cfads:num}}x no horizonte. O caixa se sustenta porque a "
-         "necessidade de capital de giro de {{NODE:necessidades_giro.ano_2:brl}} é "
-         "coberta pela autogeração de caixa de {{NODE:auto_geracao_caixa.ano_2:brl}} "
-         "somada ao giro associado financiado."),
-        ("Análise Econômica e Eficiência do Investimento",
-         "Descontados os fluxos à TMA de {{NODE:tma_efetiva:pct}} a.a., o projeto "
-         "apresenta VPL de {{NODE:vpl_liquido:brl}} e TIR interna de {{NODE:tir_anual_6y:pct}} "
-         "ao ano no horizonte de seis anos, com payback descontado de "
-         "{{NODE:payback_descontado_anos:num}} anos e ponto de equilíbrio operacional de "
-         "{{NODE:peo_rs.ano_1:brl}} — evidenciando folga entre a viabilidade projetada e os "
-         "pisos bancários exigidos."),
-    ]
+def _token_multiset(text: str) -> List[tuple]:
+    """Lista ordenada de tokens (kind, key) — comparação multiconjunto permite
+    mudança de ordem, mas exige mesmos tokens com mesma multiplicidade."""
+    return sorted(guardrails.TOKEN_RE.findall(text or ""))
 
 
-def _enrich_catalog(result: Dict[str, Any], inp: Any, dag_nodes: Dict[str, Any]) -> Dict[str, Any]:
-    """Acrescenta ao catálogo aliases úteis para a prosa (enquadramento, médias)."""
-    enq = result.get("enquadramento_e_financiadores") or {}
-    extra: Dict[str, Any] = {
-        "enquadramento_fundo": enq.get("fundo_constitucional_competente"),
-        "enquadramento_banco": enq.get("instituicao_gestora_regional"),
-        "enquadramento_porte": enq.get("enquadramento_societario_tributario"),
-        "pct_fin": getattr(inp, "pct_financiamento_fomento", 0.8),
-        "coef_mp": getattr(inp, "coef_materia_prima_por_kg", 1.54),
-        "coef_ms": getattr(inp, "coef_mat_secundario_por_kg", 0.02),
-        "ocupacao": getattr(inp, "curva_ocupacao_capacidade", []),
-        "media_icsd_cfads": (
-            sum(dag_nodes["icsd_cfads"]) / len(dag_nodes["icsd_cfads"])
-            if isinstance(dag_nodes.get("icsd_cfads"), list) and dag_nodes["icsd_cfads"]
-            else 0.0
-        ),
-        "programa_fomento": (result.get("capa_documento") or {}).get("programa_fomento") or "FNO",
-    }
-    return guardrails.build_node_catalog(dag_nodes, extra)
+def _has_free_digits(text: str) -> bool:
+    """True se há dígito fora de tokens ``{{…}}`` e fora dos literais
+    normativos allowlistados (Lei nº 7.827/1989, marcos 1993/2010/2045…)."""
+    residual = guardrails.TOKEN_RE.sub("", text or "")
+    for literal in guardrails.NORMATIVE_LITERAL_ALLOWLIST:
+        residual = residual.replace(literal, "")
+    return re.search(r"\d", residual) is not None
 
 
-def compose_memorial(result: Dict[str, Any], inp: Any, dag_nodes: Dict[str, Any],
-                     *, use_llm: Optional[bool] = None, annotate: bool = True) -> Dict[str, Any]:
-    """Compõe o Memorial Técnico: prosa token-bound + render + varredura de leaks.
+def _polish_text_llm(url: str, key: str, model: str, texto: str) -> Optional[str]:
+    """Uma chamada chat/completions: retorna o texto reescrito ou levanta
+    exceção (HTTP/parse) para o caller tratar como falha da seção."""
+    import httpx
+    resp = httpx.post(
+        url,
+        headers={"Authorization": f"Bearer {key}"},
+        json={
+            "model": model,
+            "temperature": 0.3,
+            "messages": [
+                {"role": "system", "content": _POLISH_PROMPT},
+                {"role": "user", "content": texto},
+            ],
+        },
+        timeout=30.0,
+    )
+    resp.raise_for_status()
+    content = resp.json()["choices"][0]["message"]["content"]
+    return (content or "").strip() or None
 
-    Retorna dict com ``sections`` [(título, html_parágrafos)], ``fonte``
-    ('llm'|'template'), ``leaks`` (cifras suspeitas detectadas) e ``refs``.
+
+def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
+    """Polimento LLM do memorial: reescreve ``texto_tokens`` mantendo tokens.
+
+    Fallback por seção: cada ``NarrativeSection`` que falhar na chamada ou na
+    validação (tokens ≠ ou dígito livre) mantém o texto determinístico e fica
+    com ``polished=False``. ``engine`` do bundle resultante:
+
+    - ``openrouter:<modelo>`` quando TODAS as seções foram polidas e aceitas;
+    - ``openrouter:<modelo>:parcial`` quando só parte passou (auditoria lê
+      ``polished`` seção a seção);
+    - retorna ``None`` quando não há chave, o provider falha ou nenhuma seção
+      passou na validação — os callers seguem com o bundle original.
     """
-    llm = _llm_available() if use_llm is None else (use_llm and _llm_available())
-    fonte = "template"
-    catalog = _enrich_catalog(result, inp, dag_nodes)
+    cfg = _polish_llm_config()
+    if cfg is None or bundle is None or not bundle.secoes:
+        return None
+    url, key, model = cfg
 
-    sections: List[Tuple[str, str]] = []
-    all_refs: List[str] = []
-    for title, template_prose in _section_templates(result, inp):
-        prose = template_prose
-        if llm:
-            pseudo, mapping = guardrails.pseudonymize(prose, guardrails.cnpj_cpf_tokens(inp))
-            candidate = _llm_rewrite(title, pseudo)
-            # Token integrity: se o LLM apagou tokens obrigatórios, volta ao template
-            if "{{NODE:" in candidate or "{{PROPONENTE" in candidate:
-                prose = candidate
-                fonte = "llm"
-        # Reidrata tokens de proponente no documento local (sempre, LLM ou não)
-        prose = guardrails.rehydrate(prose, guardrails.cnpj_cpf_tokens(inp))
-        rendered, refs = guardrails.render_node_tokens(prose, catalog, annotate=annotate)
-        all_refs += refs
-        sections.append((title, rendered))
+    import logging
+    log = logging.getLogger(__name__)
 
-    leaks = []
-    for _, body in sections:
-        leaks += guardrails.scan_numeric_leaks(body)
+    secoes_out: List[NarrativeSection] = []
+    polished_count = 0
+    for s in bundle.secoes:
+        candidate: Optional[str] = None
+        try:
+            candidate = _polish_text_llm(url, key, model, s.texto_tokens)
+        except Exception as exc:
+            log.warning(
+                "narrative-polish: LLM %s falhou na seção %s (%s: %s) — texto determinístico",
+                model, s.secao_id, type(exc).__name__, exc,
+            )
+        if candidate is not None:
+            if _token_multiset(candidate) != _token_multiset(s.texto_tokens):
+                log.warning(
+                    "narrative-polish: seção %s rejeitada — conjunto de tokens divergente",
+                    s.secao_id,
+                )
+                candidate = None
+            elif _has_free_digits(candidate):
+                log.warning(
+                    "narrative-polish: seção %s rejeitada — dígito livre fora de token",
+                    s.secao_id,
+                )
+                candidate = None
+        if candidate is not None:
+            secoes_out.append(NarrativeSection(
+                secao_id=s.secao_id, titulo=s.titulo,
+                texto_tokens=candidate, polished=True,
+            ))
+            polished_count += 1
+        else:
+            secoes_out.append(NarrativeSection(
+                secao_id=s.secao_id, titulo=s.titulo,
+                texto_tokens=s.texto_tokens, polished=False,
+            ))
 
-    # Também flag tokens "stray" ({NODE:} com chave única — bug de f-string)
-    stray = re.findall(r"(?<!\{)\{NODE:[^}]*\}", "\n".join(b for _, b in sections))
+    if polished_count == 0:
+        return None
 
-    return {
-        "sections": sections,
-        "fonte": fonte,
-        "leaks": sorted(set(leaks)),
-        "refs": sorted(set(all_refs)),
-        "unresolved": [t for _, b in sections for t in guardrails.unresolved_tokens(b)] + stray,
-    }
+    engine = (
+        f"openrouter:{model}"
+        if polished_count == len(secoes_out)
+        else f"openrouter:{model}:parcial"
+    )
+    out = NarrativeBundle(kind=bundle.kind, secoes=secoes_out, engine=engine)
+    out.leaks = [
+        {"secao_id": s.secao_id, **leak}
+        for s in secoes_out
+        for leak in guardrails.scan_numeric_leaks(s.texto_tokens)
+    ]
+    return out

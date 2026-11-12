@@ -1,213 +1,208 @@
-"""Guard-rails da camada de IA generativa (Fase 1 — blueprint Genkit).
+"""Guard-rails determinísticos da camada de IA generativa (Fase 1 — Genkit).
 
-Lei de Ferro: o motor DAG é a única autoridade numérica. A IA (ou a prosa
-determinística token-bound) escreve SOBRE os nós, nunca deriva número. Este
-módulo implementa:
+Lei de Ferro do projeto: ``src/engine.py`` (FinancialViabilityDAG) é a única
+autoridade numérica e jurídica. Texto gerado por LLM nunca transporta cifras
+livres — toda referência quantitativa sai do modelo como token simbólico
+``{{NODE:<campo_mvps>}}`` ou ``{{KPI:<caminho.no.resultado>}}`` e é resolvida
+pelo backend a partir do grafo/JSON determinístico.
 
-1. Token Binding — ``{{NODE:<chave>}}`` e ``{{NODE:<chave>.ano_N}}`` resolvidos
-   deterministicamente a partir de ``dag.nodes`` / ``calculated_kpis``.
-2. Numeric Leak Detector — scanner regex que acusa qualquer cifra monetária ou
-   percentual escrita "à mão" no texto gerado (anti-alucinação).
-3. Pseudonimização — substituição de PII (CPF/CNPJ/nome) por tokens antes do
-   envio a LLM externo e reidratação local na montagem do documento.
-4. Anti-Contaminação de Defaults — detecta nós-raiz que permaneceram no default
-   do modelo de referência quando o produto principal foi alterado, evitando
-   que um projeto de queijo/peixe protocole coeficientes de charque.
+Três barreiras implementadas aqui:
+
+1. **Zero-Float Generation** — ``bind_tokens`` substitui tokens por valores
+   formatados do DAG e registra a linhagem de cada substituição.
+2. **Numeric Leak Detector** — ``scan_numeric_leaks`` rejeita prosa do LLM que
+   contenha ``R$`` ou ``%`` fora de tokens (exceto literais normativos da
+   allowlist, ex.: Lei nº 7.827/1989, LC nº 214/2025, marcos 1993/2045).
+3. **Pseudonimização LGPD** — ``pseudonymize_pii``/``rehydrate_pii`` trocam
+   PII direta (CNPJ/CPF, razão social, WhatsApp) por tokens antes do envio ao
+   modelo e reidratam localmente na montagem do documento.
 """
 
 from __future__ import annotations
-import re
-from dataclasses import fields
-from typing import Any, Dict, List, Optional, Tuple
 
-NODE_TOKEN_RE = re.compile(r"\{\{NODE:([A-Za-z0-9_.]+)(?::(brl|pct|num|raw))?\}\}")
-MONEY_LITERAL_RE = re.compile(r"R\$\s?-?\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?")
-PCT_LITERAL_RE = re.compile(r"(?<![\w])-?\d{1,3}(?:,\d{1,2})?\s?%(?:\s?a\.[am]\.)?")
-# Literais tolerados: números de leis/normas e valores que o próprio template
-# controla (anos, meses, contagens) — checados depois por contexto.
-NORMATIVE_OK_RE = re.compile(
-    r"(?:Lei|LC|EC|Resolução|Art\.?|CF/88|nº|Portaria|Decreto)\s+[\d.,]+",
-    re.IGNORECASE,
+import re
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
+
+# ---------------------------------------------------------------------------
+# 1. Token Binding
+# ---------------------------------------------------------------------------
+
+TOKEN_RE = re.compile(r"\{\{(NODE|KPI|PII):([A-Za-z0-9_.\[\]-]+)\}\}")
+
+# Literais normativos e históricos que a prosa pode citar sem token (fontes em
+# src/legal.py e no Plano Estratégico TO 1993–2010 / Tocantins 2045).
+NORMATIVE_LITERAL_ALLOWLIST = (
+    "7.827/1989",
+    "13.999/2020",
+    "13.709/2018",
+    "123/2006",
+    "214/2025",
+    "227/2026",
+    "132/2023",
+    "4.889/2021",
+    "1.700",
+    "1993",
+    "2010",
+    "2045",
 )
 
-
-def _brl(v: float) -> str:
-    return f"R$ {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-
-
-def _num(v: float) -> str:
-    """Número pt-BR com milhar; decimais só quando relevantes."""
-    if abs(v - round(v)) < 1e-9:
-        return f"{v:,.0f}".replace(",", ".")
-    return f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+_NUM_MONEY_RE = re.compile(r"R\$\s*[\d\.,]+")
+_NUM_PCT_RE = re.compile(r"(?<![\d.,])\d{1,3}(?:[.,]\d+)?\s*%")
 
 
-def _pct(v: float) -> str:
-    """Fração → percentual pt-BR ('0,4241' → '42,42%'; '0,8' → '80%')."""
-    p = v * 100
-    s = f"{p:.2f}".rstrip("0").rstrip(".")
-    return s.replace(".", ",") + "%"
+def _strip_allowlisted(text: str) -> str:
+    cleaned = text
+    for literal in NORMATIVE_LITERAL_ALLOWLIST:
+        cleaned = cleaned.replace(literal, "")
+    return cleaned
 
 
-def _fmt_value(v: Any, fmt: Optional[str] = None) -> str:
-    """Formatação pt-BR consistente com documents._brl/_num."""
-    if isinstance(v, bool):
-        return "Sim" if v else "Não"
-    if fmt == "raw":
-        return str(v)
-    if isinstance(v, (int, float)):
-        v = float(v)
-        if fmt == "brl":
-            return _brl(v)
-        if fmt == "pct":
-            return _pct(v)
-        if fmt == "num":
-            return _num(v)
-        return _brl(v) if abs(v) >= 1000 else _num(v)
-    return str(v)
+def scan_numeric_leaks(text: str) -> List[Dict[str, Any]]:
+    """Varre a saída crua do LLM à procura de cifras fora de tokens.
 
-
-def build_node_catalog(nodes: Dict[str, Any], inputs_root: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Catálogo plano chave→valor para o Token Binding.
-
-    Une os nós calculados do DAG com os nós-raiz de entrada (MVPS), para que a
-    narrativa possa citar tanto KPIs terminais quanto premissas do produtor.
+    Deve ser chamado ANTES de ``bind_tokens`` (o texto renderizado contém
+    números legítimos vindos do DAG). Retorna lista de infrações
+    ``{"tipo": "moeda"|"percentual", "trecho": str, "pos": int}`` — lista
+    vazia significa conformidade com a Zero-Float Generation Rule.
     """
-    catalog = dict(nodes)
-    for k, v in (inputs_root or {}).items():
-        catalog.setdefault(k, v)
-    return catalog
-
-
-def render_node_tokens(text: str, catalog: Dict[str, Any], *, annotate: bool = True) -> Tuple[str, List[str]]:
-    """Substitui ``{{NODE:key}}`` pelo valor formatado do nó.
-
-    ``{{NODE:key.ano_N}}`` indexa listas ano a ano (N começa em 1). Retorna
-    ``(texto_renderizado, refs_usadas)``; tokens sem nó correspondente ficam
-    intactos e são reportados pelo caller.
-    """
-    refs: List[str] = []
-
-    def _sub(m: re.Match) -> str:
-        expr = m.group(1)
-        fmt = m.group(2)
-        ano_idx: Optional[int] = None
-        key = expr
-        if ".ano_" in expr:
-            key, _, tail = expr.rpartition(".ano_")
-            try:
-                ano_idx = int(tail) - 1
-            except ValueError:
-                return m.group(0)
-        if key not in catalog:
-            return m.group(0)
-        value = catalog[key]
-        if ano_idx is not None:
-            if isinstance(value, (list, tuple)) and 0 <= ano_idx < len(value):
-                value = value[ano_idx]
-            else:
-                return m.group(0)
-        refs.append(key)
-        ref = f" [ref: {key}]" if annotate else ""
-        return _fmt_value(value, fmt) + ref
-
-    return NODE_TOKEN_RE.sub(_sub, text), refs
-
-
-def unresolved_tokens(text: str) -> List[str]:
-    return [m[0] for m in NODE_TOKEN_RE.findall(text)]
-
-
-def scan_numeric_leaks(text: str) -> List[str]:
-    """Acusa cifras monetárias/percentuais soltas no texto (anti-alucinação).
-
-    Valores provenientes do Token Binding carregam ``[ref: key]`` e são
-    ignorados — só flagramos cifras sem linhagem.
-    """
-    leaks: List[str] = []
-    for match in MONEY_LITERAL_RE.finditer(text):
-        tail = text[match.end(): match.end() + 24]
-        if "[ref:" not in tail and not NORMATIVE_OK_RE.search(text[max(0, match.start() - 60):match.start()]):
-            leaks.append(match.group(0))
-    for match in PCT_LITERAL_RE.finditer(text):
-        tail = text[match.end(): match.end() + 24]
-        ctx = text[max(0, match.start() - 60):match.start()]
-        if "[ref:" not in tail and not NORMATIVE_OK_RE.search(ctx):
-            leaks.append(match.group(0))
+    cleaned = _strip_allowlisted(text)
+    leaks: List[Dict[str, Any]] = []
+    for m in _NUM_MONEY_RE.finditer(cleaned):
+        leaks.append({"tipo": "moeda", "trecho": m.group(0), "pos": m.start()})
+    for m in _NUM_PCT_RE.finditer(cleaned):
+        leaks.append({"tipo": "percentual", "trecho": m.group(0), "pos": m.start()})
     return leaks
 
 
-# ---------------------------------------------------------------------------
-# Pseudonimização (LGPD) — PII nunca vai para LLM externo
-# ---------------------------------------------------------------------------
+def resolve_json_path(data: Any, path: str) -> Any:
+    """Resolve ``a.b[0].c`` num dict/list aninhado; retorna None se ausente."""
+    cur = data
+    for part in re.split(r"\.", path):
+        if part == "":
+            continue
+        m = re.fullmatch(r"([A-Za-z0-9_-]+)(?:\[(\d+)\])?", part)
+        if not m:
+            return None
+        key, idx = m.group(1), m.group(2)
+        if isinstance(cur, Mapping):
+            if key not in cur:
+                return None
+            cur = cur[key]
+        else:
+            return None
+        if idx is not None:
+            i = int(idx)
+            if not isinstance(cur, (list, tuple)) or i >= len(cur):
+                return None
+            cur = cur[i]
+    return cur
 
-def pseudonymize(text: str, entities: Dict[str, str]) -> Tuple[str, Dict[str, str]]:
-    """Troca valores de ``entities`` (token→valor real) pelos tokens no texto.
 
-    ``entities = {"{{PROPONENTE_NOME}}": "Duty Charque Ltda", ...}``
-    Retorna (texto_pseudonimizado, mapping_para_reidratar).
+def fmt_brl(valor: Any) -> str:
+    try:
+        v = float(valor)
+    except (TypeError, ValueError):
+        return str(valor)
+    s = f"{abs(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"R$ {'-' if v < 0 else ''}{s}"
+
+
+def fmt_pct(valor: Any, casas: int = 2) -> str:
+    try:
+        v = float(valor)
+    except (TypeError, ValueError):
+        return str(valor)
+    return f"{v:.{casas}f}".replace(".", ",") + "%"
+
+
+def _heuristic_format(value: Any) -> str:
+    """Formatação pt-BR conservadora por magnitude quando o token não declara
+    um tipo explícito: valores >= 1000 tratados como monetário."""
+    if isinstance(value, bool):
+        return "sim" if value else "não"
+    if isinstance(value, (int, float)):
+        if abs(value) >= 1000:
+            return fmt_brl(value)
+        return f"{value:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return str(value)
+
+
+def bind_tokens(
+    text: str,
+    resolver: Callable[[str, str], Any],
+    formatter: Optional[Callable[[Any], str]] = None,
+) -> Tuple[str, List[Dict[str, Any]], List[str]]:
+    """Substitui tokens ``{{NODE:key}}``/``{{KPI:path}}``/``{{PII:campo}}``.
+
+    ``resolver(kind, key)`` devolve o valor bruto do nó; ``formatter`` (default
+    ``_heuristic_format``) converte para texto pt-BR. Retorna
+    ``(texto_renderizado, bindings, unresolved)`` — ``bindings`` alimenta o
+    ``lineage_manifest`` do dossiê e ``unresolved`` lista chaves sem valor
+    (o token é preservado literalmente, fail-visible).
     """
-    out = text
-    for token, real in entities.items():
-        if real:
-            out = out.replace(str(real), token)
-    return out, entities
+    fmt = formatter or _heuristic_format
+    bindings: List[Dict[str, Any]] = []
+    unresolved: List[str] = []
+
+    def _sub(match: "re.Match[str]") -> str:
+        kind, key = match.group(1), match.group(2)
+        value = resolver(kind, key)
+        if value is None:
+            unresolved.append(key)
+            return match.group(0)
+        rendered = fmt(value)
+        bindings.append({"token": match.group(0), "kind": kind, "key": key, "valor": value})
+        return rendered
+
+    return TOKEN_RE.sub(_sub, text), bindings, unresolved
 
 
-def rehydrate(text: str, mapping: Dict[str, str]) -> str:
-    out = text
-    for token, real in mapping.items():
-        out = out.replace(token, str(real))
-    return out
+def kpi_resolver(result: Mapping[str, Any], inputs: Mapping[str, Any]) -> Callable[[str, str], Any]:
+    """Resolver padrão: ``KPI`` navega no resultado do DAG, ``NODE`` nos inputs
+    MVPS, ``PII`` também nos inputs (campos de identificação)."""
 
+    def _resolve(kind: str, key: str) -> Any:
+        if kind == "KPI":
+            return resolve_json_path(result, key)
+        if kind in ("NODE", "PII"):
+            return inputs.get(key)
+        return None
 
-def cnpj_cpf_tokens(inp: Any) -> Dict[str, str]:
-    """Mapa padrão de pseudonimização a partir dos inputs MVPS."""
-    return {
-        "{{PROPONENTE_NOME}}": getattr(inp, "razao_social", "") or "",
-        "{{PROPONENTE_DOC}}": getattr(inp, "cnpj_ou_cpf", "") or "",
-    }
+    return _resolve
 
 
 # ---------------------------------------------------------------------------
-# Anti-Contaminação de Defaults (Barreira 4 do blueprint)
+# 2. Pseudonimização LGPD (Art. 7º, V — execução de contrato de financiamento)
 # ---------------------------------------------------------------------------
 
-# Campos fortemente correlacionados ao produto: se o produto muda e eles não
-# foram informados explicitamente, herdaram o perfil do modelo de referência.
-_PRODUCT_CORRELATED_FIELDS = {
-    "subproduto_nome", "coef_materia_prima_por_kg", "coef_mat_secundario_por_kg",
-    "preco_venda_principal_kg", "preco_materia_prima_kg",
-    "capacidade_instalada_anual_kg", "obras_civis_total_rs",
-    "maquinas_equipamentos_total_rs", "moveis_utensilios_total_rs",
-    "folha_direta_anual_rs", "folha_indireta_anual_rs",
-}
+PII_FIELDS = (
+    "cnpj_ou_cpf",
+    "razao_social",
+    "nome",
+    "phone",
+    "whatsapp",
+)
 
 
-def detect_inherited_defaults(inputs_payload: Dict[str, Any], model_cls: Any) -> List[Dict[str, Any]]:
-    """Lista campos herdados do default quando o produto foi alterado.
+def pseudonymize_pii(inputs: Mapping[str, Any]) -> Tuple[Dict[str, Any], Dict[str, str]]:
+    """Substitui PII direta por ``{{PII:<campo>}}`` para envio ao LLM.
 
-    ``inputs_payload`` = dict cru enviado pelo cliente (antes de completar com
-    defaults); ``model_cls`` = dataclass ``MinimumViableProjectInputs``.
-    Retorna alertas ``REQUIRES_CONFIRMATION`` — o caller decide se exibe na UI
-    ou bloqueia o protocolo.
+    Retorna ``(payload_pseudonimizado, mapa_reidratacao)``; o mapa fica
+    exclusivamente no backend e alimenta ``rehydrate_pii`` na montagem final.
     """
-    defaults = {f.name: f.default for f in fields(model_cls)}
-    produto_default = defaults.get("produto_principal")
-    produto_informado = inputs_payload.get("produto_principal")
-    if not produto_informado or produto_informado == produto_default:
-        return []
-    alertas = []
-    for nome in sorted(_PRODUCT_CORRELATED_FIELDS):
-        if nome not in inputs_payload:
-            alertas.append({
-                "tipo": "default_herdado",
-                "campo": nome,
-                "valor_default": defaults.get(nome),
-                "acao": "REQUIRES_CONFIRMATION",
-                "detalhe": (
-                    f"produto_principal='{produto_informado}' mas '{nome}' não foi "
-                    f"informado — usando valor do modelo de referência. Confirme ou ajuste."
-                ),
-            })
-    return alertas
+    sanitized: Dict[str, Any] = dict(inputs)
+    mapping: Dict[str, str] = {}
+    for field in PII_FIELDS:
+        value = sanitized.get(field)
+        if value not in (None, ""):
+            mapping[field] = str(value)
+            sanitized[field] = f"{{{{PII:{field}}}}}"
+    return sanitized, mapping
+
+
+def rehydrate_pii(text: str, mapping: Mapping[str, str]) -> str:
+    """Reidrata tokens ``{{PII:<campo>}}`` com os valores reais (backend-only)."""
+    def _sub(match: "re.Match[str]") -> str:
+        return mapping.get(match.group(1), match.group(0))
+
+    return re.sub(r"\{\{PII:([A-Za-z0-9_]+)\}\}", _sub, text)

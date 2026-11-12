@@ -1,0 +1,216 @@
+"""Testes da Fase 1 IA: guardrails (Token Binding, Numeric Leak Detector) e
+flows mock determinísticos (voiceToMvps / narrativeComposer)."""
+
+import dataclasses
+
+import pytest
+from fastapi.testclient import TestClient
+
+from src import ai_flows, guardrails
+from src.api import app
+from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
+
+
+@pytest.fixture(autouse=True)
+def _no_supabase_key(monkeypatch):
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+
+
+@pytest.fixture()
+def client():
+    return TestClient(app)
+
+
+# ---- guardrails.scan_numeric_leaks -----------------------------------------
+
+def test_leak_detector_flag_money_and_pct():
+    text = "O projeto gera R$ 417.339,34 de VPL com TIR de 42,42% ao ano."
+    leaks = guardrails.scan_numeric_leaks(text)
+    tipos = {l["tipo"] for l in leaks}
+    assert "moeda" in tipos and "percentual" in tipos
+
+
+def test_leak_detector_allows_tokens_and_normative_literals():
+    text = (
+        "O VPL de {{KPI:indicadores_viabilidade.vpl_liquido_12aa_rs}} "
+        "enquadra-se na Lei nº 7.827/1989 e no horizonte 2045 da LC nº 214/2025."
+    )
+    assert guardrails.scan_numeric_leaks(text) == []
+
+
+# ---- guardrails.bind_tokens -------------------------------------------------
+
+def test_bind_tokens_resolves_kpi_and_node():
+    result = {"a": {"b": [{"c": 417339.34}]}}
+    inputs = {"produto_principal": "Charque (kg)"}
+    resolver = guardrails.kpi_resolver(result, inputs)
+    texto, bindings, unresolved = guardrails.bind_tokens(
+        "VPL {{KPI:a.b[0].c}} do produto {{NODE:produto_principal}}.",
+        resolver,
+    )
+    assert "R$ 417.339,34" in texto
+    assert "Charque (kg)" in texto
+    assert unresolved == []
+    assert {b["key"] for b in bindings} == {"a.b[0].c", "produto_principal"}
+
+
+def test_bind_tokens_unresolved_is_fail_visible():
+    resolver = guardrails.kpi_resolver({}, {})
+    texto, bindings, unresolved = guardrails.bind_tokens(
+        "Valor {{KPI:nao.existe}} aqui.", resolver
+    )
+    assert "{{KPI:nao.existe}}" in texto
+    assert unresolved == ["nao.existe"]
+    assert bindings == []
+
+
+def test_pii_pseudonymize_roundtrip():
+    sanitized, mapping = guardrails.pseudonymize_pii({
+        "cnpj_ou_cpf": "00123456000199", "municipio": "Palmas",
+    })
+    assert sanitized["cnpj_ou_cpf"] == "{{PII:cnpj_ou_cpf}}"
+    assert sanitized["municipio"] == "Palmas"
+    restored = guardrails.rehydrate_pii(
+        "Empresa {{PII:cnpj_ou_cpf}} protocolada.", mapping
+    )
+    assert "00123456000199" in restored
+
+
+# ---- ai_flows.extract_mvps_from_transcript ----------------------------------
+
+def test_voice_extract_detects_product_sector_and_defaults():
+    out = ai_flows.extract_mvps_from_transcript(
+        "quero montar uma queijaria em Gurupi, produzir 500 kg por mês de queijo "
+        "coalho e vender a 28 reais o quilo"
+    )
+    assert out.engine == "mock_deterministic"
+    assert out.detected_sector in ("AGROPECUARIA", "INDUSTRIA")
+    keys = {n.node_key for n in out.extracted_nodes}
+    assert "produto_principal" in keys
+    assert "charque" not in " ".join(out.contaminated_defaults_to_clear)
+    assert "coef_materia_prima_por_kg" in out.contaminated_defaults_to_clear
+    assert "SIM" in out.confirmation_message_whatsapp
+
+
+def test_voice_extract_monthly_to_annual_conversion():
+    out = ai_flows.extract_mvps_from_transcript("produzo 500 kg por mês")
+    node = next(
+        (n for n in out.extracted_nodes
+         if n.node_key == "capacidade_instalada_anual_kg"),
+        None,
+    )
+    if node is not None:
+        assert node.extracted_value == 6000.0
+        assert "× 12" in node.conversion_memory
+
+
+# ---- ai_flows.compose/render narrative --------------------------------------
+
+def test_narrative_tokens_have_zero_numeric_leaks():
+    bundle = ai_flows.compose_narrative_tokens("definitivo")
+    assert bundle.leaks == []
+    assert all("{{" in s.texto_tokens for s in bundle.secoes)
+
+
+def test_render_narrative_binds_real_dag_values():
+    inp = MinimumViableProjectInputs()
+    result = FinancialViabilityDAG(inp).evaluate()
+    bundle = ai_flows.compose_narrative_tokens("carta_consulta")
+    rendered = ai_flows.render_narrative(
+        bundle, result, dataclasses.asdict(inp)
+    )
+    assert rendered["unresolved"] == []
+    assert rendered["bindings"]
+    texto = " ".join(s["texto"] for s in rendered["secoes_renderizadas"])
+    assert "417.339,34" in texto  # VPL golden master
+    assert "{{" not in texto
+
+
+# ---- Endpoints /ai/* --------------------------------------------------------
+
+def test_ai_voice_extract_endpoint(client):
+    res = client.post("/ai/voice-extract", json={
+        "transcript": "quero fazer queijo coalho em Palmas, 300 kg por mês",
+    })
+    assert res.status_code == 200
+    body = res.json()
+    assert body["extraction"]["engine"] == "mock_deterministic"
+    assert "missing_human_nodes" in body
+    assert "template_defaults" in body
+
+
+def test_ai_narrative_preview_endpoint(client):
+    res = client.post("/ai/narrative-preview", json={"inputs": {}, "kind": "definitivo"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["leaks"] == []
+    assert body["unresolved"] == []
+    assert len(body["secoes_renderizadas"]) == 4
+    texto = " ".join(s["texto"] for s in body["secoes_renderizadas"])
+    assert "417.339,34" in texto
+
+
+def test_ai_narrative_preview_rejects_bad_kind(client):
+    res = client.post("/ai/narrative-preview", json={"inputs": {}, "kind": "x"})
+    assert res.status_code == 422
+
+
+# ---- Backend LLM real (OpenRouter) -----------------------------------------
+
+def test_extract_with_llm_returns_none_without_key(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    assert ai_flows.extract_with_llm("quero fazer queijo em Palmas") is None
+
+
+def _fake_llm_response(payload_json: str):
+    class _Resp:
+        def raise_for_status(self):
+            pass
+        def json(self):
+            return {"choices": [{"message": {"content": payload_json}}]}
+    return _Resp()
+
+
+def test_extract_with_llm_parses_structured_json(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    monkeypatch.setenv("AI_EXTRACT_MODEL", "vendor/model:free")
+    monkeypatch.setattr("httpx.post", lambda *a, **kw: _fake_llm_response(
+        '{"detected_sector":"AGROPECUARIA","produto_principal":"queijo coalho",'
+        '"capacidade_instalada_anual_kg":500,"capacidade_periodo":"mes",'
+        '"preco_venda_principal_kg":28,"preco_materia_prima_kg":14,'
+        '"municipio":"Palmas"}'
+    ))
+    out = ai_flows.extract_with_llm("quero fazer queijo coalho em Palmas, 500 kg por mês")
+    assert out is not None
+    assert out.engine == "openrouter:vendor/model:free"
+    assert out.detected_sector == "AGROPECUARIA"
+    got = {n.node_key: n.extracted_value for n in out.extracted_nodes}
+    assert got["capacidade_instalada_anual_kg"] == 6000.0  # 500 × 12
+    assert got["preco_venda_principal_kg"] == 28.0
+    assert got["preco_materia_prima_kg"] == 14.0
+    assert got["municipio"] == "Palmas"
+    assert "preco_materia_prima_kg" in out.contaminated_defaults_to_clear
+
+
+def test_extract_with_llm_falls_back_on_bad_json(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    monkeypatch.setattr("httpx.post", lambda *a, **kw: _fake_llm_response("não é json"))
+    assert ai_flows.extract_with_llm("relato qualquer") is None
+
+
+def test_extract_with_llm_falls_back_on_http_error(monkeypatch):
+    import httpx
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    def _boom(*a, **kw):
+        raise httpx.ConnectError("down")
+    monkeypatch.setattr("httpx.post", _boom)
+    assert ai_flows.extract_with_llm("relato qualquer") is None
+
+
+def test_voice_extract_endpoint_uses_mock_when_no_llm_key(client, monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    res = client.post("/ai/voice-extract", json={
+        "transcript": "charque em Palmas, 120000 por ano, vendo a 42",
+    })
+    assert res.status_code == 200
+    assert res.json()["extraction"]["engine"] == "mock_deterministic"

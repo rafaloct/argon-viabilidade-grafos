@@ -46,6 +46,12 @@
     "M52_CAPIM_DOURADO_IDENTITY_AND_ANTHROPOLOGICAL_WIZARD",
     "M53_PRESETS_TO_BASE_CASES_EBOOK_MANUAL",
     "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP",
+    "M61_DYNAMIC_UX_AND_AI_PHASE1_SCAFFOLD",
+    "M62",
+    "M63_MEMORIAL_IA_DOCUMENTOS",
+    "M64_LLM_REAL_OPENROUTER_VOICE_EXTRACT",
+    "M65_STT_SERVER_SIDE",
+    "M66_NARRATIVE_POLISH_LLM",
     "M70_FCO_CORE_SCHEMA_AND_DNS_INFRA",
     "M67_JAVA_CORE_DUAL_MODE_AND_ACCOUNTING_BLOCKS",
     "M68_JAVA_CORE_ANALYTICAL_BLOCKS_IRR_BATCH_22_OF_22",
@@ -226,6 +232,61 @@
       "id": "M60",
       "descricao": "6 correções da auditoria E2E: PDF cp1252 (travessão renderiza, fallback ASCII p/ símbolos fora de WinAnsi); openDoc com rel=noopener; min=0 + fieldError inline #B83B1D nas Etapas 1-3; checksum CNPJ/CPF mod-11 + enriquecimento BrasilAPI na Trilha e Módulo 1; campos opcionais Subproduto (Etapa 2) e Terreno (Etapa 3) eliminando injeção silenciosa de defaults; campos técnicos precoVendaSubproduto/terrenoRealizado agora explícitos.",
       "verificacao": "KPIs golden intactos (VPL 417.339,34; FNO 224.900,92; ICSD 2,97x; Usos=Fontes resíduo 0); travessão byte 0x97 verificado no stream PDF; 243 pytest verdes; screenshot Trilha"
+    },
+    {
+      "id": "M61",
+      "descricao": "Experiência dinâmica + scaffold Fase 1 IA. Backend: detect_template_default_inheritance em engine.py etiqueta campos sensíveis herdados do modelo \"Charque (kg)\" (AUSENTE_HERDADO / IDENTICO_AO_TEMPLATE → REQUIRES_CONFIRMATION) expostos como avisos_contaminacao_template em /projects/evaluate e /projects/missing-inputs, sem bloquear cálculo. Frontend: prévia de KPIs ao vivo (debounce 700ms, passos 2-3 da Trilha: investimento, FNO, VPL, TIR, ICSD — não persiste nem toca lastEvaluatedResult/activeProjectId), guard visual de estimativas pendentes, simulador \"e se\" no passo 4 (sliders preço/capacidade/custo MP/CAPEX/%FNO → evaluate não-persistido, badge simulação, ΔVPL, Aplicar/Restaurar) e alerta contaminationAlert no modo técnico. IA: src/guardrails.py (tokens {{NODE:}}/{{KPI:}}/{{PII:}}, binding com resolver, detector de vazamento numérico, pseudonimização/reidratação PII) + src/ai_flows.py (schemas Pydantic, extract_mvps mock determinístico — kg/mês ×12 só p/ capacidade, confiança+verbatim+memória de conversão, compose_narrative/render_narrative com formatador ciente de chave %×R$). Endpoints POST /ai/voice-extract e /ai/narrative-preview (kind carta_consulta|definitivo; render sobre inputs validados, jamais recalcula KPIs).",
+      "verificacao": "261 pytest verdes + 1 skipped (inclui test_ai_flows.py 19 testes e test_template_guard.py); self-test do motor preserva Golden Master corrigido (VPL 417.339,34; TIR 42,42%); smoke API: extração mensal 500 kg/mês→6.000 kg/ano com preço R$28 mantido; narrativa renderiza 12,00% TMA / 42,42% TIR sem leaks; JS inline parseado via QuickJS sem erros de sintaxe"
+    },
+    {
+      "id": "M62",
+      "descricao": "Auxílio da IA aplicado à Trilha (Fase 1 visível ao produtor). Frontend: card 'Prefere só contar do seu jeito?' no passo 1 com textarea + botão Falar (Web Speech API pt-BR, progressive enhancement) → POST /ai/voice-extract → preenche trilhaProduto/Capacidade/Preco/CustoMP/Setor marcados .estimado ('sugerido pela IA — confirme') + match de município por menção no texto; reply bubble mostra confirmation_message_whatsapp, chips de confiança e missing_human_nodes. Passo 4: painel 'Memorial técnico — rascunho da IA' gerado automaticamente em trilhaFinish/whatIfApply via /ai/narrative-preview (seções renderizadas, contagem de bindings, leaks e tokens não resolvidos). Backend: _find_number_near reescrito com prioridade match-interno→à frente→mais próximo atrás e padrões âncora com número incluído ('500 kg ... por mês' → 6000/ano; 'pago 14' não contamina 'vendo a 28').",
+      "arquivos": [
+        "src/static_index.html",
+        "src/ai_flows.py"
+      ],
+      "verificacao": "261 pytest verdes; self-test Golden Master VPL 417339,34; smoke: extração correta (queijo 500kg/mês→6000, preço 28, MP 14; charque 120000/ano, 42/kg; mel 200 l/ano, 35/l); narrative-preview: 3 seções, 16 bindings, 0 leaks; JS parse OK (181k chars) via QuickJS."
+    },
+    {
+      "id": "M63",
+      "descricao": "Memorial Técnico IA embutido nos documentos oficiais (Dossiê bancário). Backend: _memorial_ia_html() em documents.py compõe seções token-bound via ai_flows.compose_narrative_tokens(kind) + render_narrative contra o resultado real do DAG — seção 'Memorial Técnico — Narrativa Auditável (IA)' adicionada às _shared_sections (aparece na Carta Consulta e no Projeto Definitivo HTML com h3s e rodapé de auditoria 'N cifras ligadas ao cálculo real · M fora do grafo'); bloco '== MEMORIAL TECNICO (IA) ==' no _pdf_lines para ambos os PDFs (kind definitivo/carta); narrativa nunca quebra o documento (try/except → alert inline). Teste de numeração do definitivo ajustado: Auditoria do Grafo passa de seção 24 para 25.",
+      "arquivos": [
+        "src/documents.py",
+        "tests/test_documents.py"
+      ],
+      "verificacao": "render_carta_consulta/render_projeto_definitivo/render_pdf(ambos) OK com seção memorial + rodapé de auditoria; 261 pytest verdes; self-test Golden Master VPL 417339,34 intacto."
+    },
+    {
+      "id": "M64",
+      "descricao": "Backend LLM real no voice-extract. ai_flows.extract_with_llm(): _llm_config() lê OPENROUTER_API_KEY/OPENROUTER_BASE_URL/AI_EXTRACT_MODEL (default meta-llama/llama-3.3-70b-instruct:free); prompt system com schema JSON estrito (detected_sector, produto, capacidade + capacidade_periodo mes/ano, preços, municipio); _nodes_from_llm_json aplica mesma normalização (×12 mensal com conversion_memory, confidences, verbatim_quote); _parse_llm_json tolera code fences; engine=openrouter:<modelo>. Endpoint /ai/voice-extract: LLM primeiro, mock determinístico como fallback garantido — sem chave ou falha qualquer, comportamento anterior preservado. Narrativa continua token-bound determinística (auditabilidade).",
+      "arquivos": [
+        "src/ai_flows.py",
+        "src/api.py",
+        "tests/test_ai_flows.py"
+      ],
+      "verificacao": "5 novos testes LLM (sem chave→None, JSON ok→schema+×12+engine, JSON ruim→fallback, erro HTTP→fallback, endpoint→mock sem chave); 17 testes ai_flows verdes."
+    },
+    {
+      "id": "M65",
+      "descricao": "STT server-side: src/audio_transcribe.py (transcribe_audio via input_audio OpenAI-compat, AI_STT_MODEL=nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, fail-open com warning) + POST /ai/voice-extract-audio (multipart file/audio OU JSON audio_base64+media_type, limite 10MB→413, STT falha→501 orientando fallback texto, resposta = mesmo shape + transcript + stt_engine). Helper _voice_extraction_payload compartilha pipeline com /ai/voice-extract. requirements +python-multipart.",
+      "arquivos": [
+        "src/audio_transcribe.py",
+        "src/api.py",
+        "tests/test_audio_transcribe.py",
+        "requirements.txt"
+      ],
+      "verificacao": "14 testes novos; 286 passed"
+    },
+    {
+      "id": "M66",
+      "descricao": "Polimento LLM do memorial: polish_narrative_llm() reescreve conectivos via OpenRouter (AI_POLISH_MODEL=nemotron-3.5-super-vl:free) preservando multiset exato de tokens {{NODE}}/{{KPI}} e rejeitando dígitos livres (allowlist normativa 7.827/1989, 1993, 2045); fallback por seção (polished flag); engine openrouter:<modelo>[:parcial]. Segunda barreira pós-render _rendered_free_digits() em documents.py reverte bundle inteiro se cifra sem binding sobreviver. Rodapé indica prosa polida. /ai/narrative-preview agora usa polimento e reporta bundle.engine.",
+      "arquivos": [
+        "src/ai_flows.py",
+        "src/documents.py",
+        "src/api.py",
+        "tests/test_narrative_polish.py"
+      ],
+      "verificacao": "11 testes novos; 298 passed; golden master intacto"
     },
     {
       "id": "AUDITORIA-FUSAO-JAVA",

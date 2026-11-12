@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import ai_flows, checklist_documental, engine, regional_policies
+from src import checklist_documental, regional_policies
 
 
 
@@ -982,6 +982,86 @@ def _garantias_html(result: Dict[str, Any]) -> str:
     ) + f"<ul>{lista}</ul>"
 
 
+def _rendered_free_digits(rendered: Dict[str, Any]) -> int:
+    """Segunda barreira pós-render (Numeric Leak Detector estendido): conta
+    dígitos no texto final que NÃO vieram de um binding do grafo — remove de
+    cada seção os valores renderizados registrados em ``bindings``, tokens
+    residuais ``{{…}}`` e os literais normativos allowlistados; o que sobrar
+    com ``\\d`` é cifra sem linhagem → leak.
+
+    O detector clássico ``scan_numeric_leaks`` (R$/%) não basta aqui porque o
+    texto renderizado já contém os números legítimos vindos do DAG; esta versão
+    subtrai exatamente o que foi ligado e rejeita qualquer dígito remanescente.
+    """
+    import re as _re
+    from src import guardrails
+
+    by_sec: Dict[str, List[str]] = {}
+    for b in rendered.get("bindings") or []:
+        by_sec.setdefault(b.get("secao_id"), []).append(str(b.get("rendered", "")))
+    total = 0
+    for s in rendered.get("secoes_renderizadas") or []:
+        residual = str(s.get("texto", ""))
+        for val in by_sec.get(s.get("secao_id"), []):
+            if val:
+                residual = residual.replace(val, "", 1)
+        residual = guardrails.TOKEN_RE.sub("", residual)
+        for literal in guardrails.NORMATIVE_LITERAL_ALLOWLIST:
+            residual = residual.replace(literal, "")
+        total += len(_re.findall(r"\d", residual))
+    return total
+
+
+def _memorial_ia_html(result: Dict[str, Any], inp: Any, kind: str = "carta_consulta") -> str:
+    """Memorial Técnico — narrativa auditável da camada de IA.
+
+    Compõe as seções token-bound de ``ai_flows``, tenta o polimento LLM
+    (``polish_narrative_llm`` — fallback por seção) e resolve contra o
+    resultado real do DAG: toda cifra impressa vem de ``bindings``. Após o
+    render, ``_rendered_free_digits`` atua como segunda barreira — dígito sem
+    linhagem reverte ao bundle determinístico.
+    """
+    import dataclasses
+    from src import ai_flows
+
+    try:
+        bundle = ai_flows.compose_narrative_tokens(kind=kind)
+        polished = ai_flows.polish_narrative_llm(bundle)
+        used = polished or bundle
+        rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
+        if polished is not None and _rendered_free_digits(rendered) > 0:
+            # Cifra sem binding no texto polido → reverte tudo p/ determinístico
+            used = bundle
+            polished = None
+            rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
+    except Exception as exc:  # narrativa nunca quebra o documento
+        return f'<div class="alert">Memorial técnico indisponível nesta avaliação ({_esc(exc)}).</div>'
+    secoes = rendered.get("secoes_renderizadas") or []
+    bindings = rendered.get("bindings") or []
+    leaks = getattr(used, "leaks", []) or []
+    unresolved = rendered.get("unresolved") or []
+    parts = [
+        '<p class="narrativa" style="color:#6b7280;font-size:11px;">'
+        "Texto de leitura bancária gerado pela camada de IA — cada cifra é vinculada "
+        "ao nó do grafo de cálculo de onde foi lida; nada é estimado pelo texto."
+        "</p>"
+    ]
+    for s in secoes:
+        parts.append(f"<h3>{_esc(s['titulo'])}</h3>")
+        parts.append(_narrativa(_esc(s["texto"])))
+    rodape = f"{len(bindings)} cifras ligadas ao cálculo real"
+    if polished is not None:
+        rodape = f"prosa polida por {_esc(used.engine)} — " + rodape
+    if leaks:
+        rodape += f" · {len(leaks)} cifra(s) fora do grafo"
+    if unresolved:
+        rodape += f" · tokens não resolvidos: {', '.join(unresolved)}"
+    parts.append(
+        f'<p class="narrativa" style="font-size:11px;color:#6b7280;">Auditoria: {rodape}.</p>'
+    )
+    return "".join(parts)
+
+
 def _shared_sections(result: Dict[str, Any], inp: Any) -> List[Tuple[str, str]]:
     return [
         ("Identificação do Empreendimento", _identificacao_html(inp)),
@@ -992,40 +1072,8 @@ def _shared_sections(result: Dict[str, Any], inp: Any) -> List[Tuple[str, str]]:
         ("Enquadramento Legal e Linhas de Fomento", _enquadramento_html(result, inp)),
         ("Políticas de Desenvolvimento Regional & Incentivos Fiscais", _politica_regional_html(inp, result)),
         ("Indicadores de Viabilidade (KPIs)", _kpis_html(result, inp)),
+        ("Memorial Técnico — Narrativa Auditável (IA)", _memorial_ia_html(result, inp)),
     ]
-
-
-def _memorial_ia_html(result: Dict[str, Any], inp: Any) -> str:
-    """Memorial Técnico em prosa — narrativa token-bound ao grafo (Fase 1 IA).
-
-    Reavalia o DAG a partir de ``inp`` para obter ``dag.nodes`` (<30 ms,
-    deterministicamente idêntico ao ``result`` já calculado). Cada cifra do
-    texto carrega ``[ref: no]`` — a trilha de auditoria é a feature.
-    """
-    dag = engine.FinancialViabilityDAG(inp)
-    dag.evaluate()
-    mem = ai_flows.compose_memorial(result, inp, dag.nodes)
-    out = [
-        f"<h3>{_esc(titulo)}</h3><p>{_esc(corpo)}</p>"
-        for titulo, corpo in mem["sections"]
-    ]
-    fonte = "Gemini (LLM)" if mem["fonte"] == "llm" else "composição determinística por template"
-    refs = ", ".join(f"<code>{_esc(r)}</code>" for r in mem["refs"])
-    out.append(
-        f"<p><em>Narrativa gerada por {fonte}; cada cifra cita entre colchetes o nó do "
-        f"grafo de onde foi lida, sem derivação independente. Nós referenciados: {refs}.</em></p>"
-    )
-    if mem["leaks"]:
-        out.append(
-            '<div class="alert" style="background:#fef2f2;border-color:#B83B1D;color:#7f1d1d;">'
-            f"<strong>Anti-alucinação:</strong> cifras sem linhagem de nó detectadas: "
-            f"{_esc(', '.join(mem['leaks']))}. Revisar antes de protocolar.</div>"
-        )
-    if mem["unresolved"]:
-        out.append(
-            f'<div class="alert">Tokens não resolvidos: {_esc(", ".join(mem["unresolved"]))}</div>'
-        )
-    return "".join(out)
 
 
 _PROGRAMAS_FOMENTO = {
@@ -1140,15 +1188,11 @@ def render_carta_consulta(result: Dict[str, Any], inp: Any) -> str:
     )
 
 
-def render_projeto_definitivo(result: Dict[str, Any], inp: Any, *, narrative_ai: bool = False) -> str:
+def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
     """HTML autocontido do Projeto Definitivo no formato oficial imprimível:
     capa formal (programa, empreendimento, instituição, local/data), sumário
     numerado e cada seção iniciando em página própria na impressão."""
     shared = _shared_sections(result, inp)
-    if narrative_ai:
-        shared = shared[:1] + [
-            ("Memorial Técnico — Narrativa Auditável", _memorial_ia_html(result, inp))
-        ] + shared[1:]
     checklist_body = _checklist_documental_html(result, inp)
     if checklist_body:
         # A seção de documentação de protocolo precede o enquadramento legal:
@@ -1191,7 +1235,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any, *, narrative_ai:
 # Símbolos ausentes em cp1252 degradam para ASCII em vez de "?".
 _PDF_SYMBOL_FALLBACK = str.maketrans({
     "→": "->", "←": "<-", "↔": "<->", "⇒": "=>",
-    "≥": ">=", "≤": "<=", "≈": "~", "≠": "!=", "−": "-", "‑": "-",
+    "≥": ">=", "≤": "<=", "≈": "~", "≠": "!=", "≡": "=", "−": "-", "‑": "-",
     "✓": "v", "✔": "v", "✗": "x", "✘": "x",
     " ": " ", " ": " ", "﻿": "",
 })
@@ -1210,7 +1254,7 @@ def _num(value: Any) -> str:
         return "-"
 
 
-def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool, narrative_ai: bool = False) -> List[str]:
+def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     ind = result.get("indicadores_viabilidade", {})
     enq = result.get("enquadramento_e_financiadores", {})
     lines: List[str] = []
@@ -1588,26 +1632,48 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool, narrative_ai:
             lines.append("== TRILHA DE AUDITORIA ==")
             for passo in trilha:
                 lines.append(f"- {passo}")
-    if narrative_ai:
-        dag = engine.FinancialViabilityDAG(inp)
-        dag.evaluate()
-        mem = ai_flows.compose_memorial(result, inp, dag.nodes)
-        lines.append("")
-        lines.append("== MEMORIAL TECNICO - NARRATIVA AUDITAVEL ==")
-        for titulo, corpo in mem["sections"]:
-            lines.append("")
-            lines.append(f"- {titulo}")
-            lines.append(corpo)
-        fonte = "Gemini (LLM)" if mem["fonte"] == "llm" else "composicao deterministica por template"
-        lines.append("")
-        lines.append(
-            f"Narrativa gerada por {fonte}; cada cifra cita entre colchetes o no "
-            f"do grafo de onde foi lida. Nos referenciados: {', '.join(mem['refs'])}."
+
+    # Memorial Tecnico — narrativa auditavel da camada de IA (tokens ligados ao DAG)
+    try:
+        import dataclasses
+        from src import ai_flows
+        bundle = ai_flows.compose_narrative_tokens(
+            kind="definitivo" if definitivo else "carta_consulta"
         )
-        if mem["leaks"]:
+        polished = ai_flows.polish_narrative_llm(bundle)
+        used = polished or bundle
+        rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
+        if polished is not None and _rendered_free_digits(rendered) > 0:
+            # segunda barreira: cifra sem linhagem → bundle determinístico
+            used = bundle
+            polished = None
+            rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
+        secoes = rendered.get("secoes_renderizadas") or []
+        if secoes:
+            lines.append("")
+            lines.append("== MEMORIAL TECNICO (IA) ==")
             lines.append(
-                f"ANTI-ALUCINACAO: cifras sem linhagem de no detectadas: {', '.join(mem['leaks'])}."
+                "Texto de leitura bancaria gerado pela camada de IA; cada cifra "
+                "vinculada ao no do grafo de calculo de onde foi lida."
             )
+            for s in secoes:
+                lines.append("")
+                lines.append(str(s.get("titulo", "")).upper())
+                lines.append(str(s.get("texto", "")))
+            bindings = rendered.get("bindings") or []
+            leaks = getattr(used, "leaks", []) or []
+            unres = rendered.get("unresolved") or []
+            rodape = f"Auditoria: {len(bindings)} cifras ligadas ao calculo real"
+            if polished is not None:
+                rodape = f"prosa polida por {used.engine} | " + rodape
+            if leaks:
+                rodape += f" | {len(leaks)} cifra(s) fora do grafo"
+            if unres:
+                rodape += f" | tokens nao resolvidos: {', '.join(unres)}"
+            lines.append("")
+            lines.append(rodape)
+    except Exception:
+        pass
     return lines
 
 
@@ -1658,7 +1724,7 @@ def _pdf_sumario(pdf: FPDF, result: Dict[str, Any], inp: Any) -> None:
         pdf.multi_cell(0, 5, _latin1(f"{num}. {header}"), new_x="LMARGIN", new_y="NEXT")
 
 
-def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False, narrative_ai: bool = False) -> bytes:
+def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> bytes:
     """PDF simples (texto corrido + tabelas em linhas) do documento."""
     pdf = FPDF()
     pdf.set_auto_page_break(True, margin=15)
@@ -1680,7 +1746,7 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False, narra
         new_x="LMARGIN", new_y="NEXT",
     )
     pdf.ln(3)
-    for line in _pdf_lines(result, inp, definitivo, narrative_ai):
+    for line in _pdf_lines(result, inp, definitivo):
         if line.startswith("=="):
             pdf.set_font("helvetica", "B", 11)
             pdf.multi_cell(0, 6, _latin1(line.replace("==", "").strip()), new_x="LMARGIN", new_y="NEXT")
