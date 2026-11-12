@@ -3820,7 +3820,7 @@
         alert('Erro ao calcular projeto: ' + e.message);
       } finally {
         btn.disabled = false;
-        btn.innerText = '<svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Avaliar Projeto (Grafo DAG)';
+        btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Recalcular Grafo DAG (Módulos 1 a 9)';
       }
     }
 
@@ -4588,7 +4588,7 @@
       const content = document.getElementById('drawerMunContent');
       
       drawer.style.display = 'block';
-      title.innerText = `<svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4.5 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M12 12h.01"/></svg> Oportunidades & Emendas para ${nome} / TO`;
+      title.innerHTML = `<svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4.5 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M12 12h.01"/></svg> Oportunidades &amp; Emendas para ${nome} / TO`;
       content.innerHTML = '<p style="color: var(--text-muted);">Consultando Diários Oficiais, Senado Federal e FNO 2026...</p>';
       drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
