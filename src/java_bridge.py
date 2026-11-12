@@ -10,11 +10,15 @@ Suporta 3 modos controlados por variáveis de ambiente:
 """
 from __future__ import annotations
 
+import logging
 import os
 import time
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
+
+_log = logging.getLogger(__name__)
 
 TOLERANCE_RS = 0.01
 SHARED_TOP_KEYS = (
@@ -129,6 +133,36 @@ def call_java_evaluate(inputs_dict: dict[str, Any], timeout_s: float = 2.0) -> t
     except Exception:
         latency_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return None, latency_ms
+
+
+def record_parity_run(report: dict[str, Any], latency_ms: float | None = None) -> None:
+    passed = bool(report.get("parity_passed"))
+    _PARITY_STATS["total_runs"] += 1
+    _PARITY_STATS["passed_runs" if passed else "failed_runs"] += 1
+    _PARITY_STATS["last_diff_rs"] = max(
+        float(report.get("vpl_diff_rs") or 0.0),
+        float(report.get("usos_diff_rs") or 0.0),
+    )
+    _PARITY_STATS["last_status"] = "PASS" if passed else "FAIL"
+    _PARITY_STATS["last_latency_ms"] = latency_ms
+    _PARITY_STATS["last_run_at"] = datetime.now(timezone.utc).isoformat()
+    if not passed:
+        _log.warning("java_bridge parity FAIL: %s", report.get("discrepancies"))
+
+
+def run_shadow_compare(inputs_dict: dict[str, Any], py_res: dict[str, Any]) -> None:
+    """Executa em thread daemon após a resposta Python: chama o Core Java,
+    compara os blocos compartilhados (<=R$0,01) e registra no placar de paridade."""
+    java_res, latency_ms = call_java_evaluate(inputs_dict)
+    if java_res is None:
+        _PARITY_STATS["total_runs"] += 1
+        _PARITY_STATS["failed_runs"] += 1
+        _PARITY_STATS["last_status"] = "JAVA_UNREACHABLE"
+        _PARITY_STATS["last_latency_ms"] = latency_ms
+        _PARITY_STATS["last_run_at"] = datetime.now(timezone.utc).isoformat()
+        _log.warning("java_bridge shadow: Java Core inalcançável (%sms)", latency_ms)
+        return
+    record_parity_run(compare_evaluation_payloads(py_res, java_res), latency_ms)
 
 
 def get_parity_health() -> dict[str, Any]:

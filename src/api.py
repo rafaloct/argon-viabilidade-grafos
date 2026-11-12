@@ -4,6 +4,7 @@ from __future__ import annotations
 import dataclasses
 import os
 import re
+import threading
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -22,6 +23,7 @@ from src import (
     enrich,
     export_xlsx,
     guardrails,
+    java_bridge,
     opportunities,
     precos_base_to as precos_base_to_lib,
     presets_to as presets_to_lib,
@@ -148,6 +150,12 @@ def health() -> dict:
     }
 
 
+@app.get("/health/parity")
+def health_parity() -> dict:
+    """Placar de paridade Python x Java Core (M71 — Strangler Fig shadow mode)."""
+    return java_bridge.get_parity_health()
+
+
 @app.get("/vectors/tocantins-2045")
 def vectors_tocantins_2045() -> dict:
     return territorial.get_strategic_vectors()
@@ -183,6 +191,20 @@ def projects_evaluate(
             status_code=422,
             detail=f"Divisão por zero durante a avaliação do DAG: {exc}",
         )
+
+    inputs_payload = body.inputs if isinstance(body.inputs, dict) else dataclasses.asdict(inp)
+    if java_bridge.is_java_primary():
+        java_res, java_latency_ms = java_bridge.call_java_evaluate(inputs_payload)
+        if java_res is not None:
+            result = {**java_res, "_engine": "java-core"}
+        else:
+            result = {**result, "_engine": "python-fallback", "_java_latency_ms": java_latency_ms}
+    elif java_bridge.is_shadow_enabled():
+        threading.Thread(
+            target=java_bridge.run_shadow_compare,
+            args=(inputs_payload, result),
+            daemon=True,
+        ).start()
 
     if persist or persist_graph:
         client = db.get_client()

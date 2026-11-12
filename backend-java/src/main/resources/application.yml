@@ -11,14 +11,14 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: ${JPA_DDL_AUTO:validate}
     open-in-view: false
     properties:
       hibernate:
         default_schema: fco_core
         format_sql: false
   flyway:
-    enabled: true
+    enabled: ${FLYWAY_ENABLED:true}
     schemas: fco_core
     baseline-on-migrate: true
 
