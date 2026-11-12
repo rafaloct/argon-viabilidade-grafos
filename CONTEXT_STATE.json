@@ -45,7 +45,8 @@
     "M51_FINAL_SWEEP_PRODUCT_WIRING_RENDER_COVERAGE",
     "M52_CAPIM_DOURADO_IDENTITY_AND_ANTHROPOLOGICAL_WIZARD",
     "M53_PRESETS_TO_BASE_CASES_EBOOK_MANUAL",
-    "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP"
+    "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP",
+    "M70_FCO_CORE_SCHEMA_AND_DNS_INFRA"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -182,8 +183,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.35.0",
-  "ultimo_milestone": "FASE_IA_1_GUARDRAILS_MEMORIAL",
+  "versao_plataforma": "1.41.0",
+  "ultimo_milestone": "AUDITORIA-FUSAO: doc 19 (gap matrix 22 blocos + topologia zero-downtime) recebido do agente Argon; DNS api-java/staging-java/dto-analytics provisionados; schema fco_core com tabelas/trigger aplicado no Supabase; java_bridge.py + CI unificado commitados em develop; M67-M72 planejados.",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -214,10 +215,62 @@
       "id": "M60",
       "descricao": "6 correções da auditoria E2E: PDF cp1252 (travessão renderiza, fallback ASCII p/ símbolos fora de WinAnsi); openDoc com rel=noopener; min=0 + fieldError inline #B83B1D nas Etapas 1-3; checksum CNPJ/CPF mod-11 + enriquecimento BrasilAPI na Trilha e Módulo 1; campos opcionais Subproduto (Etapa 2) e Terreno (Etapa 3) eliminando injeção silenciosa de defaults; campos técnicos precoVendaSubproduto/terrenoRealizado agora explícitos.",
       "verificacao": "KPIs golden intactos (VPL 417.339,34; FNO 224.900,92; ICSD 2,97x; Usos=Fontes resíduo 0); travessão byte 0x97 verificado no stream PDF; 243 pytest verdes; screenshot Trilha"
+    },
+    {
+      "id": "AUDITORIA-FUSAO-JAVA",
+      "descricao": "Relatório Fase A do agente Argon (docs/vault/19_AUDITORIA_FUSAO_JAVA.md): gap matrix campo a campo dos 22 blocos calculated_kpis Python vs FcoCalculationResult Java (9 completos, 4 parciais, 9 ausentes); paridade dual Golden Master exigida; topologia Dokploy 3 serviços + alternativa enxuta 2 containers; estratégia Strangler Fig shadow->primary->CRUD->aposentadoria; infra OBSERVED já executada via MCP: 3 DNS Cloudflare criados, migration fco_core/fco_core_staging com fco_projects+project_snapshots+parity_audit_logs+trigger de sync para viabilidade_graph. RLS hardening (9.3) pendente até troca anon->service_role.",
+      "arquivos": [
+        "docs/vault/19_AUDITORIA_FUSAO_JAVA.md",
+        "src/java_bridge.py",
+        ".github/workflows/agentic-ci.yml",
+        "CONTEXT_STATE.json"
+      ],
+      "verificacao": "DNS api-java/staging-java/dto-analytics respondem na edge Cloudflare (curl 404 = sem serviço atras, esperado); java_bridge importa sem erro"
     }
   ],
   "ultima_atualizacao": "2026-11-12",
   "notas": [
     "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md."
-  ]
+  ],
+  "architecture_mode": "FUSION_JAVA_CORE_PYTHON_SIDECAR",
+  "invariants": {
+    "usos_equals_fontes": true,
+    "max_residual_rs": 0.01,
+    "golden_master_corrected_vpl_rs": 417339.34,
+    "golden_master_corrected_tir_pct": 42.42,
+    "golden_master_legacy_vpl_rs": 457413.06,
+    "golden_master_fno_financing_rs": 224900.92,
+    "golden_master_dscr_cfads_min": 2.97,
+    "golden_master_snapshot_sha256": "42f0d48bd947de056b651a4a81e3246ea9dc7b94eb1d379263bbce263c963dce"
+  },
+  "infrastructure": {
+    "dokploy_project_id": "GHa95rAaf2-BR-2jtl4xH",
+    "prod_python_app_id": "10e8rRTc89tqnapVM7V5i",
+    "staging_python_app_id": "EbyWj4XkD-FvvBpkXdGYw",
+    "cloudflare_zone_id": "1e8289647f4d3a4232baef2f91715f2f",
+    "dns_records": {
+      "desenvolveto.ipexdesenvolvimento.cloud": "ae09ae57eaac7303b36285ca06d4f2bf",
+      "staging-dto.ipexdesenvolvimento.cloud": "9580c3ad02da6f494847fec8f87e8946",
+      "api-java.ipexdesenvolvimento.cloud": "6f62ee09842f8be4d8cadf33f8c6a705",
+      "staging-java.ipexdesenvolvimento.cloud": "eab90d73b433d7621d6d6c89248fc031",
+      "dto-analytics.ipexdesenvolvimento.cloud": "6747358a9d9fb8889000a6b60c03be0d"
+    },
+    "supabase": {
+      "project_ref": "lgtphbbpgqnzduhtyate",
+      "schemas": [
+        "viabilidade_graph",
+        "fco_core",
+        "fco_core_staging"
+      ],
+      "sync_trigger": "fco_core.trg_sync_fco_to_viabilidade_graph"
+    }
+  },
+  "milestones_fusion": {
+    "M67": "Java Core BigDecimal Dual-Mode + 22-block DTO alignment + CFADS 2.97x + 72m debt schedule",
+    "M68": "Batch IRR + Stress Matrix + Legal/Tax Reform LC 214/2025 + 197n/259e Graph Export",
+    "M69": "Unified Agentic CI Gate (Python 3.12 + JDK 21 Maven + Docker Builds)",
+    "M70": "Supabase fco_core & fco_core_staging schemas + immutable snapshots + parity ledger + sync trigger (APPLIED via MCP by Argon audit)",
+    "M71": "Cloudflare DNS provisioned (api-java, staging-java, dto-analytics) + Shadow Mode bridge (src/java_bridge.py committed)",
+    "M72": "Zero-Downtime Cutover with Circuit-Breaker fallback to Python DAG"
+  }
 }

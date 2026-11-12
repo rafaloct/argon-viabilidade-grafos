@@ -1,4 +1,4 @@
-name: Agentic Graph Audit & Viability CI/CD
+name: Agentic CI — Python DAG + Java Core + Analytics Sidecar
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
 
 jobs:
   validate-viability-dag:
+    name: Python Engine & Sidecar Gate
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
@@ -23,6 +24,9 @@ jobs:
       - name: Install Dependencies
         run: |
           pip install -r requirements-dev.txt
+          if [ -f python-analytics-worker/requirements.txt ]; then
+            pip install -r python-analytics-worker/requirements.txt
+          fi
 
       - name: Execute DAG Mathematical & Accounting Invariants Check
         run: |
@@ -32,6 +36,12 @@ jobs:
         run: |
           pytest -q
 
+      - name: Run Analytics Sidecar Pytest Suite
+        run: |
+          if [ -d python-analytics-worker/tests ]; then
+            pytest python-analytics-worker/tests -q
+          fi
+
       - name: Verify Persistent Agent Context State
         run: |
           python -c "import json; s=json.load(open('CONTEXT_STATE.json')); assert s['legacy_xls_bugs_patched'] is True; print('Context State OK:', s['project_name'])"
@@ -39,3 +49,28 @@ jobs:
       - name: Build Docker Image
         run: |
           docker build .
+
+  java-core-gate:
+    name: Java 21 Core (Spring Boot 3.3 + Golden Master Test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+      - name: Run Maven Test Gate (H2 In-Memory + BigDecimal Parity)
+        working-directory: backend-java
+        run: mvn -B -q test
+
+  docker-build-gate:
+    name: Multi-Service Docker Build Verification
+    needs: [validate-viability-dag, java-core-gate]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Java Core Image
+        run: docker build -t desenvolveto-core-java:ci ./backend-java
+      - name: Build Python Analytics Sidecar Image
+        run: docker build -t desenvolveto-analytics:ci ./python-analytics-worker
