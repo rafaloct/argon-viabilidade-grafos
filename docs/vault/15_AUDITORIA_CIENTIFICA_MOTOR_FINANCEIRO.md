@@ -55,10 +55,10 @@ e das práticas de project finance:
 | L2 | Assimetria caixa×competência | IRPJ é diferido 1 ano no fluxo (`ir_pago[t]=irpj[t−1]`); CSLL é deduzida no DRE mas nunca sai de caixa. | Tratar CSLL com a mesma convenção do IRPJ. |
 | L3 | Pró-labore dentro de custos variáveis | `desp_operacionais` inteiro entra no denominador da margem de contribuição → distorce PEO/PEF marginais (pró-labore é custo fixo por natureza). | Reclassificar pró-labore para `custos_fixos_anual` no modo corrigido-2. |
 | L4 | `desc_duplicatas` = 70% da ROB descontada a 5 dias | Fonte de giro implícita otimista (pressupõe desconto bancário permanente de recebíveis). | Tornar percentual e prazo parâmetros explícitos. |
-| L5 | TIR híbrida | cf₀ = −investimento total enquanto `saldo_caixa[0]` já contém financiamento + aporte: mistura TIR-projeto (unlevered) com TIR-acionista (levered). | Reportar TIR do projeto (FCFE/FCFF separados) como indicador adicional. |
-| L6 | TMA fixa em 12% a.a. | Literatura recomenda Selic + prêmio de risco ou WACC (Metodologia Tesouro 2018; ABNT NBR 14653-4; IBAPE CAPM+MC). | TMA paramétrica sugerida por nó de política (Selic BCB via conector). |
+| L5 | ~~TIR híbrida~~ **RESOLVIDO (M27)** | `tir_projeto_fcff_pct` (desalavancada, 53,98%) e `tir_acionista_fcfe_pct` (113,16%) separados; TIR híbrida mantida para paridade legada. | ✅ |
+| L6 | ~~TMA fixa em 12% a.a.~~ **RESOLVIDO (M34)** | `metodo_tma="wacc"`: custo equity (15%) e dívida pós-IR (8%×0,66=5,28%) ponderados sobre capital remunerado → TMA efetiva 9,21%, VPL R$ 490.897. `"fixo"` preserva golden. | ✅ (Selic via conector BCB ainda pendente) |
 | L7 | ICMS crédito/débito simplificado | Sem CIAP (crédito de ativo imobilizado 1/48 avos) nem diferencial de alíquota interestadual. | Módulo ICMS-ST/CIAP quando houver CNAE. |
-| L8 | ICSD sem ΔNCG | DSCR padrão-ouro usa CFADS (inclui variação de capital de giro e capex de manutenção). | CFADS completo no `solvencia_bancaria`. |
+| L8 | ~~ICSD sem ΔNCG~~ **RESOLVIDO (M27+M34)** | CFADS com ΔNCG; `solvencia_bancaria.politica`: piso 1,30, mínimo observado 2,97, anos abaixo, `aprovado`. | ✅ |
 
 ## 5. Soluções análogas estudadas
 

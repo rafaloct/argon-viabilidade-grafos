@@ -82,3 +82,13 @@ O motor agora aceita `itens_investimento[]` (categoria × descrição × qtd × 
 ## §6 Atualização M31 — Renderização das seções legadas no documento
 
 `render_projeto_definitivo` agora cobre as seções essenciais do PDF de 50 páginas: orçamento discriminado de investimentos (1.3/1.4), quadro de pessoal por cargo (MOD/MOI), composição da NCG (2.7), PEO/PEF com equivalente kg/mês (2.8/2.9), fluxo de caixa (3.1), TIR e TIR descontada por horizonte (3.3) e garantias do projeto (4.6), com capa `programa · local · data`. Espelho correspondente no PDF texto (`_pdf_lines`). **Pendente:** demonstrativo mensal de desembolso/carência (3 parcelas ano 0 + 12×12), split Usos realizado×a realizar e breakdown de embalagem.
+
+## §7 Atualizações M32–M35 — fechamento quase completo do roadmap
+
+- **M32**: `cronograma_mensal_divida` (72 meses; desembolsos m1/m3/m4; juros implantação R$ 13.220,29 ≈ planilha; giro 12×, fixo 48×, taxa mensal equivalente) + `usos_fontes_split_realizado` + resumo por fase no documento.
+- **M33**: orçamento discriminado na UI técnica (linhas dinâmicas, 9 categorias CAPEX, MOD/MOI).
+- **M34**: `metodo_tma="wacc"` (TMA efetiva 9,21% no case; pesos sobre capital remunerado) + `solvencia_bancaria.politica` (piso DSCR 1,30, anos abaixo, aprovado) + `analise_estresse` (4 cenários adversos) + seletor TMA na UI + tabela de estresse no documento.
+- **M35**: detalhamento item a item na Trilha do Produtor (passo 3); `reforma_tributaria_consumo` com fontes primárias auditadas — EC 132/2023, LC 214/2025 (Anexo I item 19, NCM 02.01–02.10, cClassTrib 200003/CST 200), **LC 227/2026** (CGIBS, altera a LC 214), matérias Senado 158930/164914 via API dados abertos, status da alíquota de referência (trava legal 26,5%, **ainda não fixada**: TCU calculou CBS 11,3% em out/2026, resolução do Senado até 15/12/2026, estimativas ~27,9–28,1%). Correção factual: VET 7/2025 **não** vetou cesta básica nem alíquota de referência.
+- Extras: `embalagem_detalhada` (3 componentes × 6 anos); `_logical_view` satisfaz `orcamento_capex` com `itens_investimento` (sem pergunta redundante ao usuário).
+
+**Pendente estrutural:** documento PDF fiel de ~50 páginas (layout/paginação do original — hoje as seções existem mas em documento autocontínuo resumido); cronograma de amortização SAC vs. regra planilha documentado; split recursos próprios realizado×a realizar refinado (hoje terreno = realizado em ambos os lados).

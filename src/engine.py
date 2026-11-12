@@ -182,6 +182,10 @@ class MinimumViableProjectInputs:
     #  "tipo": "MOD" (direta) | "MOI" (indireta)} — anual = qtd × salário × 13
     quadro_pessoal: List[Dict[str, Any]] = field(default_factory=list)
 
+    # Cluster 9: Política de desconto de recebíveis (L4 — fonte de giro implícita)
+    pct_rob_desconto_duplicatas: float = 0.70  # % da ROB descontável em banco
+    prazo_desconto_duplicatas_dias: float = 5.0  # prazo médio do desconto
+
     # Cluster 8: Capa do documento e garantias (M30 — seções P1 e §4.6 do legado)
     programa_fomento: str = "FNO"
     local_documento: str = "Palmas/TO"
@@ -535,7 +539,12 @@ class FinancialViabilityDAG:
             ((custo_mp[t] + custo_ms[t] + custo_energia[t] + manutencao[t]) * inp.prazo_fornecedores_dias) / 360.0
             for t in range(n_years)
         ]
-        desc_duplicatas = [(rob[t] * 0.70 * 5.0) / 360.0 for t in range(n_years)]
+        # L4: percentual da ROB descontável e prazo médio agora paramétricos
+        # (defaults 70%/5d preservam o Golden Master)
+        desc_duplicatas = [
+            (rob[t] * inp.pct_rob_desconto_duplicatas * inp.prazo_desconto_duplicatas_dias) / 360.0
+            for t in range(n_years)
+        ]
         tributo_giro_base = (
             deducoes_vendas
             if (inp.regime_consumo == "iva_dual" or inp.regime_tributario == "simples_anexo_ii")
