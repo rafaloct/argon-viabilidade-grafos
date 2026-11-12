@@ -153,3 +153,64 @@ def test_ai_narrative_preview_endpoint(client):
 def test_ai_narrative_preview_rejects_bad_kind(client):
     res = client.post("/ai/narrative-preview", json={"inputs": {}, "kind": "x"})
     assert res.status_code == 422
+
+
+# ---- Backend LLM real (OpenRouter) -----------------------------------------
+
+def test_extract_with_llm_returns_none_without_key(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    assert ai_flows.extract_with_llm("quero fazer queijo em Palmas") is None
+
+
+def _fake_llm_response(payload_json: str):
+    class _Resp:
+        def raise_for_status(self):
+            pass
+        def json(self):
+            return {"choices": [{"message": {"content": payload_json}}]}
+    return _Resp()
+
+
+def test_extract_with_llm_parses_structured_json(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    monkeypatch.setenv("AI_EXTRACT_MODEL", "vendor/model:free")
+    monkeypatch.setattr("httpx.post", lambda *a, **kw: _fake_llm_response(
+        '{"detected_sector":"AGROPECUARIA","produto_principal":"queijo coalho",'
+        '"capacidade_instalada_anual_kg":500,"capacidade_periodo":"mes",'
+        '"preco_venda_principal_kg":28,"preco_materia_prima_kg":14,'
+        '"municipio":"Palmas"}'
+    ))
+    out = ai_flows.extract_with_llm("quero fazer queijo coalho em Palmas, 500 kg por mês")
+    assert out is not None
+    assert out.engine == "openrouter:vendor/model:free"
+    assert out.detected_sector == "AGROPECUARIA"
+    got = {n.node_key: n.extracted_value for n in out.extracted_nodes}
+    assert got["capacidade_instalada_anual_kg"] == 6000.0  # 500 × 12
+    assert got["preco_venda_principal_kg"] == 28.0
+    assert got["preco_materia_prima_kg"] == 14.0
+    assert got["municipio"] == "Palmas"
+    assert "preco_materia_prima_kg" in out.contaminated_defaults_to_clear
+
+
+def test_extract_with_llm_falls_back_on_bad_json(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    monkeypatch.setattr("httpx.post", lambda *a, **kw: _fake_llm_response("não é json"))
+    assert ai_flows.extract_with_llm("relato qualquer") is None
+
+
+def test_extract_with_llm_falls_back_on_http_error(monkeypatch):
+    import httpx
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    def _boom(*a, **kw):
+        raise httpx.ConnectError("down")
+    monkeypatch.setattr("httpx.post", _boom)
+    assert ai_flows.extract_with_llm("relato qualquer") is None
+
+
+def test_voice_extract_endpoint_uses_mock_when_no_llm_key(client, monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    res = client.post("/ai/voice-extract", json={
+        "transcript": "charque em Palmas, 120000 por ano, vendo a 42",
+    })
+    assert res.status_code == 200
+    assert res.json()["extraction"]["engine"] == "mock_deterministic"

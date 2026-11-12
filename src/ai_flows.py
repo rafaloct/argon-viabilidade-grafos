@@ -195,6 +195,172 @@ def extract_mvps_from_transcript(
 
 
 # ---------------------------------------------------------------------------
+# Backend LLM real (OpenRouter) — structured output JSON → mesmo schema tipado
+# ---------------------------------------------------------------------------
+
+_LLM_NODE_KEYS = {
+    "produto_principal", "capacidade_instalada_anual_kg",
+    "preco_venda_principal_kg", "preco_materia_prima_kg", "municipio",
+}
+
+_LLM_PROMPT = """Você extrai campos estruturados do relato falado de um produtor rural \
+do Tocantins sobre seu projeto produtivo. Responda APENAS com JSON válido (sem \
+markdown, sem comentário) neste formato exato:
+
+{
+  "detected_sector": "INDUSTRIA|AGROPECUARIA|COMERCIO|SERVICOS|TURISMO",
+  "produto_principal": "string ou null",
+  "capacidade_instalada_anual_kg": numero ou null,
+  "capacidade_periodo": "mes" | "ano" | null,
+  "preco_venda_principal_kg": numero ou null,
+  "preco_materia_prima_kg": numero ou null,
+  "municipio": "string ou null"
+}
+
+Regras:
+- Se a capacidade for citada "por mês" (ex.: "500 kg por mês"), copie o valor \
+mensal em capacidade_instalada_anual_kg e marque capacidade_periodo="mes". \
+Se for anual, marque "ano". Não faça a conversão — só reporte o período.
+- Preços em R$ por kg/unidade/litro.
+- detected_sector: escolha o melhor dentre os 5 valores.
+- Use null quando o campo não aparecer no relato. Não invente números."""
+
+
+def _llm_config() -> Optional[tuple]:
+    """(api_url, api_key, model) quando OPENROUTER_API_KEY está configurada."""
+    import os
+    key = (os.environ.get("OPENROUTER_API_KEY") or "").strip()
+    if not key:
+        return None
+    base = (os.environ.get("OPENROUTER_BASE_URL")
+            or "https://openrouter.ai/api/v1").rstrip("/")
+    model = (os.environ.get("AI_EXTRACT_MODEL")
+             or "meta-llama/llama-3.3-70b-instruct:free")
+    return f"{base}/chat/completions", key, model
+
+
+def _nodes_from_llm_json(data: Dict[str, Any], transcript: str) -> List[ExtractedFieldConfidence]:
+    """Converte o JSON estruturado do LLM em nós-raiz tipados, com a mesma
+    normalização de unidade do extrator determinístico (mensal ×12)."""
+    nodes: List[ExtractedFieldConfidence] = []
+    quote = (transcript or "")[:160]
+
+    def _num(v):
+        try:
+            return float(v) if v is not None else None
+        except (TypeError, ValueError):
+            return None
+
+    produto = data.get("produto_principal")
+    if isinstance(produto, str) and produto.strip():
+        nodes.append(ExtractedFieldConfidence(
+            node_key="produto_principal", extracted_value=produto.strip().title(),
+            unit_mentioned="texto", confidence=0.85, verbatim_quote=quote,
+        ))
+
+    cap = _num(data.get("capacidade_instalada_anual_kg"))
+    if cap is not None and cap > 0:
+        monthly = str(data.get("capacidade_periodo") or "").lower() == "mes"
+        nodes.append(ExtractedFieldConfidence(
+            node_key="capacidade_instalada_anual_kg",
+            extracted_value=cap * 12 if monthly else cap,
+            unit_mentioned="kg/mês" if monthly else "kg/ano",
+            conversion_memory=f"{cap} × 12 = {cap * 12}" if monthly else f"{cap} mantido",
+            confidence=0.8, verbatim_quote=quote,
+        ))
+
+    for key in ("preco_venda_principal_kg", "preco_materia_prima_kg"):
+        val = _num(data.get(key))
+        if val is not None and val > 0:
+            nodes.append(ExtractedFieldConfidence(
+                node_key=key, extracted_value=val, unit_mentioned="R$/unidade",
+                confidence=0.8, verbatim_quote=quote,
+            ))
+
+    municipio = data.get("municipio")
+    if isinstance(municipio, str) and municipio.strip():
+        nodes.append(ExtractedFieldConfidence(
+            node_key="municipio", extracted_value=municipio.strip().title(),
+            unit_mentioned="texto", confidence=0.7, verbatim_quote=quote,
+        ))
+    return nodes
+
+
+def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
+    """Extração real via LLM (OpenRouter, JSON mode) → mesmo contrato do mock.
+
+    Retorna ``None`` quando o provider não está configurado ou falha (timeout,
+    JSON inválido, campo fora do contrato) — o chamador cai no extrator
+    determinístico, que continua sendo o fallback auditável e offline.
+    """
+    cfg = _llm_config()
+    if cfg is None or not (transcript or "").strip():
+        return None
+    url, key, model = cfg
+    import httpx
+    try:
+        resp = httpx.post(
+            url,
+            headers={"Authorization": f"Bearer {key}"},
+            json={
+                "model": model,
+                "temperature": 0,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {"role": "system", "content": _LLM_PROMPT},
+                    {"role": "user", "content": transcript},
+                ],
+            },
+            timeout=20.0,
+        )
+        resp.raise_for_status()
+        content = resp.json()["choices"][0]["message"]["content"]
+        data = _parse_llm_json(content)
+    except Exception:
+        return None
+
+    sector = str(data.get("detected_sector") or "").upper()
+    if sector not in ("INDUSTRIA", "AGROPECUARIA", "COMERCIO", "SERVICOS", "TURISMO"):
+        sector = "INDUSTRIA"
+    nodes = _nodes_from_llm_json(data, transcript)
+    produto = data.get("produto_principal") or ""
+    defaults_to_clear = []
+    if produto and "charque" not in str(produto).lower():
+        defaults_to_clear = [
+            "coef_materia_prima_por_kg", "preco_materia_prima_kg",
+            "coef_mat_secundario_por_kg", "preco_mat_secundario_kg",
+            "subproduto_nome", "preco_venda_subproduto_kg",
+            "obras_civis_total_rs", "maquinas_equipamentos_total_rs",
+            "moveis_utensilios_total_rs", "folha_direta_anual_rs",
+        ]
+    resumo = ", ".join(f"{n.node_key}={n.extracted_value}" for n in nodes) or "nenhum dado reconhecido"
+    confirmacao = (
+        f"Entendi que seu projeto é de {str(produto).title() if produto else 'produção'} "
+        f"({sector.lower()}). Anotei: {resumo}. Está certo? Responda SIM para "
+        "confirmar ou corrija o que estiver errado."
+    )
+    return VoiceMvpsExtractionSchema(
+        transcript_raw=transcript or "",
+        detected_sector=sector,
+        extracted_nodes=nodes,
+        contaminated_defaults_to_clear=defaults_to_clear,
+        confirmation_message_whatsapp=confirmacao,
+        engine=f"openrouter:{model}",
+    )
+
+
+def _parse_llm_json(content: str) -> Dict[str, Any]:
+    """Tolera code fences e ruído ao redor do JSON do modelo."""
+    import json
+    text = (content or "").strip()
+    text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.MULTILINE).strip()
+    m = re.search(r"\{.*\}", text, flags=re.DOTALL)
+    if not m:
+        raise ValueError("resposta do LLM sem objeto JSON")
+    return json.loads(m.group(0))
+
+
+# ---------------------------------------------------------------------------
 # Flow downstream — narrativeComposerFlow (tokens {{NODE:}}/{{KPI:}} only)
 # ---------------------------------------------------------------------------
 

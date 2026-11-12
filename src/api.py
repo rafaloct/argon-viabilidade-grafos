@@ -589,7 +589,8 @@ def ai_voice_extract(body: VoiceExtractRequest) -> dict:
     (Cloud Speech-to-Text v2 + Gemini structured output). Nunca calcula:
     apenas estrutura campos e marca defaults contaminados do caso-base.
     """
-    extraction = ai_flows.extract_mvps_from_transcript(body.transcript)
+    extraction = ai_flows.extract_with_llm(body.transcript) \
+        or ai_flows.extract_mvps_from_transcript(body.transcript)
     inputs_parciais = {
         n.node_key: n.extracted_value for n in extraction.extracted_nodes
     }

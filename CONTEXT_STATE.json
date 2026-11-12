@@ -48,7 +48,8 @@
     "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP",
     "M61_DYNAMIC_UX_AND_AI_PHASE1_SCAFFOLD",
     "M62",
-    "M63_MEMORIAL_IA_DOCUMENTOS"
+    "M63_MEMORIAL_IA_DOCUMENTOS",
+    "M64_LLM_REAL_OPENROUTER_VOICE_EXTRACT"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -185,8 +186,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.38.0",
-  "ultimo_milestone": "M63: Memorial Técnico IA embutido nos documentos oficiais — seção \"Memorial Técnico — Narrativa Auditável (IA)\" nas seções compartilhadas (Carta Consulta HTML + Projeto Definitivo HTML, seção numerada no sumário) e bloco == MEMORIAL TECNICO (IA) == no PDF fpdf2; textos token-bound via ai_flows.render_narrative com rodapé de auditoria (bindings/leaks/unresolved); falha de narrativa nunca quebra o documento",
+  "versao_plataforma": "1.39.0",
+  "ultimo_milestone": "M64: Backend LLM real (OpenRouter) no voiceToMvpsFlow — extract_with_llm() chama OpenAI-compat chat/completions com response_format=json_object, prompt pt-BR com contrato estrito, normalização mensal×12 idêntica ao mock, engine=openrouter:<modelo>; fallback automático para mock_deterministic sem chave ou em qualquer falha (timeout/HTTP/JSON inválido). Ativação: OPENROUTER_API_KEY (+AI_EXTRACT_MODEL opcional) no env do Dokploy.",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -240,6 +241,16 @@
         "tests/test_documents.py"
       ],
       "verificacao": "render_carta_consulta/render_projeto_definitivo/render_pdf(ambos) OK com seção memorial + rodapé de auditoria; 261 pytest verdes; self-test Golden Master VPL 417339,34 intacto."
+    },
+    {
+      "id": "M64",
+      "descricao": "Backend LLM real no voice-extract. ai_flows.extract_with_llm(): _llm_config() lê OPENROUTER_API_KEY/OPENROUTER_BASE_URL/AI_EXTRACT_MODEL (default meta-llama/llama-3.3-70b-instruct:free); prompt system com schema JSON estrito (detected_sector, produto, capacidade + capacidade_periodo mes/ano, preços, municipio); _nodes_from_llm_json aplica mesma normalização (×12 mensal com conversion_memory, confidences, verbatim_quote); _parse_llm_json tolera code fences; engine=openrouter:<modelo>. Endpoint /ai/voice-extract: LLM primeiro, mock determinístico como fallback garantido — sem chave ou falha qualquer, comportamento anterior preservado. Narrativa continua token-bound determinística (auditabilidade).",
+      "arquivos": [
+        "src/ai_flows.py",
+        "src/api.py",
+        "tests/test_ai_flows.py"
+      ],
+      "verificacao": "5 novos testes LLM (sem chave→None, JSON ok→schema+×12+engine, JSON ruim→fallback, erro HTTP→fallback, endpoint→mock sem chave); 17 testes ai_flows verdes."
     }
   ]
 }
