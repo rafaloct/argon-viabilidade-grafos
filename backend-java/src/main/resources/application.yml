@@ -8,7 +8,7 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/fco_db}
     username: ${SPRING_DATASOURCE_USERNAME:fco_user}
     password: ${SPRING_DATASOURCE_PASSWORD:fco_pass}
-    driver-class-name: org.postgresql.Driver
+    driver-class-name: ${SPRING_DATASOURCE_DRIVER:org.postgresql.Driver}
   jpa:
     hibernate:
       ddl-auto: ${JPA_DDL_AUTO:validate}
