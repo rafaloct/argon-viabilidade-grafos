@@ -64,13 +64,28 @@ _NUM = r"(\d+(?:[.,]\d+)?)"
 
 
 def _find_number_near(text: str, keywords: List[str], window: int = 40) -> Optional[tuple]:
-    """Retorna (valor_float, trecho) do primeiro número próximo a uma keyword."""
+    """Retorna (valor_float, trecho) do número mais relevante próximo a uma keyword.
+
+    Ordem de preferência por match: número dentro do próprio match, depois à
+    frente, depois o mais próximo atrás — evita capturar cifras de cláusulas
+    vizinhas (ex.: ``vendo a 28`` contaminando ``pago 14``).
+    """
     for kw in keywords:
         for m in re.finditer(kw, text):
-            span = text[max(0, m.start() - window): m.end() + window]
-            nm = re.search(_NUM, span)
-            if nm:
-                return float(nm.group(1).replace(",", ".")), span.strip()
+            inner = re.search(_NUM, m.group(0))
+            if inner:
+                span = text[max(0, m.start() - 15): m.end() + 15]
+                return float(inner.group(1).replace(",", ".")), span.strip()
+            after = re.search(_NUM, text[m.end(): m.end() + window])
+            if after:
+                span = text[max(0, m.start() - window): m.end() + window]
+                return float(after.group(1).replace(",", ".")), span.strip()
+            before = re.search(
+                _NUM + r"[^\d]*$", text[max(0, m.start() - window): m.start()]
+            )
+            if before:
+                span = text[max(0, m.start() - window): m.end() + window]
+                return float(before.group(1).replace(",", ".")), span.strip()
     return None
 
 
@@ -119,13 +134,15 @@ def extract_mvps_from_transcript(
 
     specs = [
         ("capacidade_instalada_anual_kg",
-         [r"kg por ano", r"quilos por ano", r"por ano", r"ano de produ"], 0.75),
+         [r"\d+(?:[.,]\d+)?\s*(?:kg|quilos?|ton(?:eladas)?|unid(?:ades)?)?[^,;.]{0,30}?por ano"], 0.75),
         ("preco_venda_principal_kg",
-         [r"por \d+[.,]?\d* reais", r"vendo .*?a ", r"reais o quilo", r"reais cada"], 0.7),
+         [r"\d+(?:[.,]\d+)?\s*reais\s*o\s*(?:quilo|kg|litro|cada|unidade)",
+          r"vend\w*\s*a\s*\d+", r"por\s+\d+[.,]?\d*\s*reais"], 0.7),
         ("preco_materia_prima_kg",
-         [r"custa \d+", r"pago \d+", r"custo de \d+", r"mat[ée]ria.prima"], 0.65),
+         [r"pago\s+\d+", r"custa\s+\d+", r"custo\s+de\s+\d+"], 0.65),
         ("capacidade_instalada_anual_kg",
-         [r"kg por m[êe]s", r"quilos por m[êe]s"], 0.7),
+         [r"\d+(?:[.,]\d+)?\s*(?:kg|quilos?|unid(?:ades)?)?[^,;.]{0,30}?por m[êe]s",
+          r"\d+(?:[.,]\d+)?[^,;.]{0,20}?mensal"], 0.7),
     ]
     seen = {n.node_key for n in nodes}
     for node_key, kws, conf in specs:
@@ -136,7 +153,7 @@ def extract_mvps_from_transcript(
             valor, trecho = found
             monthly = (
                 node_key == "capacidade_instalada_anual_kg"
-                and ("por mês" in trecho or "por mes" in trecho)
+                and re.search(r"m[êe]s|mensal", trecho) is not None
             )
             nodes.append(ExtractedFieldConfidence(
                 node_key=node_key,

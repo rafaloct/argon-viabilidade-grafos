@@ -845,6 +845,46 @@
     }
     .template-guard.open { display: block; }
     .template-guard b { color: var(--ocre-darkest); }
+    /* ---- Assistente IA (Fase 1): relato livre → campos MVPS + memorial auditável ---- */
+    .ai-assist {
+      background: #f2f7f7; border: 1px solid rgba(27, 77, 79, 0.28);
+      border-left: 4px solid var(--agua); border-radius: 8px;
+      padding: 0.95rem 1.1rem; margin-bottom: 1.25rem;
+    }
+    .ai-assist-head { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
+    .ai-badge {
+      font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      background: var(--agua); color: #fff; border-radius: 999px; padding: 0.14rem 0.55rem;
+    }
+    .ai-assist textarea {
+      width: 100%; border: 1px solid var(--card-border); border-radius: 0.5rem;
+      padding: 0.6rem 0.75rem; font: inherit; font-size: 0.9rem; resize: vertical;
+      background: #fff; color: var(--text); margin-top: 0.55rem;
+    }
+    .ai-assist-actions { display: flex; gap: 0.5rem; margin-top: 0.55rem; flex-wrap: wrap; }
+    .ai-mic.rec { border-color: var(--ocre-deep); color: var(--ocre-deep); animation: livePulse 1.2s ease-in-out infinite; }
+    .ai-assist-reply {
+      display: none; margin-top: 0.7rem; padding: 0.7rem 0.85rem; border-radius: 0.6rem;
+      background: #fff; border: 1px solid rgba(27, 77, 79, 0.2); font-size: 0.85rem; line-height: 1.5;
+    }
+    .ai-assist-reply.open { display: block; }
+    .ai-msg { margin-bottom: 0.45rem; }
+    .ai-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.4rem 0; }
+    .ai-chip {
+      font-size: 0.72rem; font-weight: 700; background: rgba(27, 77, 79, 0.1);
+      color: var(--agua); border-radius: 999px; padding: 0.2rem 0.6rem;
+    }
+    .ai-miss { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.4rem; }
+    .ai-memorial {
+      margin-top: 1.25rem; border: 1px solid var(--card-border); border-radius: 0.75rem;
+      padding: 1rem 1.1rem; background: #f7f9f7; border-top: 3px solid var(--agua);
+    }
+    .ai-memorial h4 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+    .ai-mem-sec { margin-top: 0.8rem; }
+    .ai-mem-sec h5 { margin: 0 0 0.25rem; font-size: 0.8rem; color: var(--agua); text-transform: uppercase; letter-spacing: 0.04em; }
+    .ai-mem-sec p { margin: 0; font-size: 0.85rem; line-height: 1.55; color: var(--text-secondary); }
+    .ai-mem-status, .ai-mem-foot { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.7rem; }
+    .ai-mem-foot { border-top: 1px dashed var(--card-border); padding-top: 0.5rem; }
     .whatif-panel {
       margin-top: 1.25rem; border: 1px solid var(--card-border); border-radius: 0.75rem;
       padding: 1rem 1.1rem; background: #fffdf6;
@@ -922,6 +962,19 @@
         <div class="trilha-card">
           <h3>Quem é você e onde fica o projeto?</h3>
           <p class="trilha-sub">Só precisamos saber quem você é e onde o projeto vai ficar — o resto a plataforma descobre sozinha.</p>
+          <div class="ai-assist" id="aiAssistBox">
+            <div class="ai-assist-head">
+              <b>Prefere só contar do seu jeito?</b>
+              <span class="ai-badge">assistente IA</span>
+            </div>
+            <p class="trilha-sub" style="margin: 0.3rem 0 0;">Escreva ou fale sobre o seu projeto — o que produz, quanto por mês, por quanto vende e em que cidade. A IA entende, preenche os campos e você só confere.</p>
+            <textarea id="aiTranscript" rows="3" placeholder="Ex.: Sou a Maria, tenho uma chácara em Palmas e quero produzir 500 kg de queijo coalho por mês, vendendo a 28 reais o quilo..."></textarea>
+            <div class="ai-assist-actions">
+              <button class="btn btn-primary" onclick="aiAssistAnalyze()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.7 4.6L18 9l-4.3 1.4L12 15l-1.7-4.6L6 9l4.3-1.4zM19 15l.9 2.4L22 18l-2.1.6L19 21l-.9-2.4L16 18l2.1-.6zM5 16l.7 1.8L7.5 18.5l-1.8.7L5 21l-.7-1.8L2.5 18.5l1.8-.7z"/></svg> Analisar meu relato</button>
+              <button class="btn btn-secondary ai-mic" id="aiMicBtn" onclick="aiMicToggle()" style="display: none;"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg> Falar</button>
+            </div>
+            <div class="ai-assist-reply" id="aiAssistReply" aria-live="polite"></div>
+          </div>
           <div class="form-grid">
             <div class="form-group">
               <label>Como se chama o projeto ou a empresa? *</label>
@@ -1155,6 +1208,13 @@
               <button class="btn btn-secondary" onclick="whatIfReset()">Restaurar valores</button>
               <button class="btn btn-primary" onclick="whatIfApply()">Aplicar este cenário ao projeto</button>
             </div>
+          </div>
+
+          <!-- MEMORIAL IA — narrativa auditável, tokens ligados ao DAG -->
+          <div class="ai-memorial" id="aiMemorialPanel">
+            <h4>Memorial técnico — rascunho da IA <span class="sim-badge">auditável</span></h4>
+            <p class="trilha-sub" style="margin: 0;">É o texto que o banco vai ler na sua Carta Consulta. Cada cifra é puxada do cálculo real — a IA não inventa número.</p>
+            <div id="aiMemorialBody"><div class="ai-mem-status">O rascunho aparece aqui assim que o cálculo terminar.</div></div>
           </div>
 
           <h3 style="margin-top: 1.25rem;">Seus documentos para o banco</h3>
@@ -5414,6 +5474,7 @@
         whatIfReset(false);
         renderTrilhaResult(lastEvaluatedResult, false);
         trilhaGoTo(4);
+        aiMemorialGenerate();
       } catch (e) {
         alert('Erro ao calcular: ' + e.message);
       } finally {
@@ -5721,9 +5782,138 @@
         trilhaBaseInputs = getSimulatorInputs();
         whatIfReset(false);
         renderTrilhaResult(lastEvaluatedResult, false);
+        aiMemorialGenerate();
         document.getElementById('whatIfStatus').innerText = 'Cenário aplicado ao seu projeto.';
       } catch (e) {
         document.getElementById('whatIfStatus').innerText = 'Erro ao aplicar: ' + e.message;
+      }
+    }
+
+    // ---- Assistente IA (Fase 1): relato livre → nós-raiz MVPS tipados ----
+    // Chama POST /ai/voice-extract (mock determinístico, Genkit-ready) e preenche
+    // os campos da Trilha marcados como "sugerido pela IA — confirme" (.estimado).
+    const AI_FIELD_MAP = {
+      produto_principal: 'trilhaProduto',
+      capacidade_instalada_anual_kg: 'trilhaCapacidade',
+      preco_venda_principal_kg: 'trilhaPreco',
+      preco_materia_prima_kg: 'trilhaCustoMP',
+    };
+    const AI_NODE_LABELS = {
+      produto_principal: 'produto',
+      capacidade_instalada_anual_kg: 'quantidade por ano',
+      preco_venda_principal_kg: 'preço de venda',
+      preco_materia_prima_kg: 'custo da matéria-prima',
+    };
+
+    async function aiAssistAnalyze() {
+      const ta = document.getElementById('aiTranscript');
+      const reply = document.getElementById('aiAssistReply');
+      const txt = (ta.value || '').trim();
+      reply.classList.add('open');
+      if (txt.length < 10) {
+        reply.innerHTML = 'Me conta um pouco mais — o que você produz, quanto por mês ou por ano, por quanto vende e em que cidade fica.';
+        return;
+      }
+      reply.innerHTML = '<i>Analisando seu relato…</i>';
+      try {
+        const data = await fetchJsonWithRetry('/ai/voice-extract', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ transcript: txt }),
+        });
+        const ex = data.extraction || {};
+        const nodes = ex.extracted_nodes || [];
+        const chips = [];
+        for (const n of nodes) {
+          const fid = AI_FIELD_MAP[n.node_key];
+          if (!fid) continue;
+          const el = document.getElementById(fid);
+          if (!el) continue;
+          el.value = n.extracted_value;
+          markEst(fid, 'sugerido pela IA — confirme');
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          const conv = n.conversion_memory && n.conversion_memory.includes('×') ? ` (${n.conversion_memory})` : '';
+          chips.push(`<span class="ai-chip">${AI_NODE_LABELS[n.node_key] || n.node_key}${conv} · ${Math.round((n.confidence || 0) * 100)}%</span>`);
+        }
+        if (ex.detected_sector) {
+          const s = document.getElementById('trilhaSetor');
+          if (s && [...s.options].some(o => o.value === ex.detected_sector)) {
+            s.value = ex.detected_sector;
+            markEst('trilhaSetor', 'sugerido pela IA — confirme');
+            s.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }
+        const sel = document.getElementById('trilhaMunicipio');
+        const low = txt.toLowerCase();
+        const hit = sel && [...sel.options].find(o => o.value && o.value.length > 3 && low.includes(o.value.toLowerCase()));
+        if (hit) { sel.value = hit.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+        const faltam = (data.missing_human_nodes || []).map(m => (m.node_id || '').replace(/_/g, ' ')).filter(Boolean);
+        reply.innerHTML =
+          `<div class="ai-msg">${ex.confirmation_message_whatsapp || 'Analisei seu relato e preenchi o que reconheci.'}</div>` +
+          (chips.length ? `<div class="ai-chips">${chips.join('')}</div>` : '') +
+          (faltam.length ? `<div class="ai-miss">Nos próximos passos ainda vou precisar de: <b>${faltam.join(', ')}</b>.</div>` : '');
+        updateTemplateGuard();
+        scheduleTrilhaLive();
+      } catch (e) {
+        reply.innerHTML = 'Não consegui analisar agora (' + e.message + '). Pode preencher os campos manualmente — funciona igual.';
+      }
+    }
+
+    let _aiRec = null, _aiRecOn = false;
+    function aiMicInit() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById('aiMicBtn');
+      if (!SR || !btn) return;
+      btn.style.display = '';
+      _aiRec = new SR();
+      _aiRec.lang = 'pt-BR';
+      _aiRec.interimResults = true;
+      _aiRec.continuous = false;
+      _aiRec.onresult = (e) => {
+        let t = '';
+        for (const r of e.results) t += r[0].transcript;
+        document.getElementById('aiTranscript').value = t;
+      };
+      _aiRec.onend = () => {
+        _aiRecOn = false;
+        btn.classList.remove('rec');
+        btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg> Falar';
+      };
+      _aiRec.onerror = _aiRec.onend;
+    }
+    function aiMicToggle() {
+      const btn = document.getElementById('aiMicBtn');
+      if (!_aiRec || !btn) return;
+      if (_aiRecOn) { _aiRec.stop(); return; }
+      try {
+        _aiRec.start();
+        _aiRecOn = true;
+        btn.classList.add('rec');
+        btn.innerHTML = 'Ouvindo… toque para parar';
+      } catch (e) { /* já está ouvindo ou permissão negada */ }
+    }
+
+    // ---- Memorial técnico IA (Fase 1): narrativa auditável ligada ao DAG ----
+    async function aiMemorialGenerate() {
+      const body = document.getElementById('aiMemorialBody');
+      if (!body) return;
+      body.innerHTML = '<div class="ai-mem-status">Escrevendo o memorial a partir do seu cálculo…</div>';
+      try {
+        trilhaSyncToEngine();
+        const inputs = getSimulatorInputs();
+        const data = await fetchJsonWithRetry('/ai/narrative-preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inputs, kind: 'carta_consulta' }),
+        });
+        const secs = data.secoes_renderizadas || [];
+        const leaks = data.leaks || [];
+        const unres = data.unresolved || [];
+        body.innerHTML = secs.map(s => `<div class="ai-mem-sec"><h5>${s.titulo}</h5><p>${s.texto}</p></div>`).join('') +
+          `<div class="ai-mem-foot">${(data.bindings || []).length} cifras ligadas ao cálculo real · ${leaks.length} cifra(s) fora do grafo${leaks.length ? ' ⚠' : ''} · motor ${data.engine || 'mock'}</div>` +
+          (unres.length ? `<div class="ai-miss">Tokens não resolvidos: ${unres.join(', ')}</div>` : '');
+      } catch (e) {
+        body.innerHTML = '<div class="ai-mem-status">Não consegui gerar a prévia agora (' + e.message + ') — os documentos oficiais continuam disponíveis abaixo.</div>';
       }
     }
 
@@ -5748,6 +5938,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       initTrilhaMunicipios();
       initTrilhaPresets();
+      aiMicInit();
       evaluateProject();
       if (['#tecnico', '#expert', '#simulador'].includes(location.hash)) toggleExpertMode(true);
     });

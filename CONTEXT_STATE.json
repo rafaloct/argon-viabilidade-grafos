@@ -46,7 +46,8 @@
     "M52_CAPIM_DOURADO_IDENTITY_AND_ANTHROPOLOGICAL_WIZARD",
     "M53_PRESETS_TO_BASE_CASES_EBOOK_MANUAL",
     "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP",
-    "M61_DYNAMIC_UX_AND_AI_PHASE1_SCAFFOLD"
+    "M61_DYNAMIC_UX_AND_AI_PHASE1_SCAFFOLD",
+    "M62"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -183,8 +184,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.36.0",
-  "ultimo_milestone": "M61: Experiência dinâmica + Fase 1 IA — guard anti-contaminação de template (REQUIRES_CONFIRMATION), prévia de KPIs ao vivo na Trilha, simulador \"e se\" com sliders, scaffold Genkit-ready (voiceToMvpsFlow + narrativeComposerFlow) com Token Binding, Numeric Leak Detector e pseudonimização LGPD",
+  "versao_plataforma": "1.37.0",
+  "ultimo_milestone": "M62: Auxílio da IA aplicado ao processo — card Assistente IA na Trilha (relato livre texto/voz via Web Speech → /ai/voice-extract → preenche campos com flag \"sugerido pela IA — confirme\"), painel Memorial Técnico auditável no passo 4 (/ai/narrative-preview com seções token-bound, bindings, leaks=0) e correções no extrator determinístico (âncora numérica direcional, padrões \"por mês/ano/mensal\")",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -220,6 +221,15 @@
       "id": "M61",
       "descricao": "Experiência dinâmica + scaffold Fase 1 IA. Backend: detect_template_default_inheritance em engine.py etiqueta campos sensíveis herdados do modelo \"Charque (kg)\" (AUSENTE_HERDADO / IDENTICO_AO_TEMPLATE → REQUIRES_CONFIRMATION) expostos como avisos_contaminacao_template em /projects/evaluate e /projects/missing-inputs, sem bloquear cálculo. Frontend: prévia de KPIs ao vivo (debounce 700ms, passos 2-3 da Trilha: investimento, FNO, VPL, TIR, ICSD — não persiste nem toca lastEvaluatedResult/activeProjectId), guard visual de estimativas pendentes, simulador \"e se\" no passo 4 (sliders preço/capacidade/custo MP/CAPEX/%FNO → evaluate não-persistido, badge simulação, ΔVPL, Aplicar/Restaurar) e alerta contaminationAlert no modo técnico. IA: src/guardrails.py (tokens {{NODE:}}/{{KPI:}}/{{PII:}}, binding com resolver, detector de vazamento numérico, pseudonimização/reidratação PII) + src/ai_flows.py (schemas Pydantic, extract_mvps mock determinístico — kg/mês ×12 só p/ capacidade, confiança+verbatim+memória de conversão, compose_narrative/render_narrative com formatador ciente de chave %×R$). Endpoints POST /ai/voice-extract e /ai/narrative-preview (kind carta_consulta|definitivo; render sobre inputs validados, jamais recalcula KPIs).",
       "verificacao": "261 pytest verdes + 1 skipped (inclui test_ai_flows.py 19 testes e test_template_guard.py); self-test do motor preserva Golden Master corrigido (VPL 417.339,34; TIR 42,42%); smoke API: extração mensal 500 kg/mês→6.000 kg/ano com preço R$28 mantido; narrativa renderiza 12,00% TMA / 42,42% TIR sem leaks; JS inline parseado via QuickJS sem erros de sintaxe"
+    },
+    {
+      "id": "M62",
+      "descricao": "Auxílio da IA aplicado à Trilha (Fase 1 visível ao produtor). Frontend: card 'Prefere só contar do seu jeito?' no passo 1 com textarea + botão Falar (Web Speech API pt-BR, progressive enhancement) → POST /ai/voice-extract → preenche trilhaProduto/Capacidade/Preco/CustoMP/Setor marcados .estimado ('sugerido pela IA — confirme') + match de município por menção no texto; reply bubble mostra confirmation_message_whatsapp, chips de confiança e missing_human_nodes. Passo 4: painel 'Memorial técnico — rascunho da IA' gerado automaticamente em trilhaFinish/whatIfApply via /ai/narrative-preview (seções renderizadas, contagem de bindings, leaks e tokens não resolvidos). Backend: _find_number_near reescrito com prioridade match-interno→à frente→mais próximo atrás e padrões âncora com número incluído ('500 kg ... por mês' → 6000/ano; 'pago 14' não contamina 'vendo a 28').",
+      "arquivos": [
+        "src/static_index.html",
+        "src/ai_flows.py"
+      ],
+      "verificacao": "261 pytest verdes; self-test Golden Master VPL 417339,34; smoke: extração correta (queijo 500kg/mês→6000, preço 28, MP 14; charque 120000/ano, 42/kg; mel 200 l/ano, 35/l); narrative-preview: 3 seções, 16 bindings, 0 leaks; JS parse OK (181k chars) via QuickJS."
     }
   ]
 }
