@@ -707,6 +707,7 @@ def territorial_municipalities(
     items = territorial.get_municipalities(region=region, search=search)
     return {
         "total": len(items),
+        "cobertura": territorial.get_municipalities_coverage(),
         "region_filter": region,
         "search_filter": search,
         "municipalities": items,

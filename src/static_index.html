@@ -3029,14 +3029,18 @@
 
         const muns = data.municipalities || [];
         if (!reg && !search) {
-          const totalMapeados = muns.length;
+          const cov = data.cobertura || {};
+          const totalMapeados = cov.mapeados_ricos ?? muns.length;
+          const totalIbge = cov.total_ibge ?? 139;
           const prioritarios = muns.filter(m => m.prioritario_fno).length;
-          document.getElementById('munCoverageKpi').innerText = `${totalMapeados}/139 mapeados`;
+          document.getElementById('munCoverageKpi').innerText = `${totalMapeados}/${totalIbge} mapeados`;
           document.getElementById('munPrioritariosKpi').innerText = `${prioritarios} Municípios`;
         }
 
         muns.forEach(m => {
-          const priorBadge = m.prioritario_fno 
+          const priorBadge = m.dados_parciais
+            ? '<span class="badge" style="background: rgba(160,120,40,0.15); color: #a07828;">Apenas IBGE — sem auditoria PNDR</span>'
+            : m.prioritario_fno 
             ? '<span class="badge" style="background: rgba(30,122,74,0.15); color: #1e7a4a;">FNO até 100% (PNDR)</span>'
             : '<span class="badge" style="background: rgba(47,126,143,0.15); color: #2f7e8f;">Pólo FNO (80%)</span>';
           
@@ -3149,11 +3153,11 @@
             </div>
             <div class="kpi-card">
               <div class="label">Tipologia PNDR</div>
-              <div class="value" style="font-size: 1.1rem;">${mun.tipologia_pndr}</div>
+              <div class="value" style="font-size: 1.1rem;">${mun.tipologia_pndr || 'não mapeado'}</div>
             </div>
             <div class="kpi-card">
               <div class="label">Teto FNO Financiável</div>
-              <div class="value warn" style="font-size: 1.1rem;">${mun.prioritario_fno ? '100% dos Itens' : '80% dos Itens'}</div>
+              <div class="value warn" style="font-size: 1.1rem;">${mun.dados_parciais ? 'Não auditado' : (mun.prioritario_fno ? '100% dos Itens' : '80% dos Itens')}</div>
             </div>
             <div class="kpi-card">
               <div class="label">Oportunidades Abertas</div>

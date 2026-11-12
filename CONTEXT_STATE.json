@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -79,7 +79,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M35",
+  "last_milestone": "M36",
   "milestones": [
     {
       "id": "M30",
@@ -115,6 +115,13 @@
       "titulo": "Trilha itemizada + fontes oficiais Reforma Tributária",
       "descricao": "Detalhamento item a item no passo 3 da Trilha; reforma_tributaria_consumo com fontes primárias (EC132, LC214, LC227/2026, SERT 26,5%), matérias Senado 158930/164914, status alíquota (não fixada, trava 26,5%, TCU CBS 11,3%), correção: vetos não tocaram cesta/alíquota.",
       "testes": 134
+    },
+    {
+      "id": "M36",
+      "data": "2026-05-26",
+      "titulo": "Conector IBGE — completude 139 municípios",
+      "descricao": "fetch_municipios_ibge() + merge não-destrutivo (ricos preservam campos, novos entram como dados_parciais='ibge_apenas'), cache TTL 24h, fallback sempre à base embutida, endpoint expõe cobertura, badge honesto na UI. 12 testes novos.",
+      "testes": 146
     }
   ]
 }

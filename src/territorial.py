@@ -5,6 +5,8 @@ Fallback embutido: resumo dos vetores descritos no AGENTS.md, secao 2.
 """
 
 from __future__ import annotations
+import time
+import unicodedata
 from typing import Optional
 
 import httpx
@@ -217,29 +219,174 @@ MUNICIPALITIES_DATA: list[dict] = [
 ]
 
 
+# ==============================================================================
+# CONECTOR IBGE LOCALIDADES — cobertura oficial dos 139 municípios (UF 17)
+# ==============================================================================
+# A base embutida (MUNICIPALITIES_DATA) cobre ~119 dos 139 municípios com
+# vocação, tipologia PNDR e prioridade FNO auditadas. O conector abaixo completa
+# a cobertura com a lista oficial do IBGE, SEM inventar dados: municípios que
+# existem só no IBGE entram com registro mínimo honesto (dados_parciais=True).
+
+IBGE_MUNICIPIOS_URL = (
+    "https://servicodados.ibge.gov.br/api/v1/localidades/estados/17/municipios"
+)
+IBGE_TIMEOUT_SECONDS = 5.0
+IBGE_RETRIES = 1
+TOTAL_MUNICIPIOS_TO = 139  # total oficial de municípios do Tocantins (IBGE)
+_MUNICIPIOS_CACHE_TTL_S = 24 * 60 * 60  # ~24h
+
+_municipios_cache: dict = {
+    "expires_at": 0.0,
+    "base": None,
+    "fonte": None,
+}
+
+
+def fetch_municipios_ibge(
+    timeout: float = IBGE_TIMEOUT_SECONDS,
+    retries: int = IBGE_RETRIES,
+) -> Optional[list[dict]]:
+    """Consulta a lista oficial de municípios do Tocantins na API de Localidades do IBGE.
+
+    Retorna lista de dicts ``{"id": <codigo_ibge>, "nome": <nome>}`` ou ``None``
+    em QUALQUER falha (sem rede, timeout, status != 2xx, payload inesperado).
+    Nunca levanta exceção: o ambiente pode não ter rede e a base embutida é o
+    fallback garantido.
+    """
+    for _attempt in range(retries + 1):
+        try:
+            resp = httpx.get(IBGE_MUNICIPIOS_URL, timeout=timeout)
+            resp.raise_for_status()
+            data = resp.json()
+        except Exception:  # noqa: BLE001 - indisponibilidade de rede nunca pode quebrar o observatório
+            continue
+        if not isinstance(data, list):
+            return None
+        items = [
+            {"id": m.get("id"), "nome": str(m["nome"]).strip()}
+            for m in data
+            if isinstance(m, dict) and m.get("nome")
+        ]
+        return items or None
+    return None
+
+
+def _chave_nome(nome: str) -> str:
+    """Normaliza nome de município para deduplicação (sem acento/caixa/pontuação)."""
+    nfkd = unicodedata.normalize("NFKD", nome.strip().lower())
+    return "".join(c for c in nfkd if c.isalnum())
+
+
+def _registro_ibge_apenas(item: dict) -> dict:
+    """Registro mínimo e honesto para município conhecido apenas via IBGE.
+
+    Nenhuma tipologia PNDR, vocação ou prioridade FNO é inferida — campos
+    desconhecidos ficam None/"não mapeado" até auditoria territorial humana.
+    """
+    return {
+        "nome": item["nome"],
+        "codigo_ibge": item.get("id"),
+        "regiao": "não mapeado",
+        "tipologia_pndr": None,
+        "vocacao_principal": "não mapeado",
+        "prioritario_fno": None,
+        "incentivos_estaduais": [],
+        "dados_parciais": True,
+        "cobertura": "ibge_apenas",
+    }
+
+
+def _merge_municipios_ibge(ibge_items: list[dict]) -> list[dict]:
+    """Mescla a lista oficial do IBGE com a base enriquecida embutida.
+
+    - Municípios já mapeados preservam todos os campos ricos (vocação,
+      tipologia PNDR, prioridade FNO, incentivos) e ganham ``codigo_ibge``.
+    - Municípios presentes só no IBGE entram com registro mínimo
+      (``dados_parciais=True``, ``cobertura="ibge_apenas"``).
+    """
+    merged: list[dict] = []
+    by_key: dict[str, dict] = {}
+    for m in MUNICIPALITIES_DATA:
+        rec = dict(m)
+        rec.setdefault("dados_parciais", False)
+        rec.setdefault("cobertura", "base_enriquecida")
+        merged.append(rec)
+        by_key[_chave_nome(rec["nome"])] = rec
+
+    novos: list[dict] = []
+    for item in ibge_items:
+        existente = by_key.get(_chave_nome(item["nome"]))
+        if existente is not None:
+            existente["codigo_ibge"] = item.get("id")
+        else:
+            novos.append(_registro_ibge_apenas(item))
+    merged.extend(sorted(novos, key=lambda r: r["nome"]))
+    return merged
+
+
+def reset_municipios_cache() -> None:
+    """Limpa o cache em memória da base de municípios (testes / refresh forçado)."""
+    _municipios_cache.update({"expires_at": 0.0, "base": None, "fonte": None})
+
+
+def _municipalities_base() -> list[dict]:
+    """Base efetiva de municípios: IBGE mesclado à base embutida, com cache ~24h.
+
+    Em falha de fetch, mantém o cache anterior ou devolve a base embutida
+    intacta — nunca quebra por falta de rede.
+    """
+    now = time.monotonic()
+    cache = _municipios_cache
+    if cache["base"] is not None and now < cache["expires_at"]:
+        return cache["base"]
+    ibge_items = fetch_municipios_ibge()
+    if ibge_items:
+        cache["base"] = _merge_municipios_ibge(ibge_items)
+        cache["fonte"] = "ibge+base_enriquecida"
+    elif cache["base"] is None:
+        cache["base"] = [dict(m) for m in MUNICIPALITIES_DATA]
+        cache["fonte"] = "base_embutida"
+    # falha de fetch com cache anterior: preserva base e fonte já cacheadas
+    cache["expires_at"] = now + _MUNICIPIOS_CACHE_TTL_S
+    return cache["base"]
+
+
+def get_municipalities_coverage() -> dict:
+    """Resumo de cobertura do Observatório: registros ricos vs. total oficial IBGE."""
+    base = _municipalities_base()
+    ricos = sum(1 for m in base if not m.get("dados_parciais"))
+    return {
+        "mapeados_ricos": ricos,
+        "total_ibge": TOTAL_MUNICIPIOS_TO,
+        "total_base": len(base),
+        "fonte": _municipios_cache.get("fonte") or "base_embutida",
+    }
+
+
 def get_municipalities(
     region: Optional[str] = None,
     search: Optional[str] = None,
 ) -> list[dict]:
     """Retorna municípios do Tocantins com filtros opcionais por região e busca."""
-    results = MUNICIPALITIES_DATA
+    results = _municipalities_base()
     if region:
         reg_clean = region.strip().lower()
-        results = [m for m in results if reg_clean in m["regiao"].lower()]
+        results = [m for m in results if reg_clean in (m.get("regiao") or "").lower()]
     if search:
         s_clean = search.strip().lower()
         results = [
             m for m in results
-            if s_clean in m["nome"].lower() or s_clean in m["vocacao_principal"].lower()
+            if s_clean in m["nome"].lower()
+            or s_clean in (m.get("vocacao_principal") or "").lower()
         ]
     return results
 
 
 def get_municipality_profile(name: str) -> Optional[dict]:
     """Busca o perfil socioeconômico e vocacional de um município específico."""
-    name_clean = name.strip().lower()
-    for m in MUNICIPALITIES_DATA:
-        if m["nome"].lower() == name_clean:
+    key = _chave_nome(name)
+    for m in _municipalities_base():
+        if _chave_nome(m["nome"]) == key:
             return m
     return None
 
