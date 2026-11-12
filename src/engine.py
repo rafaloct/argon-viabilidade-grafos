@@ -274,6 +274,13 @@ class MinimumViableProjectInputs:
     # conforme a rota efetiva da operação.
     aliquota_icms_interestadual: float = 0.04
 
+    # Utilidades ausentes na planilha legada (a original deixava água, serviço
+    # químico/higienização e combustível de cozinha em branco — itens 2.9 da
+    # memória de custos indiretos). Campo OPT-IN e aditivo: quando > 0, entra
+    # como linha anual constante nos custos indiretos (CPV), afetando CV, MC,
+    # PEO/PEF e a DRE. Default 0.0 preserva o Golden Master.
+    outros_indiretos_adicionais_anual_rs: float = 0.0
+
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 
@@ -487,7 +494,7 @@ class FinancialViabilityDAG:
             moi_anual[t] + enc_moi_anual[t] + custo_energia[t] + manutencao[t] + seguros[t] + depreciacao[t] + transporte[t]
             for t in range(n_years)
         ]
-        outros_indiretos = [0.01 * s for s in sub_indiretos]
+        outros_indiretos = [0.01 * s + inp.outros_indiretos_adicionais_anual_rs for s in sub_indiretos]
         custos_indiretos = [sub_indiretos[t] + outros_indiretos[t] for t in range(n_years)]
         cpv_total = [custos_diretos[t] + custos_indiretos[t] for t in range(n_years)]
 
@@ -866,7 +873,7 @@ class FinancialViabilityDAG:
         self._add_node("seguros", seguros, ["obras_civis_total_rs", "maquinas_equipamentos_total_rs"])
         self._add_node("transporte", transporte)
         self._add_node("sub_indiretos", sub_indiretos, ["moi_anual", "enc_moi_anual", "custo_energia", "manutencao", "seguros", "depreciacao", "transporte"])
-        self._add_node("outros_indiretos", outros_indiretos, ["sub_indiretos"])
+        self._add_node("outros_indiretos", outros_indiretos, ["sub_indiretos", "outros_indiretos_adicionais_anual_rs"])
         self._add_node("custos_indiretos", custos_indiretos, ["sub_indiretos", "outros_indiretos"])
         self._add_node("rec_principal", rec_principal, ["qtd_produzida", "preco_venda_principal_kg"])
         self._add_node("rec_subproduto", rec_subproduto, ["mp_kg", "qtd_produzida", "preco_venda_subproduto_kg"])

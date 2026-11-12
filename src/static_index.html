@@ -1448,6 +1448,10 @@
                 <label>CNAE Principal</label>
                 <input type="text" id="cnaePrincipal" placeholder="ex.: 10.11-2-01" title="Embasa a lista de mercadorias sujeitas a ST (conector Receita/CNPJ)">
               </div>
+              <div class="form-group">
+                <label>Utilidades Adicionais (R$/ano)</label>
+                <input type="number" step="0.01" min="0" id="utilidadesAdicionais" placeholder="0.00" title="Custos anuais de água, serviço químico/higienização e combustível de cozinha — itens que a planilha legada deixava em branco (2.9). Soma como custo indireto aditivo; vazio = 0">
+              </div>
             </div>
           </div>
 
@@ -3549,6 +3553,9 @@
 
       const icmsDetEl = document.getElementById('icmsCreditoDetalhado');
       if (icmsDetEl && icmsDetEl.checked) inputs.icms_credito_detalhado = true;
+
+      const utilEl = document.getElementById('utilidadesAdicionais');
+      if (utilEl && (parseFloat(utilEl.value) || 0) > 0) inputs.outros_indiretos_adicionais_anual_rs = parseFloat(utilEl.value);
 
       // ICMS Substituição Tributária (opt-in consultivo): os seis campos só
       // viajam no payload quando o checkbox está marcado — o motor emite o

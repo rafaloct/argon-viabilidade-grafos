@@ -59,6 +59,21 @@ def test_corrected_mode_fixes_bug4_pef_ano2():
     assert leg[1] != cor[1]
 
 
+def test_utilidades_adicionais_opt_in_e_aditivo():
+    # Utilidades ausentes na planilha legada (água, químico, combustível): o
+    # campo é opt-in, soma exatamente o valor ao CPV/CV e default 0 preserva o golden.
+    base = _dag(corrigido=True).evaluate()
+    util = FinancialViabilityDAG(MinimumViableProjectInputs(outros_indiretos_adicionais_anual_rs=12000.0)).evaluate()
+    diff_cpv = util["dre_detalhada"]["custo_produtos_vendidos_rs"][0] - base["dre_detalhada"]["custo_produtos_vendidos_rs"][0]
+    diff_cv = util["analise_vertical"]["custos_variaveis_rs"][0] - base["analise_vertical"]["custos_variaveis_rs"][0]
+    assert diff_cpv == 12000.0
+    assert diff_cv == 12000.0
+    # Explicitar 0.0 não altera nenhum resultado (default preserva o Golden Master)
+    zero = FinancialViabilityDAG(MinimumViableProjectInputs(outros_indiretos_adicionais_anual_rs=0.0)).evaluate()
+    assert zero["dre_detalhada"]["custo_produtos_vendidos_rs"] == base["dre_detalhada"]["custo_produtos_vendidos_rs"]
+    assert zero["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+
+
 def test_irr_rate_zeroes_npv():
     res = _dag(corrigido=True).evaluate()
     cashflows = [-res["resumo_investimento"]["inv_total_empreendimento_rs"]] + res["projecao_anual"]["saldo_caixa_livre_rs"]
