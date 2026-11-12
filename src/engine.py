@@ -165,6 +165,31 @@ class MinimumViableProjectInputs:
     regime_tributario: str = "legado"  # legado | lucro_real | lucro_presumido | simples_anexo_ii
     regime_consumo: str = "legado"  # legado (ICMS+PIS/COFINS) | iva_dual (IBS+CBS cenário 2033)
 
+    # Cluster 6: CAPEX adicional / pré-operacional (M30 — categorias do documento legado)
+    veiculo_total_rs: float = 0.0
+    instalacoes_total_rs: float = 0.0
+    montagem_engenharia_total_rs: float = 0.0
+    ensaios_operacionais_total_rs: float = 0.0
+    treinamento_total_rs: float = 0.0
+
+    # Cluster 7: Orçamento discriminado (M30) — quando informado, deriva os totais
+    # de CAPEX por categoria e a folha por cargo; itens em dicts:
+    # {"categoria": "maquinas_equipamentos|moveis_utensilios|obras_civis|veiculo|
+    #  instalacoes|montagem_engenharia|ensaios_operacionais|treinamento|terreno",
+    #  "descricao": str, "quantidade": float, "valor_unitario": float}
+    itens_investimento: List[Dict[str, Any]] = field(default_factory=list)
+    # {"funcao": str, "quantidade": int, "salario_mensal": float,
+    #  "tipo": "MOD" (direta) | "MOI" (indireta)} — anual = qtd × salário × 13
+    quadro_pessoal: List[Dict[str, Any]] = field(default_factory=list)
+
+    # Cluster 8: Capa do documento e garantias (M30 — seções P1 e §4.6 do legado)
+    programa_fomento: str = "FNO"
+    local_documento: str = "Palmas/TO"
+    data_documento: str = ""
+    garantias_oferecidas: List[str] = field(default_factory=lambda: [
+        "Aval dos sócios", "Alienação fiduciária dos bens financiados",
+    ])
+
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 
@@ -192,18 +217,57 @@ class FinancialViabilityDAG:
                 self.edges.append((d, name))
         return value
 
+    def _resolve_itemized_inputs(self, inp: "MinimumViableProjectInputs") -> "MinimumViableProjectInputs":
+        """Deriva os totais de CAPEX por categoria e a folha por cargo a partir
+        do orçamento discriminado (M30). Listas vazias → inputs agregados intactos."""
+        if not inp.itens_investimento and not inp.quadro_pessoal:
+            return inp
+        CAMPO = {
+            "maquinas_equipamentos": "maquinas_equipamentos_total_rs",
+            "moveis_utensilios": "moveis_utensilios_total_rs",
+            "obras_civis": "obras_civis_total_rs",
+            "veiculo": "veiculo_total_rs",
+            "instalacoes": "instalacoes_total_rs",
+            "montagem_engenharia": "montagem_engenharia_total_rs",
+            "ensaios_operacionais": "ensaios_operacionais_total_rs",
+            "treinamento": "treinamento_total_rs",
+            "terreno": "terreno_realizado_rs",
+        }
+        totais: Dict[str, float] = {}
+        for it in inp.itens_investimento:
+            campo = CAMPO.get(str(it.get("categoria", "")).lower())
+            if campo:
+                totais[campo] = totais.get(campo, 0.0) + float(it.get("quantidade", 0) or 0) * float(it.get("valor_unitario", 0) or 0)
+        mod = sum(
+            float(p.get("quantidade", 0) or 0) * float(p.get("salario_mensal", 0) or 0) * 13.0
+            for p in inp.quadro_pessoal if str(p.get("tipo", "")).upper() == "MOD"
+        )
+        moi = sum(
+            float(p.get("quantidade", 0) or 0) * float(p.get("salario_mensal", 0) or 0) * 13.0
+            for p in inp.quadro_pessoal if str(p.get("tipo", "")).upper() == "MOI"
+        )
+        if mod > 0:
+            totais["folha_direta_anual_rs"] = mod
+        if moi > 0:
+            totais["folha_indireta_anual_rs"] = moi
+        return dataclasses.replace(inp, **totais) if totais else inp
+
     def evaluate(self) -> Dict[str, Any]:
-        inp = self.inp
+        inp = self._resolve_itemized_inputs(self.inp)
         n_years = len(inp.curva_ocupacao_capacidade)
 
         # 1. Nós de Investimento Fixo e Financiamento (Seções 3 e 4)
-        inv_a_realizar = inp.maquinas_equipamentos_total_rs + inp.moveis_utensilios_total_rs + inp.obras_civis_total_rs
+        pre_operacional = (
+            inp.veiculo_total_rs + inp.instalacoes_total_rs + inp.montagem_engenharia_total_rs
+            + inp.ensaios_operacionais_total_rs + inp.treinamento_total_rs
+        )
+        inv_a_realizar = inp.maquinas_equipamentos_total_rs + inp.moveis_utensilios_total_rs + inp.obras_civis_total_rs + pre_operacional
         self._add_node("inv_fixo_a_realizar", inv_a_realizar, ["maquinas", "moveis", "obras_civis"])
         inv_fixo_total = inp.terreno_realizado_rs + inv_a_realizar
         self._add_node("inv_fixo_total", inv_fixo_total, ["terreno", "inv_fixo_a_realizar"])
 
         fin_obras = inp.obras_civis_total_rs * inp.pct_financiamento_fomento
-        fin_maq = inp.maquinas_equipamentos_total_rs * inp.pct_financiamento_fomento
+        fin_maq = (inp.maquinas_equipamentos_total_rs + pre_operacional) * inp.pct_financiamento_fomento
         fin_giro_assoc = inp.pct_capital_giro_associado * (fin_obras + fin_maq)
         custo_projeto_total = inp.taxa_elaboracao_projeto_pct_fin * (fin_obras + fin_maq + fin_giro_assoc)
         fin_projeto = custo_projeto_total * inp.pct_financiamento_fomento
@@ -289,6 +353,9 @@ class FinancialViabilityDAG:
             (inp.moveis_utensilios_total_rs * 0.10)
             + (inp.obras_civis_total_rs * 0.04)
             + (inp.maquinas_equipamentos_total_rs * 0.10)
+            + (inp.veiculo_total_rs * 0.20)
+            + (inp.instalacoes_total_rs * 0.04)
+            + (inp.montagem_engenharia_total_rs * 0.10)
         )
         depreciacao = [depreciacao_val] * n_years
         transporte = [6_000.0] * n_years
@@ -823,6 +890,27 @@ class FinancialViabilityDAG:
             "fluxo_caixa_detalhado": fluxo_caixa_detalhado,
             "cronograma_divida": cronograma_divida,
             "solvencia_bancaria": solvencia_bancaria,
+            "capa_documento": {
+                "programa_fomento": inp.programa_fomento,
+                "local_documento": inp.local_documento,
+                "data_documento": inp.data_documento,
+                "garantias_oferecidas": list(inp.garantias_oferecidas),
+            },
+            "detalhamento_capex": {
+                "itens": list(inp.itens_investimento),
+                "categorias_pre_operacionais_rs": {
+                    "veiculo": inp.veiculo_total_rs,
+                    "instalacoes": inp.instalacoes_total_rs,
+                    "montagem_engenharia": inp.montagem_engenharia_total_rs,
+                    "ensaios_operacionais": inp.ensaios_operacionais_total_rs,
+                    "treinamento": inp.treinamento_total_rs,
+                },
+            },
+            "detalhamento_pessoal": {
+                "itens": list(inp.quadro_pessoal),
+                "folha_direta_anual_rs": inp.folha_direta_anual_rs,
+                "folha_indireta_anual_rs": inp.folha_indireta_anual_rs,
+            },
             "capital_giro_detalhado": {
                 "caixa_minimo_rs": [round(x, 2) for x in caixa_minimo],
                 "financiamento_vendas_rs": [round(x, 2) for x in financ_vendas],
@@ -1232,7 +1320,7 @@ def _logical_view(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Deriva chaves lógicas a partir de campos MVPS quando ausentes."""
     view = dict(payload)
     for logical, parts in _MVPS_COMPONENTS.items():
-        if logical in view:
+        if view.get(logical) not in (None, "", [], {}):
             continue
         values = {p: payload.get(p) for p in parts}
         if all(v not in (None, "", [], {}) for v in values.values()):

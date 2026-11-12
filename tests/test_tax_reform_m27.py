@@ -108,3 +108,33 @@ def test_golden_values_preserved():
     ind = _res()["indicadores_viabilidade"]
     assert abs(ind["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
     assert abs(ind["payback_descontado_anos"] - 2.92) < 0.01
+
+
+def test_orcamento_discriminado_m30():
+    res = _res(
+        itens_investimento=[
+            {"categoria": "maquinas_equipamentos", "descricao": "Tambor", "quantidade": 1, "valor_unitario": 16000.0},
+            {"categoria": "veiculo", "descricao": "Utilitário", "quantidade": 1, "valor_unitario": 90000.0},
+        ],
+        quadro_pessoal=[
+            {"funcao": "Aux. Produção", "quantidade": 10, "salario_mensal": 170.0, "tipo": "MOD"},
+            {"funcao": "Guarda", "quantidade": 1, "salario_mensal": 150.0, "tipo": "MOI"},
+        ],
+        programa_fomento="FCO",
+    )
+    det = res["detalhamento_pessoal"]
+    # MOD = 10×170×13 = 22.100; MOI = 150×13 = 1.950
+    assert abs(det["folha_direta_anual_rs"] - 22100.0) < 0.01
+    assert abs(det["folha_indireta_anual_rs"] - 1950.0) < 0.01
+    assert res["capa_documento"]["programa_fomento"] == "FCO"
+    assert len(res["detalhamento_capex"]["itens"]) == 2
+    # veículo (20%/ano) entra na depreciação fiscal
+    assert res["dre_detalhada"]["depreciacao_fiscal_rs"][0] > 18000.0
+
+
+def test_missing_inputs_modo_itemizado():
+    from src.engine import detect_missing_human_inputs
+    import dataclasses
+    # defaults agregados → só CNPJ pendente (derivação lógica preservada)
+    missing = detect_missing_human_inputs(dataclasses.asdict(MinimumViableProjectInputs()))
+    assert [m["node_id"] for m in missing] == ["cnpj_ou_cpf"]

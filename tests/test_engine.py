@@ -98,6 +98,9 @@ def test_output_parity_with_legacy_script(corrigido):
         "analise_regime_tributario",
         "reforma_tributaria_consumo",
         "capital_giro_detalhado",
+        "capa_documento",
+        "detalhamento_capex",
+        "detalhamento_pessoal",
     ]:
         new_res.pop(extra, None)
     for k in ("tir_projeto_fcff_pct", "tir_acionista_fcfe_pct", "tir_por_horizonte",
