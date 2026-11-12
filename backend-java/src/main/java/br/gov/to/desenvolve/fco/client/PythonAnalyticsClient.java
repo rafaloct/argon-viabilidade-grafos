@@ -1,5 +1,6 @@
 package br.gov.to.desenvolve.fco.client;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,7 @@ public class PythonAnalyticsClient {
     private final RestClient restClient;
     private final RestClient referenceClient;
 
+    @Autowired
     public PythonAnalyticsClient(
             RestClient.Builder restClientBuilder,
             @Value("${services.python-analytics.url:http://localhost:8001}") String baseUrl,
