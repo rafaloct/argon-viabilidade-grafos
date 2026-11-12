@@ -1,17 +1,20 @@
 package br.gov.to.desenvolve.fco.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Resultado do motor FCO/FNO. Além das séries internas (camelCase), expõe os
  * blocos calculados em snake_case idêntico ao {@code calculated_kpis} do motor
  * Python — o BFF ({@code src/java_bridge.py}, SHARED_TOP_KEYS) compara bloco a
- * bloco. Escopo M67: 17 dos 22 blocos de topo; os 5 blocos analíticos restantes
- * (analise_estresse, analise_regime_tributario, reforma_tributaria_consumo,
- * enquadramento_e_financiadores, auditoria_grafo) são entrega do M68.
+ * bloco. Escopo M67: 17 dos 22 blocos de topo; o M68 completa os 5 blocos
+ * analíticos restantes (analise_estresse, analise_regime_tributario,
+ * reforma_tributaria_consumo, enquadramento_e_financiadores, auditoria_grafo)
+ * atingindo 22/22, mais o bloco aditivo opt-in {@code icms_st}.
  */
 public record FcoCalculationResult(
     boolean legacyExcelMode,
@@ -83,5 +86,19 @@ public record FcoCalculationResult(
     @JsonProperty("detalhamento_capex") FcoKpiDtos.DetalhamentoCapexDto detalhamentoCapex,
     @JsonProperty("detalhamento_pessoal") FcoKpiDtos.DetalhamentoPessoalDto detalhamentoPessoal,
     @JsonProperty("capa_documento") FcoKpiDtos.CapaDocumentoDto capaDocumento,
-    @JsonProperty("trilha_auditoria") List<String> trilhaAuditoria
+    @JsonProperty("trilha_auditoria") List<String> trilhaAuditoria,
+
+    // =====================================================================
+    // Blocos M68 — paridade com o contrato Python (22/22 chaves)
+    // =====================================================================
+    /** Mapa nome → {@link FcoKpiDtos.CenarioEstresseDto} (ou a string {@code "erro"}). */
+    @JsonProperty("analise_estresse") Map<String, Object> analiseEstresse,
+    @JsonProperty("analise_regime_tributario") FcoKpiDtos.AnaliseRegimeTributarioDto analiseRegimeTributario,
+    /** Catálogo normativo heterogêneo da Reforma do Consumo (LC 214/2025 + EC 132/2023 + LC 227/2026). */
+    @JsonProperty("reforma_tributaria_consumo") Map<String, Object> reformaTributariaConsumo,
+    @JsonProperty("enquadramento_e_financiadores") FcoKpiDtos.EnquadramentoFinanciadoresDto enquadramentoEFinanciadores,
+    @JsonProperty("auditoria_grafo") FcoKpiDtos.AuditoriaGrafoDto auditoriaGrafo,
+    /** Bloco aditivo opt-in ICMS-ST: emitido somente quando {@code aplicar_icms_st=true}. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @JsonProperty("icms_st") Map<String, Object> icmsSt
 ) {}

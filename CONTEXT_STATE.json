@@ -47,7 +47,8 @@
     "M53_PRESETS_TO_BASE_CASES_EBOOK_MANUAL",
     "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP",
     "M70_FCO_CORE_SCHEMA_AND_DNS_INFRA",
-    "M67_JAVA_CORE_DUAL_MODE_AND_ACCOUNTING_BLOCKS"
+    "M67_JAVA_CORE_DUAL_MODE_AND_ACCOUNTING_BLOCKS",
+    "M68_JAVA_CORE_ANALYTICAL_BLOCKS_IRR_BATCH_22_OF_22"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -92,7 +93,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M67",
+  "last_milestone": "M68",
   "milestones": [
     {
       "id": "M30",
@@ -193,7 +194,7 @@
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.41.0",
-  "ultimo_milestone": "M67 entregue (backend-java): dual-mode legacyExcelMode/corrigir_bugs_planilha_legada, usos_fontes_split_realizado, capital_giro_detalhado (10 series + Fleuriet), solvencia_bancaria CFADS (ICSD min 2.97x), cronograma_mensal_divida 72 meses, embalagem/capex/pessoal/capa/trilha 8 passos, POST /api/v1/projects/evaluate para o BFF; VPL legado 457.413,06 e corrigido 417.339,34 (paridade centavo); mvn test 11/11 verde. Restam blocos M68: analise_estresse, analise_regime_tributario, reforma_tributaria_consumo, enquadramento_e_financiadores, auditoria_grafo + tir_por_horizonte/fcff/fcfe.",
+  "ultimo_milestone": "M68 entregue (backend-java + sidecar): contrato 22/22 SHARED_TOP_KEYS no JSON serializado; analise_estresse com 4 cenarios deterministicos (motor re-executado em inputs clonados/mutados — receita_-10pct VPL -257.129,00, capex_+15pct 358.127,13, mp_+10pct -114.948,56, rampup_atrasado 104.418,73 — paridade Python); analise_regime_tributario (legado x lucro_real x lucro_presumido x simples_anexo_ii + memoria ICMS/CIAP L7); ICMS-ST opt-in consultivo (111 nos); reforma_tributaria_consumo (EC 132/2023 + LC 214/2025 + LC 227/2026, cesta basica NCM 02.10, cronograma 2026-2033); enquadramento_e_financiadores via LegalFramingService (porte de src/legal.py; TO->FNO/BASA, GO->FCO/BB, BA->FNE/BNB); auditoria_grafo 106 nos / 256 arestas no caso corrigido, metodo_tma fixo/wacc/selic com custo_capital WACC; indicadores com tir_por_horizonte (3..6a nominal+descontada+mensal), TIR FCFF 53,98% e FCFE 113,16%; POST /api/v1/analytics/irr-batch no sidecar (1 round-trip, erro por-item nao derruba lote) + fallback Java Newton-Raphson/bissecao quando o sidecar falha. mvn test 18/18 verde; pytest sidecar 3 verdes.",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -235,6 +236,22 @@
         "CONTEXT_STATE.json"
       ],
       "verificacao": "DNS api-java/staging-java/dto-analytics respondem na edge Cloudflare (curl 404 = sem serviço atras, esperado); java_bridge importa sem erro"
+    },
+    {
+      "id": "M68",
+      "descricao": "Backend-java: 5 blocos analiticos completam o contrato 22/22 (analise_estresse 4 cenarios com motor re-executado, analise_regime_tributario legado/LR/LP/Simples Anexo II + icms_detalhado L7/CIAP, reforma_tributaria_consumo EC132+LC214+LC227, enquadramento_e_financiadores porte de src/legal.py, auditoria_grafo 106n/256e + WACC). Sidecar ganhou POST /api/v1/analytics/irr-batch (multi-serie, erro por-item nao derruba lote); PythonAnalyticsClient.calculateIrrBatch consome o lote e o motor faz fallback Newton-Raphson/bissecao interno quando o sidecar falha. Indicadores ganharam tir_por_horizonte, TIR FCFF/FCFE, payback meses, PEO/PEF kg/mes.",
+      "arquivos": [
+        "backend-java/src/main/java/br/gov/to/desenvolve/fco/engine/FcoCalculationEngineService.java",
+        "backend-java/src/main/java/br/gov/to/desenvolve/fco/engine/LegalFramingService.java",
+        "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoProjectInputs.java",
+        "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoKpiDtos.java",
+        "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoCalculationResult.java",
+        "backend-java/src/main/java/br/gov/to/desenvolve/fco/client/PythonAnalyticsClient.java",
+        "backend-java/src/test/java/br/gov/to/desenvolve/fco/DutyCharqueGoldenMasterTest.java",
+        "python-analytics-worker/app/main.py",
+        "python-analytics-worker/tests/test_worker.py"
+      ],
+      "verificacao": "mvn test: 18/18 verde (11 Golden Master incl. paridade stress 4/4, 106 nos/256 arestas, TO->FNO/BASA, regimes, icms_st consultivo 111 nos, TIR fallback 42,42). pytest sidecar: 3 verdes. Paridade Python: VPL estresse exato, FCFF 53,98%, FCFE 113,16%, WACC tma 0,0921."
     }
   ],
   "ultima_atualizacao": "2026-11-12",

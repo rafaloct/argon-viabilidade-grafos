@@ -88,7 +88,42 @@ public record FcoProjectInputs(
     @JsonAlias("programa_fomento") String programaFomento,
     @JsonAlias("local_documento") String localDocumento,
     @JsonAlias("data_documento") String dataDocumento,
-    @JsonAlias("garantias_oferecidas") List<String> garantiasOferecidas
+    @JsonAlias("garantias_oferecidas") List<String> garantiasOferecidas,
+
+    // ---- M68: produto, PD&I e cesta básica (reforma tributária LC 214/2025) ----
+    @JsonAlias("produto_principal") String produtoPrincipal,
+    @JsonAlias("subproduto_nome") String subprodutoNome,
+    @JsonAlias("produto_cesta_basica") Boolean produtoCestaBasica,
+    @JsonAlias("aliquota_referencia_iva") BigDecimal aliquotaReferenciaIva,
+    @JsonAlias("possui_inovacao_pdi") boolean possuiInovacaoPdi,
+
+    // ---- M68: modos de cálculo efetivos (M28 do motor Python) ----
+    // regime_tributario: legado | lucro_real | lucro_presumido | simples_anexo_ii
+    @JsonAlias("regime_tributario") String regimeTributario,
+    // regime_consumo: legado (ICMS+PIS/COFINS) | iva_dual (IBS+CBS cenário 2033)
+    @JsonAlias("regime_consumo") String regimeConsumo,
+
+    // ---- M68: apuração detalhada do ICMS (opt-in L7 — CIAP 48 avos) ----
+    @JsonAlias("icms_credito_detalhado") boolean icmsCreditoDetalhado,
+    @JsonAlias("aliquota_icms_compras") BigDecimal aliquotaIcmsCompras,
+    @JsonAlias("capex_gera_credito_icms_pct") BigDecimal capexGeraCreditoIcmsPct,
+
+    // ---- M68: ICMS Substituição Tributária + diferencial interestadual ----
+    @JsonAlias("cnae_principal") String cnaePrincipal,
+    @JsonAlias("pct_vendas_interestaduais") BigDecimal pctVendasInterestaduais,
+    @JsonAlias("aplicar_icms_st") boolean aplicarIcmsSt,
+    @JsonAlias("mva_ajustada_pct") BigDecimal mvaAjustadaPct,
+    @JsonAlias("aliquota_icms_interna_destino") BigDecimal aliquotaIcmsInternaDestino,
+    @JsonAlias("aliquota_icms_interestadual") BigDecimal aliquotaIcmsInterestadual,
+
+    // ---- M68: custo de capital e TMA (metodo_tma = fixo | wacc | selic) ----
+    @JsonAlias("metodo_tma") String metodoTma,
+    @JsonAlias("premio_risco_selic") BigDecimal premioRiscoSelic,
+    @JsonAlias("custo_equity_anual") BigDecimal custoEquityAnual,
+    @JsonAlias("aliquota_irpj_efetiva") BigDecimal aliquotaIrpjEfetiva,
+
+    // ---- M68: classificação do pró-labore no ponto de equilíbrio (opt-in L3) ----
+    @JsonAlias("pro_labore_classificacao") String proLaboreClassificacao
 ) {
     /** Defaults idênticos ao caso canônico Duty Charque (MVPS Python). */
     public FcoProjectInputs {
@@ -151,6 +186,20 @@ public record FcoProjectInputs(
         if (garantiasOferecidas == null) {
             garantiasOferecidas = List.of("Aval dos sócios", "Alienação fiduciária dos bens financiados");
         }
+        // Defaults M68 (paridade com MinimumViableProjectInputs do Python)
+        if (produtoPrincipal == null) produtoPrincipal = "Charque (kg)";
+        if (subprodutoNome == null) subprodutoNome = "Ossos (kg)";
+        if (aliquotaReferenciaIva == null) aliquotaReferenciaIva = new BigDecimal("0.265");
+        if (regimeTributario == null) regimeTributario = "legado";
+        if (regimeConsumo == null) regimeConsumo = "legado";
+        if (capexGeraCreditoIcmsPct == null) capexGeraCreditoIcmsPct = BigDecimal.ONE;
+        if (pctVendasInterestaduais == null) pctVendasInterestaduais = BigDecimal.ZERO;
+        if (aliquotaIcmsInterestadual == null) aliquotaIcmsInterestadual = new BigDecimal("0.04");
+        if (metodoTma == null) metodoTma = "fixo";
+        if (premioRiscoSelic == null) premioRiscoSelic = new BigDecimal("0.02");
+        if (custoEquityAnual == null) custoEquityAnual = new BigDecimal("0.15");
+        if (aliquotaIrpjEfetiva == null) aliquotaIrpjEfetiva = new BigDecimal("0.34");
+        if (proLaboreClassificacao == null) proLaboreClassificacao = "variavel";
     }
 
     /** Semântica do motor Python: {@code corrigir_bugs_planilha_legada} (inverso de legacyExcelMode). */
@@ -222,7 +271,28 @@ public record FcoProjectInputs(
             null,   // programaFomento
             null,   // localDocumento
             null,   // dataDocumento
-            null    // garantiasOferecidas
+            null,   // garantiasOferecidas
+            null,   // produtoPrincipal
+            null,   // subprodutoNome
+            null,   // produtoCestaBasica
+            null,   // aliquotaReferenciaIva
+            false,  // possuiInovacaoPdi
+            null,   // regimeTributario
+            null,   // regimeConsumo
+            false,  // icmsCreditoDetalhado
+            null,   // aliquotaIcmsCompras
+            null,   // capexGeraCreditoIcmsPct
+            null,   // cnaePrincipal
+            null,   // pctVendasInterestaduais
+            false,  // aplicarIcmsSt
+            null,   // mvaAjustadaPct
+            null,   // aliquotaIcmsInternaDestino
+            null,   // aliquotaIcmsInterestadual
+            null,   // metodoTma
+            null,   // premioRiscoSelic
+            null,   // custoEquityAnual
+            null,   // aliquotaIrpjEfetiva
+            null    // proLaboreClassificacao
         );
     }
 }

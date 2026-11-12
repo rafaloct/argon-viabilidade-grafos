@@ -4,6 +4,8 @@ import br.gov.to.desenvolve.fco.client.PythonAnalyticsClient;
 import br.gov.to.desenvolve.fco.dto.FcoCalculationResult;
 import br.gov.to.desenvolve.fco.dto.FcoKpiDtos;
 import br.gov.to.desenvolve.fco.dto.FcoProjectInputs;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -12,8 +14,11 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Motor Determinístico de Viabilidade Financeira FCO/FNO.
@@ -41,8 +46,17 @@ import java.util.Map;
  * {@code cronograma_divida} e {@code cronograma_mensal_divida} (72 meses),
  * {@code embalagem_detalhada}, {@code detalhamento_capex},
  * {@code detalhamento_pessoal}, {@code capa_documento} e {@code trilha_auditoria}.
- * Os blocos analíticos restantes (estresse, regimes tributários, reforma do consumo,
- * enquadramento, auditoria do grafo) são escopo do M68.</p>
+ *
+ * <p><b>Escopo M68:</b> completa o contrato 22/22 com {@code analise_estresse}
+ * (4 cenários determinísticos com o motor re-executado sobre inputs clonados e
+ * mutados), {@code analise_regime_tributario} (comparativo legado × lucro real ×
+ * lucro presumido × Simples Anexo II + memória ICMS/CIAP L7 + ICMS-ST opt-in),
+ * {@code reforma_tributaria_consumo} (EC 132/2023 + LC 214/2025 + LC 227/2026),
+ * {@code enquadramento_e_financiadores} ({@link LegalFramingService}, porte de
+ * {@code src/legal.py}) e {@code auditoria_grafo} (metadados do DAG + WACC/CAPM).
+ * TIRs multi-horizonte/FCFF/FCFE/estresse usam o endpoint batch do sidecar
+ * ({@code /api/v1/analytics/irr-batch}, 1 round-trip) com fallback interno
+ * Newton-Raphson + bisseção (mesmo algoritmo de {@code engine.py}).</p>
  */
 @Service
 public class FcoCalculationEngineService {
@@ -52,18 +66,43 @@ public class FcoCalculationEngineService {
     private static final BigDecimal D360 = new BigDecimal("360.0");
     private static final BigDecimal TX_MES_IMPLANTACAO = new BigDecimal("0.00643");
     private static final RoundingMode R2 = RoundingMode.HALF_UP;
+    private static final BigDecimal BD_240K = new BigDecimal("240000.0");
+    private static final BigDecimal LIMITE_ADICIONAL_IRPJ = new BigDecimal("179999.99");
+
+    /** Cloner para mutação de inputs nos cenários de estresse (BigDecimal exato). */
+    private static final ObjectMapper INPUT_CLONER = new ObjectMapper()
+            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
 
     /** Sidecar Python opcional para TIR (Newton-Raphson). Null → TIR omitida. */
     private final PythonAnalyticsClient analyticsClient;
 
+    /** Enquadramento legal (porte de {@code src/legal.py}) — stateless. */
+    private final LegalFramingService legalFramingService;
+
     /** Construtor sem sidecar (testes unitários do motor puro). */
     public FcoCalculationEngineService() {
-        this.analyticsClient = null;
+        this(null, new LegalFramingService());
     }
 
     @Autowired
     public FcoCalculationEngineService(@Nullable PythonAnalyticsClient analyticsClient) {
+        this(analyticsClient, new LegalFramingService());
+    }
+
+    public FcoCalculationEngineService(@Nullable PythonAnalyticsClient analyticsClient,
+                                       LegalFramingService legalFramingService) {
         this.analyticsClient = analyticsClient;
+        this.legalFramingService = legalFramingService;
+    }
+
+    /** Registro de nós/arestas do DAG — paridade com {@code FinancialViabilityDAG._add_node}. */
+    private static final class GraphAudit {
+        private final Map<String, Object> nodes = new LinkedHashMap<>();
+        private int edges;
+        void add(String name, Object value, String... deps) {
+            nodes.put(name, value);
+            edges += deps.length;
+        }
     }
 
     private static BigDecimal r2(BigDecimal v) {
@@ -85,6 +124,198 @@ public class FcoCalculationEngineService {
         if (v instanceof BigDecimal b) return b;
         if (v instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
         return new BigDecimal(v.toString());
+    }
+
+    // =====================================================================
+    // M68 — IRR interno (Newton-Raphson + bisseção), paridade engine.py
+    // =====================================================================
+
+    private static double npv(List<BigDecimal> cf, double r) {
+        double acc = 0.0;
+        double base = 1.0 + r;
+        for (int i = 0; i < cf.size(); i++) {
+            acc += cf.get(i).doubleValue() / Math.pow(base, i);
+        }
+        return acc;
+    }
+
+    /**
+     * Porte de {@code FinancialViabilityDAG._compute_irr}: Newton-Raphson a
+     * partir de 0,20 (tol 1e-7, 200 it) com fallback de bisseção por varredura
+     * de sinal para fluxos não convencionais (múltiplas raízes — Hazen, 2003).
+     * Retorna a TIR do período em fração (ex.: 0,4242).
+     */
+    private static double computeIrrInternal(List<BigDecimal> cf) {
+        boolean hasNeg = false;
+        boolean hasPos = false;
+        for (BigDecimal c : cf) {
+            if (c.signum() < 0) hasNeg = true;
+            if (c.signum() > 0) hasPos = true;
+        }
+        if (!hasNeg || !hasPos) {
+            return 0.0;
+        }
+        double rate = 0.20;
+        for (int it = 0; it < 200; it++) {
+            double v = npv(cf, rate);
+            double d = 0.0;
+            double base = 1.0 + rate;
+            for (int i = 1; i < cf.size(); i++) {
+                d += -i * cf.get(i).doubleValue() / Math.pow(base, i + 1);
+            }
+            if (Math.abs(d) < 1e-12) {
+                break;
+            }
+            double newRate = rate - (v / d);
+            if (Math.abs(newRate - rate) < 1e-7) {
+                return newRate;
+            }
+            rate = Math.max(-0.95, newRate);
+        }
+        if (Math.abs(npv(cf, rate)) < 1e-4 * Math.max(1.0, Math.abs(cf.get(0).doubleValue()))) {
+            return rate;
+        }
+        // Fallback de bisseção: varredura de sinal de -0,95 a 50,0 (passo 0,001)
+        double lo = -0.95;
+        double prevR = lo;
+        double prevV = npv(cf, lo);
+        double r = lo;
+        while (r < 50.0) {
+            r = prevR + 0.001;
+            double v = npv(cf, r);
+            if (v * prevV < 0) {
+                double a = prevR, b = r, fa = prevV;
+                for (int it = 0; it < 200; it++) {
+                    double mid = (a + b) / 2.0;
+                    double fm = npv(cf, mid);
+                    if (Math.abs(b - a) < 1e-7) {
+                        return mid;
+                    }
+                    if (fm * fa < 0) {
+                        b = mid;
+                    } else {
+                        a = mid;
+                        fa = fm;
+                    }
+                }
+                return (a + b) / 2.0;
+            }
+            prevR = r;
+            prevV = v;
+        }
+        return rate;
+    }
+
+    // =====================================================================
+    // M68 — tabelas tributárias e inferências (paridade engine.py M28)
+    // =====================================================================
+
+    /** Anexo II do Simples Nacional (LC 123/2006): (teto RBT12, alíquota nominal, parcela a deduzir). */
+    private static final BigDecimal[][] SIMPLES_ANEXO_II = {
+        {new BigDecimal("180000.0"),  new BigDecimal("0.040"), BigDecimal.ZERO},
+        {new BigDecimal("360000.0"),  new BigDecimal("0.073"), new BigDecimal("5940.0")},
+        {new BigDecimal("720000.0"),  new BigDecimal("0.095"), new BigDecimal("13860.0")},
+        {new BigDecimal("1800000.0"), new BigDecimal("0.104"), new BigDecimal("22500.0")},
+        {new BigDecimal("3600000.0"), new BigDecimal("0.112"), new BigDecimal("36900.0")},
+        {new BigDecimal("4800000.0"), new BigDecimal("0.147"), new BigDecimal("85500.0")},
+    };
+
+    /** Alíquota efetiva do Simples Anexo II = (RBT12 × alíquota nominal − parcela) / RBT12 (piso zero). */
+    private static BigDecimal simplesAliquotaEfetiva(BigDecimal rbt12) {
+        BigDecimal[] faixa = SIMPLES_ANEXO_II[SIMPLES_ANEXO_II.length - 1];
+        for (BigDecimal[] f : SIMPLES_ANEXO_II) {
+            if (rbt12.compareTo(f[0]) <= 0) {
+                faixa = f;
+                break;
+            }
+        }
+        if (rbt12.signum() > 0) {
+            return rbt12.multiply(faixa[1], MC).subtract(faixa[2], MC)
+                    .divide(rbt12, MC).max(BigDecimal.ZERO);
+        }
+        return faixa[1];
+    }
+
+    /** Palavras-chave do Anexo I da LC 214/2025 (cesta básica nacional → IVA dual zero). */
+    private static final List<String> CESTA_BASICA_KW = List.of(
+        "carne", "charque", "alimento", "leite", "arroz", "feij", "peixe", "frango",
+        "ovo", "farinha", "mandioca", "fruta", "hortal", "acucar", "oleo", "cafe",
+        "manteiga", "sardinha", "atum", "salame", "defumado", "embutido");
+
+    private static boolean resolveCestaBasica(FcoProjectInputs in) {
+        if (in.produtoCestaBasica() != null) {
+            return in.produtoCestaBasica();
+        }
+        String nomeProdutos = (String.valueOf(in.produtoPrincipal()) + " "
+                + String.valueOf(in.subprodutoNome())).toLowerCase();
+        for (String kw : CESTA_BASICA_KW) {
+            if (nomeProdutos.contains(kw)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // =====================================================================
+    // M68 — resolução de TIRs (batch sidecar → fallback interno)
+    // =====================================================================
+
+    /** Frações de TIR por id + ids resolvidos pelo lote do sidecar (vs. fallback interno). */
+    private record IrrResolution(Map<String, Double> fracs, Set<String> fromBatch) {}
+
+    /**
+     * Resolve a TIR (fração) de cada série em UMA chamada batch ao sidecar;
+     * séries ausentes/erro caem no {@link #computeIrrInternal} (mesmo algoritmo
+     * do motor Python — resultado idêntico, zero dependência de rede).
+     */
+    private IrrResolution resolveIrrFractions(Map<String, List<BigDecimal>> seriesById) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        Set<String> fromBatch = new HashSet<>();
+        Map<String, Object> batch = null;
+        if (analyticsClient != null) {
+            try {
+                batch = analyticsClient.calculateIrrBatch(seriesById, List.of(3, 4, 5, 6));
+            } catch (Exception ignored) {
+                // Resiliência: sidecar indisponível não derruba a avaliação (M69).
+            }
+        }
+        Object results = batch == null ? null : batch.get("results");
+        seriesById.forEach((id, cf) -> {
+            Double frac = null;
+            if (results instanceof Map<?, ?> rm) {
+                Object item = rm.get(id);
+                if (item instanceof Map<?, ?> im && im.get("irr_period_pct") instanceof Number n) {
+                    frac = n.doubleValue() / 100.0;
+                    fromBatch.add(id);
+                }
+            }
+            out.put(id, frac != null ? frac : computeIrrInternal(cf));
+        });
+        return new IrrResolution(out, fromBatch);
+    }
+
+    /** Clona os inputs com os totais efetivos já resolvidos (orçamento discriminado
+     * consolidado nos agregados, listas esvaziadas — paridade com {@code dataclasses.replace}
+     * do bloco de estresse do motor Python) e aplica as mutações do cenário. */
+    @SuppressWarnings("unchecked")
+    private static FcoProjectInputs cloneForStress(
+            FcoProjectInputs in, EffectiveTotals eff, Map<String, Object> overrides) {
+        Map<String, Object> map = INPUT_CLONER.convertValue(in, Map.class);
+        map.put("terrenoRealizado", eff.terreno());
+        map.put("maquinasEquipamentosTotal", eff.maquinas());
+        map.put("moveisUtensiliosTotal", eff.moveis());
+        map.put("obrasCivisTotal", eff.obras());
+        map.put("veiculoTotalRs", eff.veiculo());
+        map.put("instalacoesTotalRs", eff.instalacoes());
+        map.put("montagemEngenhariaTotalRs", eff.montagem());
+        map.put("ensaiosOperacionaisTotalRs", eff.ensaios());
+        map.put("treinamentoTotalRs", eff.treinamento());
+        map.put("folhaDiretaAnualRs", eff.folhaDireta());
+        map.put("folhaIndiretaAnualRs", eff.folhaIndireta());
+        map.put("itensInvestimento", List.of());
+        map.put("quadroPessoal", List.of());
+        map.putAll(overrides);
+        return INPUT_CLONER.convertValue(map, FcoProjectInputs.class);
     }
 
     /** Totais efetivos após a resolução do orçamento discriminado (itens_investimento/quadro_pessoal). */
@@ -183,8 +414,20 @@ public class FcoCalculationEngineService {
     }
 
     public FcoCalculationResult calculate(FcoProjectInputs in) {
+        return calculate(in, true);
+    }
+
+    /**
+     * Núcleo do motor. {@code includeAnalytics=true} (avaliação principal) liga
+     * as TIRs multi-horizonte/FCFF/FCFE e os 4 cenários de estresse; as
+     * sub-avaliações de estresse rodam com {@code false} (sem recursão e sem
+     * novas chamadas ao sidecar — as TIRs dos cenários são resolvidas pelo lote
+     * único da avaliação principal).
+     */
+    private FcoCalculationResult calculate(FcoProjectInputs in, boolean includeAnalytics) {
         boolean legacy = in.legacyExcelMode();
         EffectiveTotals eff = resolveEffectiveTotals(in);
+        GraphAudit graph = new GraphAudit();
 
         // ---------------------------------------------------------
         // MÓDULOS 1 e 2: INVESTIMENTOS FIXOS (CAPEX) E CARTA CONSULTA
@@ -201,6 +444,8 @@ public class FcoCalculationEngineService {
 
         BigDecimal invARealizar = maquinas.add(moveis, MC).add(obras, MC).add(preOperacional, MC); // P16 = 220.909,36
         BigDecimal totalInvestimentosFixos = terreno.add(invARealizar, MC); // P17 = 238.909,36
+        graph.add("inv_fixo_a_realizar", invARealizar, "maquinas", "moveis", "obras_civis");
+        graph.add("inv_fixo_total", totalInvestimentosFixos, "terreno", "inv_fixo_a_realizar");
 
         // ---------------------------------------------------------
         // MÓDULO 3: FINANCIAMENTO FCO E CRONOGRAMA DA DÍVIDA
@@ -216,6 +461,11 @@ public class FcoCalculationEngineService {
         BigDecimal fcoProjeto = projetoTotal.multiply(pctFin, MC); // T6 = 3.541,7467904
 
         BigDecimal totalFinanciadoFco = fcoObras.add(fcoMaquinas, MC).add(fcoGiroAssociado, MC).add(fcoProjeto, MC); // T7 / U7 = 224.900,9211904
+        graph.add("fin_obras", fcoObras, "obras_civis", "pct_fin");
+        graph.add("fin_maq", fcoMaquinas, "maquinas", "pct_fin");
+        graph.add("fin_giro_assoc", fcoGiroAssociado, "fin_obras", "fin_maq");
+        graph.add("custo_projeto_total", projetoTotal, "fin_obras", "fin_maq", "fin_giro_assoc");
+        graph.add("fin_total", totalFinanciadoFco, "fin_obras", "fin_maq", "fin_giro_assoc", "fin_projeto");
 
         // Cronograma Ano 1 (Carência): desembolsos w1..w3 nos meses 1, 3 e 4;
         // juros de implantação de 0,643%/mês sobre o saldo acumulado (m1→z3,
@@ -264,6 +514,8 @@ public class FcoCalculationEngineService {
             saldoAtual = saldoAtual.subtract(amortAnos3a6, MC).max(BigDecimal.ZERO);
             saldoDevedorAnual.add(saldoAtual);
         }
+        graph.add("amortizacao_anual", amortizacaoFco, "fin_total", "fin_giro_assoc");
+        graph.add("juros_financiamento_anual", jurosFco, "fin_total", "juros_implantacao_ano1", "amortizacao_anual");
 
         // Demonstrativo MENSAL da dívida (72 objetos): implantação m1..11 com
         // juros de 0,643%/mês; carência m12 (sem juros); giro em 12 parcelas
@@ -310,6 +562,7 @@ public class FcoCalculationEngineService {
                     mes, fase, r2(desemb), r2(jurosM), r2(amortM), r2(saldoM)));
             }
         }
+        graph.add("cronograma_mensal_divida", cronogramaMensal, "fin_total", "amortizacao_anual");
 
         // ---------------------------------------------------------
         // MÓDULOS 4, 5 e 6: CAPACIDADE, CUSTOS, RECEITAS E DRE
@@ -343,6 +596,23 @@ public class FcoCalculationEngineService {
         BigDecimal transporte = new BigDecimal("500.00").multiply(BigDecimal.valueOf(12), MC); // 6.000,00
         BigDecimal proLaboreAnual = in.proLaboreMensalTotalRs().multiply(BigDecimal.valueOf(12), MC); // 28.800,00
 
+        // --- M68: modos de cálculo efetivos (M28) — pré-cálculo das alíquotas ---
+        String regimeTributario = in.regimeTributario();
+        String regimeConsumo = in.regimeConsumo();
+        boolean cestaBasica = resolveCestaBasica(in);
+        BigDecimal aliqIvaDual = cestaBasica ? BigDecimal.ZERO : in.aliquotaReferenciaIva();
+        // L7 (opt-in): crédito de entradas à aliquota_icms_compras (default =
+        // alíquota de vendas) + CIAP 1/48 avos sobre o ativo imobilizado a
+        // realizar × capex_gera_credito_icms_pct, anos 1-4; piso zero com saldo
+        // credor. Sem o opt-in: convenção legada (crédito à alíquota de vendas).
+        BigDecimal aliquotaComprasIcms = in.aliquotaIcmsCompras() != null
+                ? in.aliquotaIcmsCompras() : in.aliquotaIcmsVendas();
+        BigDecimal ciapBase = in.icmsCreditoDetalhado()
+                ? invARealizar.multiply(in.capexGeraCreditoIcmsPct(), MC)
+                : BigDecimal.ZERO;
+        BigDecimal ciapCreditoMensal = ciapBase.multiply(aliquotaComprasIcms, MC)
+                .divide(BigDecimal.valueOf(48), MC);
+
         List<BigDecimal> rob = new ArrayList<>();
         List<BigDecimal> custoMpList = new ArrayList<>();
         List<BigDecimal> custoMsList = new ArrayList<>();
@@ -354,7 +624,15 @@ public class FcoCalculationEngineService {
         List<BigDecimal> outrosIndiretosList = new ArrayList<>();
         List<BigDecimal> cpvList = new ArrayList<>();
         List<BigDecimal> deducoesList = new ArrayList<>();
+        List<BigDecimal> icmsDebitoList = new ArrayList<>();
+        List<BigDecimal> icmsCreditoEntradasList = new ArrayList<>();
+        List<BigDecimal> icmsCreditoCiapList = new ArrayList<>();
         List<BigDecimal> icmsRecolherList = new ArrayList<>();
+        List<BigDecimal> saldoCredorIcmsList = new ArrayList<>();
+        List<BigDecimal> pisCofinsList = new ArrayList<>();
+        List<BigDecimal> tributoGiroBaseList = new ArrayList<>();
+        List<BigDecimal> simplesEfetivaList = new ArrayList<>();
+        List<BigDecimal> dasSimplesList = new ArrayList<>();
         List<BigDecimal> rolList = new ArrayList<>();
         List<BigDecimal> lucroBrutoList = new ArrayList<>();
         List<BigDecimal> despComList = new ArrayList<>();
@@ -415,16 +693,50 @@ public class FcoCalculationEngineService {
                     .add(seguros, MC).add(depreciacao, MC).add(transporte, MC).add(outrosInd, MC);
             cpvList.add(cpvAno);
 
-            // Tributação / Deduções (regime "legado": ICMS débito−crédito + PIS/COFINS)
+            // Tributação / Deduções — apuração do ICMS (L7 detalhada ou legada)
             BigDecimal icmsDebito = robAno.multiply(in.aliquotaIcmsVendas(), MC);
             BigDecimal baseCreditoIcms = cMp.add(cMs, MC).add(cEmb, MC).add(cEnergia, MC);
-            BigDecimal icmsCredito = baseCreditoIcms.multiply(in.aliquotaIcmsVendas(), MC);
-            BigDecimal icmsRecolher = icmsDebito.subtract(icmsCredito, MC);
+            BigDecimal icmsCredEntradas = baseCreditoIcms.multiply(
+                    in.icmsCreditoDetalhado() ? aliquotaComprasIcms : in.aliquotaIcmsVendas(), MC);
+            BigDecimal icmsCredCiap = in.icmsCreditoDetalhado() && i < 4
+                    ? ciapCreditoMensal.multiply(BigDecimal.valueOf(12), MC)
+                    : BigDecimal.ZERO;
+            BigDecimal apuracaoIcms = icmsDebito.subtract(icmsCredEntradas, MC).subtract(icmsCredCiap, MC);
+            BigDecimal icmsRecolher = in.icmsCreditoDetalhado()
+                    ? apuracaoIcms.max(BigDecimal.ZERO) : apuracaoIcms;
+            BigDecimal saldoCredor = in.icmsCreditoDetalhado()
+                    ? apuracaoIcms.negate().max(BigDecimal.ZERO) : BigDecimal.ZERO;
+            icmsDebitoList.add(icmsDebito);
+            icmsCreditoEntradasList.add(icmsCredEntradas);
+            icmsCreditoCiapList.add(icmsCredCiap);
             icmsRecolherList.add(icmsRecolher);
+            saldoCredorIcmsList.add(saldoCredor);
 
             BigDecimal pisFinsocial = robAno.multiply(in.aliquotaPisCofinsVendas(), MC);
-            BigDecimal deducoesAno = icmsRecolher.add(pisFinsocial, MC);
+            pisCofinsList.add(pisFinsocial);
+
+            // Alíquotas de regime (consultivas — sempre calculadas p/ o comparativo)
+            BigDecimal aliqSimples = simplesAliquotaEfetiva(robAno);
+            simplesEfetivaList.add(aliqSimples);
+            BigDecimal dasAno = robAno.multiply(aliqSimples, MC);
+            dasSimplesList.add(dasAno);
+
+            // Tributo sobre o consumo efetivamente recolhido, conforme o regime:
+            // - simples_anexo_ii: DAS unificado substitui ICMS+PIS/COFINS (+IRPJ/CSLL/CPP)
+            // - iva_dual: IBS+CBS do cenário pleno 2033 (0% cesta básica — Anexo I LC 214/2025)
+            // - legado: ICMS a recolher (débito−crédito) + PIS/COFINS (paridade planilha)
+            BigDecimal deducoesAno;
+            if ("simples_anexo_ii".equals(regimeTributario)) {
+                deducoesAno = dasAno;
+            } else if ("iva_dual".equals(regimeConsumo)) {
+                deducoesAno = robAno.multiply(aliqIvaDual, MC);
+            } else {
+                deducoesAno = icmsRecolher.add(pisFinsocial, MC);
+            }
             deducoesList.add(deducoesAno);
+            tributoGiroBaseList.add(
+                    ("iva_dual".equals(regimeConsumo) || "simples_anexo_ii".equals(regimeTributario))
+                            ? deducoesAno : icmsRecolher);
 
             BigDecimal rolAno = robAno.subtract(deducoesAno, MC);
             rolList.add(rolAno);
@@ -450,15 +762,48 @@ public class FcoCalculationEngineService {
             BigDecimal lolAno = lbAno.subtract(dOper, MC);
             lolList.add(lolAno);
 
-            BigDecimal csllAno = lolAno.multiply(new BigDecimal("0.0909"), MC);
+            // IRPJ/CSLL conforme o regime efetivo (M28):
+            // - lucro_real: CSLL 9% sobre LOL positivo; IRPJ 15% + adicional
+            //   10% sobre excedente de R$ 240 mil/ano
+            // - lucro_presumido: presunção industrial — base CSLL 12% e base
+            //   IRPJ 8% da ROB (adicional 10% sobre base presumida > R$ 240 mil)
+            // - simples_anexo_ii: DAS unificado já recolhe IRPJ/CSLL
+            // - legado: convenção da planilha auditada (CSLL 9,09%; IRPJ 25%/30%)
+            BigDecimal csllAno;
+            BigDecimal lairAno;
+            BigDecimal irpjAno;
+            switch (regimeTributario) {
+                case "lucro_real" -> {
+                    csllAno = lolAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.09"), MC);
+                    lairAno = lolAno.subtract(csllAno, MC);
+                    irpjAno = lairAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.15"), MC)
+                            .add(lairAno.subtract(BD_240K, MC).max(BigDecimal.ZERO)
+                                    .multiply(new BigDecimal("0.10"), MC), MC);
+                }
+                case "lucro_presumido" -> {
+                    csllAno = robAno.multiply(new BigDecimal("0.12"), MC)
+                            .multiply(new BigDecimal("0.09"), MC);
+                    lairAno = lolAno.subtract(csllAno, MC);
+                    BigDecimal basePresumida = robAno.multiply(new BigDecimal("0.08"), MC);
+                    irpjAno = basePresumida.multiply(new BigDecimal("0.15"), MC)
+                            .add(basePresumida.subtract(BD_240K, MC).max(BigDecimal.ZERO)
+                                    .multiply(new BigDecimal("0.10"), MC), MC);
+                }
+                case "simples_anexo_ii" -> {
+                    csllAno = BigDecimal.ZERO;
+                    lairAno = lolAno;
+                    irpjAno = BigDecimal.ZERO;
+                }
+                default -> {
+                    csllAno = lolAno.multiply(new BigDecimal("0.0909"), MC);
+                    lairAno = lolAno.subtract(csllAno, MC);
+                    irpjAno = (lairAno.compareTo(LIMITE_ADICIONAL_IRPJ) > 0)
+                            ? lairAno.multiply(new BigDecimal("0.30"), MC)
+                            : lairAno.multiply(new BigDecimal("0.25"), MC);
+                }
+            }
             csllList.add(csllAno);
-
-            BigDecimal lairAno = lolAno.subtract(csllAno, MC);
             lairList.add(lairAno);
-
-            BigDecimal irpjAno = (lairAno.compareTo(new BigDecimal("179999.99")) > 0)
-                    ? lairAno.multiply(new BigDecimal("0.30"), MC)
-                    : lairAno.multiply(new BigDecimal("0.25"), MC);
             irpjList.add(irpjAno);
 
             BigDecimal llAno = lairAno.subtract(irpjAno, MC);
@@ -524,7 +869,10 @@ public class FcoCalculationEngineService {
                     .multiply(in.prazoFornecedoresDias(), MC).divide(D360, MC);
             BigDecimal descDup = robAno.multiply(in.pctRobDescontoDuplicatas(), MC)
                     .multiply(in.prazoDescontoDuplicatasDias(), MC).divide(D360, MC);
-            BigDecimal impRec = icmsRec.multiply(BigDecimal.valueOf(15), MC).divide(D360, MC);
+            // Base dos impostos a recolher no giro: deduções efetivas quando o
+            // regime é iva_dual/simples; ICMS a recolher no regime legado.
+            BigDecimal impRec = tributoGiroBaseList.get(i)
+                    .multiply(BigDecimal.valueOf(15), MC).divide(D360, MC);
             BigDecimal fcoGiro = (i == 0) ? fcoGiroAssociado : BigDecimal.ZERO;
 
             BigDecimal totalRec = credForn.add(descDup, MC).add(impRec, MC).add(fcoGiro, MC);
@@ -603,8 +951,15 @@ public class FcoCalculationEngineService {
         }
 
         // Ponto de Equilíbrio
+        // L3 (auditoria científica, opt-in — vault doc 15): com
+        // pro_labore_classificacao="fixo", o pró-labore sai da parcela variável
+        // e entra nos custos fixos — reclassificação exclusiva para PEO/PEF;
+        // DRE, lucro e fluxo de caixa permanecem inalterados.
+        boolean proLaboreFixo = "fixo".equals(in.proLaboreClassificacao());
+        BigDecimal proLaboreEmFixos = proLaboreFixo ? proLaboreAnual : BigDecimal.ZERO;
         BigDecimal custosFixosTotal = transporte.add(modAnual).add(moiAnual).add(encargosMod)
-                .add(encargosMoi).add(manutencao).add(seguros).add(depreciacao); // 75.777,78271
+                .add(encargosMoi).add(manutencao).add(seguros).add(depreciacao)
+                .add(proLaboreEmFixos, MC); // 75.777,78271 (variável) / 104.577,78271 (fixo)
 
         List<BigDecimal> custosVariaveisList = new ArrayList<>();
         List<BigDecimal> margemContrList = new ArrayList<>();
@@ -632,7 +987,8 @@ public class FcoCalculationEngineService {
             BigDecimal dOper = despOperList.get(i);
             BigDecimal outrosInd = outrosIndiretosList.get(i);
 
-            BigDecimal custosVar = ded.add(cMp, MC).add(cMs, MC).add(cEnergia, MC).add(cEmb, MC).add(dOper, MC).add(outrosInd, MC);
+            BigDecimal custosVar = ded.add(cMp, MC).add(cMs, MC).add(cEnergia, MC).add(cEmb, MC)
+                    .add(dOper, MC).add(outrosInd, MC).subtract(proLaboreEmFixos, MC);
             custosVariaveisList.add(custosVar);
             BigDecimal mgContr = robAno.subtract(custosVar, MC);
             margemContrList.add(mgContr);
@@ -651,7 +1007,30 @@ public class FcoCalculationEngineService {
         // ---------------------------------------------------------
         // MÓDULO 9: RETORNO, VPL E PAYBACK DESCONTADO
         // ---------------------------------------------------------
-        BigDecimal tma = in.taxaDescontoTma();
+        // Custo de capital efetivo (M-aditivo): "fixo" reproduz a TMA
+        // paramétrica do documento legado; "wacc" pondera custo de equity e
+        // custo da dívida pós-imposto pelos pesos das fontes (invariante
+        // Usos == Fontes); "selic" usa meta Selic + prêmio — o conector BCB
+        // (SGS-432) é responsabilidade do lado Python; aqui o fallback é a
+        // TMA paramétrica, mesmo comportamento do fallback do motor Python.
+        BigDecimal custoDividaPosImposto = in.taxaJurosAnualPosCarencia()
+                .multiply(BigDecimal.ONE.subtract(in.aliquotaIrpjEfetiva(), MC), MC);
+        BigDecimal capitalRemunerado = totalFinanciadoFco.add(recursosPropriosTotal, MC);
+        BigDecimal wEquity;
+        BigDecimal wDivida;
+        if (capitalRemunerado.compareTo(new BigDecimal("0.01")) > 0) {
+            wEquity = recursosPropriosTotal.divide(capitalRemunerado, MC);
+            wDivida = totalFinanciadoFco.divide(capitalRemunerado, MC);
+        } else {
+            wEquity = BigDecimal.ONE;
+            wDivida = BigDecimal.ZERO;
+        }
+        BigDecimal tma = switch (in.metodoTma()) {
+            case "wacc" -> wEquity.multiply(in.custoEquityAnual(), MC)
+                    .add(wDivida.multiply(custoDividaPosImposto, MC), MC);
+            case "selic" -> in.taxaDescontoTma();
+            default -> in.taxaDescontoTma();
+        };
         BigDecimal umMaisTma = BigDecimal.ONE.add(tma, MC);
 
         BigDecimal fluxoAno0 = totalInvestimentos.negate();
@@ -699,11 +1078,139 @@ public class FcoCalculationEngineService {
                     : BigDecimal.ZERO.setScale(1));
         }
 
-        // TIR de 6 anos delegada ao sidecar Python (Newton-Raphson)
+        // ---------------------------------------------------------
+        // M68 — TIRs multi-horizonte, FCFF/FCFE e cenários de estresse
+        // ---------------------------------------------------------
         List<BigDecimal> cashflows = new ArrayList<>();
         cashflows.add(fluxoAno0);
         cashflows.addAll(saldoLiqList);
-        BigDecimal tir6AnosPct = fetchTir6Anos(cashflows);
+
+        // Cenários de estresse determinísticos: o motor re-executa com inputs
+        // clonados e mutados (sub-avaliações sem recursão e sem sidecar).
+        // Semântica de rampup_atrasado = engine.py (fonte da verdade): curva
+        // deslocada +1 ano → [0.0] + curva[:-1]. (O doc 19 cita a curva
+        // [0.35,0.45,0.60,0.75,0.85,0.90] — rev. anterior do motor Python.)
+        Map<String, FcoCalculationResult> cenarioResults = new LinkedHashMap<>();
+        if (includeAnalytics) {
+            Map<String, Map<String, Object>> mutacoes = new LinkedHashMap<>();
+            mutacoes.put("receita_-10pct", Map.of(
+                    "precoVendaPrincipalKg", in.precoVendaPrincipalKg().multiply(new BigDecimal("0.90"), MC)));
+            mutacoes.put("capex_+15pct", Map.of(
+                    "maquinasEquipamentosTotal", eff.maquinas().multiply(new BigDecimal("1.15"), MC),
+                    "obrasCivisTotal", eff.obras().multiply(new BigDecimal("1.15"), MC),
+                    "moveisUtensiliosTotal", eff.moveis().multiply(new BigDecimal("1.15"), MC)));
+            mutacoes.put("mp_+10pct", Map.of(
+                    "precoMateriaPrimaKg", in.precoMateriaPrimaKg().multiply(new BigDecimal("1.10"), MC)));
+            List<BigDecimal> rampAtrasada = new ArrayList<>();
+            rampAtrasada.add(BigDecimal.ZERO);
+            rampAtrasada.addAll(ramp.subList(0, ramp.size() - 1));
+            mutacoes.put("rampup_atrasado", Map.of("curvaOcupacaoCapacidade", rampAtrasada));
+            for (Map.Entry<String, Map<String, Object>> e : mutacoes.entrySet()) {
+                try {
+                    FcoProjectInputs mut = cloneForStress(in, eff, e.getValue());
+                    cenarioResults.put(e.getKey(), calculate(mut, false));
+                } catch (Exception ex) {
+                    cenarioResults.put(e.getKey(), null); // serializado como "erro"
+                }
+            }
+        }
+
+        // Séries de fluxo para resolução de TIR em lote (1 round-trip no
+        // sidecar; fallback interno Newton-Raphson por série ausente).
+        Map<String, List<BigDecimal>> irrSeries = new LinkedHashMap<>();
+        List<Map<String, Object>> tirPorHorizonte = new ArrayList<>();
+        BigDecimal tirProjetoFcffPct = null;
+        BigDecimal tirAcionistaFcfePct = null;
+        Map<String, Double> irrFrac = Map.of();
+        boolean mainFromBatch = false;
+        if (includeAnalytics) {
+            irrSeries.put("main", cashflows);
+            int hMax = Math.min(6, nYears);
+            for (int h = 3; h <= hMax; h++) {
+                List<BigDecimal> hNom = new ArrayList<>();
+                hNom.add(fluxoAno0);
+                hNom.addAll(saldoLiqList.subList(0, h));
+                irrSeries.put("h" + h, hNom);
+                List<BigDecimal> hDesc = new ArrayList<>();
+                hDesc.add(fluxoAno0);
+                hDesc.addAll(fluxosDescList.subList(0, h));
+                irrSeries.put("d" + h, hDesc);
+            }
+            List<BigDecimal> fcff = new ArrayList<>();
+            fcff.add(fluxoAno0);
+            for (int i = 0; i < nYears; i++) {
+                fcff.add(autogeracaoList.get(i).subtract(
+                        varNcgList.get(i).max(BigDecimal.ZERO), MC));
+            }
+            irrSeries.put("fcff", fcff);
+            boolean temFcfe = recursosPropriosTotal.compareTo(new BigDecimal("0.01")) > 0;
+            if (temFcfe) {
+                List<BigDecimal> fcfe = new ArrayList<>();
+                fcfe.add(recursosPropriosTotal.negate());
+                fcfe.addAll(saldoLiqList);
+                irrSeries.put("fcfe", fcfe);
+            }
+            for (Map.Entry<String, FcoCalculationResult> e : cenarioResults.entrySet()) {
+                FcoCalculationResult cenario = e.getValue();
+                if (cenario != null) {
+                    List<BigDecimal> cf = new ArrayList<>();
+                    cf.add(cenario.fluxoAnoZero());
+                    cf.addAll(cenario.saldoLiquidoCaixa());
+                    irrSeries.put("stress_" + e.getKey(), cf);
+                }
+            }
+            IrrResolution irrRes = resolveIrrFractions(irrSeries);
+            irrFrac = irrRes.fracs();
+            mainFromBatch = irrRes.fromBatch().contains("main");
+
+            // Quadro "T.I.R PERÍODO / ANUAL / MENSAL" do documento legado.
+            // Modo corrigido: a IRR de fluxos anuais já é taxa anual; modo
+            // legado reproduz a re-derivação (1+r)^(1/h)-1 (anomalia auditada).
+            for (int h = 3; h <= hMax; h++) {
+                double tirH = irrFrac.getOrDefault("h" + h, 0.0);
+                double tirD = irrFrac.getOrDefault("d" + h, 0.0);
+                double tirHAnual;
+                double tirDAnual;
+                if (!legacy) {
+                    tirHAnual = tirH > -1.0 ? tirH : 0.0;
+                    tirDAnual = tirD > -1.0 ? tirD : 0.0;
+                } else {
+                    tirHAnual = tirH > -1.0 ? Math.pow(1.0 + tirH, 1.0 / h) - 1.0 : 0.0;
+                    tirDAnual = tirD > -1.0 ? Math.pow(1.0 + tirD, 1.0 / h) - 1.0 : 0.0;
+                }
+                double tirHMensal = tirHAnual > -1.0 ? Math.pow(1.0 + tirHAnual, 1.0 / 12.0) - 1.0 : 0.0;
+                double tirDMensal = tirDAnual > -1.0 ? Math.pow(1.0 + tirDAnual, 1.0 / 12.0) - 1.0 : 0.0;
+                Map<String, Object> linha = new LinkedHashMap<>();
+                linha.put("horizonte_anos", h);
+                linha.put("tir_periodo_pct", r2(BigDecimal.valueOf(tirH * 100.0)));
+                linha.put("tir_anual_pct", r2(BigDecimal.valueOf(tirHAnual * 100.0)));
+                linha.put("tir_mensal_pct", r2(BigDecimal.valueOf(tirHMensal * 100.0)));
+                linha.put("tir_descontada_periodo_pct", r2(BigDecimal.valueOf(tirD * 100.0)));
+                linha.put("tir_descontada_anual_pct", r2(BigDecimal.valueOf(tirDAnual * 100.0)));
+                linha.put("tir_descontada_mensal_pct", r2(BigDecimal.valueOf(tirDMensal * 100.0)));
+                tirPorHorizonte.add(linha);
+            }
+            tirProjetoFcffPct = r2(BigDecimal.valueOf(
+                    irrFrac.getOrDefault("fcff", 0.0) * 100.0));
+            tirAcionistaFcfePct = temFcfe
+                    ? r2(BigDecimal.valueOf(irrFrac.getOrDefault("fcfe", 0.0) * 100.0))
+                    : BigDecimal.ZERO.setScale(2);
+        }
+
+        // TIR de 6 anos: lote batch ("main") → contrato M67 (irr-metrics) →
+        // fallback interno — nessa ordem, preservando o mock do Golden Master.
+        BigDecimal tir6AnosPct = null;
+        if (includeAnalytics) {
+            Double mainFrac = irrFrac.get("main");
+            if (mainFromBatch && mainFrac != null) {
+                tir6AnosPct = r2(BigDecimal.valueOf(mainFrac * 100.0));
+            } else {
+                tir6AnosPct = fetchTir6Anos(cashflows);
+                if (tir6AnosPct == null && mainFrac != null) {
+                    tir6AnosPct = r2(BigDecimal.valueOf(mainFrac * 100.0));
+                }
+            }
+        }
 
         // ---------------------------------------------------------
         // SOLVÊNCIA BANCÁRIA: ICSD, CFADS E POLÍTICA DE CRÉDITO DSCR
@@ -772,6 +1279,387 @@ public class FcoCalculationEngineService {
         BigDecimal residuoUsosFontes = usosTotais
                 .subtract(totalFinanciadoFco.add(recTerceirosGiroAno1, MC).add(recursosPropriosTotal, MC), MC)
                 .abs().setScale(4, R2);
+
+        // ---------------------------------------------------------
+        // AUDITORIA DO GRAFO (M68): registro explícito dos intermediários —
+        // metadados de rastreabilidade do DAG (nodes/edges); nenhum valor
+        // calculado é alterado. Paridade 1:1 com FinancialViabilityDAG.
+        // ---------------------------------------------------------
+        List<BigDecimal> qtdProduzida = new ArrayList<>();
+        List<BigDecimal> mpKg = new ArrayList<>();
+        List<BigDecimal> msKg = new ArrayList<>();
+        List<BigDecimal> energiaKwh = new ArrayList<>();
+        List<BigDecimal> custosDiretosList = new ArrayList<>();
+        List<BigDecimal> subIndiretosList = new ArrayList<>();
+        List<BigDecimal> gastosGeraisIcmsList = new ArrayList<>();
+        List<BigDecimal> icmsCreditoList = new ArrayList<>();
+        List<BigDecimal> vendasPrazoList = new ArrayList<>();
+        List<BigDecimal> outrasDespFinList = new ArrayList<>();
+        for (int i = 0; i < nYears; i++) {
+            BigDecimal q = capInstalada.multiply(ramp.get(i), MC);
+            qtdProduzida.add(q);
+            mpKg.add(q.multiply(coefMp, MC));
+            msKg.add(q.multiply(coefMs, MC));
+            energiaKwh.add(in.consumoEnergiaCapPlenaKwh().multiply(ramp.get(i), MC));
+            custosDiretosList.add(custoMpList.get(i).add(custoMsList.get(i), MC)
+                    .add(custoEmbList.get(i), MC).add(modAnual, MC).add(encargosMod, MC));
+            subIndiretosList.add(moiAnual.add(encargosMoi, MC).add(custoEnergiaList.get(i), MC)
+                    .add(manutencao, MC).add(seguros, MC).add(depreciacao, MC).add(transporte, MC));
+            gastosGeraisIcmsList.add(custoMpList.get(i).add(custoMsList.get(i), MC)
+                    .add(custoEmbList.get(i), MC).add(custoEnergiaList.get(i), MC));
+            icmsCreditoList.add(icmsCreditoEntradasList.get(i).add(icmsCreditoCiapList.get(i), MC));
+            BigDecimal vendasPrazo = rob.get(i).multiply(in.pctVendasAPrazo(), MC);
+            vendasPrazoList.add(vendasPrazo);
+            outrasDespFinList.add(despFinList.get(i).subtract(jurosFco.get(i), MC));
+        }
+        graph.add("custo_mp", custoMpList, "capacidade", "coef_mp", "preco_mp");
+        graph.add("custo_emb", custoEmbList, "capacidade");
+        graph.add("depreciacao", depreciacao, "obras_civis", "maquinas", "moveis");
+        graph.add("cpv_total", cpvList, "custos_diretos", "custos_indiretos");
+        graph.add("rob", rob, "rec_principal", "rec_subproduto");
+        graph.add("deducoes_vendas", deducoesList, "icms_recolher", "pis_cofins");
+        graph.add("desp_operacionais", despOperList, "desp_comerciais", "desp_adm", "desp_fin");
+        graph.add("lucro_liquido", lucroLiquidoList, "llair", "irpj");
+        graph.add("inv_total_empreendimento", totalInvestimentos, "inv_fixo_total", "var_cap_giro", "fin_giro_assoc", "custo_projeto_total");
+        graph.add("tma_efetiva", tma, "tma_desconto_anual", "metodo_tma");
+        graph.add("peo_rs", peoReaisList, "peo_pct", "rob");
+        graph.add("pef_rs", pefReaisList, "pef_pct", "rob");
+        graph.add("vpl_liquido", vplLiquido, "vp_fluxos_descontados", "inv_total_empreendimento");
+        graph.add("tir_periodo_6y", tir6AnosPct, "inv_total_empreendimento", "saldo_caixa");
+        graph.add("fin_projeto", fcoProjeto, "custo_projeto_total", "pct_financiamento_fomento");
+        graph.add("w1", w1, "fin_obras", "fin_projeto");
+        graph.add("w2", w2, "fin_obras", "fin_maq");
+        graph.add("w3", w3, "fin_maq", "fin_giro_assoc");
+        graph.add("z3", z3, "w1");
+        graph.add("z4", z4, "z3", "w2");
+        graph.add("z5", z5, "z4", "w3");
+        graph.add("juros_implantacao_ano1", jurosAno1, "z3", "z4", "z5");
+        graph.add("qtd_produzida", qtdProduzida, "capacidade_instalada_anual_kg", "curva_ocupacao_capacidade");
+        graph.add("mp_kg", mpKg, "qtd_produzida", "coef_materia_prima_por_kg");
+        graph.add("ms_kg", msKg, "qtd_produzida", "coef_mat_secundario_por_kg");
+        graph.add("custo_ms", custoMsList, "ms_kg", "preco_mat_secundario_kg");
+        graph.add("mod_anual", modAnual, "folha_direta_anual_rs");
+        graph.add("enc_mod_anual", encargosMod, "folha_direta_anual_rs", "encargos_sociais_pct");
+        graph.add("custos_diretos", custosDiretosList, "custo_mp", "custo_ms", "custo_emb", "mod_anual", "enc_mod_anual");
+        graph.add("moi_anual", moiAnual, "folha_indireta_anual_rs");
+        graph.add("enc_moi_anual", encargosMoi, "folha_indireta_anual_rs", "encargos_sociais_pct");
+        graph.add("energia_kwh", energiaKwh, "consumo_energia_cap_plena_kwh", "curva_ocupacao_capacidade");
+        graph.add("custo_energia", custoEnergiaList, "energia_kwh", "tarifa_energia_kwh", "aliquota_icms_energia");
+        graph.add("manutencao", manutencao, "inv_fixo_total");
+        graph.add("seguros", seguros, "obras_civis_total_rs", "maquinas_equipamentos_total_rs");
+        graph.add("transporte", transporte);
+        graph.add("sub_indiretos", subIndiretosList, "moi_anual", "enc_moi_anual", "custo_energia", "manutencao", "seguros", "depreciacao", "transporte");
+        graph.add("outros_indiretos", outrosIndiretosList, "sub_indiretos", "outros_indiretos_adicionais_anual_rs");
+        List<BigDecimal> custosIndList = new ArrayList<>();
+        for (int i = 0; i < nYears; i++) {
+            custosIndList.add(cpvList.get(i).subtract(custosDiretosList.get(i), MC));
+        }
+        graph.add("custos_indiretos", custosIndList, "sub_indiretos", "outros_indiretos");
+        graph.add("rec_principal", rob, "qtd_produzida", "preco_venda_principal_kg");
+        graph.add("rec_subproduto", rob, "mp_kg", "qtd_produzida", "preco_venda_subproduto_kg");
+        graph.add("icms_debito", icmsDebitoList, "rob", "aliquota_icms_vendas");
+        graph.add("gastos_gerais_icms", gastosGeraisIcmsList, "custo_mp", "custo_ms", "custo_emb", "custo_energia");
+        graph.add("icms_credito_entradas", icmsCreditoEntradasList, "gastos_gerais_icms", "aliquota_icms_compras", "aliquota_icms_vendas");
+        graph.add("icms_credito_ciap", icmsCreditoCiapList, "inv_fixo_a_realizar", "capex_gera_credito_icms_pct", "aliquota_icms_compras");
+        graph.add("icms_credito", icmsCreditoList, "icms_credito_entradas", "icms_credito_ciap");
+        graph.add("icms_recolher", icmsRecolherList, "icms_debito", "icms_credito");
+        graph.add("saldo_credor_icms", saldoCredorIcmsList, "icms_debito", "icms_credito");
+        graph.add("pis_cofins", pisCofinsList, "rob", "aliquota_pis_cofins_vendas");
+        graph.add("rol_receita_liquida", rolList, "rob", "deducoes_vendas");
+        graph.add("lucro_bruto", lucroBrutoList, "rol_receita_liquida", "cpv_total");
+        graph.add("desp_comerciais", despComList, "rob");
+        graph.add("pro_labore_anual", proLaboreAnual, "pro_labore_mensal_total_rs");
+        graph.add("desp_adm", despAdmList, "pro_labore_anual", "rob");
+        graph.add("vendas_prazo", vendasPrazoList, "rob", "pct_vendas_a_prazo");
+        graph.add("outras_desp_fin", outrasDespFinList, "vendas_prazo");
+        graph.add("desp_fin", despFinList, "juros_financiamento_anual", "outras_desp_fin");
+        graph.add("lucro_op_liquido", lolList, "lucro_bruto", "desp_operacionais");
+        graph.add("csll", csllList, "lucro_op_liquido");
+        graph.add("llair", lairList, "lucro_op_liquido", "csll");
+        graph.add("irpj", irpjList, "llair");
+        graph.add("caixa_minimo", caixaMinimoList, "cpv_total", "desp_comerciais", "desp_adm", "depreciacao", "prazo_caixa_minimo_dias");
+        graph.add("financ_vendas", finVendasList, "vendas_prazo", "prazo_medio_vendas_dias");
+        graph.add("estoque_mp", estMpList, "custo_mp", "prazo_estoque_mp_dias");
+        graph.add("estoque_ms", estMsList, "custo_ms", "custo_emb", "prazo_estoque_ms_dias");
+        graph.add("estoque_pa", estPaList, "cpv_total", "depreciacao", "prazo_estoque_pa_dias");
+        graph.add("necessidades_giro", totalNecList, "caixa_minimo", "financ_vendas", "estoque_mp", "estoque_ms", "estoque_pa");
+        graph.add("cred_fornec", credFornList, "custo_mp", "custo_ms", "custo_energia", "manutencao", "prazo_fornecedores_dias");
+        graph.add("desc_duplicatas", descDupList, "rob");
+        graph.add("impostos_giro", impRecList, "icms_recolher");
+        graph.add("fco_giro_recurso", fcoGiroList, "fin_giro_assoc");
+        graph.add("recursos_giro", totalRecList, "cred_fornec", "desc_duplicatas", "impostos_giro", "fco_giro_recurso");
+        graph.add("cap_giro_proprio", capGiroProprioList, "necessidades_giro", "recursos_giro");
+        graph.add("var_cap_giro", varNcgList, "cap_giro_proprio", "fco_giro_recurso");
+        graph.add("usos_totais", usosTotais, "inv_fixo_total", "necessidades_giro", "custo_projeto_total");
+        graph.add("rec_terceiros_giro", recTerceirosGiroAno1, "recursos_giro", "fin_giro_assoc");
+        graph.add("aporte_proprio_total", recursosPropriosTotal, "usos_totais", "fin_total", "rec_terceiros_giro");
+        graph.add("auto_geracao_caixa", autogeracaoList, "lucro_liquido", "depreciacao", "irpj");
+        graph.add("recebimentos_fc", recebimentosFcList, "auto_geracao_caixa", "fin_total", "fin_giro_assoc", "aporte_proprio_total");
+        graph.add("ir_pago", irPagoList, "irpj");
+        graph.add("csll_pago", csllPagoList, "csll");
+        graph.add("pagamentos_fc", pagamentosFcList, "inv_fixo_total", "custo_projeto_total", "amortizacao_anual", "ir_pago", "csll_pago", "var_cap_giro");
+        graph.add("saldo_caixa", saldoLiqList, "recebimentos_fc", "pagamentos_fc");
+        if (proLaboreFixo) {
+            graph.add("custos_fixos_anual", custosFixosList, "transporte", "mod_anual", "moi_anual",
+                    "enc_mod_anual", "enc_moi_anual", "manutencao", "seguros", "depreciacao", "pro_labore_anual");
+        } else {
+            graph.add("custos_fixos_anual", custosFixosList, "transporte", "mod_anual", "moi_anual",
+                    "enc_mod_anual", "enc_moi_anual", "manutencao", "seguros", "depreciacao");
+        }
+        graph.add("custos_variaveis_anual", custosVariaveisList, "deducoes_vendas", "custo_mp", "custo_ms", "custo_energia", "custo_emb", "desp_operacionais", "outros_indiretos");
+        graph.add("margem_contribuicao", margemContrList, "rob", "custos_variaveis_anual");
+        graph.add("peo_pct", peoReaisList, "custos_fixos_anual", "margem_contribuicao");
+        graph.add("pef_pct", pefReaisList, "custos_fixos_anual", "amortizacao_anual", "margem_contribuicao");
+        graph.add("fluxo_descontado", fluxosDescList, "saldo_caixa", "tma_efetiva");
+        graph.add("vp_fluxos_descontados", vplSomaFluxos, "fluxo_descontado");
+        graph.add("payback_descontado_anos", paybackAnos, "fluxo_descontado", "inv_total_empreendimento");
+        graph.add("tir_anual_6y", tir6AnosPct, "tir_periodo_6y");
+        graph.add("carta_consulta_total", totalCartaConsulta, "inv_fixo_a_realizar", "custo_projeto_total", "fin_giro_assoc");
+        graph.add("tir_projeto_fcff", tirProjetoFcffPct, "inv_total_empreendimento", "auto_geracao_caixa", "var_cap_giro");
+        graph.add("tir_acionista_fcfe", tirAcionistaFcfePct, "aporte_proprio_total", "saldo_caixa");
+        graph.add("icsd_cfads", icsdCfadsList, "ebitda", "ir_pago", "var_cap_giro", "servico_divida");
+
+        // ---------------------------------------------------------
+        // M68 — ICMS-ST (LC 87/1996, art. 6º): camada OPT-IN consultiva —
+        // NÃO alimenta deducoes_vendas, DRE nem fluxo de caixa.
+        // ---------------------------------------------------------
+        Map<String, Object> icmsSt = null;
+        if (in.aplicarIcmsSt()) {
+            BigDecimal pctInter = in.pctVendasInterestaduais().min(BigDecimal.ONE).max(BigDecimal.ZERO);
+            BigDecimal aliqInternaDestino = in.aliquotaIcmsInternaDestino() != null
+                    ? in.aliquotaIcmsInternaDestino() : in.aliquotaIcmsVendas();
+            BigDecimal mvaUtilizada = in.mvaAjustadaPct() != null
+                    ? in.mvaAjustadaPct() : new BigDecimal("0.40");
+            List<BigDecimal> robInter = new ArrayList<>();
+            List<BigDecimal> baseSt = new ArrayList<>();
+            List<BigDecimal> icmsProprioInter = new ArrayList<>();
+            List<BigDecimal> stDevido = new ArrayList<>();
+            List<BigDecimal> stARecolher = new ArrayList<>();
+            for (BigDecimal r : rob) {
+                BigDecimal ri = r.multiply(pctInter, MC);
+                robInter.add(ri);
+                BigDecimal base = ri.multiply(BigDecimal.ONE.add(mvaUtilizada, MC), MC);
+                baseSt.add(base);
+                BigDecimal proprio = ri.multiply(in.aliquotaIcmsInterestadual(), MC);
+                icmsProprioInter.add(proprio);
+                BigDecimal devido = base.multiply(aliqInternaDestino, MC);
+                stDevido.add(devido);
+                // Piso zero: ICMS-ST retido nunca devolve crédito ao contribuinte
+                stARecolher.add(devido.subtract(proprio, MC).max(BigDecimal.ZERO));
+            }
+            String mvaPctStr = mvaUtilizada.multiply(BigDecimal.valueOf(100))
+                    .stripTrailingZeros().toPlainString();
+            String obsSt = pctInter.signum() <= 0
+                    ? "Sem vendas interestaduais (pct_vendas_interestaduais = 0): ICMS-ST "
+                      + "não se aplica — a substituição tributária só incide sobre "
+                      + "operações destinadas a outro UF. Bloco consultivo, sem efeito "
+                      + "em deduções de vendas, DRE ou fluxo de caixa."
+                    : "Bloco consultivo: o ICMS-ST é apurado à parte e NÃO entra em "
+                      + "deduções de vendas, DRE ou fluxo de caixa neste milestone "
+                      + "(integrá-lo ao regime efetivo exige decisão de baseline própria). "
+                      + "MVA ajustada utilizada = " + mvaPctStr + "%"
+                      + (in.mvaAjustadaPct() == null
+                          ? " (padrão documental de 40% — informe mva_ajustada_pct com a "
+                            + "MVA original do convênio/protocolo ajustada pela razão das "
+                            + "alíquotas para operações interestaduais)."
+                          : " (informada pelo usuário).");
+            icmsSt = new LinkedHashMap<>();
+            icmsSt.put("cnae_principal", in.cnaePrincipal());
+            icmsSt.put("pct_vendas_interestaduais", pctInter);
+            icmsSt.put("aliquota_icms_interna_destino_efetiva", aliqInternaDestino);
+            icmsSt.put("aliquota_icms_interestadual", in.aliquotaIcmsInterestadual());
+            icmsSt.put("mva_utilizada", mvaUtilizada);
+            icmsSt.put("aplicavel", pctInter.signum() > 0);
+            icmsSt.put("rob_interestadual_rs", round2(robInter));
+            icmsSt.put("base_st_rs", round2(baseSt));
+            icmsSt.put("icms_proprio_interestadual_rs", round2(icmsProprioInter));
+            icmsSt.put("icms_st_devido_rs", round2(stDevido));
+            icmsSt.put("icms_st_a_recolher_rs", round2(stARecolher));
+            icmsSt.put("observacao", obsSt);
+            graph.add("icms_st_rob_interestadual", robInter, "rob", "pct_vendas_interestaduais");
+            graph.add("icms_st_base_st", baseSt, "icms_st_rob_interestadual", "mva_ajustada_pct");
+            graph.add("icms_st_proprio_interestadual", icmsProprioInter, "icms_st_rob_interestadual", "aliquota_icms_interestadual");
+            graph.add("icms_st_devido", stDevido, "icms_st_base_st", "aliquota_icms_interna_destino");
+            graph.add("icms_st_a_recolher", stARecolher, "icms_st_devido", "icms_st_proprio_interestadual");
+        }
+
+        // ---------------------------------------------------------
+        // M68 — BLOCO analise_estresse (4 cenários determinísticos)
+        // ---------------------------------------------------------
+        Map<String, Object> analiseEstresse = new LinkedHashMap<>();
+        if (includeAnalytics) {
+            for (Map.Entry<String, FcoCalculationResult> e : cenarioResults.entrySet()) {
+                FcoCalculationResult cenario = e.getValue();
+                if (cenario == null) {
+                    analiseEstresse.put(e.getKey(), "erro");
+                    continue;
+                }
+                Double frac = irrFrac.get("stress_" + e.getKey());
+                BigDecimal tirPct = frac != null
+                        ? r2(BigDecimal.valueOf(frac * 100.0)) : BigDecimal.ZERO.setScale(2);
+                analiseEstresse.put(e.getKey(), new FcoKpiDtos.CenarioEstresseDto(
+                        r2(cenario.vplLiquido()),
+                        tirPct,
+                        cenario.indicadoresViabilidade() != null
+                                ? cenario.indicadoresViabilidade().paybackDescontadoAnos()
+                                : null,
+                        cenario.vplLiquido().signum() >= 0));
+            }
+        }
+
+        // ---------------------------------------------------------
+        // M68 — BLOCO analise_regime_tributario (comparativo consultivo)
+        // ---------------------------------------------------------
+        List<BigDecimal> irLegadoRef = new ArrayList<>();
+        List<BigDecimal> irLucroReal = new ArrayList<>();
+        List<BigDecimal> irLucroPresumido = new ArrayList<>();
+        List<BigDecimal> irCsllEfetivo = new ArrayList<>();
+        List<BigDecimal> simplesEfetivaPct = new ArrayList<>();
+        for (int i = 0; i < nYears; i++) {
+            BigDecimal lol = lolList.get(i);
+            BigDecimal llairRef = lol.multiply(new BigDecimal("0.9091"), MC);
+            BigDecimal irpjRef = llairRef.compareTo(LIMITE_ADICIONAL_IRPJ) > 0
+                    ? llairRef.multiply(new BigDecimal("0.30"), MC)
+                    : llairRef.multiply(new BigDecimal("0.25"), MC);
+            irLegadoRef.add(lol.multiply(new BigDecimal("0.0909"), MC).add(irpjRef, MC));
+            BigDecimal lolPos = lol.max(BigDecimal.ZERO);
+            irLucroReal.add(lolPos.multiply(new BigDecimal("0.15"), MC)
+                    .add(lolPos.subtract(BD_240K, MC).max(BigDecimal.ZERO)
+                            .multiply(new BigDecimal("0.10"), MC), MC)
+                    .add(lolPos.multiply(new BigDecimal("0.09"), MC), MC));
+            BigDecimal r = rob.get(i);
+            BigDecimal basePresumida = r.multiply(new BigDecimal("0.08"), MC);
+            irLucroPresumido.add(basePresumida.multiply(new BigDecimal("0.15"), MC)
+                    .add(basePresumida.subtract(BD_240K, MC).max(BigDecimal.ZERO)
+                            .multiply(new BigDecimal("0.10"), MC), MC)
+                    .add(r.multiply(new BigDecimal("0.12"), MC)
+                            .multiply(new BigDecimal("0.09"), MC), MC));
+            irCsllEfetivo.add(csllList.get(i).add(irpjList.get(i), MC));
+            simplesEfetivaPct.add(simplesEfetivaList.get(i).multiply(BigDecimal.valueOf(100), MC));
+        }
+        FcoKpiDtos.IcmsDetalhadoDto icmsDetalhado = new FcoKpiDtos.IcmsDetalhadoDto(
+            in.icmsCreditoDetalhado() ? "detalhado_l7" : "simplificado_legado",
+            in.aliquotaIcmsVendas(), aliquotaComprasIcms,
+            r2(ciapBase), r2(ciapCreditoMensal),
+            round2(icmsDebitoList), round2(icmsCreditoEntradasList), round2(icmsCreditoCiapList),
+            round2(icmsRecolherList), round2(saldoCredorIcmsList));
+        FcoKpiDtos.AnaliseRegimeTributarioDto analiseRegimeTributario = new FcoKpiDtos.AnaliseRegimeTributarioDto(
+            regimeTributario,
+            regimeConsumo,
+            "Comparativo consultivo (ano-base = Ano 1 plena capacidade projetada). "
+                + "O regime efetivo do fluxo de caixa segue o parâmetro regime_tributario "
+                + "('legado' reproduz a planilha auditada; demais aplicam o estatutário).",
+            round2(irLegadoRef),
+            round2(irLucroReal),
+            round2(irLucroPresumido),
+            round2(irCsllEfetivo),
+            round2(simplesEfetivaPct),
+            round2(dasSimplesList),
+            icmsDetalhado,
+            "No Lucro Presumido, PIS/COFINS são cumulativos (3,65%) sem crédito; "
+                + "no Simples Anexo II o DAS unifica IRPJ, CSLL, PIS, COFINS, IPI, ICMS e CPP "
+                + "(aproximação: o DAS inteiro é tratado como dedução de vendas). "
+                + "EPP pode optar pelo Simples até R$ 4,8 mi de receita (LC 123/2006).");
+
+        // ---------------------------------------------------------
+        // M68 — BLOCO reforma_tributaria_consumo (EC 132/2023 + LC 214/2025
+        // + LC 227/2026): catálogo normativo consultivo com memória de cálculo.
+        // ---------------------------------------------------------
+        BigDecimal somaRob = rob.stream().reduce(BigDecimal.ZERO, (a, b) -> a.add(b, MC));
+        BigDecimal somaDeducoes = deducoesList.stream().reduce(BigDecimal.ZERO, (a, b) -> a.add(b, MC));
+        BigDecimal cargaConsumoAtualPct = somaRob.signum() > 0
+                ? r2(somaDeducoes.divide(somaRob, MC).multiply(BigDecimal.valueOf(100), MC))
+                : BigDecimal.ZERO.setScale(2);
+        BigDecimal cargaIvaDualPct = cestaBasica
+                ? BigDecimal.ZERO.setScale(2)
+                : r2(in.aliquotaReferenciaIva().multiply(BigDecimal.valueOf(100), MC));
+        List<Map<String, Object>> fontesPrimarias = List.of(
+            Map.of("nome", "EC 132/2023 (ADCT arts. 125-133)",
+                   "url", "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm",
+                   "orgao", "Planalto"),
+            Map.of("nome", "LC 214/2025 — IBS, CBS, IS; Cesta Básica arts. 125-126 + Anexo I",
+                   "url", "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
+                   "orgao", "Planalto"),
+            Map.of("nome", "LC 227/2026 — CGIBS; altera a LC 214",
+                   "url", "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm",
+                   "orgao", "Planalto"),
+            Map.of("nome", "Nota Técnica SERT/MF — alíquotas de referência 26,5%",
+                   "url", "https://www.gov.br/fazenda/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria/regulamentacao-da-reforma-tributaria/lei-geral-do-ibs-da-cbs-e-do-imposto-seletivo/notas/nota-tecnica-aliquotas_2024-07-01_sertmf-1.pdf",
+                   "orgao", "Ministério da Fazenda"),
+            Map.of("nome", "Cronograma oficial de transição",
+                   "url", "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/entenda",
+                   "orgao", "Receita Federal"));
+        Map<String, Object> reformaTributariaConsumo = new LinkedHashMap<>();
+        reformaTributariaConsumo.put("base_legal",
+            "EC nº 132/2023 (ADCT arts. 125–133) e LC nº 214/2025 (IBS, CBS, Imposto Seletivo), alterada pela LC nº 227/2026 (CGIBS)");
+        reformaTributariaConsumo.put("fonte_oficial",
+            "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm");
+        reformaTributariaConsumo.put("fontes_primarias", fontesPrimarias);
+        reformaTributariaConsumo.put("registro_legislativo_senado", Map.of(
+            "pec_45_2019_materia_codigo", 158930,
+            "plp_68_2024_materia_codigo", 164914,
+            "api_dados_abertos", "https://legis.senado.leg.br/dadosabertos/materia/{codigo}.json",
+            "veto", "VET 7/2025 (apreciado em 17/06/2025): vetos não afetaram a cesta básica nem a alíquota de referência"));
+        reformaTributariaConsumo.put("aliquota_referencia_status", Map.of(
+            "trava_legal_pct", 26.5,
+            "aliquota_oficial_fixada", false,
+            "estimativas_recentes_pct", "~27,9–28,1 (estimativa; TCU calculou CBS de referência 11,3% em out/2026; resolução do Senado prevista até 15/12/2026)",
+            "cenario_alto_sugerido_pct", 28.0,
+            "detalhe_cbs_2027_2028", "CBS de transição = alíquota de referência menos 0,1 p.p. (art. 347 LC 214/2025)"));
+        reformaTributariaConsumo.put("cronograma_transicao", List.of(
+            Map.of("periodo", "2026", "cbs", "0,9% (ano-teste, compensa PIS/Cofins)", "ibs", "0,1% estadual", "icms_iss", "integral"),
+            Map.of("periodo", "2027-2028", "cbs", "alíquota de referência (PIS/Cofins extintos; IPI→0)", "ibs", "0,05% est. + 0,05% mun.", "icms_iss", "integral"),
+            Map.of("periodo", "2029-2032", "cbs", "alíquota de referência", "ibs", "cresce na razão inversa", "icms_iss", "reduz a 9/10→6/10"),
+            Map.of("periodo", "2033", "cbs", "alíquota plena", "ibs", "alíquota plena", "icms_iss", "extintos")));
+        reformaTributariaConsumo.put("produto_cesta_basica_nacional", cestaBasica);
+        reformaTributariaConsumo.put("regra_cesta_basica", cestaBasica
+            ? "Anexo I da LC 214/2025, item 19 (NCM 02.01–02.10): alíquota zero de IBS e CBS — cClassTrib 200003/CST 200. "
+            : "Fora do Anexo I: alíquota de referência do IVA dual, salvo redução setorial (Anexo VII: −60%).");
+        reformaTributariaConsumo.put("carga_consumo_atual_pct_rob", cargaConsumoAtualPct);
+        reformaTributariaConsumo.put("carga_iva_dual_estimada_pct", cargaIvaDualPct);
+        reformaTributariaConsumo.put("impacto_estimado_na_deducao_pct",
+            r2(cargaConsumoAtualPct.subtract(cargaIvaDualPct, MC)));
+        reformaTributariaConsumo.put("nao_cumulatividade_plena",
+            "O IVA dual permite crédito amplo (bens, serviços e ativo imobilizado) e devolução "
+            + "de créditos acumulados — favorece indústria exportadora e de alimentos.");
+        reformaTributariaConsumo.put("imposto_seletivo",
+            "Não incide sobre alimentos básicos; incide sobre fumo, bebidas, veículos e minérios (art. 409 LC 214/2025).");
+
+        // ---------------------------------------------------------
+        // M68 — BLOCOS enquadramento_e_financiadores (src/legal.py) e
+        // auditoria_grafo (metadados do DAG + custo de capital)
+        // ---------------------------------------------------------
+        FcoKpiDtos.EnquadramentoFinanciadoresDto enquadramento =
+                legalFramingService.matchFinancingLines(
+                        in.uf(), in.setor(), in.possuiInovacaoPdi(),
+                        rob.isEmpty() ? BigDecimal.ZERO : rob.get(0));
+
+        // ICMS-ST (opt-in): quando ativo, o bloco "icms_st" é estritamente
+        // consultivo — não alimenta deduções de vendas, DRE ou caixa.
+        String icmsStNota = in.aplicarIcmsSt()
+                ? "ICMS-ST ativado como camada consultiva aditiva: apurado no "
+                  + "bloco 'icms_st' sem efeito em deduções de vendas, DRE ou "
+                  + "fluxo de caixa (baseline inalterado)."
+                : "ICMS-ST desativado (opt-in).";
+        FcoKpiDtos.AuditoriaGrafoDto auditoriaGrafo = new FcoKpiDtos.AuditoriaGrafoDto(
+            !legacy,
+            regimeTributario,
+            regimeConsumo,
+            in.metodoTma(),
+            tma.setScale(4, R2),
+            in.csllEmCaixa(),
+            in.proLaboreClassificacao(),
+            in.icmsCreditoDetalhado(),
+            aliquotaComprasIcms.setScale(4, R2),
+            in.aplicarIcmsSt(),
+            icmsStNota,
+            new FcoKpiDtos.CustoCapitalDto(
+                in.custoEquityAnual(),
+                custoDividaPosImposto.setScale(4, R2),
+                wEquity.setScale(4, R2),
+                wDivida.setScale(4, R2)),
+            graph.nodes.size(),
+            graph.edges);
 
         // ---------------------------------------------------------
         // MONTAGEM DOS BLOCOS DO CONTRATO PYTHON (M67)
@@ -857,7 +1745,9 @@ public class FcoCalculationEngineService {
             cfPct, round2(margemContrList), mcPct, round2(lolList), loPct);
 
         FcoKpiDtos.IndicadoresViabilidadeDto indicadores = new FcoKpiDtos.IndicadoresViabilidadeDto(
-            r2(vplSomaFluxos), r2(vplLiquido), tir6AnosPct, null, null, null,
+            r2(vplSomaFluxos), r2(vplLiquido), tir6AnosPct,
+            tirProjetoFcffPct, tirAcionistaFcfePct,
+            tirPorHorizonte.isEmpty() ? null : tirPorHorizonte,
             r2(paybackAnos), r1(paybackMeses), peoKgMesList, pefKgMesList);
 
         FcoKpiDtos.SolvenciaBancariaDto solvencia = new FcoKpiDtos.SolvenciaBancariaDto(
@@ -953,7 +1843,13 @@ public class FcoCalculationEngineService {
             detalhamentoCapex,
             detalhamentoPessoal,
             capaDocumento,
-            trilhaAuditoria
+            trilhaAuditoria,
+            analiseEstresse,
+            analiseRegimeTributario,
+            reformaTributariaConsumo,
+            enquadramento,
+            auditoriaGrafo,
+            icmsSt
         );
     }
 

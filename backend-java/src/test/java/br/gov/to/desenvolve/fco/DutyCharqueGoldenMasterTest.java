@@ -383,9 +383,11 @@ public class DutyCharqueGoldenMasterTest {
         assertThat(corrigido.indicadoresViabilidade().tirInterna6AnosPct())
             .isEqualByComparingTo(new BigDecimal("42.42"));
 
-        // Sem sidecar: TIR omitida (null) sem quebrar a avaliação
+        // Sem sidecar (M68): fallback interno Newton-Raphson + bisseção calcula
+        // a TIR — mesmo algoritmo de engine.py._compute_irr → 42,42% corrigido.
         FcoCalculationResult semTir = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
-        assertThat(semTir.indicadoresViabilidade().tirInterna6AnosPct()).isNull();
+        assertThat(semTir.indicadoresViabilidade().tirInterna6AnosPct())
+            .isEqualByComparingTo(new BigDecimal("42.42"));
     }
 
     @Test
@@ -404,5 +406,183 @@ public class DutyCharqueGoldenMasterTest {
         FcoProjectInputs viaAliasCorrigido = om.convertValue(mvps, FcoProjectInputs.class);
         assertThat(viaAliasCorrigido.legacyExcelMode()).isFalse();
         assertRs(engine.calculate(viaAliasCorrigido).vplLiquido(), "417339.34");
+    }
+
+    // =====================================================================
+    // M68 — contrato 22/22 e blocos analíticos
+    // =====================================================================
+
+    private static final List<String> SHARED_TOP_KEYS = List.of(
+        "resumo_investimento", "usos_e_fontes", "usos_fontes_split_realizado",
+        "dre_detalhada", "fluxo_caixa_detalhado", "capital_giro_detalhado",
+        "projecao_anual", "analise_vertical", "indicadores_viabilidade",
+        "solvencia_bancaria", "cronograma_divida", "cronograma_mensal_divida",
+        "embalagem_detalhada", "analise_estresse", "analise_regime_tributario",
+        "reforma_tributaria_consumo", "enquadramento_e_financiadores",
+        "detalhamento_capex", "detalhamento_pessoal", "capa_documento",
+        "auditoria_grafo", "trilha_auditoria");
+
+    @SuppressWarnings("unchecked")
+    private static FcoProjectInputs withOverrides(Map<String, Object> overrides) {
+        com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
+        Map<String, Object> map = om.convertValue(FcoProjectInputs.defaultDutyCharque(false), Map.class);
+        map.putAll(overrides);
+        return om.convertValue(map, FcoProjectInputs.class);
+    }
+
+    @Test
+    @DisplayName("M68: contrato serializado expõe as 22/22 SHARED_TOP_KEYS do BFF Python")
+    void m68Contrato22Chaves() {
+        com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
+        for (boolean legacy : List.of(true, false)) {
+            FcoCalculationResult res = engine.calculate(FcoProjectInputs.defaultDutyCharque(legacy));
+            @SuppressWarnings("unchecked")
+            Map<String, Object> json = om.convertValue(res, Map.class);
+            assertThat(json.keySet())
+                .as("SHARED_TOP_KEYS (legacy=%s)", legacy)
+                .containsAll(SHARED_TOP_KEYS);
+        }
+    }
+
+    @Test
+    @DisplayName("M68: analise_estresse — 4 cenários com valores de paridade Python")
+    void m68AnaliseEstresse() {
+        FcoCalculationResult res = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
+        Map<String, Object> stress = res.analiseEstresse();
+        assertThat(stress).containsOnlyKeys(
+            "receita_-10pct", "capex_+15pct", "mp_+10pct", "rampup_atrasado");
+
+        Object[][] esperado = {
+            // nome, vpl_liquido_rs, tir_pct, payback_descontado_anos, viavel
+            {"receita_-10pct", "-257129.00", "-12.52", "6.00", false},
+            {"capex_+15pct",   "358127.13",  "36.53",  "3.30", true},
+            {"mp_+10pct",      "-114948.56", "2.32",   "6.00", false},
+            {"rampup_atrasado","104418.73",  "18.95",  "5.18", true},
+        };
+        for (Object[] e : esperado) {
+            Object cenario = stress.get(e[0]);
+            assertThat(cenario).isInstanceOf(FcoKpiDtos.CenarioEstresseDto.class);
+            FcoKpiDtos.CenarioEstresseDto c = (FcoKpiDtos.CenarioEstresseDto) cenario;
+            assertRs(c.vplLiquidoRs(), (String) e[1]);
+            assertRs(c.tirPct(), (String) e[2]);
+            assertRs(c.paybackDescontadoAnos(), (String) e[3]);
+            assertThat(c.viavel()).as("%s viavel", e[0]).isEqualTo(e[4]);
+        }
+
+        // Coerência: estresse de custo/preço deteriora o VPL vs. baseline
+        assertRs(res.vplLiquido(), "417339.34");
+        FcoKpiDtos.CenarioEstresseDto mp =
+            (FcoKpiDtos.CenarioEstresseDto) stress.get("mp_+10pct");
+        assertThat(mp.vplLiquidoRs()).isLessThan(res.vplLiquido());
+    }
+
+    @Test
+    @DisplayName("M68: enquadramento TO → FNO / Banco da Amazônia (BASA), porte EPP")
+    void m68EnquadramentoToFnoBasa() {
+        FcoCalculationResult res = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
+        FcoKpiDtos.EnquadramentoFinanciadoresDto eq = res.enquadramentoEFinanciadores();
+        assertThat(eq.ufEmpreendimento()).isEqualTo("TO");
+        assertThat(eq.fundoConstitucionalCompetente()).isEqualTo("FNO");
+        assertThat(eq.instituicaoGestoraRegional()).isEqualTo("Banco da Amazônia (BASA)");
+        assertThat(eq.enquadramentoSocietarioTributario())
+            .isEqualTo("Empresa de Pequeno Porte (EPP - LC 123/2006)");
+        assertThat(eq.alertaJurisdicaoPlanilha()).contains("FNO");
+        assertThat(eq.linhasElegiveis()).hasSizeGreaterThanOrEqualTo(3); // FNO + BNDES + Pronampe
+    }
+
+    @Test
+    @DisplayName("M68: auditoria_grafo — 106 nós / 256 arestas corrigido, metodo_tma fixo, WACC/CAPM")
+    void m68AuditoriaGrafo() {
+        FcoCalculationResult res = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
+        FcoKpiDtos.AuditoriaGrafoDto aud = res.auditoriaGrafo();
+        assertThat(aud.modoCorrigido()).isTrue();
+        assertThat(aud.nosCalculados()).isEqualTo(106);
+        assertThat(aud.arestasAtivas()).isEqualTo(256);
+        assertThat(aud.metodoTma()).isEqualTo("fixo");
+        assertThat(aud.tmaEfetivaAa()).isEqualByComparingTo(new BigDecimal("0.1200"));
+        assertThat(aud.regimeTributarioEfetivo()).isEqualTo("legado");
+        assertThat(aud.regimeConsumoEfetivo()).isEqualTo("legado");
+        assertThat(aud.icmsCreditoDetalhado()).isFalse();
+        assertThat(aud.icmsStConsultivo()).isFalse();
+        assertThat(aud.icmsStNota()).isEqualTo("ICMS-ST desativado (opt-in).");
+        assertThat(aud.custoCapital().custoEquityAnual()).isEqualByComparingTo(new BigDecimal("0.15"));
+        assertThat(aud.custoCapital().custoDividaPosImpostoAa()).isEqualByComparingTo(new BigDecimal("0.0528"));
+        assertThat(aud.custoCapital().pesoEquity()).isEqualByComparingTo(new BigDecimal("0.4045"));
+        assertThat(aud.custoCapital().pesoDivida()).isEqualByComparingTo(new BigDecimal("0.5955"));
+
+        // metodo_tma="wacc" → TMA efetiva = w_e·ke + w_d·kd(1−IR) = 0,0921
+        FcoCalculationResult wacc = engine.calculate(
+            withOverrides(Map.of("metodoTma", "wacc")));
+        assertThat(wacc.auditoriaGrafo().metodoTma()).isEqualTo("wacc");
+        assertThat(wacc.auditoriaGrafo().tmaEfetivaAa())
+            .isEqualByComparingTo(new BigDecimal("0.0921"));
+    }
+
+    @Test
+    @DisplayName("M68: indicadores — TIR por horizonte (4), FCFF 53,98%, FCFE 113,16% (paridade Python)")
+    void m68IndicadoresMultiHorizonteFcffFcfe() {
+        FcoCalculationResult res = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
+        FcoKpiDtos.IndicadoresViabilidadeDto ind = res.indicadoresViabilidade();
+        assertThat(ind.tirProjetoFcffPct()).isEqualByComparingTo(new BigDecimal("53.98"));
+        assertThat(ind.tirAcionistaFcfePct()).isEqualByComparingTo(new BigDecimal("113.16"));
+        assertThat(ind.tirPorHorizonte()).hasSize(4);
+        Map<String, Object> h3 = ind.tirPorHorizonte().get(0);
+        assertThat(h3.get("horizonte_anos")).isEqualTo(3);
+        assertThat((BigDecimal) h3.get("tir_periodo_pct")).isEqualByComparingTo(new BigDecimal("13.59"));
+        assertThat((BigDecimal) h3.get("tir_mensal_pct")).isEqualByComparingTo(new BigDecimal("1.07"));
+        Map<String, Object> h6 = ind.tirPorHorizonte().get(3);
+        assertThat((BigDecimal) h6.get("tir_periodo_pct")).isEqualByComparingTo(new BigDecimal("42.42"));
+        assertThat((BigDecimal) h6.get("tir_anual_pct")).isEqualByComparingTo(new BigDecimal("42.42"));
+    }
+
+    @Test
+    @DisplayName("M68: regimes tributários alternativos alteram IRPJ/CSLL e deduções")
+    void m68RegimesTributarios() {
+        FcoCalculationResult base = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
+        FcoKpiDtos.AnaliseRegimeTributarioDto regime = base.analiseRegimeTributario();
+        assertThat(regime.regimeEfetivoSelecionado()).isEqualTo("legado");
+        assertThat(regime.irpjCsllLucroRealRs()).hasSize(6);
+        assertThat(regime.irpjCsllLucroPresumidoRs()).hasSize(6);
+        assertThat(regime.dasSimplesAnexoIiRs()).hasSize(6);
+        assertThat(regime.icmsDetalhado().convencao()).isEqualTo("simplificado_legado");
+        assertSeries("icms_debito", regime.icmsDetalhado().debitoVendasRs(),
+            new double[]{378590.00, 454308.00, 530026.00, 605744.00, 681462.00, 681462.00});
+
+        // Lucro Presumido: presunção 8%/12% sobre ROB → carga efetiva diferente
+        FcoCalculationResult lp = engine.calculate(
+            withOverrides(Map.of("regimeTributario", "lucro_presumido")));
+        assertSeries("lp irpj_csll_efetivo", lp.analiseRegimeTributario().irpjCsllEfetivoRs(),
+            new double[]{50775.60, 60930.72, 72028.24, 85746.56, 99464.88, 99464.88});
+        assertThat(lp.analiseRegimeTributario().irpjCsllEfetivoRs())
+            .isNotEqualTo(base.analiseRegimeTributario().irpjCsllEfetivoRs());
+
+        // Simples Anexo II: DAS unificado substitui ICMS+PIS/COFINS nas deduções
+        FcoCalculationResult simp = engine.calculate(
+            withOverrides(Map.of("regimeTributario", "simples_anexo_ii")));
+        assertThat(simp.deducoesSobreVendas()).isNotEqualTo(base.deducoesSobreVendas());
+        assertSeries("simples aliquota efetiva pct",
+            base.analiseRegimeTributario().simplesAnexoIiAliquotaEfetivaPct(),
+            new double[]{9.54, 9.82, 10.02, 10.16, 12.57, 12.57});
+    }
+
+    @Test
+    @DisplayName("M68: ICMS-ST opt-in — bloco consultivo aditivo (111 nós), sem efeito no DRE baseline")
+    void m68IcmsStConsultivo() {
+        FcoCalculationResult base = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
+        assertThat(base.icmsSt()).isNull();
+
+        FcoCalculationResult st = engine.calculate(withOverrides(Map.of(
+            "aplicarIcmsSt", true,
+            "pctVendasInterestaduais", new BigDecimal("0.30"),
+            "aliquotaIcmsInternaDestino", new BigDecimal("0.18"))));
+        assertThat(st.icmsSt()).isNotNull();
+        assertThat(st.icmsSt().get("aplicavel")).isEqualTo(true);
+        assertThat((List<?>) st.icmsSt().get("icms_st_a_recolher_rs")).hasSize(6);
+        assertThat(st.auditoriaGrafo().icmsStConsultivo()).isTrue();
+        assertThat(st.auditoriaGrafo().nosCalculados()).isEqualTo(111);
+
+        // Consultivo: DRE/VPL do baseline não podem mudar
+        assertThat(st.vplLiquido()).isEqualByComparingTo(base.vplLiquido());
+        assertThat(st.deducoesSobreVendas()).isEqualTo(base.deducoesSobreVendas());
     }
 }

@@ -238,4 +238,97 @@ public final class FcoKpiDtos {
         @JsonProperty("programa_fomento") String programaFomento,
         @JsonProperty("garantias_oferecidas") List<String> garantiasOferecidas
     ) {}
+
+    // =====================================================================
+    // M68 — blocos analíticos restantes do contrato Python (22/22)
+    // =====================================================================
+
+    // ---- 14 analise_estresse: um cenário {viavel, tir_pct, vpl, payback} ----
+    /**
+     * Resultado de um cenário de estresse determinístico (motor re-executado
+     * com inputs clonados e mutados). O bloco de topo é um
+     * {@code Map<String, Object>} indexado pelo nome do cenário
+     * ({@code receita_-10pct}, {@code capex_+15pct}, {@code mp_+10pct},
+     * {@code rampup_atrasado}) — o valor pode ser {@code "erro"} quando a
+     * sub-avaliação falha (paridade com o motor Python).
+     */
+    public record CenarioEstresseDto(
+        @JsonProperty("vpl_liquido_rs") BigDecimal vplLiquidoRs,
+        @JsonProperty("tir_pct") BigDecimal tirPct,
+        @JsonProperty("payback_descontado_anos") BigDecimal paybackDescontadoAnos,
+        @JsonProperty("viavel") boolean viavel
+    ) {}
+
+    // ---- 15 analise_regime_tributario: memória de apuração do ICMS (L7) ----
+    public record IcmsDetalhadoDto(
+        @JsonProperty("convencao") String convencao,
+        @JsonProperty("aliquota_icms_vendas") BigDecimal aliquotaIcmsVendas,
+        @JsonProperty("aliquota_icms_compras_efetiva") BigDecimal aliquotaIcmsComprasEfetiva,
+        @JsonProperty("ciap_base_ativo_imobilizado_rs") BigDecimal ciapBaseAtivoImobilizadoRs,
+        @JsonProperty("ciap_credito_mensal_rs") BigDecimal ciapCreditoMensalRs,
+        @JsonProperty("debito_vendas_rs") List<BigDecimal> debitoVendasRs,
+        @JsonProperty("credito_entradas_rs") List<BigDecimal> creditoEntradasRs,
+        @JsonProperty("credito_ciap_rs") List<BigDecimal> creditoCiapRs,
+        @JsonProperty("recolher_rs") List<BigDecimal> recolherRs,
+        @JsonProperty("saldo_credor_rs") List<BigDecimal> saldoCredorRs
+    ) {}
+
+    /** Comparativo consultivo dos regimes tributários (legado × LR × LP × Simples Anexo II). */
+    public record AnaliseRegimeTributarioDto(
+        @JsonProperty("regime_efetivo_selecionado") String regimeEfetivoSelecionado,
+        @JsonProperty("regime_consumo_efetivo") String regimeConsumoEfetivo,
+        @JsonProperty("nota_metodologica") String notaMetodologica,
+        @JsonProperty("carga_ir_csll_referencia_legado_rs") List<BigDecimal> cargaIrCsllReferenciaLegadoRs,
+        @JsonProperty("irpj_csll_lucro_real_rs") List<BigDecimal> irpjCsllLucroRealRs,
+        @JsonProperty("irpj_csll_lucro_presumido_rs") List<BigDecimal> irpjCsllLucroPresumidoRs,
+        @JsonProperty("irpj_csll_efetivo_rs") List<BigDecimal> irpjCsllEfetivoRs,
+        @JsonProperty("simples_anexo_ii_aliquota_efetiva_pct") List<BigDecimal> simplesAnexoIiAliquotaEfetivaPct,
+        @JsonProperty("das_simples_anexo_ii_rs") List<BigDecimal> dasSimplesAnexoIiRs,
+        @JsonProperty("icms_detalhado") IcmsDetalhadoDto icmsDetalhado,
+        @JsonProperty("observacao") String observacao
+    ) {}
+
+    // ---- 17 enquadramento_e_financiadores (porte de src/legal.py) ----
+    public record LinhaElegivelDto(
+        @JsonProperty("linha") String linha,
+        @JsonProperty("amparo_legal") String amparoLegal,
+        @JsonProperty("url_fonte") String urlFonte,
+        @JsonProperty("teto_financiavel_pct") BigDecimal tetoFinanciavelPct,
+        @JsonProperty("garantias_aceitas") List<String> garantiasAceitas
+    ) {}
+
+    public record EnquadramentoFinanciadoresDto(
+        @JsonProperty("uf_empreendimento") String ufEmpreendimento,
+        @JsonProperty("fundo_constitucional_competente") String fundoConstitucionalCompetente,
+        @JsonProperty("instituicao_gestora_regional") String instituicaoGestoraRegional,
+        @JsonProperty("enquadramento_societario_tributario") String enquadramentoSocietarioTributario,
+        @JsonProperty("classificacao_bndes") String classificacaoBndes,
+        @JsonProperty("alerta_jurisdicao_planilha") String alertaJurisdicaoPlanilha,
+        @JsonProperty("linhas_elegiveis") List<LinhaElegivelDto> linhasElegiveis
+    ) {}
+
+    // ---- 21 auditoria_grafo: metadados do DAG + custo de capital ----
+    public record CustoCapitalDto(
+        @JsonProperty("custo_equity_anual") BigDecimal custoEquityAnual,
+        @JsonProperty("custo_divida_pos_imposto_aa") BigDecimal custoDividaPosImpostoAa,
+        @JsonProperty("peso_equity") BigDecimal pesoEquity,
+        @JsonProperty("peso_divida") BigDecimal pesoDivida
+    ) {}
+
+    public record AuditoriaGrafoDto(
+        @JsonProperty("modo_corrigido") boolean modoCorrigido,
+        @JsonProperty("regime_tributario_efetivo") String regimeTributarioEfetivo,
+        @JsonProperty("regime_consumo_efetivo") String regimeConsumoEfetivo,
+        @JsonProperty("metodo_tma") String metodoTma,
+        @JsonProperty("tma_efetiva_aa") BigDecimal tmaEfetivaAa,
+        @JsonProperty("csll_em_caixa") boolean csllEmCaixa,
+        @JsonProperty("pro_labore_classificacao") String proLaboreClassificacao,
+        @JsonProperty("icms_credito_detalhado") boolean icmsCreditoDetalhado,
+        @JsonProperty("aliquota_icms_compras_efetiva") BigDecimal aliquotaIcmsComprasEfetiva,
+        @JsonProperty("icms_st_consultivo") boolean icmsStConsultivo,
+        @JsonProperty("icms_st_nota") String icmsStNota,
+        @JsonProperty("custo_capital") CustoCapitalDto custoCapital,
+        @JsonProperty("nos_calculados") int nosCalculados,
+        @JsonProperty("arestas_ativas") int arestasAtivas
+    ) {}
 }

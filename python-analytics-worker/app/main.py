@@ -22,6 +22,21 @@ class CashflowRequest(BaseModel):
     horizons: Optional[List[int]] = [3, 4, 5, 6]
 
 
+class IrrBatchItem(BaseModel):
+    """Uma série de fluxos identificada por chave (M68 — 1 round-trip).
+
+    O Java Core envia em uma única chamada: a série principal (horizontes
+    3..6), as séries descontadas, FCFF/FCFE e os 4 cenários de estresse.
+    """
+    id: str
+    cashflows: List[float]
+    horizons: Optional[List[int]] = None
+
+
+class IrrBatchRequest(BaseModel):
+    requests: List[IrrBatchItem]
+
+
 def _compute_irr(cashflows: List[float], guess: float = 0.1, max_iter: int = 200, tol: float = 1e-7) -> Optional[float]:
     """Calcula IRR por Newton-Raphson com fallbacks para múltiplos chutes (-0.5, -0.7, 0.2)."""
     guesses = [guess, -0.5, -0.7, 0.2, 0.5, 0.0]
@@ -55,17 +70,13 @@ def health() -> dict:
     return {"status": "ok", "service": "python-analytics-worker", "role": "sidecar"}
 
 
-@app.post("/internal/v1/irr-metrics")
-def irr_metrics(body: CashflowRequest) -> dict:
-    """Calcula matriz de TIR/IRR nominal, anual equivalente e mensal legada para múltiplos horizontes."""
-    cfs = body.cashflows
-    if not cfs or len(cfs) < 2:
-        raise HTTPException(status_code=400, detail="Vetor de cashflows deve ter pelo menos 2 períodos.")
-
+def _metrics_for_horizons(cashflows: List[float], horizons: List[int]) -> dict:
+    """Matriz de TIR por horizonte para UMA série de fluxos (compartilhada
+    entre /internal/v1/irr-metrics e /api/v1/analytics/irr-batch)."""
     results = {}
-    for h in (body.horizons or [len(cfs) - 1]):
-        if h < len(cfs):
-            slice_cf = cfs[: h + 1]
+    for h in horizons:
+        if h < len(cashflows):
+            slice_cf = cashflows[: h + 1]
             irr_val = _compute_irr(slice_cf)
             if irr_val is not None:
                 # Transformações legadas da planilha original:
@@ -82,7 +93,45 @@ def irr_metrics(body: CashflowRequest) -> dict:
                 }
             else:
                 results[f"{h}_years"] = {"horizon_years": h, "error": "Nao convergiu"}
-    return {"metrics": results}
+    return results
+
+
+@app.post("/internal/v1/irr-metrics")
+def irr_metrics(body: CashflowRequest) -> dict:
+    """Calcula matriz de TIR/IRR nominal, anual equivalente e mensal legada para múltiplos horizontes."""
+    cfs = body.cashflows
+    if not cfs or len(cfs) < 2:
+        raise HTTPException(status_code=400, detail="Vetor de cashflows deve ter pelo menos 2 períodos.")
+    return {"metrics": _metrics_for_horizons(cfs, body.horizons or [len(cfs) - 1])}
+
+
+@app.post("/api/v1/analytics/irr-batch")
+def irr_batch(body: IrrBatchRequest) -> dict:
+    """Batch IRR (M68): resolve N séries de fluxos em UMA chamada HTTP (<15ms).
+
+    Contrato com o Java Core ({@code PythonAnalyticsClient.calculateIrrBatch}):
+    cada item {id, cashflows, horizons?} recebe {"irr_period_pct", "metrics"}.
+    `irr_period_pct` é a TIR da série completa (período inteiro); `metrics`
+    traz o detalhamento por horizonte (mesmo formato de /internal/v1/irr-metrics).
+    Séries inválidas (<2 fluxos) retornam erro por-item sem derrubar o lote.
+    """
+    results: Dict[str, Any] = {}
+    for item in body.requests:
+        cfs = item.cashflows or []
+        if len(cfs) < 2:
+            results[item.id] = {
+                "irr_period_pct": None,
+                "metrics": {},
+                "error": "Serie com menos de 2 periodos.",
+            }
+            continue
+        irr_full = _compute_irr(cfs)
+        horizons = item.horizons or [len(cfs) - 1]
+        results[item.id] = {
+            "irr_period_pct": round(irr_full * 100.0, 2) if irr_full is not None else None,
+            "metrics": _metrics_for_horizons(cfs, horizons),
+        }
+    return {"results": results}
 
 
 @app.post("/internal/v1/export-dossier")

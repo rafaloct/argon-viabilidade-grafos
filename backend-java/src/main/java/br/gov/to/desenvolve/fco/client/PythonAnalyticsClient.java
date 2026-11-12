@@ -53,6 +53,38 @@ public class PythonAnalyticsClient {
                 .body(Map.class);
     }
 
+    /**
+     * Batch IRR (M68): resolve N séries de fluxos em UMA chamada HTTP (<15ms).
+     *
+     * <p>Contrato do sidecar {@code POST /api/v1/analytics/irr-batch}:
+     * {@code {"requests": [{"id", "cashflows", "horizons?"}]}} →
+     * {@code {"results": {"<id>": {"irr_period_pct", "metrics"}}}}. O motor envia
+     * a série principal (horizontes 3..6), as séries descontadas, FCFF/FCFE e os
+     * 4 cenários de estresse em um único round-trip.</p>
+     *
+     * @param seriesById mapa ordenado id → série de fluxos (ano 0 negativo)
+     * @param horizons   horizontes a detalhar em {@code metrics} (ex.: 3..6); null → período cheio
+     */
+    public Map<String, Object> calculateIrrBatch(
+            Map<String, List<BigDecimal>> seriesById, List<Integer> horizons) {
+        List<Map<String, Object>> requests = new java.util.ArrayList<>(seriesById.size());
+        seriesById.forEach((id, cashflows) -> {
+            Map<String, Object> item = new java.util.LinkedHashMap<>(3);
+            item.put("id", id);
+            item.put("cashflows", cashflows);
+            if (horizons != null) {
+                item.put("horizons", horizons);
+            }
+            requests.add(item);
+        });
+        return restClient.post()
+                .uri("/api/v1/analytics/irr-batch")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("requests", requests))
+                .retrieve()
+                .body(Map.class);
+    }
+
     public byte[] exportDossier(Map<String, Object> snapshot, String format) {
         return restClient.post()
                 .uri("/internal/v1/export-dossier?format=" + format)
