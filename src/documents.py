@@ -307,7 +307,31 @@ def _projecao_html(result: Dict[str, Any], inp: Any) -> str:
     for key, label in _PROJECTION_ROWS:
         valores = proj.get(key, []) or []
         rows.append([label] + [_brl(v) for v in valores])
-    return intro + _table(headers, rows, numeric_cols=set(range(1, n_years + 1)))
+    return intro + _table(headers, rows, numeric_cols=set(range(1, n_years + 1))) + _embalagem_html(result)
+
+
+def _embalagem_html(result: Dict[str, Any]) -> str:
+    """Memória de embalagem (embalagem_detalhada): custo anual dos materiais de
+    acondicionamento que integram o custo dos produtos vendidos — saco a vácuo
+    de 30 kg (70% da produção), saco de 1 kg (30%) e caixa de papelão."""
+    emb = result.get("embalagem_detalhada") or {}
+    chaves = [
+        ("saco_vacuo_30kg_rs", "Saco a vácuo 30 kg (70% da produção)"),
+        ("saco_1kg_rs", "Saco 1 kg (30% da produção)"),
+        ("caixa_papelao_rs", "Caixa de papelão (1 cx / 30 kg)"),
+        ("custo_total_rs", "Custo total de embalagem"),
+    ]
+    linhas = [(key, label) for key, label in chaves if emb.get(key)]
+    if not linhas:
+        return ""
+    intro = _narrativa(
+        "A memória de embalagem discrimina, ano a ano, o custo dos materiais de "
+        "acondicionamento do produto, componente do custo dos produtos vendidos."
+    )
+    n = max(len(emb.get(key) or []) for key, _ in linhas)
+    headers = ["Material de embalagem"] + [f"Ano {t + 1}" for t in range(n)]
+    rows = [[label] + [_brl(v) for v in (emb.get(key) or [])] for key, label in linhas]
+    return "<h3>Memória de Embalagem</h3>" + intro + _table(headers, rows, numeric_cols=set(range(1, n + 1)))
 
 
 def _auditoria_html(result: Dict[str, Any]) -> str:
@@ -483,7 +507,8 @@ def _peo_pef_html(result: Dict[str, Any]) -> str:
     )
     fontes = {"peo_rs": proj, "pef_rs": proj,
               "peo_equivalente_kg_mes": ind, "pef_equivalente_kg_mes": ind}
-    rows = [["Indicador"] + [f"Ano {t + 1}" for t in range(6)]]
+    n_anos = max(len(proj.get("peo_rs") or []), len(proj.get("pef_rs") or []), 1)
+    rows = [["Indicador"] + [f"Ano {t + 1}" for t in range(n_anos)]]
     for key, label, fmt in [
         ("peo_rs", "PEO (R$/ano)", _brl),
         ("pef_rs", "PEF (R$/ano)", _brl),
@@ -491,7 +516,7 @@ def _peo_pef_html(result: Dict[str, Any]) -> str:
         ("pef_equivalente_kg_mes", "PEF equivalente (kg/mês)", lambda v: f"{v:,.0f}".replace(",", ".")),
     ]:
         rows.append([label] + [fmt(v) if isinstance(v, (int, float)) else "—" for v in (fontes[key].get(key) or [])])
-    return intro + _table(rows[0], rows[1:], numeric_cols=set(range(1, 7)))
+    return intro + _table(rows[0], rows[1:], numeric_cols=set(range(1, n_anos + 1)))
 
 
 def _tir_horizonte_html(result: Dict[str, Any], inp: Any) -> str:
@@ -1096,6 +1121,22 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             lines.append(
                 f"{label[:14]:<14} " + " | ".join(f"{_num(v):>12}" for v in valores)
             )
+        emb = result.get("embalagem_detalhada") or {}
+        if any(emb.get(k) for k in ("saco_vacuo_30kg_rs", "saco_1kg_rs", "caixa_papelao_rs", "custo_total_rs")):
+            lines.append("")
+            lines.append("== MEMORIA DE EMBALAGEM ==")
+            lines.append("Custo anual dos materiais de acondicionamento (componente do CPV).")
+            lines.append("Ano:              " + " | ".join(f"{t + 1:>12}" for t in range(n_years)))
+            for key, label in [
+                ("saco_vacuo_30kg_rs", "Saco vacuo 30kg"),
+                ("saco_1kg_rs", "Saco 1kg"),
+                ("caixa_papelao_rs", "Caixa papelao"),
+                ("custo_total_rs", "Custo total emb."),
+            ]:
+                if emb.get(key):
+                    lines.append(
+                        f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (emb.get(key) or []))
+                    )
         dre = result.get("dre_detalhada") or {}
         if dre:
             lines.append("")

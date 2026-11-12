@@ -49,6 +49,12 @@ def test_render_carta_consulta_html():
     assert "Enquadramento" in html
     assert inp.razao_social in html
     assert "<html" in html
+    # Valores reais do motor formatados em BRL (não apenas os rótulos das seções)
+    vpl = result["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+    assert vpl != 0
+    assert _brl_fmt(vpl) in html
+    assert _brl_fmt(result["usos_e_fontes"]["usos_total_rs"]) in html
+    assert _brl_fmt(result["usos_e_fontes"]["financiamento_fomento_rs"]) in html
 
 
 def test_render_projeto_definitivo_html():
@@ -366,3 +372,40 @@ def test_pdf_lines_definitivo_novas_secoes_bancarias():
     assert f"{sol['media_icsd']:,.2f}" in corpo
     dre = result["dre_detalhada"]
     assert f"{dre['ebitda_lajida_rs'][0]:,.2f}" in corpo
+
+
+def test_render_projeto_definitivo_memoria_embalagem():
+    """Memória de Embalagem (embalagem_detalhada): tabela ano a ano dentro da
+    seção de projeção/custos, com espelho em _pdf_lines — e guarda de bloco vazio."""
+    result, inp = _result_and_inputs()
+    html = documents.render_projeto_definitivo(result, inp)
+    assert "Memória de Embalagem" in html
+    emb = result["embalagem_detalhada"]
+    assert _brl_fmt(emb["saco_vacuo_30kg_rs"][0]) in html
+    assert _brl_fmt(emb["saco_1kg_rs"][0]) in html
+    assert _brl_fmt(emb["caixa_papelao_rs"][0]) in html
+    assert _brl_fmt(emb["custo_total_rs"][-1]) in html
+    # Espelho no corpo de linhas do PDF definitivo
+    corpo = "\n".join(documents._pdf_lines(result, inp, definitivo=True))
+    assert "MEMORIA DE EMBALAGEM" in corpo
+    assert f"{emb['custo_total_rs'][0]:,.2f}" in corpo
+    # Sem o bloco, nada é renderizado (guarda de dados vazios)
+    result_vazio = {**result, "embalagem_detalhada": {}}
+    html_vazio = documents.render_projeto_definitivo(result_vazio, inp)
+    assert "Memória de Embalagem" not in html_vazio
+
+
+def test_static_index_paineis_discriminados():
+    """SPA (static_index.html): painéis 'disc-panel' para o orçamento
+    discriminado (CAPEX itemizado + quadro de pessoal) e o split
+    realizado x a realizar dentro de renderFinancialStatements."""
+    from pathlib import Path
+    src_html = (
+        Path(__file__).resolve().parents[1] / "src" / "static_index.html"
+    ).read_text(encoding="utf-8")
+    assert 'id="statementViewDiscriminado"' in src_html
+    for bloco in ("detalhamento_pessoal", "detalhamento_capex", "usos_fontes_split_realizado"):
+        assert bloco in src_html
+    # Balanceamento de tags details/summary após a edição dos painéis
+    assert src_html.count("<details") == src_html.count("</details>")
+    assert src_html.count("<summary") == src_html.count("</summary>")

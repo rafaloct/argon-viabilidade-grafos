@@ -145,13 +145,16 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     cronograma_div = result.get("cronograma_divida", [])
     capa = result.get("capa_documento", {})
     projecao = result.get("projecao_anual", {})
-    capital_giro = result.get("capital_giro_detalhada") or result.get("capital_giro_detalhado", {})
+    capital_giro = result.get("capital_giro_detalhado", {})
     embalagem = result.get("embalagem_detalhada", {})
     det_capex = result.get("detalhamento_capex", {})
     det_pessoal = result.get("detalhamento_pessoal", {})
     cronograma_mensal = result.get("cronograma_mensal_divida", [])
     estresse = result.get("analise_estresse", {})
     split_realizado = result.get("usos_fontes_split_realizado", {})
+    analise_trib = result.get("analise_regime_tributario", {})
+    reforma_trib = result.get("reforma_tributaria_consumo", {})
+    auditoria = result.get("auditoria_grafo", {})
 
     # 0. ABA CAPA (Carta Consulta — seção 1 do documento legado)
     ws_capa = wb.create_sheet(title="Capa")
@@ -266,7 +269,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
 
     vpl = indicadores.get("vpl_liquido_12aa_rs", 0.0)
     tir_pct = indicadores.get("tir_interna_6_anos_pct", 0.0)
-    tir = tir_pct / 100.0 if tir_pct > 1.0 else tir_pct
+    tir = tir_pct / 100.0
     payback = indicadores.get("payback_descontado_anos", 0.0)
     inv_total = resumo_inv.get("inv_total_empreendimento_rs", usos_fontes.get("usos_total_rs", 0.0))
     finan = usos_fontes.get("financiamento_fomento_rs", 0.0)
@@ -865,6 +868,101 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _add_thin_borders(ws_est, 3, curr_row - 1, 1, 5)
 
     _auto_fit_columns(ws_est)
+
+    # 16. ABA TRIBUTOS & AUDITORIA (bloco consultivo: comparativo anual de
+    # regimes IRPJ+CSLL/DAS, key-values da Reforma Tributária do Consumo e
+    # convenções escalares da auditoria do grafo — trilha MIDR/SUDAM)
+    trib_rows = []
+    for rotulo_t, chave_t, bold_t in [
+        ("IRPJ+CSLL — Regime Efetivo do Fluxo de Caixa", "irpj_csll_efetivo_rs", True),
+        ("IRPJ+CSLL — Referência da Planilha Legada", "carga_ir_csll_referencia_legado_rs", False),
+        ("IRPJ+CSLL — Lucro Real", "irpj_csll_lucro_real_rs", False),
+        ("IRPJ+CSLL — Lucro Presumido", "irpj_csll_lucro_presumido_rs", False),
+        ("DAS — Simples Nacional (Anexo II)", "das_simples_anexo_ii_rs", False),
+    ]:
+        serie_t = analise_trib.get(chave_t) or []
+        if serie_t:
+            trib_rows.append((rotulo_t, serie_t, bold_t, "currency"))
+    aliq_simples = analise_trib.get("simples_anexo_ii_aliquota_efetiva_pct") or []
+    if aliq_simples:
+        trib_rows.append((
+            "Alíquota Efetiva do Simples (% s/ RBT)",
+            [float(v) / 100.0 for v in aliq_simples], False, "percent",
+        ))
+
+    if trib_rows or reforma_trib or auditoria:
+        ws_ta, ta_row = _write_matrix_sheet(
+            wb, "Tributos & Auditoria",
+            "REGIMES TRIBUTÁRIOS, REFORMA DO CONSUMO E AUDITORIA DO GRAFO (BLOCO CONSULTIVO)",
+            "Cenário / Indicador", anos_dre, trib_rows,
+        )
+        row_ta = ta_row + 1
+
+        if reforma_trib:
+            ws_ta.merge_cells(f"A{row_ta}:G{row_ta}")
+            _apply_header_style(
+                ws_ta.cell(row=row_ta, column=1),
+                "REFORMA TRIBUTÁRIA DO CONSUMO — EC 132/2023 + LC 214/2025 (CONSULTIVO)",
+                bg_color=COLOR_SUBHEADER_BG, font_size=10,
+            )
+            row_ta += 1
+            start_rt = row_ta
+            status_rt = reforma_trib.get("aliquota_referencia_status") or {}
+            for rotulo_t, valor_t, kind_t in [
+                ("Carga sobre consumo atual (% da ROB)", (reforma_trib.get("carga_consumo_atual_pct_rob") or 0.0) / 100.0, "percent"),
+                ("Carga estimada do IVA dual (% da ROB)", (reforma_trib.get("carga_iva_dual_estimada_pct") or 0.0) / 100.0, "percent"),
+                ("Impacto estimado na dedução de vendas (p.p.)", reforma_trib.get("impacto_estimado_na_deducao_pct") or 0.0, "number"),
+                ("Trava legal da alíquota de referência (%)", (status_rt.get("trava_legal_pct") or 0.0) / 100.0, "percent"),
+                ("Produto na Cesta Básica Nacional", "Sim" if reforma_trib.get("produto_cesta_basica_nacional") else "Não", "text"),
+            ]:
+                _apply_text_cell(ws_ta.cell(row=row_ta, column=1), rotulo_t)
+                c_t = ws_ta.cell(row=row_ta, column=2)
+                if kind_t == "percent":
+                    _apply_percent_cell(c_t, valor_t)
+                elif kind_t == "number":
+                    _apply_number_cell(c_t, valor_t)
+                else:
+                    _apply_text_cell(c_t, valor_t)
+                row_ta += 1
+            _add_thin_borders(ws_ta, start_rt, row_ta - 1, 1, 2)
+            cronograma_rt = reforma_trib.get("cronograma_transicao") or []
+            if cronograma_rt:
+                nota_crono = (
+                    "Cronograma de transição: "
+                    + " → ".join(str(c.get("periodo", "")) for c in cronograma_rt)
+                    + " — IVA dual pleno em 2033 (ICMS/ISS extintos)."
+                )
+                ws_ta.merge_cells(f"A{row_ta}:G{row_ta}")
+                cell_nota = ws_ta.cell(row=row_ta, column=1)
+                cell_nota.value = nota_crono
+                cell_nota.font = Font(name=FONT_NAME, size=9, italic=True)
+                row_ta += 2
+
+        if auditoria:
+            ws_ta.merge_cells(f"A{row_ta}:G{row_ta}")
+            _apply_header_style(
+                ws_ta.cell(row=row_ta, column=1),
+                "AUDITORIA DO GRAFO — CONVENÇÕES DE CÁLCULO E CUSTO DE CAPITAL",
+                bg_color=COLOR_SUBHEADER_BG, font_size=10,
+            )
+            row_ta += 1
+            start_au = row_ta
+            for rotulo_t, valor_t, kind_t in [
+                ("Método de desconto da TMA", auditoria.get("metodo_tma") or "-", "text"),
+                ("TMA efetiva (% a.a.)", auditoria.get("tma_efetiva_aa") or 0.0, "percent"),
+                ("Regime tributário efetivo", auditoria.get("regime_tributario_efetivo") or "-", "text"),
+                ("Regime de consumo efetivo", auditoria.get("regime_consumo_efetivo") or "-", "text"),
+            ]:
+                _apply_text_cell(ws_ta.cell(row=row_ta, column=1), rotulo_t, bold=True)
+                c_t = ws_ta.cell(row=row_ta, column=2)
+                if kind_t == "percent":
+                    _apply_percent_cell(c_t, valor_t)
+                else:
+                    _apply_text_cell(c_t, str(valor_t))
+                row_ta += 1
+            _add_thin_borders(ws_ta, start_au, row_ta - 1, 1, 2)
+
+        _auto_fit_columns(ws_ta)
 
     # Grava no buffer BytesIO
     output = BytesIO()

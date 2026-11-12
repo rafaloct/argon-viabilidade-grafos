@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.26.0",
+  "version": "1.27.0",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -41,7 +41,8 @@
     "M47_UI_EXPERT_FLAGS_WACC_REGIME_REFORM_BLOCKS",
     "M48_LEGACY_NARRATIVE_PROSE_LAYER_DEFINITIVE_DOC",
     "M49_ICMS_ST_OPTIN_CONSULTIVE_LAYER",
-    "M50_ICMS_ST_RENDERED_IN_DOC_XLSX_UI"
+    "M50_ICMS_ST_RENDERED_IN_DOC_XLSX_UI",
+    "M51_FINAL_SWEEP_PRODUCT_WIRING_RENDER_COVERAGE"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],

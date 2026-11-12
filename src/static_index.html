@@ -962,6 +962,14 @@
                 <input type="text" id="cnpjCpf" value="00000000000191">
               </div>
               <div class="form-group">
+                <label>Produto principal (unidade)</label>
+                <input type="text" id="produtoPrincipal" value="Charque (kg)">
+              </div>
+              <div class="form-group">
+                <label>Subproduto (unidade)</label>
+                <input type="text" id="subprodutoNome" value="Ossos (kg)">
+              </div>
+              <div class="form-group">
                 <label>Município (TO)</label>
                 <select id="municipio">
                   <option value="Palmas" selected>Palmas</option>
@@ -1404,6 +1412,7 @@
               <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">Aguardando cálculo...</div>
             </div>
             <div id="statementViewNCG" style="margin-top: 0.75rem;"></div>
+            <div id="statementViewDiscriminado" style="margin-top: 0.75rem;"></div>
           </div>
 
           <!-- MÓDULO 8: FLUXO DE CAIXA LIVRE, AMORTIZAÇÃO FNO & BREAKEVEN (PEO/PEF) -->
@@ -1977,7 +1986,7 @@
 
         <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
           <div class="card">
-            <h3>⏳ VPL: A Máquina do Tempo do Dinheiro</h3>
+            <h3><svg class="ico" viewBox="0 0 24 24"><path d="M6 2h12M6 22h12M8 2c0 5.5 4 6 4 10s-4 4.5-4 10M16 2c0 5.5-4 6-4 10s4 4.5 4 10"/></svg> VPL: A Máquina do Tempo do Dinheiro</h3>
             <p>R$ 100 mil hoje valem mais do que R$ 100 mil no futuro. O VPL traz todos os lucros futuros a valor presente descontados pela taxa da melhor aplicação alternativa (TMA). Se for maior que zero, o projeto enriquece você!</p>
             <code>VPL = -Inv0 + Σ [FCt / (1 + TMA)^t]</code>
           </div>
@@ -2540,6 +2549,42 @@
         const preOpHtml = partesPreOp.length
           ? `<div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.4rem; line-height: 1.5;">Inclui despesas pré-operacionais: ${partesPreOp.join(' &middot; ')}</div>`
           : '';
+        // Split realizado x a realizar (usos_fontes_split_realizado — investimento
+        // já executado, ex.: terreno, vs. o que ainda será aplicado no projeto).
+        const splitUF = data.usos_fontes_split_realizado;
+        let splitHtml = '';
+        if (splitUF && typeof splitUF === 'object' &&
+            ['usos_realizado_rs', 'usos_a_realizar_rs', 'fontes_realizado_rs', 'fontes_a_realizar_rs']
+              .some(k => splitUF[k] !== undefined && splitUF[k] !== null)) {
+          splitHtml = `<details class="disc-panel" style="margin-top: 0.75rem;">
+            <summary>
+              <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+              <span>Realizado x A Realizar &mdash; origem e aplicação dos recursos</span>
+              <span class="disc-hint">realizado ${fmtBRL(splitUF.usos_realizado_rs)} &bull; a realizar ${fmtBRL(splitUF.usos_a_realizar_rs)}</span>
+            </summary>
+            <div style="overflow-x: auto; margin-top: 0.5rem;">
+            <table class="disc-table">
+              <thead>
+                <tr>
+                  <th>Grupo</th>
+                  <th style="text-align: right;">Realizado</th>
+                  <th style="text-align: right;">A realizar</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Usos</td>
+                  <td style="text-align: right;">${fmtBRL(splitUF.usos_realizado_rs)}</td>
+                  <td style="text-align: right;">${fmtBRL(splitUF.usos_a_realizar_rs)}</td>
+                </tr>
+                <tr style="font-weight: 700; background: rgba(43,42,35,0.03);">
+                  <td>Fontes</td>
+                  <td style="text-align: right;">${fmtBRL(splitUF.fontes_realizado_rs)}</td>
+                  <td style="text-align: right;">${fmtBRL(splitUF.fontes_a_realizar_rs)}</td>
+                </tr>
+              </tbody>
+            </table></div></details>`;
+        }
         ufView.innerHTML = `
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem;">
             <div style="background: #f6f2e6; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
@@ -2582,6 +2627,7 @@
           <div style="margin-top: 1rem; text-align: center; font-size: 0.85rem; color: #3d8f66; font-weight: 600;">
             &#10003; Balanço Fechado: Total de Usos (${fmtBRL(uf.usos_total_rs)}) ≡ Total de Fontes (${fmtBRL(uf.fontes_total_rs)}) &bull; Resíduo: R$ 0,00
           </div>
+          ${splitHtml}
         `;
       }
 
@@ -2744,6 +2790,110 @@
           }
         }
         ncgView.innerHTML = hN;
+      }
+
+      // 7b. Orçamento discriminado do motor: itens de investimento
+      //     (detalhamento_capex.itens) e quadro de pessoal (detalhamento_pessoal —
+      //     totais anuais MOD/MOI mais a lista de funções, quando itemizada).
+      const discView = document.getElementById('statementViewDiscriminado');
+      if (discView) {
+        let hD = '';
+        const detCapex = data.detalhamento_capex;
+        const itensCapex = (detCapex && Array.isArray(detCapex.itens)) ? detCapex.itens : [];
+        if (itensCapex.length) {
+          const totalItens = itensCapex.reduce((acc, it) =>
+            acc + (Number(it.quantidade) || 0) * (Number(it.valor_unitario) || 0), 0);
+          let linhasCapex = '';
+          itensCapex.forEach(it => {
+            const tot = (Number(it.quantidade) || 0) * (Number(it.valor_unitario) || 0);
+            linhasCapex += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+              <td style="text-align: left;">${it.descricao || '—'}</td>
+              <td style="text-align: left; color: var(--text-muted);">${String(it.categoria || '').replace(/_/g, ' ')}</td>
+              <td style="text-align: right;">${fmtNum(it.quantidade, 0)}</td>
+              <td style="text-align: right;">${fmtBRL(it.valor_unitario)}</td>
+              <td style="text-align: right; font-weight: 700;">${fmtBRL(tot)}</td>
+            </tr>`;
+          });
+          hD += `<details class="disc-panel">
+            <summary>
+              <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+              <span>Orçamento Discriminado de Investimentos</span>
+              <span class="disc-hint">${itensCapex.length} ${itensCapex.length === 1 ? 'item' : 'itens'} &bull; total ${fmtBRL(totalItens)}</span>
+            </summary>
+            <div style="overflow-x: auto; margin-top: 0.5rem;">
+            <table class="disc-table">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Categoria</th>
+                  <th style="text-align: right;">Qtd.</th>
+                  <th style="text-align: right;">Valor unitário</th>
+                  <th style="text-align: right;">Total</th>
+                </tr>
+              </thead>
+              <tbody>${linhasCapex}
+                <tr style="font-weight: 700; background: rgba(43,42,35,0.03);">
+                  <td colspan="4" style="text-align: left;">Total orçado</td>
+                  <td style="text-align: right;">${fmtBRL(totalItens)}</td>
+                </tr>
+              </tbody>
+            </table></div></details>`;
+        }
+
+        const detPes = data.detalhamento_pessoal;
+        if (detPes && typeof detPes === 'object') {
+          const itensPes = Array.isArray(detPes.itens) ? detPes.itens : [];
+          const modAnual = Number(detPes.folha_direta_anual_rs) || 0;
+          const moiAnual = Number(detPes.folha_indireta_anual_rs) || 0;
+          if (itensPes.length || modAnual > 0 || moiAnual > 0) {
+            let linhasPes = '';
+            itensPes.forEach(p => {
+              const anual = (Number(p.quantidade) || 0) * (Number(p.salario_mensal) || 0) * 13.0;
+              linhasPes += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+                <td style="text-align: left;">${p.funcao || '—'}</td>
+                <td style="text-align: left; color: var(--text-muted);">${String(p.tipo || '').toUpperCase() === 'MOD' ? 'Direta (MOD)' : 'Indireta (MOI)'}</td>
+                <td style="text-align: right;">${fmtNum(p.quantidade, 0)}</td>
+                <td style="text-align: right;">${fmtBRL(p.salario_mensal)}</td>
+                <td style="text-align: right; font-weight: 700;">${fmtBRL(anual)}</td>
+              </tr>`;
+            });
+            hD += `<details class="disc-panel">
+              <summary>
+                <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+                <span>Quadro de Pessoal &mdash; folha anual</span>
+                <span class="disc-hint">MOD ${fmtBRL(modAnual)} &bull; MOI ${fmtBRL(moiAnual)}${itensPes.length ? ` &bull; ${itensPes.length} ${itensPes.length === 1 ? 'função' : 'funções'}` : ''}</span>
+              </summary>
+              <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 0.75rem;">
+                <div class="kpi-card">
+                  <div class="label">Mão de Obra Direta (MOD) — anual</div>
+                  <div class="value blue">${fmtBRL(modAnual)}</div>
+                  <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">produção (13 salários/ano)</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="label">Mão de Obra Indireta (MOI) — anual</div>
+                  <div class="value">${fmtBRL(moiAnual)}</div>
+                  <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">apoio/administrativo (13 salários/ano)</div>
+                </div>
+              </div>`;
+            if (itensPes.length) {
+              hD += `<div style="overflow-x: auto; margin-top: 0.5rem;">
+              <table class="disc-table">
+                <thead>
+                  <tr>
+                    <th>Função</th>
+                    <th>Tipo</th>
+                    <th style="text-align: right;">Qtd.</th>
+                    <th style="text-align: right;">Salário mensal</th>
+                    <th style="text-align: right;">Anual (×13)</th>
+                  </tr>
+                </thead>
+                <tbody>${linhasPes}</tbody>
+              </table></div>`;
+            }
+            hD += `</details>`;
+          }
+        }
+        discView.innerHTML = hD;
       }
 
       // 8. Memória de apuração do ICMS (analise_regime_tributario.icms_detalhado — opt-in L7).
@@ -3174,6 +3324,8 @@
       const inputs = {
         razao_social: document.getElementById('razaoSocial').value,
         cnpj_ou_cpf: document.getElementById('cnpjCpf').value,
+        produto_principal: document.getElementById('produtoPrincipal').value,
+        subproduto_nome: document.getElementById('subprodutoNome').value,
         municipio: document.getElementById('municipio').value,
         uf: 'TO',
         setor: document.getElementById('setor').value,
@@ -3665,7 +3817,7 @@
       const inputs = getSimulatorInputs();
       const btn = event && event.target ? event.target : null;
       const originalText = btn ? btn.innerHTML : '';
-      if (btn) btn.innerHTML = '⏳ Gerando Planilha XLSX...';
+      if (btn) btn.innerHTML = 'Gerando Planilha XLSX...';
       try {
         const resp = await fetch('/projects/export/xlsx', {
           method: 'POST',
@@ -4078,6 +4230,8 @@
       if (nome) document.getElementById('razaoSocial').value = nome;
       if (doc) document.getElementById('cnpjCpf').value = doc;
       document.getElementById('municipio').value = document.getElementById('trilhaMunicipio').value;
+      const prod = document.getElementById('trilhaProduto').value.trim();
+      if (prod) document.getElementById('produtoPrincipal').value = prod;
       document.getElementById('setor').value = document.getElementById('trilhaSetor').value;
       document.getElementById('obras').value = parseFloat(document.getElementById('trilhaObras').value) || 0;
       document.getElementById('maquinas').value = parseFloat(document.getElementById('trilhaMaquinas').value) || 0;

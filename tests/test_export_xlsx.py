@@ -289,3 +289,63 @@ def test_xlsx_piso_dscr_politica():
     ws = wb["6. Solvência Bancária (ICSD)"]
     pisos = [ws.cell(row=r, column=3).value for r in range(4, 12)]
     assert all(p == "1.30x" for p in pisos if p)
+
+
+def test_xlsx_tributos_auditoria_sheet():
+    """Aba 'Tributos & Auditoria': matriz anual do comparativo de regimes
+    (analise_regime_tributario), key-values da Reforma do Consumo e escalares
+    da auditoria_grafo — com guarda quando os blocos estão vazios."""
+    result, inp = _default_result_inputs()
+    buffer = generate_viability_xlsx(result, inp)
+    wb = openpyxl.load_workbook(buffer)
+    assert "Tributos & Auditoria" in wb.sheetnames
+    ws = wb["Tributos & Auditoria"]
+
+    rotulos = {
+        str(ws.cell(row=r, column=1).value): r
+        for r in range(1, ws.max_row + 1)
+        if ws.cell(row=r, column=1).value
+    }
+
+    # Matriz anual: séries de IRPJ+CSLL por regime == valores do motor
+    art = result["analise_regime_tributario"]
+    for rotulo, key in [
+        ("IRPJ+CSLL — Regime Efetivo do Fluxo de Caixa", "irpj_csll_efetivo_rs"),
+        ("IRPJ+CSLL — Referência da Planilha Legada", "carga_ir_csll_referencia_legado_rs"),
+        ("IRPJ+CSLL — Lucro Real", "irpj_csll_lucro_real_rs"),
+        ("IRPJ+CSLL — Lucro Presumido", "irpj_csll_lucro_presumido_rs"),
+        ("DAS — Simples Nacional (Anexo II)", "das_simples_anexo_ii_rs"),
+    ]:
+        assert rotulo in rotulos, f"Linha '{rotulo}' ausente na aba Tributos & Auditoria"
+        r = rotulos[rotulo]
+        for i, v in enumerate(art[key]):
+            assert abs(ws.cell(row=r, column=2 + i).value - v) < 0.01
+
+    # Alíquota efetiva do Simples gravada como fração (formato %)
+    r_aliq = rotulos["Alíquota Efetiva do Simples (% s/ RBT)"]
+    assert abs(
+        ws.cell(row=r_aliq, column=2).value
+        - art["simples_anexo_ii_aliquota_efetiva_pct"][0] / 100.0
+    ) < 1e-4
+
+    # Key-values da Reforma Tributária do Consumo
+    rt = result["reforma_tributaria_consumo"]
+    r_carga = rotulos["Carga sobre consumo atual (% da ROB)"]
+    assert abs(ws.cell(row=r_carga, column=2).value - rt["carga_consumo_atual_pct_rob"] / 100.0) < 1e-4
+    r_iva = rotulos["Carga estimada do IVA dual (% da ROB)"]
+    assert abs(ws.cell(row=r_iva, column=2).value - rt["carga_iva_dual_estimada_pct"] / 100.0) < 1e-4
+    assert any("Cronograma de transição" in rotulo for rotulo in rotulos)
+
+    # Key-values escalares da auditoria do grafo
+    aud = result["auditoria_grafo"]
+    assert ws.cell(row=rotulos["Método de desconto da TMA"], column=2).value == aud["metodo_tma"]
+    assert abs(
+        ws.cell(row=rotulos["TMA efetiva (% a.a.)"], column=2).value - aud["tma_efetiva_aa"]
+    ) < 1e-6
+    assert ws.cell(row=rotulos["Regime tributário efetivo"], column=2).value == aud["regime_tributario_efetivo"]
+    assert ws.cell(row=rotulos["Regime de consumo efetivo"], column=2).value == aud["regime_consumo_efetivo"]
+
+    # Guarda: sem os três blocos a aba não é criada
+    buffer_vazio = generate_viability_xlsx({}, inp)
+    wb_vazio = openpyxl.load_workbook(buffer_vazio)
+    assert "Tributos & Auditoria" not in wb_vazio.sheetnames
