@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.28.0",
+  "version": "1.29.0",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -44,7 +44,8 @@
     "M50_ICMS_ST_RENDERED_IN_DOC_XLSX_UI",
     "M51_FINAL_SWEEP_PRODUCT_WIRING_RENDER_COVERAGE",
     "M52_CAPIM_DOURADO_IDENTITY_AND_ANTHROPOLOGICAL_WIZARD",
-    "M53_PRESETS_TO_BASE_CASES_EBOOK_MANUAL"
+    "M53_PRESETS_TO_BASE_CASES_EBOOK_MANUAL",
+    "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -179,5 +180,6 @@
       "descricao": "itens_financiaveis itemizados/agregados, quadro_emprego, garantias, condicoes_financiamento (carência 12m, fixo 48m, taxa mensal equivalente), indicadores_bancarios com parecer DSCR, versao_payload 2.0 + timestamp.",
       "testes": 185
     }
-  ]
+  ],
+  "autor": "Rafael Luciano da Silva"
 }

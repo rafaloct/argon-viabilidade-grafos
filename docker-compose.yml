@@ -45,6 +45,10 @@ services:
       SPRING_DATASOURCE_USERNAME: fco_user
       SPRING_DATASOURCE_PASSWORD: fco_pass
       PYTHON_ANALYTICS_URL: http://python-analytics-worker:8001
+      # API Python principal (src/api.py, :8000) — usada pelos proxies de
+      # dados de referência (/api/v1/presets/to, /api/v1/precos/to).
+      # Ajuste para o endereço interno/externo do serviço desenvolveto.
+      PYTHON_API_URL: ${PYTHON_API_URL:-https://desenvolveto.ipexdesenvolvimento.cloud}
     ports:
       - "8080:8080"
     depends_on:

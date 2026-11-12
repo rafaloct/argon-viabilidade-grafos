@@ -26,3 +26,5 @@ services:
   python-analytics:
     url: ${PYTHON_ANALYTICS_URL:http://localhost:8001}
     timeout-ms: 5000
+  python-api:
+    url: ${PYTHON_API_URL:${PYTHON_ANALYTICS_URL:http://localhost:8001}}

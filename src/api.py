@@ -20,6 +20,7 @@ from src import (
     enrich,
     export_xlsx,
     opportunities,
+    precos_base_to as precos_base_to_lib,
     presets_to as presets_to_lib,
     regional_policies,
     sheet_sections,
@@ -152,6 +153,16 @@ def vectors_tocantins_2045() -> dict:
 @app.get("/presets/to")
 def presets_to() -> dict:
     return {"presets": presets_to_lib.PRESETS_TO, "fonte": presets_to_lib.BIBLIOTECA_VERSAO}
+
+
+@app.get("/precos/to")
+def precos_to() -> dict:
+    """Base auditável de preços do Tocantins (protocolo PRISMA — vault doc 17)."""
+    return {
+        "entries": precos_base_to_lib.PRECOS_BASE_TO,
+        "protocolo": precos_base_to_lib.PROTOCOLO,
+        "n": len(precos_base_to_lib.PRECOS_BASE_TO),
+    }
 
 
 @app.post("/projects/evaluate")

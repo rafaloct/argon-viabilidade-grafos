@@ -125,6 +125,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
         },
         "descricao": "Fábrica de charque (carne seca/salgada) — caso auditado da planilha anexo 3, linha de base do motor.",
         "observacao": "Reproduz exatamente o estudo de caso 'Duty Charque' da planilha legada (preços históricos do documento, não cotações atuais). É a referência de regressão: não atualizar os valores.",
+        "precos_refs": ["boi_gordo_arroba_to", "charque_kg", "piso_frigorifico_to", "construcao_m2_sinapi_to"],
         "fontes": [
             {
                 "titulo": "Anexo 3 — Planilhas para apoio de elaboração a projetos empresariais (estudo de caso Duty Charque, Palmas/TO)",
@@ -185,6 +186,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
         },
         "descricao": "Mini laticínio de queijo coalho em peça de 500g vendido a feiras, supermercados e assados regionais.",
         "observacao": "Preço de venda ex-fábrica abaixo da mediana nacional de atacado (R$ 38,69/kg — Compras.gov.br) por se tratar de canal regional. Regime: Simples Anexo II (micro/pequena indústria) — enquadramento típico de mini laticínios artesanais.",
+        "precos_refs": ["leite_litro_to", "queijo_coalho_kg", "piso_laticinio_br", "miniusina_laticinio_capex"],
         "fontes": [
             {
                 "titulo": "Queijo coalho de vaca (CATMAT 447072) — mediana de licitações R$ 38,69/kg",
@@ -250,6 +252,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
         },
         "descricao": "Usina de polpas (caju, goiaba, acerola, cupuaçu, bacuri) em porções de 100g e barras de 1kg para o varejo regional.",
         "observacao": "Mix de venda ponderado: referências de atacado nacional variam de R$ 7/kg (goiaba, caju) a R$ 20+/kg (maracujá, cupuaçu, bacuri); adotado R$ 11,00/kg assumindo participação de polpas premium do Cerrado (cupuaçu, bacuri, cajá). Não há cotação TO sistematizada — usada referência nacional de atacado. Regime: Simples Anexo II (micro/pequena indústria).",
+        "precos_refs": ["manga_kg_produtor", "maracuja_azedo_kg", "acerola_kg_produtor", "polpa_acerola_kg_to", "polpa_fruta_mix_kg"],
         "fontes": [
             {
                 "titulo": "Tabela de polpas de fruta — atacado R$ 7,00-20,40/kg (caju, goiaba, acerola, cupuaçu)",
@@ -310,6 +313,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
         },
         "descricao": "Casa de farinha de médio porte no norte do TO, vendendo sacas de 1kg e 5kg a mercados e distribuidores.",
         "observacao": "Saca de 50kg ao produtor (CONAB out/2025): BA R$ 168, PA R$ 346, SP/PR ~R$ 124 — adotado R$ 5,00/kg (~R$ 250/saca) entre as referências BA e PA; o norte do TO comercializa farinha de mesa na órbita de preços do Pará/Maranhão. Preço da raiz interpolado entre BA (R$ 507/t) e PA (R$ 925/t). Regime: Simples Anexo II.",
+        "precos_refs": ["mandioca_raiz_kg", "farinha_mandioca_saca_50kg"],
         "fontes": [
             {
                 "titulo": "Mandioca — Análise Mensal out/2025: farinha ao produtor R$ 124-346/saca 50kg; raiz R$ 507-925/t",
@@ -370,6 +374,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
         },
         "descricao": "Beneficiadora que compra mel bruto de apicultores associados, filtra, padroniza e envase para o varejo regional.",
         "observacao": "Mel a granel ~R$ 8,55-16/kg (preço de mercado e piso de exportação); mel envasado no varejo R$ 35-60/kg — adotado ex-fábrica R$ 36/kg. Não há cotação TO sistematizada; usadas referências nacionais CONAB/PGPAF e BNB/ETENE. Regime: Simples Anexo II.",
+        "precos_refs": ["mel_bruto_kg", "mel_envasado_kg"],
         "fontes": [
             {
                 "titulo": "PGPAF/CONAB: mel — garantia R$ 15,84/kg; preço médio de mercado R$ 8,55/kg (jan/2025)",
@@ -433,6 +438,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
         },
         "descricao": "Criação de tilápia em viveiros escavados (~5 ha de lâmina d'água, 300 t/ano) vendida viva a atravessadores, pesque-pagues e feiras regionais.",
         "observacao": "Preço da tilápia viva CEPEA: R$ 8-10/kg no atacado das praças produtoras (dez/2025: Grandes Lagos R$ 9,23, N. do Paraná R$ 10,10). Adotado R$ 12,50/kg — mix majoritariamente de venda direta a pesque-pague/feira no interior do TO (varejo local R$ 12-16/kg); cenário de atacado puro exige preço ~R$ 12+ para equilíbrio nesta escala. Sem série TO sistematizada; referência CEPEA nacional. Regime legado com ICMS zero: saída de peixe vivo in natura é isenta/diferida — confirmar enquadramento na SEFAZ-TO.",
+        "precos_refs": ["racao_tilapia_kg", "tilapia_viva_kg"],
         "fontes": [
             {
                 "titulo": "Preço da tilápia CEPEA — cotações semanais por região produtora (dez/2025: R$ 8,79-10,10/kg)",
@@ -496,6 +502,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
         },
         "descricao": "Olaria de porte médio produzindo tijolo furado (baiano) e tijolo comum para a construção civil regional.",
         "observacao": "Referência: pauta de ICMS da SEFAZ-GO (jun/2025) — tijolo comum R$ 495/milheiro na indústria e tijolo furado até R$ 980; média nacional R$ 450-650/milheiro. Adotado R$ 550/milheiro ex-forno para o mix TO. Não há cotação TO sistematizada.",
+        "precos_refs": ["argila_combustivel_milheiro", "tijolo_furado_milheiro", "pedreiro_mensal_sinapi_to", "servente_mensal_sinapi_to"],
         "fontes": [
             {
                 "titulo": "IN nº 076/2025-SIF — pauta de mercadorias grupo TIJOLO: comum R$ 495/mil (ind.), furado R$ 530-980/mil",
@@ -559,6 +566,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
         },
         "descricao": "Ateliê/associação que transforma capim dourado certificado em biojoias, sousplats e utilidades para turismo e e-commerce.",
         "observacao": "Mix de peças do varejo online tocantinense (R$ 25-295); adotado preço médio ex-ateliê R$ 55/peça (~70% do varejo). Extrativismo regulado: capim dourado colhido apenas na safra (set-nov) sob manejo — por isso o estoque de MP de 45 dias. Regime: Simples Anexo II.",
+        "precos_refs": ["capim_dourado_tranca_peca", "capim_dourado_peca_varejo_to"],
         "fontes": [
             {
                 "titulo": "Loja Capim Dourado Jalapão — biojoias e utilidades R$ 25-295 (Ponte Alta/TO)",
@@ -624,6 +632,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
         },
         "descricao": "Recria/engorda de ~530 cabeças/ano a pasto com suplementação mineral, vendendo ~8.000 @/ano a frigoríficos regionais.",
         "observacao": "Arroba do boi gordo TO (Scot Consultoria): R$ 300-310/@ em nov/2025, R$ 285-295/@ em jun/2025 — adotada média R$ 310/@. Custo variável de ~R$ 175/@ produzida (reposição amortizada + suplementação) estimado a partir do mercado de animais magros da mesma série; não é cotação oficial. Escala de ~500+ cabeças/ano é o ponto de equilíbrio típico da atividade; lotes menores tendem a margem negativa. Regime legado com ICMS zero — saída de bovino vivo in natura é isenta/diferida.",
+        "precos_refs": ["boi_gordo_arroba_to", "vaca_gorda_arroba_to", "bezerro_desmama_cabeca_to", "boi_magro_cabeca_to"],
         "fontes": [
             {
                 "titulo": "Alta do boi gordo no Tocantins — média estadual R$ 308/@ bruto (12/11/2025)",
@@ -691,6 +700,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
         },
         "descricao": "Integradora que projeta e instala sistemas fotovoltaicos on/off-grid para produtores rurais (irrigação, residências, agroindústrias).",
         "observacao": "Preço médio de GD no Brasil 3T/2025: R$ 2,49/Wp nacional, Norte R$ 2,61/Wp (Radar Solfácil); sistemas rurais/pequenos chegam a R$ 2,80-4,50/Wp e residenciais até R$ 3,62/Wp (Greener). Adotado R$ 3,80/Wp chave na mão para sistemas rurais de pequeno porte no interior do TO (logística e pouca concorrência local). Custo do kit estimado em ~45-55% do preço final. Tributação aproximada a ISS (5%): instalação é serviço, não circulação de mercadoria.",
+        "precos_refs": ["kit_fotovoltaico_wp", "sistema_fv_rural_wp"],
         "fontes": [
             {
                 "titulo": "Radar Solfácil 3T/2025 — preço médio nacional R$ 2,49/Wp; Norte R$ 2,61/Wp",

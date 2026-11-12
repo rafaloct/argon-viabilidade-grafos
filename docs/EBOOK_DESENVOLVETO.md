@@ -253,3 +253,5 @@ O Desenvolve TO não substitui o analista, o contador ou o técnico da sua agên
 ---
 
 *Plataforma Desenvolve TO — Tocantins 2045 · Consórcio SICS · Unitins · UFT · FAPTO · Motor Argon Viability Graph*
+
+*Autor e mantenedor: Rafael Luciano da Silva*

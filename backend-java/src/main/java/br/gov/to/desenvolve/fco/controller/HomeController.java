@@ -213,6 +213,8 @@ public class HomeController {
                     <div class="ep-item"><span class="method get">GET</span> <span>/api/v1/projects/{id}</span> <span style="color: var(--text-muted); font-size: 0.75rem;">(Consulta de projeto)</span></div>
                     <div class="ep-item"><span class="method post">POST</span> <span>/api/v1/projects/{id}/evaluate</span> <span style="color: var(--text-muted); font-size: 0.75rem;">(Avaliação e snapshot imutável JSONB)</span></div>
                     <div class="ep-item"><span class="method post">POST</span> <span>/api/v1/projects/{id}/transition</span> <span style="color: var(--text-muted); font-size: 0.75rem;">(Máquina de estados DRAFT -> APPROVED)</span></div>
+                    <div class="ep-item"><span class="method get">GET</span> <span>/api/v1/presets/to</span> <span style="color: var(--text-muted); font-size: 0.75rem;">(Passthrough → Python: presets territoriais do Tocantins)</span></div>
+                    <div class="ep-item"><span class="method get">GET</span> <span>/api/v1/precos/to</span> <span style="color: var(--text-muted); font-size: 0.75rem;">(Passthrough → Python: preços de referência; 502 até o upstream publicar a rota)</span></div>
                     <div class="ep-item"><span class="method get">GET</span> <span>/swagger-ui.html</span> <span style="color: var(--text-muted); font-size: 0.75rem;">(Documentação interativa OpenAPI 3)</span></div>
                   </div>
                 </div>

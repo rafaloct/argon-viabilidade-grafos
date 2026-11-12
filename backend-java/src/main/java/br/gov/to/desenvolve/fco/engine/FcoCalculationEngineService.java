@@ -15,6 +15,22 @@ import java.util.List;
  * Implementação pura em Java 21 utilizando BigDecimal e MathContext.DECIMAL128.
  * Reproduz com precisão centavo a centavo as 249 colunas (A a IO da aba Plan1) da planilha de referência,
  * suportando a flag legacyExcelMode para compatibilidade exata com as peculiaridades históricas.
+ *
+ * <p><b>Escopo e fonte da verdade analítica:</b> este motor cobre os Módulos 1 a 9 do caso
+ * FCO/FNO em agregação <b>anual</b> (CAPEX, financiamento, DRE, NCG, fluxo de caixa,
+ * PEO/PEF e VPL) — exatamente o subconjunto exposto por {@link FcoCalculationResult}
+ * e certificado pelo {@code DutyCharqueGoldenMasterTest}. A <b>fonte analítica de
+ * verdade</b> da plataforma é o DAG Python ({@code src/engine.py},
+ * {@code FinancialViabilityDAG.evaluate()}, via {@code POST /projects/evaluate}),
+ * que emite blocos estendidos <b>não reproduzidos aqui</b>:
+ * {@code cronograma_divida}, {@code cronograma_mensal_divida}, {@code capital_giro_detalhado},
+ * {@code dre_detalhada}, {@code fluxo_caixa_detalhado}, {@code solvencia_bancaria},
+ * {@code embalagem_detalhada}, {@code detalhamento_capex}, {@code detalhamento_pessoal},
+ * {@code analise_regime_tributario}, {@code reforma_tributaria_consumo}, {@code icms_st},
+ * {@code analise_estresse}, {@code trilha_auditoria} e {@code indicadores_viabilidade}
+ * (TIR nominal/anual/mensal por horizonte, payback descontado). Consumidores que
+ * precisarem desses blocos devem chamar a API Python; testes Java devem asserir
+ * apenas o que este serviço realmente computa.</p>
  */
 @Service
 public class FcoCalculationEngineService {

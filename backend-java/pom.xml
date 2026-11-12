@@ -17,6 +17,22 @@
     <name>FCO Viabilidade Core (Java 21 + Spring Boot 3.3)</name>
     <description>Motor de Viabilidade Financeira FCO/FNO em Alta Precisao (BigDecimal/DAG) - Tocantins 2045</description>
 
+    <organization>
+        <name>Governo do Estado do Tocantins — SICS / Programa Tocantins 2045</name>
+        <url>https://desenvolveto.ipexdesenvolvimento.cloud</url>
+    </organization>
+
+    <developers>
+        <developer>
+            <id>rafael-luciano-silva</id>
+            <name>Rafael Luciano da Silva</name>
+            <roles>
+                <role>author</role>
+                <role>maintainer</role>
+            </roles>
+        </developer>
+    </developers>
+
     <properties>
         <java.version>21</java.version>
         <maven.compiler.source>21</maven.compiler.source>
