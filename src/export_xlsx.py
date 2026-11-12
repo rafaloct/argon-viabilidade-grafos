@@ -922,9 +922,33 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
                 curr_row += 1
 
         _add_thin_borders(ws_docs, 3, curr_row - 1, 1, 7)
+
+        # Fontes oficiais e templates dos fomentadores — portais, formulários
+        # e modelos disponibilizados para instruir a proposta.
+        curr_row += 2
+        fontes_headers = ["Linha / Programa", "Fonte Oficial", "Tipo", "Endereço (URL)", "Conteúdo"]
+        for col_i, h in enumerate(fontes_headers, start=1):
+            _apply_header_style(ws_docs.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        fontes_head_row = curr_row
+        curr_row += 1
+        for bloco in blocos_docs:
+            for f in bloco.get("fontes_oficiais") or []:
+                _apply_text_cell(ws_docs.cell(row=curr_row, column=1), bloco["nome"])
+                _apply_text_cell(ws_docs.cell(row=curr_row, column=2), f["titulo"])
+                _apply_text_cell(ws_docs.cell(row=curr_row, column=3), f["tipo"])
+                url_cell = ws_docs.cell(row=curr_row, column=4)
+                _apply_text_cell(url_cell, f["url"])
+                url_cell.hyperlink = f["url"]
+                url_cell.style = "Hyperlink"
+                _apply_text_cell(ws_docs.cell(row=curr_row, column=5), f.get("contem", "—"))
+                curr_row += 1
+        _add_thin_borders(ws_docs, fontes_head_row, curr_row - 1, 1, 5)
+
         _auto_fit_columns(ws_docs, max_cols=7)
         # Colunas de texto longo com largura fixa para leitura bancária
         ws_docs.column_dimensions["C"].width = 55
+        ws_docs.column_dimensions["D"].width = 45
+        ws_docs.column_dimensions["E"].width = 50
         ws_docs.column_dimensions["F"].width = 45
         ws_docs.column_dimensions["G"].width = 50
 

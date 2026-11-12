@@ -65,6 +65,20 @@ CHECKLIST_DOCUMENTAL: Dict[str, Dict[str, Any]] = {
         "linha": "fno_basa",
         "nome": "FNO — Fundo Constitucional de Financiamento do Norte",
         "gestor": "Banco da Amazônia S.A. (BASA) — supervisão SUDAM/MIDR",
+        "fontes_oficiais": [
+            {"titulo": "Orientações de Fomento — Empresarial (não-rural)", "tipo": "portal + modelos",
+             "url": "https://www.bancoamazonia.com.br/linhas-de-fomento/orientacoes-fomento",
+             "contem": "FISA, Apêndice G — Formulário ASG, Declaração Sócio-Administrador, Declaração de Existência de Operações, Declaração de Dispensa de CND, Carta de Anuência, Declaração CVM, Quadro de Endividamento, Comprovação de Liberação de Parcela"},
+            {"titulo": "Orientações de Fomento — Agronegócio", "tipo": "portal + modelos",
+             "url": "https://www.bancoamazonia.com.br/rural/orientacao-formento",
+             "contem": "Todos os modelos acima + Declaração de Coordenadas Geodésicas, Relatório de Opinião de Valor (imóvel rural) e Planilha AmazôniaRural V6 (integrada ao BASA Ambiental)"},
+            {"titulo": "Checklist SPDOC — Dossiê Eletrônico", "tipo": "checklist oficial",
+             "url": "https://www.bancoamazonia.com.br/component/edocman/projeto-fomento-nao-rural/cheklist-naorural",
+             "contem": "Padronização das pastas do dossiê digital, codificação e nomes dos arquivos exigidos na proposta"},
+            {"titulo": "BASA Ambiental", "tipo": "sistema",
+             "url": "https://www.bancoamazonia.com.br/rural/orientacao-formento",
+             "contem": "Sistema de gestão de risco socioambiental — via eletrônica obrigatória da proposta (acesso orientado pela agência)"},
+        ],
         "documentos": [
             _doc(
                 "RG ou CNH e CPF do(s) responsável(is)/sócio(s)",
@@ -229,6 +243,20 @@ CHECKLIST_DOCUMENTAL: Dict[str, Dict[str, Any]] = {
         "linha": "fco",
         "nome": "FCO — Fundo Constitucional de Financiamento do Centro-Oeste",
         "gestor": "Banco do Brasil S.A. e agentes credenciados — supervisão SUDECO/MIDR",
+        "fontes_oficiais": [
+            {"titulo": "FCO — página oficial SUDECO", "tipo": "portal",
+             "url": "https://www.gov.br/sudeco/pt-br/assuntos/fundo-constitucional-de-financiamento-do-centro-oeste",
+             "contem": "Programação do Fundo, instituições credenciadas, regras dos CDEs estaduais"},
+            {"titulo": "Carta-Consulta Digital do FCO", "tipo": "formulário oficial",
+             "url": "https://www.gov.br/sudeco/pt-br/assuntos/fundo-constitucional-de-financiamento-do-centro-oeste/carta-consulta-digital-do-fco",
+             "contem": "Formulário digital obrigatório para operações ≥ R$ 500 mil, Linha CT&I e Condições Diferenciadas Pantanal/Cerrado"},
+            {"titulo": "Serviço gov.br — Preencher Carta-Consulta", "tipo": "sistema",
+             "url": "https://www.gov.br/pt-br/servicos/preencher-cartas-consulta-do-fundo-constitucional-de-financiamento-do-centro-oeste",
+             "contem": "Preenchimento online e acompanhamento do trâmite junto à IF e ao CDE (requer conta gov.br)"},
+            {"titulo": "Cartilha FCO 2026 (PDF)", "tipo": "cartilha",
+             "url": "https://www.gov.br/sudeco/pt-br/assuntos/fundo-constitucional-de-financiamento-do-centro-oeste/publicacoes-e-informacoes-gerenciais/CartilhaFCO2026v424Mar2026compactada.pdf/@@display-file/file",
+             "contem": "Regras de operação, documentação por setor (Rural/Empresarial) e condições diferenciadas"},
+        ],
         "documentos": [
             _doc(
                 "Conta corrente ativa no Banco do Brasil (ou agente credenciado FCO)",
@@ -386,6 +414,23 @@ CHECKLIST_DOCUMENTAL: Dict[str, Dict[str, Any]] = {
         "linha": "fne",
         "nome": "FNE — Fundo Constitucional de Financiamento do Nordeste",
         "gestor": "Banco do Nordeste do Brasil S.A. (BNB) — supervisão SUDENE/MIDR",
+        "fontes_oficiais": [
+            {"titulo": "Proposta de Crédito — portal BNB", "tipo": "portal",
+             "url": "https://bnb.gov.br/proposta-de-credito",
+             "contem": "Hub oficial de aplicativos, modelos de laudos, utilitários e informações complementares"},
+            {"titulo": "Aplicativos para Elaboração de Propostas (Seap + planilhas)", "tipo": "sistema + templates",
+             "url": "https://www.bnb.gov.br/proposta-de-credito/aplicativos-para-elaboracao-de-propostas",
+             "contem": "Seap (Sistema de Elaboração e Análise de Projetos), planilhas simplificadas e Formulário Padrão de Propostas"},
+            {"titulo": "Utilitários — orçamentos, comprovação financeira e checklists", "tipo": "templates",
+             "url": "https://bnb.gov.br/proposta-de-credito/utilitarios-para-projetos-e-assistencia-tecnica",
+             "contem": "Planilha Orçamentária Analítica de Construção Civil, Formulário de Comprovação Financeira, Checklist Externo Rural/Não-Rural, Declaração Consolidada PJ"},
+            {"titulo": "Roteiros e Recomendações", "tipo": "cartilha",
+             "url": "https://bnb.gov.br/proposta-de-credito/roteiros-e-recomendacoes",
+             "contem": "Roteiro Seap, projeto-exemplo, caderno de recomendações técnicas e parâmetros técnicos"},
+            {"titulo": "Financia BNB — Solicitação de Crédito online", "tipo": "sistema",
+             "url": "https://bnb.gov.br/solicitacao-de-credito",
+             "contem": "Pedido digital de crédito com envio eletrônico de documentação"},
+        ],
         "documentos": [
             _doc(
                 "RG/CNH e CPF dos sócios + comprovante de residência",
@@ -515,6 +560,17 @@ CHECKLIST_DOCUMENTAL: Dict[str, Dict[str, Any]] = {
         "linha": "bndes",
         "nome": "BNDES — Automático / Finame (direto ou via agente credenciado)",
         "gestor": "BNDES ou instituição financeira credenciada",
+        "fontes_oficiais": [
+            {"titulo": "Fichas Cadastrais eletrônicas (FCE)", "tipo": "formulário oficial",
+             "url": "https://web.bndes.gov.br/FichasCadastrais/FCE/",
+             "contem": "Conjunto de fichas (empresa + diretores + acionistas até beneficiários finais) para análise cadastral e crédito — preenchimento eletrônico via Elaborador de Documentos"},
+            {"titulo": "POL — Protocolo Online BNDES", "tipo": "sistema",
+             "url": "https://web.bndes.gov.br/POL/",
+             "contem": "Protocolo, reapresentação e acompanhamento de documentos e processos junto ao BNDES"},
+            {"titulo": "BNDES Online — leiautes e documentos técnicos", "tipo": "portal",
+             "url": "https://www.bndes.gov.br/sbn/BNDES_online",
+             "contem": "Leiautes XML/XSD do dossiê digital, tabela de domínios, orçamento estruturado e guias para agentes credenciados"},
+        ],
         "documentos": [
             _doc(
                 "Atos constitutivos/modificativos registrados + documentos de poderes dos representantes legais",
@@ -644,6 +700,17 @@ CHECKLIST_DOCUMENTAL: Dict[str, Dict[str, Any]] = {
         "linha": "pronampe",
         "nome": "Pronampe — Programa Nacional de Apoio às Microempresas e EPPs",
         "gestor": "Instituição financeira participante — garantia FGO (Ministério da Fazenda)",
+        "fontes_oficiais": [
+            {"titulo": "Pronampe — Perguntas Frequentes (Receita Federal)", "tipo": "portal",
+             "url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/perguntas-frequentes/pronampe/pronampe",
+             "contem": "Regras de contratação, dados fiscais compartilhados e funcionamento da garantia FGO"},
+            {"titulo": "Compartilhamento de dados fiscais — e-CAC", "tipo": "sistema",
+             "url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/perguntas-frequentes/pronampe/pronampe/pronampe-2022/o-que-preciso-fazer-para",
+             "contem": "Autorização obrigatória de compartilhamento (conta gov.br prata/ouro do responsável pelo CNPJ — Portaria RFB nº 52/2021)"},
+            {"titulo": "Lei nº 13.999/2020 (texto integral)", "tipo": "legislação",
+             "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2020/lei/l13999.htm",
+             "contem": "Marco legal do programa — programa tornado permanente pela Lei nº 14.161/2021"},
+        ],
         "documentos": [
             _doc(
                 "Comprovante de inscrição no CNPJ + certificado de enquadramento MEI/ME/EPP",
@@ -738,6 +805,14 @@ CHECKLIST_DOCUMENTAL: Dict[str, Dict[str, Any]] = {
         "linha": "finep_inovacred",
         "nome": "FINEP Inovacred — crédito para projetos inovadores",
         "gestor": "FINEP via agente financeiro repassador credenciado",
+        "fontes_oficiais": [
+            {"titulo": "Manual do Cliente — Financiamento Reembolsável (PDF)", "tipo": "manual",
+             "url": "https://www.finep.gov.br/documents/d/guest/manualdocliente_financiamentoreembolsavel",
+             "contem": "Manual oficial do sistema de apoio: cadastro PJ, formulário de projeto por abas, validação e envio"},
+            {"titulo": "Formulários e Manuais — Área de Clientes", "tipo": "portal + modelos",
+             "url": "https://legacy.finep.gov.br/area-para-clientes-externo/formularios-e-manuais",
+             "contem": "Modelos de declarações (Anexos II–VIII): responsável técnico, posse da documentação, equivalência de endereço, dispensa de licença ambiental etc."},
+        ],
         "documentos": [
             _doc(
                 "Ficha cadastral PJ + proposta de financiamento (preenchidas e assinadas)",
@@ -962,6 +1037,7 @@ def _bloco_checklist(chave: str) -> Dict[str, Any]:
         "linha": base["linha"],
         "nome": base["nome"],
         "gestor": base["gestor"],
+        "fontes_oficiais": base.get("fontes_oficiais", []),
         "total_documentos": len(documentos),
         "documentos": documentos,
         "documentos_bloqueantes_protocolo": [

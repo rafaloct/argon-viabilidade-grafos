@@ -3932,6 +3932,15 @@
           if (!c) return '';
           const bloq = c.documentos.filter(d => d.bloqueia_protocolo);
           const outros = c.documentos.filter(d => !d.bloqueia_protocolo);
+          const fontes = (c.fontes_oficiais || []).map(f => `
+            <div style="padding:0.35rem 0.5rem; border-bottom:1px solid #eee0c0; font-size:0.8rem;">
+              <a href="${f.url}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600; text-decoration:none;">${f.titulo} ↗</a>
+              <span class="badge" style="font-size:0.68rem; margin-left:0.4rem;">${f.tipo}</span>
+              ${f.contem ? `<div style="color:var(--text-muted); margin-top:0.15rem;">${f.contem}</div>` : ''}
+            </div>`).join('');
+          const blocoFontes = fontes ? `
+            <div class="doc-section-title" style="margin-top:0.7rem;">Fontes oficiais e templates do fomentador</div>
+            <div style="border:1px solid #eee0c0; border-radius:6px; overflow:hidden;">${fontes}</div>` : '';
           const linhaDoc = (d, bloqueante) => `<tr>
             <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0;">${d.fase}</td>
             <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0;">${d.doc}</td>
@@ -3947,6 +3956,7 @@
               </tr></thead>
               <tbody>${bloq.map(d => linhaDoc(d, true)).join('')}${outros.map(d => linhaDoc(d, false)).join('')}</tbody>
             </table>
+            ${blocoFontes}
           </details>`;
         }).join('');
       } catch (e) {

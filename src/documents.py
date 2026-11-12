@@ -321,6 +321,24 @@ def _checklist_documental_html(result: Dict[str, Any], inp: Any) -> str:
                 rows,
             )
         )
+        fontes = bloco.get("fontes_oficiais") or []
+        if fontes:
+            partes.append(
+                _narrativa(
+                    "Portais, formulários e modelos oficiais disponibilizados pelo "
+                    "gestor da linha para instruir a proposta:"
+                )
+            )
+            fontes_rows = [
+                [f["titulo"], f["tipo"], f["url"], f.get("contem", "—")]
+                for f in fontes
+            ]
+            partes.append(
+                _table(
+                    ["Fonte Oficial", "Tipo", "Endereço", "Conteúdo"],
+                    fontes_rows,
+                )
+            )
     return "".join(partes)
 
 

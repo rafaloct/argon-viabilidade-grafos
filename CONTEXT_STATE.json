@@ -182,8 +182,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.32.0",
-  "ultimo_milestone": "M57: Input opt-in utilidades (água/químico/combustível) ausentes no legado",
+  "versao_plataforma": "1.33.0",
+  "ultimo_milestone": "M58: Fontes oficiais e templates dos fomentadores no checklist documental",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -199,6 +199,11 @@
       "id": "M57",
       "descricao": "Novo input outros_indiretos_adicionais_anual_rs (default 0, preserva Golden Master): cobre água, serviço químico/higienização e combustível de cozinha — itens 2.9 que a planilha legada deixava em branco. Aditivo nos custos indiretos (CPV/CV, MC, PEO/PEF, DRE); campo no modo técnico da SPA; teste de aditividade.",
       "verificacao": "243 pytest verdes; +R$ 12.000 refletido exato em CPV e CV"
+    },
+    {
+      "id": "M58",
+      "descricao": "Cada linha do checklist documental ganhou bloco fontes_oficiais com portais, formulários, sistemas e modelos verificados: BASA (Orientações de Fomento rural/não-rural + modelos FISA/ASG/declarações + Checklist SPDOC + BASA Ambiental), SUDECO/FCO (página oficial, Carta-Consulta Digital, serviço gov.br, Cartilha FCO 2026 PDF), BNB/FNE (Proposta de Crédito, Seap + planilhas, utilitários, roteiros, Financia BNB), BNDES (Fichas Cadastrais FCE, POL, BNDES Online), Pronampe (FAQ Receita, compartilhamento e-CAC, Lei 13.999), FINEP (Manual do Cliente, formulários Anexos II-VIII). Renderizado na aba Liberação (SPA), no Projeto Definitivo (HTML/PDF) e na aba Docs Protocolo do XLSX com hyperlinks.",
+      "verificacao": "243 pytest verdes; 10 hyperlinks no XLSX; fontes renderizadas no definitivo e na SPA"
     }
   ]
 }
