@@ -817,6 +817,49 @@
       padding: 1rem; border-top: 1px solid var(--card-border);
     }
     .expert-callout a { color: var(--agua); font-weight: 700; cursor: pointer; text-decoration: underline; }
+    /* ---- Experiência dinâmica: prévia ao vivo, guard anti-template e "e se" ---- */
+    .trilha-live {
+      display: none; position: fixed; bottom: 1rem; right: 1rem; z-index: 60;
+      background: #fffdf6; border: 1px solid var(--dourado); border-top: 3px solid var(--dourado);
+      border-radius: 0.75rem; box-shadow: 0 8px 28px rgba(92, 78, 66, 0.18);
+      padding: 0.75rem 1rem; max-width: 360px; width: calc(100% - 2rem);
+    }
+    .trilha-live.open { display: block; }
+    .trilha-live .live-title {
+      font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--ocre-darkest);
+      display: flex; align-items: center; gap: 0.4rem;
+    }
+    .trilha-live .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--agua);
+      animation: livePulse 1.2s ease-in-out infinite;
+    }
+    @keyframes livePulse { 50% { opacity: 0.3; } }
+    .live-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem 0.9rem; margin-top: 0.5rem; }
+    .live-kpis .lk { font-size: 0.75rem; color: var(--text-muted); }
+    .live-kpis .lk b { display: block; font-family: var(--font-mono); font-size: 0.95rem; font-variant-numeric: tabular-nums; color: var(--text); }
+    .live-note { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.45rem; }
+    .template-guard {
+      display: none; margin: 0.9rem 0 0; padding: 0.75rem 1rem; border-radius: 0.6rem;
+      background: #fdf3e4; border: 1px dashed var(--ocre); font-size: 0.83rem; line-height: 1.45;
+    }
+    .template-guard.open { display: block; }
+    .template-guard b { color: var(--ocre-darkest); }
+    .whatif-panel {
+      margin-top: 1.25rem; border: 1px solid var(--card-border); border-radius: 0.75rem;
+      padding: 1rem 1.1rem; background: #fffdf6;
+    }
+    .whatif-panel h4 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+    .whatif-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.6rem 1.25rem; margin-top: 0.6rem; }
+    .whatif-grid label { font-size: 0.78rem; font-weight: 700; display: block; margin-bottom: 0.15rem; }
+    .whatif-grid .wi-val { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-muted); font-weight: 400; }
+    .whatif-grid input[type="range"] { width: 100%; accent-color: var(--ocre-deep); }
+    .sim-badge {
+      display: inline-block; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em;
+      color: var(--ocre-darkest); background: #fdf3e4; border: 1px dashed var(--ocre);
+      border-radius: 999px; padding: 0.15rem 0.6rem; text-transform: uppercase;
+      vertical-align: middle; margin-left: 0.5rem;
+    }
   </style>
 </head>
 <body>
@@ -867,6 +910,12 @@
         <div class="trilha-dot-wrap" id="trilhaDot3"><div class="trilha-dot">3</div><div class="trilha-dot-label">Seu investimento</div></div>
         <div class="trilha-dot-wrap" id="trilhaDot4"><div class="trilha-dot">4</div><div class="trilha-dot-label">Resultado &amp; documentos</div></div>
       </div>
+
+      <!-- GUARD ANTI-CONTAMINAÇÃO DE TEMPLATE (avisos de valores de referência) -->
+      <div id="trilhaTemplateGuard" class="template-guard" role="status"></div>
+
+      <!-- PRÉVIA AO VIVO (KPIs recalculados enquanto o produtor digita) -->
+      <div id="trilhaLive" class="trilha-live" aria-live="polite"></div>
 
       <!-- PASSO 1: IDENTIFICAÇÃO -->
       <div class="trilha-step active" id="trilhaStep1">
@@ -1074,6 +1123,39 @@
           <p class="trilha-sub" id="trilhaResultSub">Resumo executivo calculado pelo motor de viabilidade (grafo DAG, paridade centavo a centavo com a planilha bancária).</p>
           <div id="trilhaVerdict"></div>
           <div class="kpi-grid" id="trilhaKpis" style="margin: 0.5rem 0 1rem 0;"></div>
+
+          <!-- SIMULADOR "E SE" — recalcula o DAG ao vivo sem alterar o projeto -->
+          <div class="whatif-panel" id="whatIfPanel">
+            <h4>Simule antes de decidir <span class="sim-badge">modo "e se"</span></h4>
+            <p class="trilha-sub" style="margin: 0;">Arraste os controles e veja o motor recalcular na hora — nada muda no seu projeto até você tocar em "Aplicar".</p>
+            <div class="whatif-grid">
+              <div>
+                <label for="wiPreco">Preço de venda <span class="wi-val" id="wiPrecoVal">100%</span></label>
+                <input type="range" id="wiPreco" min="60" max="150" value="100" step="1" oninput="whatIfInput()">
+              </div>
+              <div>
+                <label for="wiCapacidade">Quantidade vendida <span class="wi-val" id="wiCapVal">100%</span></label>
+                <input type="range" id="wiCapacidade" min="50" max="160" value="100" step="1" oninput="whatIfInput()">
+              </div>
+              <div>
+                <label for="wiCustoMP">Custo da matéria-prima <span class="wi-val" id="wiMpVal">100%</span></label>
+                <input type="range" id="wiCustoMP" min="60" max="160" value="100" step="1" oninput="whatIfInput()">
+              </div>
+              <div>
+                <label for="wiCapex">Investimento (obras+máquinas+móveis) <span class="wi-val" id="wiCapexVal">100%</span></label>
+                <input type="range" id="wiCapex" min="50" max="170" value="100" step="1" oninput="whatIfInput()">
+              </div>
+              <div>
+                <label for="wiFinanciamento">% financiado pelo FNO <span class="wi-val" id="wiFinVal">80%</span></label>
+                <input type="range" id="wiFinanciamento" min="0" max="100" value="80" step="1" oninput="whatIfInput()">
+              </div>
+            </div>
+            <div id="whatIfStatus" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.55rem;"></div>
+            <div class="trilha-nav" style="margin-top: 0.6rem;">
+              <button class="btn btn-secondary" onclick="whatIfReset()">Restaurar valores</button>
+              <button class="btn btn-primary" onclick="whatIfApply()">Aplicar este cenário ao projeto</button>
+            </div>
+          </div>
 
           <h3 style="margin-top: 1.25rem;">Seus documentos para o banco</h3>
           <p class="trilha-sub">Prontos para protocolo no Banco da Amazônia (e-FNO), BNDES ou editais de fomento.</p>
@@ -1610,6 +1692,8 @@
 
         <!-- RESULTADOS DO SIMULADOR (MÓDULOS 6 A 9 INTEGRADOS) -->
         <div id="resultsPanel" style="margin-top: 1.5rem;">
+          <div class="info-box" id="contaminationAlert" style="display: none; margin-bottom: 1.25rem; background: #fdf3e4; border: 1px dashed var(--ocre); color: var(--ocre-darkest);"></div>
+
           <div class="info-box" id="enquadramentoAlert" style="margin-bottom: 1.25rem;">
             <strong>Fundo Competente:</strong> <span id="enqFundo">FNO (Banco da Amazônia)</span> &bull; 
             <strong>Porte:</strong> <span id="enqPorte">EPP</span> &bull; 
@@ -3855,6 +3939,23 @@
         document.getElementById('enqFundo').innerText = enq.fundo_constitucional_competente || 'FNO';
         document.getElementById('enqPorte').innerText = enq.enquadramento_societario_tributario || 'EPP';
 
+        // Guard anti-contaminação de template (REQUIRES_CONFIRMATION do backend)
+        const contAlert = document.getElementById('contaminationAlert');
+        const cont = data.avisos_contaminacao_template;
+        if (cont && cont.campos_suspeitos && cont.campos_suspeitos.length) {
+          const lista = cont.campos_suspeitos
+            .map(c => `<li><code>${c.campo}</code> — ${c.origem === 'AUSENTE_HERDADO' ? 'não informado (herdou o modelo)' : 'idêntico ao modelo base'}</li>`)
+            .join('');
+          contAlert.innerHTML = `<strong>Atenção — parâmetros do modelo "Charque (kg)" pendentes de confirmação
+            (produto: ${cont.produto_projeto || 'não informado'}):</strong>
+            <ul style="margin: 0.4rem 0 0.2rem 1.1rem; padding: 0;">${lista}</ul>
+            <div style="font-size: 0.78rem;">${cont.recomendacao || ''}</div>`;
+          contAlert.style.display = 'block';
+        } else {
+          contAlert.style.display = 'none';
+          contAlert.innerHTML = '';
+        }
+
         // Trilha de Auditoria em Tempo Real & Memória de Cálculo Completa
         displayAuditLog(data.trilha_auditoria);
         renderFinancialStatements(data);
@@ -4930,6 +5031,9 @@
         dot.classList.toggle('done', i < n);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      updateTemplateGuard();
+      updateTrilhaLiveVisibility();
+      if (n === 2 || n === 3) scheduleTrilhaLive();
     }
 
     function trilhaNext(from) {
@@ -5306,7 +5410,9 @@
       try {
         trilhaSyncToEngine();
         await evaluateProject();
-        renderTrilhaResult();
+        trilhaBaseInputs = getSimulatorInputs();
+        whatIfReset(false);
+        renderTrilhaResult(lastEvaluatedResult, false);
         trilhaGoTo(4);
       } catch (e) {
         alert('Erro ao calcular: ' + e.message);
@@ -5316,8 +5422,14 @@
       }
     }
 
-    function renderTrilhaResult() {
-      const data = lastEvaluatedResult || {};
+    function renderTrilhaResult(data, simulated) {
+      data = data || {};
+      const sub = document.getElementById('trilhaResultSub');
+      if (sub) {
+        sub.innerHTML = simulated
+          ? 'Cenário simulado pelo modo "e se" — <b>não aplicado</b> ao seu projeto ainda.<span class="sim-badge">simulação</span>'
+          : 'Resumo executivo calculado pelo motor de viabilidade (grafo DAG, paridade centavo a centavo com a planilha bancária).';
+      }
       const ind = data.indicadores_viabilidade || {};
       const uf = data.usos_e_fontes || {};
       const solv = data.solvencia_bancaria || {};
@@ -5400,9 +5512,235 @@
       }
     }
 
+    // ==========================================
+    // EXPERIÊNCIA DINÂMICA — prévia ao vivo, guard anti-template, "e se"
+    // ==========================================
+    let _trilhaLiveTimer = null;
+    let _trilhaLiveSeq = 0;
+    let trilhaBaseInputs = null;
+    let whatIfLastInputs = null;
+    let _whatIfTimer = null;
+    let _whatIfSeq = 0;
+
+    function _activeTrilhaStep() {
+      for (let i = 1; i <= 4; i++) {
+        if (document.getElementById('trilhaStep' + i).classList.contains('active')) return i;
+      }
+      return 0;
+    }
+
+    function updateTrilhaLiveVisibility() {
+      const bar = document.getElementById('trilhaLive');
+      if (!bar) return;
+      const step = _activeTrilhaStep();
+      if (step !== 2 && step !== 3) bar.classList.remove('open');
+      else if (bar.innerHTML.trim()) bar.classList.add('open');
+    }
+
+    function scheduleTrilhaLive() {
+      clearTimeout(_trilhaLiveTimer);
+      _trilhaLiveTimer = setTimeout(trilhaLivePreview, 700);
+    }
+
+    async function trilhaLivePreview() {
+      const step = _activeTrilhaStep();
+      const bar = document.getElementById('trilhaLive');
+      if (!bar || (step !== 2 && step !== 3)) { if (bar) bar.classList.remove('open'); return; }
+      trilhaSyncToEngine();
+      const inputs = getSimulatorInputs();
+      if (!(inputs.capacidade_instalada_anual_kg > 0) || !(inputs.preco_venda_principal_kg > 0)) {
+        bar.classList.remove('open');
+        return;
+      }
+      const seq = ++_trilhaLiveSeq;
+      bar.innerHTML = '<div class="live-title"><span class="live-dot"></span> Calculando prévia…</div>';
+      bar.classList.add('open');
+      try {
+        const data = await fetchJsonWithRetry('/projects/evaluate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inputs })
+        });
+        if (seq !== _trilhaLiveSeq) return; // resposta velha descartada
+        const ind = data.indicadores_viabilidade || {};
+        const uf = data.usos_e_fontes || {};
+        const solv = data.solvencia_bancaria || {};
+        const icsd = solv.media_icsd || 0;
+        const vpl = ind.vpl_liquido_12aa_rs || 0;
+        bar.innerHTML = `
+          <div class="live-title"><span class="live-dot"></span> Prévia ao vivo do seu projeto</div>
+          <div class="live-kpis">
+            <div class="lk">Investimento total <b>${fmtBRL(uf.usos_total_rs)}</b></div>
+            <div class="lk">FNO estimado <b>${fmtBRL(uf.financiamento_fomento_rs)}</b></div>
+            <div class="lk">Dinheiro que sobra (VPL) <b>${fmtBRL(vpl)}</b></div>
+            <div class="lk">Retorno ao ano (TIR) <b>${(ind.tir_interna_6_anos_pct || 0).toFixed(1)}%</b></div>
+          </div>
+          <div class="live-note">Folga p/ banco (ICSD): <b>${icsd ? icsd.toFixed(2) + 'x' : '—'}</b> · mínimo 1,30x. Valores mudam conforme você digita — confirme no passo 4.</div>`;
+        updateTemplateGuard();
+      } catch (e) {
+        if (seq !== _trilhaLiveSeq) return;
+        bar.classList.remove('open');
+      }
+    }
+
+    // Guard anti-contaminação de template (lado da UI): quando o produto não é
+    // charque e ainda há campos marcados como estimativa (.estimado), lista-os
+    // para confirmação explícita — o equivalente visual do REQUIRES_CONFIRMATION.
+    const TRILHA_EST_LABELS = {
+      trilhaCapacidade: 'quantidade vendida por ano',
+      trilhaPreco: 'preço de venda',
+      trilhaCustoMP: 'custo da matéria-prima',
+      trilhaCoef: 'coeficiente técnico (kg de MP por kg de produto)',
+      trilhaPrecoSubproduto: 'preço do subproduto',
+      trilhaObras: 'custo das obras',
+      trilhaMaquinas: 'custo das máquinas',
+      trilhaMoveis: 'custo de móveis/veículo',
+      trilhaTerreno: 'terreno/obra já pronta',
+    };
+
+    function updateTemplateGuard() {
+      const box = document.getElementById('trilhaTemplateGuard');
+      if (!box) return;
+      const produto = (document.getElementById('trilhaProduto').value || '').trim();
+      const estimados = Object.keys(TRILHA_EST_LABELS)
+        .filter(id => { const el = document.getElementById(id); return el && el.classList.contains('estimado'); })
+        .map(id => TRILHA_EST_LABELS[id]);
+      if (produto && !/charque/i.test(produto) && estimados.length) {
+        box.innerHTML = `<b>Confirme antes de protocolar:</b> seu produto é
+          <b>${produto}</b>, mas ${estimados.length} valor(es) ainda vêm do modelo de
+          referência: <b>${estimados.join(', ')}</b>. Toque em cada campo e ajuste à
+          sua realidade — a prévia recalcula na hora.`;
+        box.classList.add('open');
+      } else {
+        box.classList.remove('open');
+        box.innerHTML = '';
+      }
+    }
+
+    // ---- Simulador "e se" (passo 4): sliders → evaluate não-persistido ----
+    function _wi(id) { return parseFloat(document.getElementById(id).value); }
+
+    function whatIfBuildInputs() {
+      const base = trilhaBaseInputs || getSimulatorInputs();
+      const fPreco = _wi('wiPreco') / 100;
+      const fCap = _wi('wiCapacidade') / 100;
+      const fMp = _wi('wiCustoMP') / 100;
+      const fCapex = _wi('wiCapex') / 100;
+      const fin = _wi('wiFinanciamento') / 100;
+      const inputs = JSON.parse(JSON.stringify(base));
+      inputs.preco_venda_principal_kg = (base.preco_venda_principal_kg || 0) * fPreco;
+      inputs.capacidade_instalada_anual_kg = (base.capacidade_instalada_anual_kg || 0) * fCap;
+      inputs.preco_materia_prima_kg = (base.preco_materia_prima_kg || 0) * fMp;
+      for (const k of ['obras_civis_total_rs', 'maquinas_equipamentos_total_rs',
+                       'moveis_utensilios_total_rs', 'terreno_realizado_rs',
+                       'veiculo_total_rs', 'instalacoes_total_rs']) {
+        if (base[k] !== undefined) inputs[k] = (base[k] || 0) * fCapex;
+      }
+      if (Array.isArray(base.itens_investimento)) {
+        inputs.itens_investimento = base.itens_investimento.map(it => ({
+          ...it, valor_unitario: (it.valor_unitario || 0) * fCapex
+        }));
+      }
+      inputs.pct_financiamento_fomento = fin;
+      return inputs;
+    }
+
+    function whatIfInput() {
+      document.getElementById('wiPrecoVal').innerText = _wi('wiPreco') + '%';
+      document.getElementById('wiCapVal').innerText = _wi('wiCapacidade') + '%';
+      document.getElementById('wiMpVal').innerText = _wi('wiCustoMP') + '%';
+      document.getElementById('wiCapexVal').innerText = _wi('wiCapex') + '%';
+      document.getElementById('wiFinVal').innerText = _wi('wiFinanciamento') + '%';
+      clearTimeout(_whatIfTimer);
+      _whatIfTimer = setTimeout(whatIfEvaluate, 500);
+    }
+
+    async function whatIfEvaluate() {
+      if (!trilhaBaseInputs) return;
+      const inputs = whatIfBuildInputs();
+      whatIfLastInputs = inputs;
+      const status = document.getElementById('whatIfStatus');
+      const seq = ++_whatIfSeq;
+      status.innerText = 'Recalculando cenário…';
+      try {
+        const data = await fetchJsonWithRetry('/projects/evaluate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inputs })
+        });
+        if (seq !== _whatIfSeq) return;
+        renderTrilhaResult(data, true);
+        const baseVpl = ((lastEvaluatedResult || {}).indicadores_viabilidade || {}).vpl_liquido_12aa_rs || 0;
+        const vpl = (data.indicadores_viabilidade || {}).vpl_liquido_12aa_rs || 0;
+        const delta = vpl - baseVpl;
+        status.innerHTML = `Diferença no VPL vs. seu projeto: <b style="color:${delta >= 0 ? 'var(--agua)' : 'var(--ocre-deep)'}">${delta >= 0 ? '+' : ''}${fmtBRL(delta)}</b>. Toque em "Aplicar" para adotar este cenário.`;
+      } catch (e) {
+        if (seq !== _whatIfSeq) return;
+        status.innerText = 'Não foi possível simular este cenário (' + e.message + ').';
+      }
+    }
+
+    function whatIfReset(rerender) {
+      for (const [id, v] of [['wiPreco', 100], ['wiCapacidade', 100], ['wiCustoMP', 100], ['wiCapex', 100]]) {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+      }
+      const finEl = document.getElementById('wiFinanciamento');
+      if (finEl) {
+        const baseFin = trilhaBaseInputs && trilhaBaseInputs.pct_financiamento_fomento != null
+          ? Math.round(trilhaBaseInputs.pct_financiamento_fomento * 100) : 80;
+        finEl.value = baseFin;
+      }
+      whatIfInput();
+      clearTimeout(_whatIfTimer);
+      document.getElementById('whatIfStatus').innerText = '';
+      whatIfLastInputs = null;
+      if (rerender !== false && lastEvaluatedResult) renderTrilhaResult(lastEvaluatedResult, false);
+    }
+
+    async function whatIfApply() {
+      if (!whatIfLastInputs) {
+        document.getElementById('whatIfStatus').innerText = 'Ajuste os controles primeiro para gerar um cenário.';
+        return;
+      }
+      const i = whatIfLastInputs;
+      const set = (id, v) => { const el = document.getElementById(id); if (el) { el.value = v; el.classList.remove('estimado'); const f = el.closest('.form-group') && el.closest('.form-group').querySelector('.est-flag'); if (f) f.remove(); } };
+      set('trilhaPreco', i.preco_venda_principal_kg);
+      set('trilhaCapacidade', i.capacidade_instalada_anual_kg);
+      set('trilhaCustoMP', i.preco_materia_prima_kg);
+      set('trilhaObras', i.obras_civis_total_rs);
+      set('trilhaMaquinas', i.maquinas_equipamentos_total_rs);
+      set('trilhaMoveis', i.moveis_utensilios_total_rs);
+      set('trilhaTerreno', i.terreno_realizado_rs);
+      const pctEl = document.getElementById('pctFinanciamento');
+      if (pctEl) pctEl.value = Math.round((i.pct_financiamento_fomento || 0.8) * 100);
+      trilhaSyncToEngine();
+      document.getElementById('whatIfStatus').innerText = 'Cenário aplicado — recalculando projeto…';
+      try {
+        await evaluateProject();
+        trilhaBaseInputs = getSimulatorInputs();
+        whatIfReset(false);
+        renderTrilhaResult(lastEvaluatedResult, false);
+        document.getElementById('whatIfStatus').innerText = 'Cenário aplicado ao seu projeto.';
+      } catch (e) {
+        document.getElementById('whatIfStatus').innerText = 'Erro ao aplicar: ' + e.message;
+      }
+    }
+
+    // Recalcula a prévia e o guard sempre que o produtor digita/seleciona na Trilha
+    document.addEventListener('DOMContentLoaded', () => {
+      const zone = document.getElementById('trilhaZone');
+      if (zone) {
+        zone.addEventListener('input', () => { updateTemplateGuard(); scheduleTrilhaLive(); });
+        zone.addEventListener('change', () => { updateTemplateGuard(); scheduleTrilhaLive(); });
+      }
+    });
+
     function toggleExpertMode(show) {
       document.getElementById('expertZone').style.display = show ? 'block' : 'none';
       document.getElementById('trilhaZone').style.display = show ? 'none' : 'block';
+      const bar = document.getElementById('trilhaLive');
+      if (bar && show) bar.classList.remove('open');
       if (show) { switchTab('simulador'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     }
 

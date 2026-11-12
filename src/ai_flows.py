@@ -1,0 +1,328 @@
+"""Flows de IA generativa — scaffold determinístico da Fase 1 (Genkit-ready).
+
+Fronteira rígida cálculo × semântica: estes módulos apenas **estruturam**
+entradas (upstream) e **compõem** narrativa (downstream). Nenhum número é
+produzido aqui — os flows downstream emitem tokens ``{{NODE:...}}`` /
+``{{KPI:...}}`` resolvidos por ``src.guardrails.bind_tokens`` a partir do
+resultado do FinancialViabilityDAG.
+
+Cada flow aceita um ``backend`` plugável: sem credenciais do Firebase Genkit /
+Vertex AI, opera em modo ``mock_deterministic`` (heurísticas locais), mantendo
+o contrato de saída idêntico para quando o backend real for conectado.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Callable, Dict, List, Literal, Optional
+
+from pydantic import BaseModel, Field
+
+from src import guardrails
+
+BACKEND_ID = "mock_deterministic"
+
+
+# ---------------------------------------------------------------------------
+# Flow upstream 1 — voiceToMvpsFlow (transcrição → nós-raiz MVPS)
+# ---------------------------------------------------------------------------
+
+class ExtractedFieldConfidence(BaseModel):
+    node_key: str = Field(description="Chave exata do INPUT_ROOT em MinimumViableProjectInputs")
+    extracted_value: Any
+    unit_mentioned: str = Field(default="", description="Unidade falada pelo produtor")
+    normalized_to_mvps_unit: bool = True
+    conversion_memory: str = ""
+    confidence: float = Field(ge=0.0, le=1.0)
+    verbatim_quote: str = ""
+
+
+class VoiceMvpsExtractionSchema(BaseModel):
+    transcript_raw: str
+    detected_sector: Literal["INDUSTRIA", "AGROPECUARIA", "COMERCIO", "SERVICOS", "TURISMO"]
+    extracted_nodes: List[ExtractedFieldConfidence]
+    contaminated_defaults_to_clear: List[str] = Field(
+        default_factory=list,
+        description="Nós com default do caso-base que devem ir para missing_human_nodes",
+    )
+    confirmation_message_whatsapp: str
+    engine: str = BACKEND_ID
+
+
+_SECTOR_KEYWORDS: List[tuple] = [
+    (r"queij|leite|latic[ií]nio|gado|bovin|frango|gr[aã]o|soja|milho|arroz|"
+     r"tambaqui|peixe|pisci|bode|caprin|ovelha|porco|mel\b|hortali|mandioca|"
+     r"agricult|fazenda|s[ií]tio|ch[aá]cara", "AGROPECUARIA"),
+    (r"f[aá]brica|ind[uú]stria|charque|processamento|beneficiamento|"
+     r"frigor[ií]fico|confecc|m[oó]veis|serralheria", "INDUSTRIA"),
+    (r"turismo|pousada|hotel|jalap[aã]o|restaurante|ecoturismo", "TURISMO"),
+    (r"loja|venda|mercado|com[eé]rcio|revenda|armaz[eé]m", "COMERCIO"),
+    (r"servi[cç]o|oficina|consultoria|energia solar|manuten[cç][aã]o", "SERVICOS"),
+]
+
+_NUM = r"(\d+(?:[.,]\d+)?)"
+
+
+def _find_number_near(text: str, keywords: List[str], window: int = 40) -> Optional[tuple]:
+    """Retorna (valor_float, trecho) do primeiro número próximo a uma keyword."""
+    for kw in keywords:
+        for m in re.finditer(kw, text):
+            span = text[max(0, m.start() - window): m.end() + window]
+            nm = re.search(_NUM, span)
+            if nm:
+                return float(nm.group(1).replace(",", ".")), span.strip()
+    return None
+
+
+def _find_product(text: str) -> Optional[str]:
+    m = re.search(
+        r"(queijo(?:\s+\w+)?|charque|carne de bode|tambaqui|til[aá]pia|"
+        r"polpa de \w+|mel\b|artesanato de \w+|arroz|milho|soja|"
+        r"energia solar|\w+(?=\s+(?:por quilo|por kg|por litro)))",
+        text,
+    )
+    return m.group(0).strip() if m else None
+
+
+def extract_mvps_from_transcript(
+    transcript: str,
+    backend: Optional[Callable[[str], VoiceMvpsExtractionSchema]] = None,
+) -> VoiceMvpsExtractionSchema:
+    """Mock determinístico do ``voiceToMvpsFlow``.
+
+    Em produção, o backend real (Cloud Speech-to-Text v2 + Gemini 2.5 Flash
+    com structured output) é injetado via ``backend``; aqui, heurísticas de
+    regex extraem produto/setor/quantidades da transcrição pt-BR e montam o
+    mesmo contrato ``VoiceMvpsExtractionSchema``.
+    """
+    if backend is not None:
+        return backend(transcript)
+
+    text = (transcript or "").lower()
+    sector = "INDUSTRIA"
+    for pattern, detected in _SECTOR_KEYWORDS:
+        if re.search(pattern, text):
+            sector = detected
+            break
+
+    nodes: List[ExtractedFieldConfidence] = []
+
+    produto = _find_product(text)
+    if produto:
+        nodes.append(ExtractedFieldConfidence(
+            node_key="produto_principal",
+            extracted_value=produto.title(),
+            unit_mentioned="texto",
+            confidence=0.8,
+            verbatim_quote=produto,
+        ))
+
+    specs = [
+        ("capacidade_instalada_anual_kg",
+         [r"kg por ano", r"quilos por ano", r"por ano", r"ano de produ"], 0.75),
+        ("preco_venda_principal_kg",
+         [r"por \d+[.,]?\d* reais", r"vendo .*?a ", r"reais o quilo", r"reais cada"], 0.7),
+        ("preco_materia_prima_kg",
+         [r"custa \d+", r"pago \d+", r"custo de \d+", r"mat[ée]ria.prima"], 0.65),
+        ("capacidade_instalada_anual_kg",
+         [r"kg por m[êe]s", r"quilos por m[êe]s"], 0.7),
+    ]
+    seen = {n.node_key for n in nodes}
+    for node_key, kws, conf in specs:
+        if node_key in seen:
+            continue
+        found = _find_number_near(text, kws)
+        if found:
+            valor, trecho = found
+            monthly = (
+                node_key == "capacidade_instalada_anual_kg"
+                and ("por mês" in trecho or "por mes" in trecho)
+            )
+            nodes.append(ExtractedFieldConfidence(
+                node_key=node_key,
+                extracted_value=valor * 12 if monthly else valor,
+                unit_mentioned="kg/mês" if monthly else ("R$/unidade" if "reais" in trecho or "custa" in trecho or "pago" in trecho else "kg/ano"),
+                normalized_to_mvps_unit=True,
+                conversion_memory=f"{valor} × 12 = {valor * 12}" if monthly else f"{valor} mantido",
+                confidence=conf,
+                verbatim_quote=trecho[:160],
+            ))
+            seen.add(node_key)
+
+    defaults_to_clear: List[str] = []
+    if produto and "charque" not in produto.lower():
+        defaults_to_clear = [
+            "coef_materia_prima_por_kg", "preco_materia_prima_kg",
+            "coef_mat_secundario_por_kg", "preco_mat_secundario_kg",
+            "subproduto_nome", "preco_venda_subproduto_kg",
+            "obras_civis_total_rs", "maquinas_equipamentos_total_rs",
+            "moveis_utensilios_total_rs", "folha_direta_anual_rs",
+        ]
+
+    resumo = ", ".join(
+        f"{n.node_key}={n.extracted_value}" for n in nodes
+    ) or "nenhum dado reconhecido"
+    confirmacao = (
+        f"Entendi que seu projeto é de {produto.title() if produto else 'produção'} "
+        f"({sector.lower()}). Anotei: {resumo}. Está certo? Responda SIM para "
+        "confirmar ou corrija o que estiver errado."
+    )
+
+    return VoiceMvpsExtractionSchema(
+        transcript_raw=transcript or "",
+        detected_sector=sector,
+        extracted_nodes=nodes,
+        contaminated_defaults_to_clear=defaults_to_clear,
+        confirmation_message_whatsapp=confirmacao,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Flow downstream — narrativeComposerFlow (tokens {{NODE:}}/{{KPI:}} only)
+# ---------------------------------------------------------------------------
+
+class NarrativeSection(BaseModel):
+    secao_id: str
+    titulo: str
+    texto_tokens: str = Field(
+        description="Prosa com tokens {{NODE:key}}/{{KPI:path}} — zero cifras livres"
+    )
+
+
+class NarrativeBundle(BaseModel):
+    kind: Literal["carta_consulta", "definitivo"] = "carta_consulta"
+    secoes: List[NarrativeSection]
+    engine: str = BACKEND_ID
+    leaks: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+def compose_narrative_tokens(
+    kind: str = "carta_consulta",
+) -> NarrativeBundle:
+    """Esqueleto narrativo de padrão bancário, exclusivamente em tokens.
+
+    O compositor real (Gemini 2.5 Pro + Context Caching das normas) substituirá
+    estes templates; o contrato (tokens + verificação de leaks) permanece.
+    """
+    secoes = [
+        NarrativeSection(
+            secao_id="enquadramento",
+            titulo="Enquadramento Normativo e Jurisdicional",
+            texto_tokens=(
+                "O empreendimento {{NODE:razao_social}}, estabelecido no município de "
+                "{{NODE:municipio}}/{{NODE:uf}}, enquadra-se como {{KPI:enquadramento_e_financiadores.enquadramento_societario_tributario}} "
+                "e é elegível ao {{KPI:enquadramento_e_financiadores.fundo_constitucional_competente}} "
+                "nos termos da Lei nº 7.827/1989 e da Programação Financeira FNO vigente."
+            ),
+        ),
+        NarrativeSection(
+            secao_id="justificativa_regional",
+            titulo="Justificativa Estratégica e Inserção Regional",
+            texto_tokens=(
+                "O projeto de produção de {{NODE:produto_principal}} em {{NODE:municipio}} "
+                "alinha-se ao vetor estratégico {{NODE:vetor_tocantins_2045_code}} do "
+                "planejamento Tocantins 2045, na linhagem do eixo de agroindustrialização "
+                "do Plano Estratégico 1993–2010."
+            ),
+        ),
+        NarrativeSection(
+            secao_id="capacidade_pagamento",
+            titulo="Defesa de Capacidade de Pagamento e Liquidez",
+            texto_tokens=(
+                "O investimento total de {{KPI:usos_e_fontes.usos_total_rs}} é coberto por "
+                "financiamento de {{KPI:usos_e_fontes.financiamento_fomento_rs}} e recursos "
+                "próprios/terceiros, com a invariante Usos ≡ Fontes verificada centavo a "
+                "centavo. O VPL a {{NODE:tma_desconto_anual}} de TMA atinge "
+                "{{KPI:indicadores_viabilidade.vpl_liquido_12aa_rs}}, com TIR de "
+                "{{KPI:indicadores_viabilidade.tir_interna_6_anos_pct}} ao ano e payback "
+                "descontado de {{KPI:indicadores_viabilidade.payback_descontado_anos}} anos. "
+                "O ICSD mínimo observado é {{KPI:solvencia_bancaria.politica.dscr_minimo_observado}}x, "
+                "contra o piso normativo de {{NODE:dscr_minimo_politica}}x."
+            ),
+        ),
+    ]
+    if kind == "definitivo":
+        secoes.append(NarrativeSection(
+            secao_id="processo_produtivo",
+            titulo="Engenharia do Processo Produtivo e Coeficientes Técnicos",
+            texto_tokens=(
+                "À capacidade instalada de {{NODE:capacidade_instalada_anual_kg}} por ano, "
+                "cada unidade de {{NODE:produto_principal}} consome "
+                "{{NODE:coef_materia_prima_por_kg}} de matéria-prima a "
+                "{{NODE:preco_materia_prima_kg}} e {{NODE:coef_mat_secundario_por_kg}} de "
+                "insumos secundários, gerando receita ao preço de "
+                "{{NODE:preco_venda_principal_kg}} por unidade vendida."
+            ),
+        ))
+    bundle = NarrativeBundle(kind=kind, secoes=secoes)
+    bundle.leaks = [
+        {"secao_id": s.secao_id, **leak}
+        for s in secoes
+        for leak in guardrails.scan_numeric_leaks(s.texto_tokens)
+    ]
+    return bundle
+
+
+def _bind_keyed(
+    text: str,
+    resolver: Callable[[str, str], Any],
+    formatter_for: Callable[[str], Callable[[Any], str]],
+) -> tuple:
+    """Variante de ``guardrails.bind_tokens`` cujo formatador recebe a chave do
+    token (permite decidir moeda × percentual por sufixo do campo)."""
+    bindings: List[Dict[str, Any]] = []
+    unresolved: List[str] = []
+
+    def _sub(match: "re.Match[str]") -> str:
+        kind, key = match.group(1), match.group(2)
+        value = resolver(kind, key)
+        if value is None:
+            unresolved.append(key)
+            return match.group(0)
+        rendered = formatter_for(key)(value)
+        bindings.append({"token": match.group(0), "kind": kind, "key": key, "valor": value})
+        return rendered
+
+    return guardrails.TOKEN_RE.sub(_sub, text), bindings, unresolved
+
+
+def render_narrative(
+    bundle: NarrativeBundle,
+    result: Dict[str, Any],
+    inputs: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Resolve os tokens do bundle contra o resultado do DAG.
+
+    Retorna ``{"secoes_renderizadas": [...], "bindings": [...], "unresolved":
+    [...]}`` — bindings alimenta o lineage manifest do dossiê.
+    """
+    resolver = guardrails.kpi_resolver(result, inputs)
+
+    # Formatador ciente da chave: sufixo ``_pct`` ou fração <= 1 em campo de
+    # taxa/alíquota/TMA rende percentual pt-BR; demais seguem a heurística.
+    def _fmt_keyed(key: str) -> Callable[[Any], str]:
+        def _fmt(value: Any) -> str:
+            if key.endswith("_pct") and isinstance(value, (int, float)):
+                return guardrails.fmt_pct(value)
+            if (
+                isinstance(value, (int, float))
+                and 0 < value <= 1
+                and re.search(r"tma|taxa|aliquota|pct|juros", key)
+            ):
+                return guardrails.fmt_pct(value * 100)
+            return guardrails._heuristic_format(value)
+        return _fmt
+
+    rendered: List[Dict[str, str]] = []
+    bindings: List[Dict[str, Any]] = []
+    unresolved: List[str] = []
+    for s in bundle.secoes:
+        texto, b, u = _bind_keyed(s.texto_tokens, resolver, _fmt_keyed)
+        rendered.append({"secao_id": s.secao_id, "titulo": s.titulo, "texto": texto})
+        bindings.extend({"secao_id": s.secao_id, **x} for x in b)
+        unresolved.extend(u)
+    return {
+        "secoes_renderizadas": rendered,
+        "bindings": bindings,
+        "unresolved": sorted(set(unresolved)),
+    }

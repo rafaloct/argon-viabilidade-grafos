@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from src import (
     __version__,
+    ai_flows,
     api_fco,
     checklist_documental,
     db,
@@ -32,6 +33,7 @@ from src.engine import (
     MinimumViableProjectInputs,
     _MVPS_COMPONENTS,
     detect_missing_human_inputs,
+    detect_template_default_inheritance,
 )
 
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__)
@@ -247,6 +249,11 @@ def projects_evaluate(
                     **result,
                     "graph": {"nodes": len(payload["nodes"]), "edges": len(payload["edges"])},
                 }
+    # Guard anti-contaminação de template (campos herdados do caso-base
+    # Charque (kg) quando o produto é outro) — fail-visible, não bloqueia.
+    contaminacao = detect_template_default_inheritance(body.inputs)
+    if contaminacao["campos_suspeitos"]:
+        result = {**result, "avisos_contaminacao_template": contaminacao}
     return result
 
 
@@ -553,9 +560,74 @@ def projects_missing_inputs(body: Dict[str, Any]) -> dict:
         "complete": not missing,
         "project_id": project_id,
         "inputs": inputs_snapshot,
+        "template_defaults": detect_template_default_inheritance(inputs_snapshot),
         "notified": _notify_missing_inputs(
             missing, body, project_id=project_id, inputs=inputs_snapshot
         ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# FASE 1 IA GENERATIVA — scaffold determinístico (Genkit-ready)
+# ---------------------------------------------------------------------------
+
+
+class VoiceExtractRequest(BaseModel):
+    transcript: str = ""
+
+
+class NarrativePreviewRequest(BaseModel):
+    inputs: Dict[str, Any] = Field(default_factory=dict)
+    kind: str = "carta_consulta"
+
+
+@app.post("/ai/voice-extract")
+def ai_voice_extract(body: VoiceExtractRequest) -> dict:
+    """Scaffold do ``voiceToMvpsFlow``: transcrição → nós-raiz MVPS tipados.
+
+    Opera em modo ``mock_deterministic`` até a conexão do backend Genkit
+    (Cloud Speech-to-Text v2 + Gemini structured output). Nunca calcula:
+    apenas estrutura campos e marca defaults contaminados do caso-base.
+    """
+    extraction = ai_flows.extract_mvps_from_transcript(body.transcript)
+    inputs_parciais = {
+        n.node_key: n.extracted_value for n in extraction.extracted_nodes
+    }
+    return {
+        "extraction": extraction.model_dump(),
+        "inputs_parciais": inputs_parciais,
+        "missing_human_nodes": detect_missing_human_inputs(inputs_parciais),
+        "template_defaults": detect_template_default_inheritance(inputs_parciais),
+    }
+
+
+@app.post("/ai/narrative-preview")
+def ai_narrative_preview(body: NarrativePreviewRequest) -> dict:
+    """Scaffold do ``narrativeComposerFlow``: narrativa em tokens + render.
+
+    Demonstra o Token Binding ponta a ponta: seções com ``{{NODE:}}/{{KPI:}}``
+    são resolvidas contra o resultado real do DAG; ``leaks`` deve ser zero
+    (Numeric Leak Detector), e ``bindings`` alimenta o lineage manifest.
+    """
+    if body.kind not in ("carta_consulta", "definitivo"):
+        raise HTTPException(422, "kind deve ser 'carta_consulta' ou 'definitivo'")
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    try:
+        result = dag.evaluate()
+    except ZeroDivisionError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Divisão por zero durante a avaliação do DAG: {exc}",
+        )
+    bundle = ai_flows.compose_narrative_tokens(kind=body.kind)
+    rendered = ai_flows.render_narrative(bundle, result, dataclasses.asdict(inp))
+    return {
+        "engine": ai_flows.BACKEND_ID,
+        "kind": body.kind,
+        "secoes_tokens": [s.model_dump() for s in bundle.secoes],
+        "leaks": bundle.leaks,
+        **rendered,
     }
 
 
