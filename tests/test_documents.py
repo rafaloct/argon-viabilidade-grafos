@@ -196,6 +196,39 @@ def _brl_fmt(v):
     return "R$ " + f"{float(v):,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def test_render_projeto_definitivo_camada_narrativa_legado():
+    """Camada de prosa do documento legado: cada seção do definitivo abre com
+    parágrafo narrativo ('memória de cálculo') interpolando valores reais."""
+    result, inp = _result_and_inputs()
+    html = documents.render_projeto_definitivo(result, inp)
+    paragrafos = html.count('<p class="narrativa">')
+    # 21 seções com prosa introdutória (legado §4.1-5.7.1 / V.1-V.3.3)
+    assert paragrafos >= 18
+    # Enquadramento narrativo (seção pura-prosa no legado)
+    enq = result["enquadramento_e_financiadores"]
+    assert enq["enquadramento_societario_tributario"] in html
+    assert "competente para o financiamento" in html
+    # Memória Fleuriet do capital de giro com os prazos parametrizados
+    assert "metodologia Fleuriet" in html
+    assert f"caixa mínimo de {inp.prazo_caixa_minimo_dias:.0f} dias" in html
+    # Narrativa de retorno (legado §V.3.2 — valor atual líquido)
+    assert "taxa mínima de atratividade" in html
+    assert _brl_fmt(result["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]) in html
+    # Fases da dívida do legado §4.3 (carência/amortização/prazo)
+    assert "fases da dívida" in html
+    # Memória da projeção de resultado (legado §5.5.1)
+    assert "deduções sobre vendas" in html
+    assert f"{inp.aliquota_icms_vendas * 100:.0f}%" in html
+
+
+def test_render_carta_consulta_tem_narrativa_nas_secoes_compartilhadas():
+    """A Carta Consulta herda a prosa introdutória das seções compartilhadas."""
+    result, inp = _result_and_inputs()
+    html = documents.render_carta_consulta(result, inp)
+    assert '<p class="narrativa">' in html
+    assert "usos = fontes" in html
+
+
 def test_render_projeto_definitivo_dre_detalhada():
     """DRE gerencial de 12 linhas renderiza valores reais do motor."""
     result, inp = _result_and_inputs()

@@ -45,6 +45,11 @@ GRAPH_FORMULA_LABELS = {
     "icms_credito_entradas": "Crédito de ICMS das entradas (MP + material secundário/embalagem + energia)",
     "icms_credito_ciap": "CIAP — crédito de ICMS do ativo imobilizado em 48 avos (opt-in L7; zero no legado)",
     "saldo_credor_icms": "Excedente de créditos sobre débitos de ICMS (compensável; zero no legado)",
+    "icms_st_rob_interestadual": "Parcela da ROB destinada a outros UFs (ROB x pct_vendas_interestaduais; opt-in ICMS-ST)",
+    "icms_st_base_st": "PVPA = receita interestadual x (1 + MVA ajustada) — base de cálculo presumida do ICMS-ST",
+    "icms_st_proprio_interestadual": "ICMS próprio da operação interestadual (receita interestadual x alíquota interestadual)",
+    "icms_st_devido": "ICMS-ST bruto sobre a base presumida (base_ST x alíquota interna do UF de destino)",
+    "icms_st_a_recolher": "ICMS-ST líquido a recolher por conta do UF de destino (débito ST - ICMS próprio, piso zero; consultivo)",
     "desp_operacionais": "Despesas comerciais + administrativas + financeiras",
     "lucro_liquido": "LLAIR - IRPJ",
     "necessidades_giro": "Caixa mínimo + vendas a prazo + estoques de MP/MS/PA",
@@ -242,6 +247,32 @@ class MinimumViableProjectInputs:
     icms_credito_detalhado: bool = False
     aliquota_icms_compras: Optional[float] = None  # None → = aliquota_icms_vendas
     capex_gera_credito_icms_pct: float = 1.0  # fração do investimento a realizar elegível ao CIAP
+
+    # Cluster 11: ICMS Substituição Tributária (ICMS-ST — LC nº 87/1996, art. 6º).
+    # Camada OPT-IN e estritamente CONSULTIVA: quando aplicar_icms_st=True, o
+    # resultado ganha o bloco aditivo "icms_st"; o ICMS-ST NÃO entra em
+    # deducoes_vendas, DRE ou fluxo de caixa neste milestone (integrá-lo
+    # alteraria o Golden Master e exige decisão de baseline própria).
+    #
+    # Mecânica: a empresa que vende mercadoria sujeita a ST para outro UF
+    # (operação interestadual) recolhe, por conta do Estado de destino, o ICMS
+    # presumido da cadeia subsequente:
+    #   base_st (PVPA)      = receita interestadual × (1 + MVA/IVA ajustada)
+    #   icms_st_devido      = base_st × alíquota interna do UF de destino
+    #   icms_proprio        = receita interestadual × alíquota interestadual
+    #   icms_st_a_recolher  = icms_st_devido − icms_proprio (piso zero)
+    cnae_principal: Optional[str] = None  # CNAE principal (conector Receita/CNPJ; embasa a lista de mercadorias sujeitas a ST)
+    pct_vendas_interestaduais: float = 0.0  # fração (0..1) da ROB destinada a outros UFs
+    aplicar_icms_st: bool = False
+    mva_ajustada_pct: Optional[float] = None  # None → MVA documental padrão de 40% (0.40); idealmente MVA original do convênio/protocolo ajustada pela razão das alíquotas
+    aliquota_icms_interna_destino: Optional[float] = None  # None → aliquota_icms_vendas (UF de destino = UF da operação)
+    # Alíquota interestadual: 4% nas operações originadas nas regiões Sul e
+    # Sudeste (exceto ES) com destino a Norte, Nordeste, Centro-Oeste ou ES
+    # (Resolução SF nº 13/2012); 7% nas demais operações internas; 12% para
+    # mercadoria importada. Default 0.04: caso típico do TO de insumos/máquinas
+    # vindos do Sul/Sudeste e venda para o mercado Norte/Nordeste — ajuste
+    # conforme a rota efetiva da operação.
+    aliquota_icms_interestadual: float = 0.04
 
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
@@ -999,6 +1030,79 @@ class FinancialViabilityDAG:
             ),
         }
 
+        # ICMS Substituição Tributária (ICMS-ST — LC nº 87/1996, art. 6º;
+        # camada OPT-IN consultiva): a empresa que vende mercadoria sujeita a
+        # ST para outro UF recolhe, por conta do Estado de destino, o ICMS
+        # presumido da cadeia subsequente. base_st (PVPA) = receita
+        # interestadual × (1 + MVA ajustada); ST a recolher = base_st ×
+        # alíquota interna do destino − ICMS próprio da operação (receita
+        # interestadual × alíquota interestadual). BLOCO CONSULTIVO: não
+        # alimenta deducoes_vendas, DRE nem fluxo de caixa neste milestone —
+        # decisão de baseline pendente.
+        icms_st: Optional[Dict[str, Any]] = None
+        if inp.aplicar_icms_st:
+            pct_inter = min(1.0, max(0.0, inp.pct_vendas_interestaduais))
+            aliq_interna_destino = (
+                inp.aliquota_icms_interna_destino
+                if inp.aliquota_icms_interna_destino is not None
+                else inp.aliquota_icms_vendas
+            )
+            mva_utilizada = (
+                inp.mva_ajustada_pct if inp.mva_ajustada_pct is not None else 0.40
+            )
+            rob_interestadual = [r * pct_inter for r in rob]
+            base_st = [r * (1.0 + mva_utilizada) for r in rob_interestadual]
+            icms_proprio_inter = [
+                r * inp.aliquota_icms_interestadual for r in rob_interestadual
+            ]
+            icms_st_devido = [b * aliq_interna_destino for b in base_st]
+            # Piso zero: o ICMS-ST retido nunca devolve crédito ao contribuinte
+            # neste modelo simplificado (excedente não é restituível em caixa).
+            icms_st_a_recolher = [
+                max(0.0, icms_st_devido[t] - icms_proprio_inter[t])
+                for t in range(n_years)
+            ]
+            if pct_inter <= 0.0:
+                obs_st = (
+                    "Sem vendas interestaduais (pct_vendas_interestaduais = 0): ICMS-ST "
+                    "não se aplica — a substituição tributária só incide sobre "
+                    "operações destinadas a outro UF. Bloco consultivo, sem efeito "
+                    "em deduções de vendas, DRE ou fluxo de caixa."
+                )
+            else:
+                obs_st = (
+                    "Bloco consultivo: o ICMS-ST é apurado à parte e NÃO entra em "
+                    "deduções de vendas, DRE ou fluxo de caixa neste milestone "
+                    "(integrá-lo ao regime efetivo exige decisão de baseline própria). "
+                    f"MVA ajustada utilizada = {mva_utilizada * 100:.0f}%"
+                    + (
+                        " (padrão documental de 40% — informe mva_ajustada_pct com a "
+                        "MVA original do convênio/protocolo ajustada pela razão das "
+                        "alíquotas para operações interestaduais)."
+                        if inp.mva_ajustada_pct is None
+                        else " (informada pelo usuário)."
+                    )
+                )
+            icms_st = {
+                "cnae_principal": inp.cnae_principal,
+                "pct_vendas_interestaduais": pct_inter,
+                "aliquota_icms_interna_destino_efetiva": aliq_interna_destino,
+                "aliquota_icms_interestadual": inp.aliquota_icms_interestadual,
+                "mva_utilizada": mva_utilizada,
+                "aplicavel": pct_inter > 0.0,
+                "rob_interestadual_rs": [round(x, 2) for x in rob_interestadual],
+                "base_st_rs": [round(x, 2) for x in base_st],
+                "icms_proprio_interestadual_rs": [round(x, 2) for x in icms_proprio_inter],
+                "icms_st_devido_rs": [round(x, 2) for x in icms_st_devido],
+                "icms_st_a_recolher_rs": [round(x, 2) for x in icms_st_a_recolher],
+                "observacao": obs_st,
+            }
+            self._add_node("icms_st_rob_interestadual", rob_interestadual, ["rob", "pct_vendas_interestaduais"])
+            self._add_node("icms_st_base_st", base_st, ["icms_st_rob_interestadual", "mva_ajustada_pct"])
+            self._add_node("icms_st_proprio_interestadual", icms_proprio_inter, ["icms_st_rob_interestadual", "aliquota_icms_interestadual"])
+            self._add_node("icms_st_devido", icms_st_devido, ["icms_st_base_st", "aliquota_icms_interna_destino"])
+            self._add_node("icms_st_a_recolher", icms_st_a_recolher, ["icms_st_devido", "icms_st_proprio_interestadual"])
+
         # Reforma Tributária do Consumo (EC 132/2023 + LC 214/2025) — bloco consultivo
         cronograma_rt = [
             {"periodo": "2026", "cbs": "0,9% (ano-teste, compensa PIS/Cofins)", "ibs": "0,1% estadual", "icms_iss": "integral"},
@@ -1226,6 +1330,10 @@ class FinancialViabilityDAG:
             },
             "analise_regime_tributario": analise_regime_tributario,
             "reforma_tributaria_consumo": reforma_tributaria_consumo,
+            # Bloco aditivo ICMS-ST (opt-in consultivo): só existe no resultado
+            # quando aplicar_icms_st=True — o default não emite a chave e
+            # preserva o contrato de saída certificado.
+            **({"icms_st": icms_st} if icms_st is not None else {}),
             "analise_estresse": analise_estresse,
             "trilha_auditoria": trilha_auditoria,
             "indicadores_viabilidade": {
@@ -1270,6 +1378,16 @@ class FinancialViabilityDAG:
                 "pro_labore_classificacao": inp.pro_labore_classificacao,
                 "icms_credito_detalhado": inp.icms_credito_detalhado,
                 "aliquota_icms_compras_efetiva": round(aliquota_compras_icms, 4),
+                # ICMS-ST (opt-in): quando ativo, o bloco "icms_st" é estritamente
+                # consultivo — não alimenta deduções de vendas, DRE ou caixa.
+                "icms_st_consultivo": inp.aplicar_icms_st,
+                "icms_st_nota": (
+                    "ICMS-ST ativado como camada consultiva aditiva: apurado no "
+                    "bloco 'icms_st' sem efeito em deduções de vendas, DRE ou "
+                    "fluxo de caixa (baseline inalterado)."
+                    if inp.aplicar_icms_st
+                    else "ICMS-ST desativado (opt-in)."
+                ),
                 "custo_capital": {
                     "custo_equity_anual": inp.custo_equity_anual,
                     "custo_divida_pos_imposto_aa": round(custo_divida_pos_imposto, 4),

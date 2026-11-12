@@ -28,6 +28,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .kpi .label { font-size: 11px; color: #555; text-transform: uppercase; }
 .kpi .value { font-size: 18px; font-weight: bold; color: #14532d; }
 .alert { background: #fffbeb; border: 1px solid #f59e0b; padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
+p.narrativa { text-align: justify; margin: 4px 0 12px 0; color: #374151; }
 footer { margin-top: 32px; font-size: 11px; color: #777; border-top: 1px solid #e2e8f0; padding-top: 8px; }
 """
 
@@ -134,8 +135,39 @@ def _kpi_cards(items: List[tuple]) -> str:
     return f'<div style="margin: 12px 0;">{cards}</div>'
 
 
+def _narrativa(texto: str) -> str:
+    """Parágrafo de prosa/memória de cálculo no estilo do documento legado."""
+    return f'<p class="narrativa">{texto}</p>'
+
+
+def _milhar(value: Any) -> str:
+    """Inteiro com separador de milhar PT-BR (ex.: 2.000.000)."""
+    try:
+        return f"{float(value):,.0f}".replace(",", ".")
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _dec(value: Any, digits: int = 2) -> str:
+    """Decimal PT-BR com vírgula (ex.: 1,54)."""
+    try:
+        return f"{float(value):.{digits}f}".replace(".", ",")
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _plural(n: Any, singular: str, plural: str) -> str:
+    return singular if n == 1 else plural
+
+
 def _identificacao_html(inp: Any) -> str:
-    return _table(
+    intro = _narrativa(
+        f"O presente projeto de viabilidade econômica e financeira refere-se à implantação de "
+        f"{_esc(inp.razao_social)}, unidade produtiva de {_esc(inp.produto_principal)} sediada no "
+        f"município de {_esc(inp.municipio)}/{_esc(inp.uf)}, inserida no vetor estratégico "
+        f"{_esc(inp.vetor_tocantins_2045_code)} do Tocantins 2045."
+    )
+    return intro + _table(
         ["Campo", "Valor"],
         [
             ["Razão Social", inp.razao_social],
@@ -152,7 +184,15 @@ def _identificacao_html(inp: Any) -> str:
 
 def _usos_e_fontes_html(result: Dict[str, Any]) -> str:
     uf = result.get("usos_e_fontes", {})
-    tabela = _money_table([
+    intro = _narrativa(
+        f"O quadro de usos e fontes consolida, para o primeiro ano, os recursos já realizados e a "
+        f"realizar pelo empreendimento. Os usos totais de {_brl(uf.get('usos_total_rs'))} são "
+        f"integralmente cobertos pelas fontes — {_brl(uf.get('financiamento_fomento_rs'))} do fundo "
+        f"constitucional, {_brl(uf.get('recursos_terceiros_giro_rs'))} de recursos de terceiros para "
+        f"capital de giro e {_brl(uf.get('recursos_proprios_rs'))} de recursos próprios do "
+        f"empresário —, respeitada a invariante contábil usos = fontes."
+    )
+    tabela = intro + _money_table([
         ("Usos totais", uf.get("usos_total_rs")),
         ("Financiamento de fomento", uf.get("financiamento_fomento_rs")),
         ("Recursos de terceiros (giro)", uf.get("recursos_terceiros_giro_rs")),
@@ -172,9 +212,17 @@ def _usos_e_fontes_html(result: Dict[str, Any]) -> str:
     return tabela
 
 
-def _financiamento_html(result: Dict[str, Any]) -> str:
+def _financiamento_html(result: Dict[str, Any], inp: Any) -> str:
     resumo = result.get("resumo_investimento", {})
-    return _money_table([
+    fin_pct = float(getattr(inp, "pct_financiamento_fomento", 0.0) or 0.0) * 100.0
+    giro_pct = float(getattr(inp, "pct_capital_giro_associado", 0.0) or 0.0) * 100.0
+    intro = _narrativa(
+        f"O financiamento de fomento participa com {fin_pct:.0f}% dos itens financiáveis, cabendo a "
+        f"participação de recursos próprios do empresário de {100.0 - fin_pct:.0f}%. No primeiro ano "
+        f"não há necessidade de inversões próprias em giro na empresa, atendida pelo capital de giro "
+        f"associado de até {giro_pct:.0f}% dos investimentos fixos financiados."
+    )
+    return intro + _money_table([
         ("Investimento fixo total", resumo.get("inv_fixo_total_rs")),
         ("Investimento total do empreendimento", resumo.get("inv_total_empreendimento_rs")),
         ("Financiamento de fomento", resumo.get("financiamento_fomento_rs")),
@@ -182,9 +230,16 @@ def _financiamento_html(result: Dict[str, Any]) -> str:
     ])
 
 
-def _enquadramento_html(result: Dict[str, Any]) -> str:
+def _enquadramento_html(result: Dict[str, Any], inp: Any) -> str:
     enq = result.get("enquadramento_e_financiadores", {})
-    info = _table(
+    intro = _narrativa(
+        f"O empreendimento enquadra-se como {_esc(enq.get('enquadramento_societario_tributario'))}, "
+        f"sendo competente para o financiamento o {_esc(enq.get('fundo_constitucional_competente'))}, "
+        f"operado na região por {_esc(enq.get('instituicao_gestora_regional'))}. Pela classificação "
+        f"{_esc(enq.get('classificacao_bndes'))}, observam-se as linhas elegíveis abaixo, com seus "
+        f"tetos financiáveis, amparo legal e garantias admitidas."
+    )
+    info = intro + _table(
         ["Item", "Valor"],
         [
             ["Porte / Enquadramento societário-tributário", enq.get("enquadramento_societario_tributario")],
@@ -211,9 +266,20 @@ def _enquadramento_html(result: Dict[str, Any]) -> str:
     return info + tabela + alerta_html
 
 
-def _kpis_html(result: Dict[str, Any]) -> str:
+def _kpis_html(result: Dict[str, Any], inp: Any) -> str:
     ind = result.get("indicadores_viabilidade", {})
-    return _kpi_cards([
+    proj = result.get("projecao_anual", {})
+    n_years = max((len(v) for v in proj.values() if isinstance(v, list)), default=6)
+    tma_pct = float(getattr(inp, "tma_desconto_anual", 0.0) or 0.0) * 100.0
+    intro = _narrativa(
+        f"Este item analisa o retorno dos investimentos aplicados no empreendimento dentro dos "
+        f"períodos projetados, determinando se o capital obterá resultado superior ao de outras "
+        f"opções do mercado de investimentos. O valor atual do fluxo de caixa descontado para o "
+        f"período de {n_years} anos, à taxa mínima de atratividade de {tma_pct:.0f}% ao ano, é de "
+        f"{_brl(ind.get('vp_fluxos_descontados_rs'))}, apresentando diferença de "
+        f"{_brl(ind.get('vpl_liquido_12aa_rs'))} para os investimentos deste projeto."
+    )
+    return intro + _kpi_cards([
         ("VPL Líquido (12% a.a.)", _brl(ind.get("vpl_liquido_12aa_rs"))),
         ("TIR (6 anos)", _pct(ind.get("tir_interna_6_anos_pct"))),
         ("Payback descontado", f"{ind.get('payback_descontado_anos', '—')} anos"),
@@ -221,20 +287,35 @@ def _kpis_html(result: Dict[str, Any]) -> str:
     ])
 
 
-def _projecao_html(result: Dict[str, Any]) -> str:
+def _projecao_html(result: Dict[str, Any], inp: Any) -> str:
     proj = result.get("projecao_anual", {})
+    curva = list(getattr(inp, "curva_ocupacao_capacidade", []) or [])
+    occ_ini = f"{curva[0] * 100:.0f}%" if curva else "—"
+    occ_max = f"{max(curva) * 100:.0f}%" if curva else "—"
+    intro = _narrativa(
+        f"A projeção parte da capacidade instalada de {_milhar(inp.capacidade_instalada_anual_kg)} "
+        f"kg/ano de {_esc(inp.produto_principal)}, comercializado a "
+        f"{_brl(inp.preco_venda_principal_kg)}/kg, com curva de ocupação de {occ_ini} no 1º ano até "
+        f"{occ_max} em regime. A ficha técnica unitária exige {_dec(inp.coef_materia_prima_por_kg)} kg de "
+        f"matéria-prima e {_dec(inp.coef_mat_secundario_por_kg)} kg de material secundário por kg "
+        f"produzido, cotados a {_brl(inp.preco_materia_prima_kg)}/kg e "
+        f"{_brl(inp.preco_mat_secundario_kg)}/kg, respectivamente."
+    )
     n_years = max((len(v) for v in proj.values() if isinstance(v, list)), default=0)
     headers = ["Indicador"] + [f"Ano {t + 1}" for t in range(n_years)]
     rows = []
     for key, label in _PROJECTION_ROWS:
         valores = proj.get(key, []) or []
         rows.append([label] + [_brl(v) for v in valores])
-    return _table(headers, rows, numeric_cols=set(range(1, n_years + 1)))
+    return intro + _table(headers, rows, numeric_cols=set(range(1, n_years + 1)))
 
 
 def _auditoria_html(result: Dict[str, Any]) -> str:
     aud = result.get("auditoria_grafo", {})
-    tabela = _table(
+    tabela = _narrativa(
+        "Registra o modo de cálculo efetivo do grafo de viabilidade e a trilha de dependências "
+        "percorrida pelo motor, conferindo rastreabilidade integral aos números do documento."
+    ) + _table(
         ["Item", "Valor"],
         [
             ["Modo corrigido (bugs da planilha legada)", "Sim" if aud.get("modo_corrigido") else "Não"],
@@ -295,7 +376,15 @@ def _orcamento_capex_html(result: Dict[str, Any], inp: Any) -> str:
     discriminados por categoria (qtd × unitário × total)."""
     det = result.get("detalhamento_capex", {})
     itens = det.get("itens") or []
-    html = ""
+    resumo = result.get("resumo_investimento", {})
+    inv_fixo = float(resumo.get("inv_fixo_total_rs") or 0.0)
+    terreno = float(getattr(inp, "terreno_realizado_rs", 0.0) or 0.0)
+    html = _narrativa(
+        f"Os investimentos fixos com a implantação desta unidade produtiva estão orçados em "
+        f"{_brl(inv_fixo)}, dos quais {_brl(terreno)} já realizados em terreno e "
+        f"{_brl(inv_fixo - terreno)} a aplicar, discriminados a seguir com quantidades e preços "
+        f"unitários de mercado."
+    )
     if itens:
         grupos: Dict[str, List[Dict[str, Any]]] = {}
         for it in itens:
@@ -325,9 +414,10 @@ def _orcamento_capex_html(result: Dict[str, Any], inp: Any) -> str:
     return html
 
 
-def _quadro_pessoal_html(result: Dict[str, Any]) -> str:
+def _quadro_pessoal_html(result: Dict[str, Any], inp: Any) -> str:
     det = result.get("detalhamento_pessoal", {})
     itens = det.get("itens") or []
+    encargos_pct = float(getattr(inp, "encargos_sociais_pct", 0.0) or 0.0) * 100.0
     html = ""
     if itens:
         rows = [
@@ -341,13 +431,29 @@ def _quadro_pessoal_html(result: Dict[str, Any]) -> str:
         ("Folha direta anual (MOD)", det.get("folha_direta_anual_rs")),
         ("Folha indireta anual (MOI)", det.get("folha_indireta_anual_rs")),
     ])
+    html += _narrativa(
+        f"* Os salários anuais incluem o 13º salário. Os encargos sociais incidem à razão de "
+        f"{encargos_pct:.0f}% sobre a mão-de-obra direta e indireta."
+    )
     return html
 
 
-def _ncg_html(result: Dict[str, Any]) -> str:
+def _ncg_html(result: Dict[str, Any], inp: Any) -> str:
     ncg = result.get("capital_giro_detalhado", {})
     if not ncg:
         return ""
+    intro = _narrativa(
+        f"A necessidade de capital de giro é apurada pela metodologia Fleuriet: somam-se as "
+        f"necessidades cíclicas — caixa mínimo de {inp.prazo_caixa_minimo_dias:.0f} dias sobre "
+        f"custos e despesas descaixados, financiamento de {inp.pct_vendas_a_prazo * 100:.0f}% das "
+        f"vendas a prazo médio de {inp.prazo_medio_vendas_dias:.0f} dias e estoques de "
+        f"matéria-prima ({inp.prazo_estoque_mp_dias:.0f} dias), material secundário "
+        f"({inp.prazo_estoque_ms_dias:.0f} dias) e produtos acabados "
+        f"({inp.prazo_estoque_pa_dias:.0f} dias) — e deduzem-se os recursos espontâneos "
+        f"(fornecedores a {inp.prazo_fornecedores_dias:.0f} dias, desconto de duplicatas e impostos "
+        f"a recolher). O saldo é o capital de giro próprio exigido, complementado pelo giro "
+        f"associado do fundo constitucional."
+    )
     chaves = [
         ("caixa_minimo_rs", "Caixa mínimo"),
         ("financiamento_vendas_rs", "Financiamento de vendas (clientes)"),
@@ -363,12 +469,18 @@ def _ncg_html(result: Dict[str, Any]) -> str:
     n = max((len(v) for v in ncg.values() if isinstance(v, list)), default=0)
     headers = ["Componente"] + [f"Ano {t + 1}" for t in range(n)]
     rows = [[label] + [_brl(v) for v in (ncg.get(key) or [])] for key, label in chaves]
-    return _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+    return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1)))
 
 
 def _peo_pef_html(result: Dict[str, Any]) -> str:
     ind = result.get("indicadores_viabilidade", {})
     proj = result.get("projecao_anual", {})
+    intro = _narrativa(
+        "O ponto de equilíbrio operacional (PEO = custos fixos ÷ margem de contribuição) indica a "
+        "receita mínima que cobre os custos fixos do empreendimento; o ponto de equilíbrio "
+        "financeiro (PEF) acresce a amortização da dívida a esses custos. Os equivalentes em "
+        "kg/mês traduzem esses pontos no volume mínimo de vendas do produto."
+    )
     fontes = {"peo_rs": proj, "pef_rs": proj,
               "peo_equivalente_kg_mes": ind, "pef_equivalente_kg_mes": ind}
     rows = [["Indicador"] + [f"Ano {t + 1}" for t in range(6)]]
@@ -379,13 +491,20 @@ def _peo_pef_html(result: Dict[str, Any]) -> str:
         ("pef_equivalente_kg_mes", "PEF equivalente (kg/mês)", lambda v: f"{v:,.0f}".replace(",", ".")),
     ]:
         rows.append([label] + [fmt(v) if isinstance(v, (int, float)) else "—" for v in (fontes[key].get(key) or [])])
-    return _table(rows[0], rows[1:], numeric_cols=set(range(1, 7)))
+    return intro + _table(rows[0], rows[1:], numeric_cols=set(range(1, 7)))
 
 
-def _tir_horizonte_html(result: Dict[str, Any]) -> str:
+def _tir_horizonte_html(result: Dict[str, Any], inp: Any) -> str:
     tir = (result.get("indicadores_viabilidade", {}) or {}).get("tir_por_horizonte", [])
     if not tir:
         return ""
+    tma_pct = float(getattr(inp, "tma_desconto_anual", 0.0) or 0.0) * 100.0
+    intro = _narrativa(
+        "A taxa interna de retorno mensura os retornos do investimento considerando a ausência de "
+        "custos de oportunidade, ou seja, é a taxa que iguala a zero o valor presente líquido. "
+        f"A TIR descontada mensura os mesmos retornos tendo como parâmetro o custo de oportunidade "
+        f"de {tma_pct:.0f}% ao ano."
+    )
     rows = [
         [f"{t['horizonte_anos']} anos",
          _pct(t.get("tir_periodo_pct")), _pct(t.get("tir_anual_pct")), _pct(t.get("tir_mensal_pct")),
@@ -393,7 +512,7 @@ def _tir_horizonte_html(result: Dict[str, Any]) -> str:
          _pct(t.get("tir_descontada_mensal_pct"))]
         for t in tir
     ]
-    return _table(
+    return intro + _table(
         ["Horizonte", "TIR período", "TIR anual", "TIR mensal",
          "TIR descontada (período)", "TIR descontada anual", "TIR descontada mensal"],
         rows, numeric_cols={1, 2, 3, 4, 5, 6},
@@ -402,6 +521,13 @@ def _tir_horizonte_html(result: Dict[str, Any]) -> str:
 
 def _fluxo_caixa_html(result: Dict[str, Any]) -> str:
     fc = result.get("fluxo_caixa_detalhado", {})
+    intro = _narrativa(
+        "Os recebimentos partem da autogeração de caixa — lucro líquido somado à depreciação e ao "
+        "imposto de renda provisionado — acrescida dos financiamentos (exclusive o capital de giro "
+        "associado) e do aporte de capital próprio. Nos pagamentos figuram a aquisição do ativo "
+        "fixo (inclusive o projeto), a amortização do financiamento, o imposto de renda pago e a "
+        "variação positiva do capital de giro."
+    )
     chaves = [
         ("recebimentos_totais_fc_rs", "Recebimentos totais"),
         ("pagamentos_totais_fc_rs", "Pagamentos totais"),
@@ -413,7 +539,7 @@ def _fluxo_caixa_html(result: Dict[str, Any]) -> str:
     n = max((len(v) for v in fc.values() if isinstance(v, list)), default=0)
     headers = ["Conta"] + [f"Ano {t}" for t in range(n)]
     rows = [[label] + [_brl(v) for v in (fc.get(key) or [])] for key, label in chaves]
-    return _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+    return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1)))
 
 
 _DRE_ROWS = [
@@ -432,29 +558,46 @@ _DRE_ROWS = [
 ]
 
 
-def _dre_html(result: Dict[str, Any]) -> str:
+def _dre_html(result: Dict[str, Any], inp: Any) -> str:
     """DRE gerencial ano a ano (12 linhas — dre_detalhada do motor)."""
     dre = result.get("dre_detalhada") or {}
     if not dre:
         return ""
+    regime = (result.get("auditoria_grafo") or {}).get("regime_tributario_efetivo") or "—"
+    intro = _narrativa(
+        f"Memória de cálculo: as deduções sobre vendas correspondem ao ICMS de "
+        f"{inp.aliquota_icms_vendas * 100:.0f}% e ao PIS/COFINS de "
+        f"{_dec(inp.aliquota_pis_cofins_vendas * 100)}% sobre o faturamento. As despesas "
+        f"operacionais somam as comerciais (1% de propaganda e 0,5% outras sobre as vendas), as "
+        f"administrativas (pró-labore de {_brl(inp.pro_labore_mensal_total_rs)}/mês mais 3% sobre "
+        f"as vendas) e as financeiras (juros do financiamento e 0,5% sobre as vendas a prazo, "
+        f"estimadas em {inp.pct_vendas_a_prazo * 100:.0f}% da receita). CSLL e IRPJ incidem sobre "
+        f"o lucro tributável segundo o regime efetivo {regime}."
+    )
     n = max((len(v) for v in dre.values() if isinstance(v, list)), default=0)
     headers = ["DRE"] + [f"Ano {t + 1}" for t in range(n)]
     rows = [[label] + [_brl(v) for v in (dre.get(key) or [])] for key, label in _DRE_ROWS]
-    return _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+    return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1)))
 
 
-def _cronograma_divida_html(result: Dict[str, Any]) -> str:
+def _cronograma_divida_html(result: Dict[str, Any], inp: Any) -> str:
     """Cronograma anual de amortização e juros do financiamento (cronograma_divida)."""
     crono = result.get("cronograma_divida") or []
     if not crono:
         return ""
+    taxa_pct = float(getattr(inp, "taxa_juros_anual_pos_carencia", 0.0) or 0.0) * 100.0
+    intro = _narrativa(
+        f"O quadro apresenta, exercício a exercício, o saldo devedor inicial, a amortização do "
+        f"principal, os juros de {taxa_pct:.0f}% ao ano e o serviço total da dívida, até a "
+        f"liquidação integral do contrato."
+    )
     rows = [
         [f"Ano {x.get('ano')}", _brl(x.get("saldo_devedor_inicial_rs")),
          _brl(x.get("amortizacao_principal_rs")), _brl(x.get("juros_fno_rs")),
          _brl(x.get("servico_total_divida_rs")), _brl(x.get("saldo_devedor_final_rs"))]
         for x in crono
     ]
-    return _table(
+    return intro + _table(
         ["Período", "Saldo devedor inicial", "Amortização do principal", "Juros",
          "Serviço total da dívida", "Saldo devedor final"],
         rows, numeric_cols={1, 2, 3, 4, 5},
@@ -467,6 +610,11 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
     sol = result.get("solvencia_bancaria") or {}
     if not sol:
         return ""
+    intro = _narrativa(
+        "A solvência do projeto é aferida pelo ICSD — razão entre o EBITDA deduzido do imposto de "
+        "renda pago e o serviço anual da dívida — e pelo DSCR sobre o CFADS, ambos confrontados "
+        "com o piso mínimo exigido pela política de crédito do fundo constitucional."
+    )
     n = max((len(v) for v in sol.values() if isinstance(v, list)), default=0)
 
     def _idx(v: Any) -> str:
@@ -505,7 +653,7 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
         f"<strong>Parecer do Comitê de Solvência:</strong> {_esc(parecer)}</div>"
         if parecer else ""
     )
-    return tabela + parecer_html
+    return intro + tabela + parecer_html
 
 
 def _regime_tributario_html(result: Dict[str, Any]) -> str:
@@ -515,6 +663,12 @@ def _regime_tributario_html(result: Dict[str, Any]) -> str:
     art = result.get("analise_regime_tributario") or {}
     if not art:
         return ""
+    intro = _narrativa(
+        "Quadro consultivo que compara a carga efetiva de IRPJ e CSLL do regime adotado pelo "
+        "projeto com as referências do Lucro Real, do Lucro Presumido e do Simples Nacional, "
+        "seguida da memória de apuração do ICMS — débitos sobre vendas, créditos de entradas e "
+        "crédito de ativo imobilizado (CIAP)."
+    )
     chaves = [
         ("irpj_csll_efetivo_rs", f"IRPJ+CSLL — regime efetivo ({art.get('regime_efetivo_selecionado', '—')})"),
         ("carga_ir_csll_referencia_legado_rs", "IRPJ+CSLL — referência planilha legada"),
@@ -529,7 +683,7 @@ def _regime_tributario_html(result: Dict[str, Any]) -> str:
         ["Alíquota efetiva do Simples (DAS/ROB)"]
         + [_pct(v) for v in (art.get("simples_anexo_ii_aliquota_efetiva_pct") or [])]
     )
-    html_out = _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+    html_out = intro + _table(headers, rows, numeric_cols=set(range(1, n + 1)))
     icms = art.get("icms_detalhado") or {}
     if icms:
         html_out += f"<h3>Apuração de ICMS — convenção {_esc(icms.get('convencao'))}</h3>" + _table(
@@ -556,8 +710,13 @@ def _reforma_tributaria_html(result: Dict[str, Any]) -> str:
     rt = result.get("reforma_tributaria_consumo") or {}
     if not rt:
         return ""
+    intro = _narrativa(
+        "Bloco consultivo que antecipa a substituição do ICMS e do PIS/COFINS pelo IVA dual "
+        "(CBS/IBS) no cronograma da EC nº 132/2023 e da LC nº 214/2025, indicando a regra da "
+        "cesta básica aplicável ao produto e o impacto estimado nas deduções de vendas."
+    )
     cron = rt.get("cronograma_transicao") or []
-    tabela = _table(
+    tabela = intro + _table(
         ["Período", "CBS (federal)", "IBS (estadual/municipal)", "ICMS/ISS"],
         [[c.get("periodo"), c.get("cbs"), c.get("ibs"), c.get("icms_iss")] for c in cron],
     )
@@ -588,6 +747,22 @@ def _demonstrativo_mensal_html(result: Dict[str, Any]) -> str:
     cm = result.get("cronograma_mensal_divida") or []
     if not cm:
         return ""
+    meses_fase: Dict[str, int] = {}
+    for x in cm:
+        meses_fase[x["fase"]] = meses_fase.get(x["fase"], 0) + 1
+    n_desembolsos = sum(
+        1 for x in cm if x.get("fase") == "implantacao" and (x.get("desembolso_rs") or 0) > 0
+    ) or meses_fase.get("implantacao", 0)
+    n_impl = meses_fase.get("implantacao", 0)
+    n_carencia = meses_fase.get("carencia", 0)
+    intro = _narrativa(
+        f"O demonstrativo mensal explicita as fases da dívida: a implantação, com "
+        f"{n_desembolsos} desembolsos escalonados ao longo de {n_impl} "
+        f"{_plural(n_impl, 'mês', 'meses')} cujos juros se capitalizam; a carência, com pagamento "
+        f"apenas de juros por {n_carencia} {_plural(n_carencia, 'mês', 'meses')}; e a amortização — "
+        f"{meses_fase.get('amortizacao_giro', 0)} parcelas mensais do capital de giro associado e "
+        f"{meses_fase.get('amortizacao_fixo', 0)} parcelas mensais do investimento fixo."
+    )
     fases: Dict[str, Dict[str, float]] = {}
     for x in cm:
         f = fases.setdefault(x["fase"], {"desembolso": 0.0, "juros": 0.0, "amortizacao": 0.0, "ini": x["mes"], "fim": x["mes"]})
@@ -601,13 +776,18 @@ def _demonstrativo_mensal_html(result: Dict[str, Any]) -> str:
         [rotulo.get(k, k), f"m{v['ini']}–m{v['fim']}", _brl(v["desembolso"]), _brl(v["juros"]), _brl(v["amortizacao"])]
         for k, v in fases.items()
     ]
-    return _table(["Fase", "Meses", "Desembolsos", "Juros", "Amortizações"], rows, numeric_cols={2, 3, 4})
+    return intro + _table(["Fase", "Meses", "Desembolsos", "Juros", "Amortizações"], rows, numeric_cols={2, 3, 4})
 
 
 def _estresse_html(result: Dict[str, Any]) -> str:
     est = result.get("analise_estresse") or {}
     if not est:
         return ""
+    intro = _narrativa(
+        "Os cenários adversos testam a resiliência do projeto a choques de receita, de "
+        "investimento, de matéria-prima e de atraso na rampa de produção, informando ao comitê de "
+        "crédito em que condições o empreendimento permanece viável."
+    )
     rotulo = {
         "receita_-10pct": "Receita −10%",
         "capex_+15pct": "CAPEX +15%",
@@ -621,7 +801,7 @@ def _estresse_html(result: Dict[str, Any]) -> str:
         else:
             rows.append([rotulo.get(k, k), _brl(v.get("vpl_liquido_rs")), _pct(v.get("tir_pct")),
                          v.get("payback_descontado_anos"), "Sim" if v.get("viavel") else "Não"])
-    return _table(["Cenário", "VPL", "TIR", "Payback (anos)", "Viável"], rows, numeric_cols={1, 2, 3})
+    return intro + _table(["Cenário", "VPL", "TIR", "Payback (anos)", "Viável"], rows, numeric_cols={1, 2, 3})
 
 
 def _garantias_html(result: Dict[str, Any]) -> str:
@@ -630,19 +810,22 @@ def _garantias_html(result: Dict[str, Any]) -> str:
     if not garantias:
         return ""
     lista = "".join(f"<li>{_esc(g)}</li>" for g in garantias)
-    return f"<ul>{lista}</ul>"
+    return _narrativa(
+        "São oferecidas em garantia da operação, nos termos exigidos pela instituição "
+        "financiadora:"
+    ) + f"<ul>{lista}</ul>"
 
 
 def _shared_sections(result: Dict[str, Any], inp: Any) -> List[Tuple[str, str]]:
     return [
         ("Identificação do Empreendimento", _identificacao_html(inp)),
         ("Usos e Fontes", _usos_e_fontes_html(result)),
-        ("Quadro de Financiamento", _financiamento_html(result)),
+        ("Quadro de Financiamento", _financiamento_html(result, inp)),
         ("Investimentos a Realizar (Orçamento Discriminado)", _orcamento_capex_html(result, inp)),
-        ("Quadro de Pessoal", _quadro_pessoal_html(result)),
-        ("Enquadramento Legal e Linhas de Fomento", _enquadramento_html(result)),
+        ("Quadro de Pessoal", _quadro_pessoal_html(result, inp)),
+        ("Enquadramento Legal e Linhas de Fomento", _enquadramento_html(result, inp)),
         ("Políticas de Desenvolvimento Regional & Incentivos Fiscais", _politica_regional_html(inp, result)),
-        ("Indicadores de Viabilidade (KPIs)", _kpis_html(result)),
+        ("Indicadores de Viabilidade (KPIs)", _kpis_html(result, inp)),
     ]
 
 
@@ -763,15 +946,15 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
     capa formal (programa, empreendimento, instituição, local/data), sumário
     numerado e cada seção iniciando em página própria na impressão."""
     pairs = _shared_sections(result, inp) + [
-        ("Projeção Anual (6 anos)", _projecao_html(result)),
-        ("DRE — Demonstrativo do Resultado do Exercício", _dre_html(result)),
+        ("Projeção Anual (6 anos)", _projecao_html(result, inp)),
+        ("DRE — Demonstrativo do Resultado do Exercício", _dre_html(result, inp)),
         ("Fluxo de Caixa do Projeto", _fluxo_caixa_html(result)),
-        ("Capital de Giro — Composição (NCG/Fleuriet)", _ncg_html(result)),
-        ("Cronograma Anual da Dívida", _cronograma_divida_html(result)),
+        ("Capital de Giro — Composição (NCG/Fleuriet)", _ncg_html(result, inp)),
+        ("Cronograma Anual da Dívida", _cronograma_divida_html(result, inp)),
         ("Demonstrativo Mensal da Dívida", _demonstrativo_mensal_html(result)),
         ("Solvência Bancária — ICSD / DSCR", _solvencia_html(result)),
         ("Pontos de Equilíbrio (PEO e PEF)", _peo_pef_html(result)),
-        ("Retorno por Horizonte — TIR e TIR Descontada", _tir_horizonte_html(result)),
+        ("Retorno por Horizonte — TIR e TIR Descontada", _tir_horizonte_html(result, inp)),
         ("Análise de Regimes Tributários (Consultivo)", _regime_tributario_html(result)),
         ("Reforma Tributária do Consumo — IVA Dual", _reforma_tributaria_html(result)),
         ("Análise de Estresse (Cenários Adversos)", _estresse_html(result)),
@@ -843,8 +1026,19 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         ("Carta Consulta (total a realizar)", "carta_consulta_total_rs"),
     ]:
         lines.append(f"{label}: R$ {_num(resumo.get(key))}")
+    lines.append(
+        f"Fomento financia {inp.pct_financiamento_fomento * 100:.0f}% dos itens financiaveis; "
+        f"participacao propria de {100.0 - inp.pct_financiamento_fomento * 100:.0f}%. "
+        f"No 1o ano nao ha necessidade de inversoes proprias em giro na empresa "
+        f"(giro associado ate {inp.pct_capital_giro_associado * 100:.0f}% dos itens fixos financiados)."
+    )
     lines.append("")
     lines.append("== ENQUADRAMENTO E LINHAS DE FOMENTO ==")
+    lines.append(
+        f"O empreendimento enquadra-se como {enq.get('enquadramento_societario_tributario')}, "
+        f"sendo competente para o financiamento o {enq.get('fundo_constitucional_competente')}, "
+        f"operado pela {enq.get('instituicao_gestora_regional')}."
+    )
     lines.append(f"Porte: {enq.get('enquadramento_societario_tributario')}")
     lines.append(f"Fundo constitucional: {enq.get('fundo_constitucional_competente')}")
     lines.append(f"Instituicao gestora: {enq.get('instituicao_gestora_regional')}")
@@ -862,6 +1056,10 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     lines.append(f"TIR (6 anos): {_num(ind.get('tir_interna_6_anos_pct'))}%")
     lines.append(f"Payback descontado: {_num(ind.get('payback_descontado_anos'))} anos")
     lines.append(f"VP dos fluxos descontados: R$ {_num(ind.get('vp_fluxos_descontados_rs'))}")
+    lines.append(
+        f"O valor atual do fluxo de caixa descontado, a {inp.tma_desconto_anual * 100:.0f}% a.a., "
+        f"apresenta diferenca de R$ {_num(ind.get('vpl_liquido_12aa_rs'))} para os investimentos do projeto."
+    )
     if definitivo:
         lines.append("")
         lines.append("== PROJECAO ANUAL ==")
@@ -902,6 +1100,12 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         if ncg:
             lines.append("")
             lines.append("== CAPITAL DE GIRO - COMPOSICAO (NCG/FLEURIET) ==")
+            lines.append(
+                f"Memoria (Fleuriet): caixa minimo {inp.prazo_caixa_minimo_dias:.0f} dias; "
+                f"vendas a prazo {inp.pct_vendas_a_prazo * 100:.0f}% x PM {inp.prazo_medio_vendas_dias:.0f} dias; "
+                f"estoques MP {inp.prazo_estoque_mp_dias:.0f}d, MS {inp.prazo_estoque_ms_dias:.0f}d, "
+                f"PA {inp.prazo_estoque_pa_dias:.0f}d; fornecedores {inp.prazo_fornecedores_dias:.0f}d."
+            )
             for key, label in [
                 ("caixa_minimo_rs", "Caixa minimo"),
                 ("financiamento_vendas_rs", "Financ. vendas"),
@@ -979,6 +1183,8 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 lines.append(f"Parecer do comite: {sol.get('parecer_solvencia_comite')}")
         lines.append("")
         lines.append("== PONTOS DE EQUILIBRIO E RETORNO ==")
+        lines.append("PEO = custos fixos / margem de contribuicao; PEF acresce a amortizacao da divida.")
+        lines.append("TIR mensura o retorno sem custo de oportunidade (VPL = 0); TIR descontada usa a TMA.")
         lines.append(f"PEO kg/mes (ult. ano): {_num((ind.get('peo_equivalente_kg_mes') or [None])[-1] if ind.get('peo_equivalente_kg_mes') else None)}")
         lines.append(f"PEF kg/mes (ult. ano): {_num((ind.get('pef_equivalente_kg_mes') or [None])[-1] if ind.get('pef_equivalente_kg_mes') else None)}")
         lines.append(f"TIR do projeto (FCFF, desalavancada): {_num(ind.get('tir_projeto_fcff_pct'))}%")
