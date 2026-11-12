@@ -138,3 +138,20 @@ def test_missing_inputs_modo_itemizado():
     # defaults agregados → só CNPJ pendente (derivação lógica preservada)
     missing = detect_missing_human_inputs(dataclasses.asdict(MinimumViableProjectInputs()))
     assert [m["node_id"] for m in missing] == ["cnpj_ou_cpf"]
+
+
+def test_cronograma_mensal_m32():
+    res = _res()
+    cm = res["cronograma_mensal_divida"]
+    assert len(cm) == 72
+    # 3 desembolsos somam o financiamento total
+    desemb = sum(x["desembolso_rs"] for x in cm)
+    assert abs(desemb - res["usos_e_fontes"]["financiamento_fomento_rs"]) < 1.0
+    # saldo zera no mês 72 e giro amortiza nos meses 13-24
+    assert cm[71]["saldo_devedor_rs"] == 0.0
+    assert cm[23]["saldo_devedor_rs"] < cm[12]["saldo_devedor_rs"]
+    # split realizado x a realizar fecha com usos/fontes
+    sp = res["usos_fontes_split_realizado"]
+    uf = res["usos_e_fontes"]
+    assert abs(sp["usos_realizado_rs"] + sp["usos_a_realizar_rs"] - uf["usos_total_rs"]) < 0.01
+    assert abs(sp["fontes_realizado_rs"] + sp["fontes_a_realizar_rs"] - uf["fontes_total_rs"]) < 0.01

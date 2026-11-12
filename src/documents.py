@@ -347,6 +347,27 @@ def _fluxo_caixa_html(result: Dict[str, Any]) -> str:
     return _table(headers, rows, numeric_cols=set(range(1, n + 1)))
 
 
+def _demonstrativo_mensal_html(result: Dict[str, Any]) -> str:
+    """Resumo por fase do demonstrativo mensal de desembolso/carência (M32)."""
+    cm = result.get("cronograma_mensal_divida") or []
+    if not cm:
+        return ""
+    fases: Dict[str, Dict[str, float]] = {}
+    for x in cm:
+        f = fases.setdefault(x["fase"], {"desembolso": 0.0, "juros": 0.0, "amortizacao": 0.0, "ini": x["mes"], "fim": x["mes"]})
+        f["desembolso"] += x["desembolso_rs"]
+        f["juros"] += x["juros_rs"]
+        f["amortizacao"] += x["amortizacao_rs"]
+        f["fim"] = x["mes"]
+    rotulo = {"implantacao": "Implantação (3 desembolsos)", "carencia": "Carência",
+              "amortizacao_giro": "Amortização do giro (12m)", "amortizacao_fixo": "Amortização do fixo (48m)"}
+    rows = [
+        [rotulo.get(k, k), f"m{v['ini']}–m{v['fim']}", _brl(v["desembolso"]), _brl(v["juros"]), _brl(v["amortizacao"])]
+        for k, v in fases.items()
+    ]
+    return _table(["Fase", "Meses", "Desembolsos", "Juros", "Amortizações"], rows, numeric_cols={2, 3, 4})
+
+
 def _garantias_html(result: Dict[str, Any]) -> str:
     capa = result.get("capa_documento", {})
     garantias = capa.get("garantias_oferecidas") or []
@@ -387,6 +408,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         "<h2>Capital de Giro — Composição (NCG/Fleuriet)</h2>" + _ncg_html(result),
         "<h2>Pontos de Equilíbrio (PEO e PEF)</h2>" + _peo_pef_html(result),
         "<h2>Fluxo de Caixa do Projeto</h2>" + _fluxo_caixa_html(result),
+        "<h2>Demonstrativo Mensal da Dívida</h2>" + _demonstrativo_mensal_html(result),
         "<h2>Retorno por Horizonte — TIR e TIR Descontada</h2>" + _tir_horizonte_html(result),
         "<h2>Garantias do Projeto</h2>" + _garantias_html(result),
         "<h2>Auditoria do Grafo</h2>" + _auditoria_html(result),

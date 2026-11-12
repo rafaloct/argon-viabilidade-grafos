@@ -311,6 +311,46 @@ class FinancialViabilityDAG:
         self._add_node("amortizacao_anual", amortizacao, ["fin_total", "fin_giro_assoc"])
         self._add_node("juros_financiamento_anual", juros_fin, ["fin_total", "juros_implantacao_ano1", "amortizacao_anual"])
 
+        # Demonstrativo MENSAL da dívida (M32 — seção 3.1 do documento legado):
+        # implantação com 3 desembolsos (m1, m3, m4) e juros de 0,643%/mês sobre
+        # o saldo acumulado; carência de 12m (só juros); giro em 12 parcelas;
+        # fixo em 48 parcelas. Taxa mensal = (1+i_a.a.)^(1/12)-1. Aditivo: a
+        # matemática anual certificada acima não é alterada.
+        taxa_mensal = (1.0 + inp.taxa_juros_anual_pos_carencia) ** (1.0 / 12.0) - 1.0
+        cronograma_mensal: List[Dict[str, Any]] = []
+        saldo_m = 0.0
+        desembolsos = {1: w1, 3: w2, 4: w3}
+        for mes in range(1, 73):
+            desemb = desembolsos.get(mes, 0.0)
+            saldo_m += desemb
+            if mes <= 11:
+                juros_m = saldo_m * 0.00643
+                amort_m = 0.0
+                fase = "implantacao"
+            elif mes == 12:
+                juros_m = 0.0
+                amort_m = 0.0
+                fase = "carencia"
+            elif mes <= 24:
+                juros_m = saldo_m * taxa_mensal
+                amort_m = fin_giro_assoc / 12.0
+                fase = "amortizacao_giro"
+            else:
+                juros_m = saldo_m * taxa_mensal
+                amort_m = saldo_devedor[1] / 48.0 if saldo_devedor[1] > 0 else 0.0
+                fase = "amortizacao_fixo"
+            amort_m = min(amort_m, saldo_m)
+            saldo_m = max(0.0, saldo_m - amort_m)
+            cronograma_mensal.append({
+                "mes": mes,
+                "fase": fase,
+                "desembolso_rs": round(desemb, 2),
+                "juros_rs": round(juros_m, 2),
+                "amortizacao_rs": round(amort_m, 2),
+                "saldo_devedor_rs": round(saldo_m, 2),
+            })
+        self._add_node("cronograma_mensal_divida", cronograma_mensal, ["fin_total", "amortizacao_anual"])
+
         # 2. Projeção de Produção, Custos Diretos e Indiretos (Seções 5.1 a 5.3)
         qtd_produzida = [inp.capacidade_instalada_anual_kg * cap for cap in inp.curva_ocupacao_capacidade]
         mp_kg = [q * inp.coef_materia_prima_por_kg for q in qtd_produzida]
@@ -889,6 +929,7 @@ class FinancialViabilityDAG:
             "dre_detalhada": dre_detalhada,
             "fluxo_caixa_detalhado": fluxo_caixa_detalhado,
             "cronograma_divida": cronograma_divida,
+            "cronograma_mensal_divida": cronograma_mensal,
             "solvencia_bancaria": solvencia_bancaria,
             "capa_documento": {
                 "programa_fomento": inp.programa_fomento,
@@ -944,6 +985,12 @@ class FinancialViabilityDAG:
                 "recursos_terceiros_giro_rs": round(rec_terceiros_giro, 2),
                 "recursos_proprios_rs": round(aporte_proprio_total, 2),
                 "fontes_total_rs": round(fin_total + rec_terceiros_giro + aporte_proprio_total, 2),
+            },
+            "usos_fontes_split_realizado": {
+                "usos_realizado_rs": round(inp.terreno_realizado_rs, 2),
+                "usos_a_realizar_rs": round(usos_totais - inp.terreno_realizado_rs, 2),
+                "fontes_realizado_rs": round(inp.terreno_realizado_rs, 2),
+                "fontes_a_realizar_rs": round(fin_total + rec_terceiros_giro + aporte_proprio_total - inp.terreno_realizado_rs, 2),
             },
             "enquadramento_e_financiadores": legal.match_financing_lines(
                 uf=inp.uf,
