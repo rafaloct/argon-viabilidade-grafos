@@ -182,8 +182,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.34.0",
-  "ultimo_milestone": "M59: Design Tokens Cerrado oficiais — repintura completa Trilha + Modo Técnico",
+  "versao_plataforma": "1.35.0",
+  "ultimo_milestone": "M60: Auditoria E2E — encoding cp1252 no PDF, docs em nova aba, validação inline da Trilha, CNPJ checksum+enrich, subproduto/terreno explícitos",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -209,6 +209,11 @@
       "id": "M59",
       "descricao": "Migração para os 14 tokens oficiais Light Mode Cerrado com aliases legados (zero regressão): topbar com filete gradiente capim→terra, hero com silhueta SVG chapada/buriti (~7% opacidade), stepper terra/vereda+anel capim, cards tricolor, painel territorial/preset/zebra, verdict #EDF6F3, KPIs tabular-nums, módulo ativo terra+capim, paleta oficial no Cytoscape (vereda/capim/céu/floresta), Tornado e Monte Carlo céu/fogo, cabeçalhos #F5EBD6 + zebra no Painel da Planilha, deep-link #tecnico.",
       "verificacao": "screenshots Trilha e Modo Técnico (Chromium musl) renderizando com a nova identidade"
+    },
+    {
+      "id": "M60",
+      "descricao": "6 correções da auditoria E2E: PDF cp1252 (travessão renderiza, fallback ASCII p/ símbolos fora de WinAnsi); openDoc com rel=noopener; min=0 + fieldError inline #B83B1D nas Etapas 1-3; checksum CNPJ/CPF mod-11 + enriquecimento BrasilAPI na Trilha e Módulo 1; campos opcionais Subproduto (Etapa 2) e Terreno (Etapa 3) eliminando injeção silenciosa de defaults; campos técnicos precoVendaSubproduto/terrenoRealizado agora explícitos.",
+      "verificacao": "KPIs golden intactos (VPL 417.339,34; FNO 224.900,92; ICSD 2,97x; Usos=Fontes resíduo 0); travessão byte 0x97 verificado no stream PDF; 243 pytest verdes; screenshot Trilha"
     }
   ]
 }
