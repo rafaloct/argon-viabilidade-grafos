@@ -42,6 +42,32 @@ Variáveis de ambiente (Codespaces secrets / Dokploy env):
 
 O schema `viabilidade_graph` precisa estar listado em *Exposed schemas* (Supabase → Settings → API) para o PostgREST responder.
 
+### Conectores MCP no Codespaces
+
+Os 10 MCPs do gateway `https://mcp.ipexdesenvolvimento.cloud/mcp/<nome>` estão configurados para todos os agentes do Codespaces, com tokens nos **repository Codespaces secrets** (criadas via `scripts/codespaces/push_mcp_secrets.py`, escopo `repo` + admin):
+
+| Secret | Servidor MCP |
+| :--- | :--- |
+| `MCP_DOKPLOY_TOKEN` | `dokploy` |
+| `MCP_IPEX_CLOUDFLARE_TOKEN` | `ipex-cloudflare` |
+| `MCP_GITHUB_TOKEN` | `github` |
+| `MCP_DADOS_TOKEN` | `dados` (Postgres self-hosted, não o Supabase do projeto) |
+| `MCP_N8N_TOKEN` | `n8n` |
+| `MCP_MERCADOPAGO_TOKEN` | `mercadopago` |
+| `MCP_YOUTUBE_TOKEN` | `youtube` |
+| `MCP_GOOGLE_TOKEN` | `google` (Workspace) |
+| `MCP_RAG_TOKEN` | `rag` (AnythingLLM) |
+| `MCP_FIGMA_TOKEN` | `figma` |
+
+Cobertura por agente:
+- **VS Code / Copilot**: `.vscode/mcp.json` (committed, `${env:VAR}`)
+- **Claude Code**: `.mcp.json` (committed, `${VAR}`)
+- **Gemini CLI**: `.gemini/settings.json` (committed, `${VAR}`)
+- **Antigravity `agy`**: `~/.gemini/config/mcp_config.json` — gerado por `scripts/codespaces/materialize_mcp_configs.py` no `postCreateCommand`
+- **Devin CLI**: `~/.config/devin/mcp_config.json` — idem
+
+Para adicionar/rotacionar um conector: editar `SERVERS` em `materialize_mcp_configs.py` e nos 3 JSONs, criar o secret (`python scripts/codespaces/push_mcp_secrets.py` na máquina com o token), commit e rebuild do Codespaces. Nunca commitar tokens.
+
 ## 1. Infraestrutura provisionada
 
 | Recurso | Identificador / Domínio | Status |

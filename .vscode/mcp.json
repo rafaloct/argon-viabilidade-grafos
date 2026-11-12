@@ -1,0 +1,74 @@
+{
+  "servers": {
+    "dokploy": {
+      "type": "http",
+      "url": "https://mcp.ipexdesenvolvimento.cloud/mcp/dokploy",
+      "headers": {
+        "Authorization": "Bearer ${env:MCP_DOKPLOY_TOKEN}"
+      }
+    },
+    "ipex-cloudflare": {
+      "type": "http",
+      "url": "https://mcp.ipexdesenvolvimento.cloud/mcp/cloudflare",
+      "headers": {
+        "Authorization": "Bearer ${env:MCP_IPEX_CLOUDFLARE_TOKEN}"
+      }
+    },
+    "github": {
+      "type": "http",
+      "url": "https://mcp.ipexdesenvolvimento.cloud/mcp/github",
+      "headers": {
+        "Authorization": "Bearer ${env:MCP_GITHUB_TOKEN}"
+      }
+    },
+    "dados": {
+      "type": "http",
+      "url": "https://mcp.ipexdesenvolvimento.cloud/mcp/dados",
+      "headers": {
+        "Authorization": "Bearer ${env:MCP_DADOS_TOKEN}"
+      }
+    },
+    "n8n": {
+      "type": "http",
+      "url": "https://mcp.ipexdesenvolvimento.cloud/mcp/n8n",
+      "headers": {
+        "Authorization": "Bearer ${env:MCP_N8N_TOKEN}"
+      }
+    },
+    "mercadopago": {
+      "type": "http",
+      "url": "https://mcp.ipexdesenvolvimento.cloud/mcp/mercadopago",
+      "headers": {
+        "Authorization": "Bearer ${env:MCP_MERCADOPAGO_TOKEN}"
+      }
+    },
+    "youtube": {
+      "type": "http",
+      "url": "https://mcp.ipexdesenvolvimento.cloud/mcp/youtube",
+      "headers": {
+        "Authorization": "Bearer ${env:MCP_YOUTUBE_TOKEN}"
+      }
+    },
+    "google": {
+      "type": "http",
+      "url": "https://mcp.ipexdesenvolvimento.cloud/mcp/google",
+      "headers": {
+        "Authorization": "Bearer ${env:MCP_GOOGLE_TOKEN}"
+      }
+    },
+    "rag": {
+      "type": "http",
+      "url": "https://mcp.ipexdesenvolvimento.cloud/mcp/rag",
+      "headers": {
+        "Authorization": "Bearer ${env:MCP_RAG_TOKEN}"
+      }
+    },
+    "figma": {
+      "type": "http",
+      "url": "https://mcp.ipexdesenvolvimento.cloud/mcp/figma",
+      "headers": {
+        "Authorization": "Bearer ${env:MCP_FIGMA_TOKEN}"
+      }
+    }
+  }
+}

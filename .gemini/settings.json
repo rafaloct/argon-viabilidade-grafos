@@ -1,0 +1,64 @@
+{
+  "mcpServers": {
+    "dokploy": {
+      "httpUrl": "https://mcp.ipexdesenvolvimento.cloud/mcp/dokploy",
+      "headers": {
+        "Authorization": "Bearer ${MCP_DOKPLOY_TOKEN}"
+      }
+    },
+    "ipex-cloudflare": {
+      "httpUrl": "https://mcp.ipexdesenvolvimento.cloud/mcp/cloudflare",
+      "headers": {
+        "Authorization": "Bearer ${MCP_IPEX_CLOUDFLARE_TOKEN}"
+      }
+    },
+    "github": {
+      "httpUrl": "https://mcp.ipexdesenvolvimento.cloud/mcp/github",
+      "headers": {
+        "Authorization": "Bearer ${MCP_GITHUB_TOKEN}"
+      }
+    },
+    "dados": {
+      "httpUrl": "https://mcp.ipexdesenvolvimento.cloud/mcp/dados",
+      "headers": {
+        "Authorization": "Bearer ${MCP_DADOS_TOKEN}"
+      }
+    },
+    "n8n": {
+      "httpUrl": "https://mcp.ipexdesenvolvimento.cloud/mcp/n8n",
+      "headers": {
+        "Authorization": "Bearer ${MCP_N8N_TOKEN}"
+      }
+    },
+    "mercadopago": {
+      "httpUrl": "https://mcp.ipexdesenvolvimento.cloud/mcp/mercadopago",
+      "headers": {
+        "Authorization": "Bearer ${MCP_MERCADOPAGO_TOKEN}"
+      }
+    },
+    "youtube": {
+      "httpUrl": "https://mcp.ipexdesenvolvimento.cloud/mcp/youtube",
+      "headers": {
+        "Authorization": "Bearer ${MCP_YOUTUBE_TOKEN}"
+      }
+    },
+    "google": {
+      "httpUrl": "https://mcp.ipexdesenvolvimento.cloud/mcp/google",
+      "headers": {
+        "Authorization": "Bearer ${MCP_GOOGLE_TOKEN}"
+      }
+    },
+    "rag": {
+      "httpUrl": "https://mcp.ipexdesenvolvimento.cloud/mcp/rag",
+      "headers": {
+        "Authorization": "Bearer ${MCP_RAG_TOKEN}"
+      }
+    },
+    "figma": {
+      "httpUrl": "https://mcp.ipexdesenvolvimento.cloud/mcp/figma",
+      "headers": {
+        "Authorization": "Bearer ${MCP_FIGMA_TOKEN}"
+      }
+    }
+  }
+}
