@@ -181,5 +181,14 @@
       "testes": 185
     }
   ],
-  "autor": "Rafael Luciano da Silva"
+  "autor": "Rafael Luciano da Silva",
+  "versao_plataforma": "1.30.0",
+  "ultimo_milestone": "M55: Auditoria visual prod + Grafo executivo + Checklist documental liberação",
+  "marcos_recentes": [
+    {
+      "id": "M55",
+      "descricao": "Grafo Cytoscape reformulado (visão executiva 42 nós curados + arestas derivadas transitivas, modo completo com labels por zoom, busca com vizinhança); abas CNPJ+WhatsApp fundidas em Coleta & Enriquecimento; nova aba Documentos & Liberação (veredito condicional, gates VPL/ICSD/Usos-Fontes, checklist por linha de crédito integrado a GET /documentos/checklist); checklist_documental.py server-side (6 linhas, fases, bloqueia_protocolo) + seção no Projeto Definitivo + aba Docs Protocolo no XLSX.",
+      "verificacao": "242 pytest verdes; prints headless confirmam grafo sem sobreposição e checklist populado"
+    }
+  ]
 }

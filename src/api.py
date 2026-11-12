@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from src import (
     __version__,
     api_fco,
+    checklist_documental,
     db,
     documents,
     enrich,
@@ -305,6 +306,38 @@ def project_documents(
         else documents.render_carta_consulta(kpis, inp)
     )
     return HTMLResponse(html_text)
+
+
+@app.get("/documentos/checklist")
+def documentos_checklist(linha: Optional[str] = Query(None)) -> dict:
+    """Checklist documental obrigatório para protocolo, por linha de crédito.
+
+    ``linha`` aceita as chaves ``fno_basa``, ``fco``, ``fne``, ``bndes``,
+    ``pronampe`` e ``finep_inovacred``; sem o parâmetro, retorna todas.
+    Cada documento é anotado com ``bloqueia_protocolo`` quando sua ausência
+    impede o registro da proposta (fases de cadastro e projeto).
+    """
+    if linha:
+        chave = linha.strip().lower()
+        if chave not in checklist_documental.CHECKLIST_DOCUMENTAL:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"Linha '{linha}' desconhecida. Disponíveis: "
+                    f"{sorted(checklist_documental.CHECKLIST_DOCUMENTAL)}"
+                ),
+            )
+        return checklist_documental.checklist_linha(chave)
+    return {
+        "linhas_disponiveis": sorted(checklist_documental.CHECKLIST_DOCUMENTAL),
+        "fases_que_bloqueiam_protocolo": list(
+            checklist_documental.FASES_QUE_BLOQUEIAM_PROTOCOLO
+        ),
+        "checklist": [
+            checklist_documental.checklist_linha(chave)
+            for chave in sorted(checklist_documental.CHECKLIST_DOCUMENTAL)
+        ],
+    }
 
 
 @app.post("/projects/enrich")

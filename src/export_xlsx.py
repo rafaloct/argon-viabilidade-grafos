@@ -16,6 +16,8 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from src import checklist_documental
+
 # Cores institucionais bancárias
 COLOR_HEADER_BG = "0D3B2E"  # Verde Petróleo escuro (FNO / Gov TO)
 COLOR_HEADER_TXT = "FFFFFF"
@@ -868,6 +870,54 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _add_thin_borders(ws_est, 3, curr_row - 1, 1, 5)
 
     _auto_fit_columns(ws_est)
+
+    # 15a. ABA DOCS PROTOCOLO — checklist documental obrigatório por linha de
+    # crédito elegível (fase | documento | obrigatório | órgão | base legal),
+    # flagando os itens que bloqueiam o protocolo da proposta.
+    chk_docs = checklist_documental.aplicar_checklist(
+        {"programa_fomento": getattr(inputs, "programa_fomento", "") or ""},
+        enquadramento,
+    )
+    blocos_docs = chk_docs.get("checklist") or []
+    if blocos_docs:
+        ws_docs = wb.create_sheet(title="Docs Protocolo")
+        ws_docs.views.sheetView[0].showGridLines = True
+
+        ws_docs.merge_cells("A1:G1")
+        _apply_header_style(ws_docs["A1"], "DOCUMENTAÇÃO OBRIGATÓRIA PARA PROTOCOLO — CHECKLIST POR LINHA DE CRÉDITO", bg_color=COLOR_HEADER_BG, font_size=12)
+        ws_docs.row_dimensions[1].height = 24
+
+        doc_headers = ["Linha / Programa", "Fase", "Documento", "Obrigatório", "Órgão Emissor", "Base Legal", "Detalhe"]
+        for col_i, h in enumerate(doc_headers, start=1):
+            _apply_header_style(ws_docs.cell(row=3, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        ws_docs.row_dimensions[3].height = 20
+
+        curr_row = 4
+        for bloco in blocos_docs:
+            for d in bloco["documentos"]:
+                _apply_text_cell(ws_docs.cell(row=curr_row, column=1), bloco["nome"])
+                _apply_text_cell(ws_docs.cell(row=curr_row, column=2), str(d["fase"]).title(), align="center")
+                _apply_text_cell(ws_docs.cell(row=curr_row, column=3), str(d["doc"]))
+                marca = (
+                    "Sim — bloqueia protocolo" if d.get("bloqueia_protocolo")
+                    else "Sim" if d["obrigatorio"] else "Condicional"
+                )
+                _apply_text_cell(
+                    ws_docs.cell(row=curr_row, column=4), marca,
+                    bold=bool(d.get("bloqueia_protocolo")), align="center",
+                    color="EF4444" if d.get("bloqueia_protocolo") else "000000",
+                )
+                _apply_text_cell(ws_docs.cell(row=curr_row, column=5), str(d["orgao_emissor"]))
+                _apply_text_cell(ws_docs.cell(row=curr_row, column=6), str(d["base_legal"]))
+                _apply_text_cell(ws_docs.cell(row=curr_row, column=7), str(d["detalhe"]))
+                curr_row += 1
+
+        _add_thin_borders(ws_docs, 3, curr_row - 1, 1, 7)
+        _auto_fit_columns(ws_docs, max_cols=7)
+        # Colunas de texto longo com largura fixa para leitura bancária
+        ws_docs.column_dimensions["C"].width = 55
+        ws_docs.column_dimensions["F"].width = 45
+        ws_docs.column_dimensions["G"].width = 50
 
     # 16. ABA TRIBUTOS & AUDITORIA (bloco consultivo: comparativo anual de
     # regimes IRPJ+CSLL/DAS, key-values da Reforma Tributária do Consumo e

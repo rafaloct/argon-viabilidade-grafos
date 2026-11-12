@@ -150,6 +150,24 @@
       color: var(--accent);
       border-color: rgba(63, 93, 51, 0.25);
     }
+    .badge-danger {
+      background: rgba(165, 63, 39, 0.1);
+      color: #a53f27;
+      border-color: rgba(165, 63, 39, 0.25);
+    }
+    .doc-row {
+      display: flex; align-items: flex-start; gap: 0.6rem;
+      padding: 0.55rem 0.2rem; border-bottom: 1px dashed #e3d9bd;
+      font-size: 0.9rem;
+    }
+    .doc-row:last-child { border-bottom: none; }
+    .doc-row .doc-badge { min-width: 118px; flex-shrink: 0; }
+    .doc-row .doc-why { color: var(--text-muted); font-size: 0.78rem; margin-top: 0.15rem; }
+    .doc-section-title {
+      font-family: var(--font-display); font-size: 1.02rem; font-weight: 700;
+      color: var(--text); margin: 1.1rem 0 0.35rem;
+      border-bottom: 2px solid var(--gold); padding-bottom: 0.25rem;
+    }
     /* Tipografia editorial: serifada para títulos/display, sans para corpo e formulários */
     h1, h2, h3, .panel-title, .module-title {
       font-family: var(--font-display);
@@ -1021,8 +1039,8 @@
       <button class="tab-btn" onclick="switchTab('montecarlo')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M8.5 15.5h.01M15.5 15.5h.01M12 12h.01"/></svg> Risco Monte Carlo</button>
       <button class="tab-btn" onclick="switchTab('efno')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"/></svg> e-FNO Digital (BASA)</button>
       <button class="tab-btn" onclick="switchTab('cidades')"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11zM12 10m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg> 139 Cidades (Observatório)</button>
-      <button class="tab-btn" onclick="switchTab('cnpj')"> Enriquecimento CNPJ</button>
-      <button class="tab-btn" onclick="switchTab('missing')"><svg class="ico" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"/></svg> Coleta WhatsApp</button>
+      <button class="tab-btn" onclick="switchTab('liberacao')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M12 3l7 3v6c0 4.4-3 8.4-7 9-4-0.6-7-4.6-7-9V6z"/></svg> Documentos &amp; Liberação</button>
+      <button class="tab-btn" onclick="switchTab('coleta')"><svg class="ico" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"/></svg> Coleta &amp; Enriquecimento</button>
       <button class="tab-btn" onclick="switchTab('didatico')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Guia &amp; Curiosidades</button>
     </div>
     <!-- TAB 1: SIMULADOR DE VIABILIDADE DOS 9 MÓDULOS -->
@@ -1794,7 +1812,7 @@
           <h2 class="panel-title" style="margin-bottom: 0;"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3v4m0 10v4M3 12h4m10 0h4M5.5 5.5l2.8 2.8m7.4 7.4l2.8 2.8m0-13l-2.8 2.8M8.3 15.7l-2.8 2.8"/></svg> Visualizador Interativo do Grafo DAG (Cytoscape.js)</h2>
           <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-grafo')" title="O que é o Grafo DAG e como interpretá-lo?">!</button>
         </div>
-        <p class="panel-subtitle" style="margin-top: 0.35rem;">Auditoria visual da cadeia de dependências matemáticas e regras legais (152 nós e 235 arestas):</p>
+        <p class="panel-subtitle" style="margin-top: 0.35rem;" id="grafoSubtitle">Auditoria visual da cadeia de dependências matemáticas e regras legais. A <strong>Visão Executiva</strong> mostra a espinha dorsal da decisão (entradas-chave, enquadramentos e KPIs); o <strong>Grafo Completo</strong> expõe todos os nós para auditoria detalhada.</p>
 
         <div id="exp-tab-grafo" class="explain-panel">
           <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
@@ -1810,14 +1828,16 @@
         </div>
         
         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.5rem;">
-          <button class="btn btn-accent" onclick="loadCytoscapeGraph()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg> Renderizar Grafo Completo</button>
+          <button class="btn btn-accent" id="btnGraphExecutive" onclick="renderGraphView('executive')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg> Visão Executiva</button>
+          <button class="btn btn-secondary" id="btnGraphFull" onclick="renderGraphView('full')"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg> Grafo Completo</button>
           <input type="text" id="graphFilterInput" placeholder="Buscar nó (ex: rob, vpl, pef, obras)..." style="max-width: 250px;" oninput="filterGraphNodes()">
           <span style="font-size: 0.8rem; color: var(--text-muted);">
-            Legenda: 
-            <span style="color: #155e63; font-weight: bold;">● Entrada</span> | 
-            <span style="color: #8a5c0e; font-weight: bold;">● DRE/Cálculo</span> | 
-            <span style="color: #6d4a86; font-weight: bold;">● Regra Legal</span> | 
-            <span style="color: #3f5d33; font-weight: bold;">● KPI Final</span>
+            Legenda:
+            <span style="color: #155e63; font-weight: bold;">● Entrada</span> |
+            <span style="color: #8a5c0e; font-weight: bold;">● Cálculo</span> |
+            <span style="color: #6d4a86; font-weight: bold;">● Regra Legal</span> |
+            <span style="color: #3f5d33; font-weight: bold;">● KPI Final</span> |
+            <span style="color: #6f6654;">┄ via nós intermediários</span>
           </span>
         </div>
 
@@ -2068,7 +2088,31 @@
     </div>
 
     <!-- TAB 7: ENRIQUECIMENTO CNPJ -->
-    <div id="tab-cnpj" class="tab-content">
+    <!-- TAB: DOCUMENTOS OBRIGATÓRIOS & LIBERAÇÃO (visão governante/banco) -->
+    <div id="tab-liberacao" class="tab-content">
+      <div class="panel">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <h2 class="panel-title" style="margin-bottom: 0;"><svg class="ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M12 3l7 3v6c0 4.4-3 8.4-7 9-4-0.6-7-4.6-7-9V6z"/></svg> Checklist Documental para Liberação de Recursos</h2>
+          <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-liberacao')" title="Como ler este checklist?">!</button>
+        </div>
+        <p class="panel-subtitle" style="margin-top: 0.35rem;">Visão do gestor público e do banco: o que o produtor precisa entregar, o que a plataforma já gerou automaticamente e o que ainda bloqueia a liberação — por linha de crédito.</p>
+
+        <div id="exp-tab-liberacao" class="explain-panel">
+          <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> Como ler este painel?</div>
+          <p>Cada documento tem um status: <strong>gerado pela plataforma</strong> (sem esforço do produtor), <strong>informado</strong> (produtor já forneceu), <strong>pendente</strong> (produtor precisa providenciar antes da liberação) ou <strong>não aplicável</strong> à linha escolhida. Nenhum recurso deve ser liberado com pendências bloqueantes.</p>
+        </div>
+
+        <div id="liberacaoContent">
+          <div class="info-box">
+            <strong>Nenhum projeto avaliado ainda.</strong>
+            <p style="margin-top: 0.4rem;">Preencha a Trilha do Produtor ou o Simulador e execute a avaliação — o checklist será calculado a partir dos dados reais do projeto (enquadramento, VPL, ICSD e entradas informadas).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 7: COLETA & ENRIQUECIMENTO (CNPJ + WhatsApp) -->
+    <div id="tab-coleta" class="tab-content">
       <div class="panel">
         <h2 class="panel-title"> Consulta e Enriquecimento Automático via BrasilAPI</h2>
         <p class="panel-subtitle">Consulte o CNPJ da empresa para derivar automaticamente a Razão Social, Município, CNAE Fiscal e o Setor Econômico:</p>
@@ -2081,10 +2125,6 @@
         </div>
         <pre id="cnpjOutput" style="display: none;"></pre>
       </div>
-    </div>
-
-    <!-- TAB 8: COLETA WHATSAPP HUMAN-IN-THE-LOOP -->
-    <div id="tab-missing" class="tab-content">
       <div class="panel">
         <h2 class="panel-title"><svg class="ico" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"/></svg> Coleta de Dados Faltantes via WhatsApp (n8n + Evolution API)</h2>
         <p class="panel-subtitle">Dispare perguntas objetivas para o WhatsApp do empreendedor solicitando apenas os dados que faltam para o projeto:</p>
@@ -2258,6 +2298,9 @@
       }
       if (name === 'planilha') {
         loadSheetSections();
+      }
+      if (name === 'liberacao') {
+        renderLiberacaoChecklist();
       }
     }
 
@@ -3602,6 +3645,7 @@
       btn.disabled = true;
       btn.innerText = 'Calculando DAG e Persistindo...';
 
+      graphDataCache = null; // invalida o grafo cacheado — inputs mudaram
       const payload = { inputs: getSimulatorInputs() };
 
       try {
@@ -3680,53 +3724,332 @@
     }
 
     // ==========================================
-    // CYTOSCAPE GRAPH (Milestone M12)
+    // CHECKLIST DOCUMENTAL PARA LIBERAÇÃO (visão governante/banco)
     // ==========================================
-    async function loadCytoscapeGraph() {
-      const cyContainer = document.getElementById('cy');
-      cyContainer.innerHTML = '<div style="padding: 2rem; color: #155e63; text-align: center;">Carregando Grafo DAG...</div>';
-      
-      const payload = { inputs: getSimulatorInputs() };
+    const DOC_STATUS = {
+      gerado:      { cls: 'badge-accent',  label: 'GERADO AUTO' },
+      informado:   { cls: 'badge-primary', label: 'INFORMADO' },
+      pendente:    { cls: 'badge-warn',    label: 'PENDENTE' },
+      bloqueante:  { cls: 'badge-danger',  label: 'BLOQUEANTE' },
+      condicional: { cls: 'badge-purple',  label: 'CONDICIONAL' },
+      na:          { cls: '',              label: 'N/A' },
+    };
+
+    function docRow(status, title, why) {
+      const s = DOC_STATUS[status];
+      return `<div class="doc-row">
+        <span class="doc-badge"><span class="badge ${s.cls}">${s.label}</span></span>
+        <div><div>${title}</div>${why ? `<div class="doc-why">${why}</div>` : ''}</div>
+      </div>`;
+    }
+
+    function renderLiberacaoChecklist() {
+      const box = document.getElementById('liberacaoContent');
+      if (!lastEvaluatedResult) {
+        box.innerHTML = `<div class="info-box"><strong>Nenhum projeto avaliado ainda.</strong>
+          <p style="margin-top: 0.4rem;">Preencha a Trilha do Produtor ou o Simulador e execute a avaliação — o checklist será calculado a partir dos dados reais do projeto (enquadramento, VPL, ICSD e entradas informadas).</p></div>`;
+        return;
+      }
+
+      const r = lastEvaluatedResult;
+      const ind = r.indicadores_viabilidade || {};
+      const solv = r.solvencia_bancaria || {};
+      const enq = r.enquadramento_e_financiadores || {};
+      const uf = r.usos_e_fontes || {};
+      const inputs = getSimulatorInputs();
+
+      const vpl = ind.vpl_liquido_12aa_rs;
+      const split = r.usos_fontes_split_realizado || {};
+      const piso = (solv.politica && solv.politica.piso_dscr) || 1.30;
+      const icsd = solv.politica && solv.politica.dscr_minimo_observado != null
+        ? solv.politica.dscr_minimo_observado
+        : solv.media_icsd_cfads;
+      const temCNPJ = !!(inputs.cnpj_ou_cpf && String(inputs.cnpj_ou_cpf).replace(/\D/g, '').length >= 11);
+      const temGarantias = Array.isArray(inputs.garantias_oferecidas) && inputs.garantias_oferecidas.length > 0;
+      const temTerreno = (split.usos_realizado_rs || 0) > 0;
+      const temAporte = (uf.recursos_proprios_rs || 0) > 0;
+      const vplOk = vpl != null && vpl > 0;
+      const icsdOk = icsd != null && icsd >= piso;
+      const ufOk = Math.abs((uf.usos_total_rs || 0) - (uf.fontes_total_rs || 0)) < 0.01;
+
+      let pendentes = 0, bloqueantes = 0;
+      const mark = st => { if (st === 'pendente') pendentes++; if (st === 'bloqueante') bloqueantes++; return st; };
+
+      // ---- Seção 1: Proponente ----
+      const s1 = [
+        docRow(mark(temCNPJ ? 'informado' : 'pendente'), 'CPF ou CNPJ ativo do proponente',
+          'Identificação fiscal — obrigatória em todas as linhas (FNO, BNDES, Pronampe). ' + (temCNPJ ? 'Informado no projeto.' : 'Informe na Trilha ou no Simulador.')),
+        docRow(mark('pendente'), 'Certidões negativas: FGTS, RF/PGFN, Justiça do Trabalho, estadual (SEFAZ-TO)',
+          'Providenciar em órgãos oficiais — padrão exigido por banco público antes da contratação.'),
+        docRow(mark('pendente'), 'Comprovante de endereço, estado civil e documentos dos sócios',
+          'Básico cadastral para abertura de ficha no agente financeiro.'),
+      ].join('');
+
+      // ---- Seção 2: Empreendimento ----
+      const s2 = [
+        docRow('gerado', 'Carta Consulta ao agente financeiro (FNO/BASA)',
+          'Gerada pela plataforma — valor total: ' + fmtBRL((r.resumo_investimento || {}).carta_consulta_total_rs || 0) + '.'),
+        docRow('gerado', 'Projeto Definitivo — 22 seções técnicas (DRE, fluxo de caixa, NCG, ICSD)',
+          'Documento bancário completo disponível para exportação (aba Simulador & Docs).'),
+        docRow('gerado', 'Orçamento discriminado de investimento (CAPEX) e cronograma físico-financeiro',
+          'Derivado dos itens de investimento — auditável item a item.'),
+        docRow(mark(inputs.setor && /agr|ind|agro/i.test(inputs.setor) ? 'pendente' : 'condicional'),
+          'Licenciamento ambiental (Naturatins/SEMAD-TO) e alvarás de funcionamento',
+          'Obrigatório para agroindústria/indústria conforme potencial poluidor; verificar classificação municipal.'),
+        docRow(mark(temTerreno ? 'informado' : 'pendente'), 'Titularidade/posse do imóvel ou contrato de arrendamento rural',
+          temTerreno ? 'Investimento já realizado: ' + fmtBRL(split.usos_realizado_rs) + ' — anexar matrícula do imóvel.' : 'Necessário para lastro de garantia e sede do empreendimento.'),
+      ].join('');
+
+      // ---- Seção 3: Financeiro ----
+      const s3 = [
+        docRow(mark(temAporte ? 'gerado' : 'pendente'), 'Comprovação de contrapartida (aporte próprio)',
+          temAporte ? 'Recursos próprios calculados: ' + fmtBRL(uf.recursos_proprios_rs) + ' — comprovar origem dos recursos.' : 'Nenhum aporte próprio no Usos & Fontes — linhas exigem participação mínima.'),
+        docRow(mark(temGarantias ? 'informado' : 'pendente'), 'Garantias oferecidas (real, fiduciária, aval ou FGO)',
+          temGarantias ? 'Declaradas: ' + inputs.garantias_oferecidas.join('; ').substring(0, 100) : 'Descreva as garantias no Simulador (campo Garantias) — exigidas pelo agente.'),
+        docRow(mark('pendente'), 'Movimentação bancária / faturamento dos últimos 12 meses',
+          'Para empresas em operação; startups apresentam projeções (já geradas).'),
+      ].join('');
+
+      // ---- Seção 4: Enquadramento por linha (dados reais do motor legal) ----
+      const linhasEl = Array.isArray(enq.linhas_elegiveis) ? enq.linhas_elegiveis : [];
+      const s4 = linhasEl.map(l => docRow('gerado', '<strong>' + (l.linha || 'Linha de crédito') + '</strong>',
+        (l.amparo_legal ? l.amparo_legal + ' · ' : '') +
+        'teto financiável ' + (l.teto_financiavel_pct != null ? l.teto_financiavel_pct + '%' : '—') +
+        (Array.isArray(l.garantias_aceitas) && l.garantias_aceitas.length ? ' · garantias: ' + l.garantias_aceitas.join(', ') : '') +
+        (l.url_fonte ? ' · <a href="' + l.url_fonte + '" target="_blank" rel="noopener">fonte normativa</a>' : '')
+      )).join('') +
+      docRow('gerado', '<strong>Enquadramento calculado</strong>',
+        (enq.enquadramento_societario_tributario || '—') + ' · ' + (enq.classificacao_bndes || '—') +
+        ' · ' + (enq.fundo_constitucional_competente || '—') + ' via ' + (enq.instituicao_gestora_regional || '—')) +
+      docRow('condicional', '<strong>PROSPERAR / PROINDÚSTRIA (incentivos TO)</strong>',
+        'Incentivos fiscais estaduais — compatíveis com crédito bancário; requerem projeto aprovado e contrapartida documentada.') +
+      '<div id="protocoloDocs"></div>';
+
+      // ---- Veredito condicional ----
+      let verdicto, cls;
+      if (bloqueantes > 0 || !vplOk) {
+        verdicto = 'NÃO RECOMENDADO PARA LIBERAÇÃO';
+        cls = 'badge-danger';
+      } else if (!icsdOk || pendentes > 0) {
+        verdicto = 'LIBERAÇÃO CONDICIONADA — ' + pendentes + ' pendência(s) documental(is)' + (!icsdOk ? ' + ICSD abaixo do piso' : '');
+        cls = 'badge-warn';
+      } else {
+        verdicto = 'DOSSIÊ APTO PARA SUBMISSÃO AO AGENTE';
+        cls = 'badge-accent';
+      }
+
+      const gates = [
+        ['VPL &gt; 0', vplOk, vpl != null ? fmtBRL(vpl) : '—'],
+        ['ICSD ≥ ' + piso.toFixed(2) + 'x', icsdOk, icsd != null ? Number(icsd).toFixed(2) + 'x' : '—'],
+        ['Usos = Fontes', ufOk, ufOk ? 'equilibrado' : 'divergente'],
+        ['Documentos pendentes', pendentes === 0, String(pendentes)],
+      ].map(([nome, ok, val]) => `
+        <div class="kpi-card" style="min-width: 150px;">
+          <div class="label">${nome}</div>
+          <div class="value ${ok ? '' : 'warn'}" style="font-size: 1.1rem;">${val}</div>
+        </div>`).join('');
+
+      box.innerHTML = `
+        <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.4rem;">
+          <span class="badge ${cls}" style="font-size:0.9rem; padding:0.4rem 0.8rem;">${verdicto}</span>
+        </div>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.5rem;">${gates}</div>
+        <div class="doc-section-title">1. Identificação do proponente</div>${s1}
+        <div class="doc-section-title">2. Do empreendimento</div>${s2}
+        <div class="doc-section-title">3. Financeiro e garantias</div>${s3}
+        <div class="doc-section-title">4. Enquadramento nas linhas de crédito</div>${s4}
+        <p style="margin-top:0.8rem; font-size:0.78rem; color:var(--text-muted);">Checklist gerado automaticamente a partir da avaliação do projeto. Documentos externos (certidões, licenças, matrículas) devem ser providenciados pelo proponente junto aos órgãos competentes antes da contratação.</p>`;
+
+      // Documentos bloqueantes de protocolo por linha elegível (base oficial do servidor)
+      loadProtocoloChecklists(linhasEl);
+    }
+
+    const LINHA_KEY_MAP = [
+      [/fno/i, 'fno_basa'], [/fco/i, 'fco'], [/fne/i, 'fne'],
+      [/bndes|finame/i, 'bndes'], [/pronampe/i, 'pronampe'], [/finep|inovacred/i, 'finep_inovacred'],
+    ];
+
+    async function loadProtocoloChecklists(linhasEl) {
+      const host = document.getElementById('protocoloDocs');
+      if (!host) return;
+      const keys = new Set();
+      (linhasEl || []).forEach(l => {
+        LINHA_KEY_MAP.forEach(([re, k]) => { if (re.test(l.linha || '')) keys.add(k); });
+      });
+      if (keys.size === 0) return;
       try {
-        const resp = await fetch('/projects/graph', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await resp.json();
-        const g = data.graph;
+        const resp = await fetch('/documentos/checklist');
+        const all = await resp.json();
+        const porLinha = {};
+        (all.checklist || []).forEach(c => { porLinha[c.linha] = c; });
+        host.innerHTML = Array.from(keys).map(k => {
+          const c = porLinha[k];
+          if (!c) return '';
+          const bloq = c.documentos.filter(d => d.bloqueia_protocolo);
+          const outros = c.documentos.filter(d => !d.bloqueia_protocolo);
+          const linhaDoc = (d, bloqueante) => `<tr>
+            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0;">${d.fase}</td>
+            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0;">${d.doc}</td>
+            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0; font-size:0.78rem;">${d.orgao_emissor || '—'}</td>
+            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0; font-size:0.78rem;">${d.base_legal || '—'}</td>
+          </tr>`;
+          return `<details style="margin-top:0.6rem; border:1px solid var(--card-border); border-radius:8px; padding:0.5rem 0.8rem; background:var(--card-bg);">
+            <summary style="cursor:pointer; font-weight:700;">${c.nome} — <span class="badge badge-danger">${bloq.length} docs bloqueantes</span> <span class="badge">${c.total_documentos} no total</span></summary>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin:0.4rem 0;">Gestor: ${c.gestor}. Itens marcados como bloqueantes impedem o protocolo (fases de cadastro e projeto).</p>
+            <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
+              <thead><tr style="text-align:left; color:var(--text-muted); font-size:0.75rem;">
+                <th style="padding:0.3rem 0.5rem;">Fase</th><th style="padding:0.3rem 0.5rem;">Documento</th><th style="padding:0.3rem 0.5rem;">Órgão</th><th style="padding:0.3rem 0.5rem;">Base legal</th>
+              </tr></thead>
+              <tbody>${bloq.map(d => linhaDoc(d, true)).join('')}${outros.map(d => linhaDoc(d, false)).join('')}</tbody>
+            </table>
+          </details>`;
+        }).join('');
+      } catch (e) {
+        host.innerHTML = '';
+      }
+    }
 
-        const elements = [];
-        const colorMap = {
-          INPUT_ROOT: '#155e63',
-          INTERMEDIATE: '#8a5c0e',
-          LEGAL_RULE: '#6d4a86',
-          TERMINAL_KPI: '#3f5d33',
-        };
+    // ==========================================
+    // CYTOSCAPE GRAPH (Milestone M12) — visão executiva + auditoria completa
+    // ==========================================
+    let graphDataCache = null;
+    let graphViewMode = 'executive';
 
-        g.nodes.forEach(n => {
-          elements.push({
-            data: {
-              id: n.node_key,
-              label: n.node_key,
-              type: n.node_type,
-              color: colorMap[n.node_type] || '#6f6654',
-              formula: n.formula_expr || 'Valor de Entrada / Parâmetro',
-              value: JSON.stringify(n.node_value ? n.node_value.value : null)
-            }
+    // Espinha dorsal da decisão: entradas-chave do produtor, cadeia DRE/CAPEX,
+    // enquadramentos legais e todos os KPIs terminais.
+    const CURATED_SPINE = new Set([
+      // Entradas que o produtor realmente decide
+      'produto_principal', 'municipio', 'capacidade_instalada_anual_kg',
+      'preco_venda_principal_kg', 'preco_materia_prima_kg',
+      'obras_civis_total_rs', 'maquinas_equipamentos_total_rs', 'terreno_realizado_rs',
+      'folha_direta_anual_rs', 'pct_financiamento_fomento',
+      'tma_desconto_anual', 'taxa_juros_anual_pos_carencia', 'curva_ocupacao_capacidade',
+      // Cadeia de cálculo (investimento -> receita -> lucro -> caixa)
+      'inv_total_empreendimento', 'custo_projeto_total', 'fin_total',
+      'rob', 'rol_receita_liquida', 'cpv_total', 'lucro_bruto',
+      'desp_operacionais', 'lucro_op_liquido', 'lucro_liquido',
+      'cap_giro_proprio', 'usos_totais', 'auto_geracao_caixa',
+      'margem_contribuicao', 'vp_fluxos_descontados',
+      // Enquadramentos legais (portas das linhas de crédito)
+      'enquadramento_banco', 'enquadramento_fundo', 'enquadramento_porte',
+      // KPIs terminais (o que o banco/governo olha)
+      'vpl_liquido', 'tir_anual_6y', 'tir_projeto_fcff', 'tir_acionista_fcfe',
+      'payback_descontado_anos', 'peo_rs', 'pef_rs', 'icsd_cfads',
+      'carta_consulta_total', 'saldo_credor_icms', 'cronograma_mensal_divida'
+    ]);
+
+    async function ensureGraphData() {
+      if (graphDataCache) return graphDataCache;
+      const payload = { inputs: getSimulatorInputs() };
+      const resp = await fetch('/projects/graph', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      graphDataCache = data;
+      return data;
+    }
+
+    // Para cada nó visível, BFS apenas por nós ocultos; ao atingir um nó
+    // visível, cria uma aresta "derivada" (tracejada) representando a cadeia.
+    function computeDerivedEdges(visibleSet, edges) {
+      const adj = {};
+      edges.forEach(e => {
+        (adj[e.source_node_key] = adj[e.source_node_key] || []).push(e.target_node_key);
+      });
+      const direct = new Set(
+        edges.filter(e => visibleSet.has(e.source_node_key) && visibleSet.has(e.target_node_key))
+             .map(e => e.source_node_key + '->' + e.target_node_key)
+      );
+      const derived = [];
+      visibleSet.forEach(src => {
+        const seen = new Set();
+        const reached = new Set();
+        const queue = (adj[src] || []).filter(t => !visibleSet.has(t));
+        queue.forEach(t => seen.add(t));
+        while (queue.length) {
+          const cur = queue.shift();
+          (adj[cur] || []).forEach(nx => {
+            if (visibleSet.has(nx)) { if (nx !== src) reached.add(nx); }
+            else if (!seen.has(nx)) { seen.add(nx); queue.push(nx); }
           });
+        }
+        reached.forEach(t => {
+          if (!direct.has(src + '->' + t)) derived.push({ source: src, target: t });
         });
+      });
+      return derived;
+    }
 
-        g.edges.forEach(e => {
+    function buildCyElements(g, mode) {
+      const colorMap = {
+        INPUT_ROOT: '#155e63',
+        INTERMEDIATE: '#8a5c0e',
+        LEGAL_RULE: '#6d4a86',
+        TERMINAL_KPI: '#3f5d33',
+      };
+      const elements = [];
+      const visible = mode === 'full'
+        ? new Set(g.nodes.map(n => n.node_key))
+        : new Set(g.nodes.filter(n => CURATED_SPINE.has(n.node_key)).map(n => n.node_key));
+
+      g.nodes.forEach(n => {
+        if (!visible.has(n.node_key)) return;
+        elements.push({
+          data: {
+            id: n.node_key,
+            label: n.node_key,
+            type: n.node_type,
+            color: colorMap[n.node_type] || '#6f6654',
+            formula: n.formula_expr || 'Valor de Entrada / Parâmetro',
+            value: JSON.stringify(n.node_value ? n.node_value.value : null)
+          }
+        });
+      });
+
+      g.edges.forEach(e => {
+        if (visible.has(e.source_node_key) && visible.has(e.target_node_key)) {
           elements.push({
             data: {
               id: e.source_node_key + '->' + e.target_node_key,
               source: e.source_node_key,
-              target: e.target_node_key
+              target: e.target_node_key,
+              derived: false
             }
           });
-        });
+        }
+      });
 
+      if (mode !== 'full') {
+        computeDerivedEdges(visible, g.edges).forEach(d => {
+          elements.push({
+            data: { id: 'd:' + d.source + '->' + d.target, source: d.source, target: d.target, derived: true }
+          });
+        });
+      }
+      return { elements, visibleCount: visible.size };
+    }
+
+    async function renderGraphView(mode) {
+      graphViewMode = mode;
+      const cyContainer = document.getElementById('cy');
+      cyContainer.innerHTML = '<div style="padding: 2rem; color: #155e63; text-align: center;">Carregando Grafo DAG...</div>';
+      document.getElementById('btnGraphExecutive').classList.toggle('btn-accent', mode === 'executive');
+      document.getElementById('btnGraphExecutive').classList.toggle('btn-secondary', mode !== 'executive');
+      document.getElementById('btnGraphFull').classList.toggle('btn-accent', mode === 'full');
+      document.getElementById('btnGraphFull').classList.toggle('btn-secondary', mode !== 'full');
+
+      try {
+        const data = await ensureGraphData();
+        const { elements, visibleCount } = buildCyElements(data.graph, mode);
+        const total = data.summary ? data.summary.total_nodes : data.graph.nodes.length;
+        const totalEdges = data.summary ? data.summary.total_edges : data.graph.edges.length;
+        document.getElementById('grafoSubtitle').innerHTML = mode === 'executive'
+          ? `<strong>Visão Executiva</strong> — espinha dorsal da decisão: ${visibleCount} nós-chave de ${total} (arestas tracejadas condensam cadeias de cálculo intermediárias).`
+          : `<strong>Grafo Completo</strong> — ${total} nós e ${totalEdges} arestas para auditoria detalhada (use a busca e o zoom; rótulos aparecem ao aproximar).`;
+
+        const isFull = mode === 'full';
         cyContainer.innerHTML = '';
         cyInstance = cytoscape({
           container: cyContainer,
@@ -3741,8 +4064,9 @@
                 'font-size': '10px',
                 'text-valign': 'bottom',
                 'text-margin-y': '4px',
-                'width': 22,
-                'height': 22
+                'min-zoomed-font-size': isFull ? 18 : 0,
+                'width': isFull ? 11 : 24,
+                'height': isFull ? 11 : 24
               }
             },
             {
@@ -3757,20 +4081,28 @@
               }
             },
             {
+              selector: 'edge[derived]',
+              style: {
+                'line-style': 'dashed',
+                'line-color': '#a08b62',
+                'target-arrow-color': '#a08b62',
+                'opacity': 0.75
+              }
+            },
+            {
               selector: 'node:selected',
               style: {
                 'border-width': 3,
-                'border-color': '#2b2418',
-                'width': 28,
-                'height': 28
+                'border-color': '#2b2418'
               }
             }
           ],
           layout: {
             name: 'breadthfirst',
             directed: true,
-            padding: 20,
-            spacingFactor: 1.15
+            padding: 24,
+            spacingFactor: isFull ? 1.6 : 1.35,
+            animate: false
           }
         });
 
@@ -3789,30 +4121,33 @@
       }
     }
 
+    async function loadCytoscapeGraph() {
+      graphDataCache = null; // inputs podem ter mudado
+      await renderGraphView('executive');
+    }
+
     function viewInCytoscape() {
       switchTab('grafo');
       loadCytoscapeGraph();
     }
 
+    // Busca: destaca o nó encontrado e sua vizinhança direta (quem alimenta
+    // e quem é alimentado), esmaecendo o restante — resposta à rastreabilidade.
     function filterGraphNodes() {
       if (!cyInstance) return;
       const q = document.getElementById('graphFilterInput').value.toLowerCase().trim();
       if (!q) {
-        cyInstance.nodes().style('opacity', 1);
+        cyInstance.nodes().style({ 'opacity': 1, 'border-width': 0 });
         cyInstance.edges().style('opacity', 1);
         return;
       }
-      cyInstance.nodes().forEach(node => {
-        const id = node.data('id').toLowerCase();
-        if (id.includes(q)) {
-          node.style('opacity', 1);
-          node.style('border-width', 2);
-          node.style('border-color', '#2b2418');
-        } else {
-          node.style('opacity', 0.15);
-          node.style('border-width', 0);
-        }
-      });
+      const matched = cyInstance.nodes().filter(n => n.data('id').toLowerCase().includes(q));
+      const neighborhood = matched.closedNeighborhood();
+      cyInstance.nodes().style({ 'opacity': 0.08, 'border-width': 0 });
+      cyInstance.edges().style('opacity', 0.05);
+      neighborhood.nodes().style({ 'opacity': 1 });
+      neighborhood.edges().style('opacity', 0.9);
+      matched.style({ 'border-width': 3, 'border-color': '#2b2418' });
     }
 
     // ==========================================

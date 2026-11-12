@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import regional_policies
+from src import checklist_documental, regional_policies
 
 
 
@@ -264,6 +264,64 @@ def _enquadramento_html(result: Dict[str, Any], inp: Any) -> str:
     alerta = enq.get("alerta_jurisdicao_planilha")
     alerta_html = f'<div class="alert">{_esc(alerta)}</div>' if alerta else ""
     return info + tabela + alerta_html
+
+
+def _checklist_documental_html(result: Dict[str, Any], inp: Any) -> str:
+    """Documentação Obrigatória para Protocolo — checklist por linha de fomento
+    elegível, com fase do processo de crédito, obrigatoriedade, órgão emissor e
+    base legal de cada documento (src/checklist_documental.py)."""
+    enq = result.get("enquadramento_e_financiadores", {}) or {}
+    aplicado = checklist_documental.aplicar_checklist(
+        {
+            "programa_fomento": getattr(inp, "programa_fomento", "") or "",
+            "uf": getattr(inp, "uf", "") or "",
+        },
+        enq,
+    )
+    blocos = aplicado.get("checklist") or []
+    if not blocos:
+        return ""
+    n_bloq = aplicado.get("total_bloqueantes_protocolo", 0)
+    partes = [
+        _narrativa(
+            f"A relação abaixo consolida a documentação exigida para o protocolo da proposta "
+            f"junto aos gestores das linhas de fomento elegíveis, organizada pela fase do "
+            f"processo de crédito em que cada peça é exigida. Os itens marcados como "
+            f"bloqueantes ({n_bloq} ao todo, nas fases de cadastro e projeto) impedem o "
+            f"próprio registro da proposta; os demais são exigidos até a formalização das "
+            f"garantias, o licenciamento ou a contratação. A base legal de cada exigência é "
+            f"informada; quando a exigência é usual de mercado, recomenda-se confirmá-la com "
+            f"o gestor da linha."
+        )
+    ]
+    for bloco in blocos:
+        partes.append(f"<h3>{_esc(bloco['nome'])}</h3>")
+        partes.append(
+            _narrativa(
+                f"O protocolo no {_esc(bloco['gestor'])} exige {bloco['total_documentos']} "
+                f"documentos, dos quais {len(bloco['documentos_bloqueantes_protocolo'])} "
+                f"obrigatórios já nas fases de cadastro e projeto — ausências nesse grupo "
+                f"impedem o protocolo da proposta."
+            )
+        )
+        rows = []
+        for d in bloco["documentos"]:
+            if d.get("bloqueia_protocolo"):
+                obrig = "Sim — bloqueia protocolo"
+            elif d["obrigatorio"]:
+                obrig = "Sim"
+            else:
+                obrig = "Condicional"
+            rows.append(
+                [d["fase"], d["doc"], obrig, d["orgao_emissor"], d["base_legal"]]
+            )
+        partes.append(
+            _table(
+                ["Fase", "Documento", "Obrigatório", "Órgão Emissor", "Base Legal"],
+                rows,
+            )
+        )
+    return "".join(partes)
 
 
 def _kpis_html(result: Dict[str, Any], inp: Any) -> str:
@@ -995,7 +1053,17 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
     """HTML autocontido do Projeto Definitivo no formato oficial imprimível:
     capa formal (programa, empreendimento, instituição, local/data), sumário
     numerado e cada seção iniciando em página própria na impressão."""
-    pairs = _shared_sections(result, inp) + [
+    shared = _shared_sections(result, inp)
+    checklist_body = _checklist_documental_html(result, inp)
+    if checklist_body:
+        # A seção de documentação de protocolo precede o enquadramento legal:
+        # apresenta logo ao banco o que a proposta precisa juntar.
+        shared = (
+            shared[:5]
+            + [("Documentação Obrigatória para Protocolo", checklist_body)]
+            + shared[5:]
+        )
+    pairs = shared + [
         ("Projeção Anual (6 anos)", _projecao_html(result, inp)),
         ("DRE — Demonstrativo do Resultado do Exercício", _dre_html(result, inp)),
         ("Fluxo de Caixa do Projeto", _fluxo_caixa_html(result)),
@@ -1111,6 +1179,28 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         f"apresenta diferenca de R$ {_num(ind.get('vpl_liquido_12aa_rs'))} para os investimentos do projeto."
     )
     if definitivo:
+        chk = checklist_documental.aplicar_checklist(
+            {"programa_fomento": getattr(inp, "programa_fomento", "") or ""},
+            enq,
+        )
+        if chk.get("checklist"):
+            lines.append("")
+            lines.append("== DOCUMENTACAO OBRIGATORIA PARA PROTOCOLO ==")
+            lines.append(
+                f"Fases que bloqueiam o protocolo: "
+                f"{', '.join(chk['fases_que_bloqueiam_protocolo'])} | "
+                f"total de documentos: {chk['total_documentos']} "
+                f"({chk['total_bloqueantes_protocolo']} bloqueantes)."
+            )
+            for bloco in chk["checklist"]:
+                lines.append(f"{bloco['nome']} - gestor: {bloco['gestor']}")
+                for d in bloco["documentos"]:
+                    marca = " (BLOQUEIA PROTOCOLO)" if d.get("bloqueia_protocolo") else ""
+                    lines.append(
+                        f"- [{d['fase']}] {d['doc']} | obrigatorio: "
+                        f"{'Sim' if d['obrigatorio'] else 'Condicional'}{marca} | "
+                        f"{d['orgao_emissor']} | {d['base_legal']}"
+                    )
         lines.append("")
         lines.append("== PROJECAO ANUAL ==")
         proj = result.get("projecao_anual", {})
