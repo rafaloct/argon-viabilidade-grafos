@@ -402,9 +402,14 @@
           "JAVA_CORE_URL=http://app-connect-auxiliary-matrix-95cpdv:8080",
           "JAVA_CORE_SHADOW_ENABLED=true",
           "JAVA_EVALUATE_PRIMARY=false"
-        ]
+        ],
+        "openrouter_prod": {
+          "status": "ACTIVE",
+          "engine": "openrouter:nvidia/nemotron-3.5-super-vl:free",
+          "smoke": "voice-extract extraiu produto/capacidade/preco/municipio de texto livre"
+        }
       },
-      "pending": "M72 gate humano para JAVA_EVALUATE_PRIMARY=true; persistir parity_audit_logs (service_role); OPENROUTER_API_KEY nao estava no env prod (IA roda mock_deterministic)"
+      "pending": "M72 gate humano para JAVA_EVALUATE_PRIMARY=true; persistir parity_audit_logs (service_role); OPENROUTER_API_KEY configurada e verificada em prod"
     }
   }
 }
