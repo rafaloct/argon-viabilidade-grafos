@@ -47,7 +47,8 @@
     "M53_PRESETS_TO_BASE_CASES_EBOOK_MANUAL",
     "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP",
     "M61_DYNAMIC_UX_AND_AI_PHASE1_SCAFFOLD",
-    "M62"
+    "M62",
+    "M63_MEMORIAL_IA_DOCUMENTOS"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -184,8 +185,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.37.0",
-  "ultimo_milestone": "M62: Auxílio da IA aplicado ao processo — card Assistente IA na Trilha (relato livre texto/voz via Web Speech → /ai/voice-extract → preenche campos com flag \"sugerido pela IA — confirme\"), painel Memorial Técnico auditável no passo 4 (/ai/narrative-preview com seções token-bound, bindings, leaks=0) e correções no extrator determinístico (âncora numérica direcional, padrões \"por mês/ano/mensal\")",
+  "versao_plataforma": "1.38.0",
+  "ultimo_milestone": "M63: Memorial Técnico IA embutido nos documentos oficiais — seção \"Memorial Técnico — Narrativa Auditável (IA)\" nas seções compartilhadas (Carta Consulta HTML + Projeto Definitivo HTML, seção numerada no sumário) e bloco == MEMORIAL TECNICO (IA) == no PDF fpdf2; textos token-bound via ai_flows.render_narrative com rodapé de auditoria (bindings/leaks/unresolved); falha de narrativa nunca quebra o documento",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -230,6 +231,15 @@
         "src/ai_flows.py"
       ],
       "verificacao": "261 pytest verdes; self-test Golden Master VPL 417339,34; smoke: extração correta (queijo 500kg/mês→6000, preço 28, MP 14; charque 120000/ano, 42/kg; mel 200 l/ano, 35/l); narrative-preview: 3 seções, 16 bindings, 0 leaks; JS parse OK (181k chars) via QuickJS."
+    },
+    {
+      "id": "M63",
+      "descricao": "Memorial Técnico IA embutido nos documentos oficiais (Dossiê bancário). Backend: _memorial_ia_html() em documents.py compõe seções token-bound via ai_flows.compose_narrative_tokens(kind) + render_narrative contra o resultado real do DAG — seção 'Memorial Técnico — Narrativa Auditável (IA)' adicionada às _shared_sections (aparece na Carta Consulta e no Projeto Definitivo HTML com h3s e rodapé de auditoria 'N cifras ligadas ao cálculo real · M fora do grafo'); bloco '== MEMORIAL TECNICO (IA) ==' no _pdf_lines para ambos os PDFs (kind definitivo/carta); narrativa nunca quebra o documento (try/except → alert inline). Teste de numeração do definitivo ajustado: Auditoria do Grafo passa de seção 24 para 25.",
+      "arquivos": [
+        "src/documents.py",
+        "tests/test_documents.py"
+      ],
+      "verificacao": "render_carta_consulta/render_projeto_definitivo/render_pdf(ambos) OK com seção memorial + rodapé de auditoria; 261 pytest verdes; self-test Golden Master VPL 417339,34 intacto."
     }
   ]
 }

@@ -982,6 +982,45 @@ def _garantias_html(result: Dict[str, Any]) -> str:
     ) + f"<ul>{lista}</ul>"
 
 
+def _memorial_ia_html(result: Dict[str, Any], inp: Any, kind: str = "carta_consulta") -> str:
+    """Memorial Técnico — narrativa auditável da camada de IA.
+
+    Compõe as seções token-bound de ``ai_flows`` e resolve contra o resultado
+    real do DAG: toda cifra impressa vem de ``bindings``, e qualquer número que
+    escapasse do grafo apareceria no contador de ``leaks`` do rodapé.
+    """
+    import dataclasses
+    from src import ai_flows
+
+    try:
+        bundle = ai_flows.compose_narrative_tokens(kind=kind)
+        rendered = ai_flows.render_narrative(bundle, result, dataclasses.asdict(inp))
+    except Exception as exc:  # narrativa nunca quebra o documento
+        return f'<div class="alert">Memorial técnico indisponível nesta avaliação ({_esc(exc)}).</div>'
+    secoes = rendered.get("secoes_renderizadas") or []
+    bindings = rendered.get("bindings") or []
+    leaks = getattr(bundle, "leaks", []) or []
+    unresolved = rendered.get("unresolved") or []
+    parts = [
+        '<p class="narrativa" style="color:#6b7280;font-size:11px;">'
+        "Texto de leitura bancária gerado pela camada de IA — cada cifra é vinculada "
+        "ao nó do grafo de cálculo de onde foi lida; nada é estimado pelo texto."
+        "</p>"
+    ]
+    for s in secoes:
+        parts.append(f"<h3>{_esc(s['titulo'])}</h3>")
+        parts.append(_narrativa(_esc(s["texto"])))
+    rodape = f"{len(bindings)} cifras ligadas ao cálculo real"
+    if leaks:
+        rodape += f" · {len(leaks)} cifra(s) fora do grafo"
+    if unresolved:
+        rodape += f" · tokens não resolvidos: {', '.join(unresolved)}"
+    parts.append(
+        f'<p class="narrativa" style="font-size:11px;color:#6b7280;">Auditoria: {rodape}.</p>'
+    )
+    return "".join(parts)
+
+
 def _shared_sections(result: Dict[str, Any], inp: Any) -> List[Tuple[str, str]]:
     return [
         ("Identificação do Empreendimento", _identificacao_html(inp)),
@@ -992,6 +1031,7 @@ def _shared_sections(result: Dict[str, Any], inp: Any) -> List[Tuple[str, str]]:
         ("Enquadramento Legal e Linhas de Fomento", _enquadramento_html(result, inp)),
         ("Políticas de Desenvolvimento Regional & Incentivos Fiscais", _politica_regional_html(inp, result)),
         ("Indicadores de Viabilidade (KPIs)", _kpis_html(result, inp)),
+        ("Memorial Técnico — Narrativa Auditável (IA)", _memorial_ia_html(result, inp)),
     ]
 
 
@@ -1551,6 +1591,39 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             lines.append("== TRILHA DE AUDITORIA ==")
             for passo in trilha:
                 lines.append(f"- {passo}")
+
+    # Memorial Tecnico — narrativa auditavel da camada de IA (tokens ligados ao DAG)
+    try:
+        import dataclasses
+        from src import ai_flows
+        bundle = ai_flows.compose_narrative_tokens(
+            kind="definitivo" if definitivo else "carta_consulta"
+        )
+        rendered = ai_flows.render_narrative(bundle, result, dataclasses.asdict(inp))
+        secoes = rendered.get("secoes_renderizadas") or []
+        if secoes:
+            lines.append("")
+            lines.append("== MEMORIAL TECNICO (IA) ==")
+            lines.append(
+                "Texto de leitura bancaria gerado pela camada de IA; cada cifra "
+                "vinculada ao no do grafo de calculo de onde foi lida."
+            )
+            for s in secoes:
+                lines.append("")
+                lines.append(str(s.get("titulo", "")).upper())
+                lines.append(str(s.get("texto", "")))
+            bindings = rendered.get("bindings") or []
+            leaks = getattr(bundle, "leaks", []) or []
+            unres = rendered.get("unresolved") or []
+            rodape = f"Auditoria: {len(bindings)} cifras ligadas ao calculo real"
+            if leaks:
+                rodape += f" | {len(leaks)} cifra(s) fora do grafo"
+            if unres:
+                rodape += f" | tokens nao resolvidos: {', '.join(unres)}"
+            lines.append("")
+            lines.append(rodape)
+    except Exception:
+        pass
     return lines
 
 
