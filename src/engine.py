@@ -42,6 +42,9 @@ GRAPH_FORMULA_LABELS = {
     "cpv_total": "Custos diretos + custos indiretos de produção",
     "rob": "Receita de produtos principais + subprodutos",
     "deducoes_vendas": "ICMS a recolher + PIS/COFINS sobre a receita bruta",
+    "icms_credito_entradas": "Crédito de ICMS das entradas (MP + material secundário/embalagem + energia)",
+    "icms_credito_ciap": "CIAP — crédito de ICMS do ativo imobilizado em 48 avos (opt-in L7; zero no legado)",
+    "saldo_credor_icms": "Excedente de créditos sobre débitos de ICMS (compensável; zero no legado)",
     "desp_operacionais": "Despesas comerciais + administrativas + financeiras",
     "lucro_liquido": "LLAIR - IRPJ",
     "necessidades_giro": "Caixa mínimo + vendas a prazo + estoques de MP/MS/PA",
@@ -196,7 +199,8 @@ class MinimumViableProjectInputs:
     ])
 
     # Cluster 9: Custo de capital e política de crédito (aditivos/opt-in)
-    metodo_tma: str = "fixo"  # fixo (TMA paramétrica legada) | wacc (CMPC ponderado)
+    metodo_tma: str = "fixo"  # fixo (TMA paramétrica legada) | wacc (CMPC ponderado) | selic (Selic BCB + prêmio)
+    premio_risco_selic: float = 0.02  # prêmio sobre a meta Selic quando metodo_tma="selic"
     custo_equity_anual: float = 0.15  # custo do capital próprio (CAPM/oportunidade) a.a.
     aliquota_irpj_efetiva: float = 0.34  # IRPJ+CSLL combinado p/ escudo fiscal da dívida no WACC
     dscr_minimo_politica: float = 1.30  # piso de DSCR/ICSD exigido pela política de crédito
@@ -216,6 +220,28 @@ class MinimumViableProjectInputs:
     # custos_fixos_anual — apenas classificação para ponto de equilíbrio;
     # DRE/lucro/fluxo permanecem inalterados.
     pro_labore_classificacao: str = "variavel"  # variavel (legado) | fixo
+    #
+    # L7 — Apuração detalhada do ICMS (crédito/débito): a convenção legada usa
+    # aliquota_icms_vendas também para os créditos de entradas e ignora o CIAP
+    # (crédito do ativo imobilizado em 48 avos — LC nº 87/1996, art. 20, §5º)
+    # e o saldo credor. Quando icms_credito_detalhado=True:
+    #   (a) os créditos de entradas — matéria-prima + material secundário
+    #       (inclui embalagem) + energia elétrica — passam a usar
+    #       aliquota_icms_compras (None → assume aliquota_icms_vendas, ou seja,
+    #       sem diferencial interestadual o valor do crédito iguala o legado);
+    #   (b) o CIAP credita 1/48 do ICMS do ativo imobilizado por mês a partir
+    #       do mês de entrada em operação — no horizonte anual, 12 × quota
+    #       mensal nos anos 1 a 4 (48 meses); a base é
+    #       inv_fixo_a_realizar × capex_gera_credito_icms_pct (o terreno
+    #       "realizado" fica fora — aquisição pretérita à operação; ajuste o
+    #       percentual para restringir a base, ex.: só máquinas, excluindo
+    #       obras civis e pré-operacional);
+    #   (c) icms_recolher nunca fica negativo — o excedente é exposto como
+    #       saldo_credor_icms (compensável nos períodos seguintes; ICMS gera
+    #       saldo credor, não devolução em caixa).
+    icms_credito_detalhado: bool = False
+    aliquota_icms_compras: Optional[float] = None  # None → = aliquota_icms_vendas
+    capex_gera_credito_icms_pct: float = 1.0  # fração do investimento a realizar elegível ao CIAP
 
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
@@ -473,8 +499,46 @@ class FinancialViabilityDAG:
 
         icms_debito = [r * inp.aliquota_icms_vendas for r in rob]
         gastos_gerais_icms = [custo_mp[t] + custo_ms[t] + custo_emb[t] + custo_energia[t] for t in range(n_years)]
-        icms_credito = [g * inp.aliquota_icms_vendas for g in gastos_gerais_icms]
-        icms_recolher = [icms_debito[t] - icms_credito[t] for t in range(n_years)]
+        # L7 (auditoria científica, opt-in — vault doc 15): a convenção legada
+        # aplica uma única alíquota a débitos e créditos e ignora o CIAP
+        # (crédito do ativo imobilizado em 48 avos — LC 87/1996, art. 20, §5º)
+        # e o saldo credor. Com icms_credito_detalhado=True: os créditos de
+        # entradas usam aliquota_icms_compras (None → = alíquota de vendas);
+        # o CIAP credita 1/48 × ICMS do ativo imobilizado por mês desde a
+        # entrada em operação (no horizonte anual: 12 × quota mensal nos anos
+        # 1-4 = 48 meses); o recolher tem piso zero e a sobra vira saldo credor.
+        aliquota_compras_icms = (
+            inp.aliquota_icms_compras
+            if inp.aliquota_icms_compras is not None
+            else inp.aliquota_icms_vendas
+        )
+        if inp.icms_credito_detalhado:
+            icms_credito_entradas = [g * aliquota_compras_icms for g in gastos_gerais_icms]
+            ciap_base = inv_a_realizar * inp.capex_gera_credito_icms_pct
+            ciap_credito_mensal = ciap_base * aliquota_compras_icms / 48.0
+            icms_credito_ciap = [
+                12.0 * ciap_credito_mensal if t < 4 else 0.0
+                for t in range(n_years)
+            ]
+            icms_credito = [
+                icms_credito_entradas[t] + icms_credito_ciap[t]
+                for t in range(n_years)
+            ]
+            apuracao_liquida = [
+                icms_debito[t] - icms_credito[t] for t in range(n_years)
+            ]
+            icms_recolher = [max(0.0, x) for x in apuracao_liquida]
+            saldo_credor_icms = [max(0.0, -x) for x in apuracao_liquida]
+        else:
+            # Convenção legada simplificada (paridade planilha): crédito de
+            # entradas à alíquota de vendas, sem CIAP e sem piso/saldo credor.
+            icms_credito_entradas = [g * inp.aliquota_icms_vendas for g in gastos_gerais_icms]
+            ciap_base = 0.0
+            ciap_credito_mensal = 0.0
+            icms_credito_ciap = [0.0] * n_years
+            icms_credito = list(icms_credito_entradas)
+            icms_recolher = [icms_debito[t] - icms_credito[t] for t in range(n_years)]
+            saldo_credor_icms = [0.0] * n_years
         pis_cofins = [r * inp.aliquota_pis_cofins_vendas for r in rob]
 
         # Tributo sobre o consumo efetivamente recolhido, conforme o regime de cálculo:
@@ -665,6 +729,10 @@ class FinancialViabilityDAG:
             w_equity, w_divida = 1.0, 0.0
         if inp.metodo_tma == "wacc":
             tma = w_equity * inp.custo_equity_anual + w_divida * custo_divida_pos_imposto
+        elif inp.metodo_tma == "selic":
+            # TMA = meta Selic (BCB SGS 432, cache 24h) + prêmio; fallback = TMA legada
+            from src.connectors_bcb import tma_selic_premio
+            tma = tma_selic_premio(inp.premio_risco_selic, fallback=inp.tma_desconto_anual)
         else:
             tma = inp.tma_desconto_anual
         self._add_node("tma_efetiva", tma, ["tma_desconto_anual", "metodo_tma"])
@@ -766,8 +834,11 @@ class FinancialViabilityDAG:
         self._add_node("rec_subproduto", rec_subproduto, ["mp_kg", "qtd_produzida", "preco_venda_subproduto_kg"])
         self._add_node("icms_debito", icms_debito, ["rob", "aliquota_icms_vendas"])
         self._add_node("gastos_gerais_icms", gastos_gerais_icms, ["custo_mp", "custo_ms", "custo_emb", "custo_energia"])
-        self._add_node("icms_credito", icms_credito, ["gastos_gerais_icms", "aliquota_icms_vendas"])
+        self._add_node("icms_credito_entradas", icms_credito_entradas, ["gastos_gerais_icms", "aliquota_icms_compras", "aliquota_icms_vendas"])
+        self._add_node("icms_credito_ciap", icms_credito_ciap, ["inv_fixo_a_realizar", "capex_gera_credito_icms_pct", "aliquota_icms_compras"])
+        self._add_node("icms_credito", icms_credito, ["icms_credito_entradas", "icms_credito_ciap"])
         self._add_node("icms_recolher", icms_recolher, ["icms_debito", "icms_credito"])
+        self._add_node("saldo_credor_icms", saldo_credor_icms, ["icms_debito", "icms_credito"])
         self._add_node("pis_cofins", pis_cofins, ["rob", "aliquota_pis_cofins_vendas"])
         self._add_node("rol_receita_liquida", rol_receita_liquida, ["rob", "deducoes_vendas"])
         self._add_node("lucro_bruto", lucro_bruto, ["rol_receita_liquida", "cpv_total"])
@@ -902,6 +973,24 @@ class FinancialViabilityDAG:
             "irpj_csll_efetivo_rs": [round(csll[t] + irpj[t], 2) for t in range(n_years)],
             "simples_anexo_ii_aliquota_efetiva_pct": [round(x * 100, 2) for x in simples_efetiva],
             "das_simples_anexo_ii_rs": [round(x, 2) for x in das_simples],
+            # Memória de apuração do ICMS (L7 — vault doc 15). No default
+            # ("simplificado_legado") reproduz a convenção da planilha: crédito
+            # de entradas à alíquota de vendas, sem CIAP e sem saldo credor.
+            # Com icms_credito_detalhado=True ("detalhado_l7"): crédito de
+            # entradas à aliquota_icms_compras + CIAP (1/48 avos/mês do ativo
+            # imobilizado, anos 1-4) + piso zero com saldo_credor_rs.
+            "icms_detalhado": {
+                "convencao": "detalhado_l7" if inp.icms_credito_detalhado else "simplificado_legado",
+                "aliquota_icms_vendas": inp.aliquota_icms_vendas,
+                "aliquota_icms_compras_efetiva": aliquota_compras_icms,
+                "ciap_base_ativo_imobilizado_rs": round(ciap_base, 2),
+                "ciap_credito_mensal_rs": round(ciap_credito_mensal, 2),
+                "debito_vendas_rs": [round(x, 2) for x in icms_debito],
+                "credito_entradas_rs": [round(x, 2) for x in icms_credito_entradas],
+                "credito_ciap_rs": [round(x, 2) for x in icms_credito_ciap],
+                "recolher_rs": [round(x, 2) for x in icms_recolher],
+                "saldo_credor_rs": [round(x, 2) for x in saldo_credor_icms],
+            },
             "observacao": (
                 "No Lucro Presumido, PIS/COFINS são cumulativos (3,65%) sem crédito; "
                 "no Simples Anexo II o DAS unifica IRPJ, CSLL, PIS, COFINS, IPI, ICMS e CPP "
@@ -1176,9 +1265,11 @@ class FinancialViabilityDAG:
                 "regime_consumo_efetivo": inp.regime_consumo,
                 "metodo_tma": inp.metodo_tma,
                 "tma_efetiva_aa": round(tma, 4),
-                # Convenções vigentes da auditoria científica (vault doc 15, L2/L3)
+                # Convenções vigentes da auditoria científica (vault doc 15, L2/L3/L7)
                 "csll_em_caixa": inp.csll_em_caixa,
                 "pro_labore_classificacao": inp.pro_labore_classificacao,
+                "icms_credito_detalhado": inp.icms_credito_detalhado,
+                "aliquota_icms_compras_efetiva": round(aliquota_compras_icms, 4),
                 "custo_capital": {
                     "custo_equity_anual": inp.custo_equity_anual,
                     "custo_divida_pos_imposto_aa": round(custo_divida_pos_imposto, 4),

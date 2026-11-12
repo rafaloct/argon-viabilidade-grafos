@@ -48,6 +48,102 @@ def test_generate_viability_xlsx_structure():
     assert ws_uf["B11"].value == "Usos - Fontes = R$ 0,00 (PERFEITO)"
 
 
+def test_generate_viability_xlsx_legacy_sections():
+    """Cobertura das 9 seções do documento legado: abas novas e valores-chave do motor."""
+    inp = MinimumViableProjectInputs(
+        razao_social="Duty Indústria de Charque Ltda",
+        municipio="Palmas",
+        obras_civis_total_rs=134221.86,
+        maquinas_equipamentos_total_rs=78623.50,
+        moveis_utensilios_total_rs=8064.00,
+        capacidade_instalada_anual_kg=2000000.0,
+        preco_venda_principal_kg=2.20,
+        preco_materia_prima_kg=1.00,
+    )
+    result = FinancialViabilityDAG(inp).evaluate()
+    buffer = generate_viability_xlsx(result, inp)
+    wb = openpyxl.load_workbook(buffer)
+
+    expected_sheets = [
+        "Capa",
+        "Orçamento CAPEX",
+        "Quadro Pessoal",
+        "DRE",
+        "Capital de Giro",
+        "Embalagem",
+        "Fluxo de Caixa",
+        "Dívida Mensal",
+        "TIR Horizonte",
+        "Estresse",
+    ]
+    for sheet_name in expected_sheets:
+        assert sheet_name in wb.sheetnames, f"Aba '{sheet_name}' não encontrada na planilha gerada"
+
+    # Capa: programa de fomento, local e razão social
+    ws_capa = wb["Capa"]
+    capa_vals = {ws_capa.cell(r, 1).value: ws_capa.cell(r, 2).value for r in range(4, 12)}
+    assert capa_vals["Programa de Fomento:"] == "FNO"
+    assert capa_vals["Proponente / Razão Social:"] == "Duty Indústria de Charque Ltda"
+    garantias = [ws_capa.cell(r, 1).value for r in range(13, 20) if ws_capa.cell(r, 1).value]
+    assert any("Aval dos sócios" in g for g in garantias)
+
+    # Orçamento CAPEX: total do investimento fixo = valor do motor
+    ws_capex = wb["Orçamento CAPEX"]
+    capex_map = {}
+    for r in range(4, 30):
+        label = ws_capex.cell(r, 1).value
+        if label:
+            capex_map[label] = ws_capex.cell(r, 2).value
+    assert capex_map["TOTAL INVESTIMENTO FIXO (CAPEX)"] == result["resumo_investimento"]["inv_fixo_total_rs"]
+
+    # Quadro Pessoal: folha direta anual presente
+    ws_pes = wb["Quadro Pessoal"]
+    pes_map = {ws_pes.cell(r, 1).value: ws_pes.cell(r, 2).value for r in range(4, 20) if ws_pes.cell(r, 1).value}
+    assert pes_map["Mão de Obra Direta (MOD)"] == result["detalhamento_pessoal"]["folha_direta_anual_rs"]
+
+    # DRE: receita líquida ano 1 = valor do motor (numérico, não string)
+    ws_dre = wb["DRE"]
+    dre_map = {ws_dre.cell(r, 1).value: ws_dre.cell(r, 2).value for r in range(4, 16) if ws_dre.cell(r, 1).value}
+    rol = dre_map["(=) Receita Operacional Líquida (ROL)"]
+    assert isinstance(rol, (int, float))
+    assert rol == result["dre_detalhada"]["receita_liquida_rs"][0]
+
+    # Capital de Giro: NCG ano 1 = projeção do motor
+    ws_cg = wb["Capital de Giro"]
+    cg_map = {ws_cg.cell(r, 1).value: ws_cg.cell(r, 2).value for r in range(4, 20) if ws_cg.cell(r, 1).value}
+    assert cg_map["Necessidade de Capital de Giro (NCG)"] == result["projecao_anual"]["necessidade_giro_rs"][0]
+
+    # Embalagem: custo total ano 1 = valor do motor
+    ws_emb = wb["Embalagem"]
+    emb_map = {ws_emb.cell(r, 1).value: ws_emb.cell(r, 2).value for r in range(4, 10) if ws_emb.cell(r, 1).value}
+    assert emb_map["CUSTO TOTAL DE EMBALAGEM"] == result["embalagem_detalhada"]["custo_total_rs"][0]
+
+    # Fluxo de Caixa: saldo líquido ano 1 + PEO presente
+    ws_fc = wb["Fluxo de Caixa"]
+    fc_map = {ws_fc.cell(r, 1).value: ws_fc.cell(r, 2).value for r in range(4, 20) if ws_fc.cell(r, 1).value}
+    assert fc_map["(=) Saldo de Caixa Líquido Anual"] == result["fluxo_caixa_detalhado"]["saldo_caixa_liquido_anual_rs"][0]
+    assert fc_map["Ponto de Equilíbrio Operacional — PEO (R$)"] == result["projecao_anual"]["peo_rs"][0]
+
+    # Dívida Mensal: 72 meses e saldo final zerado
+    ws_dm = wb["Dívida Mensal"]
+    assert ws_dm.cell(4, 1).value == 1
+    assert ws_dm.cell(75, 1).value == 72
+    assert ws_dm.cell(75, 6).value == result["cronograma_mensal_divida"][-1]["saldo_devedor_rs"]
+
+    # TIR Horizonte: 4 horizontes e TIR anual 6a coerente com o motor
+    ws_tir = wb["TIR Horizonte"]
+    horizontes = [ws_tir.cell(r, 1).value for r in range(4, 8)]
+    assert horizontes == [3, 4, 5, 6]
+    tir_6a_sheet = ws_tir.cell(7, 3).value
+    tir_6a_engine = result["indicadores_viabilidade"]["tir_por_horizonte"][3]["tir_anual_pct"] / 100.0
+    assert abs(tir_6a_sheet - tir_6a_engine) < 1e-4
+
+    # Estresse: cenário receita_-10pct com VPL do motor
+    ws_est = wb["Estresse"]
+    est_map = {ws_est.cell(r, 1).value: ws_est.cell(r, 2).value for r in range(4, 10) if ws_est.cell(r, 1).value}
+    assert est_map["Queda de 10% na receita (preço de venda)"] == result["analise_estresse"]["receita_-10pct"]["vpl_liquido_rs"]
+
+
 def test_api_export_xlsx_endpoint():
     client = TestClient(app)
     payload = {

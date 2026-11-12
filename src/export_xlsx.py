@@ -1,8 +1,12 @@
 """Módulo de Exportação Oficial em Planilha Excel (.xlsx) para o Banco da Amazônia (FNO), BNDES e FCO.
 
-Gera um arquivo XLSX com formatação bancária corporativa de alto rigor (6 abas auditadas),
-fórmulas contábeis consistentes, cores institucionais do Governo do Tocantins / Consórcio Tripartite
-e verificação explícita do resíduo financeiro (Usos == Fontes a R$ 0,00).
+Gera um arquivo XLSX com formatação bancária corporativa de alto rigor, cobrindo as
+9 seções do documento legado (Carta Consulta/capa, Usos e Fontes, investimentos
+discriminados, projeção/DRE, despesas operacionais, capital de giro, PEO/PEF e fluxo
+de caixa, payback/VPL/TIR por horizonte) mais memórias de cálculo auditáveis
+(dívida mensal, embalagem, cenários de estresse), fórmulas contábeis consistentes,
+cores institucionais do Governo do Tocantins / Consórcio Tripartite e verificação
+explícita do resíduo financeiro (Usos == Fontes a R$ 0,00).
 """
 
 from io import BytesIO
@@ -72,6 +76,59 @@ def _auto_fit_columns(ws, max_cols: int = 15):
         ws.column_dimensions[col_letter].width = max(max_len + 3, 14)
 
 
+def _apply_number_cell(cell, value: float, number_format: str = "#,##0.00", bold: bool = False):
+    """Célula numérica genérica (mantém o valor como número, não string formatada)."""
+    cell.value = float(value or 0.0)
+    cell.number_format = number_format
+    cell.font = Font(name=FONT_NAME, size=10, bold=bold)
+    cell.alignment = Alignment(horizontal="right", vertical="center")
+
+
+def _write_matrix_sheet(
+    wb,
+    title: str,
+    banner: str,
+    first_col_header: str,
+    anos: list,
+    rows: list,
+    header_suffix: str = " (R$)",
+):
+    """Planilha-matriz: uma linha por série anual.
+
+    rows: lista de tuplas (rótulo, série, bold, kind), kind in
+    {"currency", "percent", "number"}.
+    """
+    ws = wb.create_sheet(title=title)
+    ws.views.sheetView[0].showGridLines = True
+
+    end_letter = get_column_letter(1 + len(anos))
+    ws.merge_cells(f"A1:{end_letter}1")
+    _apply_header_style(ws["A1"], banner, bg_color=COLOR_HEADER_BG, font_size=12)
+    ws.row_dimensions[1].height = 24
+
+    headers = [first_col_header] + [f"Ano {a}{header_suffix}" for a in anos]
+    for col_i, h in enumerate(headers, start=1):
+        _apply_header_style(ws.cell(row=3, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+    ws.row_dimensions[3].height = 20
+
+    curr_row = 4
+    for label, serie, is_bold, kind in rows:
+        _apply_text_cell(ws.cell(row=curr_row, column=1), label, bold=is_bold)
+        for col_idx, val in enumerate(serie, start=2):
+            c = ws.cell(row=curr_row, column=col_idx)
+            if kind == "currency":
+                _apply_currency_cell(c, val, bold=is_bold)
+            elif kind == "percent":
+                _apply_percent_cell(c, val, bold=is_bold)
+            else:
+                _apply_number_cell(c, val, bold=is_bold)
+        curr_row += 1
+
+    _add_thin_borders(ws, 3, curr_row - 1, 1, 1 + len(anos))
+    _auto_fit_columns(ws)
+    return ws, curr_row
+
+
 def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     """Gera um arquivo XLSX com memória de cálculo bancária auditável completa."""
     wb = openpyxl.Workbook()
@@ -86,6 +143,69 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     dre = result.get("dre_detalhada", {})
     fc = result.get("fluxo_caixa_detalhado", {})
     cronograma_div = result.get("cronograma_divida", [])
+    capa = result.get("capa_documento", {})
+    projecao = result.get("projecao_anual", {})
+    capital_giro = result.get("capital_giro_detalhada") or result.get("capital_giro_detalhado", {})
+    embalagem = result.get("embalagem_detalhada", {})
+    det_capex = result.get("detalhamento_capex", {})
+    det_pessoal = result.get("detalhamento_pessoal", {})
+    cronograma_mensal = result.get("cronograma_mensal_divida", [])
+    estresse = result.get("analise_estresse", {})
+    split_realizado = result.get("usos_fontes_split_realizado", {})
+
+    # 0. ABA CAPA (Carta Consulta — seção 1 do documento legado)
+    ws_capa = wb.create_sheet(title="Capa")
+    ws_capa.views.sheetView[0].showGridLines = False
+
+    ws_capa.merge_cells("A1:E1")
+    _apply_header_style(ws_capa["A1"], "GOVERNO DO ESTADO DO TOCANTINS • PLATAFORMA DESENVOLVE TO", bg_color=COLOR_HEADER_BG, font_size=13)
+    ws_capa.row_dimensions[1].height = 28
+    ws_capa.merge_cells("A2:E2")
+    _apply_header_style(ws_capa["A2"], "CARTA CONSULTA — PROJETO DE VIABILIDADE ECONÔMICO-FINANCEIRA", bg_color=COLOR_SUBHEADER_BG, font_size=11)
+    ws_capa.row_dimensions[2].height = 22
+
+    razao_capa = getattr(inputs, "razao_social", "Duty Indústria e Comércio de Charque Ltda")
+    municipio_capa = getattr(inputs, "municipio", "Palmas")
+    uf_capa = getattr(inputs, "uf", "TO")
+    produto_capa = getattr(inputs, "produto_principal", "Charque (kg)")
+
+    capa_rows = [
+        ("Programa de Fomento:", capa.get("programa_fomento", getattr(inputs, "programa_fomento", "FNO"))),
+        ("Local do Documento:", capa.get("local_documento", getattr(inputs, "local_documento", "Palmas/TO"))),
+        ("Data do Documento:", capa.get("data_documento") or getattr(inputs, "data_documento", "") or "-"),
+        ("Proponente / Razão Social:", razao_capa),
+        ("Município / UF:", f"{municipio_capa} - {uf_capa}"),
+        ("Produto Principal:", produto_capa),
+        ("Investimento Total (R$):", resumo_inv.get("inv_total_empreendimento_rs", 0.0)),
+        ("Financiamento Solicitado (R$):", usos_fontes.get("financiamento_fomento_rs", 0.0)),
+    ]
+    row_idx = 4
+    for label, val in capa_rows:
+        _apply_text_cell(ws_capa.cell(row=row_idx, column=1), label, bold=True)
+        ws_capa.merge_cells(f"B{row_idx}:E{row_idx}")
+        c_val = ws_capa.cell(row=row_idx, column=2)
+        if isinstance(val, (int, float)):
+            _apply_currency_cell(c_val, val)
+        else:
+            _apply_text_cell(c_val, str(val))
+        row_idx += 1
+
+    row_idx += 1
+    ws_capa[f"A{row_idx}"] = "GARANTIAS OFERECIDAS"
+    ws_capa[f"A{row_idx}"].font = Font(name=FONT_NAME, size=11, bold=True, color=COLOR_HEADER_BG)
+    row_idx += 1
+    garantias = capa.get("garantias_oferecidas") or getattr(inputs, "garantias_oferecidas", [])
+    if garantias:
+        for g in garantias:
+            ws_capa.merge_cells(f"A{row_idx}:E{row_idx}")
+            _apply_text_cell(ws_capa.cell(row=row_idx, column=1), f"• {g}")
+            row_idx += 1
+    else:
+        ws_capa.merge_cells(f"A{row_idx}:E{row_idx}")
+        _apply_text_cell(ws_capa.cell(row=row_idx, column=1), "• A definir em negociação com o agente financeiro")
+        row_idx += 1
+
+    _auto_fit_columns(ws_capa)
 
     # 1. ABA RESUMO EXECUTIVO
     ws_resumo = wb.create_sheet(title="1. Resumo Executivo")
@@ -246,6 +366,21 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     c_check.value = "Usos - Fontes = R$ 0,00 (PERFEITO)" if abs(residuo) < 0.01 else f"DIFERENÇA: R$ {residuo:.2f}"
     c_check.font = Font(name=FONT_NAME, size=10, bold=True, color=COLOR_GREEN_TXT if abs(residuo) < 0.01 else "EF4444")
 
+    # Split investimento realizado x a realizar (origem de recursos — seção 2 do legado)
+    if split_realizado:
+        ws_uf.cell(row=13, column=1).value = "ORIGEM DE RECURSOS — REALIZADO x A REALIZAR"
+        ws_uf.cell(row=13, column=1).font = Font(name=FONT_NAME, size=10, bold=True, color=COLOR_HEADER_BG)
+        for col_i, h in enumerate(["", "Realizado (R$)", "A Realizar (R$)"], start=1):
+            if h:
+                _apply_header_style(ws_uf.cell(row=14, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=9)
+        _apply_text_cell(ws_uf.cell(row=15, column=1), "Usos", bold=True)
+        _apply_currency_cell(ws_uf.cell(row=15, column=2), split_realizado.get("usos_realizado_rs", 0.0))
+        _apply_currency_cell(ws_uf.cell(row=15, column=3), split_realizado.get("usos_a_realizar_rs", 0.0))
+        _apply_text_cell(ws_uf.cell(row=16, column=1), "Fontes", bold=True)
+        _apply_currency_cell(ws_uf.cell(row=16, column=2), split_realizado.get("fontes_realizado_rs", 0.0))
+        _apply_currency_cell(ws_uf.cell(row=16, column=3), split_realizado.get("fontes_a_realizar_rs", 0.0))
+        _add_thin_borders(ws_uf, 14, 16, 1, 3)
+
     _auto_fit_columns(ws_uf)
 
     # 3. ABA DRE PROJETADA (6 ANOS)
@@ -383,6 +518,324 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _add_thin_borders(ws_solv, 3, curr_row - 1, 1, 5)
 
     _auto_fit_columns(ws_solv)
+
+    anos_dre = dre.get("anos", list(range(1, len(projecao.get("rob_rs", [])) + 1))) or [1, 2, 3, 4, 5, 6]
+
+    # 7. ABA ORÇAMENTO CAPEX (seção 3 do legado — investimentos fixos discriminados)
+    ws_capex = wb.create_sheet(title="Orçamento CAPEX")
+    ws_capex.views.sheetView[0].showGridLines = True
+
+    ws_capex.merge_cells("A1:E1")
+    _apply_header_style(ws_capex["A1"], "ORÇAMENTO DISCRIMINADO DOS INVESTIMENTOS FIXOS (CAPEX)", bg_color=COLOR_HEADER_BG, font_size=12)
+    ws_capex.row_dimensions[1].height = 24
+
+    itens_capex = det_capex.get("itens") or []
+    curr_row = 3
+    if itens_capex:
+        capex_headers = ["Categoria", "Descrição do Item", "Quantidade", "Valor Unitário (R$)", "Valor Total (R$)"]
+        for col_i, h in enumerate(capex_headers, start=1):
+            _apply_header_style(ws_capex.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        curr_row += 1
+        start_items = curr_row
+        for it in itens_capex:
+            qtd = float(it.get("quantidade", 0) or 0)
+            vunit = float(it.get("valor_unitario", 0) or 0)
+            _apply_text_cell(ws_capex.cell(row=curr_row, column=1), str(it.get("categoria", "")), align="center")
+            _apply_text_cell(ws_capex.cell(row=curr_row, column=2), str(it.get("descricao", "")))
+            _apply_number_cell(ws_capex.cell(row=curr_row, column=3), qtd, number_format="#,##0")
+            _apply_currency_cell(ws_capex.cell(row=curr_row, column=4), vunit)
+            _apply_currency_cell(ws_capex.cell(row=curr_row, column=5), qtd * vunit, bold=True)
+            curr_row += 1
+        _add_thin_borders(ws_capex, start_items - 1, curr_row - 1, 1, 5)
+        curr_row += 1
+
+    # Resumo por categoria (sempre presente — cobre o caso agregado sem itens)
+    ws_capex[f"A{curr_row}"] = "RESUMO POR CATEGORIA DE INVESTIMENTO"
+    ws_capex[f"A{curr_row}"].font = Font(name=FONT_NAME, size=11, bold=True, color=COLOR_HEADER_BG)
+    curr_row += 1
+    for col_i, h in enumerate(["Categoria", "Valor (R$)", "% do Investimento Fixo"], start=1):
+        _apply_header_style(ws_capex.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+    curr_row += 1
+    start_res = curr_row
+
+    cat_pre = det_capex.get("categorias_pre_operacionais_rs", {}) or {}
+    inv_fixo_ref = resumo_inv.get("inv_fixo_total_rs", 0.0) or 1.0
+    cat_rows = [
+        ("Terreno (investimento já realizado)", getattr(inputs, "terreno_realizado_rs", 0.0)),
+        ("Obras Civis e Instalações Industriais", getattr(inputs, "obras_civis_total_rs", 0.0)),
+        ("Máquinas e Equipamentos de Produção", getattr(inputs, "maquinas_equipamentos_total_rs", 0.0)),
+        ("Móveis, Utensílios e Informática", getattr(inputs, "moveis_utensilios_total_rs", 0.0)),
+        ("Veículo", cat_pre.get("veiculo", 0.0)),
+        ("Instalações (elétrica/hidráulica)", cat_pre.get("instalacoes", 0.0)),
+        ("Montagem e Engenharia", cat_pre.get("montagem_engenharia", 0.0)),
+        ("Ensaios Operacionais", cat_pre.get("ensaios_operacionais", 0.0)),
+        ("Treinamento de Pessoal", cat_pre.get("treinamento", 0.0)),
+    ]
+    for label, val in cat_rows:
+        _apply_text_cell(ws_capex.cell(row=curr_row, column=1), label)
+        _apply_currency_cell(ws_capex.cell(row=curr_row, column=2), val)
+        _apply_percent_cell(ws_capex.cell(row=curr_row, column=3), val / inv_fixo_ref if inv_fixo_ref else 0.0)
+        curr_row += 1
+
+    _apply_text_cell(ws_capex.cell(row=curr_row, column=1), "TOTAL INVESTIMENTO FIXO (CAPEX)", bold=True)
+    _apply_currency_cell(ws_capex.cell(row=curr_row, column=2), resumo_inv.get("inv_fixo_total_rs", 0.0), bold=True)
+    _apply_percent_cell(ws_capex.cell(row=curr_row, column=3), 1.0, bold=True)
+    curr_row += 1
+    _apply_text_cell(ws_capex.cell(row=curr_row, column=1), "INVESTIMENTO TOTAL DO EMPREENDIMENTO", bold=True)
+    _apply_currency_cell(ws_capex.cell(row=curr_row, column=2), resumo_inv.get("inv_total_empreendimento_rs", 0.0), bold=True)
+    curr_row += 1
+    _add_thin_borders(ws_capex, start_res - 1, curr_row - 1, 1, 3)
+
+    _auto_fit_columns(ws_capex)
+
+    # 8. ABA QUADRO PESSOAL (seção 6 do legado — despesas operacionais / folha)
+    ws_pes = wb.create_sheet(title="Quadro Pessoal")
+    ws_pes.views.sheetView[0].showGridLines = True
+
+    ws_pes.merge_cells("A1:F1")
+    _apply_header_style(ws_pes["A1"], "QUADRO DE PESSOAL E CUSTO DA MÃO DE OBRA (FOLHA ANUAL)", bg_color=COLOR_HEADER_BG, font_size=12)
+    ws_pes.row_dimensions[1].height = 24
+
+    itens_pes = det_pessoal.get("itens") or []
+    curr_row = 3
+    if itens_pes:
+        pes_headers = ["Função / Cargo", "Tipo", "Quantidade", "Salário Mensal (R$)", "Custo Anual c/ 13º (R$)"]
+        for col_i, h in enumerate(pes_headers, start=1):
+            _apply_header_style(ws_pes.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        curr_row += 1
+        start_items = curr_row
+        for p in itens_pes:
+            qtd = float(p.get("quantidade", 0) or 0)
+            sal = float(p.get("salario_mensal", 0) or 0)
+            _apply_text_cell(ws_pes.cell(row=curr_row, column=1), str(p.get("funcao", "")))
+            _apply_text_cell(ws_pes.cell(row=curr_row, column=2), str(p.get("tipo", "")).upper(), align="center")
+            _apply_number_cell(ws_pes.cell(row=curr_row, column=3), qtd, number_format="#,##0")
+            _apply_currency_cell(ws_pes.cell(row=curr_row, column=4), sal)
+            _apply_currency_cell(ws_pes.cell(row=curr_row, column=5), qtd * sal * 13.0, bold=True)
+            curr_row += 1
+        _add_thin_borders(ws_pes, start_items - 1, curr_row - 1, 1, 5)
+        curr_row += 1
+
+    enc_pct = getattr(inputs, "encargos_sociais_pct", 0.60)
+    folha_dir = det_pessoal.get("folha_direta_anual_rs", getattr(inputs, "folha_direta_anual_rs", 0.0))
+    folha_ind = det_pessoal.get("folha_indireta_anual_rs", getattr(inputs, "folha_indireta_anual_rs", 0.0))
+    pro_labore_mes = getattr(inputs, "pro_labore_mensal_total_rs", 0.0)
+
+    for col_i, h in enumerate(["Componente da Folha", "Base Anual (R$)", "Encargos Sociais (R$)", "Total c/ Encargos (R$)"], start=1):
+        _apply_header_style(ws_pes.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+    curr_row += 1
+    start_res = curr_row
+    folha_rows = [
+        ("Mão de Obra Direta (MOD)", folha_dir),
+        ("Mão de Obra Indireta (MOI)", folha_ind),
+        ("Pró-labore dos Dirigentes (12 meses)", pro_labore_mes * 12.0),
+    ]
+    for label, base in folha_rows:
+        encargos = base * enc_pct if "Pró-labore" not in label else 0.0
+        _apply_text_cell(ws_pes.cell(row=curr_row, column=1), label)
+        _apply_currency_cell(ws_pes.cell(row=curr_row, column=2), base)
+        _apply_currency_cell(ws_pes.cell(row=curr_row, column=3), encargos)
+        _apply_currency_cell(ws_pes.cell(row=curr_row, column=4), base + encargos, bold=True)
+        curr_row += 1
+    total_folha = sum(b for _, b in folha_rows)
+    total_enc = folha_dir * enc_pct + folha_ind * enc_pct
+    _apply_text_cell(ws_pes.cell(row=curr_row, column=1), "TOTAL GERAL DA FOLHA", bold=True)
+    _apply_currency_cell(ws_pes.cell(row=curr_row, column=2), total_folha, bold=True)
+    _apply_currency_cell(ws_pes.cell(row=curr_row, column=3), total_enc, bold=True)
+    _apply_currency_cell(ws_pes.cell(row=curr_row, column=4), total_folha + total_enc, bold=True)
+    curr_row += 1
+    _add_thin_borders(ws_pes, start_res - 1, curr_row - 1, 1, 4)
+
+    ws_pes.cell(row=curr_row + 1, column=1).value = f"Alíquota de encargos sociais aplicada: {enc_pct:.0%} sobre MOD e MOI (13 salários/ano)."
+    ws_pes.cell(row=curr_row + 1, column=1).font = Font(name=FONT_NAME, size=9, italic=True)
+
+    _auto_fit_columns(ws_pes)
+
+    # 9. ABA DRE (seção 5 do legado — DRE + tributos, nome curto)
+    _write_matrix_sheet(
+        wb, "DRE",
+        "DEMONSTRAÇÃO DO RESULTADO DO EXERCÍCIO (DRE — MEMÓRIA DE CÁLCULO)",
+        "Conta da DRE", anos_dre,
+        [
+            ("Receita Operacional Bruta (ROB)", dre.get("receita_bruta_rs", []), False, "currency"),
+            ("(-) Deduções Tributárias (ICMS + PIS/COFINS)", dre.get("deducoes_tributarias_rs", []), False, "currency"),
+            ("(=) Receita Operacional Líquida (ROL)", dre.get("receita_liquida_rs", []), True, "currency"),
+            ("(-) Custo dos Produtos Vendidos (CPV)", dre.get("custo_produtos_vendidos_rs", []), False, "currency"),
+            ("(=) Lucro Bruto", dre.get("lucro_bruto_rs", []), True, "currency"),
+            ("(-) Despesas Operacionais e Fixas", dre.get("despesas_operacionais_rs", []), False, "currency"),
+            ("(=) EBITDA / LAJIDA", dre.get("ebitda_lajida_rs", []), True, "currency"),
+            ("(-) Depreciação Fiscal", dre.get("depreciacao_fiscal_rs", []), False, "currency"),
+            ("(-) Juros do Financiamento FNO", dre.get("juros_financiamento_fno_rs", []), False, "currency"),
+            ("(-) CSLL", dre.get("csll_rs", []), False, "currency"),
+            ("(-) IRPJ", dre.get("irpj_rs", []), False, "currency"),
+            ("(=) LUCRO LÍQUIDO DO EXERCÍCIO", dre.get("lucro_liquido_rs", []), True, "currency"),
+        ],
+    )
+
+    # 10. ABA CAPITAL DE GIRO (seção 7 do legado — composição)
+    _write_matrix_sheet(
+        wb, "Capital de Giro",
+        "COMPOSIÇÃO DA NECESSIDADE DE CAPITAL DE GIRO (NCG)",
+        "Componente", anos_dre,
+        [
+            ("Caixa Mínimo Operacional", capital_giro.get("caixa_minimo_rs", []), False, "currency"),
+            ("Financiamento de Vendas (contas a receber)", capital_giro.get("financiamento_vendas_rs", []), False, "currency"),
+            ("Estoque de Matéria-Prima", capital_giro.get("estoque_materia_prima_rs", []), False, "currency"),
+            ("Estoque de Material Secundário", capital_giro.get("estoque_material_secundario_rs", []), False, "currency"),
+            ("Estoque de Produto Acabado", capital_giro.get("estoque_produto_acabado_rs", []), False, "currency"),
+            ("(-) Crédito de Fornecedores", capital_giro.get("credito_fornecedores_rs", []), False, "currency"),
+            ("Desconto de Duplicatas", capital_giro.get("desconto_duplicatas_rs", []), False, "currency"),
+            ("Impostos a Recolher", capital_giro.get("impostos_a_recolher_rs", []), False, "currency"),
+            ("Capital de Giro Associado ao Financiamento", capital_giro.get("fco_capital_giro_associado_rs", []), False, "currency"),
+            ("Capital de Giro Próprio", capital_giro.get("capital_giro_proprio_rs", []), False, "currency"),
+            ("Necessidade de Capital de Giro (NCG)", projecao.get("necessidade_giro_rs", []), True, "currency"),
+        ],
+    )
+
+    # 11. ABA EMBALAGEM (memória de cálculo do custo de embalagem)
+    _write_matrix_sheet(
+        wb, "Embalagem",
+        "CUSTO ANUAL DE EMBALAGENS (MEMÓRIA DE CÁLCULO)",
+        "Tipo de Embalagem", anos_dre,
+        [
+            ("Saco a Vácuo 30 kg (70% da produção)", embalagem.get("saco_vacuo_30kg_rs", []), False, "currency"),
+            ("Saco 1 kg (30% da produção)", embalagem.get("saco_1kg_rs", []), False, "currency"),
+            ("Caixa de Papelão (1 cx / 30 kg)", embalagem.get("caixa_papelao_rs", []), False, "currency"),
+            ("CUSTO TOTAL DE EMBALAGEM", embalagem.get("custo_total_rs", []), True, "currency"),
+        ],
+    )
+
+    # 12. ABA FLUXO DE CAIXA (seção 8 do legado — FC + PEO/PEF equivalente)
+    ws_fcl, fcl_end = _write_matrix_sheet(
+        wb, "Fluxo de Caixa",
+        "FLUXO DE CAIXA LIVRE, PONTOS DE EQUILÍBRIO (PEO/PEF) E EQUIVALENTE FÍSICO",
+        "Linha do Fluxo de Caixa", fc.get("anos", anos_dre),
+        [
+            ("Geração Operacional de Caixa (EBITDA Líquido)", fc.get("geracao_operacional_caixa_rs", []), True, "currency"),
+            ("Recebimentos Totais do Período", fc.get("recebimentos_totais_fc_rs", []), False, "currency"),
+            ("(-) Pagamentos Totais do Período", fc.get("pagamentos_totais_fc_rs", []), False, "currency"),
+            ("(-) IRPJ Pago", fc.get("ir_pago_rs", []), False, "currency"),
+            ("(-) CSLL Paga", fc.get("csll_pago_rs", []), False, "currency"),
+            ("(=) Saldo de Caixa Líquido Anual", fc.get("saldo_caixa_liquido_anual_rs", []), True, "currency"),
+            ("Saldo de Caixa Acumulado", fc.get("saldo_caixa_acumulado_rs", []), True, "currency"),
+            ("Ponto de Equilíbrio Operacional — PEO (R$)", projecao.get("peo_rs", []), False, "currency"),
+            ("Ponto de Equilíbrio Financeiro — PEF (R$)", projecao.get("pef_rs", []), False, "currency"),
+            ("PEO equivalente (kg/mês)", indicadores.get("peo_equivalente_kg_mes", []), False, "number"),
+            ("PEF equivalente (kg/mês)", indicadores.get("pef_equivalente_kg_mes", []), False, "number"),
+        ],
+    )
+    _apply_text_cell(ws_fcl.cell(row=fcl_end + 1, column=1), "VP dos Fluxos Descontados à TMA:", bold=True)
+    _apply_currency_cell(ws_fcl.cell(row=fcl_end + 1, column=2), indicadores.get("vp_fluxos_descontados_rs", 0.0), bold=True)
+    _apply_text_cell(ws_fcl.cell(row=fcl_end + 2, column=1), "Payback Descontado:", bold=True)
+    _apply_number_cell(ws_fcl.cell(row=fcl_end + 2, column=2), indicadores.get("payback_descontado_anos", 0.0), number_format='0.00 "anos"', bold=True)
+
+    # 13. ABA DÍVIDA MENSAL (seção 3.1 do legado — 72 meses de implantação/carência/amortização)
+    ws_dm = wb.create_sheet(title="Dívida Mensal")
+    ws_dm.views.sheetView[0].showGridLines = True
+
+    ws_dm.merge_cells("A1:F1")
+    _apply_header_style(ws_dm["A1"], "CRONOGRAMA MENSAL DA DÍVIDA — IMPLANTAÇÃO, CARÊNCIA E AMORTIZAÇÃO (72 MESES)", bg_color=COLOR_HEADER_BG, font_size=12)
+    ws_dm.row_dimensions[1].height = 24
+
+    dm_headers = ["Mês", "Fase", "Desembolso (R$)", "Juros (R$)", "Amortização (R$)", "Saldo Devedor (R$)"]
+    for col_i, h in enumerate(dm_headers, start=1):
+        _apply_header_style(ws_dm.cell(row=3, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+    ws_dm.row_dimensions[3].height = 20
+
+    curr_row = 4
+    for d in cronograma_mensal:
+        _apply_number_cell(ws_dm.cell(row=curr_row, column=1), d.get("mes", 0), number_format="0")
+        _apply_text_cell(ws_dm.cell(row=curr_row, column=2), str(d.get("fase", "")), align="center")
+        _apply_currency_cell(ws_dm.cell(row=curr_row, column=3), d.get("desembolso_rs", 0.0))
+        _apply_currency_cell(ws_dm.cell(row=curr_row, column=4), d.get("juros_rs", 0.0))
+        _apply_currency_cell(ws_dm.cell(row=curr_row, column=5), d.get("amortizacao_rs", 0.0))
+        _apply_currency_cell(ws_dm.cell(row=curr_row, column=6), d.get("saldo_devedor_rs", 0.0))
+        curr_row += 1
+
+    if curr_row > 4:
+        _add_thin_borders(ws_dm, 3, curr_row - 1, 1, 6)
+
+    _auto_fit_columns(ws_dm)
+
+    # 14. ABA TIR HORIZONTE (seção 9 do legado — TIR por horizonte + TIR descontada)
+    ws_tir = wb.create_sheet(title="TIR Horizonte")
+    ws_tir.views.sheetView[0].showGridLines = True
+
+    ws_tir.merge_cells("A1:G1")
+    _apply_header_style(ws_tir["A1"], "TAXA INTERNA DE RETORNO POR HORIZONTE — TIR PERÍODO / ANUAL / MENSAL E TIR DESCONTADA", bg_color=COLOR_HEADER_BG, font_size=12)
+    ws_tir.row_dimensions[1].height = 24
+
+    tir_headers = ["Horizonte (anos)", "TIR do Período", "TIR Anual", "TIR Mensal", "TIR Descontada (período)", "TIR Descontada (anual)", "TIR Descontada (mensal)"]
+    for col_i, h in enumerate(tir_headers, start=1):
+        _apply_header_style(ws_tir.cell(row=3, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+    ws_tir.row_dimensions[3].height = 20
+
+    curr_row = 4
+    for t in indicadores.get("tir_por_horizonte", []):
+        _apply_number_cell(ws_tir.cell(row=curr_row, column=1), t.get("horizonte_anos", 0), number_format="0", bold=True)
+        _apply_percent_cell(ws_tir.cell(row=curr_row, column=2), (t.get("tir_periodo_pct", 0.0) or 0.0) / 100.0)
+        _apply_percent_cell(ws_tir.cell(row=curr_row, column=3), (t.get("tir_anual_pct", 0.0) or 0.0) / 100.0)
+        _apply_percent_cell(ws_tir.cell(row=curr_row, column=4), (t.get("tir_mensal_pct", 0.0) or 0.0) / 100.0)
+        _apply_percent_cell(ws_tir.cell(row=curr_row, column=5), (t.get("tir_descontada_periodo_pct", 0.0) or 0.0) / 100.0)
+        _apply_percent_cell(ws_tir.cell(row=curr_row, column=6), (t.get("tir_descontada_anual_pct", 0.0) or 0.0) / 100.0)
+        _apply_percent_cell(ws_tir.cell(row=curr_row, column=7), (t.get("tir_descontada_mensal_pct", 0.0) or 0.0) / 100.0)
+        curr_row += 1
+
+    if curr_row > 4:
+        _add_thin_borders(ws_tir, 3, curr_row - 1, 1, 7)
+
+    curr_row += 1
+    _apply_text_cell(ws_tir.cell(row=curr_row, column=1), "Payback Descontado (horizonte 6 anos):", bold=True)
+    _apply_number_cell(ws_tir.cell(row=curr_row, column=2), indicadores.get("payback_descontado_anos", 0.0), number_format='0.00 "anos"', bold=True)
+    curr_row += 1
+    _apply_text_cell(ws_tir.cell(row=curr_row, column=1), "VPL Líquido (TMA 12% a.a.):", bold=True)
+    _apply_currency_cell(ws_tir.cell(row=curr_row, column=2), indicadores.get("vpl_liquido_12aa_rs", 0.0), bold=True)
+
+    _auto_fit_columns(ws_tir)
+
+    # 15. ABA ESTRESSE (cenários determinísticos — robustez do projeto)
+    ws_est = wb.create_sheet(title="Estresse")
+    ws_est.views.sheetView[0].showGridLines = True
+
+    ws_est.merge_cells("A1:E1")
+    _apply_header_style(ws_est["A1"], "ANÁLISE DE ESTRESSE — CENÁRIOS DETERMINÍSTICOS DE SENSIBILIDADE", bg_color=COLOR_HEADER_BG, font_size=12)
+    ws_est.row_dimensions[1].height = 24
+
+    est_headers = ["Cenário de Estresse", "VPL Líquido (R$)", "TIR Anual", "Payback Descontado (anos)", "Viável?"]
+    for col_i, h in enumerate(est_headers, start=1):
+        _apply_header_style(ws_est.cell(row=3, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+    ws_est.row_dimensions[3].height = 20
+
+    rotulos_cenario = {
+        "receita_-10pct": "Queda de 10% na receita (preço de venda)",
+        "capex_+15pct": "Aumento de 15% no CAPEX",
+        "mp_+10pct": "Aumento de 10% na matéria-prima",
+        "rampup_atrasado": "Ramp-up atrasado em 1 ano",
+    }
+    curr_row = 4
+    for nome, dados in estresse.items():
+        _apply_text_cell(ws_est.cell(row=curr_row, column=1), rotulos_cenario.get(nome, nome), bold=True)
+        if isinstance(dados, dict):
+            _apply_currency_cell(ws_est.cell(row=curr_row, column=2), dados.get("vpl_liquido_rs", 0.0))
+            _apply_percent_cell(ws_est.cell(row=curr_row, column=3), (dados.get("tir_pct", 0.0) or 0.0) / 100.0)
+            _apply_number_cell(ws_est.cell(row=curr_row, column=4), dados.get("payback_descontado_anos", 0.0), number_format="0.00")
+            viavel = bool(dados.get("viavel", False))
+            _apply_text_cell(
+                ws_est.cell(row=curr_row, column=5),
+                "SIM" if viavel else "NÃO",
+                bold=True, align="center",
+                color=COLOR_GREEN_TXT if viavel else "EF4444",
+            )
+        else:
+            for c_i in range(2, 5):
+                _apply_text_cell(ws_est.cell(row=curr_row, column=c_i), "-", align="center")
+            _apply_text_cell(ws_est.cell(row=curr_row, column=5), "ERRO", bold=True, align="center", color="EF4444")
+        curr_row += 1
+
+    if curr_row > 4:
+        _add_thin_borders(ws_est, 3, curr_row - 1, 1, 5)
+
+    _auto_fit_columns(ws_est)
 
     # Grava no buffer BytesIO
     output = BytesIO()

@@ -298,3 +298,112 @@ def test_l3_pro_labore_fixo_opt_in():
     assert ind_f["tir_interna_6_anos_pct"] == ind_b["tir_interna_6_anos_pct"]
     assert ind_f["payback_descontado_anos"] == ind_b["payback_descontado_anos"]
     assert abs(ind_b["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+
+
+def test_l7_icms_credito_detalhado_opt_in():
+    """L7 (vault doc 15): apuração detalhada de ICMS — crédito de entradas à
+    alíquota de compras + CIAP (1/48 avos do ativo imobilizado, anos 1-4) +
+    piso zero com saldo credor. Opt-in: o default preserva o Golden Master."""
+    base = _res()
+    opt = _res(icms_credito_detalhado=True)
+
+    # Convenções expostas no bloco de auditoria
+    assert base["auditoria_grafo"]["icms_credito_detalhado"] is False
+    assert opt["auditoria_grafo"]["icms_credito_detalhado"] is True
+    assert opt["auditoria_grafo"]["aliquota_icms_compras_efetiva"] == 0.17
+
+    # Default: memória simplificada — sem CIAP, sem saldo credor, golden intacto
+    det_b = base["analise_regime_tributario"]["icms_detalhado"]
+    assert det_b["convencao"] == "simplificado_legado"
+    assert det_b["credito_ciap_rs"] == [0.0] * 6
+    assert det_b["saldo_credor_rs"] == [0.0] * 6
+    assert det_b["ciap_credito_mensal_rs"] == 0.0
+    for t in range(6):
+        assert abs(
+            det_b["recolher_rs"][t]
+            - (det_b["debito_vendas_rs"][t] - det_b["credito_entradas_rs"][t])
+        ) < 0.05
+    assert abs(base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+
+    # Opt-in: CIAP = base_ciap × alíquota compras / 48 × 12 por ano (anos 1-4)
+    det_o = opt["analise_regime_tributario"]["icms_detalhado"]
+    assert det_o["convencao"] == "detalhado_l7"
+    inv_a_realizar = 78_623.50 + 8_064.00 + 134_221.86  # máq + móv + obras
+    assert abs(det_o["ciap_base_ativo_imobilizado_rs"] - inv_a_realizar) < 0.01
+    ciap_ano = inv_a_realizar * 0.17 / 48.0 * 12.0
+    for t in range(4):
+        assert abs(det_o["credito_ciap_rs"][t] - ciap_ano) < 0.02
+    # CIAP dura exatamente 48 meses: anos 5-6 sem crédito CIAP
+    assert det_o["credito_ciap_rs"][4:] == [0.0, 0.0]
+
+    # Crédito de entradas idêntico ao legado (aliquota_compras=None → = vendas);
+    # a redução do recolher vem exclusivamente do CIAP
+    for t in range(6):
+        assert det_o["credito_entradas_rs"][t] == det_b["credito_entradas_rs"][t]
+        esperado = max(
+            0.0,
+            det_o["debito_vendas_rs"][t]
+            - det_o["credito_entradas_rs"][t]
+            - det_o["credito_ciap_rs"][t],
+        )
+        assert abs(det_o["recolher_rs"][t] - esperado) < 0.02
+    assert det_o["recolher_rs"][0] < det_b["recolher_rs"][0]
+    assert abs(det_b["recolher_rs"][0] - det_o["recolher_rs"][0] - ciap_ano) < 0.02
+
+    # Crédito extra = menos dedução de vendas = mais caixa → VPL opt-in ≥ base
+    assert opt["dre_detalhada"]["deducoes_tributarias_rs"][0] < base["dre_detalhada"]["deducoes_tributarias_rs"][0]
+    assert (
+        opt["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+        >= base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+    )
+
+
+def test_l7_icms_detalhado_aliquota_compras_e_saldo_credor():
+    """L7: aliquota_icms_compras separada modela o diferencial interestadual;
+    quando os créditos superam os débitos, o recolher para em zero e a sobra
+    vira saldo credor (ICMS não devolve — compensa em períodos seguintes)."""
+    # Alíquota de compras acima da de vendas força saldo credor no Ano 1
+    res = _res(icms_credito_detalhado=True, aliquota_icms_compras=0.30)
+    det = res["analise_regime_tributario"]["icms_detalhado"]
+    assert res["auditoria_grafo"]["aliquota_icms_compras_efetiva"] == 0.30
+
+    # Crédito de entradas usa a alíquota de compras; CIAP também.
+    # Verificação direta: recolher = 0 e saldo_credor = créditos − débito
+    credito_total_ano1 = det["credito_entradas_rs"][0] + det["credito_ciap_rs"][0]
+    assert credito_total_ano1 > det["debito_vendas_rs"][0]
+    assert det["recolher_rs"][0] == 0.0
+    assert abs(
+        det["saldo_credor_rs"][0]
+        - (credito_total_ano1 - det["debito_vendas_rs"][0])
+    ) < 0.02
+
+    # Recolher nunca negativo; deduções do ano 1 = apenas PIS/COFINS
+    assert all(v >= 0.0 for v in det["recolher_rs"])
+    pis_ano1 = res["dre_detalhada"]["receita_bruta_rs"][0] * 0.0265
+    assert abs(res["dre_detalhada"]["deducoes_tributarias_rs"][0] - pis_ano1) < 0.02
+
+    # capex_gera_credito_icms_pct restringe a base do CIAP (ex.: só máquinas)
+    metade = _res(icms_credito_detalhado=True, capex_gera_credito_icms_pct=0.5)
+    det_m = metade["analise_regime_tributario"]["icms_detalhado"]
+    full = _res(icms_credito_detalhado=True)["analise_regime_tributario"]["icms_detalhado"]
+    assert abs(det_m["credito_ciap_rs"][0] - full["credito_ciap_rs"][0] * 0.5) < 0.02
+    assert abs(det_m["ciap_base_ativo_imobilizado_rs"] - full["ciap_base_ativo_imobilizado_rs"] * 0.5) < 0.01
+
+
+def test_tma_selic_metodo(monkeypatch):
+    from src import connectors_bcb
+    # sem rede → fallback = tma_desconto_anual (golden preservado)
+    monkeypatch.setattr(connectors_bcb.httpx, "get", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("offline")))
+    connectors_bcb._selic_cache.update({"valor": None, "timestamp": 0.0})
+    res = _res(metodo_tma="selic")
+    assert res["auditoria_grafo"]["tma_efetiva_aa"] == 0.12
+    assert abs(res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+    # com Selic mockada 10,5% + prêmio 2pp → tma 12,5% → VPL menor que golden
+    class _R:
+        def raise_for_status(self): pass
+        def json(self): return [{"data": "01/01/2026", "valor": "10.50"}]
+    monkeypatch.setattr(connectors_bcb.httpx, "get", lambda *a, **k: _R())
+    connectors_bcb._selic_cache.update({"valor": None, "timestamp": 0.0})
+    res2 = _res(metodo_tma="selic")
+    assert abs(res2["auditoria_grafo"]["tma_efetiva_aa"] - 0.125) < 1e-6
+    assert res2["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] < 417339.34

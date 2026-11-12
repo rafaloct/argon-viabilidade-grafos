@@ -853,7 +853,7 @@ def projects_export_efno_direct(body: EvaluateRequest) -> dict:
 
 @app.get("/projects/{project_id}/export/xlsx")
 def project_export_xlsx(project_id: str):
-    """Exporta dossiê completo de viabilidade em planilha Excel (.xlsx) com 6 abas auditadas."""
+    """Exporta dossiê completo de viabilidade em planilha Excel (.xlsx) com as 9 seções do documento legado em abas auditadas."""
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)

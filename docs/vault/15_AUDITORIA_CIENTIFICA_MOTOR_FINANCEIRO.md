@@ -54,10 +54,10 @@ e das práticas de project finance:
 | L1 | ~~CSLL 9,09% e IRPJ 25%/30% efetivos~~ **RESOLVIDO (M28)** | `regime_tributario` agora aceita `lucro_real` (15%+10%>240k / CSLL 9%), `lucro_presumido` (presunção 8%/12%) e `simples_anexo_ii` (DAS unificado); `regime_consumo="iva_dual"` aplica IBS/CBS pleno (0% cesta básica). Default `"legado"` preserva o Golden Master. Sensibilidade do case charque: LP/legado VPL R$ 538,3k · TIR 47,7% vs Simples VPL R$ 326,8k · TIR 37,0% vs LP+IVA-dual VPL R$ 1,44 M · TIR 95,3%. | ✅ Implementado — parâmetros `regime_tributario`/`regime_consumo` nos inputs MVPS. |
 | L2 | ~~Assimetria caixa×competência~~ **RESOLVIDO opt-in (M37)** | `csll_em_caixa=True`: CSLL desembolsa em t+1 (mesma convenção do IRPJ); VPL cai para R$ 327,5k. | ✅ |
 | L3 | ~~Pró-labore variável~~ **RESOLVIDO opt-in (M37)** | `pro_labore_classificacao="fixo"`: migra R$ 28.800/ano para custos fixos no PEO/PEF (PEO ano1 622k→776k); DRE inalterada. | ✅ |
-| L4 | `desc_duplicatas` = 70% da ROB descontada a 5 dias | Fonte de giro implícita otimista (pressupõe desconto bancário permanente de recebíveis). | Tornar percentual e prazo parâmetros explícitos. |
+| L4 | ~~`desc_duplicatas` 70%/5d~~ **RESOLVIDO (M36-cycle)** | `pct_rob_desconto_duplicatas` (0,70) e `prazo_desconto_duplicatas_dias` (5) paramétricos; zerar remove a fonte implícita (giro próprio +R$ 21,6k). | ✅ |
 | L5 | ~~TIR híbrida~~ **RESOLVIDO (M27)** | `tir_projeto_fcff_pct` (desalavancada, 53,98%) e `tir_acionista_fcfe_pct` (113,16%) separados; TIR híbrida mantida para paridade legada. | ✅ |
 | L6 | ~~TMA fixa em 12% a.a.~~ **RESOLVIDO (M34)** | `metodo_tma="wacc"`: custo equity (15%) e dívida pós-IR (8%×0,66=5,28%) ponderados sobre capital remunerado → TMA efetiva 9,21%, VPL R$ 490.897. `"fixo"` preserva golden. | ✅ (Selic via conector BCB ainda pendente) |
-| L7 | ICMS crédito/débito simplificado | Sem CIAP (crédito de ativo imobilizado 1/48 avos) nem diferencial de alíquota interestadual. | Módulo ICMS-ST/CIAP quando houver CNAE. |
+| L7 | ~~ICMS simplificado~~ **RESOLVIDO opt-in (M39)** | `icms_credito_detalhado=True`: crédito de entradas c/ `aliquota_icms_compras` + CIAP 48 avos × 4 anos + `saldo_credor_icms`; VPL 417k→429k no case. ICMS-ST segue pendente (depende CNAE). | ✅ |
 | L8 | ~~ICSD sem ΔNCG~~ **RESOLVIDO (M27+M34)** | CFADS com ΔNCG; `solvencia_bancaria.politica`: piso 1,30, mínimo observado 2,97, anos abaixo, `aprovado`. | ✅ |
 
 ## 5. Soluções análogas estudadas
