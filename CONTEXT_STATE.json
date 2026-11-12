@@ -182,8 +182,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.33.0",
-  "ultimo_milestone": "M58: Fontes oficiais e templates dos fomentadores no checklist documental",
+  "versao_plataforma": "1.34.0",
+  "ultimo_milestone": "M59: Design Tokens Cerrado oficiais — repintura completa Trilha + Modo Técnico",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -204,6 +204,11 @@
       "id": "M58",
       "descricao": "Cada linha do checklist documental ganhou bloco fontes_oficiais com portais, formulários, sistemas e modelos verificados: BASA (Orientações de Fomento rural/não-rural + modelos FISA/ASG/declarações + Checklist SPDOC + BASA Ambiental), SUDECO/FCO (página oficial, Carta-Consulta Digital, serviço gov.br, Cartilha FCO 2026 PDF), BNB/FNE (Proposta de Crédito, Seap + planilhas, utilitários, roteiros, Financia BNB), BNDES (Fichas Cadastrais FCE, POL, BNDES Online), Pronampe (FAQ Receita, compartilhamento e-CAC, Lei 13.999), FINEP (Manual do Cliente, formulários Anexos II-VIII). Renderizado na aba Liberação (SPA), no Projeto Definitivo (HTML/PDF) e na aba Docs Protocolo do XLSX com hyperlinks.",
       "verificacao": "243 pytest verdes; 10 hyperlinks no XLSX; fontes renderizadas no definitivo e na SPA"
+    },
+    {
+      "id": "M59",
+      "descricao": "Migração para os 14 tokens oficiais Light Mode Cerrado com aliases legados (zero regressão): topbar com filete gradiente capim→terra, hero com silhueta SVG chapada/buriti (~7% opacidade), stepper terra/vereda+anel capim, cards tricolor, painel territorial/preset/zebra, verdict #EDF6F3, KPIs tabular-nums, módulo ativo terra+capim, paleta oficial no Cytoscape (vereda/capim/céu/floresta), Tornado e Monte Carlo céu/fogo, cabeçalhos #F5EBD6 + zebra no Painel da Planilha, deep-link #tecnico.",
+      "verificacao": "screenshots Trilha e Modo Técnico (Chromium musl) renderizando com a nova identidade"
     }
   ]
 }
