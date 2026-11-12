@@ -377,6 +377,34 @@
     "M69": "Unified Agentic CI Gate (Python 3.12 + JDK 21 Maven + Docker Builds)",
     "M70": "Supabase fco_core & fco_core_staging schemas + immutable snapshots + parity ledger + sync trigger (APPLIED via MCP by Argon audit)",
     "M71": "DONE 2026-11-12: desenvolveto-core-java-staging no ar (H2 standalone), shadow parity LIVE no staging BFF — PASS diff R$0,00",
-    "M72": "Zero-Downtime Cutover with Circuit-Breaker fallback to Python DAG"
+    "M72": "Zero-Downtime Cutover with Circuit-Breaker fallback to Python DAG",
+    "M72_PROD": {
+      "status": "PHASES_1_2_DONE_PRIMARY_PENDING",
+      "evidence": {
+        "java_prod_app": "BUiVim6fF1_br6wJ3E-Z7",
+        "java_domain": "https://api-java.ipexdesenvolvimento.cloud",
+        "actuator_health": "UP",
+        "datasource": "Supabase pooler sa-east-1, schema fco_core, Flyway validado, JPA update",
+        "golden_master_java": {
+          "vpl_corrigido": 417339.34,
+          "vpl_legado": 457413.06,
+          "usos": 446342.65,
+          "fno": 224900.92
+        },
+        "shadow_prod": {
+          "runs": 20,
+          "passed": 20,
+          "failed": 0,
+          "last_diff_rs": 0.0,
+          "latency_ms_p50": "~40"
+        },
+        "bridge_env_prod": [
+          "JAVA_CORE_URL=http://app-connect-auxiliary-matrix-95cpdv:8080",
+          "JAVA_CORE_SHADOW_ENABLED=true",
+          "JAVA_EVALUATE_PRIMARY=false"
+        ]
+      },
+      "pending": "M72 gate humano para JAVA_EVALUATE_PRIMARY=true; persistir parity_audit_logs (service_role); OPENROUTER_API_KEY nao estava no env prod (IA roda mock_deterministic)"
+    }
   }
 }
