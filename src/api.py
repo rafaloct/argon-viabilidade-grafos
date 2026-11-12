@@ -29,6 +29,7 @@ from src import (
     java_bridge,
     opportunities,
     precos_base_to as precos_base_to_lib,
+    presentations,
     presets_to as presets_to_lib,
     regional_policies,
     sheet_sections,
@@ -317,10 +318,13 @@ def project_documents(
     kind: str = Query("carta_consulta"),
     format: str = Query("html"),
 ):
-    if kind not in ("carta_consulta", "definitivo"):
-        raise HTTPException(status_code=422, detail="kind deve ser 'carta_consulta' ou 'definitivo'")
-    if format not in ("html", "pdf"):
-        raise HTTPException(status_code=422, detail="format deve ser 'html' ou 'pdf'")
+    if kind not in ("carta_consulta", "definitivo", "apresentacao"):
+        raise HTTPException(
+            status_code=422,
+            detail="kind deve ser 'carta_consulta', 'definitivo' ou 'apresentacao'",
+        )
+    if format not in ("html", "pdf", "pptx"):
+        raise HTTPException(status_code=422, detail="format deve ser 'html', 'pdf' ou 'pptx'")
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)
@@ -340,6 +344,17 @@ def project_documents(
             detail=f"mvps_inputs armazenado é inválido ({exc.error_count()} erro(s))",
         )
     definitivo = kind == "definitivo"
+    if kind == "apresentacao":
+        if format != "pptx":
+            raise HTTPException(status_code=422, detail="apresentacao aceita apenas format 'pptx'")
+        content = presentations.generate_presentation_pptx(kpis, inp)
+        return Response(
+            content=content,
+            media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            headers={"Content-Disposition": f'inline; filename="apresentacao_{project_id[:8]}.pptx"'},
+        )
+    if format == "pptx":
+        raise HTTPException(status_code=422, detail="pptx aceito apenas com kind 'apresentacao'")
     if format == "pdf":
         content = documents.render_pdf(kpis, inp, definitivo=definitivo)
         return Response(content=content, media_type="application/pdf")
@@ -366,6 +381,7 @@ def _documentacao_payload(project_id: str, row: dict) -> dict:
         "carta_consulta_pdf": f"/projects/{project_id}/documents?kind=carta_consulta&format=pdf",
         "projeto_definitivo_html": f"/projects/{project_id}/documents?kind=definitivo&format=html",
         "projeto_definitivo_pdf": f"/projects/{project_id}/documents?kind=definitivo&format=pdf",
+        "apresentacao_pptx": f"/projects/{project_id}/documents?kind=apresentacao&format=pptx",
     }
 
     tot = {"total": 0, "pronto": 0, "em_andamento": 0, "pendente": 0, "dispensado": 0,

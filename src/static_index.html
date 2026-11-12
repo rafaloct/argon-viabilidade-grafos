@@ -2095,6 +2095,7 @@
             <button class="btn btn-secondary" onclick="openDoc('carta_consulta', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 12h6"/></svg> Carta Consulta (PDF)</button>
             <button class="btn btn-primary" onclick="openDoc('definitivo', 'html')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13"/></svg> Projeto Definitivo (HTML)</button>
             <button class="btn btn-secondary" onclick="openDoc('definitivo', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13M9 7h6M9 11h6"/></svg> Projeto Definitivo (PDF)</button>
+            <button class="btn btn-accent" onclick="openDoc('apresentacao', 'pptx')"><svg class="ico" viewBox="0 0 24 24"><path d="M2 4h20v12H2zM8 20h8M12 16v4M7 11l3-3 3 3 4-4"/></svg> Apresentação Bancária (PPTX)</button>
           </div>
         </div>
       </div>
@@ -4326,7 +4327,8 @@
         <div class="actions" style="margin-top:0.6rem;">
           ${Object.entries(gerados).map(([k, url]) => {
             const label = {carta_consulta_html:'Carta Consulta (HTML)', carta_consulta_pdf:'Carta Consulta (PDF)',
-              projeto_definitivo_html:'Projeto Definitivo (HTML)', projeto_definitivo_pdf:'Projeto Definitivo (PDF)'}[k] || k;
+              projeto_definitivo_html:'Projeto Definitivo (HTML)', projeto_definitivo_pdf:'Projeto Definitivo (PDF)',
+              apresentacao_pptx:'Apresentação Bancária (PPTX)'}[k] || k;
             return `<a href="${url}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.78rem;">⬇ ${label}</a>`;
           }).join('')}
         </div>` : '';
@@ -4349,7 +4351,7 @@
           const isPlat = g.origem === 'plataforma';
           const dl = isPlat && d.download ? `
             <div class="doc-meta">
-              ${Object.values(d.download).map(u => `<a href="${u}" target="_blank" rel="noopener" class="doc-link">⬇ ${u.includes('definitivo') ? (u.includes('pdf') ? 'Definitivo PDF' : 'Definitivo HTML') : (u.includes('pdf') ? 'Carta PDF' : 'Carta HTML')}</a>`).join('')}
+              ${Object.values(d.download).map(u => `<a href="${u}" target="_blank" rel="noopener" class="doc-link">⬇ ${u.includes('apresentacao') ? 'Apresentação PPTX' : u.includes('definitivo') ? (u.includes('pdf') ? 'Definitivo PDF' : 'Definitivo HTML') : (u.includes('pdf') ? 'Carta PDF' : 'Carta HTML')}</a>`).join('')}
             </div>` : '';
           const guiaHtml = !isPlat ? `
             <details class="doc-guia">
