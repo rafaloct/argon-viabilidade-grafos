@@ -1148,11 +1148,22 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
 
 
 # ------------------------------------------------------------------------------
-# PDF (fpdf2 — fontes core latin-1)
+# PDF (fpdf2 — fontes core WinAnsi/cp1252, re-encodadas pelo FPDF em latin-1)
 # ------------------------------------------------------------------------------
 
+# Símbolos ausentes em cp1252 degradam para ASCII em vez de "?".
+_PDF_SYMBOL_FALLBACK = str.maketrans({
+    "→": "->", "←": "<-", "↔": "<->", "⇒": "=>",
+    "≥": ">=", "≤": "<=", "≈": "~", "≠": "!=", "−": "-", "‑": "-",
+    "✓": "v", "✔": "v", "✗": "x", "✘": "x",
+    " ": " ", " ": " ", "﻿": "",
+})
+
+
 def _latin1(text: Any) -> str:
-    return str(text).encode("latin-1", "replace").decode("latin-1")
+    # cp1252 cobre — – “ ” • … (ausentes em latin-1); decodificar como latin-1
+    # preserva os mesmos bytes que o FPDF reemite na fonte WinAnsi (— = 0x97).
+    return str(text).translate(_PDF_SYMBOL_FALLBACK).encode("cp1252", "replace").decode("latin-1")
 
 
 def _num(value: Any) -> str:

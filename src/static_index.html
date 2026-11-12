@@ -742,6 +742,26 @@
       color: var(--warning);
       letter-spacing: 0.01em;
     }
+    /* Validação inline da Trilha (Etapas 1–3) — substitui alert()/required nativo */
+    .field-error {
+      display: block;
+      color: #B83B1D;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-top: 0.3rem;
+      line-height: 1.35;
+    }
+    input.invalid, select.invalid {
+      border-color: #B83B1D !important;
+      box-shadow: 0 0 0 2px rgba(184, 59, 29, 0.12);
+    }
+    .field-status {
+      display: block;
+      color: var(--semantic-floresta-ok);
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-top: 0.3rem;
+    }
     /* Seletor de modelos de referência (preset territorial) na Trilha */
     .trilha-preset-box {
       background: var(--bg-territorial);
@@ -861,7 +881,7 @@
             </div>
             <div class="form-group">
               <label>CNPJ ou CPF</label>
-              <input type="text" id="trilhaDoc" placeholder="Ex.: 00123456000199 (só números, se tiver)">
+              <input type="text" id="trilhaDoc" placeholder="Ex.: 00123456000199 (só números, se tiver)" onchange="onTrilhaDocChange()">
               <span class="trilha-why"><b>Por que perguntamos:</b> com o número a plataforma busca dados públicos da empresa e preenche parte do dossiê sozinha.</span>
               <span class="trilha-hint">Não tem CNPJ ainda? Tudo bem — o projeto pode ser de pessoa física ou associação.</span>
             </div>
@@ -921,29 +941,51 @@
             </div>
             <div class="form-group">
               <label>Quanto você consegue vender por ano? (kg ou unidades) *</label>
-              <input type="number" step="1" id="trilhaCapacidade" placeholder="Ex.: 120000 kg de queijo por ano" oninput="clearEst(this)">
+              <input type="number" min="0" step="1" id="trilhaCapacidade" placeholder="Ex.: 120000 kg de queijo por ano" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> é o que define o seu faturamento anual — um chute honesto já serve.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaCapacidade')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
               <label>Por quanto você vende cada quilo ou unidade? (R$) *</label>
-              <input type="number" step="0.01" id="trilhaPreco" placeholder="Ex.: 28.50 por kg de queijo" oninput="clearEst(this)">
+              <input type="number" min="0" step="0.01" id="trilhaPreco" placeholder="Ex.: 28.50 por kg de queijo" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> preço de venda vezes quantidade é a receita — a conta mais importante do projeto.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaPreco')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
               <label>Quanto custa cada quilo da matéria-prima? (R$)</label>
-              <input type="number" step="0.01" id="trilhaCustoMP" placeholder="Ex.: 14.00 por litro de leite" oninput="clearEst(this)">
+              <input type="number" min="0" step="0.01" id="trilhaCustoMP" placeholder="Ex.: 14.00 por litro de leite" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> é o que você paga no insumo (leite, carne, fruta) — define quanto sobra de lucro.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaCustoMP')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
               <label>Quantos quilos de matéria-prima viram 1 kg de produto?</label>
-              <input type="number" step="0.01" id="trilhaCoef" placeholder="Ex.: 1.54" value="1.54" oninput="clearEst(this)">
+              <input type="number" min="0" step="0.01" id="trilhaCoef" placeholder="Ex.: 1.54" value="1.54" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> mede o aproveitamento — ex.: 1,54 kg de carne in natura viram 1 kg de charque.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaCoef')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
           </div>
+
+          <details class="disc-panel">
+            <summary>
+              <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+              <span>Sobra algum subproduto que você também vende? (opcional)</span>
+              <span class="disc-hint">ex.: ossos, soro, bagaço, aparas</span>
+            </summary>
+            <p class="disc-note">Se não informar nada aqui, o projeto considera que você vende <b>só o produto principal</b> — nenhum subproduto é incluído na receita por conta própria.</p>
+            <div class="form-grid" style="margin-top: 0.5rem;">
+              <div class="form-group">
+                <label>Nome do subproduto</label>
+                <input type="text" id="trilhaSubproduto" placeholder="Ex.: ossos (kg), soro de leite (L)">
+                <span class="trilha-why"><b>Por que perguntamos:</b> o resíduo vendável entra na receita e aparece na Carta Consulta do banco.</span>
+              </div>
+              <div class="form-group">
+                <label>Preço de venda do subproduto (R$/kg ou un)</label>
+                <input type="number" min="0" step="0.01" id="trilhaPrecoSubproduto" placeholder="Ex.: 0.50" oninput="clearEst(this)">
+                <span class="trilha-why"><b>Por que perguntamos:</b> quanto vale cada quilo do que sobra da produção.</span>
+              </div>
+            </div>
+          </details>
+
           <div class="trilha-nav">
             <button class="btn btn-secondary" onclick="trilhaGoTo(1)">← Voltar</button>
             <button class="btn btn-primary" onclick="trilhaNext(2)">Continuar →</button>
@@ -959,23 +1001,39 @@
           <div class="form-grid">
             <div class="form-group">
               <label>Quanto vai custar a construção / galpão? (R$)</label>
-              <input type="number" step="0.01" id="trilhaObras" placeholder="Ex.: 134000 — galpão simples de alvenaria" oninput="clearEst(this)">
+              <input type="number" min="0" step="0.01" id="trilhaObras" placeholder="Ex.: 134000 — galpão simples de alvenaria" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> obras são o item mais pesado do financiamento — o banco compara com a tabela SINAPI.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaObras')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
               <label>Quanto custam as máquinas e equipamentos? (R$)</label>
-              <input type="number" step="0.01" id="trilhaMaquinas" placeholder="Ex.: 78000 — câmara fria, desidratador, balança" oninput="clearEst(this)">
+              <input type="number" min="0" step="0.01" id="trilhaMaquinas" placeholder="Ex.: 78000 — câmara fria, desidratador, balança" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> as máquinas são a garantia do financiamento — é o bem que o banco pode retomar.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaMaquinas')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
               <label>E móveis, veículo e computador? (R$)</label>
-              <input type="number" step="0.01" id="trilhaMoveis" placeholder="Ex.: 8000 — freezer, computador, móveis" oninput="clearEst(this)">
+              <input type="number" min="0" step="0.01" id="trilhaMoveis" placeholder="Ex.: 8000 — freezer, computador, móveis" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> completa o investimento total — some tudo o que precisa comprar, mesmo o pequeno.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaMoveis')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
           </div>
+
+          <details class="disc-panel">
+            <summary>
+              <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+              <span>Já tem terreno ou obra pronta? (opcional)</span>
+              <span class="disc-hint">entra como contrapartida sua</span>
+            </summary>
+            <p class="disc-note">Valor do que já é seu (terreno, construção existente). Se não informar, o projeto considera <b>R$ 0</b> de investimento já realizado — nada é somado por conta própria.</p>
+            <div class="form-grid" style="margin-top: 0.5rem;">
+              <div class="form-group">
+                <label>Valor do que já está pronto / terreno (R$)</label>
+                <input type="number" min="0" step="0.01" id="trilhaTerreno" placeholder="Ex.: 18000 — terreno próprio" oninput="clearEst(this)">
+                <span class="trilha-why"><b>Por que perguntamos:</b> o que já está pago conta como sua contrapartida no financiamento — o banco financia menos e você paga menos juros.</span>
+              </div>
+            </div>
+          </details>
 
           <details class="disc-panel" id="trilhaDetalheItens">
             <summary>
@@ -1166,7 +1224,7 @@
               </div>
               <div class="form-group">
                 <label>CNPJ / CPF</label>
-                <input type="text" id="cnpjCpf" value="00000000000191">
+                <input type="text" id="cnpjCpf" value="00000000000191" onblur="onCnpjTecnicoBlur()">
               </div>
               <div class="form-group">
                 <label>Produto principal (unidade)</label>
@@ -1175,6 +1233,10 @@
               <div class="form-group">
                 <label>Subproduto (unidade)</label>
                 <input type="text" id="subprodutoNome" value="Ossos (kg)">
+              </div>
+              <div class="form-group">
+                <label>Preço do Subproduto (R$/un)</label>
+                <input type="number" min="0" step="0.01" id="precoVendaSubproduto" value="0.05">
               </div>
               <div class="form-group">
                 <label>Município (TO)</label>
@@ -1251,6 +1313,10 @@
               <div class="form-group">
                 <label>Móveis, Utensílios &amp; TI (R$)</label>
                 <input type="number" step="0.01" id="moveis" value="8064.00">
+              </div>
+              <div class="form-group">
+                <label>Terreno / Investimento já Realizado (R$)</label>
+                <input type="number" min="0" step="0.01" id="terrenoRealizado" value="18000.00">
               </div>
             </div>
 
@@ -3605,6 +3671,7 @@
         cnpj_ou_cpf: document.getElementById('cnpjCpf').value,
         produto_principal: document.getElementById('produtoPrincipal').value,
         subproduto_nome: document.getElementById('subprodutoNome').value,
+        preco_venda_subproduto_kg: parseFloat((document.getElementById('precoVendaSubproduto') || {}).value) || 0,
         municipio: document.getElementById('municipio').value,
         uf: 'TO',
         setor: document.getElementById('setor').value,
@@ -3612,6 +3679,7 @@
         maquinas_equipamentos_total_rs: parseFloat(document.getElementById('maquinas').value) || 0,
         obras_civis_total_rs: parseFloat(document.getElementById('obras').value) || 0,
         moveis_utensilios_total_rs: parseFloat(document.getElementById('moveis').value) || 0,
+        terreno_realizado_rs: parseFloat((document.getElementById('terrenoRealizado') || {}).value) || 0,
         capacidade_instalada_anual_kg: parseFloat(document.getElementById('capacidade').value) || 0,
         preco_venda_principal_kg: parseFloat(document.getElementById('precoVenda').value) || 0,
         preco_materia_prima_kg: parseFloat(document.getElementById('precoMP').value) || 0,
@@ -3829,7 +3897,13 @@
         alert('Por favor, avalie o projeto primeiro para obter o ID de persistência.');
         return;
       }
-      window.open(`/projects/${activeProjectId}/documents?kind=${kind}&format=${format}`, '_blank');
+      const a = document.createElement('a');
+      a.href = `/projects/${activeProjectId}/documents?kind=${kind}&format=${format}`;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     }
 
     // ==========================================
@@ -4715,6 +4789,139 @@
     // ==========================================
     let trilhaMunProfile = null;
 
+    // ---- Validação inline (substitui alert() e required nativo) ----
+    function fieldError(inputId, msg) {
+      const el = document.getElementById(inputId);
+      if (!el) return !msg;
+      const group = el.closest('.form-group') || el.parentElement;
+      el.classList.toggle('invalid', !!msg);
+      let err = group.querySelector('.field-error');
+      if (msg) {
+        if (!err) {
+          err = document.createElement('span');
+          err.className = 'field-error';
+          group.appendChild(err);
+        }
+        err.textContent = msg;
+      } else if (err) {
+        err.remove();
+      }
+      return !msg;
+    }
+
+    // Limpa o erro assim que o produtor corrige o campo
+    document.addEventListener('input', (e) => {
+      if (e.target && e.target.id && e.target.classList.contains('invalid')) {
+        fieldError(e.target.id, null);
+      }
+    });
+
+    function fieldStatus(inputId, msg) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      const group = el.closest('.form-group') || el.parentElement;
+      let st = group.querySelector('.field-status');
+      if (msg) {
+        if (!st) {
+          st = document.createElement('span');
+          st.className = 'field-status';
+          group.appendChild(st);
+        }
+        st.textContent = msg;
+      } else if (st) {
+        st.remove();
+      }
+    }
+
+    // ---- CNPJ / CPF: dígito verificador (módulo 11) ----
+    function _dvMod11(digits, pesos) {
+      const soma = digits.split('').reduce((acc, d, i) => acc + Number(d) * pesos[i], 0);
+      const resto = soma % 11;
+      return resto < 2 ? 0 : 11 - resto;
+    }
+    function validaCNPJ(digits) {
+      if (digits.length !== 14 || /^(\d)\1{13}$/.test(digits)) return false;
+      const base = digits.slice(0, 12);
+      const d1 = _dvMod11(base, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+      const d2 = _dvMod11(base + d1, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
+      return digits === base + String(d1) + String(d2);
+    }
+    function validaCPF(digits) {
+      if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
+      const base = digits.slice(0, 9);
+      const d1 = _dvMod11(base, [10, 9, 8, 7, 6, 5, 4, 3, 2]);
+      const d2 = _dvMod11(base + d1, [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
+      return digits === base + String(d1) + String(d2);
+    }
+    function validaDocumento(raw) {
+      const digits = String(raw || '').replace(/\D/g, '');
+      if (!digits) return { ok: true, digits: '', tipo: 'vazio' };
+      if (digits.length === 14) return { ok: validaCNPJ(digits), digits, tipo: 'CNPJ' };
+      if (digits.length === 11) return { ok: validaCPF(digits), digits, tipo: 'CPF' };
+      return { ok: false, digits, tipo: 'incompleto' };
+    }
+
+    // Trilha Etapa 1: valida e, se CNPJ válido, enriquece via /projects/enrich (BrasilAPI)
+    async function onTrilhaDocChange() {
+      const v = validaDocumento(document.getElementById('trilhaDoc').value);
+      fieldStatus('trilhaDoc', null);
+      if (v.tipo === 'vazio') { fieldError('trilhaDoc', null); return; }
+      if (!v.ok) {
+        fieldError('trilhaDoc',
+          v.tipo === 'incompleto'
+            ? 'Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14.'
+            : `${v.tipo} inválido — confira os dígitos verificadores.`);
+        return;
+      }
+      fieldError('trilhaDoc', null);
+      if (v.tipo !== 'CNPJ') { fieldStatus('trilhaDoc', 'CPF válido.'); return; }
+      fieldStatus('trilhaDoc', 'Buscando dados públicos da empresa…');
+      try {
+        const resp = await fetch('/projects/enrich', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cnpj_ou_cpf: v.digits })
+        });
+        const data = await parseJsonResponse(resp);
+        const r = data.resolved || {};
+        if (r.razao_social && !document.getElementById('trilhaNome').value.trim()) {
+          document.getElementById('trilhaNome').value = r.razao_social;
+        }
+        if (r.municipio) {
+          const sel = document.getElementById('trilhaMunicipio');
+          const munTitle = r.municipio.charAt(0).toUpperCase() + r.municipio.slice(1).toLowerCase();
+          if (Array.from(sel.options).some(o => o.value.toLowerCase() === munTitle.toLowerCase())) {
+            sel.value = Array.from(sel.options).find(o => o.value.toLowerCase() === munTitle.toLowerCase()).value;
+            onTrilhaMunicipioChange();
+          }
+        }
+        if (r.setor) {
+          const setorSel = document.getElementById('trilhaSetor');
+          if (Array.from(setorSel.options).some(o => o.value === r.setor)) setorSel.value = r.setor;
+        }
+        const cnae = data.cnae && data.cnae.descricao ? ` — ${data.cnae.descricao}` : '';
+        fieldStatus('trilhaDoc', `Empresa localizada${r.razao_social ? ': ' + r.razao_social : ''}${cnae}. Revise os dados abaixo.`);
+      } catch (e) {
+        fieldStatus('trilhaDoc', 'CNPJ válido. Não conseguimos buscar os dados públicos agora — você pode seguir normalmente.');
+      }
+    }
+
+    // Modo Técnico — Módulo 1: mesma validação de dígito verificador
+    function onCnpjTecnicoBlur() {
+      const v = validaDocumento(document.getElementById('cnpjCpf').value);
+      if (v.tipo === 'vazio') { fieldError('cnpjCpf', null); fieldStatus('cnpjCpf', null); return; }
+      if (!v.ok) {
+        fieldStatus('cnpjCpf', null);
+        fieldError('cnpjCpf',
+          v.tipo === 'incompleto'
+            ? 'Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14.'
+            : `${v.tipo} inválido — confira os dígitos verificadores.`);
+      } else {
+        fieldError('cnpjCpf', null);
+        fieldStatus('cnpjCpf', `${v.tipo} válido.`);
+      }
+    }
+
     function trilhaGoTo(n) {
       for (let i = 1; i <= 4; i++) {
         document.getElementById('trilhaStep' + i).classList.toggle('active', i === n);
@@ -4727,22 +4934,34 @@
 
     function trilhaNext(from) {
       if (from === 1) {
-        if (!document.getElementById('trilhaNome').value.trim()) {
-          alert('Informe o nome do projeto ou da empresa para continuar.');
-          return;
-        }
+        let ok = fieldError('trilhaNome',
+          document.getElementById('trilhaNome').value.trim() ? null : 'Informe o nome do projeto ou da empresa para continuar.');
+        ok = fieldError('trilhaMunicipio',
+          document.getElementById('trilhaMunicipio').value ? null : 'Escolha o município onde o projeto vai ficar.') && ok;
+        const doc = validaDocumento(document.getElementById('trilhaDoc').value);
+        ok = fieldError('trilhaDoc', doc.ok ? null :
+          (doc.tipo === 'incompleto'
+            ? 'Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14.'
+            : `${doc.tipo} inválido — confira os dígitos verificadores.`)) && ok;
+        if (!ok) return;
       }
       if (from === 2) {
+        let ok = fieldError('trilhaProduto',
+          document.getElementById('trilhaProduto').value.trim() ? null : 'Descreva o produto ou atividade principal.');
         const cap = parseFloat(document.getElementById('trilhaCapacidade').value) || 0;
         const preco = parseFloat(document.getElementById('trilhaPreco').value) || 0;
-        if (!document.getElementById('trilhaProduto').value.trim()) {
-          alert('Descreva o produto ou atividade principal.');
-          return;
+        const custo = parseFloat(document.getElementById('trilhaCustoMP').value) || 0;
+        const coef = parseFloat(document.getElementById('trilhaCoef').value) || 0;
+        ok = fieldError('trilhaCapacidade', cap <= 0 ? 'Informe a quantidade vendida por ano (maior que zero — um chute honesto serve).' : null) && ok;
+        ok = fieldError('trilhaPreco', preco <= 0 ? 'Informe o preço de venda (maior que zero).' : null) && ok;
+        ok = fieldError('trilhaCustoMP', custo < 0 ? 'O custo não pode ser negativo — deixe em branco se não souber.' : null) && ok;
+        ok = fieldError('trilhaCoef', coef <= 0 ? 'O coeficiente deve ser maior que zero (ex.: 1,54).' : null) && ok;
+        const precoSub = document.getElementById('trilhaPrecoSubproduto');
+        if (precoSub) {
+          const v = parseFloat(precoSub.value) || 0;
+          ok = fieldError('trilhaPrecoSubproduto', v < 0 ? 'O preço não pode ser negativo.' : null) && ok;
         }
-        if (cap <= 0 || preco <= 0) {
-          alert('Informe a quantidade produzida por ano e o preço de venda (valores aproximados servem).');
-          return;
-        }
+        if (!ok) return;
       }
       trilhaGoTo(from + 1);
     }
@@ -4940,6 +5159,9 @@
       fillEst('trilhaObras', p.obras);
       fillEst('trilhaMaquinas', p.maquinas);
       fillEst('trilhaMoveis', p.moveis);
+      if (p.subproduto) set('trilhaSubproduto', p.subproduto);
+      if (p.precoSubproduto !== null && p.precoSubproduto !== undefined) fillEst('trilhaPrecoSubproduto', p.precoSubproduto);
+      if (p.terreno !== null && p.terreno !== undefined) fillEst('trilhaTerreno', p.terreno);
       // Vetor Tocantins 2045 do modelo vai direto para o campo técnico (se existir)
       const vetorEl = document.getElementById('vetor2045');
       if (vetorEl && p.vetor) {
@@ -5038,6 +5260,17 @@
       const prod = document.getElementById('trilhaProduto').value.trim();
       if (prod) document.getElementById('produtoPrincipal').value = prod;
       document.getElementById('setor').value = document.getElementById('trilhaSetor').value;
+      // Subproduto e terreno: o que o produtor não informou vira explicitamente
+      // vazio/zero — nada é injetado do modelo padrão sem ele ter visto.
+      const subEl = document.getElementById('trilhaSubproduto');
+      const subNome = subEl ? subEl.value.trim() : '';
+      document.getElementById('subprodutoNome').value = subNome;
+      const precoSubEl = document.getElementById('trilhaPrecoSubproduto');
+      document.getElementById('precoVendaSubproduto').value =
+        subNome ? (parseFloat((precoSubEl || {}).value) || 0.05) : 0;
+      const terrEl = document.getElementById('trilhaTerreno');
+      document.getElementById('terrenoRealizado').value =
+        terrEl ? (parseFloat(terrEl.value) || 0) : 0;
       document.getElementById('obras').value = parseFloat(document.getElementById('trilhaObras').value) || 0;
       document.getElementById('maquinas').value = parseFloat(document.getElementById('trilhaMaquinas').value) || 0;
       document.getElementById('moveis').value = parseFloat(document.getElementById('trilhaMoveis').value) || 0;
@@ -5057,8 +5290,14 @@
         const val = parseFloat((tr.querySelector('.item-valor') || {}).value) || 0;
         return sum + qtd * val;
       }, 0);
+      let ok = true;
+      for (const [id, nome] of [['trilhaObras', 'obras'], ['trilhaMaquinas', 'máquinas'], ['trilhaMoveis', 'móveis'], ['trilhaTerreno', 'terreno/obra pronta']]) {
+        const v = parseFloat((document.getElementById(id) || {}).value) || 0;
+        ok = fieldError(id, v < 0 ? `O valor de ${nome} não pode ser negativo.` : null) && ok;
+      }
+      if (!ok) return;
       if (capex + capexItens <= 0) {
-        alert('Informe pelo menos uma estimativa de investimento (obras, máquinas ou móveis) — ou detalhe item a item.');
+        fieldError('trilhaObras', 'Informe pelo menos uma estimativa de investimento (obras, máquinas ou móveis) — ou detalhe item a item.');
         return;
       }
       const btn = document.getElementById('btnTrilhaFinish');
