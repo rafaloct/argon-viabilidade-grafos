@@ -1061,6 +1061,30 @@
                 <label>Alíquota PIS/COFINS/FINSOCIAL (%)</label>
                 <input type="number" step="0.01" id="aliquotaPIS" value="2.65" title="Tributação federal sobre faturamento">
               </div>
+              <div class="form-group">
+                <label>Regime Tributário (IRPJ/CSLL)</label>
+                <select id="regimeTributario" title="Modo efetivo de cálculo do imposto de renda e contribuição social">
+                  <option value="legado" selected>Legado (convenção planilha)</option>
+                  <option value="lucro_real">Lucro Real</option>
+                  <option value="lucro_presumido">Lucro Presumido</option>
+                  <option value="simples_anexo_ii">Simples Nacional — Anexo II</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Regime de Consumo</label>
+                <select id="regimeConsumo" title="Sistema atual (ICMS+PIS/COFINS) ou IVA dual pós-Reforma (2033)">
+                  <option value="legado" selected>Atual — ICMS + PIS/COFINS</option>
+                  <option value="iva_dual">Reforma — IBS + CBS (cenário 2033)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Cesta Básica Nacional</label>
+                <select id="produtoCestaBasica" title="Anexo I LC 214/2025 — alíquota zero de IBS/CBS; 'Automático' infere pelo nome do produto">
+                  <option value="auto" selected>Automático (pelo produto)</option>
+                  <option value="sim">Sim — alíquota zero</option>
+                  <option value="nao">Não — IVA referência</option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -2278,6 +2302,15 @@
 
       const pisEl = document.getElementById('aliquotaPIS');
       if (pisEl) inputs.aliquota_pis_cofins_vendas = (parseFloat(pisEl.value) || 2.65) / 100.0;
+
+      const regimeEl = document.getElementById('regimeTributario');
+      if (regimeEl && regimeEl.value !== 'legado') inputs.regime_tributario = regimeEl.value;
+
+      const consumoEl = document.getElementById('regimeConsumo');
+      if (consumoEl && consumoEl.value !== 'legado') inputs.regime_consumo = consumoEl.value;
+
+      const cestaEl = document.getElementById('produtoCestaBasica');
+      if (cestaEl && cestaEl.value !== 'auto') inputs.produto_cesta_basica = (cestaEl.value === 'sim');
 
       return inputs;
     }
