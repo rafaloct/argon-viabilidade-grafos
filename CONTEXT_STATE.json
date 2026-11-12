@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -79,7 +79,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M32",
+  "last_milestone": "M34",
   "milestones": [
     {
       "id": "M30",
@@ -95,6 +95,19 @@
       "titulo": "Demonstrativo mensal da dívida + split realizado×a realizar",
       "descricao": "cronograma_mensal_divida (72 meses: 3 desembolsos implantação + carência + giro 12m + fixo 48m, taxa mensal (1+i)^(1/12)-1); usos_fontes_split_realizado (terreno realizado); resumo por fase no documento.",
       "testes": 130
+    },
+    {
+      "id": "M33",
+      "data": "2026-05-26",
+      "titulo": "Orçamento discriminado na UI (subagente)",
+      "descricao": "Seção colapsável no simulador com linhas dinâmicas itens_investimento (9 categorias) e quadro_pessoal (MOD/MOI); arrays só enviados quando preenchidos."
+    },
+    {
+      "id": "M34",
+      "data": "2026-05-26",
+      "titulo": "WACC + política DSCR + cenários de estresse (subagente)",
+      "descricao": "metodo_tma wacc (pesos normalizados sobre capital remunerado, TMA 9,21% no case) com fixo preservando golden; solvencia_bancaria.politica (piso 1,30, aprovado); analise_estresse com 4 cenários; seletor TMA na UI; tabela de estresse no documento.",
+      "testes": 133
     }
   ]
 }

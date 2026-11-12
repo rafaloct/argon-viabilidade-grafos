@@ -190,6 +190,12 @@ class MinimumViableProjectInputs:
         "Aval dos sócios", "Alienação fiduciária dos bens financiados",
     ])
 
+    # Cluster 9: Custo de capital e política de crédito (aditivos/opt-in)
+    metodo_tma: str = "fixo"  # fixo (TMA paramétrica legada) | wacc (CMPC ponderado)
+    custo_equity_anual: float = 0.15  # custo do capital próprio (CAPM/oportunidade) a.a.
+    aliquota_irpj_efetiva: float = 0.34  # IRPJ+CSLL combinado p/ escudo fiscal da dívida no WACC
+    dscr_minimo_politica: float = 1.30  # piso de DSCR/ICSD exigido pela política de crédito
+
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 
@@ -252,7 +258,7 @@ class FinancialViabilityDAG:
             totais["folha_indireta_anual_rs"] = moi
         return dataclasses.replace(inp, **totais) if totais else inp
 
-    def evaluate(self) -> Dict[str, Any]:
+    def evaluate(self, include_stress: bool = True) -> Dict[str, Any]:
         inp = self._resolve_itemized_inputs(self.inp)
         n_years = len(inp.curva_ocupacao_capacidade)
 
@@ -593,8 +599,26 @@ class FinancialViabilityDAG:
             rob_ref = rob[0] if (not inp.corrigir_bugs_planilha_legada and t == 1) else rob[t]
             pef_rs.append(pef_pct[t] * rob_ref)
 
+        # Custo de capital efetivo (M-aditivo): "fixo" reproduz a TMA paramétrica
+        # do documento legado; "wacc" pondera custo de equity e custo da dívida
+        # pós-imposto pelos pesos das fontes (invariante Usos == Fontes).
+        custo_divida_pos_imposto = inp.taxa_juros_anual_pos_carencia * (1.0 - inp.aliquota_irpj_efetiva)
+        # Pesos normalizados sobre o capital remunerado (financiamento + aporte);
+        # o giro de terceiros é passivo operacional não-oneroso e fica fora do WACC.
+        capital_remunerado = fin_total + aporte_proprio_total
+        if capital_remunerado > 0.01:
+            w_equity = aporte_proprio_total / capital_remunerado
+            w_divida = fin_total / capital_remunerado
+        else:
+            w_equity, w_divida = 1.0, 0.0
+        if inp.metodo_tma == "wacc":
+            tma = w_equity * inp.custo_equity_anual + w_divida * custo_divida_pos_imposto
+        else:
+            tma = inp.tma_desconto_anual
+        self._add_node("tma_efetiva", tma, ["tma_desconto_anual", "metodo_tma"])
+
         # VPL, TIR e Payback Descontado
-        fluxo_descontado = [saldo_caixa[t] / ((1.0 + inp.tma_desconto_anual) ** (t + 1)) for t in range(n_years)]
+        fluxo_descontado = [saldo_caixa[t] / ((1.0 + tma) ** (t + 1)) for t in range(n_years)]
         vp_fluxos = sum(fluxo_descontado)
         vpl_liquido = vp_fluxos - inv_total_empreendimento
 
@@ -731,7 +755,7 @@ class FinancialViabilityDAG:
         self._add_node("margem_contribuicao", margem_contribuicao, ["rob", "custos_variaveis_anual"])
         self._add_node("peo_pct", peo_pct, ["custos_fixos_anual", "margem_contribuicao"])
         self._add_node("pef_pct", pef_pct, ["custos_fixos_anual", "amortizacao_anual", "margem_contribuicao"])
-        self._add_node("fluxo_descontado", fluxo_descontado, ["saldo_caixa", "tma_desconto_anual"])
+        self._add_node("fluxo_descontado", fluxo_descontado, ["saldo_caixa", "tma_efetiva"])
         self._add_node("vp_fluxos_descontados", vp_fluxos, ["fluxo_descontado"])
         self._add_node("payback_descontado_anos", payback_descontado_anos, ["fluxo_descontado", "inv_total_empreendimento"])
         self._add_node("tir_anual_6y", tir_anual_6y, ["tir_periodo_6y"])
@@ -762,6 +786,23 @@ class FinancialViabilityDAG:
         ]
         icsd_cfads_validos = [x for x in icsd_cfads_list if x is not None]
         media_icsd_cfads = round(sum(icsd_cfads_validos) / len(icsd_cfads_validos), 2) if icsd_cfads_validos else 0.0
+
+        # Política de crédito DSCR (M-aditivo): confronta a série ano a ano com o
+        # piso exigido (default 1,30 — praxe FNO/BNDES). Usa a série ICSD-CFADS
+        # (padrão-ouro project finance) quando disponível; senão a ICSD padrão.
+        serie_dscr_politica = icsd_cfads_list if icsd_cfads_validos else icsd_list
+        obs_dscr = [v for v in serie_dscr_politica if v is not None]
+        dscr_minimo_observado = round(min(obs_dscr), 2) if obs_dscr else 0.0
+        anos_abaixo_do_piso = [
+            t + 1 for t, v in enumerate(serie_dscr_politica)
+            if v is not None and v < inp.dscr_minimo_politica
+        ]
+        politica_dscr = {
+            "piso_dscr": inp.dscr_minimo_politica,
+            "dscr_minimo_observado": dscr_minimo_observado,
+            "anos_abaixo_do_piso": anos_abaixo_do_piso,
+            "aprovado": bool(obs_dscr) and dscr_minimo_observado >= inp.dscr_minimo_politica,
+        }
 
         # TIR do Projeto (FCFF, desalavancada) e TIR do Acionista (FCFE, alavancada) —
         # separação recomendada pela metodologia UNIDO COMFAR e pela prática de
@@ -887,15 +928,22 @@ class FinancialViabilityDAG:
             ],
         }
 
+        # Margens médias sobre a ROB — anos sem receita (rob == 0, ex.: ramp-up
+        # atrasado em cenário de estresse) são excluídos da média para evitar
+        # divisão por zero; no caso base (rob > 0 em todos os anos) o resultado
+        # é idêntico à média aritmética simples dos n_years.
+        margens_ebitda = [ebitda[t] / rob[t] for t in range(n_years) if rob[t] > 0]
+        margens_liquidas = [lucro_liquido[t] / rob[t] for t in range(n_years) if rob[t] > 0]
         solvencia_bancaria = {
             "icsd_ano_a_ano": icsd_list,
             "media_icsd": media_icsd,
             "cfads_rs": [round(x, 2) for x in cfads],
             "icsd_cfads_ano_a_ano": icsd_cfads_list,
             "media_icsd_cfads": media_icsd_cfads,
+            "politica": politica_dscr,
             "parecer_solvencia_comite": status_aprovacao,
-            "margem_ebitda_media_pct": round(sum(ebitda[t] / rob[t] for t in range(n_years)) / n_years * 100.0, 1),
-            "margem_liquida_media_pct": round(sum(lucro_liquido[t] / rob[t] for t in range(n_years)) / n_years * 100.0, 1),
+            "margem_ebitda_media_pct": round(sum(margens_ebitda) / len(margens_ebitda) * 100.0, 1) if margens_ebitda else 0.0,
+            "margem_liquida_media_pct": round(sum(margens_liquidas) / len(margens_liquidas) * 100.0, 1) if margens_liquidas else 0.0,
             "invariante_usos_fontes_residuo_rs": round(abs(usos_totais - (fin_total + rec_terceiros_giro + aporte_proprio_total)), 4),
         }
 
@@ -909,6 +957,48 @@ class FinancialViabilityDAG:
             "Passo 7: Certificação da Invariante Contábil Fundamental (Total de Usos == Total de Fontes, R$ 0,00 de resíduo)",
             "Passo 8: Análise consultiva — regimes tributários (Simples/LP/LR), Reforma Tributária EC 132/2023 + LC 214/2025, TIR FCFF/FCFE e DSCR sobre CFADS",
         ]
+
+        # Cenários de estresse determinísticos (M-aditivo): recalcula o DAG
+        # completo com choques pontuais de receita, CAPEX, insumo e ramp-up.
+        # Sub-avaliações rodam com include_stress=False (sem recursão).
+        analise_estresse: Dict[str, Any] = {}
+        if include_stress:
+            # Base = inputs efetivos já resolvidos (orçamento discriminado M30
+            # consolidado nos totais agregados, sem re-derivação na sub-instância).
+            base_cenario = dataclasses.replace(inp, itens_investimento=[], quadro_pessoal=[])
+            cenarios = {
+                "receita_-10pct": dataclasses.replace(
+                    base_cenario, preco_venda_principal_kg=base_cenario.preco_venda_principal_kg * 0.90
+                ),
+                "capex_+15pct": dataclasses.replace(
+                    base_cenario,
+                    maquinas_equipamentos_total_rs=base_cenario.maquinas_equipamentos_total_rs * 1.15,
+                    obras_civis_total_rs=base_cenario.obras_civis_total_rs * 1.15,
+                    moveis_utensilios_total_rs=base_cenario.moveis_utensilios_total_rs * 1.15,
+                ),
+                "mp_+10pct": dataclasses.replace(
+                    base_cenario, preco_materia_prima_kg=base_cenario.preco_materia_prima_kg * 1.10
+                ),
+                # Ramp-up atrasado um ano: prepend de ocupação zero e corte do
+                # último ano (deslocamento da curva em +1 ano).
+                "rampup_atrasado": dataclasses.replace(
+                    base_cenario,
+                    curva_ocupacao_capacidade=[0.0] + list(base_cenario.curva_ocupacao_capacidade)[:-1],
+                ),
+            }
+            for nome_cenario, inp_cenario in cenarios.items():
+                try:
+                    ind_cenario = FinancialViabilityDAG(inp_cenario).evaluate(
+                        include_stress=False
+                    )["indicadores_viabilidade"]
+                    analise_estresse[nome_cenario] = {
+                        "vpl_liquido_rs": ind_cenario["vpl_liquido_12aa_rs"],
+                        "tir_pct": ind_cenario["tir_interna_6_anos_pct"],
+                        "payback_descontado_anos": ind_cenario["payback_descontado_anos"],
+                        "viavel": ind_cenario["vpl_liquido_12aa_rs"] > 0,
+                    }
+                except Exception:
+                    analise_estresse[nome_cenario] = "erro"
 
         return {
             "resumo_investimento": {
@@ -966,6 +1056,7 @@ class FinancialViabilityDAG:
             },
             "analise_regime_tributario": analise_regime_tributario,
             "reforma_tributaria_consumo": reforma_tributaria_consumo,
+            "analise_estresse": analise_estresse,
             "trilha_auditoria": trilha_auditoria,
             "indicadores_viabilidade": {
                 "vp_fluxos_descontados_rs": round(vp_fluxos, 2),
@@ -1002,6 +1093,14 @@ class FinancialViabilityDAG:
                 "modo_corrigido": inp.corrigir_bugs_planilha_legada,
                 "regime_tributario_efetivo": inp.regime_tributario,
                 "regime_consumo_efetivo": inp.regime_consumo,
+                "metodo_tma": inp.metodo_tma,
+                "tma_efetiva_aa": round(tma, 4),
+                "custo_capital": {
+                    "custo_equity_anual": inp.custo_equity_anual,
+                    "custo_divida_pos_imposto_aa": round(custo_divida_pos_imposto, 4),
+                    "peso_equity": round(w_equity, 4),
+                    "peso_divida": round(w_divida, 4),
+                },
                 "nos_calculados": len(self.nodes),
                 "arestas_ativas": len(self.edges),
             },
@@ -1173,7 +1272,7 @@ class FinancialViabilityDAG:
                 mod_inp = dataclasses.replace(self.inp, **{param: new_val})
                 dag = FinancialViabilityDAG(mod_inp)
                 try:
-                    res = dag.evaluate()
+                    res = dag.evaluate(include_stress=False)
                     vpl = res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
                     tir = res["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
                     payback = res["indicadores_viabilidade"]["payback_descontado_anos"]
@@ -1266,7 +1365,7 @@ class FinancialViabilityDAG:
             )
             dag = FinancialViabilityDAG(mod_inp)
             try:
-                r = dag.evaluate()
+                r = dag.evaluate(include_stress=False)
                 vpl_s = r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
                 tir_s = r["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
                 vpl_samples.append(vpl_s)

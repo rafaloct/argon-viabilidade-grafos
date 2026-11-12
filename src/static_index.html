@@ -241,6 +241,82 @@
       font-size: 0.8rem;
     }
 
+    /* ORÇAMENTO DISCRIMINADO (M30) — seção colapsável de itens e quadro de pessoal */
+    .disc-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      margin: 0.25rem 0 0.5rem 0;
+      padding: 0.7rem 1rem;
+    }
+    .disc-panel > summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--primary);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .disc-panel > summary::-webkit-details-marker { display: none; }
+    .disc-panel > summary .disc-caret { transition: transform 0.15s ease; }
+    .disc-panel[open] > summary .disc-caret { transform: rotate(90deg); }
+    .disc-hint {
+      margin-left: auto;
+      font-weight: 400;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+    .disc-note {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin: 0.55rem 0 0.9rem 0;
+    }
+    .disc-subtitle {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #57534a;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin: 0.9rem 0 0.4rem 0;
+    }
+    .disc-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+    .disc-table th {
+      text-align: left;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 700;
+      padding: 0.3rem 0.4rem;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .disc-table td {
+      padding: 0.3rem 0.4rem;
+      border-bottom: 1px solid #efe9d8;
+      vertical-align: middle;
+    }
+    .disc-table input, .disc-table select {
+      width: 100%;
+      padding: 0.4rem 0.55rem;
+      font-size: 0.84rem;
+      border-radius: 6px;
+    }
+    .disc-add {
+      margin-top: 0.5rem;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.8rem;
+    }
+    .disc-remove {
+      padding: 0.2rem 0.55rem;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
     @keyframes highlightPulse {
       0% { border-color: var(--primary); }
       50% { border-color: #2f7e8f; box-shadow: 0 0 15px rgba(47, 126, 143, 0.25); }
@@ -937,6 +1013,45 @@
                 <input type="number" step="0.01" id="moveis" value="8064.00">
               </div>
             </div>
+
+            <details class="disc-panel" id="orcamentoDiscriminado">
+              <summary>
+                <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+                <span>Orçamento discriminado (opcional)</span>
+                <span class="disc-hint">itens de investimento e quadro de pessoal</span>
+              </summary>
+              <p class="disc-note">Se preencher itens, os totais acima são calculados automaticamente pela plataforma.</p>
+
+              <div class="disc-subtitle">Itens de investimento</div>
+              <table class="disc-table" id="tblItensInvestimento">
+                <thead>
+                  <tr>
+                    <th style="width: 34%;">Descrição</th>
+                    <th style="width: 26%;">Categoria</th>
+                    <th style="width: 12%;">Qtd.</th>
+                    <th style="width: 18%;">Valor unitário (R$)</th>
+                    <th style="width: 10%;"></th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyItensInvestimento"></tbody>
+              </table>
+              <button type="button" class="btn btn-secondary disc-add" onclick="addItemInvestimento()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> adicionar item</button>
+
+              <div class="disc-subtitle">Quadro de pessoal</div>
+              <table class="disc-table" id="tblQuadroPessoal">
+                <thead>
+                  <tr>
+                    <th style="width: 40%;">Função</th>
+                    <th style="width: 14%;">Qtd.</th>
+                    <th style="width: 22%;">Salário mensal (R$)</th>
+                    <th style="width: 14%;">Tipo</th>
+                    <th style="width: 10%;"></th>
+                  </tr>
+                </thead>
+                <tbody id="tbodyQuadroPessoal"></tbody>
+              </table>
+              <button type="button" class="btn btn-secondary disc-add" onclick="addQuadroPessoal()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> adicionar função</button>
+            </details>
           </div>
 
           <!-- MÓDULO 3: FINANCIAMENTO FCO/FNO, FONTES & GARANTIAS -->
@@ -1086,6 +1201,13 @@
                   <option value="auto" selected>Automático (pelo produto)</option>
                   <option value="sim">Sim — alíquota zero</option>
                   <option value="nao">Não — IVA referência</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Custo de Capital (TMA)</label>
+                <select id="metodoTma" title="Fixo 12% a.a. (legado) ou WACC ponderado pelas fontes">
+                  <option value="fixo" selected>TMA fixa — 12% a.a.</option>
+                  <option value="wacc">WACC — custo médio ponderado</option>
                 </select>
               </div>
             </div>
@@ -2272,6 +2394,57 @@
       return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
+    // ORÇAMENTO DISCRIMINADO (M30) — construção dinâmica de linhas das sub-tabelas
+    function addItemInvestimento() {
+      const tbody = document.getElementById('tbodyItensInvestimento');
+      if (!tbody) return;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" class="item-descricao" placeholder="Ex.: Câmara fria 20 m²"></td>
+        <td>
+          <select class="item-categoria">
+            <option value="maquinas_equipamentos">Máquinas e equipamentos</option>
+            <option value="moveis_utensilios">Móveis e utensílios</option>
+            <option value="obras_civis">Obras civis</option>
+            <option value="veiculo">Veículo</option>
+            <option value="instalacoes">Instalações</option>
+            <option value="montagem_engenharia">Montagem e engenharia</option>
+            <option value="ensaios_operacionais">Ensaios operacionais</option>
+            <option value="treinamento">Treinamento</option>
+            <option value="terreno">Terreno</option>
+          </select>
+        </td>
+        <td><input type="number" class="item-quantidade" min="0" step="0.01" placeholder="1"></td>
+        <td><input type="number" class="item-valor" min="0" step="0.01" placeholder="0,00"></td>
+        <td><button type="button" class="btn btn-secondary disc-remove" onclick="removeDiscRow(this)" title="Remover item">&times;</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function addQuadroPessoal() {
+      const tbody = document.getElementById('tbodyQuadroPessoal');
+      if (!tbody) return;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" class="pessoal-funcao" placeholder="Ex.: Operador de produção"></td>
+        <td><input type="number" class="pessoal-quantidade" min="0" step="1" placeholder="1"></td>
+        <td><input type="number" class="pessoal-salario" min="0" step="0.01" placeholder="0,00"></td>
+        <td>
+          <select class="pessoal-tipo">
+            <option value="MOD" selected>MOD — direta</option>
+            <option value="MOI">MOI — indireta</option>
+          </select>
+        </td>
+        <td><button type="button" class="btn btn-secondary disc-remove" onclick="removeDiscRow(this)" title="Remover função">&times;</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function removeDiscRow(btn) {
+      const tr = btn.closest('tr');
+      if (tr) tr.remove();
+    }
+
     function getSimulatorInputs() {
       const inputs = {
         razao_social: document.getElementById('razaoSocial').value,
@@ -2314,6 +2487,41 @@
 
       const cestaEl = document.getElementById('produtoCestaBasica');
       if (cestaEl && cestaEl.value !== 'auto') inputs.produto_cesta_basica = (cestaEl.value === 'sim');
+
+      const tmaEl = document.getElementById('metodoTma');
+      if (tmaEl && tmaEl.value !== 'fixo') inputs.metodo_tma = tmaEl.value;
+
+      // Orçamento discriminado (M30): linha válida = descrição/função preenchida OU valor > 0.
+      // Arrays vazios não são enviados — o motor mantém os totais agregados informados acima.
+      const itensInvestimento = [];
+      document.querySelectorAll('#tbodyItensInvestimento tr').forEach(tr => {
+        const descricao = (tr.querySelector('.item-descricao') || {}).value || '';
+        const valor_unitario = parseFloat((tr.querySelector('.item-valor') || {}).value) || 0;
+        if (descricao.trim() !== '' || valor_unitario > 0) {
+          itensInvestimento.push({
+            categoria: (tr.querySelector('.item-categoria') || {}).value || 'maquinas_equipamentos',
+            descricao: descricao.trim(),
+            quantidade: parseFloat((tr.querySelector('.item-quantidade') || {}).value) || 0,
+            valor_unitario: valor_unitario
+          });
+        }
+      });
+      if (itensInvestimento.length > 0) inputs.itens_investimento = itensInvestimento;
+
+      const quadroPessoal = [];
+      document.querySelectorAll('#tbodyQuadroPessoal tr').forEach(tr => {
+        const funcao = (tr.querySelector('.pessoal-funcao') || {}).value || '';
+        const salario_mensal = parseFloat((tr.querySelector('.pessoal-salario') || {}).value) || 0;
+        if (funcao.trim() !== '' || salario_mensal > 0) {
+          quadroPessoal.push({
+            funcao: funcao.trim(),
+            quantidade: parseFloat((tr.querySelector('.pessoal-quantidade') || {}).value) || 0,
+            salario_mensal: salario_mensal,
+            tipo: (tr.querySelector('.pessoal-tipo') || {}).value || 'MOD'
+          });
+        }
+      });
+      if (quadroPessoal.length > 0) inputs.quadro_pessoal = quadroPessoal;
 
       return inputs;
     }

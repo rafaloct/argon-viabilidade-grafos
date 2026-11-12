@@ -103,6 +103,7 @@ def test_output_parity_with_legacy_script(corrigido):
         "detalhamento_pessoal",
         "cronograma_mensal_divida",
         "usos_fontes_split_realizado",
+        "analise_estresse",
     ]:
         new_res.pop(extra, None)
     for k in ("tir_projeto_fcff_pct", "tir_acionista_fcfe_pct", "tir_por_horizonte",

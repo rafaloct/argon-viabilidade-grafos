@@ -140,6 +140,57 @@ def test_missing_inputs_modo_itemizado():
     assert [m["node_id"] for m in missing] == ["cnpj_ou_cpf"]
 
 
+def test_tma_wacc_altera_vpl_e_fixo_preserva_golden():
+    base = _res()
+    aud = base["auditoria_grafo"]
+    # Método default "fixo" reproduz exatamente a TMA legada de 12% a.a.
+    assert aud["metodo_tma"] == "fixo"
+    assert aud["tma_efetiva_aa"] == 0.12
+    assert abs(base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+
+    # WACC: dívida FNO barata (8% × (1−34%)) puxa a TMA efetiva para baixo → VPL sobe
+    wacc = _res(metodo_tma="wacc")
+    aud_w = wacc["auditoria_grafo"]
+    assert aud_w["metodo_tma"] == "wacc"
+    assert aud_w["tma_efetiva_aa"] < 0.12
+    assert aud_w["custo_capital"]["custo_divida_pos_imposto_aa"] == round(0.08 * 0.66, 4)
+    vpl_wacc = wacc["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+    assert vpl_wacc != 417339.34
+    assert vpl_wacc > base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+
+
+def test_politica_dscr_default_aprovado():
+    pol = _res()["solvencia_bancaria"]["politica"]
+    assert pol["piso_dscr"] == 1.30
+    assert pol["dscr_minimo_observado"] >= 1.30
+    assert pol["anos_abaixo_do_piso"] == []
+    assert pol["aprovado"] is True
+
+    # Piso draconiano acima do DSCR mínimo reprova o projeto
+    pol2 = _res(dscr_minimo_politica=99.0)["solvencia_bancaria"]["politica"]
+    assert pol2["aprovado"] is False
+    assert len(pol2["anos_abaixo_do_piso"]) > 0
+
+
+def test_analise_estresse_quatro_cenarios():
+    res = _res()
+    est = res["analise_estresse"]
+    for nome in ("receita_-10pct", "capex_+15pct", "mp_+10pct", "rampup_atrasado"):
+        assert nome in est
+        c = est[nome]
+        assert c != "erro"
+        for k in ("vpl_liquido_rs", "tir_pct", "payback_descontado_anos", "viavel"):
+            assert k in c
+        assert c["viavel"] == (c["vpl_liquido_rs"] > 0)
+
+    vpl_base = res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+    # CAPEX +15% eleva o investimento total e reduz o VPL líquido
+    assert est["capex_+15pct"]["vpl_liquido_rs"] < vpl_base
+    # Choques de margem também deterioram o VPL
+    assert est["receita_-10pct"]["vpl_liquido_rs"] < vpl_base
+    assert est["mp_+10pct"]["vpl_liquido_rs"] < vpl_base
+
+
 def test_cronograma_mensal_m32():
     res = _res()
     cm = res["cronograma_mensal_divida"]

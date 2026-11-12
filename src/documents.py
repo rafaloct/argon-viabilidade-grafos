@@ -368,6 +368,26 @@ def _demonstrativo_mensal_html(result: Dict[str, Any]) -> str:
     return _table(["Fase", "Meses", "Desembolsos", "Juros", "Amortizações"], rows, numeric_cols={2, 3, 4})
 
 
+def _estresse_html(result: Dict[str, Any]) -> str:
+    est = result.get("analise_estresse") or {}
+    if not est:
+        return ""
+    rotulo = {
+        "receita_-10pct": "Receita −10%",
+        "capex_+15pct": "CAPEX +15%",
+        "mp_+10pct": "Matéria-prima +10%",
+        "rampup_atrasado": "Ramp-up atrasado (1 ano)",
+    }
+    rows = []
+    for k, v in est.items():
+        if "erro" in v:
+            rows.append([rotulo.get(k, k), "—", "—", "—", "Erro"])
+        else:
+            rows.append([rotulo.get(k, k), _brl(v.get("vpl_liquido_rs")), _pct(v.get("tir_pct")),
+                         v.get("payback_descontado_anos"), "Sim" if v.get("viavel") else "Não"])
+    return _table(["Cenário", "VPL", "TIR", "Payback (anos)", "Viável"], rows, numeric_cols={1, 2, 3})
+
+
 def _garantias_html(result: Dict[str, Any]) -> str:
     capa = result.get("capa_documento", {})
     garantias = capa.get("garantias_oferecidas") or []
@@ -410,6 +430,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         "<h2>Fluxo de Caixa do Projeto</h2>" + _fluxo_caixa_html(result),
         "<h2>Demonstrativo Mensal da Dívida</h2>" + _demonstrativo_mensal_html(result),
         "<h2>Retorno por Horizonte — TIR e TIR Descontada</h2>" + _tir_horizonte_html(result),
+        "<h2>Análise de Estresse (Cenários Adversos)</h2>" + _estresse_html(result),
         "<h2>Garantias do Projeto</h2>" + _garantias_html(result),
         "<h2>Auditoria do Grafo</h2>" + _auditoria_html(result),
     ]
