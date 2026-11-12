@@ -228,11 +228,141 @@ def _politica_regional_html(inp: Any, result: Dict[str, Any]) -> str:
     return tabela + parecer
 
 
+def _orcamento_capex_html(result: Dict[str, Any], inp: Any) -> str:
+    """Seções 1.3/1.4 do documento legado — investimentos a realizar
+    discriminados por categoria (qtd × unitário × total)."""
+    det = result.get("detalhamento_capex", {})
+    itens = det.get("itens") or []
+    html = ""
+    if itens:
+        grupos: Dict[str, List[Dict[str, Any]]] = {}
+        for it in itens:
+            grupos.setdefault(str(it.get("categoria", "outros")), []).append(it)
+        for cat, lista in grupos.items():
+            total = sum(float(i.get("quantidade", 0) or 0) * float(i.get("valor_unitario", 0) or 0) for i in lista)
+            rows = [
+                [i.get("descricao", "—"), i.get("quantidade", 0), _brl(i.get("valor_unitario")), _brl(float(i.get("quantidade", 0) or 0) * float(i.get("valor_unitario", 0) or 0))]
+                for i in lista
+            ]
+            rows.append([f"Subtotal — {cat.replace('_', ' ').title()}", "", "", _brl(total)])
+            html += f"<h3>{_esc(cat.replace('_', ' ').title())}</h3>" + _table(
+                ["Item", "Qtd", "Unitário", "Total"], rows, numeric_cols={1, 2, 3}
+            )
+    resumo = result.get("resumo_investimento", {})
+    html += _money_table([
+        ("Máquinas e equipamentos", inp.maquinas_equipamentos_total_rs),
+        ("Móveis e utensílios", inp.moveis_utensilios_total_rs),
+        ("Obras civis", inp.obras_civis_total_rs),
+        ("Veículo", inp.veiculo_total_rs),
+        ("Instalações", inp.instalacoes_total_rs),
+        ("Montagem e engenharia", inp.montagem_engenharia_total_rs),
+        ("Ensaios operacionais", inp.ensaios_operacionais_total_rs),
+        ("Treinamento", inp.treinamento_total_rs),
+        ("Investimento fixo a realizar", resumo.get("inv_fixo_total_rs", 0) - inp.terreno_realizado_rs),
+    ])
+    return html
+
+
+def _quadro_pessoal_html(result: Dict[str, Any]) -> str:
+    det = result.get("detalhamento_pessoal", {})
+    itens = det.get("itens") or []
+    html = ""
+    if itens:
+        rows = [
+            [p.get("funcao", "—"), p.get("quantidade", 0), _brl(p.get("salario_mensal")),
+             _brl(float(p.get("quantidade", 0) or 0) * float(p.get("salario_mensal", 0) or 0) * 13.0),
+             "Direta (MOD)" if str(p.get("tipo", "")).upper() == "MOD" else "Indireta (MOI)"]
+            for p in itens
+        ]
+        html += _table(["Função", "Qtd", "Salário mensal", "Anual (×13)", "Tipo"], rows, numeric_cols={1, 2, 3})
+    html += _money_table([
+        ("Folha direta anual (MOD)", det.get("folha_direta_anual_rs")),
+        ("Folha indireta anual (MOI)", det.get("folha_indireta_anual_rs")),
+    ])
+    return html
+
+
+def _ncg_html(result: Dict[str, Any]) -> str:
+    ncg = result.get("capital_giro_detalhado", {})
+    if not ncg:
+        return ""
+    chaves = [
+        ("caixa_minimo_rs", "Caixa mínimo"),
+        ("financiamento_vendas_rs", "Financiamento de vendas (clientes)"),
+        ("estoque_materia_prima_rs", "Estoque de matéria-prima"),
+        ("estoque_material_secundario_rs", "Estoque de material secundário"),
+        ("estoque_produtos_acabados_rs", "Estoque de produtos acabados"),
+        ("credito_fornecedores_rs", "(-) Crédito de fornecedores"),
+        ("desconto_titulos_rs", "(-) Desconto de títulos"),
+        ("impostos_a_pagar_rs", "(-) Impostos a pagar"),
+        ("recurso_giro_fno_rs", "Recurso de giro FNO"),
+        ("giro_proprio_rs", "Capital de giro próprio"),
+    ]
+    n = max((len(v) for v in ncg.values() if isinstance(v, list)), default=0)
+    headers = ["Componente"] + [f"Ano {t + 1}" for t in range(n)]
+    rows = [[label] + [_brl(v) for v in (ncg.get(key) or [])] for key, label in chaves]
+    return _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+
+
+def _peo_pef_html(result: Dict[str, Any]) -> str:
+    ind = result.get("indicadores_viabilidade", {})
+    rows = [["Indicador"] + [f"Ano {t + 1}" for t in range(6)]]
+    for key, label, fmt in [
+        ("peo_anual_rs", "PEO (R$/ano)", _brl),
+        ("pef_anual_rs", "PEF (R$/ano)", _brl),
+        ("peo_equivalente_kg_mes", "PEO equivalente (kg/mês)", lambda v: f"{v:,.0f}".replace(",", ".")),
+        ("pef_equivalente_kg_mes", "PEF equivalente (kg/mês)", lambda v: f"{v:,.0f}".replace(",", ".")),
+    ]:
+        rows.append([label] + [fmt(v) if isinstance(v, (int, float)) else "—" for v in (ind.get(key) or [])])
+    return _table(rows[0], rows[1:], numeric_cols=set(range(1, 7)))
+
+
+def _tir_horizonte_html(result: Dict[str, Any]) -> str:
+    tir = (result.get("indicadores_viabilidade", {}) or {}).get("tir_por_horizonte", [])
+    if not tir:
+        return ""
+    rows = [
+        [f"{t['horizonte_anos']} anos", _pct(t.get("tir_periodo_pct")),
+         _pct(t.get("tir_descontada_periodo_pct")), _pct(t.get("tir_descontada_mensal_pct"))]
+        for t in tir
+    ]
+    return _table(
+        ["Horizonte", "TIR do período", "TIR descontada (a TMA)", "TIR descontada mensal"],
+        rows, numeric_cols={1, 2, 3},
+    )
+
+
+def _fluxo_caixa_html(result: Dict[str, Any]) -> str:
+    fc = result.get("fluxo_caixa_detalhado", {})
+    chaves = [
+        ("receitas_operacionais_rs", "Receitas operacionais"),
+        ("pagamentos_rs", "Pagamentos"),
+        ("saldo_operacional_rs", "Saldo operacional"),
+        ("saldo_inicial_rs", "Saldo inicial"),
+        ("saldo_final_rs", "Saldo final"),
+    ]
+    n = max((len(v) for v in fc.values() if isinstance(v, list)), default=0)
+    headers = ["Conta"] + [f"Ano {t}" for t in range(n)]
+    rows = [[label] + [_brl(v) for v in (fc.get(key) or [])] for key, label in chaves]
+    return _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+
+
+def _garantias_html(result: Dict[str, Any]) -> str:
+    capa = result.get("capa_documento", {})
+    garantias = capa.get("garantias_oferecidas") or []
+    if not garantias:
+        return ""
+    lista = "".join(f"<li>{_esc(g)}</li>" for g in garantias)
+    return f"<ul>{lista}</ul>"
+
+
 def _shared_sections(result: Dict[str, Any], inp: Any) -> List[str]:
     return [
         "<h2>Identificação do Empreendimento</h2>" + _identificacao_html(inp),
         "<h2>Usos e Fontes</h2>" + _usos_e_fontes_html(result),
         "<h2>Quadro de Financiamento</h2>" + _financiamento_html(result),
+        "<h2>Investimentos a Realizar (Orçamento Discriminado)</h2>" + _orcamento_capex_html(result, inp),
+        "<h2>Quadro de Pessoal</h2>" + _quadro_pessoal_html(result),
         "<h2>Enquadramento Legal e Linhas de Fomento</h2>" + _enquadramento_html(result),
         "<h2>Políticas de Desenvolvimento Regional &amp; Incentivos Fiscais</h2>" + _politica_regional_html(inp, result),
         "<h2>Indicadores de Viabilidade (KPIs)</h2>" + _kpis_html(result),
@@ -254,13 +384,22 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
     """HTML autocontido do Projeto Definitivo (carta consulta + projeção + auditoria)."""
     sections = _shared_sections(result, inp) + [
         "<h2>Projeção Anual (6 anos)</h2>" + _projecao_html(result),
+        "<h2>Capital de Giro — Composição (NCG/Fleuriet)</h2>" + _ncg_html(result),
+        "<h2>Pontos de Equilíbrio (PEO e PEF)</h2>" + _peo_pef_html(result),
+        "<h2>Fluxo de Caixa do Projeto</h2>" + _fluxo_caixa_html(result),
+        "<h2>Retorno por Horizonte — TIR e TIR Descontada</h2>" + _tir_horizonte_html(result),
+        "<h2>Garantias do Projeto</h2>" + _garantias_html(result),
         "<h2>Auditoria do Grafo</h2>" + _auditoria_html(result),
     ]
+    capa = result.get("capa_documento", {})
+    local = capa.get("local_documento") or f"{inp.municipio}/{inp.uf}"
+    data = f" · {capa['data_documento']}" if capa.get("data_documento") else ""
+    programa = capa.get("programa_fomento") or "FNO"
     return _page(
         "Projeto Definitivo — Análise de Viabilidade Econômico-Financeira",
         inp,
         sections,
-        f"{inp.razao_social} · {inp.municipio}/{inp.uf}",
+        f"{inp.razao_social} · {programa} · {local}{data}",
     )
 
 
@@ -340,6 +479,44 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             lines.append(
                 f"{label[:14]:<14} " + " | ".join(f"{_num(v):>12}" for v in valores)
             )
+        ncg = result.get("capital_giro_detalhado", {})
+        if ncg:
+            lines.append("")
+            lines.append("== CAPITAL DE GIRO - COMPOSICAO (NCG/FLEURIET) ==")
+            for key, label in [
+                ("caixa_minimo_rs", "Caixa minimo"),
+                ("financiamento_vendas_rs", "Financ. vendas"),
+                ("estoque_materia_prima_rs", "Estoque MP"),
+                ("estoque_produtos_acabados_rs", "Estoque PA"),
+                ("credito_fornecedores_rs", "(-) Fornecedores"),
+                ("giro_proprio_rs", "Giro proprio"),
+            ]:
+                lines.append(f"{label[:14]:<14} " + " | ".join(f"{_num(v):>12}" for v in (ncg.get(key) or [])))
+        lines.append("")
+        lines.append("== PONTOS DE EQUILIBRIO E RETORNO ==")
+        lines.append(f"PEO kg/mes (ult. ano): {_num((ind.get('peo_equivalente_kg_mes') or [None])[-1] if ind.get('peo_equivalente_kg_mes') else None)}")
+        lines.append(f"PEF kg/mes (ult. ano): {_num((ind.get('pef_equivalente_kg_mes') or [None])[-1] if ind.get('pef_equivalente_kg_mes') else None)}")
+        for t in ind.get("tir_por_horizonte", []) or []:
+            lines.append(
+                f"TIR {t['horizonte_anos']} anos: {_num(t.get('tir_periodo_pct'))}% "
+                f"(descontada: {_num(t.get('tir_descontada_periodo_pct'))}%)"
+            )
+        capa = result.get("capa_documento", {})
+        if capa.get("garantias_oferecidas"):
+            lines.append("")
+            lines.append("== GARANTIAS DO PROJETO ==")
+            for g in capa["garantias_oferecidas"]:
+                lines.append(f"- {g}")
+        det_capex = result.get("detalhamento_capex", {})
+        if det_capex.get("itens"):
+            lines.append("")
+            lines.append("== ORCAMENTO DISCRIMINADO DE INVESTIMENTOS ==")
+            for it in det_capex["itens"]:
+                tot = float(it.get("quantidade", 0) or 0) * float(it.get("valor_unitario", 0) or 0)
+                lines.append(
+                    f"- [{it.get('categoria')}] {it.get('descricao')} | "
+                    f"{_num(it.get('quantidade'))} x R$ {_num(it.get('valor_unitario'))} = R$ {_num(tot)}"
+                )
         lines.append("")
         lines.append("== AUDITORIA DO GRAFO ==")
         aud = result.get("auditoria_grafo", {})

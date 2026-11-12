@@ -78,3 +78,7 @@ executivo consistente com a identidade Cerrado/institucional).
 O motor agora aceita `itens_investimento[]` (categoria × descrição × qtd × valor unitário) e `quadro_pessoal[]` (função × qtd × salário mensal × MOD/MOI) — os totais agregados são **derivados**, cobrindo o formato das seções 1.3 e 1.4 do PDF legado (23 itens de máquinas, 17 de móveis, quadro por cargo). Categorias pré-operacionais adicionadas: `veiculo` (dep. 20%/ano), `instalacoes` (4%), `montagem_engenharia` (10%), `ensaios_operacionais` e `treinamento` (despesas — entram no investimento, sem depreciação). Capa do documento: `programa_fomento`, `local_documento`, `data_documento`, `garantias_oferecidas`. Resposta: `detalhamento_capex`, `detalhamento_pessoal`, `capa_documento`.
 
 **Pendente:** renderização das seções no `documents.py` (item 2) e demonstrativo mensal de desembolso/carência (item 3).
+
+## §6 Atualização M31 — Renderização das seções legadas no documento
+
+`render_projeto_definitivo` agora cobre as seções essenciais do PDF de 50 páginas: orçamento discriminado de investimentos (1.3/1.4), quadro de pessoal por cargo (MOD/MOI), composição da NCG (2.7), PEO/PEF com equivalente kg/mês (2.8/2.9), fluxo de caixa (3.1), TIR e TIR descontada por horizonte (3.3) e garantias do projeto (4.6), com capa `programa · local · data`. Espelho correspondente no PDF texto (`_pdf_lines`). **Pendente:** demonstrativo mensal de desembolso/carência (3 parcelas ano 0 + 12×12), split Usos realizado×a realizar e breakdown de embalagem.
