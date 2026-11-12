@@ -132,17 +132,22 @@ public record FcoProjectInputs(
         if (corrigirBugsPlanilhaLegada != null) {
             legacyExcelMode = !corrigirBugsPlanilhaLegada;
         }
-        if (terrenoRealizado == null) terrenoRealizado = BigDecimal.ZERO;
-        if (obrasCivisTotal == null) obrasCivisTotal = BigDecimal.ZERO;
-        if (maquinasEquipamentosTotal == null) maquinasEquipamentosTotal = BigDecimal.ZERO;
-        if (moveisUtensiliosTotal == null) moveisUtensiliosTotal = BigDecimal.ZERO;
-        if (capacidadeInstaladaAnualKg == null) capacidadeInstaladaAnualKg = BigDecimal.ZERO;
-        if (precoVendaPrincipalKg == null) precoVendaPrincipalKg = BigDecimal.ZERO;
-        if (precoVendaSubprodutoKg == null) precoVendaSubprodutoKg = BigDecimal.ZERO;
-        if (coefMateriaPrima == null) coefMateriaPrima = BigDecimal.ZERO;
-        if (precoMateriaPrimaKg == null) precoMateriaPrimaKg = BigDecimal.ZERO;
-        if (coefMaterialSecundario == null) coefMaterialSecundario = BigDecimal.ZERO;
-        if (precoMaterialSecundarioKg == null) precoMaterialSecundarioKg = BigDecimal.ZERO;
+        if (proponenteRazaoSocial == null) proponenteRazaoSocial = "Duty Indústria e Comércio de Charque e Derivados de Carne Ltda.";
+        if (cnpjCpf == null) cnpjCpf = "";
+        if (municipio == null) municipio = "Palmas";
+        if (uf == null) uf = "TO";
+        if (setor == null) setor = "INDUSTRIA";
+        if (terrenoRealizado == null) terrenoRealizado = new BigDecimal("18000.00");
+        if (obrasCivisTotal == null) obrasCivisTotal = new BigDecimal("134221.86");
+        if (maquinasEquipamentosTotal == null) maquinasEquipamentosTotal = new BigDecimal("78623.50");
+        if (moveisUtensiliosTotal == null) moveisUtensiliosTotal = new BigDecimal("8064.00");
+        if (capacidadeInstaladaAnualKg == null) capacidadeInstaladaAnualKg = new BigDecimal("2000000.00");
+        if (precoVendaPrincipalKg == null) precoVendaPrincipalKg = new BigDecimal("2.20");
+        if (precoVendaSubprodutoKg == null) precoVendaSubprodutoKg = new BigDecimal("0.05");
+        if (coefMateriaPrima == null) coefMateriaPrima = new BigDecimal("1.54");
+        if (precoMateriaPrimaKg == null) precoMateriaPrimaKg = new BigDecimal("1.00");
+        if (coefMaterialSecundario == null) coefMaterialSecundario = new BigDecimal("0.02");
+        if (precoMaterialSecundarioKg == null) precoMaterialSecundarioKg = new BigDecimal("0.12");
         if (taxaDescontoTma == null) taxaDescontoTma = new BigDecimal("0.12");
         if (curvaOcupacaoCapacidade == null) {
             curvaOcupacaoCapacidade = List.of(
