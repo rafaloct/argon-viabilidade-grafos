@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, regional_policies
+from src import ai_flows, checklist_documental, engine, regional_policies
 
 
 
@@ -995,6 +995,39 @@ def _shared_sections(result: Dict[str, Any], inp: Any) -> List[Tuple[str, str]]:
     ]
 
 
+def _memorial_ia_html(result: Dict[str, Any], inp: Any) -> str:
+    """Memorial Técnico em prosa — narrativa token-bound ao grafo (Fase 1 IA).
+
+    Reavalia o DAG a partir de ``inp`` para obter ``dag.nodes`` (<30 ms,
+    deterministicamente idêntico ao ``result`` já calculado). Cada cifra do
+    texto carrega ``[ref: no]`` — a trilha de auditoria é a feature.
+    """
+    dag = engine.FinancialViabilityDAG(inp)
+    dag.evaluate()
+    mem = ai_flows.compose_memorial(result, inp, dag.nodes)
+    out = [
+        f"<h3>{_esc(titulo)}</h3><p>{_esc(corpo)}</p>"
+        for titulo, corpo in mem["sections"]
+    ]
+    fonte = "Gemini (LLM)" if mem["fonte"] == "llm" else "composição determinística por template"
+    refs = ", ".join(f"<code>{_esc(r)}</code>" for r in mem["refs"])
+    out.append(
+        f"<p><em>Narrativa gerada por {fonte}; cada cifra cita entre colchetes o nó do "
+        f"grafo de onde foi lida, sem derivação independente. Nós referenciados: {refs}.</em></p>"
+    )
+    if mem["leaks"]:
+        out.append(
+            '<div class="alert" style="background:#fef2f2;border-color:#B83B1D;color:#7f1d1d;">'
+            f"<strong>Anti-alucinação:</strong> cifras sem linhagem de nó detectadas: "
+            f"{_esc(', '.join(mem['leaks']))}. Revisar antes de protocolar.</div>"
+        )
+    if mem["unresolved"]:
+        out.append(
+            f'<div class="alert">Tokens não resolvidos: {_esc(", ".join(mem["unresolved"]))}</div>'
+        )
+    return "".join(out)
+
+
 _PROGRAMAS_FOMENTO = {
     "FNO": "Fundo Constitucional de Financiamento do Norte — FNO",
     "FCO": "Fundo Constitucional de Financiamento do Centro-Oeste — FCO",
@@ -1107,11 +1140,15 @@ def render_carta_consulta(result: Dict[str, Any], inp: Any) -> str:
     )
 
 
-def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
+def render_projeto_definitivo(result: Dict[str, Any], inp: Any, *, narrative_ai: bool = False) -> str:
     """HTML autocontido do Projeto Definitivo no formato oficial imprimível:
     capa formal (programa, empreendimento, instituição, local/data), sumário
     numerado e cada seção iniciando em página própria na impressão."""
     shared = _shared_sections(result, inp)
+    if narrative_ai:
+        shared = shared[:1] + [
+            ("Memorial Técnico — Narrativa Auditável", _memorial_ia_html(result, inp))
+        ] + shared[1:]
     checklist_body = _checklist_documental_html(result, inp)
     if checklist_body:
         # A seção de documentação de protocolo precede o enquadramento legal:
@@ -1173,7 +1210,7 @@ def _num(value: Any) -> str:
         return "-"
 
 
-def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
+def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool, narrative_ai: bool = False) -> List[str]:
     ind = result.get("indicadores_viabilidade", {})
     enq = result.get("enquadramento_e_financiadores", {})
     lines: List[str] = []
@@ -1551,6 +1588,26 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             lines.append("== TRILHA DE AUDITORIA ==")
             for passo in trilha:
                 lines.append(f"- {passo}")
+    if narrative_ai:
+        dag = engine.FinancialViabilityDAG(inp)
+        dag.evaluate()
+        mem = ai_flows.compose_memorial(result, inp, dag.nodes)
+        lines.append("")
+        lines.append("== MEMORIAL TECNICO - NARRATIVA AUDITAVEL ==")
+        for titulo, corpo in mem["sections"]:
+            lines.append("")
+            lines.append(f"- {titulo}")
+            lines.append(corpo)
+        fonte = "Gemini (LLM)" if mem["fonte"] == "llm" else "composicao deterministica por template"
+        lines.append("")
+        lines.append(
+            f"Narrativa gerada por {fonte}; cada cifra cita entre colchetes o no "
+            f"do grafo de onde foi lida. Nos referenciados: {', '.join(mem['refs'])}."
+        )
+        if mem["leaks"]:
+            lines.append(
+                f"ANTI-ALUCINACAO: cifras sem linhagem de no detectadas: {', '.join(mem['leaks'])}."
+            )
     return lines
 
 
@@ -1601,7 +1658,7 @@ def _pdf_sumario(pdf: FPDF, result: Dict[str, Any], inp: Any) -> None:
         pdf.multi_cell(0, 5, _latin1(f"{num}. {header}"), new_x="LMARGIN", new_y="NEXT")
 
 
-def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> bytes:
+def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False, narrative_ai: bool = False) -> bytes:
     """PDF simples (texto corrido + tabelas em linhas) do documento."""
     pdf = FPDF()
     pdf.set_auto_page_break(True, margin=15)
@@ -1623,7 +1680,7 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
         new_x="LMARGIN", new_y="NEXT",
     )
     pdf.ln(3)
-    for line in _pdf_lines(result, inp, definitivo):
+    for line in _pdf_lines(result, inp, definitivo, narrative_ai):
         if line.startswith("=="):
             pdf.set_font("helvetica", "B", 11)
             pdf.multi_cell(0, 6, _latin1(line.replace("==", "").strip()), new_x="LMARGIN", new_y="NEXT")

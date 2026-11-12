@@ -14,12 +14,14 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from src import (
     __version__,
+    ai_flows,
     api_fco,
     checklist_documental,
     db,
     documents,
     enrich,
     export_xlsx,
+    guardrails,
     opportunities,
     precos_base_to as precos_base_to_lib,
     presets_to as presets_to_lib,
@@ -247,6 +249,13 @@ def projects_evaluate(
                     **result,
                     "graph": {"nodes": len(payload["nodes"]), "edges": len(payload["edges"])},
                 }
+
+    # Barreira anti-contaminação: produto alterado sem atualizar os campos
+    # correlacionados → defaults do modelo de referência exigem confirmação.
+    raw = body.inputs if isinstance(body.inputs, dict) else {}
+    alertas = guardrails.detect_inherited_defaults(raw, MinimumViableProjectInputs)
+    if alertas:
+        result = {**result, "alertas_integridade": alertas}
     return result
 
 
@@ -273,11 +282,15 @@ def project_documents(
     project_id: str,
     kind: str = Query("carta_consulta"),
     format: str = Query("html"),
+    narrative: str = Query("padrao"),
 ):
     if kind not in ("carta_consulta", "definitivo"):
         raise HTTPException(status_code=422, detail="kind deve ser 'carta_consulta' ou 'definitivo'")
     if format not in ("html", "pdf"):
         raise HTTPException(status_code=422, detail="format deve ser 'html' ou 'pdf'")
+    if narrative not in ("padrao", "ai"):
+        raise HTTPException(status_code=422, detail="narrative deve ser 'padrao' ou 'ai'")
+    narrative_ai = narrative == "ai"
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)
@@ -298,14 +311,39 @@ def project_documents(
         )
     definitivo = kind == "definitivo"
     if format == "pdf":
-        content = documents.render_pdf(kpis, inp, definitivo=definitivo)
+        content = documents.render_pdf(kpis, inp, definitivo=definitivo, narrative_ai=narrative_ai)
         return Response(content=content, media_type="application/pdf")
     html_text = (
-        documents.render_projeto_definitivo(kpis, inp)
+        documents.render_projeto_definitivo(kpis, inp, narrative_ai=narrative_ai)
         if definitivo
         else documents.render_carta_consulta(kpis, inp)
     )
     return HTMLResponse(html_text)
+
+
+@app.post("/projects/memorial-ia")
+def projects_memorial_ia(body: EvaluateRequest) -> dict:
+    """Memorial Técnico narrativo token-bound ao grafo (Fase 1 do blueprint IA).
+
+    Compõe as cinco seções de análise em padrão de comitê de crédito; cada
+    cifra é resolvida de um nó do DAG via Token Binding e varrida pelo
+    Numeric Leak Detector. ``fonte='llm'`` quando GOOGLE_API_KEY reescreve a
+    prosa com tokens intactos; caso contrário ``fonte='template'``.
+    """
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    try:
+        result = dag.evaluate()
+    except ZeroDivisionError as exc:
+        raise HTTPException(status_code=422, detail=f"Divisão por zero durante a avaliação do DAG: {exc}")
+    mem = ai_flows.compose_memorial(result, inp, dag.nodes)
+    return {
+        "sections": [{"titulo": t, "texto": b} for t, b in mem["sections"]],
+        "fonte": mem["fonte"],
+        "leaks": mem["leaks"],
+        "refs": mem["refs"],
+        "unresolved": mem["unresolved"],
+    }
 
 
 @app.get("/documentos/checklist")

@@ -73,7 +73,10 @@ class SupabaseRest:
 
 
 def get_client() -> Optional[SupabaseRest]:
-    key = os.environ.get("SUPABASE_KEY", "").strip()
+    key = (
+        os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        or os.environ.get("SUPABASE_KEY", "").strip()
+    )
     if not key:
         return None
     url = os.environ.get("SUPABASE_URL", DEFAULT_SUPABASE_URL).strip() or DEFAULT_SUPABASE_URL

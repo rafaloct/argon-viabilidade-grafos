@@ -183,7 +183,7 @@
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.35.0",
-  "ultimo_milestone": "M60: Auditoria E2E — encoding cp1252 no PDF, docs em nova aba, validação inline da Trilha, CNPJ checksum+enrich, subproduto/terreno explícitos",
+  "ultimo_milestone": "FASE_IA_1_GUARDRAILS_MEMORIAL",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -215,5 +215,9 @@
       "descricao": "6 correções da auditoria E2E: PDF cp1252 (travessão renderiza, fallback ASCII p/ símbolos fora de WinAnsi); openDoc com rel=noopener; min=0 + fieldError inline #B83B1D nas Etapas 1-3; checksum CNPJ/CPF mod-11 + enriquecimento BrasilAPI na Trilha e Módulo 1; campos opcionais Subproduto (Etapa 2) e Terreno (Etapa 3) eliminando injeção silenciosa de defaults; campos técnicos precoVendaSubproduto/terrenoRealizado agora explícitos.",
       "verificacao": "KPIs golden intactos (VPL 417.339,34; FNO 224.900,92; ICSD 2,97x; Usos=Fontes resíduo 0); travessão byte 0x97 verificado no stream PDF; 243 pytest verdes; screenshot Trilha"
     }
+  ],
+  "ultima_atualizacao": "2026-11-12",
+  "notas": [
+    "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md."
   ]
 }
