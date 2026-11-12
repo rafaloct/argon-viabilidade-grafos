@@ -114,3 +114,10 @@ O motor agora aceita `itens_investimento[]` (categoria × descrição × qtd × 
 - **M47**: UI técnica expõe `programa_fomento`, `data_documento`, `garantias_oferecidas`, `pro_labore_classificacao`, `csll_em_caixa`, `icms_credito_detalhado`; blocos de resultado Custo de Capital (WACC/TMA), Regime Tributário e Reforma Tributária. Versão sincronizada (1.24.0); fallback `_INDEX_HTML` legado reduzido a página mínima.
 
 **Nota arquitetural:** `EquipmentItem`/`LaborRole` não são órfãos — são o contrato de `src/importer.py` (extração de listas brutas → objetos validados). Backend Java delega ao sidecar Python (`PythonAnalyticsClient`) — Python é a fonte analítica única, sem reimplementação a sincronizar.
+
+## §10 Atualizações M48–M49 — camada narrativa e ICMS-ST
+
+- **M48**: camada de prosa do documento legado — 21 parágrafos `narrativa` interpolando valores reais (memória Fleuriet com prazos/dias, fases da dívida 3 desembolsos/carência/12m giro/48m fixo, memória de custos 13º+60% encargos, notas VPL/PEO/TIR). HTML +17% (39,8k→46,6k chars); espelhado no `_pdf_lines`. Blocos narrativos mapeados do PDF: §4.1-4.6, §5.3-5.7, §V.2-V.3.
+- **M49**: `icms_st` — camada **consultiva** opt-in de Substituição Tributária: PVPA = receita interestadual × (1+MVA); ST a recolher = PVPA × alíquota interna destino − ICMS próprio inter. Novos campos: `cnae_principal`, `pct_vendas_interestaduais`, `aplicar_icms_st`, `mva_ajustada_pct` (default 0.40), `aliquota_icms_interna_destino`, `aliquota_icms_interestadual` (4%, Res. SF 13/2012). Sem efeito em DRE/FC (golden preservado). Case charque 30% inter: ST a recolher ano 1 = R$ 132.283,80.
+
+**Backlog fino remanescente:** deploy do workflow `desenvolveto-whatsapp-inbound.n8n.json` na instância n8n de produção (operação com credenciais); paginação física idêntica ao PDF (margens/quebras exatas — baixo valor marginal).
