@@ -49,7 +49,8 @@ GRAPH_FORMULA_LABELS = {
     "usos_totais": "Investimento fixo total + necessidade de giro + custo do projeto",
     "aporte_proprio_total": "Usos totais - financiamento - recursos de terceiros",
     "saldo_caixa": "Recebimentos do fluxo de caixa - pagamentos do fluxo de caixa",
-    "custos_fixos_anual": "Transportes + MOD + MOI + encargos + manutenção + seguros + depreciação",
+    "csll_pago": "CSLL desembolsada no caixa com diferimento de 1 ano (opt-in L2; conv. do IRPJ)",
+    "custos_fixos_anual": "Transportes + MOD + MOI + encargos + manutenção + seguros + depreciação (+ pró-labore no opt-in L3)",
     "margem_contribuicao": "Receita operacional bruta - custos variáveis anuais",
     "peo_pct": "Custos fixos anuais / margem de contribuição",
     "peo_rs": "PEO% x ROB (ponto de equilíbrio operacional em R$)",
@@ -199,6 +200,22 @@ class MinimumViableProjectInputs:
     custo_equity_anual: float = 0.15  # custo do capital próprio (CAPM/oportunidade) a.a.
     aliquota_irpj_efetiva: float = 0.34  # IRPJ+CSLL combinado p/ escudo fiscal da dívida no WACC
     dscr_minimo_politica: float = 1.30  # piso de DSCR/ICSD exigido pela política de crédito
+
+    # Cluster 10: Correções da auditoria científica (vault doc 15, itens L2 e L3).
+    # Ambas OPT-IN: os defaults preservam o Golden Master certificado.
+    #
+    # L2 — Assimetria caixa×competência: a CSLL é deduzida no DRE mas nunca
+    # aparece como desembolso explícito no fluxo de caixa. Quando True, a CSLL
+    # sai de caixa com a MESMA convenção temporal do IRPJ (competência→caixa
+    # +1 ano): csll_pago[t] = csll[t-1] em pagamentos_fc.
+    csll_em_caixa: bool = False
+    #
+    # L3 — Pró-labore na margem de contribuição: desp_operacionais inteiro entra
+    # na parcela variável, tratando o pró-labore (custo fixo por natureza) como
+    # variável e distorcendo PEO/PEF. "fixo" migra o pró-labore para
+    # custos_fixos_anual — apenas classificação para ponto de equilíbrio;
+    # DRE/lucro/fluxo permanecem inalterados.
+    pro_labore_classificacao: str = "variavel"  # variavel (legado) | fixo
 
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
@@ -576,15 +593,38 @@ class FinancialViabilityDAG:
             for t in range(n_years)
         ]
         ir_pago = [0.0 if t == 0 else irpj[t - 1] for t in range(n_years)]
+        # L2 (auditoria científica, opt-in — vault doc 15): a planilha legada
+        # deduz a CSLL no DRE mas nunca a lança como desembolso explícito no
+        # fluxo de caixa — assimetria frente ao IRPJ, diferido 1 ano
+        # (ir_pago[t] = irpj[t-1]). Com csll_em_caixa=True, a CSLL sai de caixa
+        # com a MESMA convenção temporal do IRPJ (competência→caixa +1 ano):
+        # csll_pago[t] = csll[t-1] (ano 1 = 0; a CSLL do último ano é paga fora
+        # do horizonte, idêntico ao IRPJ). DRE e auto_geracao_caixa intactos —
+        # apenas a série de saídas (pagamentos_fc) recebe o novo lançamento.
+        csll_pago = [
+            (csll[t - 1] if (inp.csll_em_caixa and t > 0) else 0.0)
+            for t in range(n_years)
+        ]
         pagamentos_fc = [
-            ((inv_fixo_total + custo_projeto_total) if t == 0 else 0.0) + amortizacao[t] + ir_pago[t] + max(0.0, var_cap_giro[t])
+            ((inv_fixo_total + custo_projeto_total) if t == 0 else 0.0) + amortizacao[t] + ir_pago[t] + csll_pago[t] + max(0.0, var_cap_giro[t])
             for t in range(n_years)
         ]
         saldo_caixa = [recebimentos_fc[t] - pagamentos_fc[t] for t in range(n_years)]
 
         # Análise Vertical, Margem de Contribuição e Ponto de Equilíbrio (PEO e PEF)
+        # L3 (auditoria científica, opt-in — vault doc 15): no modo legado,
+        # desp_operacionais inteiro entra na parcela variável da margem de
+        # contribuição, tratando o pró-labore — custo fixo por natureza (vive em
+        # pro_labore_mensal_total_rs e entra via desp_adm) — como variável e
+        # distorcendo PEO/PEF marginais. Com pro_labore_classificacao="fixo", o
+        # pró-labore sai da parcela variável e é somado aos custos fixos —
+        # reclassificação exclusiva para ponto de equilíbrio: DRE, lucro e
+        # fluxo de caixa não são alterados.
+        pro_labore_fixo = inp.pro_labore_classificacao == "fixo"
+        pro_labore_em_fixos = pro_labore_anual if pro_labore_fixo else 0.0
         custos_fixos_anual = [
             transporte[t] + mod_anual[t] + moi_anual[t] + enc_mod_anual[t] + enc_moi_anual[t] + manutencao[t] + seguros[t] + depreciacao[t]
+            + pro_labore_em_fixos
             for t in range(n_years)
         ]
 
@@ -594,7 +634,10 @@ class FinancialViabilityDAG:
             # Bug 1 da planilha legada: GV9 (Ano 3) lê AL6 (Ano 4) e GX9 (Ano 4) lê AM6 (Ano 5)
             if not inp.corrigir_bugs_planilha_legada and t in (2, 3):
                 emb_val = custo_emb[t + 1]
-            cv = deducoes_vendas[t] + custo_mp[t] + custo_ms[t] + custo_energia[t] + emb_val + desp_operacionais[t] + outros_indiretos[t]
+            cv = (
+                deducoes_vendas[t] + custo_mp[t] + custo_ms[t] + custo_energia[t] + emb_val
+                + desp_operacionais[t] + outros_indiretos[t] - pro_labore_em_fixos
+            )
             custos_variaveis_anual.append(cv)
 
         margem_contribuicao = [rob[t] - custos_variaveis_anual[t] for t in range(n_years)]
@@ -757,9 +800,10 @@ class FinancialViabilityDAG:
         self._add_node("auto_geracao_caixa", auto_geracao_caixa, ["lucro_liquido", "depreciacao", "irpj"])
         self._add_node("recebimentos_fc", recebimentos_fc, ["auto_geracao_caixa", "fin_total", "fin_giro_assoc", "aporte_proprio_total"])
         self._add_node("ir_pago", ir_pago, ["irpj"])
-        self._add_node("pagamentos_fc", pagamentos_fc, ["inv_fixo_total", "custo_projeto_total", "amortizacao_anual", "ir_pago", "var_cap_giro"])
+        self._add_node("csll_pago", csll_pago, ["csll"])
+        self._add_node("pagamentos_fc", pagamentos_fc, ["inv_fixo_total", "custo_projeto_total", "amortizacao_anual", "ir_pago", "csll_pago", "var_cap_giro"])
         self._add_node("saldo_caixa", saldo_caixa, ["recebimentos_fc", "pagamentos_fc"])
-        self._add_node("custos_fixos_anual", custos_fixos_anual, ["transporte", "mod_anual", "moi_anual", "enc_mod_anual", "enc_moi_anual", "manutencao", "seguros", "depreciacao"])
+        self._add_node("custos_fixos_anual", custos_fixos_anual, ["transporte", "mod_anual", "moi_anual", "enc_mod_anual", "enc_moi_anual", "manutencao", "seguros", "depreciacao"] + (["pro_labore_anual"] if pro_labore_fixo else []))
         self._add_node("custos_variaveis_anual", custos_variaveis_anual, ["deducoes_vendas", "custo_mp", "custo_ms", "custo_energia", "custo_emb", "desp_operacionais", "outros_indiretos"])
         self._add_node("margem_contribuicao", margem_contribuicao, ["rob", "custos_variaveis_anual"])
         self._add_node("peo_pct", peo_pct, ["custos_fixos_anual", "margem_contribuicao"])
@@ -951,6 +995,8 @@ class FinancialViabilityDAG:
             "geracao_operacional_caixa_rs": [round(x, 2) for x in auto_geracao_caixa],
             "recebimentos_totais_fc_rs": [round(x, 2) for x in recebimentos_fc],
             "pagamentos_totais_fc_rs": [round(x, 2) for x in pagamentos_fc],
+            "ir_pago_rs": [round(x, 2) for x in ir_pago],
+            "csll_pago_rs": [round(x, 2) for x in csll_pago],
             "saldo_caixa_liquido_anual_rs": [round(x, 2) for x in saldo_caixa],
             "saldo_caixa_acumulado_rs": [
                 round(sum(saldo_caixa[: t + 1]), 2) for t in range(n_years)
@@ -1130,6 +1176,9 @@ class FinancialViabilityDAG:
                 "regime_consumo_efetivo": inp.regime_consumo,
                 "metodo_tma": inp.metodo_tma,
                 "tma_efetiva_aa": round(tma, 4),
+                # Convenções vigentes da auditoria científica (vault doc 15, L2/L3)
+                "csll_em_caixa": inp.csll_em_caixa,
+                "pro_labore_classificacao": inp.pro_labore_classificacao,
                 "custo_capital": {
                     "custo_equity_anual": inp.custo_equity_anual,
                     "custo_divida_pos_imposto_aa": round(custo_divida_pos_imposto, 4),

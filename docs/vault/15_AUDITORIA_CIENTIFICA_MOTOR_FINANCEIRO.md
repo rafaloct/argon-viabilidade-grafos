@@ -52,8 +52,8 @@ e das práticas de project finance:
 | # | Item | Observação científica | Roadmap |
 | :--- | :--- | :--- | :--- |
 | L1 | ~~CSLL 9,09% e IRPJ 25%/30% efetivos~~ **RESOLVIDO (M28)** | `regime_tributario` agora aceita `lucro_real` (15%+10%>240k / CSLL 9%), `lucro_presumido` (presunção 8%/12%) e `simples_anexo_ii` (DAS unificado); `regime_consumo="iva_dual"` aplica IBS/CBS pleno (0% cesta básica). Default `"legado"` preserva o Golden Master. Sensibilidade do case charque: LP/legado VPL R$ 538,3k · TIR 47,7% vs Simples VPL R$ 326,8k · TIR 37,0% vs LP+IVA-dual VPL R$ 1,44 M · TIR 95,3%. | ✅ Implementado — parâmetros `regime_tributario`/`regime_consumo` nos inputs MVPS. |
-| L2 | Assimetria caixa×competência | IRPJ é diferido 1 ano no fluxo (`ir_pago[t]=irpj[t−1]`); CSLL é deduzida no DRE mas nunca sai de caixa. | Tratar CSLL com a mesma convenção do IRPJ. |
-| L3 | Pró-labore dentro de custos variáveis | `desp_operacionais` inteiro entra no denominador da margem de contribuição → distorce PEO/PEF marginais (pró-labore é custo fixo por natureza). | Reclassificar pró-labore para `custos_fixos_anual` no modo corrigido-2. |
+| L2 | ~~Assimetria caixa×competência~~ **RESOLVIDO opt-in (M37)** | `csll_em_caixa=True`: CSLL desembolsa em t+1 (mesma convenção do IRPJ); VPL cai para R$ 327,5k. | ✅ |
+| L3 | ~~Pró-labore variável~~ **RESOLVIDO opt-in (M37)** | `pro_labore_classificacao="fixo"`: migra R$ 28.800/ano para custos fixos no PEO/PEF (PEO ano1 622k→776k); DRE inalterada. | ✅ |
 | L4 | `desc_duplicatas` = 70% da ROB descontada a 5 dias | Fonte de giro implícita otimista (pressupõe desconto bancário permanente de recebíveis). | Tornar percentual e prazo parâmetros explícitos. |
 | L5 | ~~TIR híbrida~~ **RESOLVIDO (M27)** | `tir_projeto_fcff_pct` (desalavancada, 53,98%) e `tir_acionista_fcfe_pct` (113,16%) separados; TIR híbrida mantida para paridade legada. | ✅ |
 | L6 | ~~TMA fixa em 12% a.a.~~ **RESOLVIDO (M34)** | `metodo_tma="wacc"`: custo equity (15%) e dívida pós-IR (8%×0,66=5,28%) ponderados sobre capital remunerado → TMA efetiva 9,21%, VPL R$ 490.897. `"fixo"` preserva golden. | ✅ (Selic via conector BCB ainda pendente) |

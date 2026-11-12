@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.18.0",
+  "version": "1.19.0",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -79,7 +79,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M36",
+  "last_milestone": "M38",
   "milestones": [
     {
       "id": "M30",
@@ -122,6 +122,19 @@
       "titulo": "Conector IBGE — completude 139 municípios",
       "descricao": "fetch_municipios_ibge() + merge não-destrutivo (ricos preservam campos, novos entram como dados_parciais='ibge_apenas'), cache TTL 24h, fallback sempre à base embutida, endpoint expõe cobertura, badge honesto na UI. 12 testes novos.",
       "testes": 146
+    },
+    {
+      "id": "M37",
+      "data": "2026-05-26",
+      "titulo": "Correções L2+L3 opt-in (subagente)",
+      "descricao": "csll_em_caixa=True lança CSLL em caixa +1ano (VPL 417k→327k); pro_labore_classificacao='fixo' reclassifica pró-labore no PEO/PEF (PEO ano1 622k→776k). Defaults preservam golden."
+    },
+    {
+      "id": "M38",
+      "data": "2026-05-26",
+      "titulo": "Webhook de retorno da coleta WhatsApp (subagente)",
+      "descricao": "POST /projects/collect-response: merge de respostas em inputs MVPS (nós lógicos→componentes, desconhecidos→_respostas_coletadas), re-executa detect_missing_human_inputs, resposta_whatsapp pronta para o n8n; SupabaseRest.update() PATCH.",
+      "testes": 159
     }
   ]
 }

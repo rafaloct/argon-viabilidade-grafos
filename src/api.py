@@ -4,7 +4,8 @@ from __future__ import annotations
 import dataclasses
 import os
 import re
-from typing import Any, Dict, List, Optional
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Response
@@ -26,6 +27,7 @@ from src import (
 from src.engine import (
     FinancialViabilityDAG,
     MinimumViableProjectInputs,
+    _MVPS_COMPONENTS,
     detect_missing_human_inputs,
 )
 
@@ -335,6 +337,14 @@ class EnrichRequest(BaseModel):
     setor_override: Optional[str] = None
 
 
+class CollectResponseRequest(BaseModel):
+    """Payload inbound do n8n com as respostas do produtor via WhatsApp."""
+    project_id: str
+    respostas: Dict[str, Any] = Field(default_factory=dict)
+    phone: Optional[str] = None
+    origem: Optional[str] = None
+
+
 def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
     unknown = sorted(set(raw_inputs) - _INPUT_FIELDS)
     if unknown:
@@ -582,6 +592,195 @@ def projects_missing_inputs(body: Dict[str, Any]) -> dict:
         "missing": missing,
         "complete": not missing,
         "notified": _notify_missing_inputs(missing, body),
+    }
+
+
+# ---------------------------------------------------------------------------
+# INBOUND: respostas do produtor via WhatsApp → n8n → /projects/collect-response
+# ---------------------------------------------------------------------------
+
+_COLETA_RAW_KEY = "_respostas_coletadas"
+
+# Rótulos curtos para a mensagem de confirmação no WhatsApp.
+_NODE_SHORT_LABELS = {
+    "cnpj_ou_cpf": "CNPJ",
+    "produto_principal": "produto",
+    "capacidade_instalada_anual_kg": "capacidade",
+    "preco_venda_principal_kg": "preço de venda",
+    "coeficientes_insumos": "ficha técnica de insumos",
+    "orcamento_capex": "orçamento de investimentos",
+    "quadro_pessoal": "quadro de pessoal",
+}
+
+
+def _short_label(node_id: str) -> str:
+    return _NODE_SHORT_LABELS.get(node_id, node_id.replace("_", " "))
+
+
+def _fmt_valor_whatsapp(value: Any) -> str:
+    if isinstance(value, bool):
+        return "sim" if value else "não"
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
+def _validate_input_field(name: str, value: Any) -> Tuple[bool, Any]:
+    """Valida/coage um valor isolado contra o campo da dataclass MVPS."""
+    try:
+        validated = _INPUTS_ADAPTER.validate_python({name: value})
+    except ValidationError:
+        return False, None
+    return True, getattr(validated, name)
+
+
+def _merge_respostas(
+    inputs: Dict[str, Any], respostas: Dict[str, Any]
+) -> Tuple[List[Tuple[str, str]], List[str], Dict[str, Any]]:
+    """
+    Mescla as respostas coletadas no dicionário de inputs do projeto.
+
+    Regras:
+    - Nó lógico (``_MVPS_COMPONENTS``) respondido como dict de componentes →
+      mescla nos campos físicos MVPS; chaves residuais/inválidas do dict vão
+      para ``_respostas_coletadas``.
+    - ``orcamento_capex`` respondido como lista → ``itens_investimento``.
+    - Campo MVPS direto → atribuído após validação/coerção pydantic; se o tipo
+      não validar, vai bruto para ``_respostas_coletadas``.
+    - node_id desconhecido → armazenado bruto em ``_respostas_coletadas``
+      para processamento humano.
+
+    Retorna (recebidos[(node_id, display)], revisao[node_id], coletadas).
+    """
+    coletadas = dict(inputs.get(_COLETA_RAW_KEY) or {})
+    recebidos: List[Tuple[str, str]] = []
+    revisao: List[str] = []
+    for node_id, valor in respostas.items():
+        label = _short_label(node_id)
+        if node_id in _MVPS_COMPONENTS and isinstance(valor, dict):
+            aplicou = False
+            sobras: Dict[str, Any] = {}
+            for comp_key, comp_valor in valor.items():
+                ok, norm = _validate_input_field(comp_key, comp_valor)
+                if ok:
+                    inputs[comp_key] = norm
+                    aplicou = True
+                else:
+                    sobras[comp_key] = comp_valor
+            if sobras:
+                prev = coletadas.get(node_id)
+                merged = dict(prev) if isinstance(prev, dict) else {}
+                merged.update(sobras)
+                coletadas[node_id] = merged
+                revisao.append(node_id)
+            if aplicou:
+                recebidos.append((node_id, label))
+            continue
+        if node_id == "orcamento_capex" and isinstance(valor, list):
+            inputs["itens_investimento"] = valor
+            recebidos.append((node_id, label))
+            continue
+        if node_id in _INPUT_FIELDS:
+            ok, norm = _validate_input_field(node_id, valor)
+            if ok:
+                inputs[node_id] = norm
+                if isinstance(norm, (str, int, float, bool)):
+                    recebidos.append((node_id, f"{label}={_fmt_valor_whatsapp(norm)}"))
+                else:
+                    recebidos.append((node_id, label))
+            else:
+                coletadas[node_id] = valor
+                revisao.append(node_id)
+            continue
+        coletadas[node_id] = valor
+        revisao.append(node_id)
+    return recebidos, revisao, coletadas
+
+
+def _build_resposta_whatsapp(
+    recebidos: List[Tuple[str, str]],
+    revisao: List[str],
+    missing_restante: List[Dict[str, str]],
+) -> str:
+    """Mensagem pt-BR pronta para o n8n reenviar ao produtor via WhatsApp."""
+    partes: List[str] = []
+    if recebidos:
+        partes.append("Recebido: " + ", ".join(d for _, d in recebidos) + ".")
+    if revisao:
+        pendentes = ", ".join(_short_label(n) for n in dict.fromkeys(revisao))
+        partes.append(f"Também anotei para revisão da nossa equipe: {pendentes}.")
+    if missing_restante:
+        faltam = ", ".join(_short_label(m["node_id"]) for m in missing_restante)
+        partes.append(f"Ainda faltam: {faltam}.")
+    else:
+        partes.append(
+            "Obrigado! Recebemos todos os dados necessários para seguir "
+            "com a análise do seu projeto."
+        )
+    return " ".join(partes)
+
+
+@app.post("/projects/collect-response")
+def projects_collect_response(body: CollectResponseRequest) -> dict:
+    """
+    INBOUND do fluxo human-in-the-loop: o n8n devolve as respostas que o
+    produtor enviou pelo WhatsApp; a plataforma mescla nos inputs MVPS do
+    projeto persistido e recalcula os nós-raiz ainda pendentes.
+    """
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{body.project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+
+    stored = rows[0].get("mvps_inputs")
+    inputs = dict(stored) if isinstance(stored, dict) else {}
+
+    recebidos, revisao, coletadas = _merge_respostas(inputs, body.respostas)
+
+    if body.phone or body.origem:
+        meta = dict(coletadas.get("_meta") or {})
+        if body.phone:
+            meta["phone"] = body.phone
+        if body.origem:
+            meta["origem"] = body.origem
+        meta["ultima_resposta_em"] = datetime.now(timezone.utc).isoformat()
+        coletadas["_meta"] = meta
+    if coletadas:
+        inputs[_COLETA_RAW_KEY] = coletadas
+    else:
+        inputs.pop(_COLETA_RAW_KEY, None)
+
+    missing_restante = detect_missing_human_inputs(inputs)
+
+    atualizado = False
+    if body.respostas:
+        patch: Dict[str, Any] = {
+            "mvps_inputs": inputs,
+            "missing_human_nodes": missing_restante,
+        }
+        if not missing_restante:
+            patch["status"] = "INPUTS_COMPLETE"
+        try:
+            client.update("projects", {"id": f"eq.{body.project_id}"}, patch)
+            atualizado = True
+        except Exception as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Falha ao atualizar o projeto no Supabase: {exc}",
+            )
+
+    return {
+        "atualizado": atualizado,
+        "project_id": body.project_id,
+        "respostas_aplicadas": [node_id for node_id, _ in recebidos],
+        "respostas_para_revisao": list(dict.fromkeys(revisao)),
+        "missing_restante": missing_restante,
+        "resposta_whatsapp": _build_resposta_whatsapp(recebidos, revisao, missing_restante),
     }
 
 

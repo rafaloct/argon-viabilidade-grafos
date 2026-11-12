@@ -222,3 +222,79 @@ def test_embalagem_e_missing_inputs_itemizado():
     p["itens_investimento"] = [{"categoria": "veiculo", "descricao": "x", "quantidade": 1, "valor_unitario": 1000}]
     missing = detect_missing_human_inputs(p)
     assert "orcamento_capex" not in [m["node_id"] for m in missing]
+
+
+def test_l2_csll_em_caixa_opt_in():
+    """L2 (vault doc 15): CSLL sai de caixa com a convenção competência→caixa
+    +1 ano, idêntica ao IRPJ (csll_pago[t] = csll[t-1]). Opt-in: o default
+    preserva o Golden Master e a série de saídas sem CSLL explícita."""
+    base = _res()
+    opt = _res(csll_em_caixa=True)
+
+    # Convenções expostas no bloco de auditoria
+    assert base["auditoria_grafo"]["csll_em_caixa"] is False
+    assert opt["auditoria_grafo"]["csll_em_caixa"] is True
+
+    # Default: série de saídas sem CSLL explícita (toda zero) e golden intacto
+    assert base["fluxo_caixa_detalhado"]["csll_pago_rs"] == [0.0] * 6
+    assert abs(base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+
+    # Convenção +1 ano: csll_pago[t] = csll[t-1] (ano 1 = 0)
+    fc = opt["fluxo_caixa_detalhado"]
+    csll_dre = opt["dre_detalhada"]["csll_rs"]
+    esperado = [0.0] + csll_dre[:-1]
+    for t in range(6):
+        assert abs(fc["csll_pago_rs"][t] - esperado[t]) < 0.02
+
+    # CSLL aparece como saída: pagamentos sobem exatamente pela csll_pago
+    for t in range(6):
+        delta = (
+            fc["pagamentos_totais_fc_rs"][t]
+            - base["fluxo_caixa_detalhado"]["pagamentos_totais_fc_rs"][t]
+        )
+        assert abs(delta - fc["csll_pago_rs"][t]) < 0.02
+
+    # DRE/lucro intactos; VPL/TIR/payback caem vs base (mais caixa pago)
+    assert opt["dre_detalhada"] == base["dre_detalhada"]
+    ind_b, ind_o = base["indicadores_viabilidade"], opt["indicadores_viabilidade"]
+    assert ind_o["vpl_liquido_12aa_rs"] < ind_b["vpl_liquido_12aa_rs"]
+    assert ind_o["tir_interna_6_anos_pct"] < ind_b["tir_interna_6_anos_pct"]
+    assert ind_o["payback_descontado_anos"] >= ind_b["payback_descontado_anos"]
+
+
+def test_l3_pro_labore_fixo_opt_in():
+    """L3 (vault doc 15): pro_labore_classificacao="fixo" migra o pró-labore da
+    parcela variável para custos fixos no cálculo de PEO/PEF — apenas
+    classificação para ponto de equilíbrio; DRE, fluxo e VPL inalterados."""
+    base = _res()
+    fixo = _res(pro_labore_classificacao="fixo")
+
+    # Convenções expostas no bloco de auditoria
+    assert base["auditoria_grafo"]["pro_labore_classificacao"] == "variavel"
+    assert fixo["auditoria_grafo"]["pro_labore_classificacao"] == "fixo"
+
+    # Pró-labore (R$ 28.800/ano) migra para custos fixos → PEO/PEF sobem
+    pro_labore_anual = 2_400.0 * 12.0
+    for t in range(6):
+        assert fixo["projecao_anual"]["peo_rs"][t] > base["projecao_anual"]["peo_rs"][t]
+        assert fixo["projecao_anual"]["pef_rs"][t] > base["projecao_anual"]["pef_rs"][t]
+    # Margem de contribuição aumenta pelo pró-labore excluído dos variáveis
+    dag_b = FinancialViabilityDAG(MinimumViableProjectInputs())
+    dag_b.evaluate()
+    dag_f = FinancialViabilityDAG(MinimumViableProjectInputs(pro_labore_classificacao="fixo"))
+    dag_f.evaluate()
+    for t in range(6):
+        delta_mc = dag_f.nodes["margem_contribuicao"][t] - dag_b.nodes["margem_contribuicao"][t]
+        assert abs(delta_mc - pro_labore_anual) < 0.01
+        delta_cf = dag_f.nodes["custos_fixos_anual"][t] - dag_b.nodes["custos_fixos_anual"][t]
+        assert abs(delta_cf - pro_labore_anual) < 0.01
+
+    # Classificação exclusiva de ponto de equilíbrio: DRE, fluxo e indicadores
+    # de caixa (VPL/TIR/payback) permanecem inalterados — golden preservado.
+    assert fixo["dre_detalhada"] == base["dre_detalhada"]
+    assert fixo["fluxo_caixa_detalhado"] == base["fluxo_caixa_detalhado"]
+    ind_b, ind_f = base["indicadores_viabilidade"], fixo["indicadores_viabilidade"]
+    assert ind_f["vpl_liquido_12aa_rs"] == ind_b["vpl_liquido_12aa_rs"]
+    assert ind_f["tir_interna_6_anos_pct"] == ind_b["tir_interna_6_anos_pct"]
+    assert ind_f["payback_descontado_anos"] == ind_b["payback_descontado_anos"]
+    assert abs(ind_b["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
