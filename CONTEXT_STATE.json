@@ -45,7 +45,8 @@
     "M51_FINAL_SWEEP_PRODUCT_WIRING_RENDER_COVERAGE",
     "M52_CAPIM_DOURADO_IDENTITY_AND_ANTHROPOLOGICAL_WIZARD",
     "M53_PRESETS_TO_BASE_CASES_EBOOK_MANUAL",
-    "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP"
+    "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP",
+    "M61_DYNAMIC_UX_AND_AI_PHASE1_SCAFFOLD"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -182,8 +183,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.35.0",
-  "ultimo_milestone": "M60: Auditoria E2E — encoding cp1252 no PDF, docs em nova aba, validação inline da Trilha, CNPJ checksum+enrich, subproduto/terreno explícitos",
+  "versao_plataforma": "1.36.0",
+  "ultimo_milestone": "M61: Experiência dinâmica + Fase 1 IA — guard anti-contaminação de template (REQUIRES_CONFIRMATION), prévia de KPIs ao vivo na Trilha, simulador \"e se\" com sliders, scaffold Genkit-ready (voiceToMvpsFlow + narrativeComposerFlow) com Token Binding, Numeric Leak Detector e pseudonimização LGPD",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -214,6 +215,11 @@
       "id": "M60",
       "descricao": "6 correções da auditoria E2E: PDF cp1252 (travessão renderiza, fallback ASCII p/ símbolos fora de WinAnsi); openDoc com rel=noopener; min=0 + fieldError inline #B83B1D nas Etapas 1-3; checksum CNPJ/CPF mod-11 + enriquecimento BrasilAPI na Trilha e Módulo 1; campos opcionais Subproduto (Etapa 2) e Terreno (Etapa 3) eliminando injeção silenciosa de defaults; campos técnicos precoVendaSubproduto/terrenoRealizado agora explícitos.",
       "verificacao": "KPIs golden intactos (VPL 417.339,34; FNO 224.900,92; ICSD 2,97x; Usos=Fontes resíduo 0); travessão byte 0x97 verificado no stream PDF; 243 pytest verdes; screenshot Trilha"
+    },
+    {
+      "id": "M61",
+      "descricao": "Experiência dinâmica + scaffold Fase 1 IA. Backend: detect_template_default_inheritance em engine.py etiqueta campos sensíveis herdados do modelo \"Charque (kg)\" (AUSENTE_HERDADO / IDENTICO_AO_TEMPLATE → REQUIRES_CONFIRMATION) expostos como avisos_contaminacao_template em /projects/evaluate e /projects/missing-inputs, sem bloquear cálculo. Frontend: prévia de KPIs ao vivo (debounce 700ms, passos 2-3 da Trilha: investimento, FNO, VPL, TIR, ICSD — não persiste nem toca lastEvaluatedResult/activeProjectId), guard visual de estimativas pendentes, simulador \"e se\" no passo 4 (sliders preço/capacidade/custo MP/CAPEX/%FNO → evaluate não-persistido, badge simulação, ΔVPL, Aplicar/Restaurar) e alerta contaminationAlert no modo técnico. IA: src/guardrails.py (tokens {{NODE:}}/{{KPI:}}/{{PII:}}, binding com resolver, detector de vazamento numérico, pseudonimização/reidratação PII) + src/ai_flows.py (schemas Pydantic, extract_mvps mock determinístico — kg/mês ×12 só p/ capacidade, confiança+verbatim+memória de conversão, compose_narrative/render_narrative com formatador ciente de chave %×R$). Endpoints POST /ai/voice-extract e /ai/narrative-preview (kind carta_consulta|definitivo; render sobre inputs validados, jamais recalcula KPIs).",
+      "verificacao": "261 pytest verdes + 1 skipped (inclui test_ai_flows.py 19 testes e test_template_guard.py); self-test do motor preserva Golden Master corrigido (VPL 417.339,34; TIR 42,42%); smoke API: extração mensal 500 kg/mês→6.000 kg/ano com preço R$28 mantido; narrativa renderiza 12,00% TMA / 42,42% TIR sem leaks; JS inline parseado via QuickJS sem erros de sintaxe"
     }
   ]
 }
