@@ -48,7 +48,8 @@
     "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP",
     "M70_FCO_CORE_SCHEMA_AND_DNS_INFRA",
     "M67_JAVA_CORE_DUAL_MODE_AND_ACCOUNTING_BLOCKS",
-    "M68_JAVA_CORE_ANALYTICAL_BLOCKS_IRR_BATCH_22_OF_22"
+    "M68_JAVA_CORE_ANALYTICAL_BLOCKS_IRR_BATCH_22_OF_22",
+    "M71_JAVA_CORE_STAGING_SHADOW_PARITY_LIVE"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -93,7 +94,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M68",
+  "last_milestone": "M71",
   "milestones": [
     {
       "id": "M30",
@@ -193,8 +194,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.41.0",
-  "ultimo_milestone": "M68 entregue (backend-java + sidecar): contrato 22/22 SHARED_TOP_KEYS no JSON serializado; analise_estresse com 4 cenarios deterministicos (motor re-executado em inputs clonados/mutados — receita_-10pct VPL -257.129,00, capex_+15pct 358.127,13, mp_+10pct -114.948,56, rampup_atrasado 104.418,73 — paridade Python); analise_regime_tributario (legado x lucro_real x lucro_presumido x simples_anexo_ii + memoria ICMS/CIAP L7); ICMS-ST opt-in consultivo (111 nos); reforma_tributaria_consumo (EC 132/2023 + LC 214/2025 + LC 227/2026, cesta basica NCM 02.10, cronograma 2026-2033); enquadramento_e_financiadores via LegalFramingService (porte de src/legal.py; TO->FNO/BASA, GO->FCO/BB, BA->FNE/BNB); auditoria_grafo 106 nos / 256 arestas no caso corrigido, metodo_tma fixo/wacc/selic com custo_capital WACC; indicadores com tir_por_horizonte (3..6a nominal+descontada+mensal), TIR FCFF 53,98% e FCFE 113,16%; POST /api/v1/analytics/irr-batch no sidecar (1 round-trip, erro por-item nao derruba lote) + fallback Java Newton-Raphson/bissecao quando o sidecar falha. mvn test 18/18 verde; pytest sidecar 3 verdes.",
+  "versao_plataforma": "1.42.0",
+  "ultimo_milestone": "M71: desenvolveto-core-java-staging LIVE no Dokploy (H2 standalone, heap 384m); shadow parity ativo no staging BFF (JAVA_CORE_URL interno) com PASS diff R$0,00 em evaluate. Restam: deploy desenvolveto-analytics-staging ou rotas no app Python, cutover M72 (gate humano) e RLS hardening.",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -252,6 +253,21 @@
         "python-analytics-worker/tests/test_worker.py"
       ],
       "verificacao": "mvn test: 18/18 verde (11 Golden Master incl. paridade stress 4/4, 106 nos/256 arestas, TO->FNO/BASA, regimes, icms_st consultivo 111 nos, TIR fallback 42,42). pytest sidecar: 3 verdes. Paridade Python: VPL estresse exato, FCFF 53,98%, FCFE 113,16%, WACC tma 0,0921."
+    },
+    {
+      "id": "M71",
+      "titulo": "Java Core staging no ar + shadow parity LIVE",
+      "descricao": "App desenvolveto-core-java-staging (UKu_SyxH_qH5BDYR16vge) deployado no Dokploy staging env, dominio staging-java.ipexdesenvolvimento.cloud:8080, datasource H2 in-memory (SPRING_DATASOURCE_DRIVER/dll-auto/flyway env-driven). api.py ganhou branch OFF/SHADOW/PRIMARY + GET /health/parity; java_bridge com run_shadow_compare em thread daemon. Fixes de boot: @Autowired no ctor do PythonAnalyticsClient, driver-class-name env-driven, defaults canonicos Duty Charque no FcoProjectInputs. EVIDENCIA: POST /projects/evaluate no staging-dto -> shadow PASS, total_runs 1, last_diff_rs 0.0, latencia Java ~45ms.",
+      "arquivos": [
+        "src/api.py",
+        "src/java_bridge.py",
+        "backend-java/src/main/resources/application.yml",
+        "backend-java/pom.xml",
+        "backend-java/src/main/java/br/gov/to/desenvolve/fco/client/PythonAnalyticsClient.java",
+        "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoProjectInputs.java",
+        "tests/test_java_bridge_wiring.py"
+      ],
+      "verificacao": "curl staging-java /api/v1/projects/evaluate -> VPL 417339.34; /health/parity no staging-dto -> PASS diff 0.0"
     }
   ],
   "ultima_atualizacao": "2026-11-12",
@@ -289,14 +305,17 @@
         "fco_core_staging"
       ],
       "sync_trigger": "fco_core.trg_sync_fco_to_viabilidade_graph"
-    }
+    },
+    "staging_java_app_id": "UKu_SyxH_qH5BDYR16vge",
+    "staging_java_domain": "staging-java.ipexdesenvolvimento.cloud",
+    "staging_java_datasource": "H2 in-memory (standalone) — fco_core_staging Postgres pendente de credencial DB"
   },
   "milestones_fusion": {
     "M67": "Java Core BigDecimal Dual-Mode + 22-block DTO alignment + CFADS 2.97x + 72m debt schedule",
     "M68": "Batch IRR + Stress Matrix + Legal/Tax Reform LC 214/2025 + 197n/259e Graph Export",
     "M69": "Unified Agentic CI Gate (Python 3.12 + JDK 21 Maven + Docker Builds)",
     "M70": "Supabase fco_core & fco_core_staging schemas + immutable snapshots + parity ledger + sync trigger (APPLIED via MCP by Argon audit)",
-    "M71": "Cloudflare DNS provisioned (api-java, staging-java, dto-analytics) + Shadow Mode bridge (src/java_bridge.py committed)",
+    "M71": "DONE 2026-11-12: desenvolveto-core-java-staging no ar (H2 standalone), shadow parity LIVE no staging BFF — PASS diff R$0,00",
     "M72": "Zero-Downtime Cutover with Circuit-Breaker fallback to Python DAG"
   }
 }
