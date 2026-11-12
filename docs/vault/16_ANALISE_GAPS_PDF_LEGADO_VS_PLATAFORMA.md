@@ -92,3 +92,15 @@ O motor agora aceita `itens_investimento[]` (categoria × descrição × qtd × 
 - Extras: `embalagem_detalhada` (3 componentes × 6 anos); `_logical_view` satisfaz `orcamento_capex` com `itens_investimento` (sem pergunta redundante ao usuário).
 
 **Pendente estrutural:** documento PDF fiel de ~50 páginas (layout/paginação do original — hoje as seções existem mas em documento autocontínuo resumido); cronograma de amortização SAC vs. regra planilha documentado; split recursos próprios realizado×a realizar refinado (hoje terreno = realizado em ambos os lados).
+
+## §8 Atualizações M36–M42 — documento quase completo
+
+- **M36**: conector IBGE — 139 municípios (ricos preservados, novos `ibge_apenas`, cache 24h, cobertura honesta na UI).
+- **M37**: L2 `csll_em_caixa` e L3 `pro_labore_classificacao="fixo"` (opt-in).
+- **M38**: `POST /projects/collect-response` — retorno da coleta WhatsApp (merge em MVPS, resposta pronta p/ n8n).
+- **M39**: L7 `icms_credito_detalhado` (crédito entradas + CIAP 48 avos + saldo credor) e **XLSX com 16 abas cobrindo as 9 seções legadas**.
+- **M40**: `connectors_bcb` Selic SGS-432 + `metodo_tma="selic"`.
+- **M41**: documento HTML/PDF com **capa formal, sumário e numeração 1–17** — formato paginável A4 do legado.
+- **M42**: UI de resultados exibe todos os blocos novos (DSCR badge, TIR FCFF/FCFE/horizonte, estresse, NCG, ICMS, dívida mensal).
+
+**Cobertura vs. PDF 50p:** todas as 9 seções estruturais agora têm representação computável + renderizável (HTML/XLSX/PDF-texto). Pendências finas: textos narrativos/memoriais do original (redação "memória de cálculo" em prosa), paginação física idêntica, e ICMS-ST (depende de CNAE/movimentação interestadual).

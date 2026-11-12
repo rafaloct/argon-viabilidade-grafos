@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.21.0",
+  "version": "1.22.0",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -79,7 +79,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M42",
+  "last_milestone": "M43",
   "milestones": [
     {
       "id": "M30",
@@ -161,6 +161,13 @@
       "titulo": "UI resultados expõe novos blocos do motor (subagente)",
       "descricao": "Badge política DSCR, TIR FCFF/FCFE, TIR por horizonte, cenários de estresse, NCG detalhada (details), ICMS detalhado, dívida mensal por fase, capa e pré-operacionais — condicionais à presença.",
       "testes": 183
+    },
+    {
+      "id": "M43",
+      "data": "2026-05-26",
+      "titulo": "Payload e-FNO v2.0 (subagente)",
+      "descricao": "itens_financiaveis itemizados/agregados, quadro_emprego, garantias, condicoes_financiamento (carência 12m, fixo 48m, taxa mensal equivalente), indicadores_bancarios com parecer DSCR, versao_payload 2.0 + timestamp.",
+      "testes": 185
     }
   ]
 }

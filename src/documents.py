@@ -6,7 +6,7 @@ dict retornado por ``FinancialViabilityDAG.evaluate()`` e dos inputs MVPS.
 
 from __future__ import annotations
 import html
-from datetime import date
+from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
@@ -794,10 +794,118 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
     return bytes(pdf.output())
 
 
+def _efno_itens_financiaveis(result: Dict[str, Any], inp: Any) -> List[Dict[str, Any]]:
+    """Aba 'Itens Financiáveis' do e-FNO: orçamento discriminado do CAPEX.
+
+    Usa ``detalhamento_capex.itens`` quando o orçamento foi informado item a
+    item (``fonte='itemizado'``); caso contrário, sintetiza linhas únicas a
+    partir dos agregados não-zero (máquinas/obras/móveis/pré-operacionais),
+    com ``fonte='agregado'``.
+    """
+    det = result.get("detalhamento_capex", {}) or {}
+    out: List[Dict[str, Any]] = []
+    for it in det.get("itens") or []:
+        qtd = float(it.get("quantidade", 0) or 0)
+        vu = float(it.get("valor_unitario", 0) or 0)
+        out.append({
+            "descricao": it.get("descricao", "Item de investimento"),
+            "categoria": it.get("categoria", "outros"),
+            "quantidade": qtd,
+            "valor_unitario": vu,
+            "valor_total": round(qtd * vu, 2),
+            "fonte": "itemizado",
+        })
+    if out:
+        return out
+    agregados = [
+        ("Máquinas e equipamentos", "maquinas_equipamentos", getattr(inp, "maquinas_equipamentos_total_rs", 0.0)),
+        ("Obras civis", "obras_civis", getattr(inp, "obras_civis_total_rs", 0.0)),
+        ("Móveis e utensílios", "moveis_utensilios", getattr(inp, "moveis_utensilios_total_rs", 0.0)),
+        ("Veículo", "veiculo", getattr(inp, "veiculo_total_rs", 0.0)),
+        ("Instalações", "instalacoes", getattr(inp, "instalacoes_total_rs", 0.0)),
+        ("Montagem e engenharia", "montagem_engenharia", getattr(inp, "montagem_engenharia_total_rs", 0.0)),
+        ("Ensaios operacionais", "ensaios_operacionais", getattr(inp, "ensaios_operacionais_total_rs", 0.0)),
+        ("Treinamento", "treinamento", getattr(inp, "treinamento_total_rs", 0.0)),
+    ]
+    for rotulo, categoria, valor in agregados:
+        v = float(valor or 0)
+        if v > 0:
+            out.append({
+                "descricao": f"{rotulo} (agregado)",
+                "categoria": categoria,
+                "quantidade": 1,
+                "valor_unitario": round(v, 2),
+                "valor_total": round(v, 2),
+                "fonte": "agregado",
+            })
+    return out
+
+
+def _efno_quadro_emprego(result: Dict[str, Any]) -> Dict[str, Any]:
+    """Aba 'Geração de Emprego' do e-FNO: cargos de ``detalhamento_pessoal.itens``
+    mais os totais anuais MOD/MOI (sempre presentes, mesmo sem quadro itemizado)."""
+    det = result.get("detalhamento_pessoal", {}) or {}
+    itens = [
+        {
+            "funcao": p.get("funcao", ""),
+            "quantidade": p.get("quantidade", 0),
+            "salario_mensal": p.get("salario_mensal", 0.0),
+            "tipo": p.get("tipo", "MOD"),
+        }
+        for p in det.get("itens") or []
+    ]
+    return {
+        "itens": itens,
+        "totais": {
+            "mod_anual": det.get("folha_direta_anual_rs", 0.0),
+            "moi_anual": det.get("folha_indireta_anual_rs", 0.0),
+        },
+    }
+
+
+def _efno_condicoes_financiamento(result: Dict[str, Any], inp: Any) -> Dict[str, Any]:
+    """Prazo/carência/parcelas exigidos pelo e-FNO (carência 12m, giro em 12
+    parcelas, fixo em 48 — convenção do ``cronograma_mensal_divida``), a taxa
+    mensal equivalente (1+i_a.a.)^(1/12)-1 e os juros capitalizados na fase de
+    implantação."""
+    cm = result.get("cronograma_mensal_divida") or []
+    juros_impl = round(
+        sum(float(x.get("juros_rs", 0.0) or 0.0) for x in cm if x.get("fase") == "implantacao"),
+        2,
+    )
+    taxa_mensal_eq = (1.0 + float(inp.taxa_juros_anual_pos_carencia)) ** (1.0 / 12.0) - 1.0
+    return {
+        "carencia_meses": 12,
+        "parcelas_giro_meses": 12,
+        "parcelas_fixo_meses": 48,
+        "prazo_total_meses": len(cm) or 72,
+        "taxa_mensal_equivalente": round(taxa_mensal_eq, 6),
+        "juros_implantacao_total_rs": juros_impl,
+    }
+
+
+def _efno_indicadores_bancarios(result: Dict[str, Any]) -> Dict[str, Any]:
+    """DSCR/ICSD confrontado ao piso da política de crédito
+    (``solvencia_bancaria.politica`` — série ICSD-CFADS, padrão-ouro)."""
+    solv = result.get("solvencia_bancaria", {}) or {}
+    politica = solv.get("politica", {}) or {}
+    return {
+        "dscr_medio": solv.get("media_icsd_cfads") or solv.get("media_icsd") or 0.0,
+        "dscr_minimo_observado": politica.get("dscr_minimo_observado", 0.0),
+        "piso_dscr_politica": politica.get("piso_dscr", 1.30),
+        "aprovado_politica": bool(politica.get("aprovado", False)),
+        "parecer_solvencia_comite": solv.get("parecer_solvencia_comite"),
+    }
+
+
 def generate_efno_payload(result: Dict[str, Any], inp: Any) -> Dict[str, Any]:
     """
     Gera o espelho estruturado para protocolo e preenchimento digital no
     portal e-FNO do Banco da Amazônia (BASA) (Milestone M14).
+
+    Versão 2.0 — aditiva: inclui itens financiáveis discriminados, quadro de
+    emprego, garantias, condições de financiamento (carência/parcelas/taxa
+    mensal equivalente) e indicadores bancários de solvência (DSCR).
     """
     enq = result.get("enquadramento_e_financiadores", {})
     ind = result.get("indicadores_viabilidade", {})
@@ -871,6 +979,16 @@ def generate_efno_payload(result: Dict[str, Any], inp: Any) -> Dict[str, Any]:
             "tma_desconto_pct": round(inp.tma_desconto_anual * 100, 2),
             "carencia_meses": 12,
         },
+        # --- Blocos v2.0 (aditivos): abas e exigências do portal e-FNO ---
+        "versao_payload": "2.0",
+        "gerado_em": datetime.now(timezone.utc).isoformat(),
+        "itens_financiaveis": _efno_itens_financiaveis(result, inp),
+        "quadro_emprego": _efno_quadro_emprego(result),
+        "garantias": list((result.get("capa_documento", {}) or {}).get("garantias_oferecidas") or []),
+        "condicoes_financiamento": _efno_condicoes_financiamento(result, inp),
+        "indicadores_bancarios": _efno_indicadores_bancarios(result),
+        "usos_fontes_split_realizado": result.get("usos_fontes_split_realizado", {}),
+        "embalagem_detalhada": result.get("embalagem_detalhada", {}),
         "parecer_politica_regional": regional_policies.evaluate_regional_policy_benefits(inp, result),
     }
 
