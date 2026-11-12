@@ -1027,17 +1027,28 @@ def resolver_linhas_do_projeto(
 
 
 def _bloco_checklist(chave: str) -> Dict[str, Any]:
-    """Bloco da linha com cada documento anotado com ``bloqueia_protocolo``."""
+    """Bloco da linha com cada documento anotado com ``bloqueia_protocolo``
+    e ``guia`` prático de obtenção (como conseguir, custo, prazo, quem
+    preenche — ``src/documentos_guia.py``)."""
+    from src import documentos_guia
+
     base = CHECKLIST_DOCUMENTAL[chave]
     documentos: List[Dict[str, Any]] = []
     for d in base["documentos"]:
         bloqueia = bool(d["obrigatorio"]) and d["fase"] in FASES_QUE_BLOQUEIAM_PROTOCOLO
-        documentos.append({**d, "bloqueia_protocolo": bloqueia})
+        guia = documentos_guia.guia_para_documento(d["doc"], d.get("orgao_emissor") or "")
+        documentos.append({
+            **d,
+            "bloqueia_protocolo": bloqueia,
+            "doc_id": f"{chave}:{documentos_guia.slug_doc(d['doc'])}",
+            "guia": guia,
+        })
     return {
         "linha": base["linha"],
         "nome": base["nome"],
         "gestor": base["gestor"],
         "fontes_oficiais": base.get("fontes_oficiais", []),
+        "roteiro_despacho": documentos_guia.roteiro_para_linha(chave),
         "total_documentos": len(documentos),
         "documentos": documentos,
         "documentos_bloqueantes_protocolo": [

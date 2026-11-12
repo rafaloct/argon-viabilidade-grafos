@@ -122,6 +122,16 @@ class CollectResponseRequest(BaseModel):
     origem: Optional[str] = None
 
 
+class DocStatusRequest(BaseModel):
+    """Marca o andamento de um documento obrigatório do dossiê de protocolo."""
+    doc_id: str
+    status: str  # pendente | em_andamento | pronto | dispensado
+    observacao: Optional[str] = None
+
+
+_DOC_STATUS_VALIDOS = {"pendente", "em_andamento", "pronto", "dispensado"}
+
+
 def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
     unknown = sorted(set(raw_inputs) - _INPUT_FIELDS)
     if unknown:
@@ -339,6 +349,108 @@ def project_documents(
         else documents.render_carta_consulta(kpis, inp)
     )
     return HTMLResponse(html_text)
+
+
+def _documentacao_payload(project_id: str, row: dict) -> dict:
+    """Checklist de protocolo do projeto: linhas elegíveis, guia prático por
+    documento, status persistido, links dos gerados pela plataforma e
+    resumo de prontidão do dossiê."""
+    kpis = row.get("calculated_kpis") or {}
+    mvps = row.get("mvps_inputs") or {}
+    status_map = row.get("documentacao_status") or {}
+    enquadramento = kpis.get("enquadramento_e_financiadores") or {}
+
+    aplicado = checklist_documental.aplicar_checklist(mvps, enquadramento)
+    gerados = {
+        "carta_consulta_html": f"/projects/{project_id}/documents?kind=carta_consulta&format=html",
+        "carta_consulta_pdf": f"/projects/{project_id}/documents?kind=carta_consulta&format=pdf",
+        "projeto_definitivo_html": f"/projects/{project_id}/documents?kind=definitivo&format=html",
+        "projeto_definitivo_pdf": f"/projects/{project_id}/documents?kind=definitivo&format=pdf",
+    }
+
+    tot = {"total": 0, "pronto": 0, "em_andamento": 0, "pendente": 0, "dispensado": 0,
+           "bloqueantes_total": 0, "bloqueantes_pendentes": 0}
+    for bloco in aplicado["checklist"]:
+        for doc in bloco["documentos"]:
+            registro = status_map.get(doc["doc_id"]) or {}
+            guia = doc.get("guia") or {}
+            if guia.get("origem") == "plataforma":
+                status = "pronto"
+                doc["download"] = gerados
+            else:
+                status = registro.get("status", "pendente")
+            doc["status"] = status
+            if registro.get("observacao"):
+                doc["observacao"] = registro["observacao"]
+            if registro.get("updated_at"):
+                doc["status_updated_at"] = registro["updated_at"]
+            tot["total"] += 1
+            tot[status] = tot.get(status, 0) + 1
+            if doc.get("bloqueia_protocolo"):
+                tot["bloqueantes_total"] += 1
+                if status == "pendente":
+                    tot["bloqueantes_pendentes"] += 1
+
+    tot["pct_pronto"] = round(100.0 * tot["pronto"] / tot["total"], 1) if tot["total"] else 0.0
+    tot["pronto_para_protocolo"] = tot["bloqueantes_pendentes"] == 0
+    return {
+        "project_id": project_id,
+        "linhas_resolvidas": aplicado["linhas_resolvidas"],
+        "fases_que_bloqueiam_protocolo": aplicado["fases_que_bloqueiam_protocolo"],
+        "documentos_gerados_plataforma": gerados,
+        "resumo": tot,
+        "checklist": aplicado["checklist"],
+    }
+
+
+@app.get("/projects/{project_id}/documentacao")
+def project_documentacao(project_id: str) -> dict:
+    """Dossiê de protocolo do projeto: o que falta, como obter cada documento
+    (canal, custo, prazo, quem preenche), o que a plataforma já gerou e o
+    roteiro de despacho por linha de crédito elegível."""
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    return _documentacao_payload(project_id, rows[0])
+
+
+@app.post("/projects/{project_id}/documentacao")
+def project_documentacao_status(project_id: str, body: DocStatusRequest) -> dict:
+    """Atualiza o status de um documento do dossiê (pendente → em_andamento
+    → pronto | dispensado), persistido em ``documentacao_status``."""
+    if body.status not in _DOC_STATUS_VALIDOS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"status inválido '{body.status}'. Use: {sorted(_DOC_STATUS_VALIDOS)}",
+        )
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    row = rows[0]
+    status_map = dict(row.get("documentacao_status") or {})
+    status_map[body.doc_id] = {
+        "status": body.status,
+        "observacao": body.observacao,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
+    try:
+        client.update("projects", {"id": f"eq.{project_id}"},
+                      {"documentacao_status": status_map})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao atualizar o Supabase: {exc}")
+    return {"ok": True, "doc_id": body.doc_id, "status": body.status}
 
 
 @app.get("/documentos/checklist")

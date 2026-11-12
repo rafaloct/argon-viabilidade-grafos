@@ -4213,9 +4213,143 @@
       [/bndes|finame/i, 'bndes'], [/pronampe/i, 'pronampe'], [/finep|inovacred/i, 'finep_inovacred'],
     ];
 
+    const _DOC_STATUS_LABEL = {pendente:'Pendente', em_andamento:'Em andamento', pronto:'Pronto', dispensado:'Dispensado'};
+    const _DOC_STATUS_COLOR = {pendente:'#b45309', em_andamento:'#1d4ed8', pronto:'#15803d', dispensado:'#6b7280'};
+
+    async function marcarDocStatus(docId, status, sel) {
+      try {
+        const resp = await fetch(`/projects/${activeProjectId}/documentacao`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({doc_id: docId, status: status})
+        });
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        sel.dataset.status = status;
+        sel.style.borderColor = _DOC_STATUS_COLOR[status] || '#cbd5e1';
+        sel.style.color = _DOC_STATUS_COLOR[status] || 'var(--text)';
+        sel.querySelectorAll('option').forEach(o => { o.text = _DOC_STATUS_LABEL[o.value]; });
+        const card = sel.closest('[data-docid]');
+        if (card) card.dataset.status = status;
+        // recalcula barra de progresso
+        const host = document.getElementById('protocoloDocs');
+        const sels = host.querySelectorAll('select.doc-status');
+        const vals = Array.from(sels).map(s => s.dataset.status || s.value);
+        const total = vals.length;
+        const prontos = vals.filter(v => v === 'pronto').length;
+        const bloqPend = Array.from(host.querySelectorAll('[data-bloqueante="1"]'))
+          .filter(c => (c.dataset.status || 'pendente') === 'pendente').length;
+        const pct = total ? Math.round(100 * prontos / total) : 0;
+        const bar = host.querySelector('.proto-bar-fill');
+        const lbl = host.querySelector('.proto-bar-label');
+        if (bar) bar.style.width = pct + '%';
+        if (lbl) lbl.textContent = `${prontos}/${total} prontos — ${bloqPend} bloqueante(s) pendente(s)`;
+        const gate = host.querySelector('.proto-gate');
+        if (gate) {
+          gate.textContent = bloqPend === 0 ? '✔ Dossiê pronto para protocolo' : `${bloqPend} documento(s) bloqueante(s) ainda pendente(s)`;
+          gate.style.background = bloqPend === 0 ? '#dcfce7' : '#fef3c7';
+          gate.style.color = bloqPend === 0 ? '#14532d' : '#92400e';
+        }
+      } catch (e) {
+        sel.value = sel.dataset.status || 'pendente';
+        alert('Não consegui salvar o status agora — tente de novo.');
+      }
+    }
+
+    function _docStatusSel(docId, status, plataforma) {
+      if (plataforma) {
+        return `<span class="badge" style="background:#dcfce7; color:#14532d; font-size:0.7rem;">gerado pela plataforma</span>`;
+      }
+      const cor = _DOC_STATUS_COLOR[status] || '#cbd5e1';
+      const opts = ['pendente','em_andamento','pronto','dispensado'].map(s =>
+        `<option value="${s}" ${s === status ? 'selected' : ''}>${_DOC_STATUS_LABEL[s]}</option>`).join('');
+      return `<select class="doc-status" data-status="${status}" onchange="marcarDocStatus('${docId}', this.value, this)"
+        style="font-size:0.75rem; padding:0.2rem 0.4rem; border:1.5px solid ${cor}; color:${cor}; border-radius:6px; background:#fff; font-weight:700; cursor:pointer;">${opts}</select>`;
+    }
+
+    async function loadProtocoloInterativo(host) {
+      const resp = await fetch(`/projects/${activeProjectId}/documentacao`);
+      const data = await parseJsonResponse(resp);
+      const r = data.resumo || {};
+      const pronto = r.pronto_para_protocolo;
+      const gerados = data.documentos_gerados_plataforma || {};
+      const botoesGerados = Object.entries(gerados).length ? `
+        <div style="display:flex; gap:0.4rem; flex-wrap:wrap; margin:0.5rem 0 0.2rem;">
+          ${Object.entries(gerados).map(([k, url]) => {
+            const label = {carta_consulta_html:'Carta Consulta (HTML)', carta_consulta_pdf:'Carta Consulta (PDF)',
+              projeto_definitivo_html:'Projeto Definitivo (HTML)', projeto_definitivo_pdf:'Projeto Definitivo (PDF)'}[k] || k;
+            return `<a href="${url}" target="_blank" rel="noopener" class="badge" style="background:#14532d; color:#fff; text-decoration:none; padding:0.35rem 0.6rem;">⬇ ${label}</a>`;
+          }).join('')}
+        </div>` : '';
+
+      let html = `
+        <div style="border:1px solid var(--card-border); border-radius:10px; padding:0.9rem 1rem; background:var(--card-bg);">
+          <div class="proto-gate" style="display:inline-block; font-weight:700; font-size:0.85rem; padding:0.35rem 0.7rem; border-radius:6px; background:${pronto ? '#dcfce7' : '#fef3c7'}; color:${pronto ? '#14532d' : '#92400e'};">
+            ${pronto ? '✔ Dossiê pronto para protocolo' : `${r.bloqueantes_pendentes} documento(s) bloqueante(s) ainda pendente(s) para protocolar`}
+          </div>
+          <div style="margin-top:0.6rem; background:#e5e7eb; border-radius:99px; height:10px; overflow:hidden;">
+            <div class="proto-bar-fill" style="height:100%; width:${r.pct_pronto || 0}%; background:linear-gradient(90deg,#15803d,#22c55e); transition:width 0.4s;"></div>
+          </div>
+          <div class="proto-bar-label" style="font-size:0.75rem; color:var(--text-muted); margin-top:0.25rem;">${r.pronto || 0}/${r.total || 0} prontos — ${r.bloqueantes_pendentes || 0} bloqueante(s) pendente(s)</div>
+          ${botoesGerados}
+        </div>`;
+
+      (data.checklist || []).forEach(c => {
+        const bloq = c.documentos.filter(d => d.bloqueia_protocolo);
+        const outros = c.documentos.filter(d => !d.bloqueia_protocolo);
+        const linhaDoc = (d) => {
+          const g = d.guia || {};
+          const isPlat = g.origem === 'plataforma';
+          const dl = isPlat && d.download ? `
+            <div style="display:flex; gap:0.3rem; flex-wrap:wrap; margin-top:0.3rem;">
+              ${Object.values(d.download).map(u => `<a href="${u}" target="_blank" rel="noopener" style="font-size:0.72rem; color:var(--primary); text-decoration:none; font-weight:600;">⬇ ${u.includes('definitivo') ? (u.includes('pdf') ? 'Definitivo PDF' : 'Definitivo HTML') : (u.includes('pdf') ? 'Carta PDF' : 'Carta HTML')}</a>`).join('')}
+            </div>` : '';
+          const guiaHtml = !isPlat ? `
+            <details style="margin-top:0.35rem; font-size:0.78rem;">
+              <summary style="cursor:pointer; color:var(--primary); font-weight:600;">Como obter ›</summary>
+              <div style="padding:0.4rem 0.5rem; background:#f8fafc; border-radius:6px; margin-top:0.25rem; border-left:3px solid #15803d;">
+                <div>${g.como_obter || ''}</div>
+                <div style="margin-top:0.3rem; display:flex; gap:0.8rem; flex-wrap:wrap; color:var(--text-muted);">
+                  ${g.canal ? `<span>📍 ${g.canal}</span>` : ''}
+                  ${g.custo_estimado ? `<span>💰 ${g.custo_estimado}</span>` : ''}
+                  ${g.prazo_estimado ? `<span>⏱ ${g.prazo_estimado}</span>` : ''}
+                  ${g.quem_preenche ? `<span>👤 ${g.quem_preenche}</span>` : ''}
+                </div>
+                ${g.url_oficial ? `<a href="${g.url_oficial}" target="_blank" rel="noopener" style="font-size:0.75rem; color:var(--primary); font-weight:600;">Abrir portal oficial ↗</a>` : ''}
+              </div>
+            </details>` : dl;
+          return `<div data-docid="${d.doc_id}" data-status="${d.status || 'pendente'}" data-bloqueante="${d.bloqueia_protocolo ? 1 : 0}"
+            style="display:flex; gap:0.6rem; align-items:flex-start; padding:0.45rem 0.5rem; border-bottom:1px solid #eee0c0;">
+            <div style="min-width:110px; padding-top:0.1rem;">${_docStatusSel(d.doc_id, d.status || 'pendente', isPlat)}</div>
+            <div style="flex:1;">
+              <div style="font-weight:600; font-size:0.82rem;">${d.doc} ${d.bloqueia_protocolo ? '<span class="badge badge-danger" style="font-size:0.65rem;">bloqueia protocolo</span>' : ''}</div>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:0.1rem;">${d.fase} · ${d.orgao_emissor || '—'}</div>
+              ${guiaHtml}
+            </div>
+          </div>`;
+        };
+        const roteiro = c.roteiro_despacho ? `
+          <div class="doc-section-title" style="margin-top:0.7rem;">Roteiro de despacho — ${c.roteiro_despacho.canal_protocolo || ''}</div>
+          <ol style="margin:0.3rem 0 0.2rem; padding-left:1.3rem; font-size:0.8rem;">
+            ${(c.roteiro_despacho.passos || []).map(p => `<li style="margin-bottom:0.3rem;"><strong>${p.titulo}.</strong> <span style="color:var(--text-muted);">${p.detalhe}</span></li>`).join('')}
+          </ol>
+          ${c.roteiro_despacho.url_canal ? `<a href="${c.roteiro_despacho.url_canal}" target="_blank" rel="noopener" style="font-size:0.78rem; color:var(--primary); font-weight:600;">Abrir canal oficial do gestor ↗</a>` : ''}` : '';
+        html += `<details style="margin-top:0.6rem; border:1px solid var(--card-border); border-radius:8px; padding:0.5rem 0.8rem; background:var(--card-bg);">
+          <summary style="cursor:pointer; font-weight:700;">${c.nome} — <span class="badge badge-danger">${bloq.length} bloqueantes</span> <span class="badge">${c.documentos.length} documentos</span></summary>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin:0.4rem 0;">Gestor: ${c.gestor}. Marque o andamento de cada item — fica salvo no projeto.</p>
+          ${bloq.map(linhaDoc).join('')}${outros.map(linhaDoc).join('')}
+          ${roteiro}
+        </details>`;
+      });
+      host.innerHTML = html;
+    }
+
     async function loadProtocoloChecklists(linhasEl) {
       const host = document.getElementById('protocoloDocs');
       if (!host) return;
+      if (activeProjectId) {
+        try { await loadProtocoloInterativo(host); return; }
+        catch (e) { console.warn('documentacao interativa falhou, fallback estatico', e); }
+      }
       const keys = new Set();
       (linhasEl || []).forEach(l => {
         LINHA_KEY_MAP.forEach(([re, k]) => { if (re.test(l.linha || '')) keys.add(k); });
