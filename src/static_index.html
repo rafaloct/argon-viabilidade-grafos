@@ -769,6 +769,31 @@
               <input type="number" step="0.01" id="trilhaMoveis" placeholder="Ex.: 8000">
             </div>
           </div>
+
+          <details class="disc-panel" id="trilhaDetalheItens">
+            <summary>
+              <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+              <span>Quero detalhar item a item (opcional)</span>
+              <span class="disc-hint">equipamentos, obras e demais bens</span>
+            </summary>
+            <p class="disc-note">Prefere não detalhar? Deixe vazio e informe só os totais acima — a plataforma calcula o resto.</p>
+
+            <div class="disc-subtitle">Equipamentos e obras</div>
+            <table class="disc-table" id="tblTrilhaItens">
+              <thead>
+                <tr>
+                  <th style="width: 34%;">Descrição</th>
+                  <th style="width: 26%;">Categoria</th>
+                  <th style="width: 12%;">Qtd.</th>
+                  <th style="width: 18%;">Valor unitário (R$)</th>
+                  <th style="width: 10%;"></th>
+                </tr>
+              </thead>
+              <tbody id="tbodyTrilhaItens"></tbody>
+            </table>
+            <button type="button" class="btn btn-secondary disc-add" onclick="addTrilhaItem()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> adicionar item</button>
+          </details>
+
           <div class="mun-info-card" id="trilhaFinInfo"></div>
           <div class="trilha-nav">
             <button class="btn btn-secondary" onclick="trilhaGoTo(2)">← Voltar</button>
@@ -2421,6 +2446,33 @@
       tbody.appendChild(tr);
     }
 
+    // TRILHA — detalhamento item a item no passo 3 (mesmo formato de linha de addItemInvestimento)
+    function addTrilhaItem() {
+      const tbody = document.getElementById('tbodyTrilhaItens');
+      if (!tbody) return;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" class="item-descricao" placeholder="Ex.: Câmara fria 20 m²"></td>
+        <td>
+          <select class="item-categoria">
+            <option value="maquinas_equipamentos">Máquinas e equipamentos</option>
+            <option value="moveis_utensilios">Móveis e utensílios</option>
+            <option value="obras_civis">Obras civis</option>
+            <option value="veiculo">Veículo</option>
+            <option value="instalacoes">Instalações</option>
+            <option value="montagem_engenharia">Montagem e engenharia</option>
+            <option value="ensaios_operacionais">Ensaios operacionais</option>
+            <option value="treinamento">Treinamento</option>
+            <option value="terreno">Terreno</option>
+          </select>
+        </td>
+        <td><input type="number" class="item-quantidade" min="0" step="0.01" placeholder="1"></td>
+        <td><input type="number" class="item-valor" min="0" step="0.01" placeholder="0,00"></td>
+        <td><button type="button" class="btn btn-secondary disc-remove" onclick="removeDiscRow(this)" title="Remover item">&times;</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
     function addQuadroPessoal() {
       const tbody = document.getElementById('tbodyQuadroPessoal');
       if (!tbody) return;
@@ -2506,7 +2558,26 @@
           });
         }
       });
-      if (itensInvestimento.length > 0) inputs.itens_investimento = itensInvestimento;
+
+      // Trilha do Produtor (passo 3): a trilha não monta payload próprio — ela preenche
+      // o formulário técnico via trilhaSyncToEngine() e chama evaluateProject(), então as
+      // linhas de #tbodyTrilhaItens são serializadas aqui. Se o modo técnico também tiver
+      // itens preenchidos, o técnico prevalece (evita dupla contagem do mesmo investimento).
+      const itensTrilha = [];
+      document.querySelectorAll('#tbodyTrilhaItens tr').forEach(tr => {
+        const descricao = (tr.querySelector('.item-descricao') || {}).value || '';
+        const valor_unitario = parseFloat((tr.querySelector('.item-valor') || {}).value) || 0;
+        if (descricao.trim() !== '' || valor_unitario > 0) {
+          itensTrilha.push({
+            categoria: (tr.querySelector('.item-categoria') || {}).value || 'maquinas_equipamentos',
+            descricao: descricao.trim(),
+            quantidade: parseFloat((tr.querySelector('.item-quantidade') || {}).value) || 0,
+            valor_unitario: valor_unitario
+          });
+        }
+      });
+      const itensFinal = itensInvestimento.length > 0 ? itensInvestimento : itensTrilha;
+      if (itensFinal.length > 0) inputs.itens_investimento = itensFinal;
 
       const quadroPessoal = [];
       document.querySelectorAll('#tbodyQuadroPessoal tr').forEach(tr => {
@@ -3297,8 +3368,14 @@
       const capex = (parseFloat(document.getElementById('trilhaObras').value) || 0)
         + (parseFloat(document.getElementById('trilhaMaquinas').value) || 0)
         + (parseFloat(document.getElementById('trilhaMoveis').value) || 0);
-      if (capex <= 0) {
-        alert('Informe pelo menos uma estimativa de investimento (obras, máquinas ou móveis).');
+      // Detalhamento item a item (opcional) também conta como investimento informado
+      const capexItens = Array.from(document.querySelectorAll('#tbodyTrilhaItens tr')).reduce((sum, tr) => {
+        const qtd = parseFloat((tr.querySelector('.item-quantidade') || {}).value) || 0;
+        const val = parseFloat((tr.querySelector('.item-valor') || {}).value) || 0;
+        return sum + qtd * val;
+      }, 0);
+      if (capex + capexItens <= 0) {
+        alert('Informe pelo menos uma estimativa de investimento (obras, máquinas ou móveis) — ou detalhe item a item.');
         return;
       }
       const btn = document.getElementById('btnTrilhaFinish');

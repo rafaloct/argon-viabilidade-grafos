@@ -868,12 +868,32 @@ class FinancialViabilityDAG:
             (sum(deducoes_vendas) / sum(rob) * 100.0) if sum(rob) > 0 else 0.0, 2
         )
         reforma_tributaria_consumo = {
-            "base_legal": "EC nº 132/2023 (ADCT arts. 125–128) e LC nº 214/2025 (IBS, CBS, Imposto Seletivo)",
+            "base_legal": "EC nº 132/2023 (ADCT arts. 125–133) e LC nº 214/2025 (IBS, CBS, Imposto Seletivo), alterada pela LC nº 227/2026 (CGIBS)",
             "fonte_oficial": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
+            "fontes_primarias": [
+                {"nome": "EC 132/2023 (ADCT arts. 125-133)", "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm", "orgao": "Planalto"},
+                {"nome": "LC 214/2025 — IBS, CBS, IS; Cesta Básica arts. 125-126 + Anexo I", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm", "orgao": "Planalto"},
+                {"nome": "LC 227/2026 — CGIBS; altera a LC 214", "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm", "orgao": "Planalto"},
+                {"nome": "Nota Técnica SERT/MF — alíquotas de referência 26,5%", "url": "https://www.gov.br/fazenda/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria/regulamentacao-da-reforma-tributaria/lei-geral-do-ibs-da-cbs-e-do-imposto-seletivo/notas/nota-tecnica-aliquotas_2024-07-01_sertmf-1.pdf", "orgao": "Ministério da Fazenda"},
+                {"nome": "Cronograma oficial de transição", "url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/entenda", "orgao": "Receita Federal"},
+            ],
+            "registro_legislativo_senado": {
+                "pec_45_2019_materia_codigo": 158930,
+                "plp_68_2024_materia_codigo": 164914,
+                "api_dados_abertos": "https://legis.senado.leg.br/dadosabertos/materia/{codigo}.json",
+                "veto": "VET 7/2025 (apreciado em 17/06/2025): vetos não afetaram a cesta básica nem a alíquota de referência",
+            },
+            "aliquota_referencia_status": {
+                "trava_legal_pct": 26.5,
+                "aliquota_oficial_fixada": False,
+                "estimativas_recentes_pct": "~27,9–28,1 (estimativa; TCU calculou CBS de referência 11,3% em out/2026; resolução do Senado prevista até 15/12/2026)",
+                "cenario_alto_sugerido_pct": 28.0,
+                "detalhe_cbs_2027_2028": "CBS de transição = alíquota de referência menos 0,1 p.p. (art. 347 LC 214/2025)",
+            },
             "cronograma_transicao": cronograma_rt,
             "produto_cesta_basica_nacional": cesta_basica,
             "regra_cesta_basica": (
-                "Anexo I da LC 214/2025: alíquota zero de IBS e CBS (inclui carnes e derivados). "
+                "Anexo I da LC 214/2025, item 19 (NCM 02.01–02.10): alíquota zero de IBS e CBS — cClassTrib 200003/CST 200. "
                 if cesta_basica else
                 "Fora do Anexo I: alíquota de referência do IVA dual, salvo redução setorial (Anexo VII: −60%)."
             ),
