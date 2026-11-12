@@ -49,7 +49,9 @@
     "M61_DYNAMIC_UX_AND_AI_PHASE1_SCAFFOLD",
     "M62",
     "M63_MEMORIAL_IA_DOCUMENTOS",
-    "M64_LLM_REAL_OPENROUTER_VOICE_EXTRACT"
+    "M64_LLM_REAL_OPENROUTER_VOICE_EXTRACT",
+    "M65_STT_SERVER_SIDE",
+    "M66_NARRATIVE_POLISH_LLM"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -186,8 +188,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.39.0",
-  "ultimo_milestone": "M64: Backend LLM real (OpenRouter) no voiceToMvpsFlow — extract_with_llm() chama OpenAI-compat chat/completions com response_format=json_object, prompt pt-BR com contrato estrito, normalização mensal×12 idêntica ao mock, engine=openrouter:<modelo>; fallback automático para mock_deterministic sem chave ou em qualquer falha (timeout/HTTP/JSON inválido). Ativação: OPENROUTER_API_KEY (+AI_EXTRACT_MODEL opcional) no env do Dokploy.",
+  "versao_plataforma": "1.40.0",
+  "ultimo_milestone": "M65+M66: STT server-side (/ai/voice-extract-audio via modelo omni OpenRouter, multipart/base64, 501 elegante) + polimento LLM do memorial (conectivos apenas, tokens preservados, fallback por seção, dupla barreira Numeric Leak pós-render).",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -251,6 +253,28 @@
         "tests/test_ai_flows.py"
       ],
       "verificacao": "5 novos testes LLM (sem chave→None, JSON ok→schema+×12+engine, JSON ruim→fallback, erro HTTP→fallback, endpoint→mock sem chave); 17 testes ai_flows verdes."
+    },
+    {
+      "id": "M65",
+      "descricao": "STT server-side: src/audio_transcribe.py (transcribe_audio via input_audio OpenAI-compat, AI_STT_MODEL=nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, fail-open com warning) + POST /ai/voice-extract-audio (multipart file/audio OU JSON audio_base64+media_type, limite 10MB→413, STT falha→501 orientando fallback texto, resposta = mesmo shape + transcript + stt_engine). Helper _voice_extraction_payload compartilha pipeline com /ai/voice-extract. requirements +python-multipart.",
+      "arquivos": [
+        "src/audio_transcribe.py",
+        "src/api.py",
+        "tests/test_audio_transcribe.py",
+        "requirements.txt"
+      ],
+      "verificacao": "14 testes novos; 286 passed"
+    },
+    {
+      "id": "M66",
+      "descricao": "Polimento LLM do memorial: polish_narrative_llm() reescreve conectivos via OpenRouter (AI_POLISH_MODEL=nemotron-3.5-super-vl:free) preservando multiset exato de tokens {{NODE}}/{{KPI}} e rejeitando dígitos livres (allowlist normativa 7.827/1989, 1993, 2045); fallback por seção (polished flag); engine openrouter:<modelo>[:parcial]. Segunda barreira pós-render _rendered_free_digits() em documents.py reverte bundle inteiro se cifra sem binding sobreviver. Rodapé indica prosa polida. /ai/narrative-preview agora usa polimento e reporta bundle.engine.",
+      "arquivos": [
+        "src/ai_flows.py",
+        "src/documents.py",
+        "src/api.py",
+        "tests/test_narrative_polish.py"
+      ],
+      "verificacao": "11 testes novos; 298 passed; golden master intacto"
     }
   ]
 }

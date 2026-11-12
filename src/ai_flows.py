@@ -375,6 +375,14 @@ class NarrativeSection(BaseModel):
     texto_tokens: str = Field(
         description="Prosa com tokens {{NODE:key}}/{{KPI:path}} — zero cifras livres"
     )
+    polished: bool = Field(
+        default=False,
+        description=(
+            "True quando texto_tokens foi reescrito por LLM "
+            "(polish_narrative_llm) com o conjunto de tokens preservado; "
+            "False = prosa determinística original."
+        ),
+    )
 
 
 class NarrativeBundle(BaseModel):
@@ -468,7 +476,10 @@ def _bind_keyed(
             unresolved.append(key)
             return match.group(0)
         rendered = formatter_for(key)(value)
-        bindings.append({"token": match.group(0), "kind": kind, "key": key, "valor": value})
+        bindings.append({
+            "token": match.group(0), "kind": kind, "key": key,
+            "valor": value, "rendered": rendered,
+        })
         return rendered
 
     return guardrails.TOKEN_RE.sub(_sub, text), bindings, unresolved
@@ -514,3 +525,148 @@ def render_narrative(
         "bindings": bindings,
         "unresolved": sorted(set(unresolved)),
     }
+
+
+# ---------------------------------------------------------------------------
+# Polimento LLM das seções narrativas (prosa bancária, tokens preservados)
+# ---------------------------------------------------------------------------
+#
+# O LLM apenas REESCREVE conectivos — nunca transporta cifra. Dupla validação
+# por seção: (a) o multiconjunto de tokens {{NODE:}}/{{KPI:}} deve ser idêntico
+# ao original (ordem pode mudar); (b) nenhum dígito fora de tokens e fora da
+# allowlist normativa de guardrails.py. Falha numa seção → aquela seção cai no
+# texto determinístico (fallback por seção, não global). Se nenhuma seção for
+# polida (sem chave, HTTP down, todas rejeitadas) → retorna None e o caller usa
+# o bundle original.
+
+_POLISH_PROMPT = (
+    "Reescreva o texto para prosa bancária mais natural em pt-BR, MANTENDO "
+    "todos os tokens {{NODE:…}}/{{KPI:…}} intactos e na mesma posição "
+    "semântica. Proibido inserir qualquer número/cifra. Responda apenas o "
+    "texto reescrito."
+)
+
+_POLISH_DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
+
+
+def _polish_llm_config() -> Optional[tuple]:
+    """Reusa ``_llm_config`` (OPENROUTER_API_KEY/BASE_URL) com modelo próprio:
+    env ``AI_POLISH_MODEL``, default ``_POLISH_DEFAULT_MODEL``."""
+    cfg = _llm_config()
+    if cfg is None:
+        return None
+    import os
+    url, key, _extract_model = cfg
+    model = (os.environ.get("AI_POLISH_MODEL") or _POLISH_DEFAULT_MODEL).strip()
+    return url, key, model
+
+
+def _token_multiset(text: str) -> List[tuple]:
+    """Lista ordenada de tokens (kind, key) — comparação multiconjunto permite
+    mudança de ordem, mas exige mesmos tokens com mesma multiplicidade."""
+    return sorted(guardrails.TOKEN_RE.findall(text or ""))
+
+
+def _has_free_digits(text: str) -> bool:
+    """True se há dígito fora de tokens ``{{…}}`` e fora dos literais
+    normativos allowlistados (Lei nº 7.827/1989, marcos 1993/2010/2045…)."""
+    residual = guardrails.TOKEN_RE.sub("", text or "")
+    for literal in guardrails.NORMATIVE_LITERAL_ALLOWLIST:
+        residual = residual.replace(literal, "")
+    return re.search(r"\d", residual) is not None
+
+
+def _polish_text_llm(url: str, key: str, model: str, texto: str) -> Optional[str]:
+    """Uma chamada chat/completions: retorna o texto reescrito ou levanta
+    exceção (HTTP/parse) para o caller tratar como falha da seção."""
+    import httpx
+    resp = httpx.post(
+        url,
+        headers={"Authorization": f"Bearer {key}"},
+        json={
+            "model": model,
+            "temperature": 0.3,
+            "messages": [
+                {"role": "system", "content": _POLISH_PROMPT},
+                {"role": "user", "content": texto},
+            ],
+        },
+        timeout=30.0,
+    )
+    resp.raise_for_status()
+    content = resp.json()["choices"][0]["message"]["content"]
+    return (content or "").strip() or None
+
+
+def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
+    """Polimento LLM do memorial: reescreve ``texto_tokens`` mantendo tokens.
+
+    Fallback por seção: cada ``NarrativeSection`` que falhar na chamada ou na
+    validação (tokens ≠ ou dígito livre) mantém o texto determinístico e fica
+    com ``polished=False``. ``engine`` do bundle resultante:
+
+    - ``openrouter:<modelo>`` quando TODAS as seções foram polidas e aceitas;
+    - ``openrouter:<modelo>:parcial`` quando só parte passou (auditoria lê
+      ``polished`` seção a seção);
+    - retorna ``None`` quando não há chave, o provider falha ou nenhuma seção
+      passou na validação — os callers seguem com o bundle original.
+    """
+    cfg = _polish_llm_config()
+    if cfg is None or bundle is None or not bundle.secoes:
+        return None
+    url, key, model = cfg
+
+    import logging
+    log = logging.getLogger(__name__)
+
+    secoes_out: List[NarrativeSection] = []
+    polished_count = 0
+    for s in bundle.secoes:
+        candidate: Optional[str] = None
+        try:
+            candidate = _polish_text_llm(url, key, model, s.texto_tokens)
+        except Exception as exc:
+            log.warning(
+                "narrative-polish: LLM %s falhou na seção %s (%s: %s) — texto determinístico",
+                model, s.secao_id, type(exc).__name__, exc,
+            )
+        if candidate is not None:
+            if _token_multiset(candidate) != _token_multiset(s.texto_tokens):
+                log.warning(
+                    "narrative-polish: seção %s rejeitada — conjunto de tokens divergente",
+                    s.secao_id,
+                )
+                candidate = None
+            elif _has_free_digits(candidate):
+                log.warning(
+                    "narrative-polish: seção %s rejeitada — dígito livre fora de token",
+                    s.secao_id,
+                )
+                candidate = None
+        if candidate is not None:
+            secoes_out.append(NarrativeSection(
+                secao_id=s.secao_id, titulo=s.titulo,
+                texto_tokens=candidate, polished=True,
+            ))
+            polished_count += 1
+        else:
+            secoes_out.append(NarrativeSection(
+                secao_id=s.secao_id, titulo=s.titulo,
+                texto_tokens=s.texto_tokens, polished=False,
+            ))
+
+    if polished_count == 0:
+        return None
+
+    engine = (
+        f"openrouter:{model}"
+        if polished_count == len(secoes_out)
+        else f"openrouter:{model}:parcial"
+    )
+    out = NarrativeBundle(kind=bundle.kind, secoes=secoes_out, engine=engine)
+    out.leaks = [
+        {"secao_id": s.secao_id, **leak}
+        for s in secoes_out
+        for leak in guardrails.scan_numeric_leaks(s.texto_tokens)
+    ]
+    return out

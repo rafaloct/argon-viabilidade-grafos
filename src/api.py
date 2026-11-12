@@ -1,6 +1,8 @@
 """API FastAPI da plataforma Desenvolve TO (porta 8000)."""
 
 from __future__ import annotations
+import base64
+import binascii
 import dataclasses
 import os
 import re
@@ -8,7 +10,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
@@ -16,6 +18,7 @@ from src import (
     __version__,
     ai_flows,
     api_fco,
+    audio_transcribe,
     checklist_documental,
     db,
     documents,
@@ -581,16 +584,11 @@ class NarrativePreviewRequest(BaseModel):
     kind: str = "carta_consulta"
 
 
-@app.post("/ai/voice-extract")
-def ai_voice_extract(body: VoiceExtractRequest) -> dict:
-    """Scaffold do ``voiceToMvpsFlow``: transcrição → nós-raiz MVPS tipados.
-
-    Opera em modo ``mock_deterministic`` até a conexão do backend Genkit
-    (Cloud Speech-to-Text v2 + Gemini structured output). Nunca calcula:
-    apenas estrutura campos e marca defaults contaminados do caso-base.
-    """
-    extraction = ai_flows.extract_with_llm(body.transcript) \
-        or ai_flows.extract_mvps_from_transcript(body.transcript)
+def _voice_extraction_payload(transcript: str) -> dict:
+    """Pipeline compartilhado dos endpoints de voz: LLM → mock determinístico →
+    inputs_parciais / missing_human_nodes / template_defaults."""
+    extraction = ai_flows.extract_with_llm(transcript) \
+        or ai_flows.extract_mvps_from_transcript(transcript)
     inputs_parciais = {
         n.node_key: n.extracted_value for n in extraction.extracted_nodes
     }
@@ -599,6 +597,109 @@ def ai_voice_extract(body: VoiceExtractRequest) -> dict:
         "inputs_parciais": inputs_parciais,
         "missing_human_nodes": detect_missing_human_inputs(inputs_parciais),
         "template_defaults": detect_template_default_inheritance(inputs_parciais),
+    }
+
+
+@app.post("/ai/voice-extract")
+def ai_voice_extract(body: VoiceExtractRequest) -> dict:
+    """Scaffold do ``voiceToMvpsFlow``: transcrição → nós-raiz MVPS tipados.
+
+    Opera em modo ``mock_deterministic`` até a conexão do backend Genkit
+    (Cloud Speech-to-Text v2 + Gemini structured output). Nunca calcula:
+    apenas estrutura campos e marca defaults contaminados do caso-base.
+    """
+    return _voice_extraction_payload(body.transcript)
+
+
+_AUDIO_MAX_BYTES = 10 * 1024 * 1024
+# Content-Length do envelope: base64 infla ~4/3 e multipart adiciona boundary;
+# acima disso o áudio decodificado certamente excede o limite → 413 antecipado.
+_AUDIO_MAX_ENVELOPE_BYTES = _AUDIO_MAX_BYTES * 3 // 2 + 1024 * 1024
+
+
+@app.post("/ai/voice-extract-audio")
+async def ai_voice_extract_audio(request: Request) -> dict:
+    """STT server-side: áudio (multipart ``file`` ou JSON ``audio_base64``) →
+    transcrição via modelo omni → mesmo pipeline do ``/ai/voice-extract``.
+
+    Pensado para produtores sem Web Speech API no navegador. Se o STT falhar
+    ou não estiver configurado, retorna 501 — o cliente deve transcrever
+    localmente e chamar ``POST /ai/voice-extract`` com o texto.
+    """
+    declared_len = request.headers.get("content-length") or ""
+    if declared_len.isdigit() and int(declared_len) > _AUDIO_MAX_ENVELOPE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Áudio excede o limite de {_AUDIO_MAX_BYTES // (1024 * 1024)} MB.",
+        )
+
+    content_type = (request.headers.get("content-type") or "").lower()
+    if content_type.startswith("multipart/form-data"):
+        try:
+            form = await request.form()
+        except Exception as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Corpo multipart inválido (python-multipart requerido): {exc}",
+            )
+        upload = form.get("file") or form.get("audio")
+        if upload is None or not hasattr(upload, "read"):
+            raise HTTPException(
+                status_code=422,
+                detail="Envie o arquivo de áudio no campo multipart 'file'.",
+            )
+        audio_bytes = await upload.read()
+        media_type = str(
+            form.get("media_type") or getattr(upload, "content_type", "") or "audio/wav"
+        )
+    else:
+        try:
+            body = await request.json()
+        except Exception:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Envie multipart com campo 'file' ou JSON "
+                    "{'audio_base64', 'media_type'}."
+                ),
+            )
+        b64 = body.get("audio_base64")
+        if not isinstance(b64, str) or not b64.strip():
+            raise HTTPException(
+                status_code=422, detail="Campo 'audio_base64' ausente ou inválido."
+            )
+        try:
+            audio_bytes = base64.b64decode(b64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(
+                status_code=422, detail="'audio_base64' não é base64 válido."
+            )
+        media_type = str(body.get("media_type") or "audio/wav")
+
+    if not audio_bytes:
+        raise HTTPException(status_code=422, detail="Payload de áudio vazio.")
+    if len(audio_bytes) > _AUDIO_MAX_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Áudio excede o limite de {_AUDIO_MAX_BYTES // (1024 * 1024)} MB.",
+        )
+
+    transcript = audio_transcribe.transcribe_audio(audio_bytes, media_type)
+    if transcript is None:
+        raise HTTPException(
+            status_code=501,
+            detail=(
+                "Transcrição de áudio indisponível no servidor (STT não "
+                "configurado ou o modelo recusou o formato). Transcreva o "
+                "áudio no cliente (ex.: Web Speech API) e envie o texto para "
+                "POST /ai/voice-extract."
+            ),
+        )
+
+    return {
+        **_voice_extraction_payload(transcript),
+        "transcript": transcript,
+        "stt_engine": audio_transcribe.stt_engine_id(),
     }
 
 
@@ -622,9 +723,10 @@ def ai_narrative_preview(body: NarrativePreviewRequest) -> dict:
             detail=f"Divisão por zero durante a avaliação do DAG: {exc}",
         )
     bundle = ai_flows.compose_narrative_tokens(kind=body.kind)
+    bundle = ai_flows.polish_narrative_llm(bundle) or bundle
     rendered = ai_flows.render_narrative(bundle, result, dataclasses.asdict(inp))
     return {
-        "engine": ai_flows.BACKEND_ID,
+        "engine": bundle.engine,
         "kind": body.kind,
         "secoes_tokens": [s.model_dump() for s in bundle.secoes],
         "leaks": bundle.leaks,
