@@ -4,32 +4,44 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Desenvolve TO — Argon Viabilidade Econômico-Financeira (Tocantins 2045)</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
   <!-- Cytoscape.js para renderização do Grafo DAG (Milestone M12) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js"></script>
   <style>
     :root {
-      --bg: #f4f1e8;
-      --card-bg: #ffffff;
-      --card-inner: #faf8f1;
-      --card-border: #e0d9c4;
-      --card-border-glow: #c9c0a4;
-      --card-hover: #f6f2e6;
-      --text: #2b2a23;
-      --text-muted: #7a7260;
-      --primary: #2e7d5b;
-      --primary-hover: #236148;
-      --accent: #1e7a4a;
-      --accent-muted: rgba(30, 122, 74, 0.10);
-      --warning: #b07c10;
-      --danger: #b8432e;
-      --purple: #7a4fa3;
-      --agua: #2f7e8f;
-      --dourado: #c9992e;
-      --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --font-mono: "JetBrains Mono", monospace;
+      /* ===== CAPIM DOURADO / JALAPÃO — identidade editorial do Tocantins =====
+         Papel quente + tinta de documento oficial + rio (interativo) +
+         ocre/barro (acentos) + ouro de capim apenas como geometria. Flat. */
+      --bg: #f5efe0;               /* papel quente */
+      --card-bg: #fdf8ea;          /* cartão de papel */
+      --card-inner: #f3ecd7;       /* papel interno */
+      --input-bg: #fffdf5;         /* papel de preenchimento */
+      --card-border: #d9cdaa;      /* filete de palha */
+      --card-border-glow: #bfae83;
+      --card-hover: #f1e9d2;
+      --text: #2b2418;             /* tinta escura */
+      --text-soft: #57503d;
+      --text-muted: #6f6654;
+      --primary: #155e63;          /* rio profundo — interativo */
+      --primary-hover: #0e4649;
+      --accent: #3f5d33;           /* verde-mata — viável/sucesso */
+      --accent-muted: rgba(63, 93, 51, 0.10);
+      --ocre: #8a4b21;             /* ocre/sienna profundo */
+      --ocre-deep: #7a4218;        /* barro queimado escuro */
+      --ocre-darkest: #5f3418;
+      --band: #342916;             /* faixa tinta-ocre do cabeçalho */
+      --warning: #8a5c0e;          /* ouro-velho escuro (texto) */
+      --danger: #a53f27;           /* barro queimado (erro) */
+      --purple: #6d4a86;
+      --agua: #155e63;
+      --dourado: #b8932e;          /* capim dourado — SÓ geometria */
+      --dourado-suave: #e0c878;    /* ouro claro sobre fundo escuro */
+      --font-display: "Fraunces", "Iowan Old Style", Georgia, "Times New Roman", serif;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      /* Motivo trançado de capim dourado (zigzag/diamante) — reutilizado na faixa
+         superior e nos divisores de seção. */
+      --motif-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 6.5 L6 1.5 L12 6.5 L18 1.5 L24 6.5' fill='none' stroke='%23b8932e' stroke-width='1'/%3E%3Cpath d='M0 1.5 L6 6.5 L12 1.5 L18 6.5 L24 1.5' fill='none' stroke='%237a5a1e' stroke-width='0.75'/%3E%3C/svg%3E");
+      --motif-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 6.5 L6 1.5 L12 6.5 L18 1.5 L24 6.5' fill='none' stroke='%23b8932e' stroke-width='1'/%3E%3Cpath d='M0 1.5 L6 6.5 L12 1.5 L18 6.5 L24 1.5' fill='none' stroke='%23cbbd95' stroke-width='0.75'/%3E%3C/svg%3E");
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -40,9 +52,26 @@
       padding: 0 0 3rem 0;
       -webkit-font-smoothing: antialiased;
     }
+    /* Faixa trançada de capim dourado no topo da página */
+    .motif-strip {
+      height: 8px;
+      background-color: var(--band);
+      background-image: var(--motif-dark);
+      background-repeat: repeat-x;
+      background-position: center;
+    }
+    /* Divisor de seção com o mesmo trançado, sobre papel */
+    .motif-divider {
+      height: 8px;
+      margin: 1.4rem 0 0.4rem 0;
+      background-image: var(--motif-light);
+      background-repeat: repeat-x;
+      background-position: center;
+      opacity: 0.85;
+    }
     .top-gov-bar {
-      background: #1f4433;
-      border-bottom: 3px solid var(--dourado);
+      background: var(--band);
+      border-bottom: 2px solid var(--dourado);
       padding: 0.5rem 1.25rem;
       font-size: 0.78rem;
       display: flex;
@@ -50,7 +79,7 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 0.5rem;
-      color: #e6e0cf;
+      color: #e4dcc2;
     }
     .top-gov-bar .brand {
       display: flex;
@@ -58,17 +87,17 @@
       gap: 0.5rem;
       font-weight: 700;
       letter-spacing: 0.04em;
-      color: #ffffff;
+      color: #fdf8ea;
     }
-    .top-gov-bar .brand span { color: #e8c26a; }
+    .top-gov-bar .brand span { color: #e0c878; }
     .top-gov-bar .entities {
-      color: #c9c0a4;
+      color: #bfae83;
       font-size: 0.75rem;
     }
     .top-gov-bar .status-pill {
-      background: rgba(233, 226, 207, 0.12);
-      color: #e8dfc4;
-      border: 1px solid rgba(233, 226, 207, 0.28);
+      background: rgba(224, 200, 120, 0.12);
+      color: #e9dfbd;
+      border: 1px solid rgba(224, 200, 120, 0.28);
       padding: 0.18rem 0.55rem;
       border-radius: 6px;
       font-size: 0.72rem;
@@ -80,7 +109,7 @@
     .status-dot {
       width: 7px;
       height: 7px;
-      background: #1e7a4a;
+      background: var(--dourado-suave);
       border-radius: 50%;
     }
     .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem; }
@@ -97,31 +126,36 @@
       font-weight: 700;
       margin-right: 0.4rem;
       margin-bottom: 0.4rem;
-      background: #f0ecdf;
-      color: #57534a;
+      background: #efe7cf;
+      color: #57503d;
       border: 1px solid var(--card-border);
     }
     .badge-primary {
-      background: rgba(47, 126, 143, 0.1);
+      background: rgba(21, 94, 99, 0.1);
       color: var(--primary);
-      border-color: rgba(47, 126, 143, 0.25);
+      border-color: rgba(21, 94, 99, 0.25);
     }
     .badge-warn {
-      background: rgba(176, 124, 16, 0.1);
+      background: rgba(138, 92, 14, 0.1);
       color: var(--warning);
-      border-color: rgba(176, 124, 16, 0.25);
+      border-color: rgba(138, 92, 14, 0.25);
     }
     .badge-purple {
-      background: #f0ecdf;
-      color: #5b93a0;
-      border-color: #d5ccae;
+      background: #efe7cf;
+      color: #8a5a22;
+      border-color: #d3c49d;
     }
     .badge-accent {
-      background: rgba(30, 122, 74, 0.1);
+      background: rgba(63, 93, 51, 0.1);
       color: var(--accent);
-      border-color: rgba(30, 122, 74, 0.25);
+      border-color: rgba(63, 93, 51, 0.25);
     }
-    h1 { font-size: 2.1rem; margin: 0.6rem 0 0.3rem 0; color: var(--text); letter-spacing: -0.025em; font-weight: 800; }
+    /* Tipografia editorial: serifada para títulos/display, sans para corpo e formulários */
+    h1, h2, h3, .panel-title, .module-title {
+      font-family: var(--font-display);
+      letter-spacing: -0.015em;
+    }
+    h1 { font-size: 2.1rem; margin: 0.6rem 0 0.3rem 0; color: var(--text); font-weight: 700; }
     p.lead { color: var(--text-muted); font-size: 1rem; max-width: 950px; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
     .btn {
@@ -138,19 +172,19 @@
       border: 1px solid transparent;
       font-family: inherit;
     }
-    .btn-primary { background: var(--primary); color: #ffffff; border-color: #236148; }
-    .btn-primary:hover { background: #236148; }
-    .btn-accent { background: #a8780f; color: #ffffff; border-color: #8a650c; }
-    .btn-accent:hover { background: #8a650c; }
-    .btn-secondary { background: #ffffff; color: var(--text); border-color: var(--card-border); }
-    .btn-secondary:hover { border-color: #b3ab90; background: #f6f2e6; color: var(--text); }
+    .btn-primary { background: var(--primary); color: #fdf8ea; border-color: var(--primary-hover); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent { background: var(--ocre-deep); color: #fdf8ea; border-color: var(--ocre-darkest); }
+    .btn-accent:hover { background: var(--ocre-darkest); }
+    .btn-secondary { background: var(--card-bg); color: var(--text); border-color: var(--card-border); }
+    .btn-secondary:hover { border-color: #a89a76; background: var(--card-hover); color: var(--text); }
     
     .stepper-bar {
       display: flex;
       overflow-x: auto;
       gap: 0.35rem;
       padding: 0.5rem;
-      background: #1f4433;
+      background: var(--band);
       border: 1px solid var(--card-border);
       border-radius: 8px;
       margin-bottom: 1.5rem;
@@ -163,15 +197,15 @@
       flex: 1;
       min-width: 105px;
       padding: 0.45rem 0.55rem;
-      background: #ffffff;
+      background: #fdf8ea;
       border: 1px solid var(--card-border);
       border-radius: 6px;
       text-align: center;
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .step-item:hover { border-color: var(--primary); background: #f6f2e6; }
-    .step-item.active { border-color: var(--primary); background: rgba(47, 126, 143, 0.1); }
+    .step-item:hover { border-color: var(--primary); background: #f1e9d2; }
+    .step-item.active { border-color: var(--primary); background: rgba(21, 94, 99, 0.1); }
     .step-num { font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
     .step-name { font-size: 0.78rem; font-weight: 700; color: var(--text); margin-top: 0.1rem; white-space: nowrap; }
 
@@ -184,9 +218,9 @@
       height: 20px;
       min-width: 20px;
       border-radius: 50%;
-      background: rgba(47, 126, 143, 0.1);
-      color: #2f7e8f;
-      border: 1px solid rgba(47, 126, 143, 0.3);
+      background: rgba(21, 94, 99, 0.1);
+      color: #155e63;
+      border: 1px solid rgba(21, 94, 99, 0.3);
       font-family: var(--font-mono);
       font-size: 0.74rem;
       font-weight: 800;
@@ -198,22 +232,22 @@
       margin-left: 0.4rem;
     }
     .help-btn:hover {
-      background: #2f7e8f;
-      color: #f4f1e8;
-      border-color: #2f7e8f;
+      background: #155e63;
+      color: #f5efe0;
+      border-color: #155e63;
       transform: scale(1.08);
     }
     .explain-panel {
       display: none;
-      background: #f2f6f2;
-      border: 1px solid rgba(47, 126, 143, 0.25);
-      border-left: 3px solid #2f7e8f;
+      background: #f0ecda;
+      border: 1px solid rgba(21, 94, 99, 0.25);
+      border-left: 3px solid #155e63;
       border-radius: 6px;
       padding: 0.85rem 1rem;
       margin: 0.75rem 0;
       font-size: 0.84rem;
       line-height: 1.55;
-      color: #57534a;
+      color: #57503d;
     }
     .explain-panel.open {
       display: block;
@@ -225,7 +259,7 @@
     }
     .explain-title {
       font-weight: 700;
-      color: #2f7e8f;
+      color: #155e63;
       font-size: 0.86rem;
       margin-bottom: 0.35rem;
       display: flex;
@@ -276,7 +310,7 @@
     .disc-subtitle {
       font-size: 0.78rem;
       font-weight: 700;
-      color: #57534a;
+      color: #57503d;
       text-transform: uppercase;
       letter-spacing: 0.03em;
       margin: 0.9rem 0 0.4rem 0;
@@ -297,7 +331,7 @@
     }
     .disc-table td {
       padding: 0.3rem 0.4rem;
-      border-bottom: 1px solid #efe9d8;
+      border-bottom: 1px solid #eadfc2;
       vertical-align: middle;
     }
     .disc-table input, .disc-table select {
@@ -319,7 +353,7 @@
 
     @keyframes highlightPulse {
       0% { border-color: var(--primary); }
-      50% { border-color: #2f7e8f; box-shadow: 0 0 15px rgba(47, 126, 143, 0.25); }
+      50% { border-color: var(--dourado); }
       100% { border-color: var(--card-border); }
     }
     .highlight-module {
@@ -335,7 +369,7 @@
       transition: all 0.2s ease;
     }
     .module-panel:hover {
-      border-color: #c9c0a4;
+      border-color: #bfae83;
     }
     .module-header {
       display: flex;
@@ -357,9 +391,9 @@
       letter-spacing: -0.01em;
     }
     .module-title span.mod-num {
-      background: #e0d9c4;
-      color: #2f7e8f;
-      border: 1px solid rgba(47, 126, 143, 0.2);
+      background: #d9cdaa;
+      color: #155e63;
+      border: 1px solid rgba(21, 94, 99, 0.2);
       padding: 0.15rem 0.5rem;
       border-radius: 4px;
       font-size: 0.72rem;
@@ -400,10 +434,9 @@
     .panel {
       background: var(--card-bg);
       border: 1px solid var(--card-border);
-      border-radius: 14px;
+      border-radius: 10px;
       padding: 1.75rem;
       margin-bottom: 1.5rem;
-      box-shadow: 0 4px 20px rgba(60, 55, 40, 0.14);
     }
     .panel-title { font-size: 1.35rem; color: var(--text); margin-bottom: 0.35rem; font-weight: 700; }
     .panel-subtitle { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 1.25rem; }
@@ -415,11 +448,11 @@
       margin-bottom: 1.25rem;
     }
     .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
-    label { font-size: 0.84rem; font-weight: 600; color: #57534a; }
+    label { font-size: 0.84rem; font-weight: 600; color: #57503d; }
     input, select, textarea {
       padding: 0.65rem 0.85rem;
-      border-radius: 8px;
-      background: #ffffff;
+      border-radius: 6px;
+      background: var(--input-bg);
       border: 1px solid var(--card-border);
       color: var(--text);
       font-size: 0.92rem;
@@ -427,9 +460,9 @@
       transition: border-color 0.15s;
     }
     input:focus, select:focus, textarea:focus {
-      outline: none;
+      outline: 2px solid rgba(21, 94, 99, 0.4);
+      outline-offset: 0;
       border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(47, 126, 143, 0.2);
     }
     
     .kpi-grid {
@@ -441,9 +474,9 @@
     .kpi-card {
       background: var(--card-inner);
       border: 1px solid var(--card-border);
-      border-radius: 12px;
+      border-radius: 8px;
       padding: 1.1rem;
-      box-shadow: 0 2px 10px rgba(60, 55, 40, 0.10);
+      border-top: 2px solid var(--dourado);
     }
     .kpi-card .label { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.03em; }
     .kpi-card .value { font-size: 1.45rem; font-weight: 800; color: var(--accent); margin-top: 0.25rem; font-family: var(--font-mono); }
@@ -464,19 +497,19 @@
     }
     
     .info-box {
-      background: rgba(47, 126, 143, 0.08);
-      border: 1px solid rgba(47, 126, 143, 0.25);
+      background: rgba(21, 94, 99, 0.08);
+      border: 1px solid rgba(21, 94, 99, 0.25);
       border-radius: 10px;
       padding: 0.9rem 1.1rem;
       font-size: 0.88rem;
-      color: #2f7e8f;
+      color: #155e63;
       margin-top: 1rem;
     }
 
     #cy {
       width: 100%;
       height: 560px;
-      background: #ffffff;
+      background: #fdf8ea;
       border: 1px solid var(--card-border);
       border-radius: 12px;
       margin-top: 1rem;
@@ -493,8 +526,8 @@
       border: 1px solid var(--card-border);
     }
     .tornado-label { flex: 0 0 260px; font-size: 0.85rem; font-weight: 600; }
-    .tornado-bar-wrap { flex: 1; display: flex; align-items: center; height: 22px; background: #ffffff; border-radius: 4px; overflow: hidden; position: relative; }
-    .tornado-bar-fill { height: 100%; background: linear-gradient(90deg, #2e7d5b, #2f7e8f); border-radius: 4px; transition: width 0.3s; }
+    .tornado-bar-wrap { flex: 1; display: flex; align-items: center; height: 22px; background: #fdf8ea; border-radius: 4px; overflow: hidden; position: relative; }
+    .tornado-bar-fill { height: 100%; background: var(--ocre); border-radius: 4px; transition: width 0.3s; }
     .tornado-val { flex: 0 0 120px; text-align: right; font-size: 0.85rem; font-weight: 700; color: var(--primary); font-family: var(--font-mono); }
 
     .hist-container {
@@ -502,7 +535,7 @@
       align-items: flex-end;
       gap: 0.5rem;
       height: 200px;
-      background: #ffffff;
+      background: #fdf8ea;
       padding: 1rem;
       border-radius: 10px;
       border: 1px solid var(--card-border);
@@ -518,18 +551,18 @@
     }
     .hist-bar {
       width: 100%;
-      background: linear-gradient(180deg, #2f7e8f, #2e7d5b);
-      border-radius: 4px 4px 0 0;
+      background: var(--primary);
+      border-radius: 3px 3px 0 0;
       transition: height 0.4s;
     }
     .hist-label { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.35rem; text-align: center; }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.1rem; margin-top: 1.5rem; }
-    .card { background: var(--card-inner); border: 1px solid var(--card-border); border-radius: 12px; padding: 1.25rem; transition: transform 0.15s, border-color 0.15s; }
-    .card:hover { border-color: rgba(47, 126, 143, 0.4); transform: translateY(-2px); }
+    .card { background: var(--card-inner); border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem; transition: border-color 0.15s; }
+    .card:hover { border-color: rgba(21, 94, 99, 0.4); }
     .card h3 { font-size: 1.1rem; color: var(--primary); margin-bottom: 0.4rem; font-weight: 700; }
     .card p { color: var(--text-muted); font-size: 0.88rem; }
-    .card code { display: inline-block; margin-top: 0.6rem; padding: 0.25rem 0.5rem; border-radius: 4px; background: #ffffff; font-family: var(--font-mono); font-size: 0.82rem; color: #57534a; }
+    .card code { display: inline-block; margin-top: 0.6rem; padding: 0.25rem 0.5rem; border-radius: 4px; background: #fdf8ea; font-family: var(--font-mono); font-size: 0.82rem; color: #57503d; }
 
     footer {
       margin-top: 3.5rem;
@@ -542,12 +575,12 @@
     pre {
       margin-top: 1rem;
       padding: 1rem;
-      background: #ffffff;
+      background: #fdf8ea;
       border-radius: 8px;
       overflow-x: auto;
       font-family: var(--font-mono);
       font-size: 0.85rem;
-      color: #2f7e8f;
+      color: #155e63;
       max-height: 280px;
     }
 
@@ -571,7 +604,7 @@
       display: flex; align-items: center; justify-content: center;
       position: relative; z-index: 1;
     }
-    .trilha-dot-wrap.done .trilha-dot { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .trilha-dot-wrap.done .trilha-dot { background: var(--primary); border-color: var(--primary); color: #fdf8ea; }
     .trilha-dot-wrap.done::before { background: var(--primary); }
     .trilha-dot-wrap.active .trilha-dot { border-color: var(--primary); color: var(--primary); }
     .trilha-dot-label { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-top: 0.4rem; }
@@ -581,8 +614,8 @@
     .trilha-step.active { display: block; animation: fadeIn 0.2s ease-in; }
     .trilha-card {
       background: var(--card-bg); border: 1px solid var(--card-border);
-      border-radius: 14px; padding: 1.75rem; margin-bottom: 1.25rem;
-      box-shadow: 0 2px 12px rgba(60, 55, 40, 0.08);
+      border-radius: 10px; padding: 1.75rem; margin-bottom: 1.25rem;
+      border-top: 3px solid var(--ocre);
     }
     .trilha-card h3 { font-size: 1.15rem; color: var(--text); margin-bottom: 0.3rem; }
     .trilha-card .trilha-sub { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.25rem; }
@@ -590,28 +623,91 @@
     .trilha-hint { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.3rem; }
     .trilha-hint b { color: var(--primary); }
 
+    /* "Por que perguntamos isso" — linha de contexto em linguagem simples */
+    .trilha-why {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-top: 0.1rem;
+    }
+    .trilha-why b { color: var(--ocre); font-weight: 700; }
+    /* Botão-auxílio "Não sei — usar valor de referência" */
+    .ref-btn {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: none;
+      border: none;
+      padding: 0.1rem 0;
+      color: var(--primary);
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-underline-offset: 3px;
+    }
+    .ref-btn:hover { color: var(--primary-hover); }
+    .ref-btn .ico { width: 0.95em; height: 0.95em; }
+    /* Marcação visual de valor estimado ("revise depois") */
+    input.estimado, select.estimado {
+      border: 1px dashed var(--dourado);
+      background: #fbf2d8;
+    }
+    .est-flag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--warning);
+      letter-spacing: 0.01em;
+    }
+    /* Seletor de modelos de referência (preset territorial) na Trilha */
+    .trilha-preset-box {
+      background: var(--card-inner);
+      border: 1px solid var(--card-border);
+      border-left: 3px solid var(--dourado);
+      border-radius: 8px;
+      padding: 0.95rem 1.1rem;
+      margin-bottom: 1.4rem;
+    }
+    .trilha-preset-box select { margin-top: 0.45rem; width: 100%; }
+    .trilha-fontes {
+      display: none;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-style: italic;
+      border-top: 1px solid var(--card-border);
+      margin-top: 0.6rem;
+      padding-top: 0.5rem;
+      line-height: 1.5;
+    }
+    .trilha-fontes.open { display: block; }
+    .trilha-fontes b { color: var(--ocre); }
+
     .mun-info-card {
-      display: none; background: #f2f6f2; border: 1px solid rgba(30, 122, 74, 0.2);
-      border-left: 3px solid var(--primary); border-radius: 10px;
-      padding: 0.9rem 1.1rem; margin-top: 1rem; font-size: 0.86rem; color: #57534a;
+      display: none; background: #f0ecda; border: 1px solid var(--card-border);
+      border-left: 3px solid var(--primary); border-radius: 8px;
+      padding: 0.9rem 1.1rem; margin-top: 1rem; font-size: 0.86rem; color: #57503d;
     }
     .mun-info-card.open { display: block; }
     .verdict-card {
       border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem;
       border: 1px solid var(--card-border); display: flex; gap: 1rem; align-items: flex-start;
     }
-    .verdict-card.viavel { background: #eef6ef; border-color: rgba(30, 122, 74, 0.35); }
-    .verdict-card.ressalva { background: #faf5e6; border-color: rgba(176, 124, 16, 0.4); }
+    .verdict-card.viavel { background: #ebeee0; border-color: rgba(63, 93, 51, 0.35); }
+    .verdict-card.ressalva { background: #f6efd7; border-color: rgba(138, 92, 14, 0.4); }
     .verdict-icon { font-size: 1.6rem; line-height: 1; }
     .ico { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.12em; flex-shrink: 0; display: inline-block; }
     h1 .ico, h2 .ico { width: 1.1em; height: 1.1em; }
     .btn .ico { width: 1.05em; height: 1.05em; }
     .verdict-title { font-weight: 800; font-size: 1.05rem; color: var(--text); }
-    .verdict-text { font-size: 0.86rem; color: #57534a; margin-top: 0.25rem; }
+    .verdict-text { font-size: 0.86rem; color: #57503d; margin-top: 0.25rem; }
     .trilha-doc-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.85rem 0; }
     .trilha-status {
       display: none; margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: 8px;
-      background: #f2f6f2; border: 1px solid rgba(30, 122, 74, 0.25); font-size: 0.85rem; color: #2b2a23;
+      background: #f0ecda; border: 1px solid rgba(21, 94, 99, 0.3); font-size: 0.85rem; color: #2b2418;
     }
     .trilha-status.open { display: block; }
     .expert-callout {
@@ -622,6 +718,8 @@
   </style>
 </head>
 <body>
+  <!-- FAIXA TRANÇADA DE CAPIM DOURADO (filete superior) -->
+  <div class="motif-strip" aria-hidden="true"></div>
   <!-- TOPBAR GOVERNAMENTAL E BANCÁRIA -->
   <div class="top-gov-bar">
     <div class="brand">
@@ -640,6 +738,7 @@
     <header style="margin-bottom: 1.5rem; border-bottom: none; padding-bottom: 0.25rem;">
       <h1 style="font-size: 1.6rem; margin: 0;">Desenvolve TO <span style="color: var(--text-muted); font-weight: 600;">— Argon Viabilidade</span></h1>
       <p class="lead" style="font-size: 0.92rem;">Viabilidade econômico-financeira de projetos para o Tocantins — FNO / Banco da Amazônia, BNDES, Pronampe e Plano Tocantins 2045.</p>
+      <div class="motif-divider" aria-hidden="true"></div>
     </header>
 
     <!-- ============================================================
@@ -650,10 +749,10 @@
 
       <div class="trilha-hero">
         <span class="badge badge-accent">Gratuito &bull; Oficial Governo do Tocantins</span>
-        <h2>Da sua ideia ao projeto pronto para o banco — em 4 passos.</h2>
-        <p>Você responde perguntas simples. A plataforma monta toda a engenharia financeira, gera os documentos oficiais para o Banco da Amazônia (FNO) e ainda chama você no WhatsApp se faltar algum dado.</p>
+        <h2>Da sua ideia no cerrado ao projeto pronto para o banco — em 4 passos.</h2>
+        <p>Você responde perguntas simples, do seu jeito. A plataforma monta toda a engenharia financeira, gera os documentos oficiais para o Banco da Amazônia (FNO) e ainda chama você no WhatsApp se faltar algum dado.</p>
         <div class="trilha-flags">
-          <span class="trilha-flag" style="background: var(--primary);"></span>
+          <span class="trilha-flag" style="background: var(--ocre);"></span>
           <span class="trilha-flag" style="background: var(--dourado);"></span>
           <span class="trilha-flag" style="background: var(--agua);"></span>
         </div>
@@ -671,26 +770,30 @@
       <div class="trilha-step active" id="trilhaStep1">
         <div class="trilha-card">
           <h3>Quem é você e onde fica o projeto?</h3>
-          <p class="trilha-sub">Com o município, a plataforma já descobre sua vocação econômica, o teto de financiamento FNO e as emendas federais disponíveis.</p>
+          <p class="trilha-sub">Só precisamos saber quem você é e onde o projeto vai ficar — o resto a plataforma descobre sozinha.</p>
           <div class="form-grid">
             <div class="form-group">
-              <label>Nome do projeto ou da empresa *</label>
-              <input type="text" id="trilhaNome" placeholder="Ex.: Queijaria São José do Cerrado">
+              <label>Como se chama o projeto ou a empresa? *</label>
+              <input type="text" id="trilhaNome" placeholder="Ex.: Queijaria Capim Dourado — Associação de Mateiros">
+              <span class="trilha-why"><b>Por que perguntamos:</b> é o nome que vai na capa dos documentos para o banco.</span>
             </div>
             <div class="form-group">
               <label>CNPJ ou CPF</label>
-              <input type="text" id="trilhaDoc" placeholder="Somente números (se tiver)">
+              <input type="text" id="trilhaDoc" placeholder="Ex.: 00123456000199 (só números, se tiver)">
+              <span class="trilha-why"><b>Por que perguntamos:</b> com o número a plataforma busca dados públicos da empresa e preenche parte do dossiê sozinha.</span>
               <span class="trilha-hint">Não tem CNPJ ainda? Tudo bem — o projeto pode ser de pessoa física ou associação.</span>
             </div>
             <div class="form-group">
-              <label>Município do empreendimento *</label>
+              <label>Em que município fica? *</label>
               <select id="trilhaMunicipio" onchange="onTrilhaMunicipioChange()">
                 <option value="Palmas" selected>Palmas</option>
               </select>
+              <span class="trilha-why"><b>Por que perguntamos:</b> cada município tem uma vocação produtiva e um teto de financiamento diferente pelo FNO — de Palmas ao Jalapão.</span>
             </div>
             <div class="form-group">
               <label>Seu WhatsApp (com DDD)</label>
               <input type="text" id="trilhaWhats" placeholder="Ex.: 63999999999">
+              <span class="trilha-why"><b>Por que perguntamos:</b> se faltar algum dado, um técnico chama você por lá — sem precisar voltar aqui.</span>
               <span class="trilha-hint">Usaremos <b>apenas</b> para devolver o resultado e pedir dados que faltarem.</span>
             </div>
           </div>
@@ -705,15 +808,26 @@
       <!-- PASSO 2: PRODUÇÃO -->
       <div class="trilha-step" id="trilhaStep2">
         <div class="trilha-card">
-          <h3>O que você vai produzir?</h3>
-          <p class="trilha-sub">Fale da sua produção em linguagem simples — o motor traduz para a contabilidade do banco.</p>
+          <h3>O que você produz e quanto consegue vender?</h3>
+          <p class="trilha-sub">Conte do seu jeito. Se não souber um número, toque em "usar valor de referência" — dá para ajustar depois.</p>
+
+          <div class="trilha-preset-box">
+            <label for="trilhaPreset" style="font-weight: 700; font-size: 0.88rem;">Quer começar de um modelo pronto do Tocantins?</label>
+            <span class="trilha-why"><b>Por que perguntamos:</b> se a sua atividade parece com um projeto já estudado no estado, usamos os números dele como ponto de partida — você só revisa.</span>
+            <select id="trilhaPreset" onchange="applyTrilhaPreset()">
+              <option value="">Carregando modelos de referência…</option>
+            </select>
+            <p class="trilha-fontes" id="trilhaPresetFontes"></p>
+          </div>
+
           <div class="form-grid">
             <div class="form-group" style="grid-column: 1 / -1;">
-              <label>Produto ou atividade principal *</label>
-              <input type="text" id="trilhaProduto" placeholder="Ex.: carne de charque, queijo coalho, polpa de fruta, energia solar">
+              <label>O que você produz (ou quer produzir)? *</label>
+              <input type="text" id="trilhaProduto" placeholder="Ex.: queijo coalho, carne de charque, artesanato de capim dourado, polpa de mangaba">
+              <span class="trilha-why"><b>Por que perguntamos:</b> o produto define impostos, cadeia produtiva e as linhas de crédito que cabem no seu caso.</span>
             </div>
             <div class="form-group">
-              <label>Tipo de atividade</label>
+              <label>Em qual área isso se encaixa?</label>
               <select id="trilhaSetor">
                 <option value="INDUSTRIA" selected>Indústria / Agroindústria</option>
                 <option value="AGROPECUARIA">Agropecuária</option>
@@ -721,31 +835,36 @@
                 <option value="SERVICOS">Serviços</option>
                 <option value="INOVACAO_CTI">Inovação e C&amp;T</option>
               </select>
+              <span class="trilha-why"><b>Por que perguntamos:</b> cada área tem regras de financiamento próprias no Banco da Amazônia.</span>
             </div>
             <div class="form-group">
-              <label>Quanto produz por ano? (kg ou unidades) *</label>
-              <input type="number" step="1" id="trilhaCapacidade" placeholder="Ex.: 2000000">
+              <label>Quanto você consegue vender por ano? (kg ou unidades) *</label>
+              <input type="number" step="1" id="trilhaCapacidade" placeholder="Ex.: 120000 kg de queijo por ano" oninput="clearEst(this)">
+              <span class="trilha-why"><b>Por que perguntamos:</b> é o que define o seu faturamento anual — um chute honesto já serve.</span>
+              <button type="button" class="ref-btn" onclick="trilhaRef('trilhaCapacidade')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
-              <label>Preço de venda por kg/unidade (R$) *</label>
-              <input type="number" step="0.01" id="trilhaPreco" placeholder="Ex.: 2.20">
+              <label>Por quanto você vende cada quilo ou unidade? (R$) *</label>
+              <input type="number" step="0.01" id="trilhaPreco" placeholder="Ex.: 28.50 por kg de queijo" oninput="clearEst(this)">
+              <span class="trilha-why"><b>Por que perguntamos:</b> preço de venda vezes quantidade é a receita — a conta mais importante do projeto.</span>
+              <button type="button" class="ref-btn" onclick="trilhaRef('trilhaPreco')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
-              <label>Custo da matéria-prima por kg/unidade (R$)</label>
-              <input type="number" step="0.01" id="trilhaCustoMP" placeholder="Ex.: 1.00">
+              <label>Quanto custa cada quilo da matéria-prima? (R$)</label>
+              <input type="number" step="0.01" id="trilhaCustoMP" placeholder="Ex.: 14.00 por litro de leite" oninput="clearEst(this)">
+              <span class="trilha-why"><b>Por que perguntamos:</b> é o que você paga no insumo (leite, carne, fruta) — define quanto sobra de lucro.</span>
+              <button type="button" class="ref-btn" onclick="trilhaRef('trilhaCustoMP')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
-              <label>Matéria-prima por unidade produzida</label>
-              <input type="number" step="0.01" id="trilhaCoef" value="1.54">
-              <span class="trilha-hint">Quantos kg de insumo para 1 kg de produto. Ex.: 1,54 kg de carne in natura → 1 kg de charque.</span>
+              <label>Quantos quilos de matéria-prima viram 1 kg de produto?</label>
+              <input type="number" step="0.01" id="trilhaCoef" placeholder="Ex.: 1.54" value="1.54" oninput="clearEst(this)">
+              <span class="trilha-why"><b>Por que perguntamos:</b> mede o aproveitamento — ex.: 1,54 kg de carne in natura viram 1 kg de charque.</span>
+              <button type="button" class="ref-btn" onclick="trilhaRef('trilhaCoef')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
           </div>
           <div class="trilha-nav">
             <button class="btn btn-secondary" onclick="trilhaGoTo(1)">← Voltar</button>
-            <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
-              <button class="btn btn-secondary" onclick="trilhaLoadExample('charque')" title="Preenche tudo com um exemplo real auditado"><svg class="ico" viewBox="0 0 24 24"><path d="M14.5 3c-4 0-8.5 3-9.5 8-.7 3.5 1 6.5 4 8 3.5 1.8 8 .5 10-2.5 2.5-3.5 2-8-.5-11-1-1.7-2.5-2.5-4-2.5zM9 13a2 2 0 1 0 4 0 2 2 0 0 0-4 0z"/></svg> Carregar exemplo real (charque)</button>
-              <button class="btn btn-primary" onclick="trilhaNext(2)">Continuar →</button>
-            </div>
+            <button class="btn btn-primary" onclick="trilhaNext(2)">Continuar →</button>
           </div>
         </div>
       </div>
@@ -753,20 +872,26 @@
       <!-- PASSO 3: INVESTIMENTO -->
       <div class="trilha-step" id="trilhaStep3">
         <div class="trilha-card">
-          <h3>Quanto você precisa investir?</h3>
-          <p class="trilha-sub">Valores aproximados bastam. O banco pedirá orçamentos formais depois — agora é só uma estimativa honesta.</p>
+          <h3>Quanto vai custar para montar o empreendimento?</h3>
+          <p class="trilha-sub">Uma estimativa honesta já serve — o banco só pede orçamentos formais depois. O FNO pode financiar até 80% desses itens (ou 100% em município prioritário).</p>
           <div class="form-grid">
             <div class="form-group">
-              <label>Galpão, obras e benfeitorias (R$)</label>
-              <input type="number" step="0.01" id="trilhaObras" placeholder="Ex.: 134000">
+              <label>Quanto vai custar a construção / galpão? (R$)</label>
+              <input type="number" step="0.01" id="trilhaObras" placeholder="Ex.: 134000 — galpão simples de alvenaria" oninput="clearEst(this)">
+              <span class="trilha-why"><b>Por que perguntamos:</b> obras são o item mais pesado do financiamento — o banco compara com a tabela SINAPI.</span>
+              <button type="button" class="ref-btn" onclick="trilhaRef('trilhaObras')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
-              <label>Máquinas e equipamentos (R$)</label>
-              <input type="number" step="0.01" id="trilhaMaquinas" placeholder="Ex.: 78000">
+              <label>Quanto custam as máquinas e equipamentos? (R$)</label>
+              <input type="number" step="0.01" id="trilhaMaquinas" placeholder="Ex.: 78000 — câmara fria, desidratador, balança" oninput="clearEst(this)">
+              <span class="trilha-why"><b>Por que perguntamos:</b> as máquinas são a garantia do financiamento — é o bem que o banco pode retomar.</span>
+              <button type="button" class="ref-btn" onclick="trilhaRef('trilhaMaquinas')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
-              <label>Móveis, veículos e TI (R$)</label>
-              <input type="number" step="0.01" id="trilhaMoveis" placeholder="Ex.: 8000">
+              <label>E móveis, veículo e computador? (R$)</label>
+              <input type="number" step="0.01" id="trilhaMoveis" placeholder="Ex.: 8000 — freezer, computador, móveis" oninput="clearEst(this)">
+              <span class="trilha-why"><b>Por que perguntamos:</b> completa o investimento total — some tudo o que precisa comprar, mesmo o pequeno.</span>
+              <button type="button" class="ref-btn" onclick="trilhaRef('trilhaMoveis')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
           </div>
 
@@ -914,7 +1039,7 @@
           </div>
         </div>
         
-        <div style="background: rgba(240, 236, 223, 0.7); border: 1px solid var(--card-border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
+        <div style="background: rgba(243, 236, 215, 0.75); border: 1px solid var(--card-border); border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
             <label style="font-weight: 700; color: var(--text); font-size: 0.9rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11zM12 10m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg> Modelos Pré-Calibrados do Tocantins (Bases Territoriais 2045):</label>
             <span style="font-size: 0.78rem; color: var(--text-muted);">Selecione para carregar parâmetros reais auditados</span>
@@ -1139,7 +1264,7 @@
               </div>
               <div class="form-group">
                 <label>Cronograma de Amortização (Meses)</label>
-                <input type="text" id="cronogramaAmortizacao" value="72 Meses (24 Carência + 48 Amort.)" disabled style="color: #7a7260; background: #f4f1e8;">
+                <input type="text" id="cronogramaAmortizacao" value="72 Meses (24 Carência + 48 Amort.)" disabled style="color: #6f6654; background: #f5efe0;">
               </div>
               <div class="form-group" style="grid-column: 1 / -1;">
                 <label>Garantias Oferecidas ao Banco (separar por ponto-e-vírgula)</label>
@@ -1266,21 +1391,21 @@
               </div>
               <div class="form-group">
                 <label>CSLL Desembolsada em Caixa (L2)</label>
-                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57534a; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #ffffff; cursor: pointer;" title="Quando marcado, a CSLL sai de caixa no ano seguinte à competência (mesma convenção temporal do IRPJ)" onclick="document.getElementById('csllEmCaixa').click()">
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57503d; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, a CSLL sai de caixa no ano seguinte à competência (mesma convenção temporal do IRPJ)" onclick="document.getElementById('csllEmCaixa').click()">
                   <input type="checkbox" id="csllEmCaixa" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
                   CSLL paga no ano seguinte (competência → caixa +1)
                 </div>
               </div>
               <div class="form-group">
                 <label>Apuração Detalhada do ICMS (L7)</label>
-                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57534a; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #ffffff; cursor: pointer;" title="Quando marcado, aplica crédito de entradas à alíquota de compras, CIAP do ativo imobilizado (1/48 avos) e piso zero com saldo credor" onclick="document.getElementById('icmsCreditoDetalhado').click()">
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57503d; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, aplica crédito de entradas à alíquota de compras, CIAP do ativo imobilizado (1/48 avos) e piso zero com saldo credor" onclick="document.getElementById('icmsCreditoDetalhado').click()">
                   <input type="checkbox" id="icmsCreditoDetalhado" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
                   Crédito real de entradas + CIAP + saldo credor
                 </div>
               </div>
               <div class="form-group">
                 <label>ICMS Substituição Tributária (Consultivo)</label>
-                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57534a; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #ffffff; cursor: pointer;" title="Quando marcado, apura o ICMS-ST devido nas vendas para outros UFs (base PVPA = receita interestadual x (1 + MVA)). Bloco estritamente consultivo — não altera deduções de vendas, DRE nem fluxo de caixa" onclick="document.getElementById('aplicarIcmsSt').click()">
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57503d; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, apura o ICMS-ST devido nas vendas para outros UFs (base PVPA = receita interestadual x (1 + MVA)). Bloco estritamente consultivo — não altera deduções de vendas, DRE nem fluxo de caixa" onclick="document.getElementById('aplicarIcmsSt').click()">
                   <input type="checkbox" id="aplicarIcmsSt" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
                   Apurar ICMS-ST nas vendas interestaduais
                 </div>
@@ -1319,15 +1444,15 @@
         </form>
 
         <!-- CONSOLE DE EXECUÇÃO E AUDITORIA EM TEMPO REAL (TRANSPARÊNCIA TOTAL BANCÁRIA) -->
-        <div id="auditLogBox" style="background: #1f4433; border: 1px solid #e0d9c4; border-radius: 8px; padding: 1rem; margin-top: 1rem; margin-bottom: 1.5rem;">
+        <div id="auditLogBox" style="background: #342916; border: 1px solid #d9cdaa; border-radius: 8px; padding: 1rem; margin-top: 1rem; margin-bottom: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-            <div style="font-size: 0.82rem; font-weight: 700; color: var(--primary); text-transform: uppercase;">
+            <div style="font-size: 0.82rem; font-weight: 700; color: #e0c878; text-transform: uppercase;">
               <svg class="ico" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5zM9 12l2 2 4-4"/></svg> Trilha de Execução e Auditoria do Grafo DAG (Execution &amp; Compliance Log)
             </div>
-            <span class="badge" style="background: rgba(30, 122, 74, 0.15); color: #1e7a4a; margin: 0; font-size: 0.72rem;">100% Determinístico &bull; Centavo a Centavo</span>
+            <span class="badge" style="background: rgba(169, 191, 132, 0.15); color: #a9bf84; margin: 0; font-size: 0.72rem;">100% Determinístico &bull; Centavo a Centavo</span>
           </div>
-          <div id="auditLogLines" style="font-family: var(--font-mono); font-size: 0.82rem; color: #7a7260; line-height: 1.6; max-height: 160px; overflow-y: auto;">
-            <div style="color: #2f7e8f;">[Sistema Inicializado] Aguardando acionamento do motor DAG...</div>
+          <div id="auditLogLines" style="font-family: var(--font-mono); font-size: 0.82rem; color: #cdc3a3; line-height: 1.6; max-height: 160px; overflow-y: auto;">
+            <div style="color: #8fc3c7;">[Sistema Inicializado] Aguardando acionamento do motor DAG...</div>
           </div>
         </div>
 
@@ -1340,12 +1465,12 @@
             <div id="enqCapaLine" style="margin-top: 0.35rem; font-size: 0.8rem; color: var(--text-muted);"></div>
           </div>
 
-          <div class="info-box" id="regionalPolicyBox" style="background: rgba(30, 122, 74, 0.08); border-color: rgba(30, 122, 74, 0.3); color: #3d8f66; margin-bottom: 1.5rem;">
+          <div class="info-box" id="regionalPolicyBox" style="background: rgba(63, 93, 51, 0.08); border-color: rgba(63, 93, 51, 0.3); color: #3f5d33; margin-bottom: 1.5rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
               <strong><svg class="ico" viewBox="0 0 24 24"><path d="M4 9l8-6 8 6M5 9v9m14-9v9M3 18h18M8 11v5m4-5v5m4-5v5"/></svg> Enquadramento PNDR &amp; Tocantins 2045:</strong>
-              <span id="policyScoreBadge" class="badge" style="background: rgba(30, 122, 74, 0.2); color: #1e7a4a; margin: 0;">Score: 85/100 &bull; Selo Ouro</span>
+              <span id="policyScoreBadge" class="badge" style="background: rgba(63, 93, 51, 0.2); color: #3f5d33; margin: 0;">Score: 85/100 &bull; Selo Ouro</span>
             </div>
-            <div id="policyDetailsText" style="font-size: 0.84rem; color: #57534a; line-height: 1.5;"></div>
+            <div id="policyDetailsText" style="font-size: 0.84rem; color: #57503d; line-height: 1.5;"></div>
           </div>
 
           <!-- MÓDULO 6: DEMONSTRAÇÃO DO RESULTADO DO EXERCÍCIO (DRE 6 ANOS) -->
@@ -1656,7 +1781,7 @@
           <!-- Inserido dinamicamente via JS -->
         </div>
 
-        <div id="sectionDetailCard" style="background: #ffffff; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
+        <div id="sectionDetailCard" style="background: #fdf8ea; border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem;">
           <!-- Detalhes da seção selecionada -->
         </div>
       </div>
@@ -1689,10 +1814,10 @@
           <input type="text" id="graphFilterInput" placeholder="Buscar nó (ex: rob, vpl, pef, obras)..." style="max-width: 250px;" oninput="filterGraphNodes()">
           <span style="font-size: 0.8rem; color: var(--text-muted);">
             Legenda: 
-            <span style="color: #2f7e8f; font-weight: bold;">● Entrada</span> | 
-            <span style="color: #b07c10; font-weight: bold;">● DRE/Cálculo</span> | 
-            <span style="color: #7a4fa3; font-weight: bold;">● Regra Legal</span> | 
-            <span style="color: #1e7a4a; font-weight: bold;">● KPI Final</span>
+            <span style="color: #155e63; font-weight: bold;">● Entrada</span> | 
+            <span style="color: #8a5c0e; font-weight: bold;">● DRE/Cálculo</span> | 
+            <span style="color: #6d4a86; font-weight: bold;">● Regra Legal</span> | 
+            <span style="color: #3f5d33; font-weight: bold;">● KPI Final</span>
           </span>
         </div>
 
@@ -1802,7 +1927,7 @@
             </div>
           </div>
 
-          <h4 style="margin-top: 1rem; color: #57534a; font-size: 0.95rem;">Histograma de Frequências do VPL:</h4>
+          <h4 style="margin-top: 1rem; color: #57503d; font-size: 0.95rem;">Histograma de Frequências do VPL:</h4>
           <div class="hist-container" id="mcHistogram"></div>
         </div>
       </div>
@@ -1932,7 +2057,7 @@
         </div>
 
         <!-- MODAL / GAVETA DE OPORTUNIDADES ESPECÍFICAS DO MUNICÍPIO -->
-        <div id="munDetailDrawer" class="panel" style="display: none; margin-top: 1.5rem; background: #ffffff; border-color: var(--primary);">
+        <div id="munDetailDrawer" class="panel" style="display: none; margin-top: 1.5rem; background: #fdf8ea; border-color: var(--primary);">
           <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 0.75rem; margin-bottom: 1rem;">
             <h3 id="drawerMunTitle" style="color: var(--text); margin: 0;">Oportunidades em Município</h3>
             <button class="btn btn-secondary" onclick="closeMunDrawer()" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">&times; Fechar</button>
@@ -2021,7 +2146,10 @@
     </div><!-- /#expertZone -->
 
     <footer>
+      <div class="motif-divider" aria-hidden="true" style="margin-bottom: 1.2rem;"></div>
       <p>Desenvolve TO &bull; Governo do Estado do Tocantins &bull; Unitins &bull; UFT &bull; FAPTO</p>
+      <p style="font-size: 0.78rem; margin-top: 0.4rem;">Feito no cerrado, para o cerrado — identidade Capim Dourado / Jalapão.</p>
+      <p style="font-size: 0.85rem; margin-top: 0.6rem;"><a href="/manual" style="color: inherit; text-decoration: underline;">Manual de uso da plataforma (ebook)</a></p>
     </footer>
   </div>
 
@@ -2191,7 +2319,7 @@
         sheetSectionsData.secoes.forEach(sec => {
           const isActive = sec.id === selectedSectionId;
           const bg = isActive ? 'var(--primary)' : 'var(--card-bg)';
-          const color = isActive ? '#ffffff' : 'var(--text)';
+          const color = isActive ? '#fdf8ea' : 'var(--text)';
           pillsContainer.innerHTML += `
             <button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; background: ${bg}; color: ${color}; border: 1px solid var(--card-border);" onclick="selectSheetSection('${sec.id}')">
               ${sec.nome_aba_virtual}
@@ -2216,7 +2344,7 @@
 
       const hasAnomalia = sec.anomalias_relacionadas && sec.anomalias_relacionadas.length > 0;
       const anomaliaHtml = hasAnomalia
-        ? `<div class="info-box" style="background: rgba(184, 67, 46, 0.1); border-color: rgba(184, 67, 46, 0.3); color: #c96f55; margin-top: 0.75rem;">
+        ? `<div class="info-box" style="background: rgba(165, 63, 39, 0.1); border-color: rgba(165, 63, 39, 0.3); color: #a8502f; margin-top: 0.75rem;">
             <strong><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4m0 3h.01"/></svg> Auditoria de Anomalia na Planilha Legada:</strong>
             <ul style="margin-left: 1.25rem; margin-top: 0.3rem;">
               ${sec.anomalias_relacionadas.map(a => `<li>${a}</li>`).join('')}
@@ -2228,28 +2356,28 @@
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem;">
           <div>
             <span class="badge badge-primary">Seção ${sec.numero} de 14</span>
-            <span class="badge" style="background: rgba(122, 79, 163,0.15); color: #8f67b8;">Aba Virtual: ${sec.nome_aba_virtual}</span>
+            <span class="badge" style="background: rgba(109, 74, 134,0.15); color: #7d5a99;">Aba Virtual: ${sec.nome_aba_virtual}</span>
             <h3 style="font-size: 1.3rem; color: var(--text); margin-top: 0.4rem;">${sec.titulo}</h3>
           </div>
           <div>
-            ${sec.celulas_ancora.map(c => `<code style="font-size: 0.85rem; color: var(--accent); background: #f6f2e6; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.25rem;">Âncora: ${c}</code>`).join('')}
+            ${sec.celulas_ancora.map(c => `<code style="font-size: 0.85rem; color: var(--accent); background: #f1e9d2; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.25rem;">Âncora: ${c}</code>`).join('')}
           </div>
         </div>
         <p style="color: var(--text-muted); margin-top: 0.6rem; font-size: 0.95rem;">${sec.descricao}</p>
         
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;">
-          <div style="background: #f6f2e6; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
+          <div style="background: #f1e9d2; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--primary); font-weight: 700;">Inputs Humanos Requeridos (MVPS)</div>
             <div style="margin-top: 0.4rem; font-size: 0.85rem;">
               ${sec.inputs_humanos_mvps.length > 0 
-                ? sec.inputs_humanos_mvps.map(i => `<span class="badge" style="background: rgba(47,126,143,0.1); color: #2f7e8f; font-family: monospace;">${i}</span>`).join(' ')
+                ? sec.inputs_humanos_mvps.map(i => `<span class="badge" style="background: rgba(21,94,99,0.1); color: #155e63; font-family: monospace;">${i}</span>`).join(' ')
                 : '<span style="color: var(--text-muted); font-size: 0.8rem;">Nenhum (100% derivado via DAG)</span>'}
             </div>
           </div>
-          <div style="background: #f6f2e6; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
+          <div style="background: #f1e9d2; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--accent); font-weight: 700;">KPIs e Variáveis Produzidas</div>
             <div style="margin-top: 0.4rem; font-size: 0.85rem;">
-              ${sec.kpis_produzidos.map(k => `<span class="badge" style="background: rgba(30,122,74,0.1); color: #1e7a4a; font-family: monospace;">${k}</span>`).join(' ')}
+              ${sec.kpis_produzidos.map(k => `<span class="badge" style="background: rgba(63,93,51,0.1); color: #3f5d33; font-family: monospace;">${k}</span>`).join(' ')}
             </div>
           </div>
         </div>
@@ -2270,13 +2398,13 @@
       lines.innerHTML = '';
 
       const now = new Date().toLocaleTimeString('pt-BR');
-      lines.innerHTML += `<div style="color: #2f7e8f; margin-bottom: 0.25rem;">[${now}] <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Iniciando motor de viabilidade e travessia do Grafo DAG...</div>`;
+      lines.innerHTML += `<div style="color: #8fc3c7; margin-bottom: 0.25rem;">[${now}] <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Iniciando motor de viabilidade e travessia do Grafo DAG...</div>`;
 
       (trilha || []).forEach(passo => {
-        lines.innerHTML += `<div>[${now}] <span style="color: #1e7a4a;">&#10003;</span> ${passo}</div>`;
+        lines.innerHTML += `<div>[${now}] <span style="color: #a9bf84;">&#10003;</span> ${passo}</div>`;
       });
 
-      lines.innerHTML += `<div style="color: #1e7a4a; font-weight: bold; margin-top: 0.35rem;">[${now}] &#10003; PROJETO AUDITADO: Invariante equilibrada a R$ 0,00 e parecer bancário favorável.</div>`;
+      lines.innerHTML += `<div style="color: #a9bf84; font-weight: bold; margin-top: 0.35rem;">[${now}] &#10003; PROJETO AUDITADO: Invariante equilibrada a R$ 0,00 e parecer bancário favorável.</div>`;
     }
 
     function switchStatementsTab(name) {
@@ -2314,22 +2442,22 @@
           </thead>
           <tbody>`;
         const rows = [
-          { l: "(+) Receita Operacional Bruta (ROB)", v: dre.receita_bruta_rs, b: true, c: "#2f7e8f" },
+          { l: "(+) Receita Operacional Bruta (ROB)", v: dre.receita_bruta_rs, b: true, c: "#155e63" },
           { l: "(-) Deduções Tributárias (ICMS/PIS/COFINS)", v: dre.deducoes_tributarias_rs, b: false },
           { l: "(=) Receita Operacional Líquida (ROL)", v: dre.receita_liquida_rs, b: true },
           { l: "(-) Custos dos Produtos Vendidos (CPV)", v: dre.custo_produtos_vendidos_rs, b: false },
-          { l: "(=) Lucro Bruto Operacional", v: dre.lucro_bruto_rs, b: true, c: "#1e7a4a" },
+          { l: "(=) Lucro Bruto Operacional", v: dre.lucro_bruto_rs, b: true, c: "#3f5d33" },
           { l: "(-) Despesas Operacionais (Comerciais/ADM)", v: dre.despesas_operacionais_rs, b: false },
-          { l: "(=) EBITDA / LAJIDA (Geração de Caixa)", v: dre.ebitda_lajida_rs, b: true, c: "#7a4fa3" },
+          { l: "(=) EBITDA / LAJIDA (Geração de Caixa)", v: dre.ebitda_lajida_rs, b: true, c: "#6d4a86" },
           { l: "(-) Depreciação Fiscal (IN RFB 1.700)", v: dre.depreciacao_fiscal_rs, b: false },
           { l: "(-) Despesas Financeiras (Juros FNO)", v: dre.juros_financiamento_fno_rs, b: false },
           { l: "(-) CSLL", v: dre.csll_rs, b: false },
           { l: "(-) IRPJ", v: dre.irpj_rs, b: false },
-          { l: "(=) Lucro Líquido do Exercício", v: dre.lucro_liquido_rs, b: true, c: "#1e7a4a" },
+          { l: "(=) Lucro Líquido do Exercício", v: dre.lucro_liquido_rs, b: true, c: "#3f5d33" },
         ];
         rows.forEach(r => {
-          const style = r.b ? `font-weight: 700; background: rgba(43,42,35,0.02); color: ${r.c || '#2b2a23'};` : 'color: var(--text-muted);';
-          h += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05); ${style}">
+          const style = r.b ? `font-weight: 700; background: rgba(43,36,24,0.02); color: ${r.c || '#2b2418'};` : 'color: var(--text-muted);';
+          h += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05); ${style}">
             <td style="text-align: left; padding: 0.4rem 0.5rem;">${r.l}</td>
             ${r.v.map(val => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(val)}</td>`).join('')}
           </tr>`;
@@ -2350,23 +2478,23 @@
             </tr>
           </thead>
           <tbody>
-            <tr style="border-bottom: 1px solid rgba(43,42,35,0.05); color: var(--text);">
+            <tr style="border-bottom: 1px solid rgba(43,36,24,0.05); color: var(--text);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(+) Geração Operacional de Caixa</td>
               ${fc.geracao_operacional_caixa_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
-            <tr style="border-bottom: 1px solid rgba(43,42,35,0.05); color: var(--text-muted);">
+            <tr style="border-bottom: 1px solid rgba(43,36,24,0.05); color: var(--text-muted);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(+) Recebimentos Totais do FC</td>
               ${fc.recebimentos_totais_fc_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
-            <tr style="border-bottom: 1px solid rgba(43,42,35,0.05); color: var(--text-muted);">
+            <tr style="border-bottom: 1px solid rgba(43,36,24,0.05); color: var(--text-muted);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(-) Pagamentos Totais do FC</td>
               ${fc.pagamentos_totais_fc_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
-            <tr style="border-bottom: 1px solid rgba(43,42,35,0.05); font-weight: 700; color: #2f7e8f;">
+            <tr style="border-bottom: 1px solid rgba(43,36,24,0.05); font-weight: 700; color: #155e63;">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(=) Saldo de Caixa Líquido Anual</td>
               ${fc.saldo_caixa_liquido_anual_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
-            <tr style="font-weight: 700; color: #1e7a4a; background: rgba(30,122,74,0.05);">
+            <tr style="font-weight: 700; color: #3f5d33; background: rgba(63,93,51,0.05);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(=) Saldo de Caixa Acumulado</td>
               ${fc.saldo_caixa_acumulado_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
@@ -2391,13 +2519,13 @@
           </thead>
           <tbody>`;
         div.forEach(d => {
-          h += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+          h += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
             <td style="text-align: center; padding: 0.4rem 0.5rem; color: var(--text); font-weight: 700;">Ano ${d.ano}</td>
             <td style="padding: 0.4rem 0.5rem;">${fmtBRL(d.saldo_devedor_inicial_rs)}</td>
             <td style="padding: 0.4rem 0.5rem; color: var(--accent);">${fmtBRL(d.amortizacao_principal_rs)}</td>
             <td style="padding: 0.4rem 0.5rem; color: var(--warning);">${fmtBRL(d.juros_fno_rs)}</td>
             <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: var(--text);">${fmtBRL(d.servico_total_divida_rs)}</td>
-            <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${d.saldo_devedor_final_rs === 0 ? '#1e7a4a' : '#2f7e8f'};">${fmtBRL(d.saldo_devedor_final_rs)}</td>
+            <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${d.saldo_devedor_final_rs === 0 ? '#3f5d33' : '#155e63'};">${fmtBRL(d.saldo_devedor_final_rs)}</td>
           </tr>`;
         });
         h += `</tbody></table>`;
@@ -2441,7 +2569,7 @@
           chavesFases.forEach(k => {
             const v = fases[k];
             totDes += v.des; totJur += v.jur; totAmo += v.amo;
-            hM += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+            hM += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
               <td style="text-align: left; padding: 0.4rem 0.5rem; color: var(--text);">${rotuloFase[k] || k}</td>
               <td style="text-align: center; padding: 0.4rem 0.5rem; color: var(--text-muted);">m${v.ini}–m${v.fim} (${v.n}m)</td>
               <td style="padding: 0.4rem 0.5rem;">${fmtBRL(v.des)}</td>
@@ -2450,7 +2578,7 @@
             </tr>`;
           });
           const saldoFinalMensal = Number(cm[cm.length - 1].saldo_devedor_rs) || 0;
-          hM += `<tr style="font-weight: 700; color: var(--text); background: rgba(43,42,35,0.03);">
+          hM += `<tr style="font-weight: 700; color: var(--text); background: rgba(43,36,24,0.03);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">Total do contrato</td>
               <td style="text-align: center; padding: 0.4rem 0.5rem;">72m</td>
               <td style="padding: 0.4rem 0.5rem;">${fmtBRL(totDes)}</td>
@@ -2458,7 +2586,7 @@
               <td style="padding: 0.4rem 0.5rem;">${fmtBRL(totAmo)}</td>
             </tr>
           </tbody></table>
-          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem;">Saldo devedor ao fim do mês 72: <strong style="color: ${saldoFinalMensal <= 0.01 ? '#1e7a4a' : 'var(--warning)'};">${fmtBRL(saldoFinalMensal)}</strong></div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem;">Saldo devedor ao fim do mês 72: <strong style="color: ${saldoFinalMensal <= 0.01 ? '#3f5d33' : 'var(--warning)'};">${fmtBRL(saldoFinalMensal)}</strong></div>
         </div>`;
           h += hM;
         }
@@ -2477,8 +2605,8 @@
         if (pol && typeof pol === 'object') {
           const polOk = !!pol.aprovado;
           const polStyle = polOk
-            ? 'background: rgba(30, 122, 74, 0.15); color: #1e7a4a; border-color: rgba(30, 122, 74, 0.3);'
-            : 'background: rgba(176, 124, 16, 0.15); color: #b07c10; border-color: rgba(176, 124, 16, 0.35);';
+            ? 'background: rgba(63, 93, 51, 0.15); color: #3f5d33; border-color: rgba(63, 93, 51, 0.3);'
+            : 'background: rgba(138, 92, 14, 0.15); color: #8a5c0e; border-color: rgba(138, 92, 14, 0.35);';
           const anosRuins = Array.isArray(pol.anos_abaixo_do_piso) ? pol.anos_abaixo_do_piso : [];
           const polNota = polOk
             ? 'Política de crédito atendida em todos os anos do contrato.'
@@ -2512,7 +2640,7 @@
             </div>
             <div class="kpi-card">
               <div class="label">Resíduo Usos vs Fontes</div>
-              <div class="value" style="color: #1e7a4a;">R$ 0,00</div>
+              <div class="value" style="color: #3f5d33;">R$ 0,00</div>
               <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Balanço centesimal exato</div>
             </div>
           </div>
@@ -2524,7 +2652,7 @@
               <p><code>ICSD = EBITDA / Serviço Anual da Dívida</code>. Se o ICSD for 1.0x, todo o caixa da empresa vai só para pagar o banco, sem sobrar nada. O Banco da Amazônia e o BNDES exigem ICSD mínimo de 1.30x (30% de margem de segurança). Nosso projeto atinge média de <strong>${solv.media_icsd.toFixed(2)}x</strong>, garantindo total solvência e aprovação com risco mínimo.</p>
             </div>
           </div>
-          <div class="info-box" style="margin-top: 1rem; background: rgba(30,122,74,0.08); border-color: rgba(30,122,74,0.3); color: #3d8f66;">
+          <div class="info-box" style="margin-top: 1rem; background: rgba(63,93,51,0.08); border-color: rgba(63,93,51,0.3); color: #3f5d33;">
             <strong>Parecer Pré-Comitê de Crédito (BASA/BNDES):</strong> ${solv.parecer_solvencia_comite}. O fluxo de caixa suporta com folga o serviço da dívida (amortização + juros).
           </div>
         `;
@@ -2577,7 +2705,7 @@
                   <td style="text-align: right;">${fmtBRL(splitUF.usos_realizado_rs)}</td>
                   <td style="text-align: right;">${fmtBRL(splitUF.usos_a_realizar_rs)}</td>
                 </tr>
-                <tr style="font-weight: 700; background: rgba(43,42,35,0.03);">
+                <tr style="font-weight: 700; background: rgba(43,36,24,0.03);">
                   <td>Fontes</td>
                   <td style="text-align: right;">${fmtBRL(splitUF.fontes_realizado_rs)}</td>
                   <td style="text-align: right;">${fmtBRL(splitUF.fontes_a_realizar_rs)}</td>
@@ -2587,13 +2715,13 @@
         }
         ufView.innerHTML = `
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem;">
-            <div style="background: #f6f2e6; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
+            <div style="background: #f1e9d2; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
               <h5 style="color: var(--primary); font-size: 0.95rem; margin-bottom: 0.75rem;">1. Aplicação de Recursos (USOS)</h5>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,42,35,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <span>Investimento Fixo (Obras + Máq + Móv):</span>
                 <strong>${fmtBRL(data.resumo_investimento.inv_fixo_total_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,42,35,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <span>Capital de Giro Inicial &amp; NCG:</span>
                 <strong>${fmtBRL(uf.usos_total_rs - data.resumo_investimento.inv_fixo_total_rs)}</strong>
               </div>
@@ -2604,17 +2732,17 @@
               ${preOpHtml}
             </div>
 
-            <div style="background: #f6f2e6; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
+            <div style="background: #f1e9d2; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
               <h5 style="color: var(--accent); font-size: 0.95rem; margin-bottom: 0.75rem;">2. Origem dos Recursos (FONTES)</h5>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,42,35,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <span>Financiamento FNO (Banco da Amazônia):</span>
                 <strong>${fmtBRL(uf.financiamento_fomento_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,42,35,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <span>Capital Próprio do Proponente:</span>
                 <strong>${fmtBRL(uf.recursos_proprios_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,42,35,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <span>Crédito de Terceiros / Fornecedores:</span>
                 <strong>${fmtBRL(uf.recursos_terceiros_giro_rs)}</strong>
               </div>
@@ -2624,7 +2752,7 @@
               </div>
             </div>
           </div>
-          <div style="margin-top: 1rem; text-align: center; font-size: 0.85rem; color: #3d8f66; font-weight: 600;">
+          <div style="margin-top: 1rem; text-align: center; font-size: 0.85rem; color: #3f5d33; font-weight: 600;">
             &#10003; Balanço Fechado: Total de Usos (${fmtBRL(uf.usos_total_rs)}) ≡ Total de Fontes (${fmtBRL(uf.fontes_total_rs)}) &bull; Resíduo: R$ 0,00
           </div>
           ${splitHtml}
@@ -2676,7 +2804,7 @@
               </thead>
               <tbody>`;
           tirH.forEach(t => {
-            hA += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+            hA += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
               <td style="text-align: left; padding: 0.4rem 0.5rem; font-weight: 700; color: var(--text);">${t.horizonte_anos} anos</td>
               <td style="padding: 0.4rem 0.5rem;">${fmtPct(t.tir_periodo_pct)}</td>
               <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: var(--primary);">${fmtPct(t.tir_anual_pct)}</td>
@@ -2719,7 +2847,7 @@
             const v = est[k];
             const rotulo = rotuloEst[k] || k;
             if (!v || typeof v !== 'object') {
-              hA += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+              hA += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <td style="text-align: left; padding: 0.4rem 0.5rem; color: var(--text);">${rotulo}</td>
                 <td style="padding: 0.4rem 0.5rem;">—</td>
                 <td style="padding: 0.4rem 0.5rem;">—</td>
@@ -2728,12 +2856,12 @@
               </tr>`;
             } else {
               const viavel = !!v.viavel;
-              hA += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+              hA += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <td style="text-align: left; padding: 0.4rem 0.5rem; color: var(--text);">${rotulo}</td>
                 <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${viavel ? 'var(--accent)' : 'var(--danger)'};">${fmtBRL(v.vpl_liquido_rs)}</td>
                 <td style="padding: 0.4rem 0.5rem;">${fmtPct(v.tir_pct)}</td>
                 <td style="padding: 0.4rem 0.5rem;">${fmtNum(v.payback_descontado_anos)} anos</td>
-                <td style="padding: 0.4rem 0.5rem; text-align: center; font-weight: 700; color: ${viavel ? '#1e7a4a' : 'var(--danger)'};">${viavel ? '&#10003; Sim' : '&#10007; Não'}</td>
+                <td style="padding: 0.4rem 0.5rem; text-align: center; font-weight: 700; color: ${viavel ? '#3f5d33' : 'var(--danger)'};">${viavel ? '&#10003; Sim' : '&#10007; Não'}</td>
               </tr>`;
             }
           });
@@ -2781,7 +2909,7 @@
             linhasNcg.forEach(([k, rotulo]) => {
               const serie = Array.isArray(ncg[k]) ? ncg[k] : [];
               const destaque = (k === 'capital_giro_proprio_rs');
-              hN += `<tr style="${destaque ? 'font-weight: 700; background: rgba(30,122,74,0.05);' : ''}">
+              hN += `<tr style="${destaque ? 'font-weight: 700; background: rgba(63,93,51,0.05);' : ''}">
                 <td style="text-align: left;">${rotulo}</td>
                 ${Array.from({ length: nAnos }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join('')}
               </tr>`;
@@ -2806,7 +2934,7 @@
           let linhasCapex = '';
           itensCapex.forEach(it => {
             const tot = (Number(it.quantidade) || 0) * (Number(it.valor_unitario) || 0);
-            linhasCapex += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+            linhasCapex += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
               <td style="text-align: left;">${it.descricao || '—'}</td>
               <td style="text-align: left; color: var(--text-muted);">${String(it.categoria || '').replace(/_/g, ' ')}</td>
               <td style="text-align: right;">${fmtNum(it.quantidade, 0)}</td>
@@ -2832,7 +2960,7 @@
                 </tr>
               </thead>
               <tbody>${linhasCapex}
-                <tr style="font-weight: 700; background: rgba(43,42,35,0.03);">
+                <tr style="font-weight: 700; background: rgba(43,36,24,0.03);">
                   <td colspan="4" style="text-align: left;">Total orçado</td>
                   <td style="text-align: right;">${fmtBRL(totalItens)}</td>
                 </tr>
@@ -2849,7 +2977,7 @@
             let linhasPes = '';
             itensPes.forEach(p => {
               const anual = (Number(p.quantidade) || 0) * (Number(p.salario_mensal) || 0) * 13.0;
-              linhasPes += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+              linhasPes += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <td style="text-align: left;">${p.funcao || '—'}</td>
                 <td style="text-align: left; color: var(--text-muted);">${String(p.tipo || '').toUpperCase() === 'MOD' ? 'Direta (MOD)' : 'Indireta (MOI)'}</td>
                 <td style="text-align: right;">${fmtNum(p.quantidade, 0)}</td>
@@ -2931,7 +3059,7 @@
             linhasIcms.forEach(([k, rotulo]) => {
               const serie = Array.isArray(icmsDet[k]) ? icmsDet[k] : [];
               const destaque = (k === 'recolher_rs');
-              hI += `<tr style="${destaque ? 'font-weight: 700; background: rgba(43,42,35,0.02);' : ''}">
+              hI += `<tr style="${destaque ? 'font-weight: 700; background: rgba(43,36,24,0.02);' : ''}">
                 <td style="text-align: left;">${rotulo}</td>
                 ${Array.from({ length: nAnosI }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join('')}
               </tr>`;
@@ -2981,7 +3109,7 @@
             linhasSt.forEach(([k, rotulo]) => {
               const serie = Array.isArray(icmsSt[k]) ? icmsSt[k] : [];
               const destaque = (k === 'icms_st_a_recolher_rs');
-              hI += `<tr style="${destaque ? 'font-weight: 700; background: rgba(43,42,35,0.02);' : ''}">
+              hI += `<tr style="${destaque ? 'font-weight: 700; background: rgba(43,36,24,0.02);' : ''}">
                 <td style="text-align: left;">${rotulo}</td>
                 ${Array.from({ length: nAnosSt }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join('')}
               </tr>`;
@@ -3030,8 +3158,8 @@
           ];
           const convHtml = convencoes.map(([rot, ativo]) =>
             `<span class="badge" style="margin: 0; ${ativo
-              ? 'background: rgba(30, 122, 74, 0.15); color: #1e7a4a;'
-              : 'background: rgba(43, 42, 35, 0.08); color: var(--text-muted);'}">${rot}: ${ativo ? 'ativo' : 'legado'}</span>`
+              ? 'background: rgba(63, 93, 51, 0.15); color: #3f5d33;'
+              : 'background: rgba(43, 36, 24, 0.08); color: var(--text-muted);'}">${rot}: ${ativo ? 'ativo' : 'legado'}</span>`
           ).join(' ');
           hC = `<details class="disc-panel">
             <summary>
@@ -3057,9 +3185,9 @@
               </div>
             </div>
             <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.75rem;">${convHtml}
-              <span class="badge" style="margin: 0; background: rgba(43, 42, 35, 0.08); color: var(--text-muted);">Pró-labore (L3): ${aud.pro_labore_classificacao === 'fixo' ? 'custo fixo' : 'variável (legado)'}</span>
-              <span class="badge" style="margin: 0; background: rgba(43, 42, 35, 0.08); color: var(--text-muted);">Regime IR: ${aud.regime_tributario_efetivo || 'legado'} &bull; consumo: ${aud.regime_consumo_efetivo || 'legado'}</span>
-              <span class="badge" style="margin: 0; background: rgba(43, 42, 35, 0.08); color: var(--text-muted);">Alíquota ICMS compras efetiva: ${fmtPct((Number(aud.aliquota_icms_compras_efetiva) || 0) * 100, 1)}</span>
+              <span class="badge" style="margin: 0; background: rgba(43, 36, 24, 0.08); color: var(--text-muted);">Pró-labore (L3): ${aud.pro_labore_classificacao === 'fixo' ? 'custo fixo' : 'variável (legado)'}</span>
+              <span class="badge" style="margin: 0; background: rgba(43, 36, 24, 0.08); color: var(--text-muted);">Regime IR: ${aud.regime_tributario_efetivo || 'legado'} &bull; consumo: ${aud.regime_consumo_efetivo || 'legado'}</span>
+              <span class="badge" style="margin: 0; background: rgba(43, 36, 24, 0.08); color: var(--text-muted);">Alíquota ICMS compras efetiva: ${fmtPct((Number(aud.aliquota_icms_compras_efetiva) || 0) * 100, 1)}</span>
             </div>
           </details>`;
         }
@@ -3110,11 +3238,11 @@
               const selecionada = (k === chaveSelecionada);
               const efetivo = (k === 'irpj_csll_efetivo_rs');
               const estilo = selecionada
-                ? 'font-weight: 700; background: rgba(30,122,74,0.07);'
-                : (efetivo ? 'font-weight: 700; background: rgba(43,42,35,0.02);' : '');
+                ? 'font-weight: 700; background: rgba(63,93,51,0.07);'
+                : (efetivo ? 'font-weight: 700; background: rgba(43,36,24,0.02);' : '');
               const fmt = tipo === 'pct' ? (v) => fmtPct(v) : (v) => fmtBRL(v);
               hR += `<tr style="${estilo}">
-                <td style="text-align: left;">${rotulo}${selecionada ? ' <span class="badge" style="margin: 0 0 0 0.3rem; background: rgba(30,122,74,0.15); color: #1e7a4a; font-size: 0.65rem;">em uso</span>' : ''}</td>
+                <td style="text-align: left;">${rotulo}${selecionada ? ' <span class="badge" style="margin: 0 0 0 0.3rem; background: rgba(63,93,51,0.15); color: #3f5d33; font-size: 0.65rem;">em uso</span>' : ''}</td>
                 ${Array.from({ length: nAnosR }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmt(serie[i]) : '—'}</td>`).join('')}
               </tr>`;
             });
@@ -3152,7 +3280,7 @@
             </div>
             <div class="kpi-card">
               <div class="label">Impacto na Dedução</div>
-              <div class="value" style="color: ${(Number(ref.impacto_estimado_na_deducao_pct) || 0) <= 0 ? '#1e7a4a' : 'var(--danger)'};">${fmtPct(ref.impacto_estimado_na_deducao_pct, 1)} p.p.</div>
+              <div class="value" style="color: ${(Number(ref.impacto_estimado_na_deducao_pct) || 0) <= 0 ? '#3f5d33' : 'var(--danger)'};">${fmtPct(ref.impacto_estimado_na_deducao_pct, 1)} p.p.</div>
               <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">variação da carga sobre vendas pós-2033</div>
             </div>
             <div class="kpi-card">
@@ -3556,7 +3684,7 @@
     // ==========================================
     async function loadCytoscapeGraph() {
       const cyContainer = document.getElementById('cy');
-      cyContainer.innerHTML = '<div style="padding: 2rem; color: #2f7e8f; text-align: center;">Carregando Grafo DAG...</div>';
+      cyContainer.innerHTML = '<div style="padding: 2rem; color: #155e63; text-align: center;">Carregando Grafo DAG...</div>';
       
       const payload = { inputs: getSimulatorInputs() };
       try {
@@ -3570,10 +3698,10 @@
 
         const elements = [];
         const colorMap = {
-          INPUT_ROOT: '#2f7e8f',
-          INTERMEDIATE: '#b07c10',
-          LEGAL_RULE: '#7a4fa3',
-          TERMINAL_KPI: '#1e7a4a',
+          INPUT_ROOT: '#155e63',
+          INTERMEDIATE: '#8a5c0e',
+          LEGAL_RULE: '#6d4a86',
+          TERMINAL_KPI: '#3f5d33',
         };
 
         g.nodes.forEach(n => {
@@ -3582,7 +3710,7 @@
               id: n.node_key,
               label: n.node_key,
               type: n.node_type,
-              color: colorMap[n.node_type] || '#7a7260',
+              color: colorMap[n.node_type] || '#6f6654',
               formula: n.formula_expr || 'Valor de Entrada / Parâmetro',
               value: JSON.stringify(n.node_value ? n.node_value.value : null)
             }
@@ -3609,7 +3737,7 @@
               style: {
                 'background-color': 'data(color)',
                 'label': 'data(label)',
-                'color': '#2b2a23',
+                'color': '#2b2418',
                 'font-size': '10px',
                 'text-valign': 'bottom',
                 'text-margin-y': '4px',
@@ -3621,8 +3749,8 @@
               selector: 'edge',
               style: {
                 'width': 1.5,
-                'line-color': '#c9c0a4',
-                'target-arrow-color': '#7a7260',
+                'line-color': '#bfae83',
+                'target-arrow-color': '#6f6654',
                 'target-arrow-shape': 'triangle',
                 'curve-style': 'bezier',
                 'arrow-scale': 0.8
@@ -3632,7 +3760,7 @@
               selector: 'node:selected',
               style: {
                 'border-width': 3,
-                'border-color': '#2b2a23',
+                'border-color': '#2b2418',
                 'width': 28,
                 'height': 28
               }
@@ -3650,14 +3778,14 @@
           const d = evt.target.data();
           document.getElementById('nodeDetailsBox').style.display = 'block';
           document.getElementById('nodeDetailsContent').innerHTML = `
-            <div><strong>Nó:</strong> ${d.id} <span class="badge" style="background: rgba(43,42,35,0.08);">${d.type}</span></div>
+            <div><strong>Nó:</strong> ${d.id} <span class="badge" style="background: rgba(43,36,24,0.08);">${d.type}</span></div>
             <div><strong>Fórmula / Rótulo:</strong> ${d.formula}</div>
             <div><strong>Valor:</strong> ${d.value}</div>
           `;
         });
 
       } catch (e) {
-        cyContainer.innerHTML = `<div style="padding: 2rem; color: #b8432e;">Erro ao renderizar Cytoscape: ${e.message}</div>`;
+        cyContainer.innerHTML = `<div style="padding: 2rem; color: #a53f27;">Erro ao renderizar Cytoscape: ${e.message}</div>`;
       }
     }
 
@@ -3679,7 +3807,7 @@
         if (id.includes(q)) {
           node.style('opacity', 1);
           node.style('border-width', 2);
-          node.style('border-color', '#2b2a23');
+          node.style('border-color', '#2b2418');
         } else {
           node.style('opacity', 0.15);
           node.style('border-width', 0);
@@ -3911,10 +4039,10 @@
 
         muns.forEach(m => {
           const priorBadge = m.dados_parciais
-            ? '<span class="badge" style="background: rgba(160,120,40,0.15); color: #a07828;">Apenas IBGE — sem auditoria PNDR</span>'
+            ? '<span class="badge" style="background: rgba(138,92,14,0.15); color: #8a5c0e;">Apenas IBGE — sem auditoria PNDR</span>'
             : m.prioritario_fno 
-            ? '<span class="badge" style="background: rgba(30,122,74,0.15); color: #1e7a4a;">FNO até 100% (PNDR)</span>'
-            : '<span class="badge" style="background: rgba(47,126,143,0.15); color: #2f7e8f;">Pólo FNO (80%)</span>';
+            ? '<span class="badge" style="background: rgba(63,93,51,0.15); color: #3f5d33;">FNO até 100% (PNDR)</span>'
+            : '<span class="badge" style="background: rgba(21,94,99,0.15); color: #155e63;">Pólo FNO (80%)</span>';
           
           grid.innerHTML += `
             <div class="card">
@@ -3923,8 +4051,8 @@
                 <span style="font-size: 0.75rem; color: var(--text-muted);">${m.regiao}</span>
               </div>
               <div style="margin: 0.35rem 0;">${priorBadge}</div>
-              <p style="font-size: 0.85rem; color: #57534a;"><strong>Vocação:</strong> ${m.vocacao_principal}</p>
-              <div style="margin-top: 0.5rem; font-size: 0.78rem; color: #2f7e8f;">
+              <p style="font-size: 0.85rem; color: #57503d;"><strong>Vocação:</strong> ${m.vocacao_principal}</p>
+              <div style="margin-top: 0.5rem; font-size: 0.78rem; color: #155e63;">
                 Incentivos: ${(m.incentivos_estaduais || []).join(', ')}
               </div>
               <div style="margin-top: 0.75rem; display: flex; gap: 0.4rem;">
@@ -3972,8 +4100,8 @@
                   <span style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${o.id}</span>
                 </div>
                 <h3 style="margin-top: 0.5rem; font-size: 0.98rem; color: var(--text);">${o.titulo}</h3>
-                <p style="font-size: 0.82rem; color: #7a7260; margin: 0.4rem 0;">${o.descricao}</p>
-                <div style="font-size: 0.78rem; color: #57534a; margin-top: 0.5rem;">
+                <p style="font-size: 0.82rem; color: #6f6654; margin: 0.4rem 0;">${o.descricao}</p>
+                <div style="font-size: 0.78rem; color: #57503d; margin-top: 0.5rem;">
                   <strong>Fonte / Órgão:</strong> ${o.fonte} &bull; ${o.orgao_concessor}
                 </div>
               </div>
@@ -3984,7 +4112,7 @@
                   <span style="font-weight: 700; color: var(--accent); font-size: 1rem;">${valFmt}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.6rem;">
-                  <span>Status: <strong style="color: #2f7e8f;">${o.status}</strong></span>
+                  <span>Status: <strong style="color: #155e63;">${o.status}</strong></span>
                   <span>Contrapartida: <strong>${o.contrapartida_minima_pct}%</strong></span>
                 </div>
                 <a href="${o.link_oficial}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="display: block; text-align: center; font-size: 0.76rem; padding: 0.35rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg> Consultar no Portal Oficial</a>
@@ -4036,7 +4164,7 @@
               <div class="value purple" style="font-size: 1.1rem;">${opps.length} Programas</div>
             </div>
           </div>
-          <p style="font-size: 0.88rem; color: #57534a; margin-bottom: 1rem;"><strong>Vocação Principal:</strong> ${mun.vocacao_principal}</p>
+          <p style="font-size: 0.88rem; color: #57503d; margin-bottom: 1rem;"><strong>Vocação Principal:</strong> ${mun.vocacao_principal}</p>
           <h4 style="color: var(--text); font-size: 0.95rem; margin-bottom: 0.5rem;">Linhas, Emendas e Fomento Elegíveis para ${nome}:</h4>
           <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
         `;
@@ -4044,13 +4172,13 @@
         opps.forEach(o => {
           const valFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global);
           html += `
-            <div class="card" style="border: 1px solid rgba(47, 126, 143, 0.2); background: #faf8f1;">
+            <div class="card" style="border: 1px solid rgba(21, 94, 99, 0.2); background: #f3ecd7;">
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <span class="badge badge-primary">${o.categoria}</span>
                 <span style="font-size: 0.72rem; color: var(--text-muted);">${o.fonte}</span>
               </div>
               <h4 style="margin: 0.4rem 0; font-size: 0.92rem; color: var(--text);">${o.titulo}</h4>
-              <p style="font-size: 0.8rem; color: #7a7260;">${o.descricao}</p>
+              <p style="font-size: 0.8rem; color: #6f6654;">${o.descricao}</p>
               <div style="margin-top: 0.5rem; font-size: 0.85rem; font-weight: 700; color: var(--accent);">Dotação: ${valFmt}</div>
               <a href="${o.link_oficial}" target="_blank" rel="noopener noreferrer" style="font-size: 0.75rem; color: var(--primary); text-decoration: underline; margin-top: 0.4rem; display: inline-block;">Ver Detalhes Oficiais &rarr;</a>
             </div>
@@ -4060,7 +4188,7 @@
         html += `</div>`;
         content.innerHTML = html;
       } catch (err) {
-        content.innerHTML = `<p style="color: #b8432e;">Erro ao consultar oportunidades: ${err.message}</p>`;
+        content.innerHTML = `<p style="color: #a53f27;">Erro ao consultar oportunidades: ${err.message}</p>`;
       }
     }
 
@@ -4206,22 +4334,234 @@
       }
     }
 
-    function trilhaLoadExample(key) {
-      const p = PRESETS[key];
-      if (!p) return;
-      document.getElementById('trilhaNome').value = p.razao;
-      document.getElementById('trilhaMunicipio').value = p.municipio;
-      document.getElementById('trilhaSetor').value = p.setor;
-      document.getElementById('trilhaProduto').value = key === 'charque' ? 'Carne de charque bovina' : p.razao;
-      document.getElementById('trilhaCapacidade').value = p.capacidade;
-      document.getElementById('trilhaPreco').value = p.precoVenda;
-      document.getElementById('trilhaCustoMP').value = p.precoMP;
-      document.getElementById('trilhaCoef').value = p.coefMP;
-      document.getElementById('trilhaObras').value = p.obras;
-      document.getElementById('trilhaMaquinas').value = p.maquinas;
-      document.getElementById('trilhaMoveis').value = p.moveis;
+    // ==========================================
+    // MODELOS DE REFERÊNCIA (presets territoriais) + auxílio "Não sei"
+    // Contrato novo: GET /presets/to → {presets:[{id,nome,produto_principal,
+    //   vocacao,municipios_tipicos,inputs{...},fontes:[{titulo,orgao}]}]}
+    // Se a API não responder, cai para o objeto PRESETS embutido (charque & cia).
+    // ==========================================
+    let trilhaPresets = [];
+    let trilhaPresetSel = null;
+
+    const TRILHA_PRESET_META = {
+      charque: {
+        nome: 'Charque bovino — frigorífico artesanal (modelo Palmas)',
+        produto: 'Carne de charque bovina',
+        vocacao: 'Agroindústria da carne',
+        fontes: [{ titulo: 'Planilha de viabilidade auditada — indústria de charque em Palmas/TO', orgao: 'BASA/FNO · Sebrae-TO' }]
+      },
+      graos: {
+        nome: 'Beneficiamento de grãos — arroz e milho (modelo Porto Nacional)',
+        produto: 'Grãos beneficiados (arroz/milho)',
+        vocacao: 'Beneficiamento de grãos',
+        fontes: [{ titulo: 'Custos de produção e preços de grãos', orgao: 'CONAB · Embrapa' }]
+      },
+      solar: {
+        nome: 'Energia solar fotovoltaica (modelo Araguaína)',
+        produto: 'Energia solar (kWh)',
+        vocacao: 'Transição energética',
+        fontes: [{ titulo: 'Tarifas e custos de geração distribuída', orgao: 'ANEEL · Sebrae-TO' }]
+      },
+      pescado: {
+        nome: 'Piscicultura de tambaqui (modelo Gurupi)',
+        produto: 'Tambaqui beneficiado',
+        vocacao: 'Aquicultura e pescado',
+        fontes: [{ titulo: 'Cadeia produtiva do pescado no Tocantins', orgao: 'Embrapa · Sebrae-TO' }]
+      }
+    };
+
+    // Normaliza tanto o formato novo da API (/presets/to) quanto o PRESETS embutido
+    function normPreset(raw) {
+      const i = raw.inputs || {};
+      const num = function () {
+        for (let a = 0; a < arguments.length; a++) {
+          const k = arguments[a];
+          const cand = (i[k] !== undefined) ? i[k] : raw[k];
+          const v = parseFloat(cand);
+          if (isFinite(v)) return v;
+        }
+        return null;
+      };
+      const str = function () {
+        for (let a = 0; a < arguments.length; a++) {
+          const k = arguments[a];
+          const cand = (i[k] !== undefined) ? i[k] : raw[k];
+          if (cand !== undefined && cand !== null && String(cand).trim() !== '') return String(cand);
+        }
+        return null;
+      };
+      return {
+        id: str('id', 'key') || str('nome') || 'preset',
+        nome: str('nome', 'razao', 'razao_social') || 'Modelo de referência',
+        razao: str('razao_social', 'razao', 'nome') || '',
+        produto: str('produto_principal', 'produto') || str('razao', 'nome') || '',
+        vocacao: str('vocacao') || '',
+        municipio: str('municipio', 'cidade') || (raw.municipios_tipicos && raw.municipios_tipicos[0]) || 'Palmas',
+        setor: (str('setor', 'setor_produtivo') || 'INDUSTRIA').toUpperCase(),
+        vetor: str('vetor_tocantins_2045_code', 'vetor', 'vetor_2045') || 'TO2045_DIVERSIFICACAO_SOFISTICACAO',
+        capacidade: num('capacidade_instalada_anual_kg', 'capacidade', 'capacidade_anual', 'capacidade_produtiva_ano'),
+        precoVenda: num('preco_venda_principal_kg', 'precoVenda', 'preco_venda', 'preco_venda_rs'),
+        precoMP: num('preco_materia_prima_kg', 'precoMP', 'preco_mp', 'custo_mp', 'custo_mp_rs'),
+        coefMP: num('coef_materia_prima_por_kg', 'coefMP', 'coef_mp', 'coeficiente_mp'),
+        obras: num('obras_civis_total_rs', 'obras', 'obras_civis', 'obras_civis_rs', 'investimento_obras'),
+        maquinas: num('maquinas_equipamentos_total_rs', 'maquinas', 'maquinas_equipamentos', 'maquinas_equipamentos_rs', 'investimento_maquinas'),
+        moveis: num('moveis_utensilios_total_rs', 'moveis', 'moveis_utensilios', 'moveis_utensilios_rs', 'investimento_moveis'),
+        fontes: Array.isArray(raw.fontes) ? raw.fontes : []
+      };
+    }
+
+    function trilhaPresetsFallback() {
+      return Object.keys(PRESETS).map(k => {
+        const meta = TRILHA_PRESET_META[k] || {};
+        const raw = Object.assign({}, PRESETS[k], {
+          id: k,
+          nome: meta.nome || PRESETS[k].razao,
+          produto_principal: meta.produto || PRESETS[k].razao,
+          vocacao: meta.vocacao || '',
+          municipios_tipicos: [PRESETS[k].municipio],
+          fontes: meta.fontes || []
+        });
+        return normPreset(raw);
+      });
+    }
+
+    async function initTrilhaPresets() {
+      let list = null;
+      try {
+        const resp = await fetch('/presets/to');
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && Array.isArray(data.presets) && data.presets.length) {
+            list = data.presets.map(normPreset);
+          }
+        }
+      } catch (e) {
+        console.warn('Presets /presets/to indisponíveis — usando modelos embutidos:', e);
+      }
+      trilhaPresets = list || trilhaPresetsFallback();
+      const sel = document.getElementById('trilhaPreset');
+      if (sel) {
+        sel.innerHTML = '<option value="">Escolha um modelo da sua região…</option>' +
+          trilhaPresets.map(p =>
+            `<option value="${p.id}">${p.nome} — ${p.municipio}/TO</option>`
+          ).join('');
+      }
+    }
+
+    function applyTrilhaPreset() {
+      const sel = document.getElementById('trilhaPreset');
+      const box = document.getElementById('trilhaPresetFontes');
+      const p = trilhaPresets.find(x => String(x.id) === sel.value);
+      if (!p) {
+        trilhaPresetSel = null;
+        if (box) box.classList.remove('open');
+        return;
+      }
+      trilhaPresetSel = p;
+      const set = (id, v) => {
+        const el = document.getElementById(id);
+        if (!el || v === null || v === undefined) return;
+        if (el.tagName === 'SELECT' && !Array.from(el.options).some(o => o.value === v)) {
+          const opt = document.createElement('option');
+          opt.value = v;
+          opt.text = v;
+          el.appendChild(opt);
+        }
+        el.value = v;
+      };
+      if (p.razao) set('trilhaNome', p.razao);
+      set('trilhaMunicipio', p.municipio);
+      set('trilhaSetor', p.setor);
+      set('trilhaProduto', p.produto);
+      // Campos numéricos preenchidos pelo modelo ficam marcados como estimativa
+      const flag = 'valor do modelo — ajuste à sua realidade';
+      const fillEst = (id, v) => { if (v !== null && v !== undefined) { set(id, v); markEst(id, flag); } };
+      fillEst('trilhaCapacidade', p.capacidade);
+      fillEst('trilhaPreco', p.precoVenda);
+      fillEst('trilhaCustoMP', p.precoMP);
+      fillEst('trilhaCoef', p.coefMP);
+      fillEst('trilhaObras', p.obras);
+      fillEst('trilhaMaquinas', p.maquinas);
+      fillEst('trilhaMoveis', p.moveis);
+      // Vetor Tocantins 2045 do modelo vai direto para o campo técnico (se existir)
+      const vetorEl = document.getElementById('vetor2045');
+      if (vetorEl && p.vetor) {
+        if (!Array.from(vetorEl.options).some(o => o.value === p.vetor)) {
+          const opt = document.createElement('option');
+          opt.value = p.vetor;
+          opt.text = p.vetor;
+          vetorEl.appendChild(opt);
+        }
+        vetorEl.value = p.vetor;
+      }
       onTrilhaMunicipioChange();
-      alert('Exemplo carregado! Pode ajustar qualquer valor — ou avançar para ver o resultado.');
+      if (box) {
+        const src = (p.fontes || [])
+          .map(f => {
+            const t = f.titulo || 'Referência';
+            const rot = f.orgao ? `${t} (${f.orgao})` : t;
+            return f.url ? `<a href="${f.url}" target="_blank" rel="noopener" style="color: var(--primary);">${rot}</a>` : rot;
+          })
+          .join(' · ');
+        box.innerHTML = '<b>Fonte:</b> ' + (src || 'Modelo de referência da plataforma') +
+          ' — valores de referência, ajuste à sua realidade.';
+        box.classList.add('open');
+      }
+    }
+
+    // Auxílio "Não sei — usar valor de referência": preenche e marca como estimativa
+    const TRILHA_REF_KEYS = {
+      trilhaCapacidade: 'capacidade',
+      trilhaPreco: 'precoVenda',
+      trilhaCustoMP: 'precoMP',
+      trilhaCoef: 'coefMP',
+      trilhaObras: 'obras',
+      trilhaMaquinas: 'maquinas',
+      trilhaMoveis: 'moveis'
+    };
+    // Valores de referência genéricos (baseline auditado da indústria de charque/TO)
+    const TRILHA_REF = {
+      trilhaCapacidade: 2000000,
+      trilhaPreco: 2.20,
+      trilhaCustoMP: 1.00,
+      trilhaCoef: 1.54,
+      trilhaObras: 134000,
+      trilhaMaquinas: 78000,
+      trilhaMoveis: 8000
+    };
+
+    function trilhaRef(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const key = TRILHA_REF_KEYS[id];
+      const v = (trilhaPresetSel && trilhaPresetSel[key] !== null && trilhaPresetSel[key] !== undefined)
+        ? trilhaPresetSel[key]
+        : TRILHA_REF[id];
+      if (v === null || v === undefined) return;
+      el.value = v;
+      markEst(id, 'estimativa — revise depois');
+    }
+
+    function markEst(id, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('estimado');
+      const g = el.closest('.form-group');
+      if (!g) return;
+      let flag = g.querySelector('.est-flag');
+      if (!flag) {
+        flag = document.createElement('span');
+        flag.className = 'est-flag';
+        g.appendChild(flag);
+      }
+      flag.innerText = text;
+    }
+
+    function clearEst(el) {
+      el.classList.remove('estimado');
+      const g = el.closest('.form-group');
+      const f = g && g.querySelector('.est-flag');
+      if (f) f.remove();
     }
 
     function trilhaSyncToEngine() {
@@ -4229,7 +4569,15 @@
       const doc = document.getElementById('trilhaDoc').value.trim();
       if (nome) document.getElementById('razaoSocial').value = nome;
       if (doc) document.getElementById('cnpjCpf').value = doc;
-      document.getElementById('municipio').value = document.getElementById('trilhaMunicipio').value;
+      const munSel = document.getElementById('municipio');
+      const munVal = document.getElementById('trilhaMunicipio').value;
+      if (munVal && !Array.from(munSel.options).some(o => o.value === munVal)) {
+        const opt = document.createElement('option');
+        opt.value = munVal;
+        opt.text = munVal;
+        munSel.appendChild(opt);
+      }
+      if (munVal) munSel.value = munVal;
       const prod = document.getElementById('trilhaProduto').value.trim();
       if (prod) document.getElementById('produtoPrincipal').value = prod;
       document.getElementById('setor').value = document.getElementById('trilhaSetor').value;
@@ -4365,6 +4713,7 @@
     // Inicialização automática: avalia o projeto pré-calibrado para que todos os 9 módulos apareçam preenchidos
     window.addEventListener('DOMContentLoaded', () => {
       initTrilhaMunicipios();
+      initTrilhaPresets();
       evaluateProject();
     });
   </script>

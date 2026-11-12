@@ -20,6 +20,7 @@ from src import (
     enrich,
     export_xlsx,
     opportunities,
+    presets_to as presets_to_lib,
     regional_policies,
     sheet_sections,
     territorial,
@@ -61,6 +62,20 @@ def index() -> HTMLResponse:
         except Exception:
             pass
     return HTMLResponse(content=_INDEX_HTML)
+
+
+_STATIC_MANUAL_FILE = os.path.join(os.path.dirname(__file__), "static_manual.html")
+
+
+@app.get("/manual", response_class=HTMLResponse)
+def manual() -> HTMLResponse:
+    if os.path.isfile(_STATIC_MANUAL_FILE):
+        try:
+            with open(_STATIC_MANUAL_FILE, "r", encoding="utf-8") as f:
+                return HTMLResponse(content=f.read())
+        except Exception:
+            pass
+    return HTMLResponse(content="<p>Manual indisponível.</p>")
 
 
 class EvaluateRequest(BaseModel):
@@ -132,6 +147,11 @@ def health() -> dict:
 @app.get("/vectors/tocantins-2045")
 def vectors_tocantins_2045() -> dict:
     return territorial.get_strategic_vectors()
+
+
+@app.get("/presets/to")
+def presets_to() -> dict:
+    return {"presets": presets_to_lib.PRESETS_TO, "fonte": presets_to_lib.BIBLIOTECA_VERSAO}
 
 
 @app.post("/projects/evaluate")
