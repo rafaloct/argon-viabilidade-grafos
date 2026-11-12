@@ -1194,7 +1194,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
 # Símbolos ausentes em cp1252 degradam para ASCII em vez de "?".
 _PDF_SYMBOL_FALLBACK = str.maketrans({
     "→": "->", "←": "<-", "↔": "<->", "⇒": "=>",
-    "≥": ">=", "≤": "<=", "≈": "~", "≠": "!=", "−": "-", "‑": "-",
+    "≥": ">=", "≤": "<=", "≈": "~", "≠": "!=", "≡": "=", "−": "-", "‑": "-",
     "✓": "v", "✔": "v", "✗": "x", "✘": "x",
     " ": " ", " ": " ", "﻿": "",
 })
