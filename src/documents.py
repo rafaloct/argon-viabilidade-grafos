@@ -16,20 +16,47 @@ from src import checklist_documental, regional_policies
 
 
 _CSS = """
-body { font-family: Arial, Helvetica, sans-serif; color: #1a1a1a; margin: 32px; font-size: 13px; }
-h1 { font-size: 22px; margin-bottom: 4px; }
-h2 { font-size: 16px; margin-top: 28px; border-bottom: 2px solid #14532d; padding-bottom: 4px; color: #14532d; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; color: #1f2937; margin: 0;
+  font-size: 13px; line-height: 1.55; background: #f4f6f5; }
+.doc-header { background: linear-gradient(120deg, #14532d 0%, #166534 70%, #15803d 100%);
+  color: #ffffff; padding: 26px 42px 22px; }
+.doc-header .brand { font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+  color: #bbf7d0; margin-bottom: 8px; }
+.doc-header h1 { font-size: 22px; margin: 0 0 4px 0; font-weight: 700; }
+.doc-header .subtitle { color: #d1fae5; margin: 0; font-size: 12.5px; }
+.container { max-width: 880px; margin: 26px auto; padding: 0 28px; }
+h2 { font-size: 15.5px; margin: 30px 0 12px; color: #14532d; border-left: 5px solid #15803d;
+  background: #e8f5ec; padding: 8px 12px; border-radius: 0 6px 6px 0; }
+h3 { font-size: 13.5px; color: #1f2937; margin: 18px 0 8px; }
 .subtitle { color: #555; margin-bottom: 20px; }
-table { border-collapse: collapse; width: 100%; margin: 10px 0 18px 0; }
-th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
-th { background: #eef2f0; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0 18px 0; font-size: 12.5px;
+  background: #ffffff; border-radius: 8px; overflow: hidden;
+  box-shadow: 0 1px 3px rgba(15, 45, 30, 0.08); }
+th, td { padding: 7px 10px; text-align: left; vertical-align: top; }
+th { background: #14532d; color: #ffffff; font-weight: 600; font-size: 11.5px;
+  text-transform: uppercase; letter-spacing: 0.4px; }
+td { border-bottom: 1px solid #e5ece7; }
+tbody tr:nth-child(even) td { background: #f6faf7; }
+tbody tr:last-child td { border-bottom: none; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-.kpi { display: inline-block; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px 16px; margin: 4px 8px 4px 0; min-width: 150px; }
-.kpi .label { font-size: 11px; color: #555; text-transform: uppercase; }
-.kpi .value { font-size: 18px; font-weight: bold; color: #14532d; }
-.alert { background: #fffbeb; border: 1px solid #f59e0b; padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
-p.narrativa { text-align: justify; margin: 4px 0 12px 0; color: #374151; }
-footer { margin-top: 32px; font-size: 11px; color: #777; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+.kpi { display: inline-block; background: #ffffff; border: 1px solid #dbe7de;
+  border-left: 4px solid #15803d; border-radius: 8px; padding: 10px 16px;
+  margin: 4px 8px 4px 0; min-width: 155px; box-shadow: 0 1px 2px rgba(15,45,30,0.06); }
+.kpi .label { font-size: 10px; color: #4b5563; text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi .value { font-size: 18px; font-weight: bold; color: #14532d; margin-top: 2px; }
+.alert { background: #fffbeb; border: 1px solid #f59e0b; border-left-width: 4px;
+  padding: 10px 14px; border-radius: 6px; margin: 12px 0; }
+p.narrativa { text-align: justify; margin: 6px 0 14px 0; color: #374151; }
+footer.doc-end { max-width: 880px; margin: 30px auto; padding: 12px 28px;
+  font-size: 10.5px; color: #6b7280; border-top: 1px solid #dbe7de; }
+@media print {
+  body { background: #ffffff; }
+  .container { max-width: none; margin: 0; padding: 0 8mm; }
+  .doc-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h2 { page-break-after: avoid; }
+  table { page-break-inside: avoid; }
+}
 """
 
 _CSS_FORMAL = """
@@ -41,32 +68,42 @@ _CSS_FORMAL = """
   @bottom-center { content: "Página " counter(page) " de " counter(pages); font-size: 9px; color: #555; }
 }
 @page :first { @top-center { content: none; } }
-body.doc-formal { counter-reset: secnum; margin: 0 auto; max-width: 820px; }
+body.doc-formal { counter-reset: secnum; margin: 0; background: #f4f6f5; }
 .doc-running { display: none; string-set: docheader content(); }
-.capa { min-height: 88vh; display: flex; flex-direction: column; justify-content: space-between;
-  text-align: center; padding: 16px 0; }
-.capa-programa { font-size: 15px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase;
-  color: #14532d; border-top: 3px solid #14532d; border-bottom: 1px solid #14532d; padding: 14px 6px; }
-.capa-doc-tipo { font-size: 13px; letter-spacing: 3px; color: #555; text-transform: uppercase; margin-bottom: 12px; }
-.capa-titulo { font-size: 26px; margin: 8px 0 14px 0; }
-.capa-produto { font-size: 14px; color: #333; }
-.capa-destino { font-size: 14px; font-weight: bold; margin-bottom: 8px; }
-.capa-local-data { font-size: 13px; color: #333; margin-bottom: 20px; }
-.capa-plataforma { font-size: 10px; color: #888; }
-.sumario { padding: 8px 0; }
-.sumario-titulo { text-align: center; border-bottom: none; font-size: 18px; letter-spacing: 2px;
-  text-transform: uppercase; margin-top: 8px; }
-ol.toc { list-style: none; padding: 0; margin: 18px 0; counter-reset: toc; }
-ol.toc li { counter-increment: toc; padding: 7px 4px; border-bottom: 1px dotted #cbd5e1; font-size: 13px; }
-ol.toc li::before { content: counter(toc) ".  "; font-weight: bold; color: #14532d; }
+.doc-body { max-width: 880px; margin: 26px auto; padding: 0 28px; }
+.capa { min-height: 92vh; display: flex; flex-direction: column; justify-content: space-between;
+  text-align: center; padding: 0; background: #ffffff; max-width: 880px; margin: 26px auto;
+  border: 1px solid #cfe0d4; outline: 4px double #14532d; outline-offset: -10px; }
+.capa-topo { }
+.capa-programa { font-size: 15px; font-weight: bold; letter-spacing: 1.5px; text-transform: uppercase;
+  color: #ffffff; background: linear-gradient(120deg, #14532d 0%, #166534 70%, #15803d 100%);
+  padding: 18px 30px; }
+.capa-centro { padding: 24px 48px; }
+.capa-doc-tipo { font-size: 12px; letter-spacing: 4px; color: #15803d; text-transform: uppercase;
+  margin-bottom: 16px; font-weight: 600; }
+.capa-titulo { font-size: 27px; margin: 8px 0 14px 0; color: #111827; }
+.capa-produto { font-size: 14px; color: #374151; }
+.capa-rodape { padding: 24px 48px 36px; }
+.capa-destino { font-size: 14px; font-weight: bold; margin-bottom: 8px; color: #14532d; }
+.capa-local-data { font-size: 13px; color: #374151; margin-bottom: 22px; }
+.capa-plataforma { font-size: 10px; color: #9ca3af; letter-spacing: 0.5px; }
+.sumario { padding: 32px 0; max-width: 880px; margin: 26px auto; background: #ffffff;
+  border: 1px solid #dbe7de; border-radius: 8px; }
+.sumario-titulo { text-align: center; border: none; font-size: 17px; letter-spacing: 3px;
+  text-transform: uppercase; margin: 0 0 6px; color: #14532d; background: none; padding: 0; }
+ol.toc { list-style: none; padding: 0 48px; margin: 18px 0 8px; counter-reset: toc; }
+ol.toc li { counter-increment: toc; padding: 8px 4px; border-bottom: 1px dotted #cbd5e1; font-size: 13px; }
+ol.toc li::before { content: counter(toc) ".  "; font-weight: bold; color: #15803d; }
 section.doc-section { counter-increment: secnum; counter-reset: subsec; }
-section.doc-section h2 .sec-num { color: #14532d; }
+section.doc-section h2 .sec-num { color: #15803d; }
 section.doc-section h3 { counter-increment: subsec; font-size: 14px; color: #1f2937; margin-top: 18px; }
 section.doc-section h3::before { content: counter(secnum) "." counter(subsec) "  "; color: #14532d; }
 footer.page-footer { display: none; }
 @media print {
-  .capa { page-break-after: always; break-after: page; }
-  .sumario { page-break-after: always; break-after: page; }
+  body.doc-formal { background: #ffffff; }
+  .capa { page-break-after: always; break-after: page; margin: 0 auto; }
+  .sumario { page-break-after: always; break-after: page; margin: 0 auto; border: none; border-radius: 0; padding: 0; }
+  .doc-body { max-width: none; margin: 0; padding: 0; }
   section.doc-section { page-break-before: always; break-before: page; }
   footer.doc-end { display: none; }
   footer.page-footer { display: block; position: fixed; bottom: 0; left: 0; right: 0;
@@ -443,10 +480,15 @@ def _page(title: str, inp: Any, body_sections: List[str], subtitle: str) -> str:
 <style>{_CSS}</style>
 </head>
 <body>
-<h1>{_esc(title)}</h1>
-<div class="subtitle">{_esc(subtitle)}</div>
+<header class="doc-header">
+  <div class="brand">Plataforma Desenvolve TO · Tocantins 2045</div>
+  <h1>{_esc(title)}</h1>
+  <div class="subtitle">{_esc(subtitle)}</div>
+</header>
+<main class="container">
 {sections}
-<footer>Plataforma Desenvolve TO — Tocantins 2045 · Motor Argon Viability Graph</footer>
+</main>
+<footer class="doc-end">Plataforma Desenvolve TO — Tocantins 2045 · Motor Argon Viability Graph</footer>
 </body>
 </html>"""
 
@@ -1677,6 +1719,37 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     return lines
 
 
+class _DocPDF(FPDF):
+    """PDF com identidade visual: faixa verde no topo, rodapé com paginação."""
+
+    show_decorations = True
+
+    def header(self) -> None:
+        if not self.show_decorations or self.page_no() == 1:
+            return
+        self.set_fill_color(20, 83, 45)
+        self.rect(0, 0, 210, 12, "F")
+        self.set_fill_color(21, 128, 61)
+        self.rect(0, 12, 210, 1.2, "F")
+        self.set_y(3)
+        self.set_font("helvetica", "B", 8)
+        self.set_text_color(187, 247, 208)
+        self.cell(0, 6, _latin1("DESENVOLVE TO · TOCANTINS 2045"), align="L", new_x="LMARGIN", new_y="NEXT")
+        self.set_text_color(0, 0, 0)
+        self.set_y(18)
+
+    def footer(self) -> None:
+        if not self.show_decorations or self.page_no() == 1:
+            return
+        self.set_y(-13)
+        self.set_draw_color(219, 231, 222)
+        self.line(15, self.get_y(), 195, self.get_y())
+        self.set_font("helvetica", "", 8)
+        self.set_text_color(107, 114, 128)
+        self.cell(0, 8, _latin1(f"Plataforma Desenvolve TO — Pagina {self.page_no()}"), align="C")
+        self.set_text_color(0, 0, 0)
+
+
 def _pdf_capa(pdf: FPDF, result: Dict[str, Any], inp: Any) -> None:
     """Pagina de capa do PDF definitivo: programa, empreendimento, instituicao
     destinataria e local+data (espelho da capa HTML)."""
@@ -1689,31 +1762,52 @@ def _pdf_capa(pdf: FPDF, result: Dict[str, Any], inp: Any) -> None:
         destino = f"Projeto apresentado ao {instituicao}"
     local = capa.get("local_documento") or f"{inp.municipio}/{inp.uf}"
     data = capa.get("data_documento") or date.today().strftime("%d/%m/%Y")
+    # Moldura dupla da capa
+    pdf.set_draw_color(20, 83, 45)
+    pdf.set_line_width(1.2)
+    pdf.rect(12, 12, 186, 273)
+    pdf.set_line_width(0.3)
+    pdf.rect(15, 15, 180, 267)
+    # Faixa verde do programa de fomento
+    pdf.set_fill_color(20, 83, 45)
+    pdf.rect(15, 15, 180, 20, "F")
+    pdf.set_y(19)
     pdf.set_font("helvetica", "B", 12)
+    pdf.set_text_color(255, 255, 255)
     pdf.multi_cell(0, 7, _latin1(programa.upper()), align="C", new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(50)
-    pdf.set_font("helvetica", "", 11)
-    pdf.multi_cell(0, 6, _latin1("PROJETO DEFINITIVO"), align="C", new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(4)
-    pdf.set_font("helvetica", "B", 16)
+    pdf.set_text_color(0, 0, 0)
+    pdf.ln(52)
+    pdf.set_font("helvetica", "B", 10)
+    pdf.set_text_color(21, 128, 61)
+    pdf.cell(0, 6, _latin1("P R O J E T O   D E F I N I T I V O"), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
+    pdf.ln(6)
+    pdf.set_font("helvetica", "B", 17)
     pdf.multi_cell(0, 9, _latin1(inp.razao_social), align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("helvetica", "", 11)
     pdf.multi_cell(
         0, 6, _latin1(f"{inp.produto_principal} - {inp.municipio}/{inp.uf}"),
         align="C", new_x="LMARGIN", new_y="NEXT",
     )
-    pdf.ln(55)
+    pdf.ln(52)
     pdf.set_font("helvetica", "B", 11)
+    pdf.set_text_color(20, 83, 45)
     pdf.multi_cell(0, 6, _latin1(destino), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
     pdf.set_font("helvetica", "", 11)
     pdf.multi_cell(0, 6, _latin1(f"{local}, {data}"), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(16)
+    pdf.set_font("helvetica", "", 8)
+    pdf.set_text_color(156, 163, 175)
+    pdf.multi_cell(0, 5, _latin1("Plataforma Desenvolve TO — Tocantins 2045"), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_text_color(0, 0, 0)
 
 
-def _pdf_sumario(pdf: FPDF, result: Dict[str, Any], inp: Any) -> None:
+def _pdf_sumario(pdf: FPDF, lines: List[str]) -> None:
     """Sumario simples do PDF: lista numerada dos blocos '== SECAO =='."""
     headers = [
         line.replace("==", "").strip()
-        for line in _pdf_lines(result, inp, True)
+        for line in lines
         if line.startswith("==")
     ]
     pdf.set_font("helvetica", "B", 13)
@@ -1725,20 +1819,40 @@ def _pdf_sumario(pdf: FPDF, result: Dict[str, Any], inp: Any) -> None:
 
 
 def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> bytes:
-    """PDF simples (texto corrido + tabelas em linhas) do documento."""
-    pdf = FPDF()
-    pdf.set_auto_page_break(True, margin=15)
-    pdf.add_page()
+    """PDF do documento (texto corrido + tabelas em linhas), com identidade
+    visual: faixa de topo, rodapé paginado e títulos de seção em barra verde."""
+    pdf = _DocPDF()
+    pdf.set_auto_page_break(True, margin=16)
     title = (
         "Projeto Definitivo - Analise de Viabilidade" if definitivo else "Carta Consulta - Projeto de Investimento"
     )
+    lines = _pdf_lines(result, inp, definitivo)
     if definitivo:
+        pdf.show_decorations = False
+        pdf.add_page()
         _pdf_capa(pdf, result, inp)
+        pdf.show_decorations = True
         pdf.add_page()
-        _pdf_sumario(pdf, result, inp)
+        _pdf_sumario(pdf, lines)
         pdf.add_page()
-    pdf.set_font("helvetica", "B", 14)
-    pdf.multi_cell(0, 8, _latin1(f"{title} - {inp.razao_social}"), new_x="LMARGIN", new_y="NEXT")
+    else:
+        pdf.show_decorations = False
+        pdf.add_page()
+        pdf.show_decorations = True
+        # Bloco de título com fundo verde (Carta Consulta não tem capa)
+        pdf.set_fill_color(20, 83, 45)
+        pdf.rect(0, 0, 210, 34, "F")
+        pdf.set_fill_color(21, 128, 61)
+        pdf.rect(0, 34, 210, 1.4, "F")
+        pdf.set_y(8)
+        pdf.set_font("helvetica", "B", 8)
+        pdf.set_text_color(187, 247, 208)
+        pdf.cell(0, 5, _latin1("DESENVOLVE TO · TOCANTINS 2045"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("helvetica", "B", 14)
+        pdf.set_text_color(255, 255, 255)
+        pdf.multi_cell(0, 8, _latin1(f"{title} - {inp.razao_social}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_text_color(0, 0, 0)
+        pdf.set_y(40)
     pdf.set_font("helvetica", "", 9)
     pdf.multi_cell(
         0, 5,
@@ -1746,10 +1860,15 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
         new_x="LMARGIN", new_y="NEXT",
     )
     pdf.ln(3)
-    for line in _pdf_lines(result, inp, definitivo):
+    for line in lines:
         if line.startswith("=="):
-            pdf.set_font("helvetica", "B", 11)
-            pdf.multi_cell(0, 6, _latin1(line.replace("==", "").strip()), new_x="LMARGIN", new_y="NEXT")
+            pdf.ln(2)
+            pdf.set_fill_color(20, 83, 45)
+            pdf.set_text_color(255, 255, 255)
+            pdf.set_font("helvetica", "B", 10.5)
+            pdf.multi_cell(0, 7, _latin1(" " + line.replace("==", "").strip()), fill=True, new_x="LMARGIN", new_y="NEXT")
+            pdf.set_text_color(0, 0, 0)
+            pdf.ln(1)
         elif line.startswith("- "):
             pdf.set_font("helvetica", "", 8)
             pdf.multi_cell(0, 4, _latin1(line), new_x="LMARGIN", new_y="NEXT")
