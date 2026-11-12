@@ -8,40 +8,54 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js"></script>
   <style>
     :root {
-      /* ===== CAPIM DOURADO / JALAPÃO — identidade editorial do Tocantins =====
-         Papel quente + tinta de documento oficial + rio (interativo) +
-         ocre/barro (acentos) + ouro de capim apenas como geometria. Flat. */
-      --bg: #f5efe0;               /* papel quente */
-      --card-bg: #fdf8ea;          /* cartão de papel */
-      --card-inner: #f3ecd7;       /* papel interno */
-      --input-bg: #fffdf5;         /* papel de preenchimento */
-      --card-border: #d9cdaa;      /* filete de palha */
-      --card-border-glow: #bfae83;
-      --card-hover: #f1e9d2;
-      --text: #2b2418;             /* tinta escura */
-      --text-soft: #57503d;
+      /* ===== DESIGN TOKENS OFICIAIS — LIGHT MODE CERRADO (Tocantins 2045) ===== */
+      --bg-cerrado-papel: #FBF9F1;
+      --bg-surface-card: #FFFFFF;
+      --bg-territorial: #F6F1E2;
+      --bg-table-zebra: #FAF7EE;
+      --border-papel: #E6DEC8;
+      --brand-topbar-terra: #2C1D14;
+      --accent-capim-dourado: #D49B2A;
+      --accent-terra-vermelha: #C9783B;
+      --accent-vereda-verde: #1B4D4F;
+      --accent-ceu-cerrado: #1D4E89;
+      --semantic-floresta-ok: #2E6F40;
+      --semantic-fogo-alerta: #D94E1F;
+      --text-primary: #231B15;
+      --text-secondary: #5C4E42;
+
+      /* ===== Aliases legados → tokens oficiais (zero regressão no CSS antigo) ===== */
+      --bg: var(--bg-cerrado-papel);
+      --card-bg: var(--bg-surface-card);
+      --card-inner: var(--bg-territorial);
+      --input-bg: #fffdf5;
+      --card-border: var(--border-papel);
+      --card-border-glow: #c9bb96;
+      --card-hover: #f3ecd8;
+      --text: var(--text-primary);
+      --text-soft: var(--text-secondary);
       --text-muted: #6f6654;
-      --primary: #155e63;          /* rio profundo — interativo */
-      --primary-hover: #0e4649;
-      --accent: #3f5d33;           /* verde-mata — viável/sucesso */
-      --accent-muted: rgba(63, 93, 51, 0.10);
-      --ocre: #8a4b21;             /* ocre/sienna profundo */
-      --ocre-deep: #7a4218;        /* barro queimado escuro */
-      --ocre-darkest: #5f3418;
-      --band: #342916;             /* faixa tinta-ocre do cabeçalho */
-      --warning: #8a5c0e;          /* ouro-velho escuro (texto) */
-      --danger: #a53f27;           /* barro queimado (erro) */
-      --purple: #6d4a86;
-      --agua: #155e63;
-      --dourado: #b8932e;          /* capim dourado — SÓ geometria */
-      --dourado-suave: #e0c878;    /* ouro claro sobre fundo escuro */
+      --primary: var(--accent-vereda-verde);
+      --primary-hover: #123638;
+      --accent: var(--semantic-floresta-ok);
+      --accent-muted: rgba(46, 111, 64, 0.10);
+      --ocre: var(--accent-terra-vermelha);
+      --ocre-deep: #a95f2c;
+      --ocre-darkest: #8d4d22;
+      --band: var(--brand-topbar-terra);
+      --warning: #8a5c0e;
+      --danger: var(--semantic-fogo-alerta);
+      --purple: var(--accent-ceu-cerrado);
+      --agua: var(--accent-vereda-verde);
+      --dourado: var(--accent-capim-dourado);
+      --dourado-suave: #e9c568;
       --font-display: "Fraunces", "Iowan Old Style", Georgia, "Times New Roman", serif;
       --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
       /* Motivo trançado de capim dourado (zigzag/diamante) — reutilizado na faixa
          superior e nos divisores de seção. */
-      --motif-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 6.5 L6 1.5 L12 6.5 L18 1.5 L24 6.5' fill='none' stroke='%23b8932e' stroke-width='1'/%3E%3Cpath d='M0 1.5 L6 6.5 L12 1.5 L18 6.5 L24 1.5' fill='none' stroke='%237a5a1e' stroke-width='0.75'/%3E%3C/svg%3E");
-      --motif-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 6.5 L6 1.5 L12 6.5 L18 1.5 L24 6.5' fill='none' stroke='%23b8932e' stroke-width='1'/%3E%3Cpath d='M0 1.5 L6 6.5 L12 1.5 L18 6.5 L24 1.5' fill='none' stroke='%23cbbd95' stroke-width='0.75'/%3E%3C/svg%3E");
+      --motif-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 6.5 L6 1.5 L12 6.5 L18 1.5 L24 6.5' fill='none' stroke='%23D49B2A' stroke-width='1'/%3E%3Cpath d='M0 1.5 L6 6.5 L12 1.5 L18 6.5 L24 1.5' fill='none' stroke='%23C9783B' stroke-width='0.75'/%3E%3C/svg%3E");
+      --motif-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 6.5 L6 1.5 L12 6.5 L18 1.5 L24 6.5' fill='none' stroke='%23D49B2A' stroke-width='1'/%3E%3Cpath d='M0 1.5 L6 6.5 L12 1.5 L18 6.5 L24 1.5' fill='none' stroke='%23d3c49d' stroke-width='0.75'/%3E%3C/svg%3E");
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -70,8 +84,9 @@
       opacity: 0.85;
     }
     .top-gov-bar {
-      background: var(--band);
-      border-bottom: 2px solid var(--dourado);
+      background: var(--brand-topbar-terra);
+      border-bottom: 3px solid transparent;
+      border-image: linear-gradient(90deg, var(--accent-capim-dourado) 0%, var(--accent-terra-vermelha) 100%) 1;
       padding: 0.5rem 1.25rem;
       font-size: 0.78rem;
       display: flex;
@@ -89,7 +104,7 @@
       letter-spacing: 0.04em;
       color: #fdf8ea;
     }
-    .top-gov-bar .brand span { color: #e0c878; }
+    .top-gov-bar .brand span { color: #e9c568; }
     .top-gov-bar .entities {
       color: #bfae83;
       font-size: 0.75rem;
@@ -127,13 +142,13 @@
       margin-right: 0.4rem;
       margin-bottom: 0.4rem;
       background: #efe7cf;
-      color: #57503d;
+      color: #5C4E42;
       border: 1px solid var(--card-border);
     }
     .badge-primary {
-      background: rgba(21, 94, 99, 0.1);
+      background: rgba(27, 77, 79, 0.1);
       color: var(--primary);
-      border-color: rgba(21, 94, 99, 0.25);
+      border-color: rgba(27, 77, 79, 0.25);
     }
     .badge-warn {
       background: rgba(138, 92, 14, 0.1);
@@ -146,13 +161,13 @@
       border-color: #d3c49d;
     }
     .badge-accent {
-      background: rgba(63, 93, 51, 0.1);
+      background: rgba(46, 111, 64, 0.1);
       color: var(--accent);
-      border-color: rgba(63, 93, 51, 0.25);
+      border-color: rgba(46, 111, 64, 0.25);
     }
     .badge-danger {
       background: rgba(165, 63, 39, 0.1);
-      color: #a53f27;
+      color: #D94E1F;
       border-color: rgba(165, 63, 39, 0.25);
     }
     .doc-row {
@@ -223,7 +238,13 @@
       transition: all 0.15s ease;
     }
     .step-item:hover { border-color: var(--primary); background: #f1e9d2; }
-    .step-item.active { border-color: var(--primary); background: rgba(21, 94, 99, 0.1); }
+    /* Módulo ativo — terra profunda com texto em capim dourado */
+    .step-item.active {
+      border-color: var(--brand-topbar-terra);
+      background: var(--brand-topbar-terra);
+    }
+    .step-item.active .step-num { color: var(--dourado-suave); }
+    .step-item.active .step-name { color: var(--accent-capim-dourado); }
     .step-num { font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
     .step-name { font-size: 0.78rem; font-weight: 700; color: var(--text); margin-top: 0.1rem; white-space: nowrap; }
 
@@ -236,9 +257,9 @@
       height: 20px;
       min-width: 20px;
       border-radius: 50%;
-      background: rgba(21, 94, 99, 0.1);
-      color: #155e63;
-      border: 1px solid rgba(21, 94, 99, 0.3);
+      background: rgba(27, 77, 79, 0.1);
+      color: #1B4D4F;
+      border: 1px solid rgba(27, 77, 79, 0.3);
       font-family: var(--font-mono);
       font-size: 0.74rem;
       font-weight: 800;
@@ -250,22 +271,22 @@
       margin-left: 0.4rem;
     }
     .help-btn:hover {
-      background: #155e63;
+      background: #1B4D4F;
       color: #f5efe0;
-      border-color: #155e63;
+      border-color: #1B4D4F;
       transform: scale(1.08);
     }
     .explain-panel {
       display: none;
       background: #f0ecda;
-      border: 1px solid rgba(21, 94, 99, 0.25);
-      border-left: 3px solid #155e63;
+      border: 1px solid rgba(27, 77, 79, 0.25);
+      border-left: 3px solid #1B4D4F;
       border-radius: 6px;
       padding: 0.85rem 1rem;
       margin: 0.75rem 0;
       font-size: 0.84rem;
       line-height: 1.55;
-      color: #57503d;
+      color: #5C4E42;
     }
     .explain-panel.open {
       display: block;
@@ -277,7 +298,7 @@
     }
     .explain-title {
       font-weight: 700;
-      color: #155e63;
+      color: #1B4D4F;
       font-size: 0.86rem;
       margin-bottom: 0.35rem;
       display: flex;
@@ -328,7 +349,7 @@
     .disc-subtitle {
       font-size: 0.78rem;
       font-weight: 700;
-      color: #57503d;
+      color: #5C4E42;
       text-transform: uppercase;
       letter-spacing: 0.03em;
       margin: 0.9rem 0 0.4rem 0;
@@ -349,9 +370,11 @@
     }
     .disc-table td {
       padding: 0.3rem 0.4rem;
-      border-bottom: 1px solid #eadfc2;
+      border-bottom: 1px solid var(--border-papel);
       vertical-align: middle;
     }
+    .disc-table tbody tr:nth-child(even) { background: var(--bg-table-zebra); }
+    .disc-table th { background: #F5EBD6; }
     .disc-table input, .disc-table select {
       width: 100%;
       padding: 0.4rem 0.55rem;
@@ -410,8 +433,8 @@
     }
     .module-title span.mod-num {
       background: #d9cdaa;
-      color: #155e63;
-      border: 1px solid rgba(21, 94, 99, 0.2);
+      color: #1B4D4F;
+      border: 1px solid rgba(27, 77, 79, 0.2);
       padding: 0.15rem 0.5rem;
       border-radius: 4px;
       font-size: 0.72rem;
@@ -446,6 +469,7 @@
       color: var(--primary);
       border-bottom-color: var(--primary);
     }
+    .tab-btn .ico { width: 16px; height: 16px; stroke-width: 1.75; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
     
@@ -466,7 +490,7 @@
       margin-bottom: 1.25rem;
     }
     .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
-    label { font-size: 0.84rem; font-weight: 600; color: #57503d; }
+    label { font-size: 0.84rem; font-weight: 600; color: #5C4E42; }
     input, select, textarea {
       padding: 0.65rem 0.85rem;
       border-radius: 6px;
@@ -478,7 +502,7 @@
       transition: border-color 0.15s;
     }
     input:focus, select:focus, textarea:focus {
-      outline: 2px solid rgba(21, 94, 99, 0.4);
+      outline: 2px solid rgba(27, 77, 79, 0.4);
       outline-offset: 0;
       border-color: var(--primary);
     }
@@ -497,7 +521,7 @@
       border-top: 2px solid var(--dourado);
     }
     .kpi-card .label { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.03em; }
-    .kpi-card .value { font-size: 1.45rem; font-weight: 800; color: var(--accent); margin-top: 0.25rem; font-family: var(--font-mono); }
+    .kpi-card .value { font-size: 1.45rem; font-weight: 800; color: var(--accent); margin-top: 0.25rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
     .kpi-card .value.blue { color: var(--primary); }
     .kpi-card .value.warn { color: var(--warning); }
     .kpi-card .value.purple { color: var(--purple); }
@@ -515,12 +539,12 @@
     }
     
     .info-box {
-      background: rgba(21, 94, 99, 0.08);
-      border: 1px solid rgba(21, 94, 99, 0.25);
+      background: rgba(27, 77, 79, 0.08);
+      border: 1px solid rgba(27, 77, 79, 0.25);
       border-radius: 10px;
       padding: 0.9rem 1.1rem;
       font-size: 0.88rem;
-      color: #155e63;
+      color: #1B4D4F;
       margin-top: 1rem;
     }
 
@@ -545,7 +569,8 @@
     }
     .tornado-label { flex: 0 0 260px; font-size: 0.85rem; font-weight: 600; }
     .tornado-bar-wrap { flex: 1; display: flex; align-items: center; height: 22px; background: #fdf8ea; border-radius: 4px; overflow: hidden; position: relative; }
-    .tornado-bar-fill { height: 100%; background: var(--ocre); border-radius: 4px; transition: width 0.3s; }
+    .tornado-bar-fill { height: 100%; background: var(--accent-ceu-cerrado); border-radius: 4px; transition: width 0.3s; }
+    .tornado-bar-fill.negativo { background: var(--semantic-fogo-alerta); }
     .tornado-val { flex: 0 0 120px; text-align: right; font-size: 0.85rem; font-weight: 700; color: var(--primary); font-family: var(--font-mono); }
 
     .hist-container {
@@ -569,18 +594,31 @@
     }
     .hist-bar {
       width: 100%;
-      background: var(--primary);
+      background: var(--accent-ceu-cerrado);
       border-radius: 3px 3px 0 0;
       transition: height 0.4s;
     }
+    .hist-bar.negativo { background: var(--semantic-fogo-alerta); }
     .hist-label { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.35rem; text-align: center; }
+
+    /* Painel da Planilha (14 seções K-Dense) — cabeçalhos papel e zebra
+       para leitura financeira prolongada sem fadiga visual */
+    #tab-planilha table thead tr th,
+    #tab-planilha table th {
+      background: #F5EBD6;
+      border-bottom: 1px solid var(--border-papel);
+    }
+    #tab-planilha table tbody tr:nth-child(even):not([style*="background"]),
+    #tab-planilha table tr:nth-child(even) td:not([style*="background"]) {
+      background: var(--bg-table-zebra);
+    }
 
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.1rem; margin-top: 1.5rem; }
     .card { background: var(--card-inner); border: 1px solid var(--card-border); border-radius: 10px; padding: 1.25rem; transition: border-color 0.15s; }
-    .card:hover { border-color: rgba(21, 94, 99, 0.4); }
+    .card:hover { border-color: rgba(27, 77, 79, 0.4); }
     .card h3 { font-size: 1.1rem; color: var(--primary); margin-bottom: 0.4rem; font-weight: 700; }
     .card p { color: var(--text-muted); font-size: 0.88rem; }
-    .card code { display: inline-block; margin-top: 0.6rem; padding: 0.25rem 0.5rem; border-radius: 4px; background: #fdf8ea; font-family: var(--font-mono); font-size: 0.82rem; color: #57503d; }
+    .card code { display: inline-block; margin-top: 0.6rem; padding: 0.25rem 0.5rem; border-radius: 4px; background: #fdf8ea; font-family: var(--font-mono); font-size: 0.82rem; color: #5C4E42; }
 
     footer {
       margin-top: 3.5rem;
@@ -598,16 +636,32 @@
       overflow-x: auto;
       font-family: var(--font-mono);
       font-size: 0.85rem;
-      color: #155e63;
+      color: #1B4D4F;
       max-height: 280px;
     }
 
     /* ================= TRILHA GUIADA DO PRODUTOR (FLAT CERRADO) ================= */
-    .trilha-hero { max-width: 780px; margin: 0 auto 1.75rem auto; text-align: center; }
-    .trilha-hero h2 { font-size: 2rem; color: var(--text); letter-spacing: -0.02em; margin: 0.75rem 0 0.5rem 0; font-weight: 800; line-height: 1.25; }
-    .trilha-hero p { color: var(--text-muted); font-size: 1rem; max-width: 640px; margin: 0 auto; }
-    .trilha-flags { display: flex; justify-content: center; gap: 0.4rem; margin-top: 1rem; }
+    .trilha-hero {
+      max-width: 780px; margin: 0 auto 1.75rem auto; text-align: center;
+      position: relative; padding: 1.5rem 0.5rem 0.5rem;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='760' height='150' viewBox='0 0 760 150'%3E%3Cg fill='none' stroke='%231B4D4F' stroke-width='2'%3E%3Cpath d='M0 118 Q120 82 240 108 T520 96 T760 110'/%3E%3Cpath d='M0 132 Q160 104 320 124 T760 128'/%3E%3C/g%3E%3Cg fill='%231B4D4F'%3E%3Cpath d='M560 118 l4-46 4 46z'/%3E%3Cpath d='M568 80 q-30-24 -46-22 18 4 24 12 -20-6 -34 2 14-2 26 6 -18-2 -30 8 22 0 32-2z'/%3E%3Cpath d='M568 80 q30-24 46-22 -18 4 -24 12 20-6 34 2 -14-2 -26 6 18-2 30 8 -22 0 -32-2z'/%3E%3Cpath d='M628 120 l3-34 3 34z'/%3E%3Cpath d='M634 92 q-22-16 -34-14 13 3 18 9 -15-4 -25 1 10-1 20 5 -14-1 -22 6 16 0 24-2z'/%3E%3Cpath d='M634 92 q22-16 34-14 -13 3 -18 9 15-4 25 1 -10-1 -20 5 14-1 22 6 -16 0 -24-2z'/%3E%3C/g%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: center bottom;
+      background-size: 100% auto;
+    }
+    .trilha-hero h2 { font-size: 2rem; color: var(--text); letter-spacing: -0.02em; margin: 0.75rem 0 0.5rem 0; font-weight: 800; line-height: 1.25; position: relative; z-index: 1; }
+    .trilha-hero p { color: var(--text-muted); font-size: 1rem; max-width: 640px; margin: 0 auto; position: relative; z-index: 1; }
+    .trilha-flags { display: flex; justify-content: center; gap: 0.4rem; margin-top: 1rem; position: relative; z-index: 1; }
     .trilha-flag { width: 42px; height: 5px; border-radius: 3px; }
+    .trilha-hero .badge, .trilha-hero > span.badge { position: relative; z-index: 1; }
+    /* Silhueta quase invisível (<= 0.08) por cima do papel */
+    .trilha-hero::before {
+      content: ''; position: absolute; inset: 0;
+      background: var(--bg);
+      opacity: 0.93;
+      z-index: 0;
+    }
+    .trilha-hero > * { position: relative; z-index: 1; }
 
     .trilha-rail { display: flex; align-items: flex-start; max-width: 760px; margin: 0 auto 2rem auto; }
     .trilha-dot-wrap { flex: 1; text-align: center; position: relative; }
@@ -621,19 +675,26 @@
       color: var(--text-muted); font-weight: 800; font-size: 0.85rem;
       display: flex; align-items: center; justify-content: center;
       position: relative; z-index: 1;
+      transition: all 0.15s ease;
     }
-    .trilha-dot-wrap.done .trilha-dot { background: var(--primary); border-color: var(--primary); color: #fdf8ea; }
-    .trilha-dot-wrap.done::before { background: var(--primary); }
-    .trilha-dot-wrap.active .trilha-dot { border-color: var(--primary); color: var(--primary); }
+    /* Etapa concluída — terra vermelha do Cerrado */
+    .trilha-dot-wrap.done .trilha-dot { background: var(--accent-terra-vermelha); border-color: var(--accent-terra-vermelha); color: #fff; }
+    .trilha-dot-wrap.done::before { background: var(--accent-terra-vermelha); }
+    /* Etapa ativa — vereda com anel de capim dourado */
+    .trilha-dot-wrap.active .trilha-dot {
+      border-color: var(--accent-vereda-verde); color: var(--accent-vereda-verde);
+      box-shadow: 0 0 0 3px rgba(212, 155, 42, 0.45);
+    }
     .trilha-dot-label { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-top: 0.4rem; }
-    .trilha-dot-wrap.active .trilha-dot-label { color: var(--primary); }
+    .trilha-dot-wrap.active .trilha-dot-label { color: var(--accent-vereda-verde); }
 
     .trilha-step { display: none; max-width: 780px; margin: 0 auto; }
     .trilha-step.active { display: block; animation: fadeIn 0.2s ease-in; }
     .trilha-card {
       background: var(--card-bg); border: 1px solid var(--card-border);
       border-radius: 10px; padding: 1.75rem; margin-bottom: 1.25rem;
-      border-top: 3px solid var(--ocre);
+      border-top: 3px solid transparent;
+      border-image: linear-gradient(90deg, var(--accent-terra-vermelha), var(--accent-capim-dourado), var(--accent-vereda-verde)) 1;
     }
     .trilha-card h3 { font-size: 1.15rem; color: var(--text); margin-bottom: 0.3rem; }
     .trilha-card .trilha-sub { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.25rem; }
@@ -683,9 +744,9 @@
     }
     /* Seletor de modelos de referência (preset territorial) na Trilha */
     .trilha-preset-box {
-      background: var(--card-inner);
-      border: 1px solid var(--card-border);
-      border-left: 3px solid var(--dourado);
+      background: var(--bg-territorial);
+      border: 1px solid var(--border-papel);
+      border-top: 2px solid var(--accent-capim-dourado);
       border-radius: 8px;
       padding: 0.95rem 1.1rem;
       margin-bottom: 1.4rem;
@@ -705,27 +766,30 @@
     .trilha-fontes b { color: var(--ocre); }
 
     .mun-info-card {
-      display: none; background: #f0ecda; border: 1px solid var(--card-border);
-      border-left: 3px solid var(--primary); border-radius: 8px;
-      padding: 0.9rem 1.1rem; margin-top: 1rem; font-size: 0.86rem; color: #57503d;
+      display: none; background: var(--bg-territorial); border: 1px solid var(--border-papel);
+      border-left: 4px solid var(--accent-vereda-verde); border-radius: 8px;
+      padding: 0.9rem 1.1rem; margin-top: 1rem; font-size: 0.86rem; color: var(--text-secondary);
     }
     .mun-info-card.open { display: block; }
+    /* Card de contrapartida/financiamento na Etapa 3 — borda terra */
+    #trilhaFinInfo { border-left-color: var(--accent-terra-vermelha); }
     .verdict-card {
       border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem;
       border: 1px solid var(--card-border); display: flex; gap: 1rem; align-items: flex-start;
     }
-    .verdict-card.viavel { background: #ebeee0; border-color: rgba(63, 93, 51, 0.35); }
+    .verdict-card.viavel { background: #EDF6F3; border-color: var(--accent-vereda-verde); }
+    .verdict-card.viavel .verdict-icon { color: var(--accent-capim-dourado); }
     .verdict-card.ressalva { background: #f6efd7; border-color: rgba(138, 92, 14, 0.4); }
     .verdict-icon { font-size: 1.6rem; line-height: 1; }
     .ico { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.12em; flex-shrink: 0; display: inline-block; }
     h1 .ico, h2 .ico { width: 1.1em; height: 1.1em; }
     .btn .ico { width: 1.05em; height: 1.05em; }
     .verdict-title { font-weight: 800; font-size: 1.05rem; color: var(--text); }
-    .verdict-text { font-size: 0.86rem; color: #57503d; margin-top: 0.25rem; }
+    .verdict-text { font-size: 0.86rem; color: #5C4E42; margin-top: 0.25rem; }
     .trilha-doc-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.85rem 0; }
     .trilha-status {
       display: none; margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: 8px;
-      background: #f0ecda; border: 1px solid rgba(21, 94, 99, 0.3); font-size: 0.85rem; color: #2b2418;
+      background: #f0ecda; border: 1px solid rgba(27, 77, 79, 0.3); font-size: 0.85rem; color: #231B15;
     }
     .trilha-status.open { display: block; }
     .expert-callout {
@@ -1409,21 +1473,21 @@
               </div>
               <div class="form-group">
                 <label>CSLL Desembolsada em Caixa (L2)</label>
-                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57503d; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, a CSLL sai de caixa no ano seguinte à competência (mesma convenção temporal do IRPJ)" onclick="document.getElementById('csllEmCaixa').click()">
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #5C4E42; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, a CSLL sai de caixa no ano seguinte à competência (mesma convenção temporal do IRPJ)" onclick="document.getElementById('csllEmCaixa').click()">
                   <input type="checkbox" id="csllEmCaixa" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
                   CSLL paga no ano seguinte (competência → caixa +1)
                 </div>
               </div>
               <div class="form-group">
                 <label>Apuração Detalhada do ICMS (L7)</label>
-                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57503d; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, aplica crédito de entradas à alíquota de compras, CIAP do ativo imobilizado (1/48 avos) e piso zero com saldo credor" onclick="document.getElementById('icmsCreditoDetalhado').click()">
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #5C4E42; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, aplica crédito de entradas à alíquota de compras, CIAP do ativo imobilizado (1/48 avos) e piso zero com saldo credor" onclick="document.getElementById('icmsCreditoDetalhado').click()">
                   <input type="checkbox" id="icmsCreditoDetalhado" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
                   Crédito real de entradas + CIAP + saldo credor
                 </div>
               </div>
               <div class="form-group">
                 <label>ICMS Substituição Tributária (Consultivo)</label>
-                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #57503d; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, apura o ICMS-ST devido nas vendas para outros UFs (base PVPA = receita interestadual x (1 + MVA)). Bloco estritamente consultivo — não altera deduções de vendas, DRE nem fluxo de caixa" onclick="document.getElementById('aplicarIcmsSt').click()">
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #5C4E42; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, apura o ICMS-ST devido nas vendas para outros UFs (base PVPA = receita interestadual x (1 + MVA)). Bloco estritamente consultivo — não altera deduções de vendas, DRE nem fluxo de caixa" onclick="document.getElementById('aplicarIcmsSt').click()">
                   <input type="checkbox" id="aplicarIcmsSt" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
                   Apurar ICMS-ST nas vendas interestaduais
                 </div>
@@ -1468,7 +1532,7 @@
         <!-- CONSOLE DE EXECUÇÃO E AUDITORIA EM TEMPO REAL (TRANSPARÊNCIA TOTAL BANCÁRIA) -->
         <div id="auditLogBox" style="background: #342916; border: 1px solid #d9cdaa; border-radius: 8px; padding: 1rem; margin-top: 1rem; margin-bottom: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-            <div style="font-size: 0.82rem; font-weight: 700; color: #e0c878; text-transform: uppercase;">
+            <div style="font-size: 0.82rem; font-weight: 700; color: #e9c568; text-transform: uppercase;">
               <svg class="ico" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5zM9 12l2 2 4-4"/></svg> Trilha de Execução e Auditoria do Grafo DAG (Execution &amp; Compliance Log)
             </div>
             <span class="badge" style="background: rgba(169, 191, 132, 0.15); color: #a9bf84; margin: 0; font-size: 0.72rem;">100% Determinístico &bull; Centavo a Centavo</span>
@@ -1487,12 +1551,12 @@
             <div id="enqCapaLine" style="margin-top: 0.35rem; font-size: 0.8rem; color: var(--text-muted);"></div>
           </div>
 
-          <div class="info-box" id="regionalPolicyBox" style="background: rgba(63, 93, 51, 0.08); border-color: rgba(63, 93, 51, 0.3); color: #3f5d33; margin-bottom: 1.5rem;">
+          <div class="info-box" id="regionalPolicyBox" style="background: rgba(46, 111, 64, 0.08); border-color: rgba(46, 111, 64, 0.3); color: #2E6F40; margin-bottom: 1.5rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.5rem;">
               <strong><svg class="ico" viewBox="0 0 24 24"><path d="M4 9l8-6 8 6M5 9v9m14-9v9M3 18h18M8 11v5m4-5v5m4-5v5"/></svg> Enquadramento PNDR &amp; Tocantins 2045:</strong>
-              <span id="policyScoreBadge" class="badge" style="background: rgba(63, 93, 51, 0.2); color: #3f5d33; margin: 0;">Score: 85/100 &bull; Selo Ouro</span>
+              <span id="policyScoreBadge" class="badge" style="background: rgba(46, 111, 64, 0.2); color: #2E6F40; margin: 0;">Score: 85/100 &bull; Selo Ouro</span>
             </div>
-            <div id="policyDetailsText" style="font-size: 0.84rem; color: #57503d; line-height: 1.5;"></div>
+            <div id="policyDetailsText" style="font-size: 0.84rem; color: #5C4E42; line-height: 1.5;"></div>
           </div>
 
           <!-- MÓDULO 6: DEMONSTRAÇÃO DO RESULTADO DO EXERCÍCIO (DRE 6 ANOS) -->
@@ -1837,10 +1901,10 @@
           <input type="text" id="graphFilterInput" placeholder="Buscar nó (ex: rob, vpl, pef, obras)..." style="max-width: 250px;" oninput="filterGraphNodes()">
           <span style="font-size: 0.8rem; color: var(--text-muted);">
             Legenda:
-            <span style="color: #155e63; font-weight: bold;">● Entrada</span> |
+            <span style="color: #1B4D4F; font-weight: bold;">● Entrada</span> |
             <span style="color: #8a5c0e; font-weight: bold;">● Cálculo</span> |
-            <span style="color: #6d4a86; font-weight: bold;">● Regra Legal</span> |
-            <span style="color: #3f5d33; font-weight: bold;">● KPI Final</span> |
+            <span style="color: #1D4E89; font-weight: bold;">● Regra Legal</span> |
+            <span style="color: #2E6F40; font-weight: bold;">● KPI Final</span> |
             <span style="color: #6f6654;">┄ via nós intermediários</span>
           </span>
         </div>
@@ -1951,7 +2015,7 @@
             </div>
           </div>
 
-          <h4 style="margin-top: 1rem; color: #57503d; font-size: 0.95rem;">Histograma de Frequências do VPL:</h4>
+          <h4 style="margin-top: 1rem; color: #5C4E42; font-size: 0.95rem;">Histograma de Frequências do VPL:</h4>
           <div class="hist-container" id="mcHistogram"></div>
         </div>
       </div>
@@ -2417,14 +2481,14 @@
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--primary); font-weight: 700;">Inputs Humanos Requeridos (MVPS)</div>
             <div style="margin-top: 0.4rem; font-size: 0.85rem;">
               ${sec.inputs_humanos_mvps.length > 0 
-                ? sec.inputs_humanos_mvps.map(i => `<span class="badge" style="background: rgba(21,94,99,0.1); color: #155e63; font-family: monospace;">${i}</span>`).join(' ')
+                ? sec.inputs_humanos_mvps.map(i => `<span class="badge" style="background: rgba(27,77,79,0.1); color: #1B4D4F; font-family: monospace;">${i}</span>`).join(' ')
                 : '<span style="color: var(--text-muted); font-size: 0.8rem;">Nenhum (100% derivado via DAG)</span>'}
             </div>
           </div>
           <div style="background: #f1e9d2; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--accent); font-weight: 700;">KPIs e Variáveis Produzidas</div>
             <div style="margin-top: 0.4rem; font-size: 0.85rem;">
-              ${sec.kpis_produzidos.map(k => `<span class="badge" style="background: rgba(63,93,51,0.1); color: #3f5d33; font-family: monospace;">${k}</span>`).join(' ')}
+              ${sec.kpis_produzidos.map(k => `<span class="badge" style="background: rgba(46,111,64,0.1); color: #2E6F40; font-family: monospace;">${k}</span>`).join(' ')}
             </div>
           </div>
         </div>
@@ -2489,21 +2553,21 @@
           </thead>
           <tbody>`;
         const rows = [
-          { l: "(+) Receita Operacional Bruta (ROB)", v: dre.receita_bruta_rs, b: true, c: "#155e63" },
+          { l: "(+) Receita Operacional Bruta (ROB)", v: dre.receita_bruta_rs, b: true, c: "#1B4D4F" },
           { l: "(-) Deduções Tributárias (ICMS/PIS/COFINS)", v: dre.deducoes_tributarias_rs, b: false },
           { l: "(=) Receita Operacional Líquida (ROL)", v: dre.receita_liquida_rs, b: true },
           { l: "(-) Custos dos Produtos Vendidos (CPV)", v: dre.custo_produtos_vendidos_rs, b: false },
-          { l: "(=) Lucro Bruto Operacional", v: dre.lucro_bruto_rs, b: true, c: "#3f5d33" },
+          { l: "(=) Lucro Bruto Operacional", v: dre.lucro_bruto_rs, b: true, c: "#2E6F40" },
           { l: "(-) Despesas Operacionais (Comerciais/ADM)", v: dre.despesas_operacionais_rs, b: false },
-          { l: "(=) EBITDA / LAJIDA (Geração de Caixa)", v: dre.ebitda_lajida_rs, b: true, c: "#6d4a86" },
+          { l: "(=) EBITDA / LAJIDA (Geração de Caixa)", v: dre.ebitda_lajida_rs, b: true, c: "#1D4E89" },
           { l: "(-) Depreciação Fiscal (IN RFB 1.700)", v: dre.depreciacao_fiscal_rs, b: false },
           { l: "(-) Despesas Financeiras (Juros FNO)", v: dre.juros_financiamento_fno_rs, b: false },
           { l: "(-) CSLL", v: dre.csll_rs, b: false },
           { l: "(-) IRPJ", v: dre.irpj_rs, b: false },
-          { l: "(=) Lucro Líquido do Exercício", v: dre.lucro_liquido_rs, b: true, c: "#3f5d33" },
+          { l: "(=) Lucro Líquido do Exercício", v: dre.lucro_liquido_rs, b: true, c: "#2E6F40" },
         ];
         rows.forEach(r => {
-          const style = r.b ? `font-weight: 700; background: rgba(43,36,24,0.02); color: ${r.c || '#2b2418'};` : 'color: var(--text-muted);';
+          const style = r.b ? `font-weight: 700; background: rgba(43,36,24,0.02); color: ${r.c || '#231B15'};` : 'color: var(--text-muted);';
           h += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05); ${style}">
             <td style="text-align: left; padding: 0.4rem 0.5rem;">${r.l}</td>
             ${r.v.map(val => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(val)}</td>`).join('')}
@@ -2537,11 +2601,11 @@
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(-) Pagamentos Totais do FC</td>
               ${fc.pagamentos_totais_fc_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
-            <tr style="border-bottom: 1px solid rgba(43,36,24,0.05); font-weight: 700; color: #155e63;">
+            <tr style="border-bottom: 1px solid rgba(43,36,24,0.05); font-weight: 700; color: #1B4D4F;">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(=) Saldo de Caixa Líquido Anual</td>
               ${fc.saldo_caixa_liquido_anual_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
-            <tr style="font-weight: 700; color: #3f5d33; background: rgba(63,93,51,0.05);">
+            <tr style="font-weight: 700; color: #2E6F40; background: rgba(46,111,64,0.05);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(=) Saldo de Caixa Acumulado</td>
               ${fc.saldo_caixa_acumulado_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
             </tr>
@@ -2572,7 +2636,7 @@
             <td style="padding: 0.4rem 0.5rem; color: var(--accent);">${fmtBRL(d.amortizacao_principal_rs)}</td>
             <td style="padding: 0.4rem 0.5rem; color: var(--warning);">${fmtBRL(d.juros_fno_rs)}</td>
             <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: var(--text);">${fmtBRL(d.servico_total_divida_rs)}</td>
-            <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${d.saldo_devedor_final_rs === 0 ? '#3f5d33' : '#155e63'};">${fmtBRL(d.saldo_devedor_final_rs)}</td>
+            <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${d.saldo_devedor_final_rs === 0 ? '#2E6F40' : '#1B4D4F'};">${fmtBRL(d.saldo_devedor_final_rs)}</td>
           </tr>`;
         });
         h += `</tbody></table>`;
@@ -2633,7 +2697,7 @@
               <td style="padding: 0.4rem 0.5rem;">${fmtBRL(totAmo)}</td>
             </tr>
           </tbody></table>
-          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem;">Saldo devedor ao fim do mês 72: <strong style="color: ${saldoFinalMensal <= 0.01 ? '#3f5d33' : 'var(--warning)'};">${fmtBRL(saldoFinalMensal)}</strong></div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem;">Saldo devedor ao fim do mês 72: <strong style="color: ${saldoFinalMensal <= 0.01 ? '#2E6F40' : 'var(--warning)'};">${fmtBRL(saldoFinalMensal)}</strong></div>
         </div>`;
           h += hM;
         }
@@ -2652,7 +2716,7 @@
         if (pol && typeof pol === 'object') {
           const polOk = !!pol.aprovado;
           const polStyle = polOk
-            ? 'background: rgba(63, 93, 51, 0.15); color: #3f5d33; border-color: rgba(63, 93, 51, 0.3);'
+            ? 'background: rgba(46, 111, 64, 0.15); color: #2E6F40; border-color: rgba(46, 111, 64, 0.3);'
             : 'background: rgba(138, 92, 14, 0.15); color: #8a5c0e; border-color: rgba(138, 92, 14, 0.35);';
           const anosRuins = Array.isArray(pol.anos_abaixo_do_piso) ? pol.anos_abaixo_do_piso : [];
           const polNota = polOk
@@ -2687,7 +2751,7 @@
             </div>
             <div class="kpi-card">
               <div class="label">Resíduo Usos vs Fontes</div>
-              <div class="value" style="color: #3f5d33;">R$ 0,00</div>
+              <div class="value" style="color: #2E6F40;">R$ 0,00</div>
               <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Balanço centesimal exato</div>
             </div>
           </div>
@@ -2699,7 +2763,7 @@
               <p><code>ICSD = EBITDA / Serviço Anual da Dívida</code>. Se o ICSD for 1.0x, todo o caixa da empresa vai só para pagar o banco, sem sobrar nada. O Banco da Amazônia e o BNDES exigem ICSD mínimo de 1.30x (30% de margem de segurança). Nosso projeto atinge média de <strong>${solv.media_icsd.toFixed(2)}x</strong>, garantindo total solvência e aprovação com risco mínimo.</p>
             </div>
           </div>
-          <div class="info-box" style="margin-top: 1rem; background: rgba(63,93,51,0.08); border-color: rgba(63,93,51,0.3); color: #3f5d33;">
+          <div class="info-box" style="margin-top: 1rem; background: rgba(46,111,64,0.08); border-color: rgba(46,111,64,0.3); color: #2E6F40;">
             <strong>Parecer Pré-Comitê de Crédito (BASA/BNDES):</strong> ${solv.parecer_solvencia_comite}. O fluxo de caixa suporta com folga o serviço da dívida (amortização + juros).
           </div>
         `;
@@ -2799,7 +2863,7 @@
               </div>
             </div>
           </div>
-          <div style="margin-top: 1rem; text-align: center; font-size: 0.85rem; color: #3f5d33; font-weight: 600;">
+          <div style="margin-top: 1rem; text-align: center; font-size: 0.85rem; color: #2E6F40; font-weight: 600;">
             &#10003; Balanço Fechado: Total de Usos (${fmtBRL(uf.usos_total_rs)}) ≡ Total de Fontes (${fmtBRL(uf.fontes_total_rs)}) &bull; Resíduo: R$ 0,00
           </div>
           ${splitHtml}
@@ -2908,7 +2972,7 @@
                 <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${viavel ? 'var(--accent)' : 'var(--danger)'};">${fmtBRL(v.vpl_liquido_rs)}</td>
                 <td style="padding: 0.4rem 0.5rem;">${fmtPct(v.tir_pct)}</td>
                 <td style="padding: 0.4rem 0.5rem;">${fmtNum(v.payback_descontado_anos)} anos</td>
-                <td style="padding: 0.4rem 0.5rem; text-align: center; font-weight: 700; color: ${viavel ? '#3f5d33' : 'var(--danger)'};">${viavel ? '&#10003; Sim' : '&#10007; Não'}</td>
+                <td style="padding: 0.4rem 0.5rem; text-align: center; font-weight: 700; color: ${viavel ? '#2E6F40' : 'var(--danger)'};">${viavel ? '&#10003; Sim' : '&#10007; Não'}</td>
               </tr>`;
             }
           });
@@ -2956,7 +3020,7 @@
             linhasNcg.forEach(([k, rotulo]) => {
               const serie = Array.isArray(ncg[k]) ? ncg[k] : [];
               const destaque = (k === 'capital_giro_proprio_rs');
-              hN += `<tr style="${destaque ? 'font-weight: 700; background: rgba(63,93,51,0.05);' : ''}">
+              hN += `<tr style="${destaque ? 'font-weight: 700; background: rgba(46,111,64,0.05);' : ''}">
                 <td style="text-align: left;">${rotulo}</td>
                 ${Array.from({ length: nAnos }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join('')}
               </tr>`;
@@ -3205,7 +3269,7 @@
           ];
           const convHtml = convencoes.map(([rot, ativo]) =>
             `<span class="badge" style="margin: 0; ${ativo
-              ? 'background: rgba(63, 93, 51, 0.15); color: #3f5d33;'
+              ? 'background: rgba(46, 111, 64, 0.15); color: #2E6F40;'
               : 'background: rgba(43, 36, 24, 0.08); color: var(--text-muted);'}">${rot}: ${ativo ? 'ativo' : 'legado'}</span>`
           ).join(' ');
           hC = `<details class="disc-panel">
@@ -3285,11 +3349,11 @@
               const selecionada = (k === chaveSelecionada);
               const efetivo = (k === 'irpj_csll_efetivo_rs');
               const estilo = selecionada
-                ? 'font-weight: 700; background: rgba(63,93,51,0.07);'
+                ? 'font-weight: 700; background: rgba(46,111,64,0.07);'
                 : (efetivo ? 'font-weight: 700; background: rgba(43,36,24,0.02);' : '');
               const fmt = tipo === 'pct' ? (v) => fmtPct(v) : (v) => fmtBRL(v);
               hR += `<tr style="${estilo}">
-                <td style="text-align: left;">${rotulo}${selecionada ? ' <span class="badge" style="margin: 0 0 0 0.3rem; background: rgba(63,93,51,0.15); color: #3f5d33; font-size: 0.65rem;">em uso</span>' : ''}</td>
+                <td style="text-align: left;">${rotulo}${selecionada ? ' <span class="badge" style="margin: 0 0 0 0.3rem; background: rgba(46,111,64,0.15); color: #2E6F40; font-size: 0.65rem;">em uso</span>' : ''}</td>
                 ${Array.from({ length: nAnosR }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmt(serie[i]) : '—'}</td>`).join('')}
               </tr>`;
             });
@@ -3327,7 +3391,7 @@
             </div>
             <div class="kpi-card">
               <div class="label">Impacto na Dedução</div>
-              <div class="value" style="color: ${(Number(ref.impacto_estimado_na_deducao_pct) || 0) <= 0 ? '#3f5d33' : 'var(--danger)'};">${fmtPct(ref.impacto_estimado_na_deducao_pct, 1)} p.p.</div>
+              <div class="value" style="color: ${(Number(ref.impacto_estimado_na_deducao_pct) || 0) <= 0 ? '#2E6F40' : 'var(--danger)'};">${fmtPct(ref.impacto_estimado_na_deducao_pct, 1)} p.p.</div>
               <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">variação da carga sobre vendas pós-2033</div>
             </div>
             <div class="kpi-card">
@@ -4038,11 +4102,12 @@
     }
 
     function buildCyElements(g, mode) {
+      // Paleta oficial Cerrado: Entrada=vereda, Cálculo=capim, Legal=céu, KPI=floresta
       const colorMap = {
-        INPUT_ROOT: '#155e63',
-        INTERMEDIATE: '#8a5c0e',
-        LEGAL_RULE: '#6d4a86',
-        TERMINAL_KPI: '#3f5d33',
+        INPUT_ROOT: '#1B4D4F',
+        INTERMEDIATE: '#D49B2A',
+        LEGAL_RULE: '#1D4E89',
+        TERMINAL_KPI: '#2E6F40',
       };
       const elements = [];
       const visible = mode === 'full'
@@ -4089,7 +4154,7 @@
     async function renderGraphView(mode) {
       graphViewMode = mode;
       const cyContainer = document.getElementById('cy');
-      cyContainer.innerHTML = '<div style="padding: 2rem; color: #155e63; text-align: center;">Carregando Grafo DAG...</div>';
+      cyContainer.innerHTML = '<div style="padding: 2rem; color: #1B4D4F; text-align: center;">Carregando Grafo DAG...</div>';
       document.getElementById('btnGraphExecutive').classList.toggle('btn-accent', mode === 'executive');
       document.getElementById('btnGraphExecutive').classList.toggle('btn-secondary', mode !== 'executive');
       document.getElementById('btnGraphFull').classList.toggle('btn-accent', mode === 'full');
@@ -4115,7 +4180,7 @@
               style: {
                 'background-color': 'data(color)',
                 'label': 'data(label)',
-                'color': '#2b2418',
+                'color': '#231B15',
                 'font-size': '10px',
                 'text-valign': 'bottom',
                 'text-margin-y': '4px',
@@ -4148,7 +4213,7 @@
               selector: 'node:selected',
               style: {
                 'border-width': 3,
-                'border-color': '#2b2418'
+                'border-color': '#231B15'
               }
             }
           ],
@@ -4172,7 +4237,7 @@
         });
 
       } catch (e) {
-        cyContainer.innerHTML = `<div style="padding: 2rem; color: #a53f27;">Erro ao renderizar Cytoscape: ${e.message}</div>`;
+        cyContainer.innerHTML = `<div style="padding: 2rem; color: #D94E1F;">Erro ao renderizar Cytoscape: ${e.message}</div>`;
       }
     }
 
@@ -4202,7 +4267,7 @@
       cyInstance.edges().style('opacity', 0.05);
       neighborhood.nodes().style({ 'opacity': 1 });
       neighborhood.edges().style('opacity', 0.9);
-      matched.style({ 'border-width': 3, 'border-color': '#2b2418' });
+      matched.style({ 'border-width': 3, 'border-color': '#231B15' });
     }
 
     // ==========================================
@@ -4232,11 +4297,12 @@
 
         ranking.forEach(item => {
           const pctWidth = Math.min(100, (item.amplitude_vpl_rs / maxAmp) * 100);
+          const cls = (item.vpl_min !== undefined && item.vpl_min < 0) ? 'tornado-bar-fill negativo' : 'tornado-bar-fill';
           chartDiv.innerHTML += `
             <div class="tornado-bar-container">
               <div class="tornado-label">${item.label}</div>
               <div class="tornado-bar-wrap">
-                <div class="tornado-bar-fill" style="width: ${pctWidth}%;"></div>
+                <div class="${cls}" style="width: ${pctWidth}%;"></div>
               </div>
               <div class="tornado-val">${fmtBRL(item.amplitude_vpl_rs)}</div>
             </div>
@@ -4281,10 +4347,11 @@
 
         hist.forEach(b => {
           const heightPct = Math.min(100, (b.frequencia / maxFreq) * 100);
+          const barCls = (b.faixa_inicio !== undefined && b.faixa_inicio < 0) ? 'hist-bar negativo' : 'hist-bar';
           histContainer.innerHTML += `
             <div class="hist-col">
               <div style="font-size: 0.7rem; color: var(--text); margin-bottom: 2px;">${b.frequencia}</div>
-              <div class="hist-bar" style="height: ${heightPct}%;"></div>
+              <div class="${barCls}" style="height: ${heightPct}%;"></div>
               <div class="hist-label">${fmtBRL(b.faixa_inicio).replace(',00', '')}</div>
             </div>
           `;
@@ -4431,8 +4498,8 @@
           const priorBadge = m.dados_parciais
             ? '<span class="badge" style="background: rgba(138,92,14,0.15); color: #8a5c0e;">Apenas IBGE — sem auditoria PNDR</span>'
             : m.prioritario_fno 
-            ? '<span class="badge" style="background: rgba(63,93,51,0.15); color: #3f5d33;">FNO até 100% (PNDR)</span>'
-            : '<span class="badge" style="background: rgba(21,94,99,0.15); color: #155e63;">Pólo FNO (80%)</span>';
+            ? '<span class="badge" style="background: rgba(46,111,64,0.15); color: #2E6F40;">FNO até 100% (PNDR)</span>'
+            : '<span class="badge" style="background: rgba(27,77,79,0.15); color: #1B4D4F;">Pólo FNO (80%)</span>';
           
           grid.innerHTML += `
             <div class="card">
@@ -4441,8 +4508,8 @@
                 <span style="font-size: 0.75rem; color: var(--text-muted);">${m.regiao}</span>
               </div>
               <div style="margin: 0.35rem 0;">${priorBadge}</div>
-              <p style="font-size: 0.85rem; color: #57503d;"><strong>Vocação:</strong> ${m.vocacao_principal}</p>
-              <div style="margin-top: 0.5rem; font-size: 0.78rem; color: #155e63;">
+              <p style="font-size: 0.85rem; color: #5C4E42;"><strong>Vocação:</strong> ${m.vocacao_principal}</p>
+              <div style="margin-top: 0.5rem; font-size: 0.78rem; color: #1B4D4F;">
                 Incentivos: ${(m.incentivos_estaduais || []).join(', ')}
               </div>
               <div style="margin-top: 0.75rem; display: flex; gap: 0.4rem;">
@@ -4491,7 +4558,7 @@
                 </div>
                 <h3 style="margin-top: 0.5rem; font-size: 0.98rem; color: var(--text);">${o.titulo}</h3>
                 <p style="font-size: 0.82rem; color: #6f6654; margin: 0.4rem 0;">${o.descricao}</p>
-                <div style="font-size: 0.78rem; color: #57503d; margin-top: 0.5rem;">
+                <div style="font-size: 0.78rem; color: #5C4E42; margin-top: 0.5rem;">
                   <strong>Fonte / Órgão:</strong> ${o.fonte} &bull; ${o.orgao_concessor}
                 </div>
               </div>
@@ -4502,7 +4569,7 @@
                   <span style="font-weight: 700; color: var(--accent); font-size: 1rem;">${valFmt}</span>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.6rem;">
-                  <span>Status: <strong style="color: #155e63;">${o.status}</strong></span>
+                  <span>Status: <strong style="color: #1B4D4F;">${o.status}</strong></span>
                   <span>Contrapartida: <strong>${o.contrapartida_minima_pct}%</strong></span>
                 </div>
                 <a href="${o.link_oficial}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="display: block; text-align: center; font-size: 0.76rem; padding: 0.35rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg> Consultar no Portal Oficial</a>
@@ -4554,7 +4621,7 @@
               <div class="value purple" style="font-size: 1.1rem;">${opps.length} Programas</div>
             </div>
           </div>
-          <p style="font-size: 0.88rem; color: #57503d; margin-bottom: 1rem;"><strong>Vocação Principal:</strong> ${mun.vocacao_principal}</p>
+          <p style="font-size: 0.88rem; color: #5C4E42; margin-bottom: 1rem;"><strong>Vocação Principal:</strong> ${mun.vocacao_principal}</p>
           <h4 style="color: var(--text); font-size: 0.95rem; margin-bottom: 0.5rem;">Linhas, Emendas e Fomento Elegíveis para ${nome}:</h4>
           <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
         `;
@@ -4562,7 +4629,7 @@
         opps.forEach(o => {
           const valFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global);
           html += `
-            <div class="card" style="border: 1px solid rgba(21, 94, 99, 0.2); background: #f3ecd7;">
+            <div class="card" style="border: 1px solid rgba(27, 77, 79, 0.2); background: #f3ecd7;">
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <span class="badge badge-primary">${o.categoria}</span>
                 <span style="font-size: 0.72rem; color: var(--text-muted);">${o.fonte}</span>
@@ -4578,7 +4645,7 @@
         html += `</div>`;
         content.innerHTML = html;
       } catch (err) {
-        content.innerHTML = `<p style="color: #a53f27;">Erro ao consultar oportunidades: ${err.message}</p>`;
+        content.innerHTML = `<p style="color: #D94E1F;">Erro ao consultar oportunidades: ${err.message}</p>`;
       }
     }
 
@@ -5105,6 +5172,7 @@
       initTrilhaMunicipios();
       initTrilhaPresets();
       evaluateProject();
+      if (['#tecnico', '#expert', '#simulador'].includes(location.hash)) toggleExpertMode(true);
     });
   </script>
 </body>
