@@ -46,7 +46,8 @@
     "M52_CAPIM_DOURADO_IDENTITY_AND_ANTHROPOLOGICAL_WIZARD",
     "M53_PRESETS_TO_BASE_CASES_EBOOK_MANUAL",
     "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP",
-    "M70_FCO_CORE_SCHEMA_AND_DNS_INFRA"
+    "M70_FCO_CORE_SCHEMA_AND_DNS_INFRA",
+    "M67_JAVA_CORE_DUAL_MODE_AND_ACCOUNTING_BLOCKS"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -91,7 +92,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M43",
+  "last_milestone": "M67",
   "milestones": [
     {
       "id": "M30",
@@ -180,11 +181,19 @@
       "titulo": "Payload e-FNO v2.0 (subagente)",
       "descricao": "itens_financiaveis itemizados/agregados, quadro_emprego, garantias, condicoes_financiamento (carência 12m, fixo 48m, taxa mensal equivalente), indicadores_bancarios com parecer DSCR, versao_payload 2.0 + timestamp.",
       "testes": 185
+    },
+    {
+      "id": "M67",
+      "data": "2026-11-12",
+      "titulo": "Fechamento dos Gaps Contabeis no Java Core (dual-mode + 17/22 blocos)",
+      "descricao": "FcoProjectInputs: 37 novos campos com @JsonAlias snake_case e defaults MVPS; FcoKpiDtos: 14 records de bloco snake_case; FcoCalculationEngineService: motores M67 (split realizado, capital de giro detalhado + Fleuriet, CFADS/ICSD, 72 meses, embalagem, capex/pessoal dinamicos, capa, trilha 8 passos, csll_em_caixa opt-in, pct_rob); endpoint POST /api/v1/projects/evaluate {inputs}; Golden Master dual: legado VPL 457.413,06 / corrigido VPL 417.339,34, ICSD CFADS min 2.97x, 72 meses, usos==fontes residuo 0.",
+      "commit": "pendente",
+      "testes": "mvn: 11 (4 GoldenMaster dual-mode + 3 PythonAnalyticsClient + 4 ReferenceDataController)"
     }
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.41.0",
-  "ultimo_milestone": "AUDITORIA-FUSAO: doc 19 (gap matrix 22 blocos + topologia zero-downtime) recebido do agente Argon; DNS api-java/staging-java/dto-analytics provisionados; schema fco_core com tabelas/trigger aplicado no Supabase; java_bridge.py + CI unificado commitados em develop; M67-M72 planejados.",
+  "ultimo_milestone": "M67 entregue (backend-java): dual-mode legacyExcelMode/corrigir_bugs_planilha_legada, usos_fontes_split_realizado, capital_giro_detalhado (10 series + Fleuriet), solvencia_bancaria CFADS (ICSD min 2.97x), cronograma_mensal_divida 72 meses, embalagem/capex/pessoal/capa/trilha 8 passos, POST /api/v1/projects/evaluate para o BFF; VPL legado 457.413,06 e corrigido 417.339,34 (paridade centavo); mvn test 11/11 verde. Restam blocos M68: analise_estresse, analise_regime_tributario, reforma_tributaria_consumo, enquadramento_e_financiadores, auditoria_grafo + tir_por_horizonte/fcff/fcfe.",
   "marcos_recentes": [
     {
       "id": "M55",

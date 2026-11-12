@@ -54,6 +54,22 @@ public class ProjectFcoController {
         return ResponseEntity.ok(workflowService.validateAndEvaluate(id, inputs));
     }
 
+    /**
+     * Contrato do BFF ({@code src/java_bridge.py}): {@code POST /api/v1/projects/evaluate}
+     * com corpo {@code {"inputs": {...}}} — o dicionário aceita tanto camelCase
+     * quanto os nomes snake_case do MVPS Python (via {@code @JsonAlias} em
+     * {@link FcoProjectInputs}). Resposta com os blocos calculados em snake_case.
+     */
+    @PostMapping("/evaluate")
+    public ResponseEntity<FcoCalculationResult> evaluateForBff(@RequestBody EvaluateRequest request) {
+        if (request == null || request.inputs() == null) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(calculationEngine.calculate(request.inputs()));
+    }
+
+    public record EvaluateRequest(FcoProjectInputs inputs) {}
+
     @PostMapping("/{id}/transition")
     public ResponseEntity<ProjectEntity> transition(
             @PathVariable String id,

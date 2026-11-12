@@ -1,8 +1,18 @@
 package br.gov.to.desenvolve.fco.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.math.BigDecimal;
 import java.util.List;
 
+/**
+ * Resultado do motor FCO/FNO. Além das séries internas (camelCase), expõe os
+ * blocos calculados em snake_case idêntico ao {@code calculated_kpis} do motor
+ * Python — o BFF ({@code src/java_bridge.py}, SHARED_TOP_KEYS) compara bloco a
+ * bloco. Escopo M67: 17 dos 22 blocos de topo; os 5 blocos analíticos restantes
+ * (analise_estresse, analise_regime_tributario, reforma_tributaria_consumo,
+ * enquadramento_e_financiadores, auditoria_grafo) são entrega do M68.
+ */
 public record FcoCalculationResult(
     boolean legacyExcelMode,
     // Totais de Investimento e Carta Consulta
@@ -52,5 +62,26 @@ public record FcoCalculationResult(
     BigDecimal fluxoAnoZero,
     List<BigDecimal> fluxoCaixaDescontado,
     BigDecimal vplSomaFluxos1a6,
-    BigDecimal vplLiquido
+    BigDecimal vplLiquido,
+
+    // =====================================================================
+    // Blocos M67 em snake_case — paridade com o contrato Python (22 chaves)
+    // =====================================================================
+    @JsonProperty("resumo_investimento") FcoKpiDtos.ResumoInvestimentoDto resumoInvestimento,
+    @JsonProperty("usos_e_fontes") FcoKpiDtos.UsosEFontesDto usosEFontes,
+    @JsonProperty("usos_fontes_split_realizado") FcoKpiDtos.UsosFontesSplitRealizadoDto usosFontesSplitRealizado,
+    @JsonProperty("dre_detalhada") FcoKpiDtos.DreDetalhadaDto dreDetalhada,
+    @JsonProperty("fluxo_caixa_detalhado") FcoKpiDtos.FluxoCaixaDetalhadoDto fluxoCaixaDetalhado,
+    @JsonProperty("capital_giro_detalhado") FcoKpiDtos.CapitalGiroDetalhadoDto capitalGiroDetalhado,
+    @JsonProperty("projecao_anual") FcoKpiDtos.ProjecaoAnualDto projecaoAnual,
+    @JsonProperty("analise_vertical") FcoKpiDtos.AnaliseVerticalDto analiseVertical,
+    @JsonProperty("indicadores_viabilidade") FcoKpiDtos.IndicadoresViabilidadeDto indicadoresViabilidade,
+    @JsonProperty("solvencia_bancaria") FcoKpiDtos.SolvenciaBancariaDto solvenciaBancaria,
+    @JsonProperty("cronograma_divida") List<FcoKpiDtos.CronogramaDividaAnoDto> cronogramaDivida,
+    @JsonProperty("cronograma_mensal_divida") List<FcoKpiDtos.CronogramaMensalDividaDto> cronogramaMensalDivida,
+    @JsonProperty("embalagem_detalhada") FcoKpiDtos.EmbalagemDetalhadaDto embalagemDetalhada,
+    @JsonProperty("detalhamento_capex") FcoKpiDtos.DetalhamentoCapexDto detalhamentoCapex,
+    @JsonProperty("detalhamento_pessoal") FcoKpiDtos.DetalhamentoPessoalDto detalhamentoPessoal,
+    @JsonProperty("capa_documento") FcoKpiDtos.CapaDocumentoDto capaDocumento,
+    @JsonProperty("trilha_auditoria") List<String> trilhaAuditoria
 ) {}
