@@ -1268,6 +1268,7 @@
             <strong>Fundo Competente:</strong> <span id="enqFundo">FNO (Banco da Amazônia)</span> &bull; 
             <strong>Porte:</strong> <span id="enqPorte">EPP</span> &bull; 
             <strong>Invariante Usos == Fontes:</strong> <span id="enqInvariante" style="color: var(--accent); font-weight: bold;">PRESERVADA (Resíduo R$ 0,00)</span>
+            <div id="enqCapaLine" style="margin-top: 0.35rem; font-size: 0.8rem; color: var(--text-muted);"></div>
           </div>
 
           <div class="info-box" id="regionalPolicyBox" style="background: rgba(30, 122, 74, 0.08); border-color: rgba(30, 122, 74, 0.3); color: #3d8f66; margin-bottom: 1.5rem;">
@@ -1308,6 +1309,7 @@
             <div id="statementViewDRE" style="overflow-x: auto;">
               <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">Clique em 'Recalcular Grafo DAG' para gerar a demonstração.</div>
             </div>
+            <div id="statementViewICMS" style="margin-top: 0.75rem;"></div>
           </div>
 
           <!-- MÓDULO 7: NECESSIDADES DE CAPITAL DE GIRO (NCG) & USOS E FONTES -->
@@ -1340,6 +1342,7 @@
             <div id="statementViewUsosFontes">
               <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">Aguardando cálculo...</div>
             </div>
+            <div id="statementViewNCG" style="margin-top: 0.75rem;"></div>
           </div>
 
           <!-- MÓDULO 8: FLUXO DE CAIXA LIVRE, AMORTIZAÇÃO FNO & BREAKEVEN (PEO/PEF) -->
@@ -1501,6 +1504,7 @@
             </div>
 
             <div id="statementViewSolvencia" style="margin-top: 1rem;"></div>
+            <div id="statementViewRetornoAvancado" style="margin-top: 1rem;"></div>
           </div>
 
           <!-- DOSSIÊS E RELATÓRIOS OFICIAIS EXPORTÁVEIS -->
@@ -2298,14 +2302,96 @@
           </tr>`;
         });
         h += `</tbody></table>`;
+
+        // Demonstrativo mensal consolidado por fase (bloco cronograma_mensal_divida — 72 meses).
+        const cm = data.cronograma_mensal_divida;
+        if (Array.isArray(cm) && cm.length) {
+          const rotuloFase = {
+            implantacao: 'Implantação (desembolsos programados)',
+            carencia: 'Carência',
+            amortizacao_giro: 'Amortização do giro associado',
+            amortizacao_fixo: 'Amortização do investimento fixo'
+          };
+          const ordemFases = ['implantacao', 'carencia', 'amortizacao_giro', 'amortizacao_fixo'];
+          const fases = {};
+          cm.forEach(x => {
+            const chave = x.fase || 'outros';
+            const f = fases[chave] || (fases[chave] = { des: 0, jur: 0, amo: 0, ini: x.mes, fim: x.mes, n: 0 });
+            f.des += Number(x.desembolso_rs) || 0;
+            f.jur += Number(x.juros_rs) || 0;
+            f.amo += Number(x.amortizacao_rs) || 0;
+            f.fim = x.mes;
+            f.n += 1;
+          });
+          const chavesFases = ordemFases.filter(k => fases[k])
+            .concat(Object.keys(fases).filter(k => ordemFases.indexOf(k) < 0));
+          let totDes = 0, totJur = 0, totAmo = 0;
+          let hM = `<div style="margin-top: 1.25rem;">
+            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">Demonstrativo Mensal da Dívida — consolidado por fase (seção 3.1 do documento legado)</div>
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+              <thead>
+                <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
+                  <th style="text-align: left; padding: 0.5rem;">Fase do Contrato</th>
+                  <th style="text-align: center; padding: 0.5rem;">Meses</th>
+                  <th style="padding: 0.5rem;">Desembolsos</th>
+                  <th style="padding: 0.5rem;">Juros FNO</th>
+                  <th style="padding: 0.5rem;">Amortizações</th>
+                </tr>
+              </thead>
+              <tbody>`;
+          chavesFases.forEach(k => {
+            const v = fases[k];
+            totDes += v.des; totJur += v.jur; totAmo += v.amo;
+            hM += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+              <td style="text-align: left; padding: 0.4rem 0.5rem; color: var(--text);">${rotuloFase[k] || k}</td>
+              <td style="text-align: center; padding: 0.4rem 0.5rem; color: var(--text-muted);">m${v.ini}–m${v.fim} (${v.n}m)</td>
+              <td style="padding: 0.4rem 0.5rem;">${fmtBRL(v.des)}</td>
+              <td style="padding: 0.4rem 0.5rem; color: var(--warning);">${fmtBRL(v.jur)}</td>
+              <td style="padding: 0.4rem 0.5rem; color: var(--accent);">${fmtBRL(v.amo)}</td>
+            </tr>`;
+          });
+          const saldoFinalMensal = Number(cm[cm.length - 1].saldo_devedor_rs) || 0;
+          hM += `<tr style="font-weight: 700; color: var(--text); background: rgba(43,42,35,0.03);">
+              <td style="text-align: left; padding: 0.4rem 0.5rem;">Total do contrato</td>
+              <td style="text-align: center; padding: 0.4rem 0.5rem;">72m</td>
+              <td style="padding: 0.4rem 0.5rem;">${fmtBRL(totDes)}</td>
+              <td style="padding: 0.4rem 0.5rem;">${fmtBRL(totJur)}</td>
+              <td style="padding: 0.4rem 0.5rem;">${fmtBRL(totAmo)}</td>
+            </tr>
+          </tbody></table>
+          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem;">Saldo devedor ao fim do mês 72: <strong style="color: ${saldoFinalMensal <= 0.01 ? '#1e7a4a' : 'var(--warning)'};">${fmtBRL(saldoFinalMensal)}</strong></div>
+        </div>`;
+          h += hM;
+        }
+
         divView.innerHTML = h;
       }
 
-      // 4. Solvência Bancária (ICSD)
+      // 4. Solvência Bancária (ICSD) + Badge de Política de Crédito (DSCR piso 1,30)
       const solv = data.solvencia_bancaria;
       const solvView = document.getElementById('statementViewSolvencia');
       if (solvView && solv) {
+        // Badge da política de crédito (solvencia_bancaria.politica — aditivo M-aditivo):
+        // verde quando o DSCR mínimo observado cobre o piso; âmbar caso contrário.
+        const pol = solv.politica;
+        let politicaHtml = '';
+        if (pol && typeof pol === 'object') {
+          const polOk = !!pol.aprovado;
+          const polStyle = polOk
+            ? 'background: rgba(30, 122, 74, 0.15); color: #1e7a4a; border-color: rgba(30, 122, 74, 0.3);'
+            : 'background: rgba(176, 124, 16, 0.15); color: #b07c10; border-color: rgba(176, 124, 16, 0.35);';
+          const anosRuins = Array.isArray(pol.anos_abaixo_do_piso) ? pol.anos_abaixo_do_piso : [];
+          const polNota = polOk
+            ? 'Política de crédito atendida em todos os anos do contrato.'
+            : (anosRuins.length ? 'Anos abaixo do piso: ' + anosRuins.map(a => 'Ano ' + a).join(', ') : 'Política de crédito não atendida.');
+          politicaHtml = `
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
+              <span class="badge" style="${polStyle} margin: 0;">DSCR mín. observado ${fmtNum(pol.dscr_minimo_observado)} (piso ${fmtNum(pol.piso_dscr)})</span>
+              <span style="font-size: 0.78rem; color: var(--text-muted);">${polNota}</span>
+            </div>`;
+        }
         solvView.innerHTML = `
+          ${politicaHtml}
           <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 0;">
             <div class="kpi-card">
               <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -2349,6 +2435,21 @@
       const uf = data.usos_e_fontes;
       const ufView = document.getElementById('statementViewUsosFontes');
       if (ufView && uf) {
+        // Despesas pré-operacionais discriminadas (detalhamento_capex.categorias_pre_operacionais_rs)
+        const catPre = ((data.detalhamento_capex || {}).categorias_pre_operacionais_rs) || {};
+        const rotuloPreOp = {
+          veiculo: 'Veículo',
+          instalacoes: 'Instalações',
+          montagem_engenharia: 'Montagem/engenharia',
+          ensaios_operacionais: 'Ensaios operacionais',
+          treinamento: 'Treinamento'
+        };
+        const partesPreOp = Object.keys(catPre)
+          .filter(k => (Number(catPre[k]) || 0) > 0)
+          .map(k => `${rotuloPreOp[k] || k} ${fmtBRL(catPre[k])}`);
+        const preOpHtml = partesPreOp.length
+          ? `<div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.4rem; line-height: 1.5;">Inclui despesas pré-operacionais: ${partesPreOp.join(' &middot; ')}</div>`
+          : '';
         ufView.innerHTML = `
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem;">
             <div style="background: #f6f2e6; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
@@ -2365,6 +2466,7 @@
                 <span>TOTAL DOS USOS:</span>
                 <span style="color: var(--primary);">${fmtBRL(uf.usos_total_rs)}</span>
               </div>
+              ${preOpHtml}
             </div>
 
             <div style="background: #f6f2e6; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
@@ -2392,6 +2494,231 @@
           </div>
         `;
       }
+
+      // 6. Retorno avançado (Módulo 9): TIR FCFF vs FCFE, TIR por horizonte e cenários de estresse.
+      //    Cada sub-bloco só é renderizado quando a chave existe na resposta (projetos legados
+      //    anteriores ao M-aditivo exibem a área vazia sem quebrar).
+      const advView = document.getElementById('statementViewRetornoAvancado');
+      if (advView) {
+        const indAv = data.indicadores_viabilidade || {};
+        let hA = '';
+
+        // TIR do projeto (desalavancada, FCFF) × TIR do acionista (alavancada, FCFE) — metodologia UNIDO/COMFAR.
+        if (indAv.tir_projeto_fcff_pct !== undefined && indAv.tir_projeto_fcff_pct !== null) {
+          hA += `
+            <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 0 0 1rem 0;">
+              <div class="kpi-card">
+                <div class="label">TIR do Projeto &mdash; desalavancada (FCFF)</div>
+                <div class="value blue">${fmtPct(indAv.tir_projeto_fcff_pct)}</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">retorno do empreendimento antes do serviço da dívida</div>
+              </div>
+              <div class="kpi-card">
+                <div class="label">TIR do Acionista &mdash; alavancada (FCFE)</div>
+                <div class="value">${fmtPct(indAv.tir_acionista_fcfe_pct)}</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">retorno sobre o capital próprio aportado</div>
+              </div>
+            </div>`;
+        }
+
+        // TIR por horizonte de análise (quadro "T.I.R. PERÍODO / ANUAL / MENSAL" do legado).
+        const tirH = Array.isArray(indAv.tir_por_horizonte) ? indAv.tir_por_horizonte : [];
+        if (tirH.length) {
+          hA += `
+            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 0.5rem 0 0.4rem 0;">TIR por Horizonte de Análise</div>
+            <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+              <thead>
+                <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
+                  <th style="text-align: left; padding: 0.5rem;">Horizonte</th>
+                  <th style="padding: 0.5rem;">TIR do período</th>
+                  <th style="padding: 0.5rem;">TIR anual equiv.</th>
+                  <th style="padding: 0.5rem;">TIR mensal equiv.</th>
+                  <th style="padding: 0.5rem;">TIR descontada (período)</th>
+                  <th style="padding: 0.5rem;">TIR descontada anual</th>
+                  <th style="padding: 0.5rem;">TIR descontada mensal</th>
+                </tr>
+              </thead>
+              <tbody>`;
+          tirH.forEach(t => {
+            hA += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+              <td style="text-align: left; padding: 0.4rem 0.5rem; font-weight: 700; color: var(--text);">${t.horizonte_anos} anos</td>
+              <td style="padding: 0.4rem 0.5rem;">${fmtPct(t.tir_periodo_pct)}</td>
+              <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: var(--primary);">${fmtPct(t.tir_anual_pct)}</td>
+              <td style="padding: 0.4rem 0.5rem; color: var(--text-muted);">${fmtPct(t.tir_mensal_pct)}</td>
+              <td style="padding: 0.4rem 0.5rem;">${fmtPct(t.tir_descontada_periodo_pct)}</td>
+              <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: var(--accent);">${fmtPct(t.tir_descontada_anual_pct)}</td>
+              <td style="padding: 0.4rem 0.5rem; color: var(--text-muted);">${fmtPct(t.tir_descontada_mensal_pct)}</td>
+            </tr>`;
+          });
+          hA += `</tbody></table></div>`;
+        }
+
+        // Cenários de estresse determinísticos (analise_estresse — choques de receita, CAPEX, MP e ramp-up).
+        const est = data.analise_estresse || {};
+        const rotuloEst = {
+          'receita_-10pct': 'Receita −10%',
+          'capex_+15pct': 'CAPEX +15%',
+          'mp_+10pct': 'Matéria-prima +10%',
+          'rampup_atrasado': 'Ramp-up atrasado (1 ano)'
+        };
+        const ordemEst = ['receita_-10pct', 'capex_+15pct', 'mp_+10pct', 'rampup_atrasado'];
+        const estKeys = ordemEst.filter(k => est[k] !== undefined)
+          .concat(Object.keys(est).filter(k => ordemEst.indexOf(k) < 0));
+        if (estKeys.length) {
+          hA += `
+            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 1rem 0 0.4rem 0;">Cenários de Estresse (choques determinísticos sobre o DAG completo)</div>
+            <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+              <thead>
+                <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
+                  <th style="text-align: left; padding: 0.5rem;">Cenário</th>
+                  <th style="padding: 0.5rem;">VPL Líquido</th>
+                  <th style="padding: 0.5rem;">TIR (6 anos)</th>
+                  <th style="padding: 0.5rem;">Payback Desc.</th>
+                  <th style="padding: 0.5rem; text-align: center;">Viável?</th>
+                </tr>
+              </thead>
+              <tbody>`;
+          estKeys.forEach(k => {
+            const v = est[k];
+            const rotulo = rotuloEst[k] || k;
+            if (!v || typeof v !== 'object') {
+              hA += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+                <td style="text-align: left; padding: 0.4rem 0.5rem; color: var(--text);">${rotulo}</td>
+                <td style="padding: 0.4rem 0.5rem;">—</td>
+                <td style="padding: 0.4rem 0.5rem;">—</td>
+                <td style="padding: 0.4rem 0.5rem;">—</td>
+                <td style="padding: 0.4rem 0.5rem; text-align: center; color: var(--warning);">Erro</td>
+              </tr>`;
+            } else {
+              const viavel = !!v.viavel;
+              hA += `<tr style="border-bottom: 1px solid rgba(43,42,35,0.05);">
+                <td style="text-align: left; padding: 0.4rem 0.5rem; color: var(--text);">${rotulo}</td>
+                <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${viavel ? 'var(--accent)' : 'var(--danger)'};">${fmtBRL(v.vpl_liquido_rs)}</td>
+                <td style="padding: 0.4rem 0.5rem;">${fmtPct(v.tir_pct)}</td>
+                <td style="padding: 0.4rem 0.5rem;">${fmtNum(v.payback_descontado_anos)} anos</td>
+                <td style="padding: 0.4rem 0.5rem; text-align: center; font-weight: 700; color: ${viavel ? '#1e7a4a' : 'var(--danger)'};">${viavel ? '&#10003; Sim' : '&#10007; Não'}</td>
+              </tr>`;
+            }
+          });
+          hA += `</tbody></table></div>`;
+        }
+
+        advView.innerHTML = hA;
+      }
+
+      // 7. Memória de cálculo da NCG (capital_giro_detalhado — 10 séries anuais, modelo Fleuriet).
+      const ncgView = document.getElementById('statementViewNCG');
+      if (ncgView) {
+        const ncg = data.capital_giro_detalhado;
+        let hN = '';
+        if (ncg && typeof ncg === 'object') {
+          const linhasNcg = [
+            ['caixa_minimo_rs', '(+) Caixa mínimo operacional'],
+            ['financiamento_vendas_rs', '(+) Financiamento de vendas (clientes)'],
+            ['estoque_materia_prima_rs', '(+) Estoque de matéria-prima'],
+            ['estoque_material_secundario_rs', '(+) Estoque de material secundário'],
+            ['estoque_produto_acabado_rs', '(+) Estoque de produto acabado'],
+            ['credito_fornecedores_rs', '(−) Crédito de fornecedores'],
+            ['desconto_duplicatas_rs', '(−) Desconto de duplicatas'],
+            ['impostos_a_recolher_rs', '(−) Impostos a recolher'],
+            ['fco_capital_giro_associado_rs', '(−) Giro associado FNO'],
+            ['capital_giro_proprio_rs', '(=) Capital de giro próprio']
+          ];
+          const nAnos = Math.max(0, ...linhasNcg.map(([k]) => Array.isArray(ncg[k]) ? ncg[k].length : 0));
+          if (nAnos > 0) {
+            hN = `<details class="disc-panel">
+              <summary>
+                <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+                <span>Memória de Cálculo da NCG &mdash; componentes ano a ano</span>
+                <span class="disc-hint">modelo Fleuriet &bull; 10 componentes</span>
+              </summary>
+              <div style="overflow-x: auto; margin-top: 0.5rem;">
+              <table class="disc-table" style="text-align: right;">
+                <thead>
+                  <tr>
+                    <th>Componente</th>
+                    ${Array.from({ length: nAnos }, (_, i) => `<th style="text-align: right;">Ano ${i + 1}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>`;
+            linhasNcg.forEach(([k, rotulo]) => {
+              const serie = Array.isArray(ncg[k]) ? ncg[k] : [];
+              const destaque = (k === 'capital_giro_proprio_rs');
+              hN += `<tr style="${destaque ? 'font-weight: 700; background: rgba(30,122,74,0.05);' : ''}">
+                <td style="text-align: left;">${rotulo}</td>
+                ${Array.from({ length: nAnos }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join('')}
+              </tr>`;
+            });
+            hN += `</tbody></table></div></details>`;
+          }
+        }
+        ncgView.innerHTML = hN;
+      }
+
+      // 8. Memória de apuração do ICMS (analise_regime_tributario.icms_detalhado — opt-in L7).
+      const icmsView = document.getElementById('statementViewICMS');
+      if (icmsView) {
+        const icmsDet = ((data.analise_regime_tributario || {}).icms_detalhado) || null;
+        let hI = '';
+        if (icmsDet && typeof icmsDet === 'object') {
+          const linhasIcms = [
+            ['debito_vendas_rs', '(+) Débito sobre vendas'],
+            ['credito_entradas_rs', '(−) Crédito de entradas'],
+            ['credito_ciap_rs', '(−) Crédito CIAP (ativo imobilizado)'],
+            ['recolher_rs', '(=) ICMS a recolher'],
+            ['saldo_credor_rs', 'Saldo credor acumulado']
+          ];
+          const nAnosI = Math.max(0, ...linhasIcms.map(([k]) => Array.isArray(icmsDet[k]) ? icmsDet[k].length : 0));
+          if (nAnosI > 0) {
+            const convencao = icmsDet.convencao === 'detalhado_l7' ? 'Detalhado L7 (crédito real + CIAP)' : 'Simplificado legado';
+            hI = `<details class="disc-panel">
+              <summary>
+                <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+                <span>Memória de Apuração do ICMS</span>
+                <span class="disc-hint">convenção: ${convencao} &bull; alíquota vendas ${fmtPct((Number(icmsDet.aliquota_icms_vendas) || 0) * 100, 1)} &bull; compras ${fmtPct((Number(icmsDet.aliquota_icms_compras_efetiva) || 0) * 100, 1)}</span>
+              </summary>
+              <p class="disc-note">Base CIAP do ativo imobilizado: <strong>${fmtBRL(icmsDet.ciap_base_ativo_imobilizado_rs)}</strong> &bull; crédito mensal (1/48): <strong>${fmtBRL(icmsDet.ciap_credito_mensal_rs)}</strong></p>
+              <div style="overflow-x: auto;">
+              <table class="disc-table" style="text-align: right;">
+                <thead>
+                  <tr>
+                    <th>Apuração ICMS</th>
+                    ${Array.from({ length: nAnosI }, (_, i) => `<th style="text-align: right;">Ano ${i + 1}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody>`;
+            linhasIcms.forEach(([k, rotulo]) => {
+              const serie = Array.isArray(icmsDet[k]) ? icmsDet[k] : [];
+              const destaque = (k === 'recolher_rs');
+              hI += `<tr style="${destaque ? 'font-weight: 700; background: rgba(43,42,35,0.02);' : ''}">
+                <td style="text-align: left;">${rotulo}</td>
+                ${Array.from({ length: nAnosI }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join('')}
+              </tr>`;
+            });
+            hI += `</tbody></table></div></details>`;
+          }
+        }
+        icmsView.innerHTML = hI;
+      }
+
+      // 9. Capa do documento oficial (capa_documento — programa, local/data e garantias).
+      const capaLine = document.getElementById('enqCapaLine');
+      if (capaLine) {
+        const capa = data.capa_documento;
+        if (capa && typeof capa === 'object') {
+          const partesCapa = [];
+          if (capa.programa_fomento) partesCapa.push(`<strong>Programa:</strong> ${capa.programa_fomento}`);
+          if (capa.local_documento || capa.data_documento) {
+            partesCapa.push(`<strong>Documento:</strong> ${[capa.local_documento, capa.data_documento].filter(Boolean).join(', ')}`);
+          }
+          const garantias = Array.isArray(capa.garantias_oferecidas) ? capa.garantias_oferecidas.filter(Boolean) : [];
+          if (garantias.length) partesCapa.push(`<strong>Garantias:</strong> ${garantias.join('; ')}`);
+          capaLine.innerHTML = partesCapa.join(' &bull; ');
+        } else {
+          capaLine.innerHTML = '';
+        }
+      }
     }
 
     function applyPreset() {
@@ -2418,6 +2745,18 @@
 
     function fmtBRL(val) {
       return (Number(val) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function fmtNum(val, dec) {
+      const d = (dec === undefined) ? 2 : dec;
+      if (val === null || val === undefined || isNaN(Number(val))) return '—';
+      return Number(val).toFixed(d).replace('.', ',');
+    }
+
+    function fmtPct(val, dec) {
+      const d = (dec === undefined) ? 2 : dec;
+      if (val === null || val === undefined || isNaN(Number(val))) return '—';
+      return Number(val).toFixed(d).replace('.', ',') + '%';
     }
 
     // ORÇAMENTO DISCRIMINADO (M30) — construção dinâmica de linhas das sub-tabelas

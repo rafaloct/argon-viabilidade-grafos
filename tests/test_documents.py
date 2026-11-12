@@ -60,6 +60,64 @@ def test_render_projeto_definitivo_html():
     assert "Usos e Fontes" in html
 
 
+def test_render_projeto_definitivo_formato_oficial():
+    """Capa formal, sumário numerado, seções numeradas com page-break (legado)."""
+    result, inp = _result_and_inputs()
+    html = documents.render_projeto_definitivo(result, inp)
+    # Capa própria com programa, razão social, município/UF, instituição e local/data
+    assert 'class="capa"' in html
+    assert "Fundo Constitucional de Financiamento do Norte" in html  # programa FNO
+    assert inp.razao_social in html
+    assert "Palmas/TO" in html
+    assert (
+        "Projeto apresentado ao Banco da Amazônia" in html
+        or "Instituição Financeira" in html
+    )
+    # Sumário numerado após a capa
+    assert "Sumário" in html
+    assert 'class="toc"' in html
+    assert html.index('class="capa"') < html.index('class="sumario"') < html.index('class="doc-section"')
+    # Numeração de seções estilo legado (1., 2., ...) e page-break por seção
+    assert '<h2><span class="sec-num">1.</span> Identificação do Empreendimento</h2>' in html
+    assert '<h2><span class="sec-num">17.</span> Auditoria do Grafo</h2>' in html
+    assert "page-break-before" in html or "break-before" in html
+    assert "@media print" in html
+    # Rodapé/cabeçalho de página: @page com contador + rodapé fixo de impressão
+    assert "@page" in html
+    assert "counter(page)" in html
+    assert "Página" in html
+    assert 'class="page-footer"' in html
+
+
+def test_render_carta_consulta_sem_estrutura_formal():
+    """Carta Consulta permanece resumo executivo, sem capa/sumário/page-breaks."""
+    result, inp = _result_and_inputs()
+    html = documents.render_carta_consulta(result, inp)
+    assert 'class="capa"' not in html
+    assert 'class="sumario"' not in html
+    assert "doc-section" not in html
+    assert "page-break-before" not in html
+
+
+def test_render_pdf_definitivo_capa_e_sumario():
+    """PDF definitivo abre com capa (programa/razão social/local) e sumário."""
+    pypdf = pytest.importorskip("pypdf")
+    import io
+
+    result, inp = _result_and_inputs()
+    pdf_bytes = documents.render_pdf(result, inp, definitivo=True)
+    reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
+    assert len(reader.pages) >= 3
+    capa = reader.pages[0].extract_text()
+    assert "FNO" in capa
+    assert "Duty" in capa
+    assert "Palmas" in capa
+    assert "Projeto apresentado" in capa
+    sumario = reader.pages[1].extract_text()
+    assert "SUMARIO" in sumario
+    assert "IDENTIFICACAO" in sumario
+
+
 def test_render_pdf_bytes():
     result, inp = _result_and_inputs()
     pdf = documents.render_pdf(result, inp)

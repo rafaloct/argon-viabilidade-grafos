@@ -6,7 +6,8 @@ dict retornado por ``FinancialViabilityDAG.evaluate()`` e dos inputs MVPS.
 
 from __future__ import annotations
 import html
-from typing import Any, Dict, List
+from datetime import date
+from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
@@ -28,6 +29,48 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .kpi .value { font-size: 18px; font-weight: bold; color: #14532d; }
 .alert { background: #fffbeb; border: 1px solid #f59e0b; padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
 footer { margin-top: 32px; font-size: 11px; color: #777; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+"""
+
+_CSS_FORMAL = """
+/* === Formato oficial imprimível do Projeto Definitivo (padrão documento legado) === */
+@page {
+  size: A4;
+  margin: 22mm 20mm 20mm 20mm;
+  @top-center { content: string(docheader); font-size: 9px; color: #555; }
+  @bottom-center { content: "Página " counter(page) " de " counter(pages); font-size: 9px; color: #555; }
+}
+@page :first { @top-center { content: none; } }
+body.doc-formal { counter-reset: secnum; margin: 0 auto; max-width: 820px; }
+.doc-running { display: none; string-set: docheader content(); }
+.capa { min-height: 88vh; display: flex; flex-direction: column; justify-content: space-between;
+  text-align: center; padding: 16px 0; }
+.capa-programa { font-size: 15px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase;
+  color: #14532d; border-top: 3px solid #14532d; border-bottom: 1px solid #14532d; padding: 14px 6px; }
+.capa-doc-tipo { font-size: 13px; letter-spacing: 3px; color: #555; text-transform: uppercase; margin-bottom: 12px; }
+.capa-titulo { font-size: 26px; margin: 8px 0 14px 0; }
+.capa-produto { font-size: 14px; color: #333; }
+.capa-destino { font-size: 14px; font-weight: bold; margin-bottom: 8px; }
+.capa-local-data { font-size: 13px; color: #333; margin-bottom: 20px; }
+.capa-plataforma { font-size: 10px; color: #888; }
+.sumario { padding: 8px 0; }
+.sumario-titulo { text-align: center; border-bottom: none; font-size: 18px; letter-spacing: 2px;
+  text-transform: uppercase; margin-top: 8px; }
+ol.toc { list-style: none; padding: 0; margin: 18px 0; counter-reset: toc; }
+ol.toc li { counter-increment: toc; padding: 7px 4px; border-bottom: 1px dotted #cbd5e1; font-size: 13px; }
+ol.toc li::before { content: counter(toc) ".  "; font-weight: bold; color: #14532d; }
+section.doc-section { counter-increment: secnum; counter-reset: subsec; }
+section.doc-section h2 .sec-num { color: #14532d; }
+section.doc-section h3 { counter-increment: subsec; font-size: 14px; color: #1f2937; margin-top: 18px; }
+section.doc-section h3::before { content: counter(secnum) "." counter(subsec) "  "; color: #14532d; }
+footer.page-footer { display: none; }
+@media print {
+  .capa { page-break-after: always; break-after: page; }
+  .sumario { page-break-after: always; break-after: page; }
+  section.doc-section { page-break-before: always; break-before: page; }
+  footer.doc-end { display: none; }
+  footer.page-footer { display: block; position: fixed; bottom: 0; left: 0; right: 0;
+    font-size: 9px; color: #777; border-top: 1px solid #e2e8f0; padding-top: 4px; text-align: center; }
+}
 """
 
 _PROJECTION_ROWS = [
@@ -397,52 +440,152 @@ def _garantias_html(result: Dict[str, Any]) -> str:
     return f"<ul>{lista}</ul>"
 
 
-def _shared_sections(result: Dict[str, Any], inp: Any) -> List[str]:
+def _shared_sections(result: Dict[str, Any], inp: Any) -> List[Tuple[str, str]]:
     return [
-        "<h2>Identificação do Empreendimento</h2>" + _identificacao_html(inp),
-        "<h2>Usos e Fontes</h2>" + _usos_e_fontes_html(result),
-        "<h2>Quadro de Financiamento</h2>" + _financiamento_html(result),
-        "<h2>Investimentos a Realizar (Orçamento Discriminado)</h2>" + _orcamento_capex_html(result, inp),
-        "<h2>Quadro de Pessoal</h2>" + _quadro_pessoal_html(result),
-        "<h2>Enquadramento Legal e Linhas de Fomento</h2>" + _enquadramento_html(result),
-        "<h2>Políticas de Desenvolvimento Regional &amp; Incentivos Fiscais</h2>" + _politica_regional_html(inp, result),
-        "<h2>Indicadores de Viabilidade (KPIs)</h2>" + _kpis_html(result),
+        ("Identificação do Empreendimento", _identificacao_html(inp)),
+        ("Usos e Fontes", _usos_e_fontes_html(result)),
+        ("Quadro de Financiamento", _financiamento_html(result)),
+        ("Investimentos a Realizar (Orçamento Discriminado)", _orcamento_capex_html(result, inp)),
+        ("Quadro de Pessoal", _quadro_pessoal_html(result)),
+        ("Enquadramento Legal e Linhas de Fomento", _enquadramento_html(result)),
+        ("Políticas de Desenvolvimento Regional & Incentivos Fiscais", _politica_regional_html(inp, result)),
+        ("Indicadores de Viabilidade (KPIs)", _kpis_html(result)),
     ]
 
+
+_PROGRAMAS_FOMENTO = {
+    "FNO": "Fundo Constitucional de Financiamento do Norte — FNO",
+    "FCO": "Fundo Constitucional de Financiamento do Centro-Oeste — FCO",
+    "FNE": "Fundo Constitucional de Financiamento do Nordeste — FNE",
+}
+
+_INSTITUICOES_GESTORAS = {
+    "FNO": "Banco da Amazônia S.A.",
+    "FCO": "Banco do Brasil S.A.",
+    "FNE": "Banco do Nordeste do Brasil S.A.",
+}
+
+
+def _programa_fomento_label(capa: Dict[str, Any]) -> str:
+    programa = str(capa.get("programa_fomento") or "").strip()
+    if not programa:
+        return "Programa de Fomento"
+    return _PROGRAMAS_FOMENTO.get(programa.upper(), programa)
+
+
+def _instituicao_destinataria(result: Dict[str, Any], capa: Dict[str, Any]) -> str:
+    """Instituição a quem o projeto é apresentado (capa do documento legado)."""
+    programa = str(capa.get("programa_fomento") or "").strip().upper()
+    if programa in _INSTITUICOES_GESTORAS:
+        return _INSTITUICOES_GESTORAS[programa]
+    gestora = (result.get("enquadramento_e_financiadores") or {}).get("instituicao_gestora_regional")
+    return gestora or "Instituição Financeira"
+
+
+def _capa_html(result: Dict[str, Any], inp: Any) -> str:
+    """Página de capa formal (P1 do documento legado): programa, empreendimento,
+    instituição destinataria e local+data."""
+    capa = result.get("capa_documento", {}) or {}
+    programa = _programa_fomento_label(capa)
+    instituicao = _instituicao_destinataria(result, capa)
+    if instituicao == "Instituição Financeira":
+        destino = "Projeto apresentado à Instituição Financeira"
+    else:
+        destino = f"Projeto apresentado ao {_esc(instituicao)}"
+    local = capa.get("local_documento") or f"{inp.municipio}/{inp.uf}"
+    data = capa.get("data_documento") or date.today().strftime("%d/%m/%Y")
+    return f"""<section class="capa">
+<div class="capa-topo"><div class="capa-programa">{_esc(programa)}</div></div>
+<div class="capa-centro">
+<div class="capa-doc-tipo">Projeto Definitivo</div>
+<h1 class="capa-titulo">{_esc(inp.razao_social)}</h1>
+<div class="capa-produto">{_esc(inp.produto_principal)} · {_esc(inp.municipio)}/{_esc(inp.uf)}</div>
+</div>
+<div class="capa-rodape">
+<div class="capa-destino">{destino}</div>
+<div class="capa-local-data">{_esc(local)}, {_esc(data)}</div>
+<div class="capa-plataforma">Plataforma Desenvolve TO — Tocantins 2045 · Motor Argon Viability Graph</div>
+</div>
+</section>"""
+
+
+def _sumario_html(titles: List[str]) -> str:
+    """Sumário numerado das seções (página seguinte à capa)."""
+    items = "".join(f"<li>{_esc(t)}</li>" for t in titles)
+    return (
+        '<section class="sumario">'
+        '<h2 class="sumario-titulo">Sumário</h2>'
+        f'<ol class="toc">{items}</ol>'
+        "</section>"
+    )
+
+
+def _numbered_sections(pairs: List[Tuple[str, str]]) -> List[str]:
+    """Envolve cada seção em <section class="doc-section"> com h2 numerado
+    no estilo legado (1., 2., ...); h3 internos recebem 1.1, 1.2 via CSS."""
+    out = []
+    for num, (title, body) in enumerate(pairs, start=1):
+        out.append(
+            '<section class="doc-section">'
+            f'<h2><span class="sec-num">{num}.</span> {_esc(title)}</h2>'
+            f"{body}</section>"
+        )
+    return out
+
+
+def _page_definitivo(title: str, inp: Any, capa: str, sumario: str, sections_html: str) -> str:
+    return f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>{_esc(title)}</title>
+<style>{_CSS}{_CSS_FORMAL}</style>
+</head>
+<body class="doc-formal">
+<div class="doc-running">{_esc(inp.razao_social)} — {_esc(title)}</div>
+{capa}
+{sumario}
+<main class="doc-body">
+{sections_html}
+</main>
+<footer class="page-footer">{_esc(inp.razao_social)} — Plataforma Desenvolve TO</footer>
+<footer class="doc-end">Plataforma Desenvolve TO — Tocantins 2045 · Motor Argon Viability Graph</footer>
+</body>
+</html>"""
 
 
 def render_carta_consulta(result: Dict[str, Any], inp: Any) -> str:
     """HTML autocontido da Carta Consulta (resumo de viabilidade + fomento)."""
+    sections = [f"<h2>{_esc(t)}</h2>{b}" for t, b in _shared_sections(result, inp)]
     return _page(
         "Carta Consulta — Projeto de Investimento",
         inp,
-        _shared_sections(result, inp),
+        sections,
         f"{inp.razao_social} · {inp.municipio}/{inp.uf}",
     )
 
 
 def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
-    """HTML autocontido do Projeto Definitivo (carta consulta + projeção + auditoria)."""
-    sections = _shared_sections(result, inp) + [
-        "<h2>Projeção Anual (6 anos)</h2>" + _projecao_html(result),
-        "<h2>Capital de Giro — Composição (NCG/Fleuriet)</h2>" + _ncg_html(result),
-        "<h2>Pontos de Equilíbrio (PEO e PEF)</h2>" + _peo_pef_html(result),
-        "<h2>Fluxo de Caixa do Projeto</h2>" + _fluxo_caixa_html(result),
-        "<h2>Demonstrativo Mensal da Dívida</h2>" + _demonstrativo_mensal_html(result),
-        "<h2>Retorno por Horizonte — TIR e TIR Descontada</h2>" + _tir_horizonte_html(result),
-        "<h2>Análise de Estresse (Cenários Adversos)</h2>" + _estresse_html(result),
-        "<h2>Garantias do Projeto</h2>" + _garantias_html(result),
-        "<h2>Auditoria do Grafo</h2>" + _auditoria_html(result),
+    """HTML autocontido do Projeto Definitivo no formato oficial imprimível:
+    capa formal (programa, empreendimento, instituição, local/data), sumário
+    numerado e cada seção iniciando em página própria na impressão."""
+    pairs = _shared_sections(result, inp) + [
+        ("Projeção Anual (6 anos)", _projecao_html(result)),
+        ("Capital de Giro — Composição (NCG/Fleuriet)", _ncg_html(result)),
+        ("Pontos de Equilíbrio (PEO e PEF)", _peo_pef_html(result)),
+        ("Fluxo de Caixa do Projeto", _fluxo_caixa_html(result)),
+        ("Demonstrativo Mensal da Dívida", _demonstrativo_mensal_html(result)),
+        ("Retorno por Horizonte — TIR e TIR Descontada", _tir_horizonte_html(result)),
+        ("Análise de Estresse (Cenários Adversos)", _estresse_html(result)),
+        ("Garantias do Projeto", _garantias_html(result)),
+        ("Auditoria do Grafo", _auditoria_html(result)),
     ]
-    capa = result.get("capa_documento", {})
-    local = capa.get("local_documento") or f"{inp.municipio}/{inp.uf}"
-    data = f" · {capa['data_documento']}" if capa.get("data_documento") else ""
-    programa = capa.get("programa_fomento") or "FNO"
-    return _page(
+    return _page_definitivo(
         "Projeto Definitivo — Análise de Viabilidade Econômico-Financeira",
         inp,
-        sections,
-        f"{inp.razao_social} · {programa} · {local}{data}",
+        _capa_html(result, inp),
+        _sumario_html([t for t, _ in pairs]),
+        "\n".join(_numbered_sections(pairs)),
     )
 
 
@@ -569,6 +712,53 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     return lines
 
 
+def _pdf_capa(pdf: FPDF, result: Dict[str, Any], inp: Any) -> None:
+    """Pagina de capa do PDF definitivo: programa, empreendimento, instituicao
+    destinataria e local+data (espelho da capa HTML)."""
+    capa = result.get("capa_documento", {}) or {}
+    programa = _programa_fomento_label(capa)
+    instituicao = _instituicao_destinataria(result, capa)
+    if instituicao == "Instituição Financeira":
+        destino = "Projeto apresentado a Instituicao Financeira"
+    else:
+        destino = f"Projeto apresentado ao {instituicao}"
+    local = capa.get("local_documento") or f"{inp.municipio}/{inp.uf}"
+    data = capa.get("data_documento") or date.today().strftime("%d/%m/%Y")
+    pdf.set_font("helvetica", "B", 12)
+    pdf.multi_cell(0, 7, _latin1(programa.upper()), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(50)
+    pdf.set_font("helvetica", "", 11)
+    pdf.multi_cell(0, 6, _latin1("PROJETO DEFINITIVO"), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(4)
+    pdf.set_font("helvetica", "B", 16)
+    pdf.multi_cell(0, 9, _latin1(inp.razao_social), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("helvetica", "", 11)
+    pdf.multi_cell(
+        0, 6, _latin1(f"{inp.produto_principal} - {inp.municipio}/{inp.uf}"),
+        align="C", new_x="LMARGIN", new_y="NEXT",
+    )
+    pdf.ln(55)
+    pdf.set_font("helvetica", "B", 11)
+    pdf.multi_cell(0, 6, _latin1(destino), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("helvetica", "", 11)
+    pdf.multi_cell(0, 6, _latin1(f"{local}, {data}"), align="C", new_x="LMARGIN", new_y="NEXT")
+
+
+def _pdf_sumario(pdf: FPDF, result: Dict[str, Any], inp: Any) -> None:
+    """Sumario simples do PDF: lista numerada dos blocos '== SECAO =='."""
+    headers = [
+        line.replace("==", "").strip()
+        for line in _pdf_lines(result, inp, True)
+        if line.startswith("==")
+    ]
+    pdf.set_font("helvetica", "B", 13)
+    pdf.multi_cell(0, 8, _latin1("SUMARIO"), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(4)
+    pdf.set_font("helvetica", "", 10)
+    for num, header in enumerate(headers, start=1):
+        pdf.multi_cell(0, 5, _latin1(f"{num}. {header}"), new_x="LMARGIN", new_y="NEXT")
+
+
 def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> bytes:
     """PDF simples (texto corrido + tabelas em linhas) do documento."""
     pdf = FPDF()
@@ -577,6 +767,11 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
     title = (
         "Projeto Definitivo - Analise de Viabilidade" if definitivo else "Carta Consulta - Projeto de Investimento"
     )
+    if definitivo:
+        _pdf_capa(pdf, result, inp)
+        pdf.add_page()
+        _pdf_sumario(pdf, result, inp)
+        pdf.add_page()
     pdf.set_font("helvetica", "B", 14)
     pdf.multi_cell(0, 8, _latin1(f"{title} - {inp.razao_social}"), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("helvetica", "", 9)

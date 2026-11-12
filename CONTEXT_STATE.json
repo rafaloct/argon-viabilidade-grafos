@@ -1,6 +1,6 @@
 {
   "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "supabase_project_ref": "lgtphbbpgqnzduhtyate",
   "cloudflare_account_email": "tdsdados@gmail.com",
   "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
@@ -79,7 +79,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M40",
+  "last_milestone": "M42",
   "milestones": [
     {
       "id": "M30",
@@ -148,6 +148,19 @@
       "titulo": "Conector BCB Selic + metodo_tma='selic'",
       "descricao": "connectors_bcb (SGS 432, cache 24h, fail-safe); tma=selic+premio_risco (default 2pp, fallback 12%); opção na UI.",
       "testes": 180
+    },
+    {
+      "id": "M41",
+      "data": "2026-05-26",
+      "titulo": "Layout oficial paginável do documento (subagente)",
+      "descricao": "Capa formal (programa expandido, instituição gestora, local/data), sumário numerado, seções 1-17 com subnumeração CSS, @page/@media print com page-breaks, header/footer de página; PDF definitivo ganha capa+sumário."
+    },
+    {
+      "id": "M42",
+      "data": "2026-05-26",
+      "titulo": "UI resultados expõe novos blocos do motor (subagente)",
+      "descricao": "Badge política DSCR, TIR FCFF/FCFE, TIR por horizonte, cenários de estresse, NCG detalhada (details), ICMS detalhado, dívida mensal por fase, capa e pré-operacionais — condicionais à presença.",
+      "testes": 183
     }
   ]
 }
