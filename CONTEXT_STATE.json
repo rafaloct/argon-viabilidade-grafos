@@ -197,11 +197,16 @@
       "descricao": "FcoProjectInputs: 37 novos campos com @JsonAlias snake_case e defaults MVPS; FcoKpiDtos: 14 records de bloco snake_case; FcoCalculationEngineService: motores M67 (split realizado, capital de giro detalhado + Fleuriet, CFADS/ICSD, 72 meses, embalagem, capex/pessoal dinamicos, capa, trilha 8 passos, csll_em_caixa opt-in, pct_rob); endpoint POST /api/v1/projects/evaluate {inputs}; Golden Master dual: legado VPL 457.413,06 / corrigido VPL 417.339,34, ICSD CFADS min 2.97x, 72 meses, usos==fontes residuo 0.",
       "commit": "pendente",
       "testes": "mvn: 11 (4 GoldenMaster dual-mode + 3 PythonAnalyticsClient + 4 ReferenceDataController)"
+    },
+    {
+      "id": "M73",
+      "data": "2026-11-12",
+      "desc": "Roteiro documental + status por projeto + gate de protocolo (docs guia, endpoints documentacao, UI interativa)"
     }
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.42.0",
-  "ultimo_milestone": "M71: desenvolveto-core-java-staging LIVE no Dokploy (H2 standalone, heap 384m); shadow parity ativo no staging BFF (JAVA_CORE_URL interno) com PASS diff R$0,00 em evaluate. Restam: deploy desenvolveto-analytics-staging ou rotas no app Python, cutover M72 (gate humano) e RLS hardening.",
+  "ultimo_milestone": "M73: Roteiro de documentos obrigatorios em producao — src/documentos_guia.py (guia como obter/canal/custo/prazo/quem_preenche/url oficial por doc + roteiro_despacho por linha), GET/POST /projects/{id}/documentacao (status por projeto persistido em projects.documentacao_status JSONB, migration 004 aplicada), gate pronto_para_protocolo (bloqueante so libera se pronto/dispensado), UI interativa no passo Protocolo (select de status, guia expansivel, barra de progresso, links dos 4 docs gerados). Validado em prod: GET 51 docs/3 linhas, POST em_andamento persistido, status invalido 422. Restam: JAVA_CRUD_PRIMARY, parity_audit_logs persistido, RLS service_role hardening.",
   "marcos_recentes": [
     {
       "id": "M55",

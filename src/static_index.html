@@ -4237,7 +4237,7 @@
         const total = vals.length;
         const prontos = vals.filter(v => v === 'pronto').length;
         const bloqPend = Array.from(host.querySelectorAll('[data-bloqueante="1"]'))
-          .filter(c => (c.dataset.status || 'pendente') === 'pendente').length;
+          .filter(c => !['pronto','dispensado'].includes(c.dataset.status || 'pendente')).length;
         const pct = total ? Math.round(100 * prontos / total) : 0;
         const bar = host.querySelector('.proto-bar-fill');
         const lbl = host.querySelector('.proto-bar-label');

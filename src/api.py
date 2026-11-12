@@ -388,7 +388,7 @@ def _documentacao_payload(project_id: str, row: dict) -> dict:
             tot[status] = tot.get(status, 0) + 1
             if doc.get("bloqueia_protocolo"):
                 tot["bloqueantes_total"] += 1
-                if status == "pendente":
+                if status not in ("pronto", "dispensado"):
                     tot["bloqueantes_pendentes"] += 1
 
     tot["pct_pronto"] = round(100.0 * tot["pronto"] / tot["total"], 1) if tot["total"] else 0.0
