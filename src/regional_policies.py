@@ -34,22 +34,27 @@ def evaluate_regional_policy_benefits(
     is_baixa_renda = "Baixa" in tipologia
     is_alta_renda = "Alta" in tipologia
 
-    # 1. Parâmetros Otimizados de Financiamento FNO por PNDR
-    if is_baixa_renda:
-        teto_fixos_pct = 100.0
-        teto_giro_associado_pct = 35.0
-        carencia_recomendada_meses = 48
-        prioridade_bancaria = "MÁXIMA (Reserva Obrigatória de Recursos FNO)"
-    elif is_alta_renda:
+    # 1. Parâmetros Oficiais de Financiamento FNO (PNDR III + Plano de Aplicação)
+    #    Limite de participação: até 100% dos itens financiáveis para municípios
+    #    de baixa e média renda (e faixa de fronteira); até 80% para alta renda.
+    #    Fator de Localização 0,9 (prioritários: baixa renda em qualquer
+    #    dinamismo, ou média renda e baixo/médio dinamismo) ou 1,1 (demais),
+    #    multiplicando os encargos da operação.
+    prioritario_fno = bool(mun_profile.get("prioritario_fno", True))
+    if is_alta_renda:
         teto_fixos_pct = 80.0
         teto_giro_associado_pct = 25.0
         carencia_recomendada_meses = 24
-        prioridade_bancaria = "PADRÃO (Exigência de 20% de Contrapartida Própria)"
+    else:  # baixa ou média renda — mesmo teto oficial de participação
+        teto_fixos_pct = 100.0
+        teto_giro_associado_pct = 35.0
+        carencia_recomendada_meses = 48 if is_baixa_renda else 36
+    if prioritario_fno:
+        fator_localizacao = 0.9
+        prioridade_bancaria = "MÁXIMA (Município Prioritário FNO — Fator de Localização 0,9)"
     else:
-        teto_fixos_pct = 90.0
-        teto_giro_associado_pct = 30.0
-        carencia_recomendada_meses = 36
-        prioridade_bancaria = "INTERMEDIÁRIA (Dinamismo Regional em Expansão)"
+        fator_localizacao = 1.1
+        prioridade_bancaria = "PADRÃO (Fator de Localização 1,1 — fora da reserva FNO)"
 
     # 2. Bônus de Adimplência FNO (Redução de 15% na taxa contratual)
     taxa_nominal_pct = inputs.taxa_juros_anual_pos_carencia * 100.0
@@ -114,8 +119,10 @@ def evaluate_regional_policy_benefits(
     # 5. Emissão do Parecer Socioeconômico Formal
     parecer_texto = (
         f"O empreendimento em {inputs.municipio}/TO enquadra-se na tipologia '{tipologia}' da PNDR "
-        f"(Decreto nº 9.810/2019), conferindo elegibilidade a teto de financiamento de até {teto_fixos_pct:.0f}% "
+        f"(Decreto nº 9.810/2019 / PNDR III), conferindo elegibilidade a teto de financiamento de até {teto_fixos_pct:.0f}% "
         f"das inversões fixas pelo FNO e capital de giro associado de até {teto_giro_associado_pct:.0f}%. "
+        f"O Fator de Localização aplicável aos encargos é {fator_localizacao:.1f} "
+        f"({'município prioritário' if prioritario_fno else 'município não prioritário'}). "
         f"O alinhamento ao vetor '{inputs.vetor_tocantins_2045_code}' e a geração de empregos na cadeia de "
         f"'{inputs.produto_principal}' resultaram em Score Regional de {score_final}/100 ({classificacao_prioridade}). "
         f"Recomenda-se a adesão ao programa estadual '{mun_profile.get('incentivos_estaduais', ['PROSPERAR'])[0]}' "
@@ -129,6 +136,8 @@ def evaluate_regional_policy_benefits(
         "vocacao_predominante": mun_profile.get("vocacao_principal", "Agropecuária"),
         "diretrizes_fno_basa": {
             "prioridade_legal_art159": prioridade_bancaria,
+            "prioritario_fno": prioritario_fno,
+            "fator_localizacao": fator_localizacao,
             "teto_financiamento_fixos_pct": teto_fixos_pct,
             "teto_giro_associado_pct": teto_giro_associado_pct,
             "carencia_recomendada_meses": carencia_recomendada_meses,

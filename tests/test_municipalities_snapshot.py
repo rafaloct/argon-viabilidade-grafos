@@ -34,9 +34,14 @@ def test_snapshot_cobre_139_sem_rede(monkeypatch):
 
 
 def test_snapshot_registro_parcial_honesto(monkeypatch):
+    # M97: os 139 municípios já são registros ricos; o caminho parcial segue
+    # honesto para nomes futuros do IBGE que ainda não tenham registro.
+    monkeypatch.setattr(
+        territorial, "IBGE_COMPLEMENTO_SNAPSHOT", ["Município Futuro Teste"]
+    )
     monkeypatch.setattr(territorial, "fetch_municipios_ibge", lambda **k: None)
 
-    g = territorial.get_municipality_profile("Goiatins")
+    g = territorial.get_municipality_profile("Município Futuro Teste")
     assert g is not None
     assert g["dados_parciais"] is True
     assert g["cobertura"] == "ibge_snapshot"
@@ -48,10 +53,12 @@ def test_snapshot_registro_parcial_honesto(monkeypatch):
 
 
 def test_live_ibge_tem_precedencia_sobre_snapshot(monkeypatch):
-    fake = [{"id": 1721000, "nome": "Palmas"}, {"id": 1709005, "nome": "Goiatins"}]
+    # M97: Goiatins virou registro rico; uso um nome inexistente para exercitar
+    # o ramo "município que só existe no IBGE" (dados parciais honestos).
+    fake = [{"id": 1721000, "nome": "Palmas"}, {"id": 1709005, "nome": "Município Novo IBGE"}]
     monkeypatch.setattr(territorial, "fetch_municipios_ibge", lambda **k: fake)
 
-    g = territorial.get_municipality_profile("Goiatins")
+    g = territorial.get_municipality_profile("Município Novo IBGE")
     assert g["cobertura"] == "ibge_apenas"
     assert g["codigo_ibge"] == 1709005
     assert territorial.get_municipalities_coverage()["fonte"] == "ibge+base_enriquecida"
@@ -67,10 +74,13 @@ def test_snapshot_sem_duplicar_nomes(monkeypatch):
 
 
 def test_snapshot_lista_contem_apenas_faltantes():
+    # M97: os 20 municípios que faltavam foram promovidos a registro completo
+    # com fontes oficiais — o snapshot fica vazio e só volta a ter nomes se o
+    # IBGE criar/renomear municípios no futuro.
     embutidos = {territorial._chave_nome(m["nome"]) for m in territorial.MUNICIPALITIES_DATA}
     for nome in territorial.IBGE_COMPLEMENTO_SNAPSHOT:
         assert territorial._chave_nome(nome) not in embutidos
-    assert len(territorial.IBGE_COMPLEMENTO_SNAPSHOT) == 20
+    assert len(territorial.IBGE_COMPLEMENTO_SNAPSHOT) == 0
 
 
 def test_falha_fetch_com_cache_anterior_preserva_base(monkeypatch):

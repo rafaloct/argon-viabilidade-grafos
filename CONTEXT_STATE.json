@@ -80,17 +80,14 @@
       "pergunta_ao_usuario": "Trocar SUPABASE_KEY no Dokploy/Codespaces pela service_role e restringir policies anon (migration 002 ja deu GRANTs de tabela; anon ainda le/grava projects, graph_nodes, graph_edges)"
     },
     {
-      "node_id": "MUNICIPALITIES_PNDR_ENRICHMENT_20",
-      "pergunta_ao_usuario": "M85 cobriu os 139 NOMES oficiais (live IBGE + snapshot offline, registros honestos dados_parciais); os ~20 sem registro rico seguem sem tipologia PNDR/vocacao — requer fonte territorial verificada (SUDAM/MIDR tipologia PNDR por municipio ou auditoria humana)"
-    },
-    {
       "node_id": "OPPORTUNITIES_LIVE_ENVS_DOKPLOY",
       "pergunta_ao_usuario": "Setar na UI Dokploy (envs write-only via MCP — saveEnvironment substitui o env inteiro e a leitura retorna REDACTED) em desenvolveto-prod e -staging: PORTAL_TRANSPARENCIA_API_KEY=<chave api-de-dados> e DOE_TO_FEED_URL=<endpoint JSON DOE-TO/SICS>. Transferegov ja funciona sem env (M87, api-publica)."
     },
     {
       "node_id": "N8N_CREATE_WORKFLOW_FK_FIX",
       "pergunta_ao_usuario": "n8n rejeita qualquer create_workflow via API publica (FK workflow_entity.versionId -> workflow_history.versionId; instancia 2.x nao insere a linha de historico). Contornos: importar integrations/desenvolveto-opportunities-refresh.n8n.json pela UI (rota /rest cria historico) OU atualizar/corrigir a versao do n8n. Refresh diario ja coberto pelo Cloudflare Worker desenvolveto-ops-refresh."
-    }
+    },
+    "M97-park: vocacoes dos 20 municipios novos sao conservadoras — refinar com Perfil Socioeconomico Municipal SEPLAN-TO (site to.gov.br inacessivel do Codespaces; fontes oficiais usadas: PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026)."
   ],
   "active_connectors": [
     "supabase",
@@ -107,7 +104,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M87",
+  "last_milestone": "M97: Reconciliação territorial oficial. Descoberta: os 119 registros embutidos usavam tipologia PNDR II desatualizada (95 divergiam do bucket oficial) e prioritario_fno=True em 117/119 vs regra oficial 74/65. Corrigido: MUNICIPALITIES_DATA agora tem os 139 municípios com tipologia_pndr PNDR III completa (MIDR Estudo Técnico Nº1 — 1 Alta: Palmas; 64 Média+Alto Dinamismo; 60 Média+Baixo/Médio; 14 Baixa), prioritario_fno pela regra oficial do Fator de Localização (74 prioritários), regiao pelas 8 Regiões de Planejamento da Portaria SEPLAN 91/2024 (Bico 25, Norte 15, Meio Norte 25, Vale do Araguaia 15, Central 14, Jalapão 9, Sul 17, Sudeste 19) e os 20 registros faltantes promovidos com vocações conservadoras. IBGE_COMPLEMENTO_SNAPSHOT esvaziado (mecanismo mantido para futuros nomes IBGE). regional_policies.py alinhado à regra oficial: teto de participação 100% baixa+média / 80% alta; novos campos prioritario_fno e fator_localizacao (0,9/1,1) em diretrizes_fno_basa e parecer. opportunities.py regioes expandidas p/ nomenclatura oficial; filtro UI com as 8 regiões. 611 pytest verdes, Golden Master intacto (VPL 417.339,34 / TIR 42,42%).",
   "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
   "m83_memorial_contextual_fatia_e": {
     "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
