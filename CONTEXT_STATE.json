@@ -543,20 +543,27 @@
   "m96_deploy": "M96 deployado em produção — PR #14 squash 4a4e595a8d30a8607108173f14a953458d9a3328, CI verde (merge f13dce3 de main em develop resolveu CONTEXT_STATE --ours). Verificado live: POST /projects/socioambiental-pre-check?formato=xml -> 422; /ai/capex-extract com video/mp4 -> 422 'Tipo de arquivo não aceito'; HTML serve _oppHref, btnCapexRetry, escHTML(o.titulo), 'tentar novamente' e aviso de substituição de agregado.",
   "deploy_producao_m97": "2026-11-13: PR #15 squash-merged (0fa3207), CI verde. Verificado live em produção: GET /territorial/municipalities/Goiatins → registro rico (Norte, Média Renda e Médio Dinamismo, prioritario_fno=true, codigo_ibge 1709005); POST /projects/regional-policy Gurupi → 'Média Renda e Alto Dinamismo' | Sul | prioritario_fno=false | fator_localizacao 1.1 | teto 100% — regra oficial PNDR III em produção.",
   "ultimo_checkpoint": {
+    "milestone": "M100",
+    "data": "2026-11-13",
+    "descricao": "OCR local (tesseract) como fallback da cadeia OpenRouter. Novo src/ocr_local.py: ocr_imagem (tesseract stdin/stdout, cadeia de idiomas por->eng->default, fail-open sem binario) e ocr_pdf (rasteriza ate 5 paginas via pypdfium2 import-guarded, OCR por pagina). anexo_analise: imagem com VL falho -> OCR -> classificador de texto (metodo 'imagem_ocr'); pdf_sem_texto -> OCR -> texto (metodo 'pdf_ocr'); inconsistencias honestas quando OCR leu mas a IA nao classificou. capex_extract: mesmos dois caminhos (VL falha -> OCR; pdf escaneado -> OCR), metodo_extracao reflete imagem_ocr/pdf_ocr. requirements +pypdfium2>=4.30,<5; Dockerfile +tesseract-ocr +tesseract-ocr-por (sem o binario tudo degrada como antes). Envs: TESSERACT_CMD, OCR_TESSERACT_LANG.",
+    "testes": "646 pytest verdes (+20 em test_ocr_local.py), Golden Master intacto (VPL 417.339,34 / TIR 42,42%)",
+    "pendente_deploy": "Rebuild da imagem Docker para o tesseract existir em prod — ate la o fallback e inerte (ocr_disponivel=False, degradacao honesta).",
+    "m99_pendente_resolvido": "M99 verificado live 2026-11-13: portal_transparencia=ok 2198 itens em staging E prod; doe_to nao_configurado (DOE_TO_FEED_URL nao setada — input humano)."
+  },
+  "m99_checkpoint_historico": {
     "milestone": "M99",
     "data": "2026-11-14",
     "descricao": "Radar territorial + emendas Portal Transparencia (CGU). Achado: API /emendas nao filtra por destino (uf/municipio/nomeAutor ignorados) — coleta paginada por tipoEmenda x exercicio (bancada/comissao/relator ate o fim; individual cap 60p/ano) + recorte TO client-side (localidadeDoGasto). Bug latente corrigido: fetch antigo trazia 15 emendas nacionais quaisquer. Parser BR _to_float_br para valores '1.234.567,89'. IDs unicos tipo/ano/numero. Env: fallback 'chave-api-dados' (nome literal do Dokploy) alem de PORTAL_TRANSPARENCIA_API_KEY.",
     "env_dokploy": "SUPABASE_SERVICE_ROLE_KEY=sb_secret_*** adicionada em staging via MCP (modelo 2 chaves ja suportado pelo codigo: db/storage/auth leem service key com fallback anon; config_public segue expondo anon p/ SPA). Staging redeploy verificado: db_configured:true.",
     "testes": "626 pytest verdes (+13)",
-    "pendente": "Verificar pos-deploy se nome hifenado 'chave-api-dados' chega ao processo (status.portal_transparencia=ok); se nao chegar, env canonico PORTAL_TRANSPARENCIA_API_KEY resolve. Prod: mesma env apos merge."
+    "pendente": "RESOLVIDO 2026-11-13: verificado live — staging portal_transparencia=ok 2198 itens; prod portal_transparencia=ok 2198 itens. Chave chega ao processo nos dois ambientes. doe_to segue nao_configurado (DOE_TO_FEED_URL nao setada)."
   },
   "parked_followups": [
     "RLS: endurecer policies (deny anon writes) — exige SQL no dashboard Supabase ou Management PAT; service key ja deployada no servidor",
     "Vocacoes dos 20 municipios ex-faltantes: refinamento quando Perfil SEPLAN-TO acessivel",
     "Envs Dokploy remanescentes: DOE_TO_FEED_URL, EVOLUTION_*, N8N_MISSING_INPUTS_WEBHOOK (verificar se existiam antes do overwrite de staging)",
     "n8n workflow create/fix: MCP sem tool de create confirmada",
-    "OCR local (tesseract) como fallback da cadeia OpenRouter",
-    "Dedup de gaps socioambientais por nome de documento",
+    "Dedup de gaps por nome de documento: RESOLVIDO como nao-defeito (verificado M98+M100 — _build_gaps em credit_review.py e _pendentes_por_fase em export_pacote.py ja deduplicam por doc/fase)",
     "Emendas individuais TO: cobertura limitada ao cap de paginas por exercicio (honesta, nao exaustiva)"
   ]
 }
