@@ -1035,6 +1035,20 @@
       font-size: 0.72rem; color: var(--text-muted); font-style: italic;
       margin-top: 0.75rem; border-top: 1px dashed var(--card-border); padding-top: 0.5rem;
     }
+    /* ---- Pré-check socioambiental (M93): autodeclaração + chips por critério ---- */
+    .socio-panel { border-top-color: var(--accent); }
+    .socio-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.55rem 0.8rem; margin-top: 0.6rem;
+    }
+    .socio-grid label {
+      display: block; font-size: 0.74rem; font-weight: 700;
+      color: var(--text-secondary); margin-bottom: 0.2rem;
+    }
+    .socio-grid select { width: 100%; }
+    .socio-crit li { margin-bottom: 0.5rem; }
+    .socio-crit .socio-restritivo { border-left: 3px solid #D94E1F; padding-left: 0.55rem; }
+    .socio-where { font-size: 0.76rem; color: var(--agua); margin-top: 0.12rem; }
   </style>
 </head>
 <body>
@@ -1355,6 +1369,62 @@
           <!-- REVISÃO PRÉ-PROTOCOLO (M91) — "como o banco vai avaliar": fetch paralelo
                ao /projects/credit-review; falha do endpoint deixa o painel oculto. -->
           <div class="cred-review" id="credReviewPanel" hidden></div>
+
+          <!-- PRÉ-CHECK SOCIOAMBIENTAL (M93) — autodeclaração opcional, BASA
+               Ambiental (CMN 4.327/2014). As respostas formam o bloco
+               `socioambiental` dos inputs (passthrough no evaluate → persiste
+               em mvps_inputs → dossiê ZIP e GET /socioambiental-pre-check).
+               "Não sei"/"não informado" omite a chave — nunca false fabricado.
+               Não-bloqueante: falha de rede exibe orientação muted. -->
+          <div class="cred-review socio-panel" id="socioPanel">
+            <details id="socioDetails">
+              <summary>Pré-check socioambiental — como o banco avalia (BASA Ambiental)</summary>
+              <p class="trilha-sub" style="margin: 0.55rem 0 0;">
+                Antes de liberar o crédito, o banco verifica embargos, o CAR do imóvel e
+                as licenças ambientais. Responda o que souber — <b>"não sei" não conta
+                contra você</b>: o critério só fica marcado para conferir nos portais
+                oficiais.
+              </p>
+              <div class="socio-grid">
+                <div>
+                  <label for="socioTipoImovel">O empreendimento fica em imóvel rural ou urbano?</label>
+                  <select id="socioTipoImovel">
+                    <option value="" selected>Não informado</option>
+                    <option value="rural">Rural</option>
+                    <option value="urbano">Urbano</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="socioPossuiCar">Possui CAR (Cadastro Ambiental Rural)?</label>
+                  <select id="socioPossuiCar">
+                    <option value="" selected>Não sei</option>
+                    <option value="sim">Sim</option>
+                    <option value="nao">Não</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="socioEmbargos">A área tem embargo ou auto de infração (IBAMA)?</label>
+                  <select id="socioEmbargos">
+                    <option value="" selected>Não sei</option>
+                    <option value="sim">Sim</option>
+                    <option value="nao">Não</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="socioLicenca">Possui licença ambiental (LP/LI/LO)?</label>
+                  <select id="socioLicenca">
+                    <option value="" selected>Não sei</option>
+                    <option value="sim">Sim</option>
+                    <option value="nao">Não</option>
+                  </select>
+                </div>
+              </div>
+              <div class="trilha-nav" style="margin-top: 0.7rem;">
+                <button class="btn btn-primary" id="btnSocioCheck" onclick="requestSocioPreCheck()">Rodar pré-check socioambiental</button>
+              </div>
+              <div id="socioResult"></div>
+            </details>
+          </div>
 
           <h3 style="margin-top: 1.25rem;">Seus documentos para o banco</h3>
           <p class="trilha-sub">Prontos para protocolo no Banco da Amazônia (e-FNO), BNDES ou editais de fomento.</p>
@@ -4128,6 +4198,13 @@
       });
       if (quadroPessoal.length > 0) inputs.quadro_pessoal = quadroPessoal;
 
+      // Pré-check socioambiental (M93): bloco opcional de autodeclaração lido
+      // dos selects do painel da Trilha — "não sei"/"não informado" omite a
+      // chave (nunca false fabricado). O bloco atravessa o evaluate via
+      // passthrough e persiste em mvps_inputs (pré-check GET e dossiê ZIP).
+      const socioDecl = socioDeclarado();
+      if (Object.keys(socioDecl).length > 0) inputs.socioambiental = socioDecl;
+
       return inputs;
     }
 
@@ -6624,6 +6701,101 @@
         ${det ? `<details><summary>Ver análise completa — verificações, documentos e perguntas do banco</summary>${det}</details>` : ''}
         ${review.disclaimer ? `<div class="cr-foot">${escHTML(review.disclaimer)}</div>` : ''}`;
       panel.hidden = false;
+    }
+
+    // ---- Pré-check socioambiental (M93) — BASA Ambiental, CMN 4.327/2014 ----
+    // 4 selects autodeclarados na Trilha; "não sei"/"não informado" omite a
+    // chave do bloco — ausência nunca vira `ok` nem false fabricado.
+    const SOCIO_STATUS = {
+      ok:             { cls: 'badge-accent', label: 'OK' },
+      pendente:       { cls: 'badge-warn',   label: 'PENDENTE' },
+      atencao:        { cls: 'badge-danger', label: 'ATENÇÃO' },
+      nao_verificado: { cls: 'badge-warn',   label: 'NÃO VERIFICADO' },
+      nao_se_aplica:  { cls: 'badge',        label: 'NÃO SE APLICA' },
+    };
+    const SOCIO_CLASSE = {
+      restritivo:  { cls: 'badge-danger', label: 'RESTRITIVO' },
+      condicional: { cls: 'badge-warn',   label: 'CONDICIONAL' },
+      informativo: { cls: 'badge',        label: 'INFORMATIVO' },
+    };
+
+    function socioDeclarado() {
+      const decl = {};
+      const tipo = (document.getElementById('socioTipoImovel') || {}).value;
+      if (tipo === 'rural' || tipo === 'urbano') decl.tipo_imovel = tipo;
+      const yn = id => {
+        const v = ((document.getElementById(id) || {}).value || '');
+        return v === 'sim' ? true : (v === 'nao' ? false : null);
+      };
+      const car = yn('socioPossuiCar');
+      if (car !== null) decl.possui_car = car;
+      const emb = yn('socioEmbargos');
+      if (emb !== null) decl.embargos_conhecidos = emb;
+      const lic = yn('socioLicenca');
+      if (lic !== null) decl.possui_licenca_ambiental = lic;
+      return decl;
+    }
+
+    let _socioSeq = 0;
+
+    async function requestSocioPreCheck() {
+      const box = document.getElementById('socioResult');
+      const btn = document.getElementById('btnSocioCheck');
+      const seq = ++_socioSeq;
+      if (btn) { btn.disabled = true; btn.innerText = 'Avaliando critérios...'; }
+      if (box) box.innerHTML = '<div class="cr-counts" style="margin-top:0.6rem;">Avaliando os critérios do BASA Ambiental…</div>';
+      try {
+        const packet = await fetchJsonWithRetry('/projects/socioambiental-pre-check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inputs: getSimulatorInputs() })
+        });
+        if (seq !== _socioSeq) return;
+        renderSocioPreCheck(packet);
+      } catch (e) {
+        if (seq !== _socioSeq) return;
+        if (box) box.innerHTML = '<div class="cr-counts" style="margin-top:0.6rem;">Não foi possível rodar o pré-check agora. Os critérios continuam valendo: confira embargos (IBAMA), CAR (SICAR) e licenças (Naturatins) nos portais oficiais — sua trilha segue normalmente.</div>';
+      } finally {
+        // só a request corrente re-habilita — uma resposta stale não pode
+        // destravar o botão enquanto a avaliação mais nova ainda roda
+        if (btn && seq === _socioSeq) { btn.disabled = false; btn.innerText = 'Rodar pré-check socioambiental'; }
+      }
+    }
+
+    function renderSocioPreCheck(packet) {
+      const box = document.getElementById('socioResult');
+      if (!box || !packet || typeof packet !== 'object') return;
+      const criterios = Array.isArray(packet.criterios) ? packet.criterios : [];
+      const resumo = packet.resumo || {};
+      const deriv = packet.derivado_de || {};
+      const itens = criterios.map(c => {
+        if (!c || typeof c !== 'object') return '';
+        const st = SOCIO_STATUS[c.status] || SOCIO_STATUS.pendente;
+        const cl = SOCIO_CLASSE[c.classe] || { cls: 'badge', label: escHTML(c.classe || '') };
+        return `<li${c.classe === 'restritivo' ? ' class="socio-restritivo"' : ''}>`
+          + `<div><b>${escHTML(c.titulo || c.codigo || '')}</b>`
+          + ` <span class="badge ${st.cls}">${st.label}</span>`
+          + ` <span class="badge ${cl.cls}">${cl.label}</span></div>`
+          + (c.detalhe ? `<div class="cr-why">${escHTML(c.detalhe)}</div>` : '')
+          + (c.onde_verificar ? `<div class="socio-where">Onde verificar: ${escHTML(c.onde_verificar)}</div>` : '')
+          + (c.fonte_legal ? `<div class="cr-why">Fonte: ${escHTML(c.fonte_legal)}</div>` : '')
+          + `</li>`;
+      }).join('');
+      // O bloco autodeclarado só entra em mvps_inputs quando o evaluate roda
+      // de novo (passthrough) — avisar para não sugerir que já está no dossiê.
+      const notaPersist = Object.keys(socioDeclarado()).length > 0
+        ? `<div class="cr-counts" style="margin-top:0.55rem;">${escHTML('Suas respostas entram no dossiê na próxima vez que o projeto for calculado (ex.: ajustar cenário e ver o resultado).')}</div>`
+        : '';
+      box.innerHTML = `
+        <div class="cr-counts" style="margin-top:0.65rem;">
+          ${Number(resumo.restritivos_abertos) || 0} restritivo(s) em aberto &middot;
+          ${Number(resumo.condicionais_abertos) || 0} condicional(is) em aberto &middot;
+          enquadramento: <b>${escHTML(deriv.atividade_licenciamento || 'exige_provavel')}</b> &middot;
+          imóvel: <b>${escHTML(deriv.tipo_imovel || 'nao_declarado')}</b>
+        </div>
+        <ul class="cr-list socio-crit">${itens || '<li>Nenhum critério avaliado.</li>'}</ul>
+        ${notaPersist}
+        ${packet.disclaimer ? `<div class="cr-foot">${escHTML(packet.disclaimer)}</div>` : ''}`;
     }
 
     async function trilhaWhatsApp() {
