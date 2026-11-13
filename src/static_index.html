@@ -1308,6 +1308,32 @@
               <tbody id="tbodyTrilhaItens"></tbody>
             </table>
             <button type="button" class="btn btn-secondary disc-add" onclick="addTrilhaItem()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> adicionar item</button>
+
+            <div style="margin-top: 0.9rem;">
+              <input type="file" id="capexOrcamentoFile" accept="image/*,application/pdf" hidden onchange="capexUploadChange(this)">
+              <button type="button" class="btn btn-secondary disc-add" id="btnCapexUpload" style="margin-top: 0;" onclick="capexUploadPick()"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg> anexar foto ou PDF do orçamento</button>
+              <div class="disc-note" id="capexUploadMsg" style="margin: 0.45rem 0 0 0;"></div>
+
+              <div id="capexPreview" hidden style="margin-top: 0.6rem;">
+                <div class="disc-subtitle" style="margin-top: 0.3rem;">Itens lidos do orçamento</div>
+                <table class="disc-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 40%;">Descrição</th>
+                      <th style="width: 24%;">Categoria</th>
+                      <th style="width: 20%;">Qtd. × valor unit.</th>
+                      <th style="width: 16%;">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody id="capexPreviewItens"></tbody>
+                </table>
+                <div id="capexPreviewTotal" style="font-size: 0.85rem; font-weight: 700; margin-top: 0.4rem;"></div>
+                <div id="capexPreviewAvisos" class="disc-note" style="margin: 0.3rem 0 0 0;"></div>
+                <p class="disc-note" style="margin: 0.2rem 0 0.5rem;">Confira os itens antes de adicionar — a IA pode errar na leitura do orçamento.</p>
+                <button type="button" class="btn btn-primary disc-add" id="btnCapexAplicar" style="margin-top: 0;" onclick="aplicarCapexPreview()">adicionar à lista</button>
+                <button type="button" class="btn btn-secondary disc-add" style="margin-top: 0;" onclick="limparCapexPreview()">descartar prévia</button>
+              </div>
+            </div>
           </details>
 
           <div class="mun-info-card" id="trilhaFinInfo"></div>
@@ -4021,6 +4047,164 @@
         <td><button type="button" class="btn btn-secondary disc-remove" onclick="removeDiscRow(this)" title="Remover item">&times;</button></td>
       `;
       tbody.appendChild(tr);
+    }
+
+    // ORÇAMENTO por foto/PDF (M94) — POST /ai/capex-extract → preview → linhas
+    // reais em #tbodyTrilhaItens. Nunca autocommit: o produtor revisa os itens
+    // lidos e confirma em "adicionar à lista". Opcional: o painel funciona
+    // sem nenhum upload (itens digitados manualmente).
+    const CAPEX_CATEGORIA_LABEL = {
+      maquinas_equipamentos: 'Máquinas e equipamentos',
+      moveis_utensilios: 'Móveis e utensílios',
+      obras_civis: 'Obras civis',
+      veiculo: 'Veículo',
+      instalacoes: 'Instalações',
+      montagem_engenharia: 'Montagem e engenharia',
+      ensaios_operacionais: 'Ensaios operacionais',
+      treinamento: 'Treinamento',
+      terreno: 'Terreno',
+    };
+    let _capexUploadSeq = 0;          // guarda contra resposta de upload antigo
+    let _capexBtnLabel = null;        // HTML do botão em repouso (restaura pós-loading)
+    const _capexPreviewItens = [];    // acumula entre uploads sequenciais
+    const _capexPreviewAvisos = [];
+
+    function capexUploadPick() {
+      const inp = document.getElementById('capexOrcamentoFile');
+      if (inp) inp.click();
+    }
+
+    async function capexUploadChange(input) {
+      const file = input && input.files && input.files[0];
+      if (input) input.value = ''; // permite reanexar o mesmo arquivo depois
+      if (!file) return;
+      const btn = document.getElementById('btnCapexUpload');
+      const msg = document.getElementById('capexUploadMsg');
+      const seq = ++_capexUploadSeq;
+      if (btn) {
+        if (_capexBtnLabel === null) _capexBtnLabel = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerText = 'lendo orçamento...';
+      }
+      if (msg) msg.textContent = 'Enviando o arquivo — a leitura pode levar alguns segundos.';
+      const fd = new FormData();
+      fd.append('file', file, file.name || 'orcamento');
+      try {
+        const data = await fetchJsonWithRetry('/ai/capex-extract', { method: 'POST', body: fd });
+        if (seq !== _capexUploadSeq) return; // resposta tardia de upload anterior
+        let novos = 0;
+        (Array.isArray(data.itens) ? data.itens : []).forEach(it => {
+          const descricao = String(it && it.descricao || '').trim().slice(0, 200);
+          const valor = Number(it && it.valor_unitario);
+          if (!descricao || !isFinite(valor) || valor <= 0) return;
+          let quantidade = Number(it && it.quantidade);
+          if (!isFinite(quantidade) || quantidade <= 0) quantidade = 1;
+          const categoria = Object.prototype.hasOwnProperty.call(CAPEX_CATEGORIA_LABEL, it.categoria)
+            ? it.categoria : 'maquinas_equipamentos';
+          _capexPreviewItens.push({ categoria, descricao, quantidade, valor_unitario: valor });
+          novos += 1;
+        });
+        (Array.isArray(data.avisos) ? data.avisos : [])
+          .forEach(a => _capexPreviewAvisos.push(String(a)));
+        if (msg) {
+          msg.textContent = novos > 0
+            ? `${novos} item(ns) lidos do orçamento — confira a prévia abaixo antes de adicionar.`
+            : 'Não encontrei itens legíveis neste arquivo — veja os avisos abaixo ou preencha manualmente.';
+        }
+        renderCapexPreview();
+      } catch (e) {
+        if (seq !== _capexUploadSeq) return;
+        if (msg) {
+          const det = (e && e.message) || '';
+          // 413 traz orientação útil (arquivo grande); demais falhas/501 →
+          // mensagem honesta fixa pedindo o preenchimento manual.
+          msg.textContent = /excede|limite/i.test(det)
+            ? det
+            : 'Extração indisponível — preencha os itens manualmente.';
+        }
+      } finally {
+        if (seq === _capexUploadSeq && btn) {
+          btn.disabled = false;
+          btn.innerHTML = _capexBtnLabel;
+        }
+      }
+    }
+
+    function renderCapexPreview() {
+      const panel = document.getElementById('capexPreview');
+      const tbody = document.getElementById('capexPreviewItens');
+      const totalEl = document.getElementById('capexPreviewTotal');
+      const avisosEl = document.getElementById('capexPreviewAvisos');
+      const btnAplicar = document.getElementById('btnCapexAplicar');
+      if (!panel || !tbody) return;
+      panel.hidden = _capexPreviewItens.length === 0 && _capexPreviewAvisos.length === 0;
+      // Dados do servidor entram só via textContent — nunca innerHTML cru.
+      tbody.innerHTML = '';
+      let total = 0;
+      _capexPreviewItens.forEach(it => {
+        const subtotal = it.quantidade * it.valor_unitario;
+        total += subtotal;
+        const tr = document.createElement('tr');
+        const tdDesc = document.createElement('td');
+        tdDesc.textContent = it.descricao;
+        const tdCat = document.createElement('td');
+        tdCat.textContent = CAPEX_CATEGORIA_LABEL[it.categoria] || it.categoria;
+        const tdQtd = document.createElement('td');
+        tdQtd.textContent = `${it.quantidade.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} × ${fmtBRL(it.valor_unitario)}`;
+        const tdSub = document.createElement('td');
+        tdSub.textContent = fmtBRL(subtotal);
+        tr.append(tdDesc, tdCat, tdQtd, tdSub);
+        tbody.appendChild(tr);
+      });
+      if (totalEl) {
+        totalEl.textContent = _capexPreviewItens.length
+          ? `Total dos itens lidos: ${fmtBRL(total)}`
+          : '';
+      }
+      if (avisosEl) {
+        avisosEl.innerHTML = '';
+        _capexPreviewAvisos.forEach(a => {
+          const div = document.createElement('div');
+          div.textContent = `• ${a}`;
+          avisosEl.appendChild(div);
+        });
+      }
+      if (btnAplicar) btnAplicar.disabled = _capexPreviewItens.length === 0;
+    }
+
+    function aplicarCapexPreview() {
+      const tbody = document.getElementById('tbodyTrilhaItens');
+      if (!tbody || _capexPreviewItens.length === 0) return;
+      // Consome a prévia: cada item vira uma linha real com a mesma estrutura
+      // de addTrilhaItem(); valores via .value (nunca innerHTML com dado do servidor).
+      const pendentes = _capexPreviewItens.splice(0, _capexPreviewItens.length);
+      pendentes.forEach(it => {
+        addTrilhaItem();
+        const tr = tbody.lastElementChild;
+        if (!tr) return;
+        const desc = tr.querySelector('.item-descricao');
+        if (desc) desc.value = it.descricao;
+        const cat = tr.querySelector('.item-categoria');
+        if (cat) cat.value = it.categoria;
+        const qtd = tr.querySelector('.item-quantidade');
+        if (qtd) qtd.value = it.quantidade;
+        const val = tr.querySelector('.item-valor');
+        if (val) val.value = it.valor_unitario;
+      });
+      _capexPreviewAvisos.length = 0;
+      renderCapexPreview();
+      const msg = document.getElementById('capexUploadMsg');
+      if (msg) {
+        msg.textContent = `${pendentes.length} item(ns) adicionados à lista — revise descrições, quantidades e valores antes de calcular.`;
+      }
+    }
+
+    function limparCapexPreview() {
+      _capexPreviewItens.length = 0;
+      _capexPreviewAvisos.length = 0;
+      renderCapexPreview();
+      const msg = document.getElementById('capexUploadMsg');
+      if (msg) msg.textContent = 'Prévia descartada — nada foi adicionado à lista.';
     }
 
     function addQuadroPessoal() {

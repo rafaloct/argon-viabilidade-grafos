@@ -23,6 +23,7 @@ from src import (
     api_fco,
     audio_transcribe,
     auth,
+    capex_extract,
     checklist_documental,
     credit_review,
     db,
@@ -1480,6 +1481,11 @@ async def ai_voice_extract_audio(request: Request) -> dict:
                     "{'audio_base64', 'media_type'}."
                 ),
             )
+        if not isinstance(body, dict):
+            raise HTTPException(
+                status_code=422,
+                detail="Envelope JSON inválido — envie um objeto {'audio_base64', ...}.",
+            )
         b64 = body.get("audio_base64")
         if not isinstance(b64, str) or not b64.strip():
             raise HTTPException(
@@ -1518,6 +1524,126 @@ async def ai_voice_extract_audio(request: Request) -> dict:
         "transcript": transcript,
         "stt_engine": audio_transcribe.stt_engine_id(),
     }
+
+
+_CAPEX_MAX_BYTES = 8 * 1024 * 1024
+# Content-Length do envelope: base64 infla ~4/3 e multipart adiciona boundary;
+# acima de ~12 MB o arquivo decodificado certamente excede 8 MB → 413 antecipado.
+_CAPEX_MAX_ENVELOPE_BYTES = 12 * 1024 * 1024
+
+
+def _sanitizar_nome_arquivo(nome: Any) -> str:
+    """Só o basename, cap 120 chars — defesa contra path traversal (``../``,
+    ``C:\\fakepath\\``) e log injection (quebras de linha/caracteres de
+    controle nunca chegam aos logs nem ao prompt)."""
+    base = re.split(r"[\\/]+", str(nome or ""))[-1].strip()
+    base = re.sub(r"[\x00-\x1f\x7f]", "", base).strip()
+    return base[:120]
+
+
+@app.post("/ai/capex-extract")
+async def ai_capex_extract(request: Request) -> dict:
+    """Extrai itens ``itens_investimento`` de uma foto/PDF de orçamento.
+
+    Envelope idêntico ao ``/ai/voice-extract-audio``: multipart com campo
+    ``file`` (``media_type``/``nome_arquivo`` opcionais) ou JSON
+    ``{"file_base64", "media_type", "nome_arquivo"}``. Sempre **preview** —
+    nada é persistido nem injetado no evaluate; o produtor revisa os itens
+    na UI antes de confirmar. Sem cadeia LLM ou arquivo ilegível → 501
+    honesto orientando o preenchimento manual.
+    """
+    declared_len = request.headers.get("content-length") or ""
+    if declared_len.isdigit() and int(declared_len) > _CAPEX_MAX_ENVELOPE_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                f"Arquivo do orçamento excede o limite de "
+                f"{_CAPEX_MAX_BYTES // (1024 * 1024)} MB — envie uma foto "
+                "comprimida ou um PDF menor."
+            ),
+        )
+
+    content_type = (request.headers.get("content-type") or "").lower()
+    if content_type.startswith("multipart/form-data"):
+        try:
+            form = await request.form()
+        except Exception as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Corpo multipart inválido (python-multipart requerido): {exc}",
+            )
+        upload = form.get("file")
+        if upload is None or not hasattr(upload, "read"):
+            raise HTTPException(
+                status_code=422,
+                detail="Envie o arquivo do orçamento no campo multipart 'file' "
+                       "(foto ou PDF).",
+            )
+        file_bytes = await upload.read()
+        media_type = str(
+            form.get("media_type") or getattr(upload, "content_type", "") or ""
+        )
+        nome_arquivo = str(
+            form.get("nome_arquivo") or getattr(upload, "filename", "") or ""
+        )
+    else:
+        try:
+            body = await request.json()
+        except Exception:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "Envie multipart com campo 'file' ou JSON "
+                    "{'file_base64', 'media_type', 'nome_arquivo'}."
+                ),
+            )
+        if not isinstance(body, dict):
+            raise HTTPException(
+                status_code=422,
+                detail="Envelope JSON inválido — envie um objeto {'file_base64', ...}.",
+            )
+        b64 = body.get("file_base64")
+        if not isinstance(b64, str) or not b64.strip():
+            raise HTTPException(
+                status_code=422, detail="Campo 'file_base64' ausente ou inválido."
+            )
+        try:
+            file_bytes = base64.b64decode(b64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(
+                status_code=422, detail="'file_base64' não é base64 válido."
+            )
+        media_type = str(body.get("media_type") or "")
+        nome_arquivo = str(body.get("nome_arquivo") or "")
+
+    if not file_bytes:
+        raise HTTPException(
+            status_code=422, detail="Arquivo do orçamento vazio."
+        )
+    if len(file_bytes) > _CAPEX_MAX_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=(
+                f"Arquivo do orçamento excede o limite de "
+                f"{_CAPEX_MAX_BYTES // (1024 * 1024)} MB — envie uma foto "
+                "comprimida ou um PDF menor."
+            ),
+        )
+
+    resultado = capex_extract.extrair_itens_capex(
+        file_bytes, media_type, _sanitizar_nome_arquivo(nome_arquivo))
+    if not resultado.get("disponivel"):
+        motivo = "; ".join(str(a) for a in resultado.get("avisos") or [])
+        if not motivo:
+            motivo = "serviço de leitura por IA indisponível no momento."
+        raise HTTPException(
+            status_code=501,
+            detail=(
+                "Extração de orçamento indisponível — preencha os itens "
+                f"manualmente. Motivo: {motivo}"
+            ),
+        )
+    return resultado
 
 
 @app.post("/ai/narrative-preview")
