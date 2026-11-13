@@ -225,3 +225,61 @@ def test_get_pre_check_without_client_503(client, monkeypatch):
     monkeypatch.setattr("src.db.get_client", lambda: None)
     res = client.get(f"/projects/{PROJECT_ID}/socioambiental-pre-check")
     assert res.status_code == 503
+
+
+class _FakeClientCaptura(_FakeClient):
+    """Fake que captura a linha inserida no persist do evaluate."""
+
+    def __init__(self):
+        super().__init__()
+        self.inseridos = []
+
+    def insert(self, table, rows):
+        self.inseridos.append((table, rows))
+        return [{"id": PROJECT_ID}]
+
+
+def test_parse_inputs_aceita_bloco_socioambiental():
+    """Regressão do IMPORTANT da review T2: sem passthrough, qualquer
+    endpoint com ``_parse_inputs`` rejeitava o bloco com 422."""
+    from src.api import _parse_inputs
+
+    inp = _parse_inputs({"socioambiental": {"tipo_imovel": "rural"},
+                         "razao_social": "X"})
+    assert inp.razao_social == "X"
+
+
+def test_parse_inputs_ainda_rejeita_desconhecidos():
+    """O passthrough é só para as chaves documentadas — campo desconhecido
+    continua 422."""
+    import httpx
+    from src.api import _parse_inputs
+    from fastapi import HTTPException
+
+    with pytest.raises(HTTPException) as exc:
+        _parse_inputs({"chave_inventada": 1})
+    assert exc.value.status_code == 422
+
+
+def test_evaluate_persist_reanexa_socioambiental(client, monkeypatch):
+    """evaluate?persist=true deve gravar o bloco em mvps_inputs para que
+    GET /projects/{id}/socioambiental-pre-check o encontre depois."""
+    fake = _FakeClientCaptura()
+    monkeypatch.setattr("src.db.get_client", lambda: fake)
+    bloco = {"tipo_imovel": "rural", "possui_car": True}
+    res = client.post(
+        "/projects/evaluate?persist=true",
+        json={"inputs": {"socioambiental": bloco}},
+    )
+    assert res.status_code == 200
+    linhas = [r for t, r in fake.inseridos if t == "projects"]
+    assert linhas and linhas[0]["mvps_inputs"]["socioambiental"] == bloco
+
+
+def test_evaluate_sem_bloco_nao_reanexa(client, monkeypatch):
+    fake = _FakeClientCaptura()
+    monkeypatch.setattr("src.db.get_client", lambda: fake)
+    res = client.post("/projects/evaluate?persist=true", json={"inputs": {}})
+    assert res.status_code == 200
+    linhas = [r for t, r in fake.inseridos if t == "projects"]
+    assert "socioambiental" not in linhas[0]["mvps_inputs"]

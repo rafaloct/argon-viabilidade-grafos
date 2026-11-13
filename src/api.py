@@ -57,6 +57,12 @@ app.include_router(api_fco.router)
 
 _INPUTS_ADAPTER = TypeAdapter(MinimumViableProjectInputs)
 _INPUT_FIELDS = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
+
+# Chaves extra documentadas que atravessam ``inputs`` sem entrar no dataclass:
+# blocos opcionais de contexto consumidos por endpoints auxiliares (nunca pelo
+# motor). ``socioambiental`` alimenta o pré-check M93 — sem a exceção, todo
+# endpoint com ``_parse_inputs`` rejeitaria o payload com 422.
+_PASSTHROUGH_INPUT_KEYS = {"socioambiental"}
 CURVA_MIN_LEN = 6
 CURVA_MAX_LEN = 10
 
@@ -207,7 +213,7 @@ class SocioambientalPreCheckRequest(BaseModel):
 
 
 def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
-    unknown = sorted(set(raw_inputs) - _INPUT_FIELDS)
+    unknown = sorted(set(raw_inputs) - _INPUT_FIELDS - _PASSTHROUGH_INPUT_KEYS)
     if unknown:
         raise HTTPException(
             status_code=422,
@@ -344,6 +350,11 @@ def projects_evaluate(
             raise HTTPException(status_code=503, detail=_PERSIST_503)
         enquadramento = result["enquadramento_e_financiadores"]
         mvps = dataclasses.asdict(inp)
+        # Blocos passthrough (ex.: ``socioambiental``) não entram no dataclass —
+        # reanexar para que endpoints auxiliares (pré-check M93) leiam do JSONB.
+        for _k in _PASSTHROUGH_INPUT_KEYS:
+            if isinstance(body.inputs, dict) and _k in body.inputs:
+                mvps[_k] = body.inputs[_k]
         project_row = {
             "razao_social": inp.razao_social,
             "municipio": inp.municipio,
