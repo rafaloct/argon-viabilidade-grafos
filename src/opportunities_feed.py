@@ -13,8 +13,11 @@ Fontes:
    URLs configuráveis via ``OPPS_TRANSFEREGOV_URL`` e
    ``OPPS_TRANSFEREGOV_BENEFICIARIOS_URL``.
 2. Portal da Transparência — API de Dados ``/emendas`` (emendas parlamentares
-   com localidade de gasto no TO). Requer ``PORTAL_TRANSPARENCIA_API_KEY``
-   (header ``chave-api-dados``); sem chave a fonte é pulada ("sem_chave").
+   com localidade de gasto no TO). Requer a chave da API de Dados da CGU —
+   ``PORTAL_TRANSPARENCIA_API_KEY`` ou o nome literal ``chave-api-dados``
+   (env do Dokploy); sem chave a fonte é pulada ("sem_chave"). A API não
+   filtra por destino: a coleta pagina por ``tipoEmenda`` × exercício e o
+   filtro de localidade do TO é aplicado client-side.
 3. DOE-TO — feed configurável via ``DOE_TO_FEED_URL`` (endpoint JSON do
    Diário Oficial / SICS). Sem URL a fonte é pulada ("nao_configurado").
 
@@ -41,6 +44,7 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Optional
+from urllib.parse import urlencode
 
 import httpx
 
@@ -59,8 +63,7 @@ TRANSFEREGOV_EXECUCAO_URL_DEFAULT = (
     "https://api-publica.transferegov.gestao.gov.br/especiais"
 )
 EMENDAS_URL_DEFAULT = (
-    "https://api.portaldatransparencia.gov.br"
-    "/api-de-dados/emendas?uf=TO&pagina=1"
+    "https://api.portaldatransparencia.gov.br/api-de-dados/emendas"
 )
 # Consulta pública de planos de ação do módulo Transferências Especiais
 # (o domínio legado www.transferegov.sistema.gov.br foi descontinuado e o DNS
@@ -81,6 +84,26 @@ _TRANSFEREGOV_MAX_WORKERS = 8
 TRANSFEREGOV_EXECUCAO_TTL = 24 * 60 * 60  # ~24h, mesmo padrão do feed
 _TRANSFEREGOV_EXECUCAO_ERRO_TTL_S = 5 * 60  # erro upstream não fica "grudado" 24h
 _TRANSFEREGOV_EXECUCAO_MAX_PAGINAS = 10  # cap: 10 páginas × 50 = 500 empenhos
+
+# Portal da Transparência (CGU) — /api-de-dados/emendas (M99). A API só
+# filtra por codigoEmenda/numeroEmenda/tipoEmenda/ano/codigoFuncao/pagina —
+# NÃO por destino nem por autor (nomeAutor/uf/localidadeDoGasto/municipio
+# são ignorados). Estratégia honesta: paginar por tipoEmenda × exercício e
+# filtrar ``localidadeDoGasto`` no cliente.
+_EMENDAS_TIPO_INDIVIDUAL = (
+    "Emenda Individual - Transferências com Finalidade Definida"
+)
+_EMENDAS_TIPOS = (
+    "Emenda de Bancada",
+    "Emenda de Comissão",
+    "Emenda de Relator",
+    _EMENDAS_TIPO_INDIVIDUAL,
+)
+_EMENDAS_ANOS_ATRAS = 1          # exercício atual + anterior (RP a executar)
+_EMENDAS_MAX_PAGINAS_COLETIVA = 20   # bancada ~10p; comissão ~2p; relator varia
+_EMENDAS_MAX_PAGINAS_INDIVIDUAL = 60  # individual: ~60p × 15 = 900 lidos/ano
+_EMENDAS_PAGINA_TAMANHO = 15     # tamanho fixo de página da API de Dados
+_EMENDAS_WORKERS = 4
 
 _oportunidades_cache: dict = {
     "expires_at": 0.0,
@@ -258,18 +281,28 @@ def fetch_transferegov(
     return itens
 
 
-def fetch_emendas_portal_transparencia(
-    timeout: float = FETCH_TIMEOUT_SECONDS,
-    retries: int = FETCH_RETRIES,
-) -> Optional[list[dict]]:
-    """Emendas parlamentares com UF=TO via API de Dados do Portal da Transparência.
+def _transparencia_key() -> str:
+    """Chave da API de Dados (CGU). Aceita o nome canônico e o nome literal
+    ``chave-api-dados`` — é assim que o env do Dokploy está configurado."""
+    return (
+        os.environ.get("PORTAL_TRANSPARENCIA_API_KEY", "").strip()
+        or os.environ.get("chave-api-dados", "").strip()
+    )
 
-    Sem ``PORTAL_TRANSPARENCIA_API_KEY`` retorna None sem tentar HTTP.
-    """
-    key = os.environ.get("PORTAL_TRANSPARENCIA_API_KEY", "").strip()
-    if not key:
-        return None
-    url = os.environ.get("OPPS_EMENDAS_URL", "").strip() or EMENDAS_URL_DEFAULT
+
+def _emendas_pagina(
+    url_base: str,
+    key: str,
+    tipo: str,
+    ano: int,
+    pagina: int,
+    timeout: float,
+    retries: int,
+) -> Optional[list[dict]]:
+    sep = "&" if "?" in url_base else "?"
+    url = f"{url_base}{sep}" + urlencode(
+        {"tipoEmenda": tipo, "ano": ano, "pagina": pagina}
+    )
     data = _request_json(
         url,
         timeout=timeout,
@@ -277,6 +310,51 @@ def fetch_emendas_portal_transparencia(
         headers={"chave-api-dados": key, "Accept": "application/json"},
     )
     return _extrair_lista(data)
+
+
+def fetch_emendas_portal_transparencia(
+    timeout: float = FETCH_TIMEOUT_SECONDS,
+    retries: int = FETCH_RETRIES,
+) -> Optional[list[dict]]:
+    """Emendas parlamentares nacionais por ``tipoEmenda`` × exercício.
+
+    A API de Dados não filtra por destino — o recorte do TO (localidade do
+    gasto) é aplicado na normalização. Sem chave CGU retorna None sem
+    tentar HTTP. Paginação bounded: emendas coletivas até o fim real;
+    individuais com cap por ano (cobertura honesta, não exaustiva).
+    """
+    key = _transparencia_key()
+    if not key:
+        return None
+    url_base = (
+        os.environ.get("OPPS_EMENDAS_URL", "").strip() or EMENDAS_URL_DEFAULT
+    )
+    ano_atual = datetime.now(timezone.utc).year
+    jobs = [
+        (tipo, ano, _EMENDAS_MAX_PAGINAS_INDIVIDUAL
+         if tipo == _EMENDAS_TIPO_INDIVIDUAL else _EMENDAS_MAX_PAGINAS_COLETIVA)
+        for ano in range(ano_atual, ano_atual - 1 - _EMENDAS_ANOS_ATRAS, -1)
+        for tipo in _EMENDAS_TIPOS
+    ]
+
+    def _coletar(tipo: str, ano: int, cap: int) -> list[dict]:
+        coletados: list[dict] = []
+        for pagina in range(1, cap + 1):
+            pag = _emendas_pagina(
+                url_base, key, tipo, ano, pagina, timeout, retries
+            )
+            if not pag:
+                break
+            coletados.extend(pag)
+            if len(pag) < _EMENDAS_PAGINA_TAMANHO:
+                break
+        return coletados
+
+    itens: list[dict] = []
+    with ThreadPoolExecutor(max_workers=_EMENDAS_WORKERS) as pool:
+        for coletados in pool.map(lambda j: _coletar(*j), jobs):
+            itens.extend(coletados)
+    return itens
 
 
 def fetch_doe_to(
@@ -548,6 +626,31 @@ def _to_float(v) -> Optional[float]:
     return f if math.isfinite(f) else None
 
 
+def _to_float_br(v) -> Optional[float]:
+    """Monetário brasileiro: ``"1.234.567,89"`` → ``1234567.89``.
+
+    A API de Dados da CGU serializa valores sempre com ``.`` como milhar e
+    ``,`` como decimal. Aceita numérico direto e string US como fallback;
+    inválido/não-finito → None (nunca fabrica zero).
+    """
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        f = float(v)
+        return f if math.isfinite(f) else None
+    s = re.sub(r"[^\d,.\-]", "", str(v or "").strip())
+    if not s:
+        return None
+    if "," in s:
+        # '.' é separador de milhar; ',' é decimal
+        s = s.replace(".", "").replace(",", ".")
+    try:
+        f = float(s)
+    except ValueError:
+        return None
+    return f if math.isfinite(f) else None
+
+
 _MUNICIPIOS_CANONICOS: Optional[dict] = None
 _PREFIXOS_BENEFICIARIO = (
     "PREFEITURA MUNICIPAL DE ",
@@ -749,32 +852,112 @@ def _normalizar_transferegov(item: dict) -> dict:
     )
 
 
-def _normalizar_emenda(item: dict) -> dict:
-    codigo = _pick(item, "codigoEmenda", "numeroEmenda")
-    autor = _pick(item, "autor", "nomeAutor", "autorEmenda")
-    numero = re.sub(r"\D", "", str(codigo)) if codigo else ""
+_TIPO_EMENDA_ROTULO = {
+    "Emenda de Bancada": "de Bancada",
+    "Emenda de Comissão": "de Comissão",
+    "Emenda de Relator": "de Relator",
+    _EMENDAS_TIPO_INDIVIDUAL: "Individual",
+}
+_LOCALIDADES_NAO_TO = {"nacional", "multiplo", "exterior", ""}
+
+
+def _destino_to_emenda(item: dict) -> Optional[tuple[str, list[str]]]:
+    """Classifica ``localidadeDoGasto`` da emenda no recorte do radar.
+
+    Retorna ``("municipal", [nome canônico])`` para "MUNICÍPIO - TO" (ou nome
+    nu que canonicalize em município do TO), ``("estadual", [])`` para
+    "TOCANTINS (UF)". Qualquer outro destino (outros estados, Nacional,
+    Múltiplo) → ``None`` — a emenda não é oportunidade do recorte TO e é
+    descartada na coleta (a API não filtra por destino).
+    """
+    loc = str(item.get("localidadeDoGasto") or "").strip()
+    base = _sem_acento_casefold(re.sub(r"\s*\(uf\)\s*$", "", loc, flags=re.I))
+    if base == "tocantins":
+        return ("estadual", [])
+    if base in _LOCALIDADES_NAO_TO:
+        return None
+    m = re.match(r"^(.*?)\s*-\s*TO$", loc, flags=re.I)
+    nome = (m.group(1) if m else loc).strip()
+    canonico = _municipios_canonicos().get(_sem_acento_casefold(nome))
+    if canonico:
+        return ("municipal", [canonico])
+    # sufixo "- TO" sem match canônico: município do TO fora da base — mantém
+    # o nome declarado pela fonte, sem inferir forma oficial.
+    if m and nome:
+        return ("municipal", [nome.title()])
+    return None
+
+
+def _normalizar_emenda(item: dict) -> Optional[dict]:
+    """Emenda da API de Dados (CGU) → oportunidade, ou ``None`` quando o
+    destino não é o TO (a API não filtra — o recorte é client-side)."""
+    destino = _destino_to_emenda(item)
+    if destino is None:
+        return None
+    escopo, municipios = destino
+
+    rec = dict(item)
+    rec["municipio"] = municipios
+    rec.pop("localidadeDoGasto", None)  # já tratado acima (evita "(UF)" solto)
+
+    tipo = str(item.get("tipoEmenda") or "").strip()
+    rotulo_tipo = _TIPO_EMENDA_ROTULO.get(tipo, tipo or "Parlamentar")
+    autor = _pick(item, "autor", "nomeAutor", "autorEmenda") or "autor não informado"
+    numero = str(item.get("numeroEmenda") or "").strip()
+    codigo = str(item.get("codigoEmenda") or "").strip()
+    ano = item.get("ano")
+    rotulo_num = numero if numero and numero != "S/I" else codigo or "S/I"
     id_ = (
-        f"OPP-EMENDA-{numero}"
-        if numero
-        else f"OPP-EMENDA-LIVE-{_hash_curto('emenda', str(autor), str(item.get('ano', '')))}"
+        f"OPP-EMENDA-{_slug(str(ano))}-{_slug(rotulo_tipo, 12)}-"
+        f"{_slug(rotulo_num, 16)}"
+        if re.sub(r"\D", "", rotulo_num)
+        else f"OPP-EMENDA-LIVE-{_hash_curto('emenda', str(ano), tipo, autor, str(item.get('localidadeDoGasto')))}"
     )
-    rec = _oportunidade(
+    titulo = f"Emenda {rotulo_tipo} {rotulo_num}/{ano or 'S/A'} — {autor}"
+    valor = _to_float_br(_pick(
+        item, "valorEmpenhado", "valorLiquidado", "valorPago", "valor"))
+
+    partes = [p for p in (
+        _pick(item, "funcao"), _pick(item, "subfuncao"),
+        f"destino {item.get('localidadeDoGasto')}"
+        if item.get("localidadeDoGasto") else None,
+    ) if p]
+    rec["descricao_emenda"] = " · ".join(str(p) for p in partes) or None
+
+    detalhes = {
+        k: v for k, v in {
+            "tipo_emenda": tipo or None,
+            "autor": autor,
+            "numero_emenda": numero or None,
+            "codigo_emenda": codigo or None,
+            "exercicio": ano,
+            "localidade_gasto": item.get("localidadeDoGasto"),
+            "escopo": escopo,
+            "valor_empenhado_rs": _to_float_br(item.get("valorEmpenhado")),
+            "valor_liquidado_rs": _to_float_br(item.get("valorLiquidado")),
+            "valor_pago_rs": _to_float_br(item.get("valorPago")),
+            "valor_restos_inscritos_rs": _to_float_br(item.get("valorRestoInscrito")),
+            "valor_restos_pagos_rs": _to_float_br(item.get("valorRestoPago")),
+        }.items() if v not in (None, "", [], {})
+    }
+
+    out = _oportunidade(
         id_=id_,
         categoria="Emenda Parlamentar Federal",
-        fonte="Portal da Transparência / API Emendas (live)",
-        item=item,
-        titulo_keys=("titulo", "nome"),
-        descricao_keys=("funcao", "acao", "descricao", "finalidade", "subfuncao"),
+        fonte="Portal da Transparência / API de Dados CGU (live)",
+        item=rec,
+        titulo_keys=("descricao_emenda",),
+        descricao_keys=("descricao_emenda",),
         valor_keys=("valorEmpenhado", "valorLiquidado", "valorPago", "valor"),
-        orgao_keys=("localizadorDoGasto", "orgao"),
         link_keys=("link", "url"),
         status_keys=("situacao", "status"),
         link_default="https://www.portaltransparencia.gov.br/emendas",
+        detalhes=detalhes,
     )
-    if not _pick(item, "titulo", "nome"):
-        rotulo = codigo or "sem número"
-        rec["titulo"] = f"Emenda {rotulo} — {autor or 'autor não informado'}"
-    return rec
+    out["titulo"] = titulo
+    out["valor_global"] = valor
+    out["dados_parciais"] = valor is None
+    return out
 
 
 def _normalizar_doe(item: dict) -> dict:
@@ -852,12 +1035,12 @@ def _coletar_live() -> tuple[list[dict], dict]:
     fontes["transferegov"] = _st("ok" if raw is not None else "falha", len(raw or []), ts)
     itens += [_normalizar_transferegov(r) for r in raw or []]
 
-    if os.environ.get("PORTAL_TRANSPARENCIA_API_KEY", "").strip():
+    if _transparencia_key():
         raw = fetch_emendas_portal_transparencia()
         fontes["portal_transparencia"] = _st(
             "ok" if raw is not None else "falha", len(raw or []), ts
         )
-        itens += [_normalizar_emenda(r) for r in raw or []]
+        itens += [r for r in (_normalizar_emenda(i) for i in raw or []) if r]
     else:
         fontes["portal_transparencia"] = _st("sem_chave", 0, ts)
 

@@ -541,5 +541,22 @@
   "m95_deploy": "M95 deployado em produção — PR #13 squash c2af7bf24a8950070920e5f5e57593a0c62dc391, CI verde (merge 41c48af de main em develop resolveu CONTEXT_STATE com --ours). Verificado live: HTML de prod serve 'trilha-disclaimer' + 'não é aprovação de crédito nem garantia' + 'sinal forte de solvência'; over-promise 'aprovação com risco mínimo' ausente. FILA M92–M95 COMPLETA em produção.",
   "m96_consolidacao": "M96 — Consolidação/varredura de parked follow-ups M91–M95. Backend: formato Literal['json','md'] nos 4 endpoints (422 estrito); _execucao_cache LRU cap 512 (_execucao_cache_put: expirados depois mais antigo); leitura bounded nos 2 uploads (multipart read(max+1) + _ler_json_limitado com stream capado — Content-Length desonesto não contorna); whitelist MIME no capex-extract (image/*, pdf, text/plain, octet-stream, vazio; áudio/vídeo -> 422); llm_json não-dict -> disponivel:false honesto. UI: escHTML em _oppCardHTML/_fmtDetValor/openMunicipalityOpportunities + _oppHref allowlist http/https (link 'javascript:' -> '#'); retry em _carregarExecucao e no upload CAPEX (_capexLastFile + #btnCapexRetry); avisos CAPEX dedup + aviso de substituição de agregado (semântica M30). 610 pytest verdes (+16 em test_m96_consolidacao.py), Golden Master intacto. Parked remanescentes: LGPD service_role (credencial humana), PNDR ~20 municípios (fonte verificada), envs Dokploy Transparência/DOE-TO, n8n FK fix, OCR local, threadpool LLM, socioambiental dedup docs, US number format.",
   "m96_deploy": "M96 deployado em produção — PR #14 squash 4a4e595a8d30a8607108173f14a953458d9a3328, CI verde (merge f13dce3 de main em develop resolveu CONTEXT_STATE --ours). Verificado live: POST /projects/socioambiental-pre-check?formato=xml -> 422; /ai/capex-extract com video/mp4 -> 422 'Tipo de arquivo não aceito'; HTML serve _oppHref, btnCapexRetry, escHTML(o.titulo), 'tentar novamente' e aviso de substituição de agregado.",
-  "deploy_producao_m97": "2026-11-13: PR #15 squash-merged (0fa3207), CI verde. Verificado live em produção: GET /territorial/municipalities/Goiatins → registro rico (Norte, Média Renda e Médio Dinamismo, prioritario_fno=true, codigo_ibge 1709005); POST /projects/regional-policy Gurupi → 'Média Renda e Alto Dinamismo' | Sul | prioritario_fno=false | fator_localizacao 1.1 | teto 100% — regra oficial PNDR III em produção."
+  "deploy_producao_m97": "2026-11-13: PR #15 squash-merged (0fa3207), CI verde. Verificado live em produção: GET /territorial/municipalities/Goiatins → registro rico (Norte, Média Renda e Médio Dinamismo, prioritario_fno=true, codigo_ibge 1709005); POST /projects/regional-policy Gurupi → 'Média Renda e Alto Dinamismo' | Sul | prioritario_fno=false | fator_localizacao 1.1 | teto 100% — regra oficial PNDR III em produção.",
+  "ultimo_checkpoint": {
+    "milestone": "M99",
+    "data": "2026-11-14",
+    "descricao": "Radar territorial + emendas Portal Transparencia (CGU). Achado: API /emendas nao filtra por destino (uf/municipio/nomeAutor ignorados) — coleta paginada por tipoEmenda x exercicio (bancada/comissao/relator ate o fim; individual cap 60p/ano) + recorte TO client-side (localidadeDoGasto). Bug latente corrigido: fetch antigo trazia 15 emendas nacionais quaisquer. Parser BR _to_float_br para valores '1.234.567,89'. IDs unicos tipo/ano/numero. Env: fallback 'chave-api-dados' (nome literal do Dokploy) alem de PORTAL_TRANSPARENCIA_API_KEY.",
+    "env_dokploy": "SUPABASE_SERVICE_ROLE_KEY=sb_secret_*** adicionada em staging via MCP (modelo 2 chaves ja suportado pelo codigo: db/storage/auth leem service key com fallback anon; config_public segue expondo anon p/ SPA). Staging redeploy verificado: db_configured:true.",
+    "testes": "626 pytest verdes (+13)",
+    "pendente": "Verificar pos-deploy se nome hifenado 'chave-api-dados' chega ao processo (status.portal_transparencia=ok); se nao chegar, env canonico PORTAL_TRANSPARENCIA_API_KEY resolve. Prod: mesma env apos merge."
+  },
+  "parked_followups": [
+    "RLS: endurecer policies (deny anon writes) — exige SQL no dashboard Supabase ou Management PAT; service key ja deployada no servidor",
+    "Vocacoes dos 20 municipios ex-faltantes: refinamento quando Perfil SEPLAN-TO acessivel",
+    "Envs Dokploy remanescentes: DOE_TO_FEED_URL, EVOLUTION_*, N8N_MISSING_INPUTS_WEBHOOK (verificar se existiam antes do overwrite de staging)",
+    "n8n workflow create/fix: MCP sem tool de create confirmada",
+    "OCR local (tesseract) como fallback da cadeia OpenRouter",
+    "Dedup de gaps socioambientais por nome de documento",
+    "Emendas individuais TO: cobertura limitada ao cap de paginas por exercicio (honesta, nao exaustiva)"
+  ]
 }

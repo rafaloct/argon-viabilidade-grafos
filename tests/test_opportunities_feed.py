@@ -22,6 +22,7 @@ from src.opportunities import OPPORTUNITIES_DATABASE as STATIC
 @pytest.fixture(autouse=True)
 def _limpa_cache_feed(monkeypatch):
     monkeypatch.delenv("PORTAL_TRANSPARENCIA_API_KEY", raising=False)
+    monkeypatch.delenv("chave-api-dados", raising=False)
     monkeypatch.delenv("DOE_TO_FEED_URL", raising=False)
     monkeypatch.delenv("OPPS_TRANSFEREGOV_EXECUCAO_URL", raising=False)
     feed.reset_oportunidades_cache()
@@ -699,3 +700,174 @@ def test_normalizar_transferegov_detalhes_inclui_id_plano_acao():
         "valor_investimento_plano_acao": 1.0,
     })
     assert rec["detalhes"]["id_plano_acao"] == 42
+
+
+# ---------------------------------------------------------------------------
+# M99 — Emendas CGU: coleta paginada, recorte TO client-side, parser BR
+# ---------------------------------------------------------------------------
+
+def _emenda(
+    loc="GURUPI - TO",
+    tipo="Emenda de Bancada",
+    ano=2026,
+    numero="0010",
+    autor="BANCADA DO TOCANTINS",
+    empenhado="3.000.000,00",
+):
+    return {
+        "codigoEmenda": f"{ano}810{numero}",
+        "ano": ano,
+        "tipoEmenda": tipo,
+        "autor": autor,
+        "nomeAutor": autor,
+        "numeroEmenda": numero,
+        "localidadeDoGasto": loc,
+        "funcao": "Urbanismo",
+        "subfuncao": "Infraestrutura urbana",
+        "valorEmpenhado": empenhado,
+        "valorLiquidado": "1.000.000,00",
+        "valorPago": "500.000,00",
+        "valorRestoInscrito": "0,00",
+        "valorRestoCancelado": "0,00",
+        "valorRestoPago": "0,00",
+    }
+
+
+def test_to_float_br_formatos():
+    assert feed._to_float_br("3.000.000,00") == 3000000.0
+    assert feed._to_float_br("1.500,00") == 1500.0
+    assert feed._to_float_br("0,00") == 0.0
+    assert feed._to_float_br(2500000.0) == 2500000.0
+    assert feed._to_float_br("1500.0") == 1500.0
+    assert feed._to_float_br("") is None
+    assert feed._to_float_br(None) is None
+    assert feed._to_float_br("abc") is None
+    assert feed._to_float_br(True) is None
+    assert feed._to_float_br("nan") is None
+
+
+def test_destino_to_municipal_canonico():
+    escopo, munis = feed._destino_to_emenda(_emenda(loc="GURUPI - TO"))
+    assert escopo == "municipal"
+    assert munis == ["Gurupi"]  # canônico acentuado
+
+
+def test_destino_to_nome_nu_canonicaliza():
+    escopo, munis = feed._destino_to_emenda(_emenda(loc="Praia Norte"))
+    assert escopo == "municipal"
+    assert munis == ["Praia Norte"]
+
+
+def test_destino_to_estadual_uf():
+    escopo, munis = feed._destino_to_emenda(_emenda(loc="TOCANTINS (UF)"))
+    assert escopo == "estadual"
+    assert munis == []
+
+
+def test_destino_descarta_fora_do_recorte():
+    for loc in ("Nacional", "MÚLTIPLO", "SÃO PAULO (UF)", "GOIÁS (UF)", ""):
+        assert feed._destino_to_emenda(_emenda(loc=loc)) is None
+        assert feed._normalizar_emenda(_emenda(loc=loc)) is None
+
+
+def test_normalizar_emenda_completa():
+    rec = feed._normalizar_emenda(_emenda())
+    assert rec["id"].startswith("OPP-EMENDA-")
+    assert "Bancada" in rec["titulo"] and "BANCADA DO TOCANTINS" in rec["titulo"]
+    assert rec["valor_global"] == 3000000.0  # BR "3.000.000,00" parseado
+    assert rec["municipios_elegiveis"] == ["Gurupi"]
+    assert rec["categoria"] == "Emenda Parlamentar Federal"
+    assert rec["dados_parciais"] is False
+    d = rec["detalhes"]
+    assert d["valor_empenhado_rs"] == 3000000.0
+    assert d["valor_liquidado_rs"] == 1000000.0
+    assert d["valor_pago_rs"] == 500000.0
+    assert d["localidade_gasto"] == "GURUPI - TO"
+    assert d["escopo"] == "municipal"
+
+
+def test_normalizar_emenda_ids_unicos_por_tipo_ano_numero():
+    a = feed._normalizar_emenda(_emenda(numero="0010"))
+    b = feed._normalizar_emenda(
+        _emenda(numero="0010", tipo="Emenda de Comissão"))
+    c = feed._normalizar_emenda(_emenda(numero="0010", ano=2025))
+    d = feed._normalizar_emenda(_emenda(numero="0011"))
+    ids = {r["id"] for r in (a, b, c, d)}
+    assert len(ids) == 4
+
+
+def test_transparencia_key_fallback_chave_literal(monkeypatch):
+    monkeypatch.delenv("PORTAL_TRANSPARENCIA_API_KEY", raising=False)
+    monkeypatch.setenv("chave-api-dados", "k-literal")
+    assert feed._transparencia_key() == "k-literal"
+    monkeypatch.setenv("PORTAL_TRANSPARENCIA_API_KEY", "k-canonica")
+    assert feed._transparencia_key() == "k-canonica"
+
+
+def test_fetch_emendas_pagina_por_tipo_e_para_na_pagina_parcial(monkeypatch):
+    """Coleta paginada por tipoEmenda×ano, parando em página parcial/vazia."""
+    chamadas = []
+    monkeypatch.setenv("PORTAL_TRANSPARENCIA_API_KEY", "k")
+    ano_atual = __import__("datetime").datetime.now(
+        __import__("datetime").timezone.utc).year
+
+    def fake(url, headers=None, **k):
+        chamadas.append(url)
+        if "pagina=1" in url:
+            return [_emenda(loc="PALMAS - TO", numero=f"{i:04d}")
+                    for i in range(feed._EMENDAS_PAGINA_TAMANHO)]
+        if "pagina=2" in url:
+            return [_emenda(loc="PALMAS - TO", numero="0099")]
+        return []
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    itens = feed.fetch_emendas_portal_transparencia()
+    assert itens is not None
+    # cada (tipo, ano) tentou pagina 1; tipos com 15 itens seguiram para a 2
+    assert all("tipoEmenda=" in u for u in chamadas)
+    assert all(f"ano={ano_atual}" in u or f"ano={ano_atual - 1}" in u
+               for u in chamadas)
+    # parou depois da página parcial (pagina=2 tem 1 item < 15)
+    assert not any("pagina=3" in u for u in chamadas)
+
+
+def test_fetch_emendas_sem_chave_nem_tenta_http(monkeypatch):
+    def _boom(url, **k):
+        raise AssertionError("não deveria chamar HTTP sem chave")
+    monkeypatch.setattr(feed, "_request_json", _boom)
+    assert feed.fetch_emendas_portal_transparencia() is None
+
+
+def test_coletar_live_emendas_so_entram_destino_to(monkeypatch):
+    monkeypatch.setenv("chave-api-dados", "k-literal")
+    monkeypatch.setattr(feed, "fetch_transferegov", lambda **k: None)
+    monkeypatch.setattr(feed, "fetch_doe_to", lambda **k: None)
+    monkeypatch.setattr(feed, "fetch_emendas_portal_transparencia", lambda **k: [
+        _emenda(loc="GURUPI - TO"),
+        _emenda(loc="SÃO PAULO (UF)"),
+        _emenda(loc="Nacional"),
+        _emenda(loc="TOCANTINS (UF)", numero="0011"),
+    ])
+    base = feed.get_opportunities(STATIC)
+    emendas = [o for o in base if o["id"].startswith("OPP-EMENDA-")]
+    assert len(emendas) == 2
+    munis = sorted(tuple(o["municipios_elegiveis"]) for o in emendas)
+    assert munis == [tuple(), ("Gurupi",)]
+    st = feed.get_feed_status()
+    assert st["fontes"]["portal_transparencia"]["status"] == "ok"
+
+
+def test_normalizar_emenda_sem_valor_mantem_registro_parcial():
+    sem_valor = _emenda(empenhado="")
+    sem_valor["valorLiquidado"] = ""
+    sem_valor["valorPago"] = ""
+    rec = feed._normalizar_emenda(sem_valor)
+    assert rec is not None
+    assert rec["valor_global"] is None
+    assert rec["dados_parciais"] is True
+
+
+def test_normalizar_emenda_fallback_liquidado_quando_empenhado_vazio():
+    rec = feed._normalizar_emenda(_emenda(empenhado=""))
+    assert rec["valor_global"] == 1000000.0
+    assert rec["dados_parciais"] is False
