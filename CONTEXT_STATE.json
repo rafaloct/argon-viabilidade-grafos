@@ -522,5 +522,6 @@
     "descricao": "Oficina de Projetos P0: POST /intake (E0/E1) classifica proposta (tipo/setor/porte/editais FNO-BASA-AMABIO-Garagem-FAPTO-Pronampe-FINEP), gera proposal_documents via checklist_documental, opcional inputs MVPS -> evaluate+persist+project_id. GET /proposals, /proposals/{id}, /proposals/{id}/checklist. src/proposals.py classificador deterministico. Migration 003 proposals+proposal_documents em viabilidade_graph (PENDENTE aplicar - supabase MCP offline). Decisoes: schema estendido, templates oficiais BASA em vault 12_Templates, single-tenant.",
     "testes": "354 passed",
     "commit": "a6f165e"
-  }
+  },
+  "deploy_producao_m85_m86": "PR #4 mergeado via squash 2f152ef7 (main). Producao verificada: health 200, /territorial/municipalities total=139 fonte=ibge+base_enriquecida (IBGE live OK em prod), /territorial/opportunities/status ativo com fontes honestas (transferegov=falha [endpoint default nao respondeu — revisar OPPS_TRANSFEREGOV_URL], portal_transparencia=sem_chave, doe_to=nao_configurado). Import n8n do workflow refresh BLOQUEADO por bug da instancia: workflow_entity FK violation FK_08d6c67b7f722b0039d9d5ed620 em qualquer create_workflow (testado com workflow minimo 2 nos) — requer correcao no n8n/migration do banco."
 }
