@@ -1858,7 +1858,7 @@ def project_export_pacote(project_id: str):
         except Exception:
             pass
     safe_name = re.sub(r'[^a-zA-Z0-9_-]', '_', inp.razao_social or 'Projeto')
-    filename = f"Pacote_Export_{safe_name}_{project_id[:8]}.zip"
+    filename = f"Dossie_Eletronico_{safe_name}_{project_id[:8]}.zip"
     return Response(
         content=blob, media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},

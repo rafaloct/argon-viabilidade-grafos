@@ -239,3 +239,90 @@ def get_opportunities_for_municipality(municipio_nome: str) -> list[dict]:
         elif any(nome_clean in m for m in elegiveis):
             matches.append(opp)
     return matches
+
+
+# ==============================================================================
+# MATCHING PROJETO → OPORTUNIDADES CONVERGENTES (M90)
+# ==============================================================================
+
+_STOPWORDS_TOKENS = {
+    "para", "com", "dos", "das", "uma", "por", "que", "são", "mais",
+    "este", "esta", "seu", "sua", "unidade", "kg", "ltda", "me",
+}
+
+
+def _tokens_projeto(payload: dict) -> set[str]:
+    """Tokens de produto/setor normalizados (sem acento, >=4 chars, sem stopwords)."""
+    import re
+    import unicodedata
+
+    bruto = " ".join(
+        str(payload.get(k) or "")
+        for k in ("produto_principal", "subproduto_nome", "setor")
+    )
+    norm = unicodedata.normalize("NFD", bruto.lower())
+    norm = "".join(c for c in norm if unicodedata.category(c) != "Mn")
+    return {
+        t for t in re.split(r"[^a-z0-9]+", norm)
+        if len(t) >= 4 and t not in _STOPWORDS_TOKENS
+    }
+
+
+def _texto_busca_opp(opp: dict) -> tuple[str, str]:
+    """(texto_titulo, texto_completo) normalizados para o score por keyword."""
+    import unicodedata
+
+    det = opp.get("detalhes") or {}
+    bruto_tit = opp.get("titulo") or ""
+    bruto_full = " ".join([
+        bruto_tit,
+        opp.get("descricao") or "",
+        opp.get("categoria") or "",
+        opp.get("orgao_concessor") or "",
+        str(det.get("areas_politicas") or ""),
+        str(det.get("programacao_orcamentaria") or ""),
+    ])
+
+    def _n(s: str) -> str:
+        n = unicodedata.normalize("NFD", s.lower())
+        return "".join(c for c in n if unicodedata.category(c) != "Mn")
+
+    return _n(bruto_tit), _n(bruto_full)
+
+
+def opportunities_for_project(payload: dict, limite: int = 8) -> dict:
+    """Oportunidades convergentes com o projeto: município + afinidade temática.
+
+    Regras honestas:
+    - sem ``municipio`` no payload, retorna vazio (não inventa abrangência);
+    - o filtro de elegibilidade é o mesmo do Observatório
+      (:func:`get_opportunities_for_municipality`);
+    - o score ordena por afinidade de produto/setor com título+descrição+
+      áreas de política pública — nunca rebaixa nem exclui itens sem match
+      (eles entram ao fim, marcados como listagem geral do município).
+    """
+    municipio = str((payload or {}).get("municipio") or "").strip()
+    if not municipio:
+        return {"municipio": "", "total_municipio": 0, "oportunidades": []}
+
+    base = get_opportunities_for_municipality(municipio)
+    tokens = _tokens_projeto(payload)
+
+    scored = []
+    for opp in base:
+        texto_tit, texto_full = _texto_busca_opp(opp)
+        score = sum(
+            (2 if tok in texto_tit else 0) + (1 if tok in texto_full else 0)
+            for tok in tokens
+        )
+        valor = opp.get("valor_global") or 0.0
+        scored.append((score, valor, opp))
+    scored.sort(key=lambda t: (t[0], t[1]), reverse=True)
+
+    top = [o for _s, _v, o in scored[: max(1, limite)]]
+    return {
+        "municipio": municipio,
+        "total_municipio": len(base),
+        "keywords": sorted(tokens),
+        "oportunidades": top,
+    }

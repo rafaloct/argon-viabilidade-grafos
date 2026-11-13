@@ -1,4 +1,9 @@
-"""Testes do pacote completo de export (ZIP) — pipeline projeto → vault."""
+"""Testes do pacote completo de export (ZIP) — pipeline projeto → vault.
+
+Desde o M90 o pacote segue o layout do dossiê eletrônico do agente
+financeiro: pastas por fase de crédito (01_CADASTRO … 05_CONTRATACAO),
+artefatos gerados em 02_PROJETO/ e _PENDENTES.txt por fase.
+"""
 
 import io
 import json
@@ -31,20 +36,20 @@ def test_build_pacote_zip_contents():
     z = zipfile.ZipFile(io.BytesIO(blob))
     names = set(z.namelist())
 
-    assert "workbook_bancario.xlsx" in names
-    assert "deck_executivo.pptx" in names
-    assert "projeto_definitivo.pdf" in names
-    assert "carta_consulta.html" in names
-    assert "efno_payload.json" in names
+    assert "02_PROJETO/Planilha_Viabilidade.xlsx" in names
+    assert "02_PROJETO/Deck_Executivo.pptx" in names
+    assert "02_PROJETO/Projeto_Definitivo.pdf" in names
+    assert "02_PROJETO/Carta_Consulta.html" in names
+    assert "02_PROJETO/Payload_eFNO.json" in names
     assert "MANIFESTO.md" in names
 
     # artefatos são binários válidos
-    assert z.read("workbook_bancario.xlsx")[:2] == b"PK"
-    assert z.read("deck_executivo.pptx")[:2] == b"PK"
-    assert z.read("projeto_definitivo.pdf")[:4] == b"%PDF"
+    assert z.read("02_PROJETO/Planilha_Viabilidade.xlsx")[:2] == b"PK"
+    assert z.read("02_PROJETO/Deck_Executivo.pptx")[:2] == b"PK"
+    assert z.read("02_PROJETO/Projeto_Definitivo.pdf")[:4] == b"%PDF"
 
     # payload e-FNO é JSON válido com identificação do proponente
-    efno = json.loads(z.read("efno_payload.json"))
+    efno = json.loads(z.read("02_PROJETO/Payload_eFNO.json"))
     assert efno["identificacao_proponente"]["razao_social"] == (
         "Duty Indústria de Charque Ltda")
 
@@ -59,5 +64,5 @@ def test_build_pacote_zip_manifesto_sem_meta():
     blob = build_pacote_zip(result, inp)
     manifesto = zipfile.ZipFile(io.BytesIO(blob)).read(
         "MANIFESTO.md").decode("utf-8")
-    assert "Pacote de Export" in manifesto
-    assert "workbook_bancario.xlsx" in manifesto
+    assert "Dossiê Eletrônico" in manifesto
+    assert "02_PROJETO" in manifesto
