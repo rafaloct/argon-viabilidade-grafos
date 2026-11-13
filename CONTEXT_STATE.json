@@ -212,6 +212,11 @@
       "id": "M75",
       "data": "2026-11-13",
       "desc": "Gestao de processos de atendimento (staging): processos + timeline de movimentacoes + anexos no bucket Supabase processos-anexos + ZIP de despacho + registro de despacho ao gestor. E2E validado em staging (DTO-2026-2A36EB). Branch develop."
+    },
+    {
+      "id": "M76",
+      "data": "2026-11-13",
+      "desc": "Controle de acesso da gestao de atendimento: Supabase Auth JWT + papeis (leitor/operador/supervisor/admin) + RLS authenticated em processos* + bucket processos-anexos privado + PATCH dados do processo + DELETE anexo c/ motivo. Operador seed: apoio@ipexdesenvolvimento.cloud (admin). Validado em staging."
     }
   ],
   "autor": "Rafael Luciano da Silva",
