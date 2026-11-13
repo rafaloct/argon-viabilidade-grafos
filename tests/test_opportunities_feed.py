@@ -234,6 +234,66 @@ def test_normalizar_transferegov_beneficiario_nao_municipal_sem_abrangencia():
     assert rec["municipios_elegiveis"] == []
 
 
+def test_normalizar_transferegov_link_portal_funcional():
+    """Link oficial não pode ser o domínio morto www.transferegov.sistema.gov.br."""
+    rec = feed._normalizar_transferegov({
+        "id_plano_acao": 7,
+        "nome_objeto": "Equipamentos",
+        "valor_investimento_plano_acao": 10.0,
+    })
+    assert "transferegov" in rec["link_oficial"]
+    assert "www.transferegov.sistema.gov.br" not in rec["link_oficial"]
+    assert "plano-acao" in rec["link_oficial"]
+
+
+def test_normalizar_transferegov_detalhes_com_datas():
+    """Bloco detalhes carrega datas e identificadores do plano de ação."""
+    rec = feed._normalizar_transferegov({
+        "id_plano_acao": 8,
+        "codigo_plano_acao": "0903-000008",
+        "nome_objeto": "Reforma de escola",
+        "detalhamento_objeto": "Reforma da escola municipal",
+        "valor_investimento_plano_acao": 80000.0,
+        "valor_custeio_plano_acao": 30000.0,
+        "situacao_plano_acao": "CIENTE",
+        "ano_plano_acao": 2025,
+        "data_aceite_plano_acao": "2025-03-10",
+        "nome_parlamentar_emenda_plano_acao": "Dep. Exemplo",
+        "numero_emenda_parlamentar_plano_acao": 202527070006,
+        "categoria_despesa_plano_acao": "CUSTEIO E INVESTIMENTO",
+        "codigo_descricao_areas_politicas_publicas_plano_acao": "06-Educação",
+        "nome_banco_plano_acao": "Banco do Brasil",
+        "motivo_impedimento_plano_acao": None,
+        "_beneficiario_nome": "MUNICIPIO DE PALMAS",
+    })
+    det = rec["detalhes"]
+    assert det["codigo_plano_acao"] == "0903-000008"
+    assert det["exercicio"] == 2025
+    assert det["data_aceite"] == "2025-03-10"
+    assert det["parlamentar"] == "Dep. Exemplo"
+    assert det["numero_emenda"] == 202527070006
+    assert det["categoria_despesa"] == "CUSTEIO E INVESTIMENTO"
+    assert det["areas_politicas"] == "06-Educação"
+    assert det["valor_investimento"] == 80000.0
+    assert det["valor_custeio"] == 30000.0
+    assert det["banco"] == "Banco do Brasil"
+    assert det["beneficiario"] == "Palmas"
+    assert "motivo_impedimento" not in det
+
+
+def test_normalizar_transferegov_detalhes_omite_campos_vazios():
+    """Detalhes nunca carrega chaves com valor None/vazio."""
+    rec = feed._normalizar_transferegov({
+        "id_plano_acao": 9,
+        "valor_investimento_plano_acao": 10.0,
+        "data_aceite_plano_acao": None,
+        "nome_banco_plano_acao": "",
+    })
+    det = rec.get("detalhes", {})
+    assert det == {"valor_investimento": 10.0}
+    assert all(v not in (None, "", [], {}) for v in det.values())
+
+
 def test_emenda_portal_transparencia_normalizada(monkeypatch):
     monkeypatch.setenv("PORTAL_TRANSPARENCIA_API_KEY", "k-teste")
     monkeypatch.setattr(feed, "fetch_transferegov", lambda **k: None)

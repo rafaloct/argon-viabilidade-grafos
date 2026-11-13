@@ -49,7 +49,13 @@ EMENDAS_URL_DEFAULT = (
     "https://api.portaldatransparencia.gov.br"
     "/api-de-dados/emendas?uf=TO&pagina=1"
 )
-TRANSFEREGOV_PORTAL_URL = "https://www.transferegov.sistema.gov.br"
+# Consulta pública de planos de ação do módulo Transferências Especiais
+# (o domínio legado www.transferegov.sistema.gov.br foi descontinuado e o DNS
+# não resolve mais — ERR_NAME_NOT_RESOLVED no navegador do usuário).
+TRANSFEREGOV_PORTAL_URL = (
+    "https://especiais.transferegov.sistema.gov.br"
+    "/transferencia-especial/plano-acao/consulta"
+)
 DOE_PORTAL_URL = "https://diariooficial.to.gov.br"
 
 FETCH_TIMEOUT_SECONDS = 8.0
@@ -376,12 +382,13 @@ def _oportunidade(
     status_keys: tuple[str, ...] = (),
     prazo_keys: tuple[str, ...] = (),
     link_default: str = "",
+    detalhes: dict | None = None,
 ) -> dict:
     titulo = _pick(item, *titulo_keys)
     descricao = _pick(item, *descricao_keys)
     valor = _to_float(_pick(item, *valor_keys))
     parcial = not (titulo and descricao and valor is not None)
-    return {
+    out = {
         "id": id_,
         "categoria": categoria,
         "fonte": fonte,
@@ -400,6 +407,36 @@ def _oportunidade(
         "dados_parciais": parcial,
         "cobertura": "live",
     }
+    if detalhes:
+        out["detalhes"] = detalhes
+    return out
+
+
+def _detalhes_transferegov(item: dict, municipio: str | None) -> dict:
+    """Campos complementares do plano de ação para a ficha expandida do card.
+
+    Só inclui chaves com valor presente — nada de ``None``/vazio na resposta.
+    O portal público do Transferegov não expõe deep-link estável por plano;
+    esses dados permitem localizar o instrumento na consulta oficial.
+    """
+    pares = [
+        ("codigo_plano_acao", item.get("codigo_plano_acao")),
+        ("exercicio", item.get("ano_plano_acao")),
+        ("situacao", item.get("situacao_plano_acao")),
+        ("data_aceite", item.get("data_aceite_plano_acao")),
+        ("parlamentar", item.get("nome_parlamentar_emenda_plano_acao")),
+        ("numero_emenda", item.get("numero_emenda_parlamentar_plano_acao")),
+        ("categoria_despesa", item.get("categoria_despesa_plano_acao")),
+        ("areas_politicas", item.get("codigo_descricao_areas_politicas_publicas_plano_acao")),
+        ("programacao_orcamentaria", item.get("descricao_programacao_orcamentaria_plano_acao")),
+        ("valor_investimento", _to_float(item.get("valor_investimento_plano_acao"))),
+        ("valor_custeio", _to_float(item.get("valor_custeio_plano_acao"))),
+        ("banco", item.get("nome_banco_plano_acao")),
+        ("situacao_conta", item.get("descricao_situacao_dado_bancario_plano_acao")),
+        ("motivo_impedimento", item.get("motivo_impedimento_plano_acao")),
+        ("beneficiario", municipio or item.get("_beneficiario_nome")),
+    ]
+    return {k: v for k, v in pares if v not in (None, "", [], {})}
 
 
 def _normalizar_transferegov(item: dict) -> dict:
@@ -462,6 +499,7 @@ def _normalizar_transferegov(item: dict) -> dict:
         status_keys=("situacao_plano_acao", "situacao", "status"),
         prazo_keys=("exercicio", "dataFimVigencia", "vigencia", "prazo", "dataLimite"),
         link_default=TRANSFEREGOV_PORTAL_URL,
+        detalhes=_detalhes_transferegov(item, canonico),
     )
 
 
