@@ -313,6 +313,19 @@ def test_keyword_exige_vence_setor_comercio():
     assert packet["derivado_de"]["atividade_licenciamento"] == "exige_provavel"
 
 
+def test_cnae_baixo_impacto_nao_esconde_produto_industrial():
+    """CNAE de comércio + produto agroindustrial → exige_provavel.
+
+    A divisão CNAE baixo-impacto não pode "furar" o conservadorismo: o
+    texto cnae+produto+setor é sempre varrido por keywords de exigência.
+    """
+    packet = build_pre_check_socioambiental({
+        "cnae_principal": "47.11-0",
+        "produto_principal": "abate e desossa de bovinos",
+    })
+    assert packet["derivado_de"]["atividade_licenciamento"] == "exige_provavel"
+
+
 # ---------------------------------------------------------------------------
 # Licenciamento / CTF / dispensa coerentes com o mapa
 # ---------------------------------------------------------------------------
@@ -391,6 +404,35 @@ def test_render_md_marca_status():
     md = render_socioambiental_md(packet)
     assert "nao_verificado" in md
     assert "pendente" in md
+
+
+# ---------------------------------------------------------------------------
+# Reconciliação resumo↔criterios
+# ---------------------------------------------------------------------------
+
+def test_resumo_reconcilia_com_criterios():
+    """As somas do resumo devem bater exatamente com a lista de critérios."""
+    packet = build_pre_check_socioambiental(
+        _rural_completo(embargos_conhecidos=True, possui_car=False)
+    )
+    abertos = {"pendente", "atencao", "nao_verificado"}
+    criterios = packet["criterios"]
+    r = packet["resumo"]
+    assert r["restritivos_abertos"] == sum(
+        1 for c in criterios
+        if c["classe"] == "restritivo" and c["status"] in abertos
+    )
+    assert r["condicionais_abertos"] == sum(
+        1 for c in criterios
+        if c["classe"] == "condicional" and c["status"] in abertos
+    )
+    assert r["informativos"] == sum(
+        1 for c in criterios
+        if c["classe"] == "informativo" and c["status"] != "nao_se_aplica"
+    )
+    assert r["nao_se_aplica"] == sum(
+        1 for c in criterios if c["status"] == "nao_se_aplica"
+    )
 
 
 # ---------------------------------------------------------------------------

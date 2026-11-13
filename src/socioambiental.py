@@ -128,8 +128,8 @@ _FONTES_LEGAIS = {
     ),
     "SOBREPOSICAO_TERRITORIAL": (
         "Resolução CMN nº 4.327/2014; Constituição Federal arts. 20, 231 e "
-        "ADCT art. 68 (terras indígenas e quilombolas); Lei nº 6.766/1979 "
-        "(unidades de conservação)"
+        "ADCT art. 68 (terras indígenas e quilombolas); Lei nº 9.985/2000 "
+        "(SNUC — unidades de conservação)"
     ),
     "CAR": (
         "Lei nº 12.651/2012, art. 29 — CAR obrigatório para imóveis rurais"
@@ -273,31 +273,44 @@ def _tipo_imovel(decl: Dict[str, Any]) -> str:
 
 
 def _divisao_cnae(cnae: Any) -> Optional[int]:
-    """Primeiros 2 dígitos do código CNAE (divisão). None se não houver."""
-    m = re.search(r"(\d{2})", _str(cnae))
+    """Primeiros 2 dígitos do código CNAE (divisão) ancorados no início.
+
+    Suporta "47.11-0", "4711", "47.11-3/01" e prefixos de 2 dígitos; texto
+    sem código CNAE no início retorna None.
+    """
+    m = re.match(r"^\s*(\d{2})", _str(cnae))
     return int(m.group(1)) if m else None
 
 
-def _classificar_atividade(payload: Dict[str, Any]) -> str:
-    """exige_provavel | possivel_dispensa — default conservador exige_provavel.
-
-    1) divisão CNAE (2 dígitos) quando identificável;
-    2) keywords em cnae_principal/produto_principal/setor — exige prevalece;
-    3) qualquer dúvida → exige_provavel.
-    """
-    divisao = _divisao_cnae(payload.get("cnae_principal"))
-    if divisao is not None:
-        return (
-            POSSIVEL_DISPENSA
-            if divisao in _DIVISOES_POSSIVEL_DISPENSA
-            else EXIGE_PROVAVEL
-        )
-    texto = _norm(
+def _texto_atividade(payload: Dict[str, Any]) -> str:
+    return _norm(
         " ".join(
             _str(payload.get(k))
             for k in ("cnae_principal", "produto_principal", "setor")
         )
     )
+
+
+def _classificar_atividade(payload: Dict[str, Any]) -> str:
+    """exige_provavel | possivel_dispensa — default conservador exige_provavel.
+
+    1) divisão CNAE (2 dígitos) quando identificável — mas keywords de
+       exigência em cnae/produto/setor sempre prevalecem (uma agroindústria
+       não vira "dispensa" por causa do CNAE do estabelecimento);
+    2) keywords em cnae_principal/produto_principal/setor — exige prevalece;
+    3) qualquer dúvida → exige_provavel.
+    """
+    divisao = _divisao_cnae(payload.get("cnae_principal"))
+    if divisao is not None:
+        if divisao not in _DIVISOES_POSSIVEL_DISPENSA:
+            return EXIGE_PROVAVEL
+        # Divisão de baixo impacto: ainda assim, evidência de atividade
+        # industrial no texto vence o enquadramento (conservador).
+        texto = _texto_atividade(payload)
+        if any(k in texto for k in _KEYWORDS_EXIGE):
+            return EXIGE_PROVAVEL
+        return POSSIVEL_DISPENSA
+    texto = _texto_atividade(payload)
     if any(k in texto for k in _KEYWORDS_EXIGE):
         return EXIGE_PROVAVEL
     if any(k in texto for k in _KEYWORDS_BAIXO_IMPACTO):
@@ -305,10 +318,7 @@ def _classificar_atividade(payload: Dict[str, Any]) -> str:
     return EXIGE_PROVAVEL
 
 
-def _status_rural_gated(
-    tipo_imovel: str,
-    detalhe_pendente: str,
-) -> Optional[str]:
+def _status_rural_gated(tipo_imovel: str) -> Optional[str]:
     """Retorna status gating para critérios de imóvel rural, ou None para
     continuar a avaliação (imóvel rural confirmado)."""
     if tipo_imovel == "urbano":
@@ -399,7 +409,7 @@ def build_pre_check_socioambiental(payload: Any) -> Dict[str, Any]:
         ))
 
     # -- SOBREPOSICAO_TERRITORIAL (restritivo, rural) ------------------------
-    gate = _status_rural_gated(tipo, _DET_TIPO_IMOVEL_PENDENTE)
+    gate = _status_rural_gated(tipo)
     if gate == STATUS_NAO_SE_APLICA:
         criterios.append(_criterio(
             "SOBREPOSICAO_TERRITORIAL",
@@ -460,7 +470,8 @@ def build_pre_check_socioambiental(payload: Any) -> Dict[str, Any]:
         ))
     else:
         possui = _bool(decl.get("possui_car"))
-        numero = _str(decl.get("car_numero")).strip()
+        numero_raw = decl.get("car_numero")
+        numero = numero_raw.strip() if isinstance(numero_raw, str) else ""
         if possui is True:
             sufixo = f" (nº {numero})" if numero else (
                 " — informar o número do recibo no dossiê"
