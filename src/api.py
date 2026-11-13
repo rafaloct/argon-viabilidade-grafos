@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from src import (
@@ -24,6 +24,7 @@ from src import (
     audio_transcribe,
     auth,
     checklist_documental,
+    credit_review,
     db,
     documents,
     enrich,
@@ -1879,6 +1880,71 @@ def projects_export_xlsx_direct(body: EvaluateRequest):
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@app.post("/projects/credit-review")
+def projects_credit_review_direct(
+    body: EvaluateRequest,
+    formato: str = Query("json"),
+):
+    """Parecer pré-protocolo de due diligence de crédito a partir de inputs diretos.
+
+    Consistente com ``/projects/evaluate`` (decisão registrada no M91): um
+    projeto matematicamente quebrado não é revisável — ZeroDivisionError no
+    DAG retorna 422 em vez de emitir parecer sobre resultado inexistente.
+    ``?formato=md`` devolve o parecer renderizado em markdown.
+    """
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    try:
+        result = dag.evaluate()
+    except ZeroDivisionError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Divisão por zero durante a avaliação do DAG: {exc}",
+        )
+    review = credit_review.build_credit_review(result, inp)
+    if formato == "md":
+        return PlainTextResponse(
+            credit_review.render_parecer_markdown(review, inp),
+            media_type="text/markdown; charset=utf-8",
+        )
+    return review
+
+
+@app.get("/projects/{project_id}/credit-review")
+def project_credit_review(project_id: str, formato: str = Query("json")):
+    """Parecer pré-protocolo de due diligence de crédito para projeto persistido.
+
+    Consome ``calculated_kpis`` + ``mvps_inputs`` da linha em ``projects``
+    (mesmo padrão de fetch do ``/projects/{id}/export/xlsx``);
+    ``?formato=md`` devolve o parecer renderizado em markdown.
+    """
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    row = rows[0]
+    kpis = row.get("calculated_kpis") or {}
+    try:
+        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"mvps_inputs armazenado é inválido: {exc}",
+        )
+    review = credit_review.build_credit_review(kpis, inp)
+    if formato == "md":
+        return PlainTextResponse(
+            credit_review.render_parecer_markdown(review, inp),
+            media_type="text/markdown; charset=utf-8",
+        )
+    return review
 
 
 @app.get("/territorial/municipalities")
