@@ -6756,7 +6756,9 @@
         if (seq !== _socioSeq) return;
         if (box) box.innerHTML = '<div class="cr-counts" style="margin-top:0.6rem;">Não foi possível rodar o pré-check agora. Os critérios continuam valendo: confira embargos (IBAMA), CAR (SICAR) e licenças (Naturatins) nos portais oficiais — sua trilha segue normalmente.</div>';
       } finally {
-        if (btn) { btn.disabled = false; btn.innerText = 'Rodar pré-check socioambiental'; }
+        // só a request corrente re-habilita — uma resposta stale não pode
+        // destravar o botão enquanto a avaliação mais nova ainda roda
+        if (btn && seq === _socioSeq) { btn.disabled = false; btn.innerText = 'Rodar pré-check socioambiental'; }
       }
     }
 
@@ -6769,7 +6771,7 @@
       const itens = criterios.map(c => {
         if (!c || typeof c !== 'object') return '';
         const st = SOCIO_STATUS[c.status] || SOCIO_STATUS.pendente;
-        const cl = SOCIO_CLASSE[c.classe] || { cls: 'badge', label: String(c.classe || '') };
+        const cl = SOCIO_CLASSE[c.classe] || { cls: 'badge', label: escHTML(c.classe || '') };
         return `<li${c.classe === 'restritivo' ? ' class="socio-restritivo"' : ''}>`
           + `<div><b>${escHTML(c.titulo || c.codigo || '')}</b>`
           + ` <span class="badge ${st.cls}">${st.label}</span>`
@@ -6779,6 +6781,11 @@
           + (c.fonte_legal ? `<div class="cr-why">Fonte: ${escHTML(c.fonte_legal)}</div>` : '')
           + `</li>`;
       }).join('');
+      // O bloco autodeclarado só entra em mvps_inputs quando o evaluate roda
+      // de novo (passthrough) — avisar para não sugerir que já está no dossiê.
+      const notaPersist = Object.keys(socioDeclarado()).length > 0
+        ? `<div class="cr-counts" style="margin-top:0.55rem;">${escHTML('Suas respostas entram no dossiê na próxima vez que o projeto for calculado (ex.: ajustar cenário e ver o resultado).')}</div>`
+        : '';
       box.innerHTML = `
         <div class="cr-counts" style="margin-top:0.65rem;">
           ${Number(resumo.restritivos_abertos) || 0} restritivo(s) em aberto &middot;
@@ -6787,6 +6794,7 @@
           imóvel: <b>${escHTML(deriv.tipo_imovel || 'nao_declarado')}</b>
         </div>
         <ul class="cr-list socio-crit">${itens || '<li>Nenhum critério avaliado.</li>'}</ul>
+        ${notaPersist}
         ${packet.disclaimer ? `<div class="cr-foot">${escHTML(packet.disclaimer)}</div>` : ''}`;
     }
 

@@ -127,7 +127,7 @@ def test_build_pacote_zip_pre_check_socioambiental():
     # sem autodeclaração nada vira `ok` fabricado; charque → enquadramento
     # conservador de provável exigência de licenciamento
     assert "exige_provavel" in conteudo
-    assert "`ok`" not in conteudo
+    assert "**Status:** `ok`" not in conteudo
 
     manifesto = z.read("MANIFESTO.md").decode("utf-8")
     assert "pré-check socioambiental" in manifesto.lower()

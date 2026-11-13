@@ -252,7 +252,6 @@ def test_parse_inputs_aceita_bloco_socioambiental():
 def test_parse_inputs_ainda_rejeita_desconhecidos():
     """O passthrough é só para as chaves documentadas — campo desconhecido
     continua 422."""
-    import httpx
     from src.api import _parse_inputs
     from fastapi import HTTPException
 
