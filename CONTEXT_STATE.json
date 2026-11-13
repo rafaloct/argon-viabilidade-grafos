@@ -56,7 +56,9 @@
     "M67_JAVA_CORE_DUAL_MODE_AND_ACCOUNTING_BLOCKS",
     "M68_JAVA_CORE_ANALYTICAL_BLOCKS_IRR_BATCH_22_OF_22",
     "M71_JAVA_CORE_STAGING_SHADOW_PARITY_LIVE",
-    "M72_EXPORT_PACKAGE_ZIP_PIPELINE_PROJECT_TO_VAULT"
+    "M72_EXPORT_PACKAGE_ZIP_PIPELINE_PROJECT_TO_VAULT",
+    "M84_MUNICIPALITIES_139_SNAPSHOT_FALLBACK",
+    "M85_OPPORTUNITIES_LIVE_INGESTION_FEED"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -78,12 +80,12 @@
       "pergunta_ao_usuario": "Trocar SUPABASE_KEY no Dokploy/Codespaces pela service_role e restringir policies anon (migration 002 ja deu GRANTs de tabela; anon ainda le/grava projects, graph_nodes, graph_edges)"
     },
     {
-      "node_id": "MUNICIPALITIES_COVERAGE_119_OF_139",
-      "pergunta_ao_usuario": "MUNICIPALITIES_DATA cobre 119 dos 139 municipios oficiais do Tocantins (IBGE); faltam ~20 cidades com vocacao/tipologia PNDR a completar via conector IBGE Localidades (ver docs/vault/14 secao 5)"
+      "node_id": "MUNICIPALITIES_PNDR_ENRICHMENT_20",
+      "pergunta_ao_usuario": "M84 cobriu os 139 NOMES oficiais (live IBGE + snapshot offline, registros honestos dados_parciais); os ~20 sem registro rico seguem sem tipologia PNDR/vocacao — requer fonte territorial verificada (SUDAM/MIDR tipologia PNDR por municipio ou auditoria humana)"
     },
     {
-      "node_id": "OPPORTUNITIES_LIVE_INGESTION",
-      "pergunta_ao_usuario": "OPPORTUNITIES_DATABASE e um snapshot estatico (2026-11); implementar ingestao periodica via API Dados Abertos Senado/Camara (emendas), API Transferegov (convenios) e scraper do DOE-TO (portarias SICS/SEFAZ)"
+      "node_id": "OPPORTUNITIES_LIVE_ENV_AND_N8N",
+      "pergunta_ao_usuario": "M85 entregou o feed live (Transferegov + Portal da Transparencia + DOE-TO) com GET status e POST refresh; falta operacionalizar: PORTAL_TRANSPARENCIA_API_KEY e DOE_TO_FEED_URL nos envs Dokploy (OPPS_TRANSFEREGOV_URL opcional) e importar/ativar integrations/desenvolveto-opportunities-refresh.n8n.json no n8n"
     }
   ],
   "active_connectors": [
@@ -101,7 +103,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M83",
+  "last_milestone": "M85",
   "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
   "m83_memorial_contextual_fatia_e": {
     "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -255,6 +257,16 @@
       "id": "M76",
       "data": "2026-11-13",
       "desc": "Controle de acesso da gestao de atendimento: Supabase Auth JWT + papeis (leitor/operador/supervisor/admin) + RLS authenticated em processos* + bucket processos-anexos privado + PATCH dados do processo + DELETE anexo c/ motivo. Operador seed: apoio@ipexdesenvolvimento.cloud (admin). Validado em staging."
+    },
+    {
+      "id": "M84",
+      "data": "2026-11-13",
+      "desc": "Snapshot offline dos 139 nomes oficiais IBGE como camada de fallback (cobertura 139/139 sem rede; registros honestos dados_parciais)."
+    },
+    {
+      "id": "M85",
+      "data": "2026-11-13",
+      "desc": "Feed live de oportunidades: conectores Transferegov/PortalTransparencia/DOE-TO com cache 24h + endpoints status/refresh + workflow n8n diario versionado."
     }
   ],
   "autor": "Rafael Luciano da Silva",
@@ -387,9 +399,31 @@
         "tests/test_java_bridge_wiring.py"
       ],
       "verificacao": "curl staging-java /api/v1/projects/evaluate -> VPL 417339.34; /health/parity no staging-dto -> PASS diff 0.0"
+    },
+    {
+      "id": "M84",
+      "descricao": "Snapshot offline dos 139 municipios IBGE: nova camada de fallback em _municipalities_base (live IBGE > IBGE_COMPLEMENTO_SNAPSHOT de 20 nomes > base embutida). Sem rede, cobertura passa de 119 para 139 nomes com registros honestos (dados_parciais, cobertura 'ibge_snapshot', tipologia/vocacao None). Live mantem precedencia absoluta; dedup por nome normalizado.",
+      "arquivos": [
+        "src/territorial.py",
+        "tests/test_municipalities_snapshot.py",
+        "tests/test_ibge_municipios.py"
+      ],
+      "verificacao": "18 testes verdes nos 2 arquivos de cobertura; fallback anterior preserva cache"
+    },
+    {
+      "id": "M85",
+      "descricao": "Ingestao live de oportunidades: src/opportunities_feed.py com 3 fetchers no padrao do conector IBGE (Transferegov transferencias especiais UF=TO, Portal da Transparencia /emendas com chave-api-dados, DOE_TO_FEED_URL configuravel), extracao de lista em envelope ou payload nu, normalizacao defensiva (municipios_elegiveis so quando a fonte traz municipio — nunca inventa abrangencia), dedup por id com estatico prevalecendo, cache ~24h. GET /territorial/opportunities ganha bloco feed; novos GET /territorial/opportunities/status e POST /territorial/opportunities/refresh; workflow n8n diario versionado em integrations/.",
+      "arquivos": [
+        "src/opportunities_feed.py",
+        "src/opportunities.py",
+        "src/api.py",
+        "tests/test_opportunities_feed.py",
+        "integrations/desenvolveto-opportunities-refresh.n8n.json"
+      ],
+      "verificacao": "370 pytest verdes (25 novos feed+endpoint); self-test Golden Master intacto (VPL 417.339,34; TIR 42,42%)"
     }
   ],
-  "ultima_atualizacao": "2026-11-12",
+  "ultima_atualizacao": "2026-11-13",
   "notas": [
     "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md."
   ],
