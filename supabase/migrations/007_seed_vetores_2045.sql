@@ -14,13 +14,13 @@ FROM (VALUES
      'Diversificação Produtiva, Vocações Regionais e Sofisticação Econômica',
      'Agroindústria 4.0 e Arranjos Produtivos Locais',
      'Agregação de valor regional: rastreabilidade animal, carnes especiais, derivados nobres de soja/milho e piscicultura intensiva nos reservatórios do Tocantins.',
-     '["SICS-TO", "UNITINS", "UFT", "FAPTO", "BASA/FNO", "Ruraltins", "Embrapa"]'::jsonb,
+     ARRAY['SICS-TO', 'UNITINS', 'UFT', 'FAPTO', 'BASA/FNO', 'Ruraltins', 'Embrapa']::text[],
      '{"fonte": "docs/vault/02_PLANO_TOCANTINS_2045_E_TERRITORIO.md"}'::jsonb),
     ('TO2045_SUSTENTABILIDADE_TRANSICAO', 'TOCANTINS_2045',
      'Sustentabilidade Ambiental, Bioeconomia e Transição Energética',
      'Sustentabilidade, Bioeconomia e Energia Solar',
      'Sustentabilidade e transição: geração distribuída fotovoltaica, bioenergia a partir de resíduos, créditos de carbono florestal e agricultura de baixo carbono (Plano ABC+).',
-     '["SICS-TO", "UNITINS", "UFT", "FAPTO", "Naturatins", "Energisa"]'::jsonb,
+     ARRAY['SICS-TO', 'UNITINS', 'UFT', 'FAPTO', 'Naturatins', 'Energisa']::text[],
      '{"fonte": "docs/vault/02_PLANO_TOCANTINS_2045_E_TERRITORIO.md"}'::jsonb)
 ) AS v(vector_code, horizon_cycle, eixo_estrategico, area_tematica, descricao,
        instituicoes_ancoras, metadata)
