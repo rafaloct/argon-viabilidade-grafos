@@ -4694,8 +4694,8 @@
             <div class="proc-col-title">Anexos do dossiê</div>
             ${anexosHtml}
             <div class="proc-form">
-              <input type="file" id="procFile">
-              <input id="procDocId" placeholder="doc_id (opcional)">
+              <input type="file" id="procFile" style="flex:1;">
+              <select id="procDocId" style="flex:1;"><option value="">— vincular ao documento do checklist —</option></select>
               <button class="btn btn-secondary" onclick="procUpload('${p.id}')">Anexar</button>
             </div>
           </div>
@@ -4709,6 +4709,28 @@
           </div>
         </div>
       </div>`;
+      carregarDocSelect(p.project_id);
+    }
+
+    // Preenche o select de vinculação na ordem do checklist do projeto
+    // (fases Cadastro → Projeto → Licenciamento → Garantias → Contratação).
+    async function carregarDocSelect(projectId) {
+      const sel = document.getElementById('procDocId');
+      if (!sel || !projectId) return;
+      try {
+        const data = await parseJsonResponse(await fetch(`/projects/${projectId}/documentacao`));
+        (data.checklist || []).forEach(c => {
+          const grp = document.createElement('optgroup');
+          grp.label = c.nome || c.linha || 'Linha';
+          (c.documentos || []).forEach(d => {
+            const o = document.createElement('option');
+            o.value = d.doc_id;
+            o.textContent = (d.bloqueia_protocolo ? '⚠ ' : '') + d.doc;
+            grp.appendChild(o);
+          });
+          sel.appendChild(grp);
+        });
+      } catch (e) { /* select fica só com a opção genérica */ }
     }
 
     async function procCriar() {
