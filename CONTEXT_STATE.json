@@ -543,21 +543,20 @@
   "m96_deploy": "M96 deployado em produção — PR #14 squash 4a4e595a8d30a8607108173f14a953458d9a3328, CI verde (merge f13dce3 de main em develop resolveu CONTEXT_STATE --ours). Verificado live: POST /projects/socioambiental-pre-check?formato=xml -> 422; /ai/capex-extract com video/mp4 -> 422 'Tipo de arquivo não aceito'; HTML serve _oppHref, btnCapexRetry, escHTML(o.titulo), 'tentar novamente' e aviso de substituição de agregado.",
   "deploy_producao_m97": "2026-11-13: PR #15 squash-merged (0fa3207), CI verde. Verificado live em produção: GET /territorial/municipalities/Goiatins → registro rico (Norte, Média Renda e Médio Dinamismo, prioritario_fno=true, codigo_ibge 1709005); POST /projects/regional-policy Gurupi → 'Média Renda e Alto Dinamismo' | Sul | prioritario_fno=false | fator_localizacao 1.1 | teto 100% — regra oficial PNDR III em produção.",
   "ultimo_checkpoint": {
-    "milestone": "M98",
+    "milestone": "M99",
     "data": "2026-11-14",
-    "descricao": "Parser CAPEX _num_finito formato-aware (US '1,500.00'/BR '1.500,00' corretos, cap 1e12) + run_in_threadpool nos 3 endpoints async com chamadas sync pesadas (anexos, audio, capex). n8n workflow create permanece parked (MCP sem tool de create).",
-    "testes": "613 pytest verdes (+2); Golden Master intacto (VPL 417.339,34 / TIR 42,42%)",
-    "pr": "https://github.com/rafaloct/argon-viabilidade-grafos/pull/16",
-    "squash_main": "06116ba",
-    "deploy_verificado": "POST /ai/capex-extract live em prod: text/plain com 'R$ 1.500,00' -> 1500.0, total_extraido 7200.0 == total_declarado, metodo 'texto', disponivel:true"
+    "descricao": "Radar territorial + emendas Portal Transparencia (CGU). Achado: API /emendas nao filtra por destino (uf/municipio/nomeAutor ignorados) — coleta paginada por tipoEmenda x exercicio (bancada/comissao/relator ate o fim; individual cap 60p/ano) + recorte TO client-side (localidadeDoGasto). Bug latente corrigido: fetch antigo trazia 15 emendas nacionais quaisquer. Parser BR _to_float_br para valores '1.234.567,89'. IDs unicos tipo/ano/numero. Env: fallback 'chave-api-dados' (nome literal do Dokploy) alem de PORTAL_TRANSPARENCIA_API_KEY.",
+    "env_dokploy": "SUPABASE_SERVICE_ROLE_KEY=sb_secret_*** adicionada em staging via MCP (modelo 2 chaves ja suportado pelo codigo: db/storage/auth leem service key com fallback anon; config_public segue expondo anon p/ SPA). Staging redeploy verificado: db_configured:true.",
+    "testes": "626 pytest verdes (+13)",
+    "pendente": "Verificar pos-deploy se nome hifenado 'chave-api-dados' chega ao processo (status.portal_transparencia=ok); se nao chegar, env canonico PORTAL_TRANSPARENCIA_API_KEY resolve. Prod: mesma env apos merge."
   },
   "parked_followups": [
-    "LGPD/RLS: migrar anon -> service_role (aguardando credencial humana Supabase)",
-    "Vocacoes dos 20 municipios ex-faltantes: refinamento conservador quando Perfil SEPLAN-TO acessivel",
-    "Envs Dokploy: chave-api-dados Portal Transparencia + feeds DOE-TO (credencial humana)",
-    "n8n workflow create/fix: MCP expoe docs/search/validate mas sem tool de create confirmada",
+    "RLS: endurecer policies (deny anon writes) — exige SQL no dashboard Supabase ou Management PAT; service key ja deployada no servidor",
+    "Vocacoes dos 20 municipios ex-faltantes: refinamento quando Perfil SEPLAN-TO acessivel",
+    "Envs Dokploy remanescentes: DOE_TO_FEED_URL, EVOLUTION_*, N8N_MISSING_INPUTS_WEBHOOK (verificar se existiam antes do overwrite de staging)",
+    "n8n workflow create/fix: MCP sem tool de create confirmada",
     "OCR local (tesseract) como fallback da cadeia OpenRouter",
     "Dedup de gaps socioambientais por nome de documento",
-    "Projeto Empresarial completo (doc 16): orcamento discriminado, garantias, cronograma mensal"
+    "Emendas individuais TO: cobertura limitada ao cap de paginas por exercicio (honesta, nao exaustiva)"
   ]
 }
