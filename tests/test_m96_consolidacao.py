@@ -1,0 +1,166 @@
+"""Testes do Milestone M96 — consolidação (varredura de parked follow-ups).
+
+Cobre: enum estrito de ``formato``, bound LRU do ``_execucao_cache``,
+whitelist de MIME no capex-extract, guard defensivo de ``llm_json``
+não-dict e o hardening de copy/XSS no HTML da Trilha.
+"""
+
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from src import ai_flows, anexo_analise, capex_extract, opportunities_feed
+from src.api import app
+
+_STATIC_HTML = (
+    Path(__file__).resolve().parent.parent / "src" / "static_index.html"
+).read_text(encoding="utf-8")
+
+
+@pytest.fixture(autouse=True)
+def _no_supabase_key(monkeypatch):
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+
+
+@pytest.fixture()
+def client():
+    return TestClient(app)
+
+
+# ---- formato estrito ---------------------------------------------------------
+
+@pytest.mark.parametrize("path", [
+    "/projects/credit-review?formato=xml",
+    "/projects/socioambiental-pre-check?formato=pdf",
+])
+def test_formato_invalido_422_post(client, path):
+    """Valor livre de ``formato`` não pode cair silenciosamente no JSON."""
+    resp = client.post(path, json={"inputs": {}})
+    assert resp.status_code == 422
+
+
+def test_formato_invalido_422_get(client):
+    resp = client.get(
+        "/projects/qualquer-id/socioambiental-pre-check?formato=html")
+    assert resp.status_code == 422
+
+
+# ---- LRU bound do cache de execução -------------------------------------------
+
+def test_execucao_cache_respeita_cap_evictando_mais_antigo():
+    opportunities_feed.reset_execucao_cache()
+    try:
+        now = time.monotonic()
+        # enche o cache até o cap, todos vivos e ordenados por expires_at
+        for i in range(opportunities_feed._EXECUCAO_CACHE_MAX):
+            opportunities_feed._execucao_cache_put(
+                i, expires_at=now + 100 + i, payload={"pid": i})
+        assert len(opportunities_feed._execucao_cache) == (
+            opportunities_feed._EXECUCAO_CACHE_MAX)
+
+        # entrada nova: a de menor expires_at (pid 0, "mais velha") sai
+        opportunities_feed._execucao_cache_put(
+            9999, expires_at=now + 9999, payload={"pid": 9999})
+        cache = opportunities_feed._execucao_cache
+        assert len(cache) == opportunities_feed._EXECUCAO_CACHE_MAX
+        assert 0 not in cache            # mais antigo evictado
+        assert 1 in cache                # próximo na fila sobrevive
+        assert 9999 in cache             # novo presente
+    finally:
+        opportunities_feed.reset_execucao_cache()
+
+
+def test_execucao_cache_limpa_expirados_antes_do_mais_antigo():
+    opportunities_feed.reset_execucao_cache()
+    try:
+        now = time.monotonic()
+        # cache cheio, metade já expirado
+        for i in range(opportunities_feed._EXECUCAO_CACHE_MAX):
+            opportunities_feed._execucao_cache[i] = {
+                "expires_at": now - 1 if i < 400 else now + 500,
+                "payload": {},
+            }
+        opportunities_feed._execucao_cache_put(
+            8888, expires_at=now + 500, payload={})
+        cache = opportunities_feed._execucao_cache
+        # expirados descartados primeiro — sobraram os 112 vivos + novo
+        assert len(cache) <= 113
+        assert all(not (i < 400 and i in cache)
+                   for i in range(400))
+    finally:
+        opportunities_feed.reset_execucao_cache()
+
+
+# ---- whitelist MIME no capex-extract ------------------------------------------
+
+def _b64(conteudo=b"orcamento"):
+    import base64
+    return base64.b64encode(conteudo).decode()
+
+
+def test_capex_mime_rejeitado_422(client):
+    resp = client.post("/ai/capex-extract", json={
+        "file_base64": _b64(), "media_type": "video/mp4"})
+    assert resp.status_code == 422
+    assert "Tipo de arquivo não aceito" in resp.json()["detail"]
+
+
+def test_capex_mime_audio_rejeitado_422(client):
+    resp = client.post("/ai/capex-extract", json={
+        "file_base64": _b64(), "media_type": "audio/mpeg"})
+    assert resp.status_code == 422
+
+
+@pytest.mark.parametrize("mt", ["image/png", "application/pdf", "text/plain",
+                                "application/octet-stream", ""])
+def test_capex_mime_permitido_passa_da_portaria(client, monkeypatch, mt):
+    """MIME permitido passa do gate e chega ao extrator (501 honesto sem
+    cadeia LLM — não 422 de MIME)."""
+    monkeypatch.setattr(ai_flows, "_llm_models", lambda: [])
+    monkeypatch.setattr(
+        anexo_analise, "_extrair_texto",
+        lambda conteudo, mime: ("texto", "texto"))
+    resp = client.post("/ai/capex-extract", json={
+        "file_base64": _b64(), "media_type": mt})
+    assert resp.status_code == 501
+
+
+# ---- llm_json não-dict ----------------------------------------------------------
+
+def test_extrator_llm_json_nao_dict_degrada_honesto(monkeypatch):
+    """Parser que devolvesse lista/str (bug upstream) deve cair no ramo
+    honesto ``disponivel:false`` — nunca crash em ``llm_json.get``."""
+    monkeypatch.setattr(ai_flows, "_llm_models",
+                        lambda: [("https://x", "k", "m")])
+    monkeypatch.setattr(
+        anexo_analise, "_extrair_texto",
+        lambda conteudo, mime: ("texto do orçamento", "texto"))
+    monkeypatch.setattr(
+        anexo_analise, "_chamar_llm",
+        lambda *a, **k: (["não", "é", "dict"], "openrouter:m"))
+    out = capex_extract.extrair_itens_capex(b"orc", "text/plain", "o.txt")
+    assert out["disponivel"] is False
+    assert out["itens"] == []
+    assert any("não conseguiu processar" in a for a in out["avisos"])
+
+
+# ---- hardening de copy/XSS na Trilha --------------------------------------------
+
+def test_cards_oportunidade_escapados_e_href_allowlist():
+    assert "_oppHref" in _STATIC_HTML
+    assert "escHTML(o.titulo)" in _STATIC_HTML
+    assert "escHTML(o.categoria)" in _STATIC_HTML
+    assert "_oppHref(o.link_oficial)" in _STATIC_HTML
+
+
+def test_retry_execucao_e_capex_presentes():
+    assert "tentar novamente" in _STATIC_HTML
+    assert "btnCapexRetry" in _STATIC_HTML
+    assert "capexUploadRetry" in _STATIC_HTML
+
+
+def test_aviso_substituicao_agregado_capex():
+    assert "_CAPEX_AGGREGATE_FIELDS" in _STATIC_HTML
+    assert "substituem o valor total já informado" in _STATIC_HTML

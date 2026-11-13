@@ -9,7 +9,7 @@ import os
 import re
 import threading
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
@@ -1466,13 +1466,18 @@ async def ai_voice_extract_audio(request: Request) -> dict:
                 status_code=422,
                 detail="Envie o arquivo de áudio no campo multipart 'file'.",
             )
-        audio_bytes = await upload.read()
+        audio_bytes = await upload.read(_AUDIO_MAX_BYTES + 1)
         media_type = str(
             form.get("media_type") or getattr(upload, "content_type", "") or "audio/wav"
         )
     else:
         try:
-            body = await request.json()
+            body = await _ler_json_limitado(
+                request, _AUDIO_MAX_ENVELOPE_BYTES,
+                f"Áudio excede o limite de {_AUDIO_MAX_BYTES // (1024 * 1024)} MB.",
+            )
+        except HTTPException:
+            raise
         except Exception:
             raise HTTPException(
                 status_code=422,
@@ -1541,6 +1546,38 @@ def _sanitizar_nome_arquivo(nome: Any) -> str:
     return base[:120]
 
 
+async def _ler_json_limitado(request: Request, limite: int,
+                             detalhe_413: str) -> Any:
+    """Lê o corpo JSON com cap real de bytes no stream — ``Content-Length``
+    ausente ou desonesto não pode contornar o limite do envelope."""
+    buf = bytearray()
+    async for chunk in request.stream():
+        buf.extend(chunk)
+        if len(buf) > limite:
+            raise HTTPException(status_code=413, detail=detalhe_413)
+    return json.loads(bytes(buf))
+
+
+_CAPEX_MIME_PERMITIDOS_EXATOS = {
+    "application/pdf",
+    "text/plain",
+    # binário genérico de clientes que não setam o tipo — o extrator decide
+    # pelo conteúdo (mesmo tratamento do mime vazio)
+    "application/octet-stream",
+}
+
+
+def _capex_mime_permitido(media_type: str) -> bool:
+    """Whitelist honesta: foto/PDF/texto ou mime genérico — demais tipos
+    (áudio, vídeo, HTML) são rejeitados com 422 antes de chegar ao extrator."""
+    mt = (media_type or "").strip().lower()
+    return (
+        not mt
+        or mt.startswith("image/")
+        or mt in _CAPEX_MIME_PERMITIDOS_EXATOS
+    )
+
+
 @app.post("/ai/capex-extract")
 async def ai_capex_extract(request: Request) -> dict:
     """Extrai itens ``itens_investimento`` de uma foto/PDF de orçamento.
@@ -1579,7 +1616,7 @@ async def ai_capex_extract(request: Request) -> dict:
                 detail="Envie o arquivo do orçamento no campo multipart 'file' "
                        "(foto ou PDF).",
             )
-        file_bytes = await upload.read()
+        file_bytes = await upload.read(_CAPEX_MAX_BYTES + 1)
         media_type = str(
             form.get("media_type") or getattr(upload, "content_type", "") or ""
         )
@@ -1588,7 +1625,14 @@ async def ai_capex_extract(request: Request) -> dict:
         )
     else:
         try:
-            body = await request.json()
+            body = await _ler_json_limitado(
+                request, _CAPEX_MAX_ENVELOPE_BYTES,
+                f"Arquivo do orçamento excede o limite de "
+                f"{_CAPEX_MAX_BYTES // (1024 * 1024)} MB — envie uma foto "
+                "comprimida ou um PDF menor.",
+            )
+        except HTTPException:
+            raise
         except Exception:
             raise HTTPException(
                 status_code=422,
@@ -1616,6 +1660,14 @@ async def ai_capex_extract(request: Request) -> dict:
         media_type = str(body.get("media_type") or "")
         nome_arquivo = str(body.get("nome_arquivo") or "")
 
+    if not _capex_mime_permitido(media_type):
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Tipo de arquivo não aceito — envie foto (imagem), PDF ou "
+                "texto do orçamento."
+            ),
+        )
     if not file_bytes:
         raise HTTPException(
             status_code=422, detail="Arquivo do orçamento vazio."
@@ -2040,7 +2092,7 @@ def projects_export_xlsx_direct(body: EvaluateRequest):
 @app.post("/projects/credit-review")
 def projects_credit_review_direct(
     body: EvaluateRequest,
-    formato: str = Query("json"),
+    formato: Literal["json", "md"] = Query("json"),
 ):
     """Parecer pré-protocolo de due diligence de crédito a partir de inputs diretos.
 
@@ -2070,7 +2122,7 @@ def projects_credit_review_direct(
 
 
 @app.get("/projects/{project_id}/credit-review")
-def project_credit_review(project_id: str, formato: str = Query("json")):
+def project_credit_review(project_id: str, formato: Literal["json", "md"] = Query("json")):
     """Parecer pré-protocolo de due diligence de crédito para projeto persistido.
 
     Consome ``calculated_kpis`` + ``mvps_inputs`` da linha em ``projects``
@@ -2107,7 +2159,7 @@ def project_credit_review(project_id: str, formato: str = Query("json")):
 @app.post("/projects/socioambiental-pre-check")
 def projects_socioambiental_pre_check_direct(
     body: Optional[SocioambientalPreCheckRequest] = None,
-    formato: str = Query("json"),
+    formato: Literal["json", "md"] = Query("json"),
 ):
     """Pré-checklist socioambiental (BASA Ambiental, CMN 4.327/2014) a
     partir de inputs diretos — mesmo shape do ``/projects/evaluate``
@@ -2137,7 +2189,7 @@ def projects_socioambiental_pre_check_direct(
 
 
 @app.get("/projects/{project_id}/socioambiental-pre-check")
-def project_socioambiental_pre_check(project_id: str, formato: str = Query("json")):
+def project_socioambiental_pre_check(project_id: str, formato: Literal["json", "md"] = Query("json")):
     """Pré-checklist socioambiental para projeto persistido.
 
     Lê ``mvps_inputs`` da linha em ``projects`` (mesmo lookup do

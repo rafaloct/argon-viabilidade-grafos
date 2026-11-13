@@ -352,7 +352,7 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
             "PDF do orçamento, ou preencha os itens manualmente.")
         return out
 
-    if llm_json is None:
+    if not isinstance(llm_json, dict):
         if engine:
             out["engine"] = engine
         out["avisos"].append(
