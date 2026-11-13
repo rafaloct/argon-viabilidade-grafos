@@ -27,6 +27,18 @@ class SupabaseRest:
             "Content-Profile": schema,
         }
 
+    def with_token(self, jwt: str) -> "SupabaseRest":
+        """Cópia do client que usa o JWT do usuário autenticado
+        (Supabase Auth) — RLS passa a enxergar ``auth.uid()``/``auth.role()``
+        em vez da chave anon. O ``apikey`` continua o mesmo."""
+        clone = SupabaseRest.__new__(SupabaseRest)
+        clone.url = self.url
+        clone.schema = self.schema
+        clone.client = self.client
+        clone._owns_client = False
+        clone._headers = {**self._headers, "Authorization": f"Bearer {jwt}"}
+        return clone
+
     def select(self, table: str, params: Optional[dict] = None) -> list[dict]:
         resp = self.client.get(
             f"{self.url}/rest/v1/{table}",

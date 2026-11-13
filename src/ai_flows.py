@@ -96,10 +96,25 @@ def _find_product(text: str) -> Optional[str]:
     m = re.search(
         r"(queijo(?:\s+\w+)?|charque|carne de bode|tambaqui|til[aá]pia|"
         r"polpa de \w+|mel\b|artesanato de \w+|arroz|milho|soja|"
+        r"farinha(?:\s+de\s+\w+)?|mandioca|banana|caf[eé]|marmelada|geleia|"
+        r"sorvete|doce de \w+|suco de \w+|cacha[cç]a|cerveja|sabonete|"
         r"energia solar|\w+(?=\s+(?:por quilo|por kg|por litro)))",
         text,
     )
-    return m.group(0).strip() if m else None
+    if m:
+        return m.group(0).strip()
+    # Padrão genérico: "<verbo de produção> X" — cobre produtos fora do
+    # vocabulário embutido ("produzo rapadura", "fábrica de coxim de couro").
+    m = re.search(
+        r"(?:produz(?:o|ir|imos|e)?\s+(?:de\s+)?|f[aá]brica\s+de\s+|"
+        r"cria[cç][aã]o\s+de\s+|cultivo\s+de\s+|beneficiamento\s+de\s+|"
+        r"processamento\s+de\s+|vendo\s+)"
+        r"([a-zA-ZÀ-ú]+(?:\s+(?:de\s+)?[a-zA-ZÀ-ú]+)?)",
+        text,
+    )
+    if m and len(m.group(1)) > 2:
+        return m.group(1).strip()
+    return None
 
 
 def extract_mvps_from_transcript(
@@ -154,6 +169,12 @@ def extract_mvps_from_transcript(
         found = _find_number_near(text, kws)
         if found:
             valor, trecho = found
+            escala_mem = ""
+            if re.search(r"\bmil\b", trecho):
+                valor, escala_mem = valor * 1000, f"{valor / 1000} mil → {valor}; "
+            if node_key == "capacidade_instalada_anual_kg" and \
+                    re.search(r"ton(?:eladas?)?\b", trecho):
+                valor, escala_mem = valor * 1000, f"tonelada → {valor} kg; "
             monthly = (
                 node_key == "capacidade_instalada_anual_kg"
                 and re.search(r"m[êe]s|mensal", trecho) is not None
@@ -163,7 +184,7 @@ def extract_mvps_from_transcript(
                 extracted_value=valor * 12 if monthly else valor,
                 unit_mentioned="kg/mês" if monthly else ("R$/unidade" if "reais" in trecho or "custa" in trecho or "pago" in trecho else "kg/ano"),
                 normalized_to_mvps_unit=True,
-                conversion_memory=f"{valor} × 12 = {valor * 12}" if monthly else f"{valor} mantido",
+                conversion_memory=(escala_mem + (f"{valor} × 12 = {valor * 12}" if monthly else f"{valor} mantido")),
                 confidence=conf,
                 verbatim_quote=trecho[:160],
             ))
@@ -179,14 +200,21 @@ def extract_mvps_from_transcript(
             "moveis_utensilios_total_rs", "folha_direta_anual_rs",
         ]
 
-    resumo = ", ".join(
-        f"{n.node_key}={n.extracted_value}" for n in nodes
-    ) or "nenhum dado reconhecido"
-    confirmacao = (
-        f"Entendi que seu projeto é de {produto.title() if produto else 'produção'} "
-        f"({sector.lower()}). Anotei: {resumo}. Está certo? Responda SIM para "
-        "confirmar ou corrija o que estiver errado."
-    )
+    if nodes:
+        resumo = ", ".join(f"{n.node_key}={n.extracted_value}" for n in nodes)
+        confirmacao = (
+            f"Entendi que seu projeto é de "
+            f"{produto.title() if produto else 'produção'} ({sector.lower()}). "
+            f"Anotei: {resumo}. Está certo? Responda SIM para confirmar ou "
+            "corrija o que estiver errado."
+        )
+    else:
+        confirmacao = (
+            "Ainda não consegui identificar os dados do seu relato. "
+            "Me conta de outro jeito? Por exemplo: 'produzo 300 kg de queijo "
+            "por mês e vendo a 30 reais o quilo em Palmas'. Responda SIM para "
+            "confirmar ou corrija o que estiver errado."
+        )
 
     return VoiceMvpsExtractionSchema(
         transcript_raw=transcript or "",
@@ -242,6 +270,33 @@ def _llm_config() -> Optional[tuple]:
     return f"{base}/chat/completions", key, model
 
 
+# Modelos gratuitos alternativos tentados em sequência quando o primário falha
+# (429/timeout/erro transitório). Sobrescrevível via AI_EXTRACT_MODEL_FALLBACKS
+# (lista separada por vírgula).
+_LLM_FALLBACK_MODELS = (
+    "meta-llama/llama-3.3-70b-instruct:free",
+    "google/gemma-3-27b-it:free",
+)
+
+
+def _llm_models() -> List[tuple]:
+    """Configs ordenadas para a tentativa: primário + fallbacks deduplicados."""
+    cfg = _llm_config()
+    if cfg is None:
+        return []
+    import os
+    url, key, primary = cfg
+    extra = [m.strip() for m in
+             (os.environ.get("AI_EXTRACT_MODEL_FALLBACKS") or "").split(",")
+             if m.strip()]
+    seen, out = set(), []
+    for model in [primary] + (extra or list(_LLM_FALLBACK_MODELS)):
+        if model and model not in seen:
+            seen.add(model)
+            out.append((url, key, model))
+    return out
+
+
 def _nodes_from_llm_json(data: Dict[str, Any], transcript: str) -> List[ExtractedFieldConfidence]:
     """Converte o JSON estruturado do LLM em nós-raiz tipados, com a mesma
     normalização de unidade do extrator determinístico (mensal ×12)."""
@@ -289,42 +344,65 @@ def _nodes_from_llm_json(data: Dict[str, Any], transcript: str) -> List[Extracte
     return nodes
 
 
+LLM_STATUS: Dict[str, Any] = {
+    "configured": False,
+    "attempts": [],
+    "engine": None,
+    "error": None,
+}
+
+
 def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
     """Extração real via LLM (OpenRouter, JSON mode) → mesmo contrato do mock.
 
-    Retorna ``None`` quando o provider não está configurado ou falha (timeout,
-    JSON inválido, campo fora do contrato) — o chamador cai no extrator
-    determinístico, que continua sendo o fallback auditável e offline.
+    Tenta o modelo primário e, se falhar, cada um dos modelos de fallback
+    (``_LLM_FALLBACK_MODELS`` / ``AI_EXTRACT_MODEL_FALLBACKS``). Retorna
+    ``None`` quando o provider não está configurado ou todas as tentativas
+    falham — o chamador cai no extrator determinístico. O resultado de cada
+    tentativa fica em ``LLM_STATUS`` para diagnóstico no payload.
     """
-    cfg = _llm_config()
-    if cfg is None or not (transcript or "").strip():
+    LLM_STATUS.update({"configured": False, "attempts": [],
+                       "engine": None, "error": None})
+    cfgs = _llm_models()
+    if not cfgs or not (transcript or "").strip():
+        LLM_STATUS["error"] = "OPENROUTER_API_KEY não configurada" if not cfgs \
+            else "transcript vazio"
         return None
-    url, key, model = cfg
+    LLM_STATUS["configured"] = True
     import httpx
-    try:
-        resp = httpx.post(
-            url,
-            headers={"Authorization": f"Bearer {key}"},
-            json={
-                "model": model,
-                "temperature": 0,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {"role": "system", "content": _LLM_PROMPT},
-                    {"role": "user", "content": transcript},
-                ],
-            },
-            timeout=20.0,
-        )
-        resp.raise_for_status()
-        content = resp.json()["choices"][0]["message"]["content"]
-        data = _parse_llm_json(content)
-    except Exception as exc:
-        import logging
-        logging.getLogger(__name__).warning(
-            "voice-extract: LLM %s falhou (%s: %s) — usando extrator determinístico",
-            model, type(exc).__name__, exc,
-        )
+    for url, key, model in cfgs:
+        try:
+            resp = httpx.post(
+                url,
+                headers={"Authorization": f"Bearer {key}"},
+                json={
+                    "model": model,
+                    "temperature": 0,
+                    "response_format": {"type": "json_object"},
+                    "messages": [
+                        {"role": "system", "content": _LLM_PROMPT},
+                        {"role": "user", "content": transcript},
+                    ],
+                },
+                timeout=20.0,
+            )
+            resp.raise_for_status()
+            content = resp.json()["choices"][0]["message"]["content"]
+            data = _parse_llm_json(content)
+        except Exception as exc:
+            import logging
+            LLM_STATUS["attempts"].append(
+                {"model": model, "ok": False,
+                 "error": f"{type(exc).__name__}: {exc}"})
+            logging.getLogger(__name__).warning(
+                "voice-extract: LLM %s falhou (%s: %s) — próximo modelo/mock",
+                model, type(exc).__name__, exc,
+            )
+            continue
+        LLM_STATUS["attempts"].append({"model": model, "ok": True})
+        LLM_STATUS["engine"] = f"openrouter:{model}"
+        break
+    else:
         return None
 
     sector = str(data.get("detected_sector") or "").upper()

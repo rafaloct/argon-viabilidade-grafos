@@ -55,7 +55,8 @@
     "M70_FCO_CORE_SCHEMA_AND_DNS_INFRA",
     "M67_JAVA_CORE_DUAL_MODE_AND_ACCOUNTING_BLOCKS",
     "M68_JAVA_CORE_ANALYTICAL_BLOCKS_IRR_BATCH_22_OF_22",
-    "M71_JAVA_CORE_STAGING_SHADOW_PARITY_LIVE"
+    "M71_JAVA_CORE_STAGING_SHADOW_PARITY_LIVE",
+    "M72_EXPORT_PACKAGE_ZIP_PIPELINE_PROJECT_TO_VAULT"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -100,7 +101,22 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M71",
+  "last_milestone": "M79",
+  "m79_prontidao_dossie_processo": {
+    "descricao": "GET /processos/{id} agora retorna bloco 'prontidao': resumo do checklist do projeto (bloqueantes_total/pendentes, pronto_para_protocolo), docs_com_anexo (doc_ids cobertos por anexo vinculado), bloqueantes_sem_anexo (o que falta verificar+anexar) e pode_despachar. detalhar_processo passa a trazer documentacao_status no select do projeto. UI: banner no painel do processo — '✅ Dossiê apto a despacho' vs '⏳ N bloqueantes pendentes' + lista do que falta. POST /despachar retorna aviso_pendencias quando despacha com bloqueantes pendentes (não bloqueia — supervisor decide).",
+    "testes": "332 passed, 1 skipped",
+    "commit": "ver git log develop"
+  },
+  "m78_voice_extract_llm_resiliencia": {
+    "descricao": "Voice-extract antes: LLM único ou mock mudo — resposta 'nenhum dado reconhecido' indistinguível de IA ativa. Agora: cadeia de fallback de modelos free (AI_EXTRACT_MODEL → meta-llama/llama-3.3-70b:free → google/gemma-3-27b-it:free; AI_EXTRACT_MODEL_FALLBACKS p/ override), ai_flows.LLM_STATUS exposto no payload (ai_status: configured/attempts/engine/error), badge na UI ('🧠 IA real' vs '⚙️ extração local simplificada'), mock ampliado (vocabulário farinha/mandioca/café/cachaça + padrão genérico '<verbo de produção> X', escala mil/tonelada) e mensagem honesta quando nada é extraído. Verificado em staging: engine=openrouter:nvidia/nemotron-3.5-super-vl:free extrai produto/capacidade/município de relato livre ('produzo rapadura em Palmas, 200 kg/mês' → capacidade 2400 kg/ano).",
+    "testes": "331 passed, 1 skipped",
+    "commit": "ver git log develop"
+  },
+  "m77_fila_posse_protocolo": {
+    "descricao": "Modelo fila sem dono: POST /processos rebaixado p/ leitor (qualquer autenticado abre) e nasce responsavel=NULL; posse só via POST /processos/{id}/assumir (idempotente; gestão forcar p/ reatribuir) e /devolver (dono ou gestão). mudar_status NÃO atribui mais responsavel. PATCH de responsavel a terceiros restrito à gestão. listar_processos ganha visao (todas|fila|minhas|minhas_fila) — não-gestão vê só fila+próprios. Novos tipos de movimentação 'assumir' e 'andamento' (POST /andamentos: retorno do gestor, exigência, protocolo). Elo verificar→anexar: upload_anexo c/ doc_id marca documentacao_status[doc_id]=pronto (origem=anexo_processo); remover_anexo reverte p/ pendente se era origem anexo. UI: filtro de visão na fila, badge '📥 na fila', botões Assumir/Devolver, formulário Andamento do protocolo.",
+    "testes": "327 passed, 1 skipped",
+    "commit": "ver git log develop"
+  },
   "milestones": [
     {
       "id": "M30",
@@ -207,6 +223,16 @@
       "id": "M74",
       "data": "2026-11-12",
       "desc": "Exports Cerrado + convencoes bancarias + Apresentacao Bancaria PPTX (5 formatos)"
+    },
+    {
+      "id": "M75",
+      "data": "2026-11-13",
+      "desc": "Gestao de processos de atendimento (staging): processos + timeline de movimentacoes + anexos no bucket Supabase processos-anexos + ZIP de despacho + registro de despacho ao gestor. E2E validado em staging (DTO-2026-2A36EB). Branch develop."
+    },
+    {
+      "id": "M76",
+      "data": "2026-11-13",
+      "desc": "Controle de acesso da gestao de atendimento: Supabase Auth JWT + papeis (leitor/operador/supervisor/admin) + RLS authenticated em processos* + bucket processos-anexos privado + PATCH dados do processo + DELETE anexo c/ motivo. Operador seed: apoio@ipexdesenvolvimento.cloud (admin). Validado em staging."
     }
   ],
   "autor": "Rafael Luciano da Silva",

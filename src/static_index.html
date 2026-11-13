@@ -243,6 +243,61 @@
     .roteiro-list { margin: 0.3rem 0 0.2rem; padding-left: 1.3rem; font-size: 0.82rem; }
     .roteiro-list li { margin-bottom: 0.35rem; }
     .roteiro-list li .muted { color: var(--text-muted); }
+    /* ---- Gestão de processos (atendimento → despacho) ---- */
+    .proc-panel {
+      margin-top: 1rem; border: 1px solid var(--border-papel);
+      border-radius: 10px; background: var(--card-inner); padding: 0.9rem 1rem;
+    }
+    .proc-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+    .proc-numero { font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+    .proc-status-pill {
+      display: inline-block; padding: 0.2rem 0.6rem; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      background: var(--border-papel); color: var(--text);
+    }
+    .proc-status-pill[data-status="recebido"] { background: #EFE3C2; color: #7A5B18; }
+    .proc-status-pill[data-status="em_analise"] { background: #E3D5F0; color: #5B3A86; }
+    .proc-status-pill[data-status="aguardando_documentos"] { background: #F6D9A8; color: #8A5410; }
+    .proc-status-pill[data-status="em_montagem"] { background: #D8E5F0; color: var(--primary); }
+    .proc-status-pill[data-status="pronto_despacho"] { background: #CFE5D3; color: var(--accent); }
+    .proc-status-pill[data-status="despachado"] { background: var(--accent); color: #fff; }
+    .proc-status-pill[data-status="devolvido"] { background: #F4C9B4; color: #A33B12; }
+    .proc-status-pill[data-status="concluido"] { background: var(--primary); color: #fff; }
+    .proc-status-pill[data-status="arquivado"] { background: #DDD5C4; color: var(--text-muted); }
+    .proc-transitions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.5rem 0; }
+    .proc-transitions .btn { padding: 0.3rem 0.65rem; font-size: 0.76rem; }
+    .proc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-top: 0.6rem; }
+    @media (max-width: 720px) { .proc-grid { grid-template-columns: 1fr; } }
+    .proc-col-title { font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 0.35rem; }
+    .mov-item { position: relative; padding: 0 0 0.7rem 1.1rem; font-size: 0.8rem; }
+    .mov-item::before {
+      content: ''; position: absolute; left: 0.28rem; top: 0.42rem; width: 0.5rem; height: 0.5rem;
+      border-radius: 50%; background: var(--dourado); border: 2px solid var(--card-inner);
+    }
+    .mov-item::after {
+      content: ''; position: absolute; left: 0.5rem; top: 1rem; bottom: -0.2rem; width: 1px;
+      background: var(--border-papel);
+    }
+    .mov-item:last-child::after { display: none; }
+    .mov-tipo { font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--accent); }
+    .mov-tipo[data-tipo="despacho"] { color: var(--primary); }
+    .mov-data { color: var(--text-muted); font-size: 0.72rem; }
+    .mov-autor { color: var(--text-muted); font-size: 0.72rem; font-style: italic; }
+    .anexo-item {
+      display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem;
+      border: 1px solid var(--border-papel); border-radius: 6px; background: var(--surface, #fff);
+      font-size: 0.8rem; margin-bottom: 0.35rem;
+    }
+    .anexo-doc { font-size: 0.68rem; color: var(--text-muted); }
+    .proc-form { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .proc-form input, .proc-form select, .proc-form textarea {
+      font: inherit; font-size: 0.8rem; padding: 0.35rem 0.5rem;
+      border: 1px solid var(--border-papel); border-radius: 6px; background: var(--surface, #fff);
+    }
+    .proc-form textarea { width: 100%; min-height: 2.4rem; }
+    .proc-form input[type="file"] { font-size: 0.72rem; }
+    .proc-empty { color: var(--text-muted); font-size: 0.8rem; font-style: italic; }
+    .proc-kv { font-size: 0.78rem; color: var(--text-muted); }
     /* Tipografia editorial: serifada para títulos/display, sans para corpo e formulários */
     h1, h2, h3, .panel-title, .module-title {
       font-family: var(--font-display);
@@ -1364,6 +1419,7 @@
       <button class="tab-btn" onclick="switchTab('efno')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"/></svg> e-FNO Digital (BASA)</button>
       <button class="tab-btn" onclick="switchTab('cidades')"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11zM12 10m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg> 139 Cidades (Observatório)</button>
       <button class="tab-btn" onclick="switchTab('liberacao')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M12 3l7 3v6c0 4.4-3 8.4-7 9-4-0.6-7-4.6-7-9V6z"/></svg> Documentos &amp; Liberação</button>
+      <button class="tab-btn" onclick="switchTab('processos')"><svg class="ico" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg> Gestão de Atendimento</button>
       <button class="tab-btn" onclick="switchTab('coleta')"><svg class="ico" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"/></svg> Coleta &amp; Enriquecimento</button>
       <button class="tab-btn" onclick="switchTab('didatico')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Guia &amp; Curiosidades</button>
     </div>
@@ -2096,6 +2152,7 @@
             <button class="btn btn-primary" onclick="openDoc('definitivo', 'html')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13"/></svg> Projeto Definitivo (HTML)</button>
             <button class="btn btn-secondary" onclick="openDoc('definitivo', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13M9 7h6M9 11h6"/></svg> Projeto Definitivo (PDF)</button>
             <button class="btn btn-accent" onclick="openDoc('apresentacao', 'pptx')"><svg class="ico" viewBox="0 0 24 24"><path d="M2 4h20v12H2zM8 20h8M12 16v4M7 11l3-3 3 3 4-4"/></svg> Apresentação Bancária (PPTX)</button>
+            <button class="btn btn-primary" onclick="exportPacote()" title="ZIP com workbook + deck + PDFs + Carta Consulta + payload e-FNO + manifesto (pipeline projeto → vault)"><svg class="ico" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg> Pacote Completo de Export (.zip)</button>
           </div>
         </div>
       </div>
@@ -2482,6 +2539,28 @@
       </div>
     </div>
 
+    <!-- TAB: GESTÃO DE ATENDIMENTO (fila da equipe de apoio) -->
+    <div id="tab-processos" class="tab-content">
+      <div class="panel">
+        <h2 class="panel-title"><svg class="ico" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg> Fila de Atendimento — Processos do Dossiê</h2>
+        <p class="panel-subtitle">Acompanhamento da equipe de apoio: cada processo registra as movimentações, os anexos recebidos do proponente e o despacho final ao órgão gestor.</p>
+        <div class="form-group" style="flex-direction: row; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+          <select id="filaStatus" onchange="loadFilaProcessos()">
+            <option value="">Todos os status</option>
+          </select>
+          <select id="filaVisao" onchange="loadFilaProcessos()">
+            <option value="">Minha fila (padrão)</option>
+            <option value="fila">Somente sem responsável</option>
+            <option value="minhas">Só meus processos</option>
+            <option value="todas">Todas (gestão)</option>
+          </select>
+          <button class="btn btn-secondary" onclick="loadFilaProcessos()">↻ Atualizar</button>
+        </div>
+        <div id="filaTabela" style="margin-top:0.6rem;"></div>
+      </div>
+      <div id="filaDetail"></div>
+    </div>
+
     <!-- TAB 9: GUIA DIDÁTICO E CURIOSIDADES -->
     <div id="tab-didatico" class="tab-content">
       <div class="panel">
@@ -2640,6 +2719,9 @@
       }
       if (name === 'liberacao') {
         renderLiberacaoChecklist();
+      }
+      if (name === 'processos') {
+        loadFilaProcessos();
       }
     }
 
@@ -4128,6 +4210,19 @@
       a.remove();
     }
 
+    function exportPacote() {
+      if (!activeProjectId) {
+        alert('Por favor, avalie o projeto primeiro para obter o ID de persistência.');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = `/projects/${activeProjectId}/export/pacote`;
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
     // ==========================================
     // CHECKLIST DOCUMENTAL PARA LIBERAÇÃO (visão governante/banco)
     // ==========================================
@@ -4228,7 +4323,8 @@
         ' · ' + (enq.fundo_constitucional_competente || '—') + ' via ' + (enq.instituicao_gestora_regional || '—')) +
       docRow('condicional', '<strong>PROSPERAR / PROINDÚSTRIA (incentivos TO)</strong>',
         'Incentivos fiscais estaduais — compatíveis com crédito bancário; requerem projeto aprovado e contrapartida documentada.') +
-      '<div id="protocoloDocs"></div>';
+      '<div id="protocoloDocs"></div>' +
+      '<div id="processosPanel"></div>';
 
       // ---- Veredito condicional ----
       let verdicto, cls;
@@ -4267,6 +4363,7 @@
 
       // Documentos bloqueantes de protocolo por linha elegível (base oficial do servidor)
       loadProtocoloChecklists(linhasEl);
+      loadProcessosPanel();
     }
 
     const LINHA_KEY_MAP = [
@@ -4394,6 +4491,446 @@
         </details>`;
       });
       host.innerHTML = html;
+    }
+
+    // ------------------------------------------------------------------
+    // Gestão de processos de atendimento (equipe de apoio → despacho)
+    // ------------------------------------------------------------------
+    const _PROC_STATUS = {
+      recebido: 'Recebido', em_analise: 'Em análise',
+      aguardando_documentos: 'Aguardando documentos', em_montagem: 'Em montagem',
+      pronto_despacho: 'Pronto p/ despacho', despachado: 'Despachado',
+      devolvido: 'Devolvido', concluido: 'Concluído', arquivado: 'Arquivado',
+    };
+    const _MOV_TIPO = {criacao: 'Criação', status: 'Mudança de status', nota: 'Anotação', anexo: 'Anexo', despacho: 'Despacho', sistema: 'Sistema', assumir: 'Posse', andamento: 'Andamento do protocolo'};
+
+    let _procAtivo = null;
+    let _filaSel = null;
+    let _supaCfg = null;
+
+    function _auth() {
+      try { return JSON.parse(localStorage.getItem('dto_auth') || 'null'); } catch (e) { return null; }
+    }
+
+    async function authFetch(url, opts) {
+      const a = _auth();
+      opts = opts || {};
+      opts.headers = Object.assign({}, opts.headers, a && a.access_token ? {'Authorization': 'Bearer ' + a.access_token} : {});
+      const resp = await fetch(url, opts);
+      if (resp.status === 401) {
+        _authClear();
+        throw new Error('Sessão expirada — faça login novamente na aba Gestão de Atendimento.');
+      }
+      return resp;
+    }
+
+    function _authClear() { localStorage.removeItem('dto_auth'); }
+
+    function _loginHtml(motivo) {
+      return `<div class="proc-panel" style="max-width:480px;">
+        <div class="doc-section-title">Acesso da equipe de apoio</div>
+        <p class="proc-kv">${motivo || 'A gestão de processos é restrita à equipe. Entre com suas credenciais.'}</p>
+        <div class="proc-form">
+          <input id="loginEmail" type="email" placeholder="E-mail" style="flex:2;">
+          <input id="loginSenha" type="password" placeholder="Senha" style="flex:1;" onkeydown="if(event.key==='Enter')doLogin()">
+          <button class="btn btn-secondary" onclick="doLogin()">Entrar</button>
+        </div>
+      </div>`;
+    }
+
+    async function _supaConfig() {
+      if (_supaCfg) return _supaCfg;
+      _supaCfg = await (await fetch('/config/public')).json();
+      return _supaCfg;
+    }
+
+    async function doLogin() {
+      const email = (document.getElementById('loginEmail') || {}).value || '';
+      const senha = (document.getElementById('loginSenha') || {}).value || '';
+      if (!email || !senha) { alert('Informe e-mail e senha.'); return; }
+      try {
+        const cfg = await _supaConfig();
+        const resp = await fetch(`${cfg.supabase_url}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: {'apikey': cfg.supabase_anon_key, 'Content-Type': 'application/json'},
+          body: JSON.stringify({email: email.trim(), password: senha}),
+        });
+        const d = await resp.json();
+        if (!resp.ok || !d.access_token) { alert('Login recusado: ' + (d.error_description || d.msg || resp.status)); return; }
+        localStorage.setItem('dto_auth', JSON.stringify({access_token: d.access_token, refresh_token: d.refresh_token, email}));
+        await loadFilaProcessos();
+      } catch (e) { alert('Falha no login: ' + e.message); }
+    }
+
+    function doLogout() {
+      _authClear();
+      _filaSel = null;
+      const host = document.getElementById('filaTabela');
+      const det = document.getElementById('filaDetail');
+      if (det) det.innerHTML = '';
+      if (host) host.innerHTML = _loginHtml('Sessão encerrada.');
+    }
+
+    async function loadFilaProcessos(selId) {
+      const tbl = document.getElementById('filaTabela');
+      if (!tbl) return;
+      if (!_auth()) { tbl.innerHTML = _loginHtml(); return; }
+      const st = (document.getElementById('filaStatus') || {}).value || '';
+      const vis = (document.getElementById('filaVisao') || {}).value || '';
+      try {
+        const qs = [];
+        if (st) qs.push(`status=${st}`);
+        if (vis) qs.push(`visao=${vis}`);
+        const resp = await authFetch('/processos' + (qs.length ? `?${qs.join('&')}` : ''));
+        const data = await parseJsonResponse(resp);
+        const labels = data.status_labels || {};
+        const sel = document.getElementById('filaStatus');
+        if (sel && sel.options.length <= 1) {
+          Object.entries(labels).forEach(([k, v]) => {
+            const o = document.createElement('option'); o.value = k; o.textContent = v;
+            sel.appendChild(o);
+          });
+        }
+        const lista = data.processos || [];
+        tbl.innerHTML = lista.length ? `<table class="disc-table" style="width:100%;">
+          <thead><tr><th>Processo</th><th>Projeto</th><th>Status</th><th>Responsável</th><th>Destino</th><th>Atualizado</th><th></th></tr></thead>
+          <tbody>${lista.map(p => `<tr>
+            <td><strong>${p.numero || '—'}</strong></td>
+            <td style="font-size:0.72rem;">${(p.project_id || '').slice(0, 8)}…</td>
+            <td><span class="proc-status-pill" data-status="${p.status}">${_PROC_STATUS[p.status] || p.status}</span></td>
+            <td>${p.responsavel || '<span class="badge badge-accent">📥 na fila</span>'}</td>
+            <td style="font-size:0.78rem;">${p.orgao_destino || '—'}</td>
+            <td style="font-size:0.74rem;">${(p.updated_at || '').slice(0, 16).replace('T', ' ')}</td>
+            <td><button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="filaAbrir('${p.id}')">abrir</button>
+              ${!p.responsavel ? `<button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="procAssumir('${p.id}')">assumir</button>` : ''}</td>
+          </tr>`).join('')}</tbody></table>`
+          : '<div class="proc-empty">Nenhum processo na fila. Abra um processo a partir do passo Protocolo de um projeto avaliado.</div>';
+        const a = _auth();
+        tbl.innerHTML = `<div class="proc-head" style="margin-bottom:0.4rem;">
+            <span class="proc-kv">👤 ${(a && a.email) || ''} <button class="doc-link" style="border:0;background:none;cursor:pointer;" onclick="doLogout()">sair</button></span>
+          </div>` + tbl.innerHTML;
+        if (selId) await filaAbrir(selId);
+        else if (_filaSel && lista.some(p => p.id === _filaSel)) await filaAbrir(_filaSel);
+      } catch (e) {
+        tbl.innerHTML = _auth() ? `<div class="proc-empty">Fila indisponível: ${e.message}</div>` : _loginHtml(e.message);
+      }
+    }
+
+    async function filaAbrir(id) {
+      _filaSel = id;
+      const host = document.getElementById('filaDetail');
+      const det = await parseJsonResponse(await authFetch(`/processos/${id}`));
+      renderProcesso(host, det);
+    }
+
+    function _procRefresh() {
+      const tab = document.getElementById('tab-processos');
+      if (tab && tab.classList.contains('active')) loadFilaProcessos(_filaSel);
+      else loadProcessosPanel();
+    }
+
+    async function loadProcessosPanel() {
+      const host = document.getElementById('processosPanel');
+      if (!host || !activeProjectId) return;
+      if (!_auth()) {
+        host.innerHTML = `<div class="proc-panel">
+          <div class="doc-section-title">Atendimento do dossiê</div>
+          <p class="proc-kv">Área restrita à equipe de apoio — faça login na aba <strong>Gestão de Atendimento</strong>.</p>
+        </div>`;
+        return;
+      }
+      try {
+        const resp = await authFetch(`/processos?project_id=${activeProjectId}`);
+        const data = await parseJsonResponse(resp);
+        const lista = data.processos || [];
+        if (!lista.length) {
+          host.innerHTML = `<div class="proc-panel">
+            <div class="doc-section-title">Atendimento do dossiê</div>
+            <p class="proc-kv">Nenhum processo de acompanhamento aberto para este projeto.
+            Abrir um processo registra cada movimentação da equipe de apoio até o despacho ao gestor.</p>
+            <div class="actions"><button class="btn btn-secondary" onclick="procCriar()">Abrir processo de atendimento</button></div>
+          </div>`;
+          return;
+        }
+        const det = await parseJsonResponse(await authFetch(`/processos/${lista[0].id}`));
+        _procAtivo = det;
+        renderProcesso(host, det);
+      } catch (e) { console.warn('processos falhou', e); }
+    }
+
+    function renderProcesso(host, p) {
+      const movs = (p.movimentacoes || []);
+      const anexos = (p.anexos || []);
+      const prox = (p.proximos_status || []).filter(s => s !== 'arquivado');
+      const podeOperar = ['operador','supervisor','admin'].includes(p.seu_papel || 'operador');
+      const podeSupervisionar = ['supervisor','admin'].includes(p.seu_papel || '');
+      const transBotoes = podeOperar ? prox.map(s =>
+        `<button class="btn btn-secondary" onclick="procMudarStatus('${p.id}','${s}')">→ ${_PROC_STATUS[s] || s}</button>`).join('') : '';
+      const zipBtn = `<button class="btn btn-secondary" onclick="procBaixarZip('${p.id}')">📦 ZIP do dossiê</button>`;
+      const posseBtn = !p.responsavel
+        ? `<button class="btn btn-secondary" onclick="procAssumir('${p.id}')">✋ Assumir processo</button>`
+        : `<button class="btn btn-secondary" onclick="procDevolver('${p.id}')">↩ Devolver à fila</button>`;
+      const pr = p.prontidao || {};
+      const rz = pr.resumo || {};
+      const prontidaoHtml = rz.total ? `
+        <div class="proc-prontidao ${pr.pode_despachar ? 'ok' : 'pend'}" style="margin:0.5rem 0; padding:0.55rem 0.8rem; border-radius:8px; font-size:0.82rem; border:1px solid ${pr.pode_despachar ? 'var(--success,#1F7A44)' : 'var(--accent,#B3400F)'};">
+          ${pr.pode_despachar
+            ? `✅ <strong>Dossiê apto a despacho</strong> — ${rz.pronto || 0}/${rz.total || 0} documentos prontos`
+            : `⏳ <strong>${rz.bloqueantes_pendentes || 0} documento(s) bloqueante(s) pendente(s)</strong> — ${rz.pronto || 0}/${rz.total || 0} prontos · ${pr.docs_com_anexo || 0} com anexo vinculado`}
+          ${(pr.bloqueantes_sem_anexo || []).length ? `<div style="margin-top:0.3rem; font-size:0.76rem;">faltam anexar/verificar: ${pr.bloqueantes_sem_anexo.join(', ')}</div>` : ''}
+        </div>` : '';
+      const editForm = podeOperar ? `
+        <div class="proc-form">
+          <input id="editResp" placeholder="Responsável" value="${p.responsavel || ''}" style="flex:1;">
+          <input id="editDest" placeholder="Órgão de destino" value="${p.orgao_destino || ''}" style="flex:2;">
+          <button class="btn btn-secondary" onclick="procSalvarDados('${p.id}')">Salvar dados</button>
+        </div>` : '';
+      const despachoForm = p.status === 'pronto_despacho' && podeSupervisionar ? `
+        <div class="doc-section-title" style="margin-top:0.6rem;">Registrar despacho ao gestor</div>
+        <div class="proc-form">
+          <input id="despOrgao" placeholder="Órgão/banco de destino (ex.: BASA — Ag. Palmas)" style="flex:2;">
+          <select id="despForma">
+            <option value="">Forma de envio…</option>
+            <option value="portal">Portal do gestor</option>
+            <option value="agencia">Protocolo físico em agência</option>
+            <option value="email">E-mail institucional</option>
+          </select>
+          <input id="despProtocolo" placeholder="Nº protocolo (se houver)" style="flex:1;">
+          <button class="btn btn-secondary" onclick="procDespachar('${p.id}')">Despachar</button>
+        </div>` : '';
+      const andamentoForm = podeOperar ? `
+        <div class="doc-section-title" style="margin-top:0.6rem;">Andamento do protocolo</div>
+        <div class="proc-form">
+          <input id="andDescricao" placeholder="Retorno/exigência do gestor (ex.: BASA pediu complementação do orçamento)" style="flex:2;">
+          <input id="andFonte" placeholder="Fonte (gestor BASA, e-FNO…)" style="flex:1;">
+          <input id="andProtocolo" placeholder="Nº protocolo" style="flex:1;">
+          <button class="btn btn-secondary" onclick="procAndamento('${p.id}')">Registrar</button>
+        </div>` : '';
+      const movHtml = movs.length ? movs.map(m => `
+        <div class="mov-item">
+          <span class="mov-tipo" data-tipo="${m.tipo}">${_MOV_TIPO[m.tipo] || m.tipo}</span>
+          <span class="mov-data">${(m.created_at || '').slice(0, 16).replace('T', ' ')}</span>
+          <div>${m.descricao || ''}</div>
+          ${m.autor ? `<div class="mov-autor">por ${m.autor}</div>` : ''}
+        </div>`).join('') : '<div class="proc-empty">Sem movimentações.</div>';
+      const anexosHtml = anexos.length ? anexos.map(a => `
+        <div class="anexo-item">
+          <span>📎</span>
+          <div style="flex:1;">
+            <div>${a.nome_arquivo}</div>
+            <div class="anexo-doc">${a.doc_id ? 'doc: ' + a.doc_id + ' · ' : ''}${((a.tamanho || 0) / 1024).toFixed(0)} KB</div>
+          </div>
+          <a class="doc-link" href="javascript:void(0)" onclick="procBaixarAnexo('${p.id}','${a.id}')">abrir</a>
+          ${podeSupervisionar ? `<a class="doc-link" href="javascript:void(0)" style="color:var(--danger, #B3400F);" onclick="procRemoverAnexo('${p.id}','${a.id}')">remover</a>` : ''}
+        </div>`).join('') : '<div class="proc-empty">Nenhum anexo ainda — suba os documentos obrigatórios recebidos do proponente.</div>';
+      host.innerHTML = `<div class="proc-panel">
+        <div class="proc-head">
+          <span class="proc-numero">${p.numero || 'Processo'}</span>
+          <span class="proc-status-pill" data-status="${p.status}">${_PROC_STATUS[p.status] || p.status}</span>
+          ${p.responsavel ? `<span class="proc-kv">responsável: ${p.responsavel}</span>` : '<span class="badge badge-accent">📥 na fila — sem responsável</span>'}
+          ${p.orgao_destino ? `<span class="proc-kv">→ ${p.orgao_destino}</span>` : ''}
+          ${p.despacho_protocolo ? `<span class="badge badge-accent">protocolo ${p.despacho_protocolo}</span>` : ''}
+        </div>
+        <div class="proc-transitions">${transBotoes}${zipBtn}${posseBtn}</div>
+        ${prontidaoHtml}
+        ${editForm}
+        ${despachoForm}
+        ${andamentoForm}
+        <div class="proc-grid">
+          <div>
+            <div class="proc-col-title">Anexos do dossiê</div>
+            ${anexosHtml}
+            <div class="proc-form">
+              <input type="file" id="procFile" style="flex:1;">
+              <select id="procDocId" style="flex:1;"><option value="">— vincular ao documento do checklist —</option></select>
+              <button class="btn btn-secondary" onclick="procUpload('${p.id}')">Anexar</button>
+            </div>
+          </div>
+          <div>
+            <div class="proc-col-title">Histórico de movimentação</div>
+            ${movHtml}
+            <div class="proc-form">
+              <textarea id="procNota" placeholder="Anotação interna (ex.: cliente vai entregar CND até sexta)"></textarea>
+              <button class="btn btn-secondary" onclick="procNota('${p.id}')">Registrar nota</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+      carregarDocSelect(p.project_id);
+    }
+
+    // Preenche o select de vinculação na ordem do checklist do projeto
+    // (fases Cadastro → Projeto → Licenciamento → Garantias → Contratação).
+    async function carregarDocSelect(projectId) {
+      const sel = document.getElementById('procDocId');
+      if (!sel || !projectId) return;
+      try {
+        const data = await parseJsonResponse(await fetch(`/projects/${projectId}/documentacao`));
+        (data.checklist || []).forEach(c => {
+          const grp = document.createElement('optgroup');
+          grp.label = c.nome || c.linha || 'Linha';
+          (c.documentos || []).forEach(d => {
+            const o = document.createElement('option');
+            o.value = d.doc_id;
+            o.textContent = (d.bloqueia_protocolo ? '⚠ ' : '') + d.doc;
+            grp.appendChild(o);
+          });
+          sel.appendChild(grp);
+        });
+      } catch (e) { /* select fica só com a opção genérica */ }
+    }
+
+    async function procCriar() {
+      const resp = await authFetch('/processos', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({project_id: activeProjectId}),
+      });
+      if (!resp.ok) { alert('Falha ao abrir processo: HTTP ' + resp.status); return; }
+      await _procRefresh();
+    }
+
+    async function procMudarStatus(id, status) {
+      const resp = await authFetch(`/processos/${id}/status`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({status}),
+      });
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        alert(d.detail || 'Transição não permitida (HTTP ' + resp.status + ')');
+        return;
+      }
+      await _procRefresh();
+    }
+
+    async function procUpload(id) {
+      const f = document.getElementById('procFile');
+      if (!f || !f.files || !f.files[0]) { alert('Escolha um arquivo primeiro.'); return; }
+      const fd = new FormData();
+      fd.append('arquivo', f.files[0]);
+      const docId = (document.getElementById('procDocId') || {}).value;
+      if (docId) fd.append('doc_id', docId.trim());
+      const resp = await authFetch(`/processos/${id}/anexos`, {method: 'POST', body: fd});
+      if (!resp.ok) { alert('Falha no upload: HTTP ' + resp.status); return; }
+      await _procRefresh();
+    }
+
+    async function procNota(id) {
+      const t = (document.getElementById('procNota') || {}).value;
+      if (!t || !t.trim()) return;
+      const resp = await authFetch(`/processos/${id}/notas`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({texto: t.trim()}),
+      });
+      if (!resp.ok) { alert('Falha ao registrar nota.'); return; }
+      await _procRefresh();
+    }
+
+    async function procAssumir(id) {
+      const resp = await authFetch(`/processos/${id}/assumir`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}',
+      });
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        alert(d.detail || 'Não foi possível assumir (HTTP ' + resp.status + ')');
+        return;
+      }
+      await _procRefresh();
+    }
+
+    async function procDevolver(id) {
+      const motivo = prompt('Motivo da devolução à fila (opcional):');
+      if (motivo === null) return;
+      const resp = await authFetch(`/processos/${id}/devolver`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({motivo: motivo || null}),
+      });
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        alert(d.detail || 'Não foi possível devolver (HTTP ' + resp.status + ')');
+        return;
+      }
+      await _procRefresh();
+    }
+
+    async function procAndamento(id) {
+      const desc = (document.getElementById('andDescricao') || {}).value;
+      if (!desc || !desc.trim()) { alert('Descreva o andamento do protocolo.'); return; }
+      const resp = await authFetch(`/processos/${id}/andamentos`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          descricao: desc.trim(),
+          fonte: (document.getElementById('andFonte') || {}).value || null,
+          protocolo: (document.getElementById('andProtocolo') || {}).value || null,
+        }),
+      });
+      if (!resp.ok) { alert('Falha ao registrar andamento (HTTP ' + resp.status + ')'); return; }
+      await _procRefresh();
+    }
+
+    async function procDespachar(id) {
+      const orgao = (document.getElementById('despOrgao') || {}).value;
+      const forma = (document.getElementById('despForma') || {}).value;
+      const prot = (document.getElementById('despProtocolo') || {}).value;
+      if (!orgao || !forma) { alert('Informe o órgão de destino e a forma de envio.'); return; }
+      if (!confirm(`Confirmar despacho do dossiê para ${orgao} via ${forma}?`)) return;
+      const resp = await authFetch(`/processos/${id}/despachar`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({orgao_destino: orgao, forma, protocolo: prot || null}),
+      });
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        alert(d.detail || 'Falha no despacho.');
+        return;
+      }
+      await _procRefresh();
+    }
+
+    async function procSalvarDados(id) {
+      const body = {};
+      const r = (document.getElementById('editResp') || {}).value;
+      const d = (document.getElementById('editDest') || {}).value;
+      if (r) body.responsavel = r.trim();
+      if (d) body.orgao_destino = d.trim();
+      const resp = await authFetch(`/processos/${id}`, {
+        method: 'PATCH', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+      });
+      if (!resp.ok) { alert('Falha ao salvar: HTTP ' + resp.status); return; }
+      await _procRefresh();
+    }
+
+    async function procRemoverAnexo(id, anexoId) {
+      const motivo = prompt('Motivo da remoção do anexo (fica registrado na timeline):');
+      if (motivo === null) return;
+      const resp = await authFetch(`/processos/${id}/anexos/${anexoId}?motivo=${encodeURIComponent(motivo)}`,
+        {method: 'DELETE'});
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        alert(d.detail || 'Falha ao remover anexo.');
+        return;
+      }
+      await _procRefresh();
+    }
+
+    async function _baixarAutenticado(url, filename) {
+      try {
+        const resp = await authFetch(url);
+        if (!resp.ok) { alert('Falha no download: HTTP ' + resp.status); return; }
+        const blob = await resp.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl; a.download = filename; a.target = '_blank';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+      } catch (e) { alert(e.message); }
+    }
+
+    function procBaixarAnexo(id, anexoId) {
+      _baixarAutenticado(`/processos/${id}/anexos/${anexoId}`, 'anexo');
+    }
+
+    function procBaixarZip(id) {
+      _baixarAutenticado(`/processos/${id}/zip`, 'dossie.zip');
     }
 
     async function loadProtocoloChecklists(linhasEl) {
@@ -6035,8 +6572,14 @@
         const hit = sel && [...sel.options].find(o => o.value && o.value.length > 3 && low.includes(o.value.toLowerCase()));
         if (hit) { sel.value = hit.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
         const faltam = (data.missing_human_nodes || []).map(m => (m.node_id || '').replace(/_/g, ' ')).filter(Boolean);
+        const engine = ex.engine || '';
+        const llmOn = engine.startsWith('openrouter');
+        const engineBadge = llmOn
+          ? `<div class="ai-miss" style="color:var(--verde-folha,#2E7D32);">🧠 IA real (${engine.replace('openrouter:', '')})</div>`
+          : `<div class="ai-miss">⚙️ Extração local simplificada — a IA está indisponível neste ambiente${(data.ai_status || {}).error ? ` (${data.ai_status.error})` : ''}. Se algum dado ficou de fora, preencha nos campos.</div>`;
         reply.innerHTML =
           `<div class="ai-msg">${ex.confirmation_message_whatsapp || 'Analisei seu relato e preenchi o que reconheci.'}</div>` +
+          engineBadge +
           (chips.length ? `<div class="ai-chips">${chips.join('')}</div>` : '') +
           (faltam.length ? `<div class="ai-miss">Nos próximos passos ainda vou precisar de: <b>${faltam.join(', ')}</b>.</div>` : '');
         updateTemplateGuard();

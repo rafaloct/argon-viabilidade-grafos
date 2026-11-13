@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import binascii
 import dataclasses
+import json
 import os
 import re
 import threading
@@ -11,7 +12,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
@@ -20,10 +21,12 @@ from src import (
     ai_flows,
     api_fco,
     audio_transcribe,
+    auth,
     checklist_documental,
     db,
     documents,
     enrich,
+    export_pacote,
     export_xlsx,
     guardrails,
     java_bridge,
@@ -31,6 +34,7 @@ from src import (
     precos_base_to as precos_base_to_lib,
     presentations,
     presets_to as presets_to_lib,
+    processos,
     regional_policies,
     sheet_sections,
     territorial,
@@ -123,6 +127,55 @@ class CollectResponseRequest(BaseModel):
     origem: Optional[str] = None
 
 
+class ProcessoCreate(BaseModel):
+    project_id: str
+    linha_fomento: Optional[str] = None
+    orgao_destino: Optional[str] = None
+    responsavel: Optional[str] = None
+    observacoes: Optional[str] = None
+
+
+class ProcessoStatusReq(BaseModel):
+    status: str
+    autor: Optional[str] = None
+    descricao: Optional[str] = None
+
+
+class ProcessoNotaReq(BaseModel):
+    texto: str
+    autor: Optional[str] = None
+
+
+class ProcessoAssumirReq(BaseModel):
+    responsavel: Optional[str] = None  # gestão pode atribuir a terceiros
+
+
+class ProcessoDevolverReq(BaseModel):
+    motivo: Optional[str] = None
+
+
+class ProcessoAndamentoReq(BaseModel):
+    descricao: str
+    fonte: Optional[str] = None      # ex.: "gestor BASA", "e-FNO", "e-mail"
+    protocolo: Optional[str] = None  # nº de protocolo externo, se houver
+
+
+class ProcessoDespachoReq(BaseModel):
+    orgao_destino: str
+    forma: str
+    protocolo: Optional[str] = None
+    autor: Optional[str] = None
+    observacao: Optional[str] = None
+
+
+class ProcessoUpdateReq(BaseModel):
+    responsavel: Optional[str] = None
+    orgao_destino: Optional[str] = None
+    prioridade: Optional[str] = None
+    linha_fomento: Optional[str] = None
+    observacoes: Optional[str] = None
+
+
 class DocStatusRequest(BaseModel):
     """Marca o andamento de um documento obrigatório do dossiê de protocolo."""
     doc_id: str
@@ -191,6 +244,50 @@ def precos_to() -> dict:
     }
 
 
+def _insert_project_row(client, row: Dict[str, Any]) -> Tuple[list, Optional[str]]:
+    """Insert em ``projects`` resiliente a FK pendente.
+
+    Quando ``vetor_tocantins_2045_code`` referencia um vetor ainda não
+    semeado em ``strategic_vectors`` (PostgREST 409 / PG 23503), retenta sem
+    o campo — o código permanece preservado dentro de ``mvps_inputs`` —
+    e devolve o código descartado para aviso ao chamador.
+    """
+    try:
+        return client.insert("projects", row), None
+    except httpx.HTTPStatusError as exc:
+        resp = exc.response
+        code = row.get("vetor_tocantins_2045_code")
+        if code and resp is not None and resp.status_code == 409:
+            try:
+                pgcode = resp.json().get("code")
+            except Exception:
+                pgcode = None
+            if pgcode == "23503":
+                rows = client.insert(
+                    "projects", {**row, "vetor_tocantins_2045_code": None})
+                return rows, code
+        raise
+
+
+def _supabase_persist_error(exc: httpx.HTTPError) -> HTTPException:
+    """Mapeia falha de escrita no Supabase: erro determinístico de dados
+    (PostgREST 4xx, ex.: violação de constraint) vira 422 com o detalhe real —
+    que atravessa o gateway — em vez de 502, cuja página o Cloudflare
+    substitui por HTML genérico de indisponibilidade."""
+    resp = getattr(exc, "response", None)
+    if isinstance(exc, httpx.HTTPStatusError) and resp is not None and resp.status_code < 500:
+        try:
+            msg = resp.json().get("message") or str(exc)
+        except Exception:
+            msg = str(exc)
+        return HTTPException(
+            status_code=422,
+            detail=f"Dados rejeitados pela persistência (PostgREST {resp.status_code}): {msg}",
+        )
+    return HTTPException(
+        status_code=502, detail=f"Falha ao persistir no Supabase: {exc}")
+
+
 @app.post("/projects/evaluate")
 def projects_evaluate(
     body: EvaluateRequest,
@@ -241,11 +338,16 @@ def projects_evaluate(
             "status": "EVALUATED",
         }
         try:
-            rows = client.insert("projects", project_row)
+            rows, vetor_dropped = _insert_project_row(client, project_row)
         except httpx.HTTPError as exc:
-            raise HTTPException(status_code=502, detail=f"Falha ao persistir no Supabase: {exc}")
+            raise _supabase_persist_error(exc)
         project_id = rows[0].get("id") if rows else None
         result = {**result, "project_id": project_id}
+        if vetor_dropped:
+            result = {**result, "aviso_persistencia": (
+                f"vetor_tocantins_2045_code '{vetor_dropped}' ainda não "
+                "cadastrado em strategic_vectors — projeto gravado sem "
+                "vínculo FK (código preservado em mvps_inputs).")}
 
         if persist_graph:
             payload = dag.build_graph_payload(result)
@@ -469,6 +571,373 @@ def project_documentacao_status(project_id: str, body: DocStatusRequest) -> dict
     return {"ok": True, "doc_id": body.doc_id, "status": body.status}
 
 
+# -----------------------------------------------------------------------------
+# Gestão de processos de atendimento (equipe de apoio → despacho ao gestor)
+# Autenticação: Bearer JWT do Supabase Auth; papéis na tabela 'operadores'
+#   leitor: consulta | operador: + movimenta, anexa, anota, edita
+#   supervisor: + despacha e remove anexos | admin: gerencia operadores
+# -----------------------------------------------------------------------------
+
+
+@app.get("/config/public")
+def config_public() -> dict:
+    """Config pública para a SPA se autenticar no Supabase Auth
+    (a anon key é pública por desenho — o RLS faz a guarda real)."""
+    return {
+        "supabase_url": os.environ.get(
+            "SUPABASE_URL", "https://lgtphbbpgqnzduhtyate.supabase.co"),
+        "supabase_anon_key": os.environ.get("SUPABASE_KEY", ""),
+        "auth_required": True,
+    }
+
+
+def _e_gestao(ctx: auth.AuthCtx) -> bool:
+    return auth.ROLE_LEVEL.get(ctx.papel, 0) >= auth.ROLE_LEVEL["supervisor"]
+
+
+@app.post("/processos", status_code=201)
+def processo_criar(body: ProcessoCreate,
+                   ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+    """Abre um processo de atendimento sobre um projeto avaliado.
+
+    Qualquer usuário autenticado abre processo — ele nasce **sem responsável**
+    (entra na fila) até alguém executar ``POST /processos/{id}/assumir``.
+    A gestão pode já abrir com ``responsavel`` definido.
+    """
+    if body.responsavel and not _e_gestao(ctx) and body.responsavel != ctx.nome:
+        raise HTTPException(
+            status_code=403,
+            detail="Só a gestão pode abrir processo já atribuído a terceiros.",
+        )
+    try:
+        return processos.criar_processo(
+            ctx.client, body.project_id, body.linha_fomento,
+            body.orgao_destino, body.responsavel, body.observacoes,
+            autor=ctx.nome,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.get("/processos")
+def processo_listar(status: Optional[str] = Query(None),
+                    responsavel: Optional[str] = Query(None),
+                    project_id: Optional[str] = Query(None),
+                    visao: Optional[str] = Query(
+                        None,
+                        description="todas | fila | minhas | minhas_fila"),
+                    ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+    """Lista processos de atendimento.
+
+    Gestão (supervisor/admin) vê tudo por padrão e pode filtrar qualquer
+    responsável. Demais papéis veem a fila + os próprios processos
+    (``minhas_fila``) — não enxergam processos de terceiros.
+    """
+    if _e_gestao(ctx):
+        vis = visao or "todas"
+    else:
+        vis = visao if visao in ("fila", "minhas", "minhas_fila") else "minhas_fila"
+        responsavel = None  # filtro por terceiro só vale para a gestão
+    try:
+        return {"processos": processos.listar_processos(
+                    ctx.client, status, responsavel, project_id,
+                    visao=vis, operador_nome=ctx.nome),
+                "status_labels": processos.STATUS_LABELS,
+                "visao": vis}
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
+
+
+@app.post("/processos/{processo_id}/assumir")
+def processo_assumir(processo_id: str,
+                     body: Optional[ProcessoAssumirReq] = None,
+                     ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+    """Assume o processo da fila para si (``responsavel`` := usuário logado).
+
+    A gestão pode atribuir a outra pessoa via ``body.responsavel`` e
+    reatribuir processo já assumido; demais papéis só assumem processo
+    sem dono para si.
+    """
+    gestao = _e_gestao(ctx)
+    quem = (body.responsavel if body else None) or ctx.nome
+    if quem != ctx.nome and not gestao:
+        raise HTTPException(
+            status_code=403,
+            detail="Só a gestão pode atribuir processo a outra pessoa.",
+        )
+    try:
+        return processos.assumir(ctx.client, processo_id, quem,
+                                 autor=ctx.nome, forcar=gestao)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.post("/processos/{processo_id}/devolver")
+def processo_devolver(processo_id: str,
+                      body: Optional[ProcessoDevolverReq] = None,
+                      ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+    """Devolve o processo à fila (``responsavel`` := NULL).
+
+    O responsável devolve o próprio; a gestão devolve qualquer um.
+    """
+    gestao = _e_gestao(ctx)
+    rows = ctx.client.select("processos", {"id": f"eq.{processo_id}"})
+    if not rows:
+        raise HTTPException(status_code=404, detail="Processo não encontrado.")
+    atual = rows[0].get("responsavel")
+    if atual and atual != ctx.nome and not gestao:
+        raise HTTPException(
+            status_code=403,
+            detail="Só o responsável ou a gestão pode devolver o processo à fila.",
+        )
+    try:
+        return processos.devolver_fila(
+            ctx.client, processo_id, autor=ctx.nome,
+            motivo=(body.motivo if body else None))
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.post("/processos/{processo_id}/andamentos", status_code=201)
+def processo_andamento(processo_id: str, body: ProcessoAndamentoReq,
+                       ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
+    """Registra andamento externo do protocolo (retorno do gestor, exigência,
+    complementação, deferimento) na timeline do processo."""
+    try:
+        rows = ctx.client.select("processos", {"id": f"eq.{processo_id}"})
+        if not rows:
+            raise HTTPException(status_code=404, detail="Processo não encontrado.")
+        processos.registrar_andamento(
+            ctx.client, processo_id, body.descricao, autor=ctx.nome,
+            metadata={"fonte": body.fonte, "protocolo": body.protocolo})
+        return {"ok": True}
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.get("/processos/{processo_id}")
+def processo_detalhe(processo_id: str,
+                     ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+    """Detalhe: projeto vinculado, anexos, histórico de movimentações e
+    próximos status permitidos."""
+    try:
+        proc = processos.detalhar_processo(ctx.client, processo_id)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
+    if proc is None:
+        raise HTTPException(status_code=404, detail="Processo não encontrado.")
+    proc["seu_papel"] = ctx.papel
+    proc["prontidao"] = _processo_prontidao(proc)
+    return proc
+
+
+def _processo_prontidao(proc: dict) -> dict:
+    """Verificar → anexar → despachar: cruza o checklist do projeto com os
+    anexos vinculados por doc_id e resume a aptidão do processo ao despacho."""
+    proj = proc.get("projeto") or {}
+    vazio = {"resumo": None, "docs_com_anexo": 0,
+             "bloqueantes_sem_anexo": [], "pode_despachar": False}
+    if not proj:
+        return vazio
+    resumo = _documentacao_payload(proj["id"], proj).get("resumo") or {}
+    docs_anexados = {a.get("doc_id") for a in proc.get("anexos") or []
+                     if a.get("doc_id")}
+    status_map = proj.get("documentacao_status") or {}
+    aplicado = checklist_documental.aplicar_checklist(
+        proj.get("mvps_inputs") or {},
+        (proj.get("calculated_kpis") or {}).get("enquadramento_e_financiadores") or {})
+    sem_anexo = []
+    for bloco in aplicado["checklist"]:
+        for doc in bloco["documentos"]:
+            if not doc.get("bloqueia_protocolo"):
+                continue
+            registro = status_map.get(doc["doc_id"]) or {}
+            status = "pronto" if (doc.get("guia") or {}).get("origem") == "plataforma" \
+                else registro.get("status", "pendente")
+            if status not in ("pronto", "dispensado") \
+                    and doc["doc_id"] not in docs_anexados:
+                sem_anexo.append(doc["doc_id"])
+    return {
+        "resumo": resumo,
+        "docs_com_anexo": len(docs_anexados),
+        "bloqueantes_sem_anexo": sem_anexo,
+        "pode_despachar": resumo.get("pronto_para_protocolo", False),
+    }
+
+
+@app.patch("/processos/{processo_id}")
+def processo_editar(processo_id: str, body: ProcessoUpdateReq,
+                    ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
+    """Edita dados do processo (responsável, destino, prioridade, obs.)."""
+    patch = body.model_dump(exclude_none=True)
+    if patch.get("responsavel") and patch["responsavel"] != ctx.nome \
+            and not _e_gestao(ctx):
+        raise HTTPException(
+            status_code=403,
+            detail="Atribuir a terceiros é exclusivo da gestão — use /assumir.",
+        )
+    try:
+        return processos.atualizar_processo(
+            ctx.client, processo_id, patch, ctx.nome)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.post("/processos/{processo_id}/status")
+def processo_status(processo_id: str, body: ProcessoStatusReq,
+                    ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
+    """Transição de status da máquina de atendimento (registra movimentação)."""
+    try:
+        return processos.mudar_status(ctx.client, processo_id, body.status,
+                                      body.autor or ctx.nome, body.descricao)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.post("/processos/{processo_id}/notas", status_code=201)
+def processo_nota(processo_id: str, body: ProcessoNotaReq,
+                  ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
+    """Registra uma movimentação de anotação na timeline do processo."""
+    try:
+        rows = ctx.client.select("processos", {"id": f"eq.{processo_id}"})
+        if not rows:
+            raise HTTPException(status_code=404, detail="Processo não encontrado.")
+        processos.registrar_nota(ctx.client, processo_id, body.texto,
+                                 body.autor or ctx.nome)
+        return {"ok": True}
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.post("/processos/{processo_id}/anexos", status_code=201)
+async def processo_anexo(
+    processo_id: str,
+    arquivo: UploadFile = File(...),
+    doc_id: Optional[str] = Form(None),
+    uploaded_by: Optional[str] = Form(None),
+    ctx: auth.AuthCtx = Depends(auth.require_role("operador")),
+) -> dict:
+    """Upload de documento obrigatório/anexo ao processo (bucket privado)."""
+    conteudo = await arquivo.read()
+    if not conteudo:
+        raise HTTPException(status_code=422, detail="Arquivo vazio.")
+    try:
+        return processos.upload_anexo(
+            ctx.client, processo_id, arquivo.filename or "arquivo",
+            conteudo, arquivo.content_type or "application/octet-stream",
+            doc_id, uploaded_by or ctx.nome, token=ctx.token,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha no storage/persistência: {exc}")
+
+
+@app.get("/processos/{processo_id}/anexos/{anexo_id}")
+def processo_anexo_download(processo_id: str, anexo_id: str,
+                            ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))):
+    """Download de um anexo do processo (sessão autenticada)."""
+    rows = ctx.client.select("processo_anexos", {"id": f"eq.{anexo_id}",
+                                                 "processo_id": f"eq.{processo_id}"})
+    if not rows:
+        raise HTTPException(status_code=404, detail="Anexo não encontrado.")
+    anexo = rows[0]
+    try:
+        dados = processos.download_anexo(anexo, token=ctx.token)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha no storage: {exc}")
+    return Response(
+        content=dados,
+        media_type=anexo.get("mime") or "application/octet-stream",
+        headers={"Content-Disposition": f'inline; filename="{anexo["nome_arquivo"]}"'},
+    )
+
+
+@app.delete("/processos/{processo_id}/anexos/{anexo_id}")
+def processo_anexo_remover(processo_id: str, anexo_id: str,
+                           motivo: Optional[str] = Query(None),
+                           ctx: auth.AuthCtx = Depends(auth.require_role("supervisor"))) -> dict:
+    """Remove um anexo (supervisor+). O motivo fica registrado na timeline."""
+    try:
+        processos.remover_anexo(ctx.client, processo_id, anexo_id,
+                                motivo or "", ctx.nome, token=ctx.token)
+        return {"ok": True}
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha no storage/persistência: {exc}")
+
+
+@app.get("/processos/{processo_id}/zip")
+def processo_zip(processo_id: str,
+                 ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))):
+    """ZIP de despacho: anexos + documentos gerados (Carta/Definitivo PDF)
+    + manifesto com histórico de movimentações."""
+    proc = processos.detalhar_processo(ctx.client, processo_id)
+    if proc is None:
+        raise HTTPException(status_code=404, detail="Processo não encontrado.")
+    gerados: dict = {}
+    proj = proc.get("projeto") or {}
+    kpis = proj.get("calculated_kpis") or {}
+    try:
+        inp = _INPUTS_ADAPTER.validate_python(proj.get("mvps_inputs") or {})
+        gerados["carta_consulta.pdf"] = documents.render_pdf(kpis, inp, definitivo=False)
+        gerados["projeto_definitivo.pdf"] = documents.render_pdf(kpis, inp, definitivo=True)
+    except Exception:
+        pass
+    try:
+        gerados["workbook_bancario.xlsx"] = export_xlsx.generate_viability_xlsx(
+            kpis, inp).getvalue()
+        gerados["deck_executivo.pptx"] = presentations.generate_presentation_pptx(kpis, inp)
+        gerados["efno_payload.json"] = json.dumps(
+            documents.generate_efno_payload(kpis, inp),
+            ensure_ascii=False, indent=2).encode("utf-8")
+    except Exception:
+        pass
+    try:
+        blob = processos.gerar_zip_despacho(ctx.client, processo_id, gerados,
+                                            token=ctx.token)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return Response(
+        content=blob, media_type="application/zip",
+        headers={"Content-Disposition":
+                 f'attachment; filename="dossie_{proc["numero"]}.zip"'},
+    )
+
+
+@app.post("/processos/{processo_id}/despachar")
+def processo_despachar(processo_id: str, body: ProcessoDespachoReq,
+                       ctx: auth.AuthCtx = Depends(auth.require_role("supervisor"))) -> dict:
+    """Registra o despacho do dossiê ao gestor — ação de supervisor."""
+    try:
+        updated = processos.despachar(ctx.client, processo_id, body.orgao_destino,
+                                      body.forma, body.protocolo,
+                                      body.autor or ctx.nome, body.observacao)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+    detalhe = processos.detalhar_processo(ctx.client, processo_id)
+    prontidao = _processo_prontidao(detalhe or {})
+    pend = (prontidao.get("resumo") or {}).get("bloqueantes_pendentes", 0)
+    if pend:
+        updated["aviso_pendencias"] = (
+            f"Dossiê despachado com {pend} documento(s) bloqueante(s) pendente(s)."
+        )
+    return updated
+
+
 @app.get("/documentos/checklist")
 def documentos_checklist(linha: Optional[str] = Query(None)) -> dict:
     """Checklist documental obrigatório para protocolo, por linha de crédito.
@@ -597,9 +1066,9 @@ def _persist_missing_inputs_project(
     if inputs.get("vetor_tocantins_2045_code"):
         row["vetor_tocantins_2045_code"] = inputs["vetor_tocantins_2045_code"]
     try:
-        rows = client.insert("projects", row)
+        rows, _dropped = _insert_project_row(client, row)
     except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail=f"Falha ao persistir no Supabase: {exc}")
+        raise _supabase_persist_error(exc)
     return rows[0].get("id") if rows else None
 
 
@@ -745,6 +1214,7 @@ def _voice_extraction_payload(transcript: str) -> dict:
     }
     return {
         "extraction": extraction.model_dump(),
+        "ai_status": dict(ai_flows.LLM_STATUS),
         "inputs_parciais": inputs_parciais,
         "missing_human_nodes": detect_missing_human_inputs(inputs_parciais),
         "template_defaults": detect_template_default_inheritance(inputs_parciais),
@@ -1168,6 +1638,56 @@ def project_export_xlsx(project_id: str):
     return Response(
         content=output.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/projects/{project_id}/export/pacote")
+def project_export_pacote(project_id: str):
+    """Pacote completo de export (ZIP): workbook .xlsx + deck .pptx +
+    Projeto Definitivo/Carta Consulta .pdf + Carta Consulta .html +
+    payload e-FNO .json + manifesto. Registra a geração no histórico dos
+    processos vinculados (pipeline projeto → vault)."""
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    row = rows[0]
+    kpis = row.get("calculated_kpis") or {}
+    try:
+        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"mvps_inputs armazenado é inválido: {exc}",
+        )
+    procs: List[Dict[str, Any]] = []
+    try:
+        procs = client.select("processos", {"project_id": f"eq.{project_id}",
+                                            "order": "updated_at.desc", "limit": "5"})
+    except Exception:
+        procs = []
+    blob = export_pacote.build_pacote_zip(
+        kpis, inp,
+        meta={"project_id": project_id,
+              "numero_processo": procs[0]["numero"] if procs else None})
+    for proc in procs:
+        try:
+            processos.registrar_exportacao(
+                client, proc["id"],
+                "Pacote de export gerado (xlsx + pptx + pdf + html + efno + manifesto)",
+                metadata={"artefato": "pacote_export", "destino": "vault_fomento"})
+        except Exception:
+            pass
+    safe_name = re.sub(r'[^a-zA-Z0-9_-]', '_', inp.razao_social or 'Projeto')
+    filename = f"Pacote_Export_{safe_name}_{project_id[:8]}.zip"
+    return Response(
+        content=blob, media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
