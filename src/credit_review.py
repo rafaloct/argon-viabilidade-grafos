@@ -1,0 +1,786 @@
+"""Motor de revisão pré-protocolo — porte pt-BR do FinClaw credit-DD-review.
+
+Simula deterministicamente a due diligence de crédito que o gestor da linha de
+fomento (BASA/FNO, BNDES, Pronampe, FINEP…) executaria sobre o resultado do
+motor de viabilidade, antes de aceitar o protocolo do projeto empresarial.
+
+``build_credit_review`` consome o dict retornado por
+``FinancialViabilityDAG.evaluate`` (``kpis``) e os inputs MVPS (dataclass ou
+dict) e produz um pacote estruturado em pt-BR com três severidades —
+``bloqueadores`` (impedem o protocolo), ``verificacoes_prioritarias``
+(ressalvas a resolver em análise) e ``atencao_geral`` (acompanhamento) — além
+de gaps de evidência documental (checklist por linha), complementos
+solicitados, perguntas ao cliente e mitigação sugerida.
+
+Parecer final: ``travar`` se houver qualquer bloqueador;
+``seguir_com_ressalvas`` se houver verificação prioritária; senão ``seguir``.
+
+Padrão portado de
+``.agents/skills/bank-t123-credit-dd-review/scripts/corporate_credit_review_points.py``
+(dedupe preservando ordem, severidades, fail-visible): as mensagens são pt-BR
+e cada achado carrega ``por_que_importa`` + ``como_resolver``.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from typing import Any, Dict, List, Optional, Tuple
+
+from src.checklist_documental import (
+    CHECKLIST_DOCUMENTAL,
+    aplicar_checklist,
+    resolver_linhas_do_projeto,
+)
+from src.engine import (
+    detect_missing_human_inputs,
+    detect_template_default_inheritance,
+)
+
+PARECER_SEGUIR = "seguir"
+PARECER_RESSALVAS = "seguir_com_ressalvas"
+PARECER_TRAVAR = "travar"
+
+_ROTULOS_PARECER = {
+    PARECER_SEGUIR: "SEGUIR PARA PROTOCOLO",
+    PARECER_RESSALVAS: "SEGUIR COM RESSALVAS",
+    PARECER_TRAVAR: "NÃO PROTOCOLAR",
+}
+
+DISCLAIMER_PARECER = (
+    "Este parecer pré-protocolo é uma simulação automatizada de due diligence "
+    "de crédito gerada pela plataforma Desenvolve TO. Não substitui a análise "
+    "e a decisão do gestor da linha de fomento nem constitui compromisso de "
+    "concessão de crédito. Confirme cada verificação e gap documental com o "
+    "proponente antes do protocolo."
+)
+
+# Ordem de apresentação das fases do processo de crédito nos gaps de evidência.
+_ORDEM_FASES = ("cadastro", "projeto", "garantia", "licenciamento", "contratacao")
+
+_PISO_DSCR_DEFAULT = 1.30
+_CONTRAPARTIDA_MINIMA_PCT = 0.15
+_TOLERANCIA_RESIDUO_USOS_FONTES = 0.01
+
+# Seções núcleo do resultado do motor — ausência de conteúdo em todas indica
+# que o projeto não foi efetivamente avaliado (fail-visible, nunca "seguir").
+_SECOES_MOTOR = ("solvencia_bancaria", "indicadores_viabilidade", "usos_e_fontes")
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _inputs_dict(inp: Any) -> Dict[str, Any]:
+    """Normaliza ``inp`` (dataclass MVPS ou dict) em dict de payload."""
+    if inp is None:
+        return {}
+    if dataclasses.is_dataclass(inp):
+        try:
+            return dataclasses.asdict(inp)
+        except Exception:
+            return {}
+    try:
+        return dict(inp)
+    except (TypeError, ValueError):
+        return {}
+
+
+def _num(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
+
+
+def _as_dict(v: Any) -> Dict[str, Any]:
+    return v if isinstance(v, dict) else {}
+
+
+def _as_list(v: Any) -> List[Any]:
+    return list(v) if isinstance(v, (list, tuple)) else []
+
+
+def _brl(valor: Any) -> str:
+    """Formata em R$ pt-BR: separador de milhar '.', decimal ','."""
+    if not _num(valor):
+        return "—"
+    return f"{float(valor):,.2f}".replace(",", "\x00").replace(".", ",").replace("\x00", ".")
+
+
+def _fmt_num(valor: Any, casas: int = 2) -> str:
+    if not _num(valor):
+        return "—"
+    return f"{float(valor):.{casas}f}".replace(".", ",")
+
+
+def _achado(item: str, por_que_importa: str, como_resolver: str) -> Dict[str, str]:
+    return {
+        "item": item,
+        "por_que_importa": por_que_importa,
+        "como_resolver": como_resolver,
+    }
+
+
+def _dedupe(items: List[str]) -> List[str]:
+    """Dedupe de strings preservando ordem (padrão do skill FinClaw)."""
+    seen = set()
+    out: List[str] = []
+    for item in items:
+        text = str(item).strip()
+        if text and text not in seen:
+            seen.add(text)
+            out.append(text)
+    return out
+
+
+def _dedupe_achados(items: List[Dict[str, str]]) -> List[Dict[str, str]]:
+    """Dedupe de achados por ``item``, preservando ordem."""
+    seen = set()
+    out: List[Dict[str, str]] = []
+    for it in items:
+        key = str(it.get("item", "")).strip()
+        if key and key not in seen:
+            seen.add(key)
+            out.append(it)
+    return out
+
+
+def _elegivel_para_fase(
+    linhas_elegiveis: List[Dict[str, Any]],
+    chaves_checklist: set,
+) -> Optional[Dict[str, Any]]:
+    """Primeira linha elegível cuja chave de checklist tem gap na fase."""
+    for linha in linhas_elegiveis:
+        resolvidas = resolver_linhas_do_projeto(None, [linha])
+        if any(chave in chaves_checklist for chave in resolvidas):
+            return linha
+    return linhas_elegiveis[0] if linhas_elegiveis else None
+
+
+# ---------------------------------------------------------------------------
+# Builders de severidade
+# ---------------------------------------------------------------------------
+
+def _build_bloqueadores(
+    missing: List[Dict[str, str]],
+    solv: Dict[str, Any],
+    enq_presente: bool,
+    enq: Dict[str, Any],
+    razao_social: str,
+    cnpj: str,
+    tem_resultado: bool,
+    tem_divida: bool,
+) -> List[Dict[str, str]]:
+    itens: List[Dict[str, str]] = []
+
+    if not tem_resultado:
+        itens.append(_achado(
+            item=(
+                "Resultado do motor de viabilidade ausente — reavaliar o "
+                "projeto antes do protocolo."
+            ),
+            por_que_importa=(
+                "Sem o resultado calculado (KPIs, solvência, usos e fontes) "
+                "não há evidência para emitir parecer — um 'seguir' seria "
+                "um sinal verde sem base."
+            ),
+            como_resolver=(
+                "Executar/reavaliar o projeto no motor de viabilidade e "
+                "reenviar o resultado à revisão."
+            ),
+        ))
+
+    for m in missing:
+        if not isinstance(m, dict):
+            continue
+        itens.append(_achado(
+            item=f"Dado-raiz ausente: {m.get('pergunta_ao_usuario', m.get('node_id', ''))}",
+            por_que_importa=(
+                "Nó-raiz que nenhum conector público (CNPJ/IBGE/SEFAZ/RFB) "
+                "consegue inferir — sem ele o projeto não pode ser avaliado "
+                "nem protocolado junto ao gestor."
+            ),
+            como_resolver="Responder à Trilha / coleta WhatsApp.",
+        ))
+
+    media_icsd = solv.get("media_icsd_cfads")
+    # Sem demanda de dívida (financiamento 0 e nenhum ICSD observado), o
+    # motor emite media_icsd_cfads = 0.0 — não é insolvência, é projeto
+    # integralmente próprio; o bloqueador só se aplica quando há dívida.
+    if _num(media_icsd) and media_icsd < 1.0 and tem_divida:
+        itens.append(_achado(
+            item="Projeto não gera caixa suficiente para servir a dívida em nenhum cenário.",
+            por_que_importa=(
+                f"ICSD-CFADS médio de {_fmt_num(media_icsd)} < 1,00 — o CFADS "
+                "não cobre o serviço da dívida, o que inviabiliza a operação "
+                "sob qualquer política de crédito."
+            ),
+            como_resolver=(
+                "Revisar premissas de receita/custos e renegociar prazo, "
+                "carência ou alavancagem antes de qualquer protocolo."
+            ),
+        ))
+
+    residuo = solv.get("invariante_usos_fontes_residuo_rs")
+    if _num(residuo) and abs(residuo) > _TOLERANCIA_RESIDUO_USOS_FONTES:
+        itens.append(_achado(
+            item="Usos ≠ Fontes — inconsistência interna do projeto.",
+            por_que_importa=(
+                f"O invariante contábil Usos = Fontes fecha com resíduo de "
+                f"R$ {_brl(residuo)} — o dossiê seria devolvido na primeira "
+                "conferência do gestor."
+            ),
+            como_resolver=(
+                "Revisar os nós de usos e fontes no motor até o resíduo "
+                "zerar (tolerância ± R$ 0,01)."
+            ),
+        ))
+
+    if enq_presente:
+        elegiveis = _as_list(enq.get("linhas_elegiveis"))
+        if not elegiveis:
+            itens.append(_achado(
+                item="Nenhuma linha de crédito elegível — sem objeto de protocolo.",
+                por_que_importa=(
+                    "O enquadramento legal não retornou nenhuma linha "
+                    "(FNO/FCO/FNE, BNDES, Pronampe, FINEP) para o porte, "
+                    "setor e jurisdição do projeto."
+                ),
+                como_resolver=(
+                    "Rever porte, setor, UF e inovação (PD&I) do projeto; "
+                    "sem linha elegível não há objeto de protocolo."
+                ),
+            ))
+
+    if not razao_social and not cnpj:
+        itens.append(_achado(
+            item="Proponente não identificado.",
+            por_que_importa=(
+                "Sem razão social nem CNPJ/CPF não há como abrir cadastro, "
+                "consultar restrições ou protocolar a proposta."
+            ),
+            como_resolver="Responder à Trilha / coleta WhatsApp.",
+        ))
+
+    return _dedupe_achados(itens)
+
+
+def _build_verificacoes(
+    solv: Dict[str, Any],
+    politica: Dict[str, Any],
+    indic: Dict[str, Any],
+    usos: Dict[str, Any],
+    aud: Dict[str, Any],
+    template: Dict[str, Any],
+) -> List[Dict[str, str]]:
+    itens: List[Dict[str, str]] = []
+
+    piso = politica.get("piso_dscr")
+    piso = piso if _num(piso) else _PISO_DSCR_DEFAULT
+    anos_abaixo = _as_list(politica.get("anos_abaixo_do_piso"))
+    if anos_abaixo:
+        anos_txt = ", ".join(str(a) for a in anos_abaixo)
+        itens.append(_achado(
+            item=(
+                f"ICSD-CFADS abaixo do piso {_fmt_num(piso)} no(s) ano(s) "
+                f"{anos_txt} — renegociar prazo/carência ou alavancagem."
+            ),
+            por_que_importa=(
+                "O gestor aplica o piso de DSCR ano a ano: um único "
+                "exercício abaixo do mínimo já embarga a aprovação na "
+                "política de crédito."
+            ),
+            como_resolver=(
+                f"Alongar prazo/carência ou reduzir a alavancagem até o "
+                f"ICSD-CFADS ficar ≥ {_fmt_num(piso)} em todos os anos."
+            ),
+        ))
+
+    vpl = indic.get("vpl_liquido_12aa_rs")
+    if _num(vpl) and vpl < 0:
+        itens.append(_achado(
+            item="VPL negativo — projeto destrói valor sob a TMA.",
+            por_que_importa=(
+                f"VPL de R$ {_brl(vpl)} no horizonte de 12 anos: o projeto "
+                "não remunera o capital investido ao custo de oportunidade "
+                "adotado."
+            ),
+            como_resolver=(
+                "Revisar premissas de receita, CAPEX e TMA; considerar "
+                "subvenções ou linhas com custo menor antes de protocolar."
+            ),
+        ))
+
+    tir = indic.get("tir_interna_6_anos_pct")
+    tma = aud.get("tma_efetiva_aa")
+    if _num(tir):
+        if _num(tma) and tir < tma * 100:
+            itens.append(_achado(
+                item=(
+                    f"TIR de 6 anos ({_fmt_num(tir, 1)}% a.a.) abaixo da TMA "
+                    f"adotada ({_fmt_num(tma * 100, 1)}% a.a.)."
+                ),
+                por_que_importa=(
+                    "O projeto não remunera o custo de oportunidade do "
+                    "capital no horizonte analisado."
+                ),
+                como_resolver=(
+                    "Revisar receita, CAPEX e TMA; avaliar redução da "
+                    "alavancagem ou fontes mais baratas."
+                ),
+            ))
+        elif not _num(tma) and tir < 0:
+            itens.append(_achado(
+                item=(
+                    f"TIR de 6 anos negativa ({_fmt_num(tir, 1)}% a.a.) — "
+                    "projeto destrói valor em qualquer custo de capital."
+                ),
+                por_que_importa=(
+                    "Sem TMA no resultado não é possível confrontar, mas "
+                    "TIR negativa já evidencia inviabilidade econômica."
+                ),
+                como_resolver=(
+                    "Revisar premissas do fluxo de caixa antes de protocolar."
+                ),
+            ))
+
+    produto_base = template.get("produto_base_template") or "caso-base"
+    for s in _as_list(template.get("campos_suspeitos")):
+        if not isinstance(s, dict):
+            continue
+        campo = s.get("campo", "")
+        status = s.get("status") or "REQUIRES_CONFIRMATION"
+        itens.append(_achado(
+            item=(
+                f"Parâmetro '{campo}' possivelmente herdado do caso-base "
+                f"'{produto_base}' — confirmar com o empreendedor."
+            ),
+            por_que_importa=(
+                f"{s.get('motivo', 'valor do caso-base')} (status {status}). "
+                "Parâmetros técnicos herdados do modelo distorcem receita, "
+                "custos e a própria elegibilidade."
+            ),
+            como_resolver=(
+                "Revisar o parâmetro técnico com o empreendedor antes do "
+                "protocolo."
+            ),
+        ))
+
+    margem = solv.get("margem_liquida_media_pct")
+    if _num(margem) and margem < 0:
+        itens.append(_achado(
+            item="Margem líquida média negativa.",
+            por_que_importa=(
+                f"Margem líquida média de {_fmt_num(margem, 1)}% no horizonte "
+                "— o projeto opera com prejuízo recorrente."
+            ),
+            como_resolver=(
+                "Revisar preços, ficha técnica e custos fixos/variáveis com "
+                "o empreendedor."
+            ),
+        ))
+
+    fin = usos.get("financiamento_fomento_rs")
+    usos_total = usos.get("usos_total_rs")
+    if _num(fin):
+        if fin < 0:
+            itens.append(_achado(
+                item=(
+                    f"Demanda de financiamento negativa (R$ {_brl(fin)}) — "
+                    "inconsistente."
+                ),
+                por_que_importa=(
+                    "Financiamento de fomento negativo indica erro na "
+                    "montagem de usos e fontes."
+                ),
+                como_resolver="Revisar os nós de usos e fontes no motor.",
+            ))
+        elif _num(usos_total) and fin > usos_total:
+            itens.append(_achado(
+                item=(
+                    f"Financiamento de fomento (R$ {_brl(fin)}) excede os "
+                    f"usos totais (R$ {_brl(usos_total)}) — demanda "
+                    "inconsistente."
+                ),
+                por_que_importa=(
+                    "Nenhuma linha libera mais do que o total dos usos do "
+                    "projeto; a demanda está incoerente."
+                ),
+                como_resolver=(
+                    "Revisar percentual de financiamento e composição dos "
+                    "usos antes de protocolar."
+                ),
+            ))
+
+    return _dedupe_achados(itens)
+
+
+def _build_atencao(
+    solv: Dict[str, Any],
+    indic: Dict[str, Any],
+    usos: Dict[str, Any],
+) -> List[Dict[str, str]]:
+    itens: List[Dict[str, str]] = []
+
+    fin = usos.get("financiamento_fomento_rs")
+    usos_total = usos.get("usos_total_rs")
+    if _num(fin) and fin == 0 and _num(usos_total) and usos_total > 0:
+        itens.append(_achado(
+            item="Sem demanda de crédito — projeto integralmente próprio.",
+            por_que_importa=(
+                "O projeto não demanda financiamento de fomento; o dossiê "
+                "de crédito perde o objeto, restando apenas a viabilidade."
+            ),
+            como_resolver=(
+                "Confirmar com o empreendedor se há intenção de financiar "
+                "parcela dos usos."
+            ),
+        ))
+
+    proprios = usos.get("recursos_proprios_rs")
+    if (
+        _num(fin) and fin > 0
+        and _num(usos_total) and usos_total > 0
+        and _num(proprios) and proprios / usos_total < _CONTRAPARTIDA_MINIMA_PCT
+    ):
+        itens.append(_achado(
+            item="Contrapartida própria abaixo de 15% — gestores costumam exigir mínimo.",
+            por_que_importa=(
+                f"Recursos próprios de R$ {_brl(proprios)} equivalem a "
+                f"{_fmt_num(proprios / usos_total * 100, 1)}% dos usos "
+                "totais; gestores em geral exigem contrapartida mínima."
+            ),
+            como_resolver=(
+                "Comprovar contrapartida adicional (aporte de sócios, "
+                "imobilizações) ou reduzir a alavancagem."
+            ),
+        ))
+
+    payback = indic.get("payback_descontado_anos")
+    if _num(payback) and payback > 5:
+        itens.append(_achado(
+            item="Payback descontado longo.",
+            por_que_importa=(
+                f"Retorno descontado em {_fmt_num(payback, 1)} anos — quanto "
+                "maior o prazo, maior a exposição do gestor a risco de "
+                "mercado e execução."
+            ),
+            como_resolver=(
+                "Avaliar carência maior, reforço de garantias ou revisão "
+                "das premissas de ramp-up."
+            ),
+        ))
+
+    return _dedupe_achados(itens)
+
+
+def _build_gaps(
+    checklist: Dict[str, Any],
+) -> Tuple[List[Dict[str, Any]], set]:
+    """Gaps de evidência: bloqueantes de protocolo primeiro, depois os demais
+    obrigatórios — dedup por documento preservando ordem (mesma semântica do
+    ``_PENDENTES.txt``: a plataforma só gera os artefatos do projeto, todos os
+    demais documentos do checklist são pendentes do proponente)."""
+    gaps: List[Dict[str, Any]] = []
+    chaves_garantia: set = set()
+    seen: set = set()
+
+    blocos = _as_list(checklist.get("checklist"))
+
+    def _docs_ordenados():
+        # bloqueantes de protocolo de todas as linhas primeiro; depois os
+        # demais obrigatórios — ordem global, dedup por documento a seguir.
+        for bloco in blocos:
+            bloco = _as_dict(bloco)
+            for d in _as_list(bloco.get("documentos")):
+                if _as_dict(d).get("bloqueia_protocolo"):
+                    yield bloco, d
+        for bloco in blocos:
+            bloco = _as_dict(bloco)
+            for d in _as_list(bloco.get("documentos")):
+                if not _as_dict(d).get("bloqueia_protocolo") and _as_dict(d).get("obrigatorio"):
+                    yield bloco, d
+
+    for bloco, d in _docs_ordenados():
+        d = _as_dict(d)
+        linha_nome = bloco.get("nome") or bloco.get("linha") or ""
+        linha_chave = bloco.get("linha") or ""
+        doc = str(d.get("doc") or "").strip()
+        if not doc or doc in seen:
+            continue
+        seen.add(doc)
+        bloqueia = bool(d.get("bloqueia_protocolo"))
+        gaps.append({
+            "doc": doc,
+            "linha": linha_nome,
+            "fase": d.get("fase") or "",
+            "orgao_emissor": d.get("orgao_emissor") or "",
+            "base_legal": d.get("base_legal") or "",
+            "bloqueia_protocolo": bloqueia,
+        })
+        if d.get("fase") == "garantia" and linha_chave:
+            chaves_garantia.add(linha_chave)
+
+    return gaps, chaves_garantia
+
+
+# ---------------------------------------------------------------------------
+# API pública
+# ---------------------------------------------------------------------------
+
+def build_credit_review(
+    kpis: Optional[Dict[str, Any]],
+    inp: Any,
+) -> Dict[str, Any]:
+    """Constrói o pacote de revisão pré-protocolo (determinístico, pt-BR).
+
+    ``kpis``: dict de ``FinancialViabilityDAG.evaluate()`` (tolera ``None``).
+    ``inp``: ``MinimumViableProjectInputs`` ou dict equivalente.
+    """
+    inputs_dict = _inputs_dict(inp)
+    result = dict(kpis) if isinstance(kpis, dict) else {}
+
+    solv = _as_dict(result.get("solvencia_bancaria"))
+    politica = _as_dict(solv.get("politica"))
+    indic = _as_dict(result.get("indicadores_viabilidade"))
+    usos = _as_dict(result.get("usos_e_fontes"))
+    enq_presente = "enquadramento_e_financiadores" in result
+    enq = _as_dict(result.get("enquadramento_e_financiadores"))
+    aud = _as_dict(result.get("auditoria_grafo"))
+
+    # Resultado considerado presente somente quando as três seções núcleo do
+    # motor estão completas (dicts não vazios) — um resultado parcial ou
+    # truncado bloqueia o parecer em vez de emitir um "seguir" sem base
+    # calculada.
+    tem_resultado = all(
+        isinstance(result.get(s), dict) and result.get(s) for s in _SECOES_MOTOR
+    )
+
+    fin = usos.get("financiamento_fomento_rs")
+    media_icsd = solv.get("media_icsd_cfads")
+    piso = politica.get("piso_dscr")
+    piso = piso if _num(piso) else _PISO_DSCR_DEFAULT
+    # Há dívida a servir quando o projeto demanda financiamento ou quando o
+    # motor observou algum ICSD-CFADS não-nulo ano a ano.
+    icsd_anos = _as_list(solv.get("icsd_cfads_ano_a_ano"))
+    tem_divida = (_num(fin) and fin > 0) or any(_num(v) for v in icsd_anos)
+
+    razao_social = str(inputs_dict.get("razao_social") or "").strip()
+    cnpj = str(inputs_dict.get("cnpj_ou_cpf") or "").strip()
+    proponente = razao_social or cnpj or "Proponente não identificado"
+    municipio = str(inputs_dict.get("municipio") or "").strip()
+
+    try:
+        missing = _as_list(detect_missing_human_inputs(inputs_dict))
+    except Exception:
+        missing = []
+
+    try:
+        template = _as_dict(detect_template_default_inheritance(inputs_dict))
+    except Exception:
+        template = {"campos_suspeitos": []}
+    campos_suspeitos = _as_list(template.get("campos_suspeitos"))
+
+    try:
+        checklist = _as_dict(aplicar_checklist(inputs_dict, enq or None))
+    except Exception:
+        checklist = {"linhas_resolvidas": [], "checklist": []}
+
+    bloqueadores = _build_bloqueadores(
+        missing, solv, enq_presente, enq, razao_social, cnpj,
+        tem_resultado, tem_divida,
+    )
+    verificacoes = _build_verificacoes(
+        solv, politica, indic, usos, aud, template,
+    )
+    atencao = _build_atencao(solv, indic, usos)
+
+    gaps, chaves_garantia = _build_gaps(checklist)
+
+    complementos = _dedupe([
+        f"Obter {g['doc']} ({g['fase']}) junto a {g['orgao_emissor']} — "
+        f"exigido na linha {g['linha']}."
+        for g in gaps if g["bloqueia_protocolo"]
+    ])
+
+    vpl = indic.get("vpl_liquido_12aa_rs")
+    tir = indic.get("tir_interna_6_anos_pct")
+
+    perguntas = _dedupe([
+        f"Qual a decomposição dos R$ {_brl(fin)} de financiamento solicitado "
+        "— itens de CAPEX, obras, giro?",
+        "Se o primeiro pagamento da receita operacional atrasar 90 dias, "
+        "qual o plano de contingência para o serviço da dívida?",
+        "Quais garantias reais serão ofertadas (alienação de máquinas, "
+        "imóvel, aval dos sócios, FGI) e estão livres de ônus?",
+        "As certidões negativas federais, estaduais e de FGTS estarão "
+        "válidas na data prevista do protocolo?",
+    ])
+
+    mitigacao: List[str] = []
+    if chaves_garantia:
+        elegivel = _as_dict(_elegivel_para_fase(
+            _as_list(enq.get("linhas_elegiveis")), chaves_garantia,
+        ))
+        nome_linha = elegivel.get("linha") or "linha elegível"
+        garantias = _as_list(elegivel.get("garantias_aceitas"))[:3]
+        gar_txt = ", ".join(str(g) for g in garantias) or "garantias reais ou fidejussórias"
+        mitigacao.append(
+            f"Estruturar garantia aceita pela linha {nome_linha}: "
+            f"{gar_txt} ou FGI/FAMPE."
+        )
+    anos_abaixo = _as_list(politica.get("anos_abaixo_do_piso"))
+    if anos_abaixo or (tem_divida and _num(media_icsd) and media_icsd < piso):
+        mitigacao.append(
+            f"Alongar prazo/carência ou reduzir alavancagem até ICSD-CFADS "
+            f"≥ {_fmt_num(piso)}."
+        )
+    if campos_suspeitos:
+        mitigacao.append(
+            "Revisar parâmetros técnicos com o empreendedor antes do protocolo."
+        )
+    mitigacao.append(
+        "Confrontar oportunidades convergentes (ver "
+        "Oportunidades_Convergentes.txt) como sinal de demanda pública."
+    )
+    mitigacao = _dedupe(mitigacao)
+
+    gestor = enq.get("instituicao_gestora_regional")
+    if not gestor:
+        blocos = _as_list(checklist.get("checklist"))
+        gestor = _as_dict(blocos[0]).get("gestor") if blocos else None
+
+    resumo = {
+        "fundo_competente": enq.get("fundo_constitucional_competente"),
+        "gestor": gestor,
+        "linhas_resolvidas": _as_list(checklist.get("linhas_resolvidas")),
+        "financiamento_fomento_rs": fin,
+        "vpl_liquido_rs": vpl,
+        "tir_6_anos_pct": tir,
+        "media_icsd_cfads": media_icsd,
+        "documentos_bloqueantes_total": sum(
+            1 for g in gaps if g["bloqueia_protocolo"]
+        ),
+        "campos_requires_confirmation": len(campos_suspeitos),
+    }
+
+    parecer = (
+        PARECER_TRAVAR if bloqueadores
+        else PARECER_RESSALVAS if verificacoes
+        else PARECER_SEGUIR
+    )
+
+    return {
+        "proponente": proponente,
+        "municipio": municipio,
+        "parecer": parecer,
+        "bloqueadores": bloqueadores,
+        "verificacoes_prioritarias": verificacoes,
+        "atencao_geral": atencao,
+        "gaps_evidencia": gaps,
+        "complementos_solicitados": complementos,
+        "perguntas_cliente": perguntas,
+        "mitigacao_sugerida": mitigacao,
+        "resumo": resumo,
+        "disclaimer": DISCLAIMER_PARECER,
+    }
+
+
+def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
+    """Renderiza o pacote de revisão em markdown pt-BR (determinístico)."""
+    review = _as_dict(review)
+    inputs_dict = _inputs_dict(inp)
+    proponente = (
+        review.get("proponente")
+        or str(inputs_dict.get("razao_social") or "").strip()
+        or "Proponente não identificado"
+    )
+    municipio = (
+        review.get("municipio")
+        or str(inputs_dict.get("municipio") or "").strip()
+        or "—"
+    )
+    parecer = review.get("parecer") or PARECER_TRAVAR
+    rotulo = _ROTULOS_PARECER.get(parecer, str(parecer).upper())
+    resumo = _as_dict(review.get("resumo"))
+    linhas_resolvidas = _as_list(resumo.get("linhas_resolvidas"))
+    # Chaves de checklist ("fno_basa") → nome legível da linha quando existe.
+    linhas_txt = ", ".join(
+        str(_as_dict(CHECKLIST_DOCUMENTAL.get(str(l))).get("nome") or l)
+        for l in linhas_resolvidas
+    ) or "—"
+
+    lines: List[str] = [
+        f"# PARECER PRÉ-PROTOCOLO — {proponente}",
+        "",
+        f"**Parecer:** `{parecer}` — {rotulo}",
+        f"**Município:** {municipio}",
+        f"**Fundo competente:** {resumo.get('fundo_competente') or '—'}",
+        f"**Gestor:** {resumo.get('gestor') or '—'}",
+        "",
+        "## Resumo executivo",
+        f"- Linhas de crédito resolvidas: {linhas_txt}",
+        f"- Financiamento de fomento: R$ {_brl(resumo.get('financiamento_fomento_rs'))}",
+        f"- VPL líquido (12 anos): R$ {_brl(resumo.get('vpl_liquido_rs'))}",
+        f"- TIR (6 anos): {_fmt_num(resumo.get('tir_6_anos_pct'), 1)}% a.a.",
+        f"- ICSD-CFADS médio: {_fmt_num(resumo.get('media_icsd_cfads'))}",
+        f"- Documentos bloqueantes de protocolo: "
+        f"{resumo.get('documentos_bloqueantes_total', 0)}",
+        f"- Campos REQUIRES_CONFIRMATION: "
+        f"{resumo.get('campos_requires_confirmation', 0)}",
+        "",
+    ]
+
+    for titulo, chave in (
+        ("Bloqueadores", "bloqueadores"),
+        ("Verificações prioritárias", "verificacoes_prioritarias"),
+        ("Atenção geral", "atencao_geral"),
+    ):
+        lines.append(f"## {titulo}")
+        itens = _as_list(review.get(chave))
+        if not itens:
+            lines.append("- Nenhum item nesta severidade.")
+        else:
+            for it in itens:
+                it = _as_dict(it)
+                lines.append(f"- **{it.get('item', '')}**")
+                if it.get("por_que_importa"):
+                    lines.append(f"  - Por que importa: {it['por_que_importa']}")
+                if it.get("como_resolver"):
+                    lines.append(f"  - Como resolver: {it['como_resolver']}")
+        lines.append("")
+
+    lines.append("## Gaps de evidência documental")
+    gaps = [_as_dict(g) for g in _as_list(review.get("gaps_evidencia"))]
+    if not gaps:
+        lines.append("- Nenhum gap identificado.")
+    else:
+        fases = [f for f in _ORDEM_FASES if any(g.get("fase") == f for g in gaps)]
+        for g in gaps:
+            fase = g.get("fase")
+            if fase not in fases:
+                fases.append(fase)
+        for fase in fases:
+            lines.append(f"### Fase: {fase}")
+            for g in gaps:
+                if g.get("fase") != fase:
+                    continue
+                marca = " **[bloqueia protocolo]**" if g.get("bloqueia_protocolo") else ""
+                lines.append(
+                    f"- {g.get('doc')} — linha {g.get('linha')}; "
+                    f"órgão emissor: {g.get('orgao_emissor')}.{marca}"
+                )
+    lines.append("")
+
+    for titulo, chave in (
+        ("Complementos solicitados", "complementos_solicitados"),
+        ("Perguntas ao cliente", "perguntas_cliente"),
+        ("Mitigação sugerida", "mitigacao_sugerida"),
+    ):
+        lines.append(f"## {titulo}")
+        itens = _as_list(review.get(chave))
+        if not itens:
+            lines.append("- Nenhum.")
+        else:
+            lines.extend(f"- {item}" for item in itens)
+        lines.append("")
+
+    lines.append(f"*{review.get('disclaimer') or DISCLAIMER_PARECER}*")
+    return "\n".join(lines)

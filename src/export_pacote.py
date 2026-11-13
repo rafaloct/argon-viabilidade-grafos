@@ -9,6 +9,8 @@ documentos exigidos pelo checklist documental são agrupados em pastas por
 fase do processo de crédito (cadastro, projeto, garantia, licenciamento,
 contratação), os artefatos gerados vão para ``02_PROJETO/`` e cada pasta
 carrega ``_PENDENTES.txt`` listando honestamente o que ainda falta anexar.
+Desde o M91 o arquivo é aberto por ``00_REVISAO_BANCARIA/`` — o parecer
+pré-protocolo simulado (revisão bancária), primeiro membro do ZIP.
 
 Usado pelo endpoint ``GET /projects/{id}/export/pacote`` e enriquece o
 ZIP de despacho dos processos de atendimento (pipeline projeto → vault).
@@ -24,7 +26,14 @@ import zipfile
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from src import checklist_documental, documents, export_xlsx, opportunities, presentations
+from src import (
+    checklist_documental,
+    credit_review,
+    documents,
+    export_xlsx,
+    opportunities,
+    presentations,
+)
 
 
 # Pastas do dossiê eletrônico por fase do processo de crédito, no padrão
@@ -38,6 +47,7 @@ _FASES_DOSSIE: List[tuple[str, str]] = [
 ]
 
 _PASTA_PROJETO = "02_PROJETO"
+_PARECER_PATH = "00_REVISAO_BANCARIA/Parecer_Pre_Protocolo.md"
 
 
 def _san(nome: str) -> str:
@@ -176,6 +186,16 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
     gerados: Dict[str, bytes] = {}
     falhas: Dict[str, str] = {}
 
+    # Parecer pré-protocolo (revisão bancária simulada) abre o dossiê — é a
+    # primeira leitura do gestor antes dos artefatos do projeto.
+    try:
+        gerados[_PARECER_PATH] = (
+            credit_review.render_parecer_markdown(
+                credit_review.build_credit_review(kpis, inp), inp
+            ).encode("utf-8"))
+    except Exception as exc:  # noqa: BLE001 — artefato independente
+        falhas["Parecer_Pre_Protocolo.md"] = str(exc)
+
     try:
         gerados[f"{_PASTA_PROJETO}/Planilha_Viabilidade.xlsx"] = (
             export_xlsx.generate_viability_xlsx(kpis, inp).getvalue())
@@ -248,6 +268,7 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
         "",
         "| Pasta | Conteúdo |",
         "|---|---|",
+        "| `00_REVISAO_BANCARIA/` | Parecer pré-protocolo simulado (revisão bancária) |",
         "| `01_CADASTRO/` | Documentos cadastrais do proponente — ver `_PENDENTES.txt` |",
         "| `02_PROJETO/` | Artefatos gerados: Projeto Definitivo, Carta Consulta (PDF/HTML), planilha bancária XLSX, deck executivo, payload e-FNO e radar de oportunidades |",
         "| `03_GARANTIA/` | Documentos de garantia — ver `_PENDENTES.txt` |",
@@ -256,7 +277,7 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
         "",
         "## Pendências",
         "",
-        "Cada pasta contém `_PENDENTES.txt` com os documentos exigidos pela",
+        "Cada pasta de fase (01–05) contém `_PENDENTES.txt` com os documentos exigidos pela",
         "linha de crédito que ainda precisam ser anexados — incluindo os que",
         "**bloqueiam o protocolo**. Confirme nomenclatura e cadastro único",
         "com o gestor antes da entrega.",
@@ -269,6 +290,11 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        # O parecer pré-protocolo é o primeiro membro do ZIP — o documento
+        # que o gestor lê antes de qualquer anexo.
+        parecer = gerados.pop(_PARECER_PATH, None)
+        if parecer is not None:
+            z.writestr(_san(_PARECER_PATH), parecer)
         for pasta, fase in _FASES_DOSSIE:
             z.writestr(_san(f"{pasta}/_PENDENTES.txt"),
                        _pendentes_txt(fase, pendentes.get(fase, []))

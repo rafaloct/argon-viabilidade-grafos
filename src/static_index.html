@@ -1015,6 +1015,26 @@
       border-radius: 999px; padding: 0.15rem 0.6rem; text-transform: uppercase;
       vertical-align: middle; margin-left: 0.5rem;
     }
+    /* ---- Revisão pré-protocolo (M91): "como o banco vai avaliar" — painel não-bloqueante ---- */
+    .cred-review {
+      margin-top: 1.25rem; border: 1px solid var(--card-border); border-radius: 0.75rem;
+      padding: 1rem 1.1rem; background: #fbf8ef; border-top: 3px solid var(--ocre);
+    }
+    .cred-review h4 { margin: 0; font-size: 0.95rem; }
+    .cr-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+    .cr-counts { font-size: 0.74rem; color: var(--text-muted); margin-top: 0.4rem; }
+    .cr-list { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.84rem; color: var(--text-secondary); }
+    .cr-list li { margin-bottom: 0.4rem; }
+    .cr-why { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.1rem; }
+    .cr-how { font-size: 0.78rem; color: var(--agua); margin-top: 0.1rem; }
+    .cred-review details { margin-top: 0.6rem; }
+    .cred-review summary { cursor: pointer; font-size: 0.8rem; font-weight: 700; color: var(--agua); }
+    .cr-sec { margin-top: 0.65rem; }
+    .cr-sec h5 { margin: 0 0 0.2rem; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .cr-foot {
+      font-size: 0.72rem; color: var(--text-muted); font-style: italic;
+      margin-top: 0.75rem; border-top: 1px dashed var(--card-border); padding-top: 0.5rem;
+    }
   </style>
 </head>
 <body>
@@ -1331,6 +1351,10 @@
             <p class="trilha-sub" style="margin: 0;">É o texto que o banco vai ler na sua Carta Consulta. Cada cifra é puxada do cálculo real — a IA não inventa número.</p>
             <div id="aiMemorialBody"><div class="ai-mem-status">O rascunho aparece aqui assim que o cálculo terminar.</div></div>
           </div>
+
+          <!-- REVISÃO PRÉ-PROTOCOLO (M91) — "como o banco vai avaliar": fetch paralelo
+               ao /projects/credit-review; falha do endpoint deixa o painel oculto. -->
+          <div class="cred-review" id="credReviewPanel" hidden></div>
 
           <h3 style="margin-top: 1.25rem;">Seus documentos para o banco</h3>
           <p class="trilha-sub">Prontos para protocolo no Banco da Amazônia (e-FNO), BNDES ou editais de fomento.</p>
@@ -4126,6 +4150,10 @@
           activeProjectId = data.project_id;
         }
 
+        // M91 — revisão pré-protocolo ("como o banco vai avaliar"): dispara em
+        // paralelo, sem bloquear o fluxo; falha deixa o painel oculto.
+        requestCredReview(payload.inputs);
+
         const ind = data.indicadores_viabilidade || {};
         const uf = data.usos_e_fontes || {};
         const enq = data.enquadramento_e_financiadores || {};
@@ -6444,6 +6472,87 @@
         <div class="kpi-card"><div class="label">Folga p/ pagar o banco (ICSD)</div><div class="value ${icsd >= 1.3 ? '' : 'warn'}">${icsd ? icsd.toFixed(2) + 'x' : '—'}</div>
           <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">mínimo exigido: 1,30x</div></div>
       `;
+    }
+
+    // ---- Revisão pré-protocolo (M91) — painel "como o banco vai avaliar" ----
+    // Consome POST /projects/credit-review com os mesmos inputs do /evaluate.
+    // Não-bloqueante: qualquer falha deixa o painel oculto silenciosamente.
+    const CRED_REVIEW_PARECER = {
+      seguir:               { cls: 'badge-accent', label: 'Seguir para protocolo' },
+      seguir_com_ressalvas: { cls: 'badge-warn',   label: 'Seguir com ressalvas' },
+      travar:               { cls: 'badge-danger', label: 'Não protocolar ainda' },
+    };
+
+    function escHTML(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/\x22/g, '&quot;').replace(/\x27/g, '&#39;');
+    }
+
+    let _credReviewSeq = 0;
+
+    function requestCredReview(inputs) {
+      const panel = document.getElementById('credReviewPanel');
+      if (panel) panel.hidden = true; // evita exibir parecer velho enquanto o novo chega
+      const seq = ++_credReviewSeq;
+      fetchJsonWithRetry('/projects/credit-review', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inputs })
+      }).then(review => {
+        // resposta tardia de um evaluate anterior não pode sobrescrever o parecer novo
+        if (seq !== _credReviewSeq) return;
+        renderCredReview(review);
+      }).catch(() => {});
+    }
+
+    function renderCredReview(review) {
+      const panel = document.getElementById('credReviewPanel');
+      if (!panel || !review || typeof review !== 'object') return;
+      const meta = CRED_REVIEW_PARECER[review.parecer] || CRED_REVIEW_PARECER.seguir_com_ressalvas;
+      const lst = v => Array.isArray(v) ? v : [];
+      const bloq = lst(review.bloqueadores);
+      const verif = lst(review.verificacoes_prioritarias);
+      const atencao = lst(review.atencao_geral);
+      const perguntas = lst(review.perguntas_cliente);
+      const mitig = lst(review.mitigacao_sugerida);
+      const compl = lst(review.complementos_solicitados);
+      const resumo = review.resumo || {};
+
+      const liAchado = it => {
+        if (!it) return '';
+        if (typeof it === 'string') return `<li>${escHTML(it)}</li>`;
+        return `<li><b>${escHTML(it.item)}</b>`
+          + (it.por_que_importa ? `<div class="cr-why">${escHTML(it.por_que_importa)}</div>` : '')
+          + (it.como_resolver ? `<div class="cr-how">Como resolver: ${escHTML(it.como_resolver)}</div>` : '')
+          + `</li>`;
+      };
+      const liStr = s => `<li>${escHTML(s)}</li>`;
+
+      const achados = bloq.concat(verif);
+      const top3 = achados.slice(0, 3).map(liAchado).join('');
+      const resto = achados.slice(3).map(liAchado).join('');
+
+      let det = '';
+      if (resto) det += `<div class="cr-sec"><h5>Demais bloqueadores e verificações</h5><ul class="cr-list">${resto}</ul></div>`;
+      if (atencao.length) det += `<div class="cr-sec"><h5>Atenção geral</h5><ul class="cr-list">${atencao.map(liAchado).join('')}</ul></div>`;
+      if (compl.length) det += `<div class="cr-sec"><h5>Documentos a providenciar</h5><ul class="cr-list">${compl.slice(0, 6).map(liStr).join('')}</ul></div>`;
+      if (perguntas.length) det += `<div class="cr-sec"><h5>Perguntas que o banco pode fazer</h5><ul class="cr-list">${perguntas.slice(0, 5).map(liStr).join('')}</ul></div>`;
+      if (mitig.length) det += `<div class="cr-sec"><h5>Como melhorar antes de protocolar</h5><ul class="cr-list">${mitig.map(liStr).join('')}</ul></div>`;
+
+      const docsBlq = Number(resumo.documentos_bloqueantes_total) || 0;
+      panel.innerHTML = `
+        <div class="cr-head">
+          <h4>Como o banco vai avaliar seu projeto</h4>
+          <span class="badge ${meta.cls}" style="margin: 0;">${meta.label}</span>
+        </div>
+        <div class="cr-counts">${bloq.length} bloqueador(es) &middot; ${verif.length} verificação(ões) prioritária(s) &middot; ${atencao.length} ponto(s) de atenção${docsBlq ? ` &middot; ${docsBlq} documento(s) bloqueante(s)` : ''}</div>
+        ${top3
+          ? `<ul class="cr-list">${top3}</ul>`
+          : '<div class="cr-counts" style="margin-top: 0.55rem;">Nenhum bloqueador ou verificação prioritária identificado.</div>'}
+        ${det ? `<details><summary>Ver análise completa — verificações, documentos e perguntas do banco</summary>${det}</details>` : ''}
+        ${review.disclaimer ? `<div class="cr-foot">${escHTML(review.disclaimer)}</div>` : ''}`;
+      panel.hidden = false;
     }
 
     async function trilhaWhatsApp() {
