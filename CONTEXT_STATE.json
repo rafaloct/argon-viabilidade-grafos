@@ -101,7 +101,12 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M79",
+  "last_milestone": "M80",
+  "m80_merge_prod_e_brainstorm_ia": {
+    "descricao": "PR #1 mergeado (squash 0c6d03d) — produção deployada e verificada: health 200, voice-extract openrouter:nemotron extraindo de verdade em prod. Brainstorm 'do assistente de relato ao copiloto do processo' versionado em docs/vault/20_BRAINSTORM_IA_COPILOTO_DO_PROCESSO.md: diagnóstico de incoerência (IA periférica vs esteira de caso), matriz ator×jornada, regras de coerência (extensão Lei de Ferro), 5 fatias precisas A–E (leitura documental de anexos, interpretar retorno gestor, intake contínuo, próxima ação, memorial contextual). Sequência: A+C primeiro.",
+    "testes": "332 passed, 1 skipped",
+    "commit": "ver git log develop"
+  },
   "m79_prontidao_dossie_processo": {
     "descricao": "GET /processos/{id} agora retorna bloco 'prontidao': resumo do checklist do projeto (bloqueantes_total/pendentes, pronto_para_protocolo), docs_com_anexo (doc_ids cobertos por anexo vinculado), bloqueantes_sem_anexo (o que falta verificar+anexar) e pode_despachar. detalhar_processo passa a trazer documentacao_status no select do projeto. UI: banner no painel do processo — '✅ Dossiê apto a despacho' vs '⏳ N bloqueantes pendentes' + lista do que falta. POST /despachar retorna aviso_pendencias quando despacha com bloqueantes pendentes (não bloqueia — supervisor decide).",
     "testes": "332 passed, 1 skipped",
