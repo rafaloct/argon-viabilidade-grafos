@@ -207,6 +207,11 @@
       "id": "M74",
       "data": "2026-11-12",
       "desc": "Exports Cerrado + convencoes bancarias + Apresentacao Bancaria PPTX (5 formatos)"
+    },
+    {
+      "id": "M75",
+      "data": "2026-11-13",
+      "desc": "Gestao de processos de atendimento (staging): processos + timeline de movimentacoes + anexos no bucket Supabase processos-anexos + ZIP de despacho + registro de despacho ao gestor. E2E validado em staging (DTO-2026-2A36EB). Branch develop."
     }
   ],
   "autor": "Rafael Luciano da Silva",
