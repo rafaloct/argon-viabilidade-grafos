@@ -32,6 +32,7 @@ from src import (
     guardrails,
     java_bridge,
     opportunities,
+    opportunities_feed,
     precos_base_to as precos_base_to_lib,
     presentations,
     presets_to as presets_to_lib,
@@ -1954,7 +1955,32 @@ def territorial_opportunities(
         "categoria_filter": categoria,
         "regiao_filter": regiao,
         "search_filter": search,
+        "feed": opportunities_feed.get_feed_status(),
         "opportunities": items,
+    }
+
+
+@app.get("/territorial/opportunities/status")
+def territorial_opportunities_status() -> dict:
+    """Status das fontes live de oportunidades (Transferegov, Portal da
+    Transparência, DOE-TO) — ingestão M85."""
+    return opportunities_feed.get_feed_status()
+
+
+@app.post("/territorial/opportunities/refresh")
+def territorial_opportunities_refresh() -> dict:
+    """Força recoleta das fontes live de oportunidades (cache ~24h ignorado).
+
+    Chamado pelo workflow n8n `desenvolveto-opportunities-refresh` (diário)
+    e disponível para operação manual. Apenas URLs fixas/oficiais são
+    consultadas — nenhuma URL controlada pelo cliente é usada.
+    """
+    opportunities_feed.reset_oportunidades_cache()
+    items = opportunities.list_opportunities()
+    return {
+        "total": len(items),
+        "feed": opportunities_feed.get_feed_status(),
+        "fontes": opportunities_feed.get_feed_status()["fontes"],
     }
 
 

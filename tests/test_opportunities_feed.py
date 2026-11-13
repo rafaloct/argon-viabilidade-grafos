@@ -211,3 +211,77 @@ def test_get_feed_status_shape(monkeypatch):
     for fonte in st["fontes"].values():
         assert "status" in fonte and "itens" in fonte
     assert "fonte" in st and "live" in st
+
+
+# ---------------------------------------------------------------------------
+# Endpoints — status, refresh e piso estático offline
+# ---------------------------------------------------------------------------
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from src.api import app  # noqa: E402
+from src import opportunities  # noqa: E402
+
+
+def test_endpoint_opportunities_offline_retorna_snapshot(monkeypatch):
+    _todas_fontes_falham(monkeypatch)
+    client = TestClient(app)
+    resp = client.get("/territorial/opportunities")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total"] == len(STATIC)
+    assert data["feed"]["fonte"] == "snapshot"
+    assert data["feed"]["fontes"]["transferegov"]["status"] == "falha"
+
+
+def test_endpoint_opportunities_status(monkeypatch):
+    _todas_fontes_falham(monkeypatch)
+    client = TestClient(app)
+    resp = client.get("/territorial/opportunities/status")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert set(data["fontes"]) == {"transferegov", "portal_transparencia", "doe_to"}
+    assert data["fonte"] == "snapshot"
+
+
+def test_endpoint_opportunities_refresh(monkeypatch):
+    _todas_fontes_falham(monkeypatch)
+    client = TestClient(app)
+    resp = client.post("/territorial/opportunities/refresh")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["total"] == len(STATIC)
+    assert "fontes" in data
+    chamadas = {"n": 0}
+
+    def _fetch(**k):
+        chamadas["n"] += 1
+        return [{"titulo": "live", "descricao": "d", "valor": 1.0}]
+
+    monkeypatch.setattr(feed, "fetch_transferegov", _fetch)
+    resp = client.post("/territorial/opportunities/refresh")
+    assert resp.status_code == 200
+    assert chamadas["n"] == 1
+    assert resp.json()["feed"]["fonte"] == "live+snapshot"
+
+
+def test_perfil_municipio_nao_casa_live_sem_municipio(monkeypatch):
+    monkeypatch.setattr(feed, "fetch_transferegov", lambda **k: [
+        {"titulo": "Programa sem localidade", "descricao": "x", "valor": 1.0}
+    ])
+    monkeypatch.setattr(feed, "fetch_emendas_portal_transparencia", lambda **k: None)
+    monkeypatch.setattr(feed, "fetch_doe_to", lambda **k: None)
+
+    opps = opportunities.get_opportunities_for_municipality("Palmas")
+    assert all(o.get("cobertura") != "live" for o in opps)
+
+
+def test_perfil_municipio_casa_live_com_municipio(monkeypatch):
+    monkeypatch.setattr(feed, "fetch_transferegov", lambda **k: [
+        {"titulo": "Obra Gurupi", "descricao": "d", "valor": 2.0, "municipio": "Gurupi"}
+    ])
+    monkeypatch.setattr(feed, "fetch_emendas_portal_transparencia", lambda **k: None)
+    monkeypatch.setattr(feed, "fetch_doe_to", lambda **k: None)
+
+    opps = opportunities.get_opportunities_for_municipality("Gurupi")
+    assert any(o.get("cobertura") == "live" for o in opps)
