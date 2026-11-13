@@ -101,7 +101,12 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M81",
+  "last_milestone": "M82",
+  "m82_copiloto_fatias_b_d": {
+    "descricao": "Fatia B (intake contínuo): POST /ai/next-question — dado inputs parciais, devolve a próxima pergunta mais valiosa (ordem dos 7 nós-raiz via detect_missing_human_inputs), progresso n/7 e done. UI: após 'Analisar meu relato', o reply pergunta o próximo dado (loop: responde→analisa→pergunta). Fatia D (próxima ação do operador): _proxima_acao determinística em prontidao — assumir / revisar_anexos / cobrar_documentos(+docs) / despachar / acompanhar / avancar; exibida como '▶' no painel do processo. Resta do brainstorm: Fatia E (memorial contextual com evidências reais).",
+    "testes": "341 passed",
+    "commit": "ver git log develop"
+  },
   "m81_copiloto_processo_fatias_a_c": {
     "descricao": "Fatia A (verificar→anexar real): src/anexo_analise.py — POST /processos/{id}/anexos/{anexo_id}/analisar + flag analisar no upload. Extrai texto (pypdf p/ PDF, texto, imagem→modelo VL nemotron, fallback utf-8 p/ mime genérico), classifica contra o checklist do projeto via cadeia de modelos, extrai campos (cnpj/emissão/validade/emitente), regras determinísticas pós-LLM (vencimento, CNPJ divergente do cnpj_ou_cpf). Confiança≥0.7+zero inconsistências → auto-vínculo doc_id + pronto (origem anexo_processo_ia); inconsistências → em_andamento + anexos_suspeitos na prontidao (bloqueia pode_despachar). Coluna analise JSONB (migration 008 — APLICAR no Supabase). Fatia C (acompanhar protocolo): ai_flows.interpretar_retorno_gestor → POST /processos/{id}/interpretar-andamento classifica retorno do gestor (exigencia/deferimento/indeferimento/complemento/informacao + protocolo+prazo+itens+doc_ids filtrados ao checklist); POST /andamentos aceita doc_ids_reabrir → processos.reabrir_doc_exigencia volta doc a pendente (origem exigencia_gestor, idempotente, movimentação própria). UI: botão 🔍 analisar por anexo + badge do veredito; form andamento ganha 'colar retorno do gestor → 🤖 interpretar' pré-preenchendo tudo. requirements +pypdf>=4,<6.",
     "testes": "339 passed",

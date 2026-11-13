@@ -810,7 +810,37 @@ def _processo_prontidao(proc: dict) -> dict:
         "anexos_suspeitos": suspeitos,
         "pode_despachar": resumo.get("pronto_para_protocolo", False)
             and not suspeitos,
+        "proxima_acao": _proxima_acao(proc, sem_anexo, suspeitos),
     }
+
+
+def _proxima_acao(proc: dict, sem_anexo: list, suspeitos: list) -> dict:
+    """Fatia D — próxima melhor ação do operador (regra determinística, sem LLM)."""
+    if not proc.get("responsavel"):
+        return {"acao": "assumir",
+                "texto": "Processo na fila — assuma para iniciar o atendimento."}
+    if suspeitos:
+        return {"acao": "revisar_anexos",
+                "texto": f"Revise {len(suspeitos)} anexo(s) com inconsistência "
+                         "apontada pela IA antes de seguir."}
+    if sem_anexo:
+        primeiro = sem_anexo[0].split(":")[-1].replace("_", " ")
+        extra = f" (+{len(sem_anexo) - 1} outros)" if len(sem_anexo) > 1 else ""
+        return {"acao": "cobrar_documentos",
+                "texto": f"Cobrar do proponente: {primeiro}{extra}.",
+                "docs": sem_anexo}
+    status = proc.get("status")
+    if status == "pronto_despacho":
+        return {"acao": "despachar",
+                "texto": "Dossiê pronto — gere o ZIP e registre o despacho."}
+    if status == "despachado":
+        return {"acao": "acompanhar",
+                "texto": "Aguardando retorno do gestor — registre andamentos."}
+    if status == "devolvido":
+        return {"acao": "cobrar_documentos",
+                "texto": "Devolvido pelo gestor — trate as exigências e reenvie."}
+    return {"acao": "avancar",
+            "texto": "Avance o status conforme a montagem do dossiê."}
 
 
 @app.patch("/processos/{processo_id}")
@@ -1271,6 +1301,38 @@ class VoiceExtractRequest(BaseModel):
 class NarrativePreviewRequest(BaseModel):
     inputs: Dict[str, Any] = Field(default_factory=dict)
     kind: str = "carta_consulta"
+
+
+class NextQuestionRequest(BaseModel):
+    inputs: Dict[str, Any] = Field(default_factory=dict)
+
+
+@app.post("/ai/next-question")
+def ai_next_question(body: NextQuestionRequest) -> dict:
+    """Fatia B — intake contínuo: dado o estado parcial dos inputs, devolve a
+    PRÓXIMA pergunta mais valiosa (uma por vez), transformando a coleta em
+    conversa. Determinístico — reusa ``detect_missing_human_inputs``."""
+    missing = detect_missing_human_inputs(body.inputs or {})
+    total = 7
+    respondidos = total - len(missing)
+    if not missing:
+        return {
+            "done": True,
+            "progresso": f"{total}/{total}",
+            "pergunta": None,
+            "mensagem": "Todos os dados essenciais foram informados — "
+                        "pode avaliar o projeto.",
+            "engine": "regra",
+        }
+    nxt = missing[0]
+    return {
+        "done": False,
+        "progresso": f"{respondidos}/{total}",
+        "proximo_no": nxt["node_id"],
+        "pergunta": nxt["pergunta_ao_usuario"],
+        "faltantes": [m["node_id"] for m in missing],
+        "engine": "regra",
+    }
 
 
 def _voice_extraction_payload(transcript: str) -> dict:

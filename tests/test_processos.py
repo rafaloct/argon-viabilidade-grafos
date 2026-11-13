@@ -520,6 +520,55 @@ def test_reabrir_doc_exigencia_volta_pendente(client):
         processo_id="proc-x") is False
 
 
+def test_proxima_acao_deterministica(client):
+    """Fatia D: próxima ação do operador por estado do processo/dossiê."""
+    from src import api as api_mod
+
+    proc = processos.criar_processo(client, "proj-1")
+    ac = api_mod._proxima_acao(proc, [], [])
+    assert ac["acao"] == "assumir"
+
+    client.update("processos", {"id": f"eq.{proc['id']}"},
+                  {"responsavel": "Ana", "status": "aguardando_documentos"})
+    proc["responsavel"] = "Ana"
+    proc["status"] = "aguardando_documentos"
+    ac = api_mod._proxima_acao(proc, ["fno_basa:cnd"], [])
+    assert ac["acao"] == "cobrar_documentos"
+    assert "cnd" in ac["texto"]
+
+    ac = api_mod._proxima_acao(proc, [], ["anx-1"])
+    assert ac["acao"] == "revisar_anexos"
+
+    proc["status"] = "pronto_despacho"
+    ac = api_mod._proxima_acao(proc, [], [])
+    assert ac["acao"] == "despachar"
+
+    proc["status"] = "despachado"
+    ac = api_mod._proxima_acao(proc, [], [])
+    assert ac["acao"] == "acompanhar"
+
+
+def test_next_question_intake_continuo():
+    """Fatia B: uma pergunta por vez, na ordem de prioridade dos nós-raiz."""
+    from src import api as api_mod
+
+    r = api_mod.ai_next_question(api_mod.NextQuestionRequest(inputs={}))
+    assert r["done"] is False
+    assert r["proximo_no"] == "cnpj_ou_cpf"
+    assert r["progresso"] == "0/7"
+
+    r = api_mod.ai_next_question(api_mod.NextQuestionRequest(inputs={
+        "cnpj_ou_cpf": "12345678000190",
+        "produto_principal": "Queijo coalho",
+        "capacidade_instalada_anual_kg": 12000,
+        "preco_venda_principal_kg": 32,
+        "coeficientes_insumos": {"leite": 1.1},
+        "orcamento_capex": [{"item": "tacho", "valor": 5000}],
+        "quadro_pessoal": [{"cargo": "produtor", "qtd": 2}],
+    }))
+    assert r["done"] is True
+
+
 def test_analisar_anexo_inconsistencia_nao_marca_pronto(client, monkeypatch):
     """Doc vencido → inconsistência; checklist vai a em_andamento, não pronto."""
     from src import anexo_analise

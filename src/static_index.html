@@ -4680,6 +4680,8 @@
           ${(pr.anexos_suspeitos || []).length ? `<div style="margin-top:0.3rem; font-size:0.76rem; color:var(--danger,#B3400F);">⚠️ ${pr.anexos_suspeitos.length} anexo(s) com inconsistência apontada pela IA — revise antes do despacho</div>` : ''}
           ${(pr.bloqueantes_sem_anexo || []).length ? `<div style="margin-top:0.3rem; font-size:0.76rem;">faltam anexar/verificar: ${pr.bloqueantes_sem_anexo.join(', ')}</div>` : ''}
         </div>` : '';
+      const acaoHtml = (pr.proxima_acao || {}).texto
+        ? `<div class="proc-acao" style="font-size:0.8rem; margin:0.4rem 0; color:var(--text-muted);">▶ ${pr.proxima_acao.texto}</div>` : '';
       const editForm = podeOperar ? `
         <div class="proc-form">
           <input id="editResp" placeholder="Responsável" value="${p.responsavel || ''}" style="flex:1;">
@@ -4749,6 +4751,7 @@
         </div>
         <div class="proc-transitions">${transBotoes}${zipBtn}${posseBtn}</div>
         ${prontidaoHtml}
+        ${acaoHtml}
         ${editForm}
         ${despachoForm}
         ${andamentoForm}
@@ -6610,6 +6613,19 @@
       preco_materia_prima_kg: 'custo da matéria-prima',
     };
 
+    function trilhaInputsParcial(base) {
+      const v = id => (document.getElementById(id) || {}).value || '';
+      const n = id => parseFloat(v(id)) || 0;
+      const out = Object.assign({}, base || {});
+      if (v('trilhaProduto')) out.produto_principal = v('trilhaProduto');
+      if (n('trilhaCapacidade') > 0) out.capacidade_instalada_anual_kg = n('trilhaCapacidade');
+      if (n('trilhaPreco') > 0) out.preco_venda_principal_kg = n('trilhaPreco');
+      if (n('trilhaCustoMP') > 0) out.preco_materia_prima_kg = n('trilhaCustoMP');
+      if (v('trilhaMunicipio')) out.municipio = v('trilhaMunicipio');
+      if (v('trilhaSetor')) out.setor = v('trilhaSetor');
+      return out;
+    }
+
     async function aiAssistAnalyze() {
       const ta = document.getElementById('aiTranscript');
       const reply = document.getElementById('aiAssistReply');
@@ -6663,6 +6679,18 @@
           engineBadge +
           (chips.length ? `<div class="ai-chips">${chips.join('')}</div>` : '') +
           (faltam.length ? `<div class="ai-miss">Nos próximos passos ainda vou precisar de: <b>${faltam.join(', ')}</b>.</div>` : '');
+        // Fatia B — intake contínuo: pergunta a próxima coisa mais valiosa
+        try {
+          const nq = await fetchJsonWithRetry('/ai/next-question', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ inputs: trilhaInputsParcial(data.inputs_parciais) }),
+          });
+          if (nq && nq.done) {
+            reply.innerHTML += `<div class="ai-miss" style="color:var(--verde-folha,#2E7D32);">✅ ${nq.mensagem}</div>`;
+          } else if (nq && nq.pergunta) {
+            reply.innerHTML += `<div class="ai-miss"><b>Próxima pergunta (${nq.progresso}):</b> ${nq.pergunta} — responda aqui em cima que eu continuo preenchendo.</div>`;
+          }
+        } catch (e2) { /* pergunta é best-effort */ }
         updateTemplateGuard();
         scheduleTrilhaLive();
       } catch (e) {
