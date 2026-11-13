@@ -141,6 +141,40 @@ def registrar_andamento(client, processo_id: str, descricao: str,
                 autor=autor, metadata=metadata)
 
 
+def reabrir_doc_exigencia(client, project_id: Optional[str], doc_id: str,
+                          motivo: str, autor: Optional[str] = None,
+                          processo_id: Optional[str] = None) -> bool:
+    """Loop fechado do acompanhamento: exigência do gestor reabre um doc do
+    checklist (qualquer status → ``pendente``, ``origem=exigencia_gestor``).
+    Devolve True quando o status foi alterado."""
+    if not project_id:
+        return False
+    prows = client.select("projects", {"id": f"eq.{project_id}",
+                                       "select": "documentacao_status"})
+    if not prows:
+        return False
+    status_map = dict(prows[0].get("documentacao_status") or {})
+    atual = status_map.get(doc_id) or {}
+    if (atual.get("status") == "pendente"
+            and atual.get("origem") == "exigencia_gestor"):
+        return False  # já reaberto por exigência — não duplica movimentação
+    status_map[doc_id] = {
+        "status": "pendente",
+        "origem": "exigencia_gestor",
+        "motivo": motivo,
+        "updated_at": _now(),
+    }
+    client.update("projects", {"id": f"eq.{project_id}"},
+                  {"documentacao_status": status_map})
+    if processo_id:
+        _movimentar(
+            client, processo_id, tipo="sistema",
+            descricao=f"Exigência do gestor reabriu '{doc_id}': {motivo}",
+            autor=autor,
+            metadata={"doc_id": doc_id, "origem": "exigencia_gestor"})
+    return True
+
+
 def assumir(client, processo_id: str, quem: str,
             autor: Optional[str] = None,
             forcar: bool = False) -> Dict[str, Any]:
@@ -312,10 +346,15 @@ def upload_anexo(client, processo_id: str, nome_arquivo: str, conteudo: bytes,
     return anexo
 
 
+_ORIGENS_ANEXO = ("anexo_processo", "anexo_processo_ia")
+
+
 def _sync_doc_status(client, project_id: Optional[str], doc_id: str,
-                     anexo_id: Optional[str]) -> None:
+                     anexo_id: Optional[str], status: str = "pronto",
+                     origem: str = "anexo_processo") -> None:
     """Elo verificar → anexar: um anexo vinculado a um ``doc_id`` do checklist
-    marca o documento como ``pronto`` em ``projects.documentacao_status``.
+    marca o documento em ``projects.documentacao_status`` (``pronto`` por
+    padrão; a IA pode passar ``em_andamento`` quando há inconsistência).
     Passar ``anexo_id=None`` reverte para ``pendente`` quando o último anexo
     daquele doc é removido — mas só se a marcação veio de anexo (``origem``)."""
     if not project_id:
@@ -329,15 +368,15 @@ def _sync_doc_status(client, project_id: Optional[str], doc_id: str,
         atual = status_map.get(doc_id) or {}
         if anexo_id:
             status_map[doc_id] = {
-                "status": "pronto",
-                "origem": "anexo_processo",
+                "status": status,
+                "origem": origem,
                 "anexo_id": anexo_id,
                 "updated_at": _now(),
             }
-        elif atual.get("origem") == "anexo_processo":
+        elif atual.get("origem") in _ORIGENS_ANEXO:
             status_map[doc_id] = {
                 "status": "pendente",
-                "origem": "anexo_processo",
+                "origem": atual["origem"],
                 "updated_at": _now(),
             }
         else:

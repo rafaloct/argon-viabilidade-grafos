@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from src import (
     __version__,
     ai_flows,
+    anexo_analise,
     api_fco,
     audio_transcribe,
     auth,
@@ -158,6 +159,11 @@ class ProcessoAndamentoReq(BaseModel):
     descricao: str
     fonte: Optional[str] = None      # ex.: "gestor BASA", "e-FNO", "e-mail"
     protocolo: Optional[str] = None  # nº de protocolo externo, se houver
+    doc_ids_reabrir: List[str] = []  # docs do checklist que a exigência reabre
+
+
+class ProcessoInterpretarReq(BaseModel):
+    texto: str = Field(min_length=5)  # retorno do gestor, colado pelo operador
 
 
 class ProcessoDespachoReq(BaseModel):
@@ -708,17 +714,48 @@ def processo_devolver(processo_id: str,
 def processo_andamento(processo_id: str, body: ProcessoAndamentoReq,
                        ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
     """Registra andamento externo do protocolo (retorno do gestor, exigência,
-    complementação, deferimento) na timeline do processo."""
+    complementação, deferimento) na timeline do processo. ``doc_ids_reabrir``
+    reabre itens do checklist marcados como prontos (loop da exigência)."""
     try:
         rows = ctx.client.select("processos", {"id": f"eq.{processo_id}"})
         if not rows:
             raise HTTPException(status_code=404, detail="Processo não encontrado.")
+        project_id = rows[0].get("project_id")
         processos.registrar_andamento(
             ctx.client, processo_id, body.descricao, autor=ctx.nome,
-            metadata={"fonte": body.fonte, "protocolo": body.protocolo})
-        return {"ok": True}
+            metadata={"fonte": body.fonte, "protocolo": body.protocolo,
+                      "doc_ids_reabrir": body.doc_ids_reabrir})
+        reabertos = [
+            d for d in body.doc_ids_reabrir
+            if processos.reabrir_doc_exigencia(
+                ctx.client, project_id, d, body.descricao,
+                autor=ctx.nome, processo_id=processo_id)
+        ]
+        return {"ok": True, "docs_reabertos": reabertos}
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.post("/processos/{processo_id}/interpretar-andamento")
+def processo_interpretar_andamento(
+    processo_id: str, body: ProcessoInterpretarReq,
+    ctx: auth.AuthCtx = Depends(auth.require_role("operador")),
+) -> dict:
+    """IA classifica o retorno do gestor: tipo (exigência/deferimento/...),
+    protocolo, prazo, itens exigidos e doc_ids do checklist relacionados —
+    pré-preenche o formulário de andamento e sugere docs a reabrir."""
+    try:
+        proc = processos.detalhar_processo(ctx.client, processo_id)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
+    if proc is None:
+        raise HTTPException(status_code=404, detail="Processo não encontrado.")
+    docs = anexo_analise._docs_do_projeto(proc.get("projeto") or {})
+    interpretacao = ai_flows.interpretar_retorno_gestor(body.texto, docs)
+    return {
+        "interpretacao": interpretacao,
+        "ai_status": dict(ai_flows.LLM_STATUS),
+    }
 
 
 @app.get("/processos/{processo_id}")
@@ -742,12 +779,15 @@ def _processo_prontidao(proc: dict) -> dict:
     anexos vinculados por doc_id e resume a aptidão do processo ao despacho."""
     proj = proc.get("projeto") or {}
     vazio = {"resumo": None, "docs_com_anexo": 0,
-             "bloqueantes_sem_anexo": [], "pode_despachar": False}
+             "bloqueantes_sem_anexo": [], "anexos_suspeitos": [],
+             "pode_despachar": False}
     if not proj:
         return vazio
     resumo = _documentacao_payload(proj["id"], proj).get("resumo") or {}
     docs_anexados = {a.get("doc_id") for a in proc.get("anexos") or []
                      if a.get("doc_id")}
+    suspeitos = [a["id"] for a in proc.get("anexos") or []
+                 if (a.get("analise") or {}).get("inconsistencias")]
     status_map = proj.get("documentacao_status") or {}
     aplicado = checklist_documental.aplicar_checklist(
         proj.get("mvps_inputs") or {},
@@ -767,8 +807,40 @@ def _processo_prontidao(proc: dict) -> dict:
         "resumo": resumo,
         "docs_com_anexo": len(docs_anexados),
         "bloqueantes_sem_anexo": sem_anexo,
-        "pode_despachar": resumo.get("pronto_para_protocolo", False),
+        "anexos_suspeitos": suspeitos,
+        "pode_despachar": resumo.get("pronto_para_protocolo", False)
+            and not suspeitos,
+        "proxima_acao": _proxima_acao(proc, sem_anexo, suspeitos),
     }
+
+
+def _proxima_acao(proc: dict, sem_anexo: list, suspeitos: list) -> dict:
+    """Fatia D — próxima melhor ação do operador (regra determinística, sem LLM)."""
+    if not proc.get("responsavel"):
+        return {"acao": "assumir",
+                "texto": "Processo na fila — assuma para iniciar o atendimento."}
+    if suspeitos:
+        return {"acao": "revisar_anexos",
+                "texto": f"Revise {len(suspeitos)} anexo(s) com inconsistência "
+                         "apontada pela IA antes de seguir."}
+    if sem_anexo:
+        primeiro = sem_anexo[0].split(":")[-1].replace("_", " ")
+        extra = f" (+{len(sem_anexo) - 1} outros)" if len(sem_anexo) > 1 else ""
+        return {"acao": "cobrar_documentos",
+                "texto": f"Cobrar do proponente: {primeiro}{extra}.",
+                "docs": sem_anexo}
+    status = proc.get("status")
+    if status == "pronto_despacho":
+        return {"acao": "despachar",
+                "texto": "Dossiê pronto — gere o ZIP e registre o despacho."}
+    if status == "despachado":
+        return {"acao": "acompanhar",
+                "texto": "Aguardando retorno do gestor — registre andamentos."}
+    if status == "devolvido":
+        return {"acao": "cobrar_documentos",
+                "texto": "Devolvido pelo gestor — trate as exigências e reenvie."}
+    return {"acao": "avancar",
+            "texto": "Avance o status conforme a montagem do dossiê."}
 
 
 @app.patch("/processos/{processo_id}")
@@ -825,14 +897,17 @@ async def processo_anexo(
     arquivo: UploadFile = File(...),
     doc_id: Optional[str] = Form(None),
     uploaded_by: Optional[str] = Form(None),
+    analisar: bool = Form(False),
     ctx: auth.AuthCtx = Depends(auth.require_role("operador")),
 ) -> dict:
-    """Upload de documento obrigatório/anexo ao processo (bucket privado)."""
+    """Upload de documento obrigatório/anexo ao processo (bucket privado).
+    ``analisar=true`` dispara leitura documental da IA (classificação contra
+    o checklist + campos + inconsistências) logo após o upload."""
     conteudo = await arquivo.read()
     if not conteudo:
         raise HTTPException(status_code=422, detail="Arquivo vazio.")
     try:
-        return processos.upload_anexo(
+        anexo = processos.upload_anexo(
             ctx.client, processo_id, arquivo.filename or "arquivo",
             conteudo, arquivo.content_type or "application/octet-stream",
             doc_id, uploaded_by or ctx.nome, token=ctx.token,
@@ -841,6 +916,30 @@ async def processo_anexo(
         raise HTTPException(status_code=404, detail=str(exc))
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha no storage/persistência: {exc}")
+    if analisar:
+        try:
+            anexo["analise"] = anexo_analise.analisar_anexo(
+                ctx.client, processo_id, anexo["id"],
+                autor=ctx.nome, token=ctx.token)
+        except Exception:
+            anexo["analise"] = None  # análise nunca derruba o upload
+    return anexo
+
+
+@app.post("/processos/{processo_id}/anexos/{anexo_id}/analisar")
+def processo_anexo_analisar(processo_id: str, anexo_id: str,
+                            ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
+    """Lê o anexo com IA: classifica contra o checklist do projeto, extrai
+    campos (CNPJ, emissão, validade) e sinaliza inconsistências. Auto-vincula
+    o doc_id quando confiança ≥ limiar e zero inconsistências."""
+    try:
+        return anexo_analise.analisar_anexo(
+            ctx.client, processo_id, anexo_id,
+            autor=ctx.nome, token=ctx.token)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha na análise: {exc}")
 
 
 @app.get("/processos/{processo_id}/anexos/{anexo_id}")
@@ -1202,6 +1301,38 @@ class VoiceExtractRequest(BaseModel):
 class NarrativePreviewRequest(BaseModel):
     inputs: Dict[str, Any] = Field(default_factory=dict)
     kind: str = "carta_consulta"
+
+
+class NextQuestionRequest(BaseModel):
+    inputs: Dict[str, Any] = Field(default_factory=dict)
+
+
+@app.post("/ai/next-question")
+def ai_next_question(body: NextQuestionRequest) -> dict:
+    """Fatia B — intake contínuo: dado o estado parcial dos inputs, devolve a
+    PRÓXIMA pergunta mais valiosa (uma por vez), transformando a coleta em
+    conversa. Determinístico — reusa ``detect_missing_human_inputs``."""
+    missing = detect_missing_human_inputs(body.inputs or {})
+    total = 7
+    respondidos = total - len(missing)
+    if not missing:
+        return {
+            "done": True,
+            "progresso": f"{total}/{total}",
+            "pergunta": None,
+            "mensagem": "Todos os dados essenciais foram informados — "
+                        "pode avaliar o projeto.",
+            "engine": "regra",
+        }
+    nxt = missing[0]
+    return {
+        "done": False,
+        "progresso": f"{respondidos}/{total}",
+        "proximo_no": nxt["node_id"],
+        "pergunta": nxt["pergunta_ao_usuario"],
+        "faltantes": [m["node_id"] for m in missing],
+        "engine": "regra",
+    }
 
 
 def _voice_extraction_payload(transcript: str) -> dict:

@@ -447,6 +447,105 @@ def _parse_llm_json(content: str) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Fatia C — interpretação do retorno do gestor (vault doc 20)
+# ---------------------------------------------------------------------------
+
+_PROMPT_ANDAMENTO = (
+    "Você é um analista de protocolo de projetos de fomento bancário (FNO/BASA, "
+    "FCO, BNDES). O gestor respondeu sobre um processo despachado. Classifique "
+    "o retorno e responda APENAS JSON: "
+    '{"tipo": "exigencia|deferimento|indeferimento|complemento|informacao", '
+    '"resumo": "<uma frase>", '
+    '"protocolo": "<nº de protocolo citado ou null>", '
+    '"prazo_dias": <int ou null>, '
+    '"itens_exigidos": ["<o que foi pedido, em texto>"], '
+    '"doc_ids_relacionados": ["<doc_id da lista fornecida, só se claramente '
+    'relacionado>"], '
+    '"status_sugerido": "<em_analise|aguardando_documentos|em_montagem|'
+    'pronto_despacho|despachado|devolvido|concluido|null>"}'
+    " Regras: 'exigencia' = gestor pediu correção/documento; 'complemento' = "
+    "pedido de informação adicional sem reprovação; 'deferimento' = aprovado/"
+    "liberado; 'indeferimento' = negado; 'informacao' = só posição/recibo. "
+    "doc_ids_relacionados SÓ com IDs da lista de documentos exigidos recebida."
+)
+
+
+def interpretar_retorno_gestor(texto: str,
+                               docs: Optional[List[Dict[str, Any]]] = None
+                               ) -> Optional[Dict[str, Any]]:
+    """Classifica o retorno do gestor bancário (andamento do protocolo).
+
+    ``docs``: lista flat do checklist do projeto (doc_id, nome) para mapear
+    itens exigidos de volta aos documentos — devolve ``None`` sem provider
+    ou se todas as tentativas falharem (chamador cai no formulário manual).
+    Resultado das tentativas em ``LLM_STATUS`` (padrão ai_status, M78).
+    """
+    LLM_STATUS.update({"configured": False, "attempts": [],
+                       "engine": None, "error": None})
+    cfgs = _llm_models()
+    if not cfgs or not (texto or "").strip():
+        LLM_STATUS["error"] = "OPENROUTER_API_KEY não configurada" if not cfgs \
+            else "texto vazio"
+        return None
+    LLM_STATUS["configured"] = True
+    lista_docs = "\n".join(f"- {d['doc_id']} :: {d.get('nome', d['doc_id'])}"
+                           for d in (docs or []))
+    user = (f"DOCUMENTOS EXIGIDOS DO PROCESSO:\n{lista_docs}\n\n"
+            f"RETORNO DO GESTOR:\n\"\"\"\n{texto.strip()[:6000]}\n\"\"\"\n\n"
+            "Responda APENAS o JSON de classificação.")
+    import httpx
+    for url, key, model in cfgs:
+        try:
+            resp = httpx.post(
+                url,
+                headers={"Authorization": f"Bearer {key}"},
+                json={
+                    "model": model,
+                    "temperature": 0,
+                    "response_format": {"type": "json_object"},
+                    "messages": [
+                        {"role": "system", "content": _PROMPT_ANDAMENTO},
+                        {"role": "user", "content": user},
+                    ],
+                },
+                timeout=20.0,
+            )
+            resp.raise_for_status()
+            data = _parse_llm_json(resp.json()["choices"][0]["message"]["content"])
+        except Exception as exc:
+            import logging
+            LLM_STATUS["attempts"].append(
+                {"model": model, "ok": False,
+                 "error": f"{type(exc).__name__}: {exc}"})
+            logging.getLogger(__name__).warning(
+                "interpretar-andamento: LLM %s falhou (%s: %s)",
+                model, type(exc).__name__, exc,
+            )
+            continue
+        LLM_STATUS["attempts"].append({"model": model, "ok": True})
+        LLM_STATUS["engine"] = f"openrouter:{model}"
+        tipo = str(data.get("tipo") or "informacao").lower()
+        if tipo not in ("exigencia", "deferimento", "indeferimento",
+                        "complemento", "informacao"):
+            tipo = "informacao"
+        ids_validos = {d["doc_id"] for d in (docs or [])}
+        return {
+            "tipo": tipo,
+            "resumo": str(data.get("resumo") or "")[:500],
+            "protocolo": data.get("protocolo"),
+            "prazo_dias": data.get("prazo_dias"),
+            "itens_exigidos": [str(i)[:300] for i in
+                               (data.get("itens_exigidos") or [])][:10],
+            "doc_ids_relacionados": [
+                d for d in (data.get("doc_ids_relacionados") or [])
+                if d in ids_validos],
+            "status_sugerido": data.get("status_sugerido"),
+            "engine": f"openrouter:{model}",
+        }
+    return None
+
+
+# ---------------------------------------------------------------------------
 # Flow downstream — narrativeComposerFlow (tokens {{NODE:}}/{{KPI:}} only)
 # ---------------------------------------------------------------------------
 
