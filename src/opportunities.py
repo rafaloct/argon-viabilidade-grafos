@@ -11,6 +11,8 @@ Fontes primárias verificadas:
 from __future__ import annotations
 from typing import Optional
 
+from src import opportunities_feed
+
 
 # ==============================================================================
 # BASE DE OPORTUNIDADES CONSOLIDADAS POR MUNICÍPIO E CATEGORIA (TOCANTINS)
@@ -189,13 +191,18 @@ OPPORTUNITIES_DATABASE: list[dict] = [
 ]
 
 
+def _base_efetiva() -> list[dict]:
+    """Base efetiva: snapshot estático + itens live (M85), com fallback garantido."""
+    return opportunities_feed.get_opportunities(OPPORTUNITIES_DATABASE)
+
+
 def list_opportunities(
     categoria: Optional[str] = None,
     regiao: Optional[str] = None,
     search: Optional[str] = None,
 ) -> list[dict]:
     """Lista oportunidades orçamentárias e regulatórias com filtros flexíveis."""
-    results = OPPORTUNITIES_DATABASE
+    results = _base_efetiva()
     if categoria:
         cat_clean = categoria.strip().lower()
         results = [o for o in results if cat_clean in o["categoria"].lower()]
@@ -223,7 +230,7 @@ def get_opportunities_for_municipality(municipio_nome: str) -> list[dict]:
     """Retorna todas as oportunidades abertas aplicáveis a um determinado município."""
     nome_clean = municipio_nome.strip().lower()
     matches = []
-    for opp in OPPORTUNITIES_DATABASE:
+    for opp in _base_efetiva():
         elegiveis = [m.lower() for m in opp["municipios_elegiveis"]]
         if "todos os 139 municípios do tocantins" in elegiveis or any(
             "todos os 139" in m for m in elegiveis

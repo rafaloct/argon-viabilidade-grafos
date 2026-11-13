@@ -78,17 +78,20 @@ def test_fetch_ibge_lista_valida(monkeypatch):
 # Fallback — base embutida intacta quando o fetch falha
 # ---------------------------------------------------------------------------
 
-def test_fallback_base_embutida_quando_fetch_falha(monkeypatch):
+def test_fallback_snapshot_quando_fetch_falha(monkeypatch):
+    # sem rede: a camada do snapshot IBGE cobre os 139 nomes oficiais
     monkeypatch.setattr(territorial, "fetch_municipios_ibge", lambda **k: None)
 
     base = territorial.get_municipalities()
-    assert len(base) == len(territorial.MUNICIPALITIES_DATA)
-    assert {m["nome"] for m in base} == {m["nome"] for m in territorial.MUNICIPALITIES_DATA}
+    assert len(base) == 139
+    assert {m["nome"] for m in territorial.MUNICIPALITIES_DATA} <= {
+        m["nome"] for m in base
+    }
 
     cov = territorial.get_municipalities_coverage()
     assert cov["mapeados_ricos"] == len(territorial.MUNICIPALITIES_DATA)
     assert cov["total_ibge"] == 139
-    assert cov["fonte"] == "base_embutida"
+    assert cov["fonte"] == "snapshot_ibge+base_enriquecida"
 
 
 def test_falha_fetch_mantem_cache_anterior(monkeypatch):
@@ -184,7 +187,7 @@ def test_endpoint_municipalities_expoe_cobertura(monkeypatch):
     data = resp.json()
     assert data["cobertura"]["total_ibge"] == 139
     assert data["cobertura"]["mapeados_ricos"] == len(territorial.MUNICIPALITIES_DATA)
-    assert data["cobertura"]["fonte"] == "base_embutida"
+    assert data["cobertura"]["fonte"] == "snapshot_ibge+base_enriquecida"
 
 
 def test_endpoint_opportunities_continua_respondendo():

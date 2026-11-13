@@ -235,6 +235,34 @@ IBGE_RETRIES = 1
 TOTAL_MUNICIPIOS_TO = 139  # total oficial de municípios do Tocantins (IBGE)
 _MUNICIPIOS_CACHE_TTL_S = 24 * 60 * 60  # ~24h
 
+# Snapshot offline dos nomes oficiais IBGE (UF 17) ausentes da base enriquecida.
+# Os 139 municípios do Tocantins são estáveis desde a última emancipação
+# (2003); "Tabocão" substituiu "Fortaleza do Tabocão" na malha municipal.
+# Só nomes — tipologia PNDR, vocação e prioridade FNO exigem fonte territorial
+# verificada e ficam None/"não mapeado" até auditoria humana.
+IBGE_COMPLEMENTO_SNAPSHOT: list[str] = [
+    "Aliança do Tocantins",
+    "Aragominas",
+    "Araguacema",
+    "Araguaçu",
+    "Arapoema",
+    "Barra do Ouro",
+    "Campos Lindos",
+    "Dois Irmãos do Tocantins",
+    "Goiatins",
+    "Itapiratins",
+    "Lagoa da Confusão",
+    "Monte Santo do Tocantins",
+    "Muricilândia",
+    "Novo Jardim",
+    "Palmeirópolis",
+    "Pindorama do Tocantins",
+    "Rio dos Bois",
+    "Santa Fé do Araguaia",
+    "São Bento do Tocantins",
+    "Tabocão",
+]
+
 _municipios_cache: dict = {
     "expires_at": 0.0,
     "base": None,
@@ -277,11 +305,13 @@ def _chave_nome(nome: str) -> str:
     return "".join(c for c in nfkd if c.isalnum())
 
 
-def _registro_ibge_apenas(item: dict) -> dict:
+def _registro_ibge_apenas(item: dict, origem: str = "ibge_apenas") -> dict:
     """Registro mínimo e honesto para município conhecido apenas via IBGE.
 
     Nenhuma tipologia PNDR, vocação ou prioridade FNO é inferida — campos
     desconhecidos ficam None/"não mapeado" até auditoria territorial humana.
+    ``origem`` diferencia "ibge_apenas" (fetch live) de "ibge_snapshot"
+    (lista oficial offline).
     """
     return {
         "nome": item["nome"],
@@ -292,11 +322,13 @@ def _registro_ibge_apenas(item: dict) -> dict:
         "prioritario_fno": None,
         "incentivos_estaduais": [],
         "dados_parciais": True,
-        "cobertura": "ibge_apenas",
+        "cobertura": origem,
     }
 
 
-def _merge_municipios_ibge(ibge_items: list[dict]) -> list[dict]:
+def _merge_municipios_ibge(
+    ibge_items: list[dict], origem: str = "ibge_apenas"
+) -> list[dict]:
     """Mescla a lista oficial do IBGE com a base enriquecida embutida.
 
     - Municípios já mapeados preservam todos os campos ricos (vocação,
@@ -317,9 +349,10 @@ def _merge_municipios_ibge(ibge_items: list[dict]) -> list[dict]:
     for item in ibge_items:
         existente = by_key.get(_chave_nome(item["nome"]))
         if existente is not None:
-            existente["codigo_ibge"] = item.get("id")
+            if item.get("id") is not None:
+                existente["codigo_ibge"] = item.get("id")
         else:
-            novos.append(_registro_ibge_apenas(item))
+            novos.append(_registro_ibge_apenas(item, origem=origem))
     merged.extend(sorted(novos, key=lambda r: r["nome"]))
     return merged
 
@@ -330,10 +363,14 @@ def reset_municipios_cache() -> None:
 
 
 def _municipalities_base() -> list[dict]:
-    """Base efetiva de municípios: IBGE mesclado à base embutida, com cache ~24h.
+    """Base efetiva de municípios, com cache ~24h e três camadas de fallback.
 
-    Em falha de fetch, mantém o cache anterior ou devolve a base embutida
-    intacta — nunca quebra por falta de rede.
+    1. Fetch live do IBGE mesclado à base enriquecida (``ibge+base_enriquecida``);
+    2. Sem rede: snapshot oficial de nomes IBGE cobre os 139 municípios
+       (``snapshot_ibge+base_enriquecida``) — registros parciais honestos;
+    3. Sem cache algum disponível: base embutida intacta (``base_embutida``).
+
+    Nunca quebra por falta de rede.
     """
     now = time.monotonic()
     cache = _municipios_cache
@@ -344,8 +381,13 @@ def _municipalities_base() -> list[dict]:
         cache["base"] = _merge_municipios_ibge(ibge_items)
         cache["fonte"] = "ibge+base_enriquecida"
     elif cache["base"] is None:
-        cache["base"] = [dict(m) for m in MUNICIPALITIES_DATA]
-        cache["fonte"] = "base_embutida"
+        snapshot_items = [
+            {"id": None, "nome": nome} for nome in IBGE_COMPLEMENTO_SNAPSHOT
+        ]
+        cache["base"] = _merge_municipios_ibge(
+            snapshot_items, origem="ibge_snapshot"
+        )
+        cache["fonte"] = "snapshot_ibge+base_enriquecida"
     # falha de fetch com cache anterior: preserva base e fonte já cacheadas
     cache["expires_at"] = now + _MUNICIPIOS_CACHE_TTL_S
     return cache["base"]

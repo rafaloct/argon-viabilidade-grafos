@@ -1,0 +1,89 @@
+{
+  "name": "Desenvolve TO — Refresh diário do feed de oportunidades (M85)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * *"
+            }
+          ]
+        }
+      },
+      "id": "c3d4e5f6-2001-4c01-8c01-opprefresh01cron",
+      "name": "Schedule Diário 06:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://desenvolveto.ipexdesenvolvimento.cloud/territorial/opportunities/refresh",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "c3d4e5f6-2002-4c02-8c02-opprefresh02prod",
+      "name": "Refresh Produção",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [240, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://staging-dto.ipexdesenvolvimento.cloud/territorial/opportunities/refresh",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "c3d4e5f6-2003-4c03-8c03-opprefresh03stg",
+      "name": "Refresh Staging",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 0],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prod = $('Refresh Produção').first().json;\nconst stg = $('Refresh Staging').first().json;\nreturn [{ json: {\n  executado_em: new Date().toISOString(),\n  producao: { total: prod.total ?? null, fonte: prod.feed?.fonte ?? 'erro', fontes: prod.fontes ?? null },\n  staging: { total: stg.total ?? null, fonte: stg.feed?.fonte ?? 'erro', fontes: stg.fontes ?? null },\n}}];"
+      },
+      "id": "c3d4e5f6-2004-4c04-8c04-opprefresh04log",
+      "name": "Consolidar Resultado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 0]
+    }
+  ],
+  "connections": {
+    "Schedule Diário 06:00": {
+      "main": [
+        [
+          { "node": "Refresh Produção", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Refresh Produção": {
+      "main": [
+        [
+          { "node": "Refresh Staging", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Refresh Staging": {
+      "main": [
+        [
+          { "node": "Consolidar Resultado", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Araguaina"
+  }
+}
