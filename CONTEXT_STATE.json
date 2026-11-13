@@ -101,9 +101,14 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M78",
+  "last_milestone": "M79",
+  "m79_prontidao_dossie_processo": {
+    "descricao": "GET /processos/{id} agora retorna bloco 'prontidao': resumo do checklist do projeto (bloqueantes_total/pendentes, pronto_para_protocolo), docs_com_anexo (doc_ids cobertos por anexo vinculado), bloqueantes_sem_anexo (o que falta verificar+anexar) e pode_despachar. detalhar_processo passa a trazer documentacao_status no select do projeto. UI: banner no painel do processo — '✅ Dossiê apto a despacho' vs '⏳ N bloqueantes pendentes' + lista do que falta. POST /despachar retorna aviso_pendencias quando despacha com bloqueantes pendentes (não bloqueia — supervisor decide).",
+    "testes": "332 passed, 1 skipped",
+    "commit": "ver git log develop"
+  },
   "m78_voice_extract_llm_resiliencia": {
-    "descricao": "Voice-extract antes: LLM único ou mock mudo — resposta 'nenhum dado reconhecido' indistinguível de IA ativa. Agora: cadeia de fallback de modelos free (AI_EXTRACT_MODEL → meta-llama/llama-3.3-70b:free → google/gemma-3-27b-it:free; AI_EXTRACT_MODEL_FALLBACKS p/ override), ai_flows.LLM_STATUS exposto no payload (ai_status: configured/attempts/engine/error), badge na UI ('🧠 IA real' vs '⚙️ extração local simplificada'), mock ampliado (vocabulário farinha/mandioca/café/cachaça + padrão genérico '<verbo de produção> X', escala mil/tonelada) e mensagem honesta quando nada é extraído. PENDENTE: OPENROUTER_API_KEY existe em prod (desenvolveto-*) mas NÃO no env do staging — adicionar no Dokploy UI ou via saveEnvironment (env vem redacted no MCP).",
+    "descricao": "Voice-extract antes: LLM único ou mock mudo — resposta 'nenhum dado reconhecido' indistinguível de IA ativa. Agora: cadeia de fallback de modelos free (AI_EXTRACT_MODEL → meta-llama/llama-3.3-70b:free → google/gemma-3-27b-it:free; AI_EXTRACT_MODEL_FALLBACKS p/ override), ai_flows.LLM_STATUS exposto no payload (ai_status: configured/attempts/engine/error), badge na UI ('🧠 IA real' vs '⚙️ extração local simplificada'), mock ampliado (vocabulário farinha/mandioca/café/cachaça + padrão genérico '<verbo de produção> X', escala mil/tonelada) e mensagem honesta quando nada é extraído. Verificado em staging: engine=openrouter:nvidia/nemotron-3.5-super-vl:free extrai produto/capacidade/município de relato livre ('produzo rapadura em Palmas, 200 kg/mês' → capacidade 2400 kg/ano).",
     "testes": "331 passed, 1 skipped",
     "commit": "ver git log develop"
   },

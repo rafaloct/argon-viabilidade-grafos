@@ -4670,6 +4670,15 @@
       const posseBtn = !p.responsavel
         ? `<button class="btn btn-secondary" onclick="procAssumir('${p.id}')">✋ Assumir processo</button>`
         : `<button class="btn btn-secondary" onclick="procDevolver('${p.id}')">↩ Devolver à fila</button>`;
+      const pr = p.prontidao || {};
+      const rz = pr.resumo || {};
+      const prontidaoHtml = rz.total ? `
+        <div class="proc-prontidao ${pr.pode_despachar ? 'ok' : 'pend'}" style="margin:0.5rem 0; padding:0.55rem 0.8rem; border-radius:8px; font-size:0.82rem; border:1px solid ${pr.pode_despachar ? 'var(--success,#1F7A44)' : 'var(--accent,#B3400F)'};">
+          ${pr.pode_despachar
+            ? `✅ <strong>Dossiê apto a despacho</strong> — ${rz.pronto || 0}/${rz.total || 0} documentos prontos`
+            : `⏳ <strong>${rz.bloqueantes_pendentes || 0} documento(s) bloqueante(s) pendente(s)</strong> — ${rz.pronto || 0}/${rz.total || 0} prontos · ${pr.docs_com_anexo || 0} com anexo vinculado`}
+          ${(pr.bloqueantes_sem_anexo || []).length ? `<div style="margin-top:0.3rem; font-size:0.76rem;">faltam anexar/verificar: ${pr.bloqueantes_sem_anexo.join(', ')}</div>` : ''}
+        </div>` : '';
       const editForm = podeOperar ? `
         <div class="proc-form">
           <input id="editResp" placeholder="Responsável" value="${p.responsavel || ''}" style="flex:1;">
@@ -4723,6 +4732,7 @@
           ${p.despacho_protocolo ? `<span class="badge badge-accent">protocolo ${p.despacho_protocolo}</span>` : ''}
         </div>
         <div class="proc-transitions">${transBotoes}${zipBtn}${posseBtn}</div>
+        ${prontidaoHtml}
         ${editForm}
         ${despachoForm}
         ${andamentoForm}

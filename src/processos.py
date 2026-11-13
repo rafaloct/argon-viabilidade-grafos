@@ -233,7 +233,7 @@ def detalhar_processo(client, processo_id: str) -> Optional[Dict[str, Any]]:
         "processo_anexos",
         {"processo_id": f"eq.{processo_id}", "order": "created_at.asc"})
     proj = client.select("projects", {"id": f"eq.{proc['project_id']}",
-                                    "select": "id,mvps_inputs,calculated_kpis"})
+                                    "select": "id,mvps_inputs,calculated_kpis,documentacao_status"})
     proc["projeto"] = proj[0] if proj else None
     proc["proximos_status"] = STATUS_FLOW.get(proc["status"], [])
     return proc

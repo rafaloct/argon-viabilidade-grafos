@@ -733,7 +733,42 @@ def processo_detalhe(processo_id: str,
     if proc is None:
         raise HTTPException(status_code=404, detail="Processo não encontrado.")
     proc["seu_papel"] = ctx.papel
+    proc["prontidao"] = _processo_prontidao(proc)
     return proc
+
+
+def _processo_prontidao(proc: dict) -> dict:
+    """Verificar → anexar → despachar: cruza o checklist do projeto com os
+    anexos vinculados por doc_id e resume a aptidão do processo ao despacho."""
+    proj = proc.get("projeto") or {}
+    vazio = {"resumo": None, "docs_com_anexo": 0,
+             "bloqueantes_sem_anexo": [], "pode_despachar": False}
+    if not proj:
+        return vazio
+    resumo = _documentacao_payload(proj["id"], proj).get("resumo") or {}
+    docs_anexados = {a.get("doc_id") for a in proc.get("anexos") or []
+                     if a.get("doc_id")}
+    status_map = proj.get("documentacao_status") or {}
+    aplicado = checklist_documental.aplicar_checklist(
+        proj.get("mvps_inputs") or {},
+        (proj.get("calculated_kpis") or {}).get("enquadramento_e_financiadores") or {})
+    sem_anexo = []
+    for bloco in aplicado["checklist"]:
+        for doc in bloco["documentos"]:
+            if not doc.get("bloqueia_protocolo"):
+                continue
+            registro = status_map.get(doc["doc_id"]) or {}
+            status = "pronto" if (doc.get("guia") or {}).get("origem") == "plataforma" \
+                else registro.get("status", "pendente")
+            if status not in ("pronto", "dispensado") \
+                    and doc["doc_id"] not in docs_anexados:
+                sem_anexo.append(doc["doc_id"])
+    return {
+        "resumo": resumo,
+        "docs_com_anexo": len(docs_anexados),
+        "bloqueantes_sem_anexo": sem_anexo,
+        "pode_despachar": resumo.get("pronto_para_protocolo", False),
+    }
 
 
 @app.patch("/processos/{processo_id}")
@@ -886,13 +921,21 @@ def processo_despachar(processo_id: str, body: ProcessoDespachoReq,
                        ctx: auth.AuthCtx = Depends(auth.require_role("supervisor"))) -> dict:
     """Registra o despacho do dossiê ao gestor — ação de supervisor."""
     try:
-        return processos.despachar(ctx.client, processo_id, body.orgao_destino,
-                                   body.forma, body.protocolo,
-                                   body.autor or ctx.nome, body.observacao)
+        updated = processos.despachar(ctx.client, processo_id, body.orgao_destino,
+                                      body.forma, body.protocolo,
+                                      body.autor or ctx.nome, body.observacao)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+    detalhe = processos.detalhar_processo(ctx.client, processo_id)
+    prontidao = _processo_prontidao(detalhe or {})
+    pend = (prontidao.get("resumo") or {}).get("bloqueantes_pendentes", 0)
+    if pend:
+        updated["aviso_pendencias"] = (
+            f"Dossiê despachado com {pend} documento(s) bloqueante(s) pendente(s)."
+        )
+    return updated
 
 
 @app.get("/documentos/checklist")

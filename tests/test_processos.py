@@ -353,3 +353,45 @@ def test_remover_anexo_preserva_rastro(client, monkeypatch):
     assert "documento vencido" in movs[-1]["descricao"]
     with pytest.raises(ValueError, match="não encontrado"):
         processos.remover_anexo(client, proc["id"], "inexistente", "m")
+
+
+def test_prontidao_cruza_checklist_e_anexos(client, monkeypatch):
+    """Detalhe expõe prontidao: bloqueantes pendentes × anexos vinculados."""
+    from src import api as api_mod
+    from src import checklist_documental
+
+    client.update("projects", {"id": "eq.proj-1"},
+                  {"mvps_inputs": {"programa_fomento": "FNO"}})
+    proc = processos.criar_processo(client, "proj-1")
+
+    det = processos.detalhar_processo(client, proc["id"])
+    pr = api_mod._processo_prontidao(det)
+    assert pr["resumo"]["bloqueantes_total"] > 0
+    assert pr["pode_despachar"] is False
+    assert pr["docs_com_anexo"] == 0
+    alvo = pr["bloqueantes_sem_anexo"][0]
+
+    class FakeResp:
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(processos.httpx, "post", lambda *a, **k: FakeResp())
+    processos.upload_anexo(client, proc["id"], "cnd.pdf", b"x", doc_id=alvo)
+    det = processos.detalhar_processo(client, proc["id"])
+    pr = api_mod._processo_prontidao(det)
+    assert pr["docs_com_anexo"] == 1
+    assert alvo not in pr["bloqueantes_sem_anexo"]
+
+    proj = client.select("projects", {"id": "eq.proj-1"})[0]
+    aplicado = checklist_documental.aplicar_checklist(proj["mvps_inputs"], {})
+    status_map = dict(proj.get("documentacao_status") or {})
+    for bloco in aplicado["checklist"]:
+        for doc in bloco["documentos"]:
+            if doc.get("bloqueia_protocolo"):
+                status_map[doc["doc_id"]] = {"status": "pronto"}
+    client.update("projects", {"id": "eq.proj-1"},
+                  {"documentacao_status": status_map})
+    det = processos.detalhar_processo(client, proc["id"])
+    pr = api_mod._processo_prontidao(det)
+    assert pr["pode_despachar"] is True
+    assert pr["bloqueantes_sem_anexo"] == []
