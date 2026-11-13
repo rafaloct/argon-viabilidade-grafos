@@ -16,7 +16,7 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from src import checklist_documental
+from src import checklist_documental, opportunities
 
 # Cores institucionais bancárias
 COLOR_HEADER_BG = "0D3B2E"  # Verde Petróleo escuro (FNO / Gov TO)
@@ -879,6 +879,68 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _add_thin_borders(ws_est, 3, curr_row - 1, 1, 5)
 
     _auto_fit_columns(ws_est)
+
+    # 15. ABA OPORTUNIDADES — radar de fomento convergente com o projeto
+    # (município + afinidade temática), mesma fonte do Observatório (M90).
+    try:
+        match_opps = opportunities.opportunities_for_project(
+            {
+                "municipio": getattr(inputs, "municipio", "") or "",
+                "produto_principal": getattr(inputs, "produto_principal", "") or "",
+                "subproduto_nome": getattr(inputs, "subproduto_nome", "") or "",
+                "setor": getattr(inputs, "setor", "") or "",
+            },
+            limite=12,
+        )
+    except Exception:  # noqa: BLE001 — feed externo não pode quebrar o workbook
+        match_opps = {"municipio": getattr(inputs, "municipio", "") or "",
+                      "total_municipio": 0, "oportunidades": []}
+    if match_opps.get("oportunidades"):
+        ws_opp = wb.create_sheet(title="Oportunidades")
+        ws_opp.views.sheetView[0].showGridLines = True
+
+        ws_opp.merge_cells("A1:H1")
+        _apply_header_style(
+            ws_opp["A1"],
+            f"OPORTUNIDADES DE FOMENTO CONVERGENTES — {str(match_opps.get('municipio') or '').upper()} "
+            f"({match_opps.get('total_municipio', 0)} mapeadas · live + snapshot)",
+            bg_color=COLOR_HEADER_BG, font_size=12)
+        ws_opp.row_dimensions[1].height = 24
+
+        opp_headers = ["ID", "Oportunidade", "Categoria", "Fonte / Órgão",
+                       "Valor Global", "Situação", "Prazo / Exercício", "Link Oficial"]
+        for col_i, h in enumerate(opp_headers, start=1):
+            _apply_header_style(ws_opp.cell(row=3, column=col_i), h,
+                                bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        ws_opp.row_dimensions[3].height = 20
+
+        curr_row = 4
+        for o in match_opps["oportunidades"]:
+            _apply_text_cell(ws_opp.cell(row=curr_row, column=1), str(o.get("id")))
+            _apply_text_cell(ws_opp.cell(row=curr_row, column=2), str(o.get("titulo")))
+            _apply_text_cell(ws_opp.cell(row=curr_row, column=3), str(o.get("categoria")))
+            _apply_text_cell(
+                ws_opp.cell(row=curr_row, column=4),
+                f"{o.get('fonte')} · {o.get('orgao_concessor') or '—'}")
+            if o.get("valor_global") is not None:
+                _apply_currency_cell(
+                    ws_opp.cell(row=curr_row, column=5), float(o["valor_global"]))
+            else:
+                _apply_text_cell(ws_opp.cell(row=curr_row, column=5), "—", align="center")
+            _apply_text_cell(ws_opp.cell(row=curr_row, column=6), str(o.get("status")))
+            _apply_text_cell(ws_opp.cell(row=curr_row, column=7), str(o.get("prazo_submissao")))
+            link_cell = ws_opp.cell(row=curr_row, column=8)
+            _apply_text_cell(link_cell, str(o.get("link_oficial") or "—"))
+            if o.get("link_oficial"):
+                link_cell.hyperlink = o["link_oficial"]
+                link_cell.style = "Hyperlink"
+            curr_row += 1
+
+        _add_thin_borders(ws_opp, 3, curr_row - 1, 1, 8)
+        _auto_fit_columns(ws_opp, max_cols=8)
+        ws_opp.column_dimensions["B"].width = 55
+        ws_opp.column_dimensions["D"].width = 45
+        ws_opp.column_dimensions["H"].width = 50
 
     # 15a. ABA DOCS PROTOCOLO — checklist documental obrigatório por linha de
     # crédito elegível (fase | documento | obrigatório | órgão | base legal),

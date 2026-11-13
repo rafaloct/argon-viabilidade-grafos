@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, regional_policies
+from src import checklist_documental, opportunities, regional_policies
 
 
 
@@ -599,6 +599,67 @@ def _page(title: str, inp: Any, body_sections: List[str], subtitle: str) -> str:
 <footer class="doc-end">Plataforma Desenvolve TO — Tocantins 2045 · Motor Argon Viability Graph</footer>
 </body>
 </html>"""
+
+
+def _oportunidades_html(result: Dict[str, Any], inp: Any) -> str:
+    """Radar de oportunidades convergentes com o projeto (M90).
+
+    Lista instrumentos de fomento live+snapshot elegíveis no município do
+    empreendimento, ordenados por afinidade temática com o produto/setor.
+    O feed pode falhar sem derrubar o documento — nesse caso a seção sai
+    com nota honesta de indisponibilidade.
+    """
+    payload = {
+        "municipio": getattr(inp, "municipio", "") or "",
+        "produto_principal": getattr(inp, "produto_principal", "") or "",
+        "subproduto_nome": getattr(inp, "subproduto_nome", "") or "",
+        "setor": getattr(inp, "setor", "") or "",
+    }
+    try:
+        match = opportunities.opportunities_for_project(payload, limite=8)
+    except Exception:  # noqa: BLE001 — feed externo não pode quebrar o doc
+        match = {"municipio": payload["municipio"], "total_municipio": 0,
+                 "oportunidades": [], "indisponivel": True}
+
+    opps = match.get("oportunidades") or []
+    total = match.get("total_municipio", 0)
+    municipio = match.get("municipio") or payload["municipio"] or "o município"
+
+    if not opps:
+        nota = (
+            "Não foi possível consultar o radar de oportunidades no momento da "
+            "emissão." if match.get("indisponivel")
+            else f"Nenhuma oportunidade adicional foi mapeada para { _esc(municipio) } "
+                 "no radar atual."
+        )
+        return _narrativa(
+            f"{nota} O Observatório Territorial da plataforma pode ser "
+            "consultado para verificação atualizada antes do protocolo."
+        )
+
+    linhas = []
+    for o in opps:
+        valor = _brl(o.get("valor_global")) if o.get("valor_global") else "—"
+        linhas.append([
+            f"{o.get('titulo')}\n[{o.get('id')}]",
+            f"{o.get('fonte')} · {o.get('orgao_concessor') or '—'}",
+            valor,
+            f"{o.get('status')} · {o.get('prazo_submissao')}",
+        ])
+    intro = _narrativa(
+        f"O radar de fomento da plataforma mapeou <strong>{total}</strong> "
+        f"oportunidade(s) potencialmente elegível(is) para empreendimentos em "
+        f"<strong>{_esc(municipio)}</strong> (transferências especiais, emendas, "
+        "incentivos estaduais e editais). As mais convergentes com o objeto do "
+        "projeto constam abaixo — a existência do instrumento sinaliza demanda "
+        "pública e fontes complementares de capital, sem constituir garantia de "
+        "concessão: situação, exigências e prazos devem ser confirmados na fonte "
+        "oficial antes do protocolo."
+    )
+    return intro + _table(
+        ["Oportunidade", "Fonte / Órgão", "Valor Global", "Situação · Prazo"],
+        linhas,
+    )
 
 
 def _politica_regional_html(inp: Any, result: Dict[str, Any]) -> str:
@@ -1221,6 +1282,7 @@ def _shared_sections(result: Dict[str, Any], inp: Any) -> List[Tuple[str, str]]:
         ("Quadro de Pessoal", _quadro_pessoal_html(result, inp)),
         ("Enquadramento Legal e Linhas de Fomento", _enquadramento_html(result, inp)),
         ("Políticas de Desenvolvimento Regional & Incentivos Fiscais", _politica_regional_html(inp, result)),
+        ("Oportunidades de Fomento Convergentes", _oportunidades_html(result, inp)),
         ("Indicadores de Viabilidade (KPIs)", _kpis_html(result, inp)),
         ("Memorial Técnico — Narrativa Auditável (IA)", _memorial_ia_html(result, inp)),
     ]
@@ -1423,6 +1485,46 @@ def _num(value: Any) -> str:
         return "-"
 
 
+def _oportunidades_linhas_texto(inp: Any) -> List[str]:
+    """Bloco texto do radar de oportunidades para o pipeline PDF (M90)."""
+    payload = {
+        "municipio": getattr(inp, "municipio", "") or "",
+        "produto_principal": getattr(inp, "produto_principal", "") or "",
+        "subproduto_nome": getattr(inp, "subproduto_nome", "") or "",
+        "setor": getattr(inp, "setor", "") or "",
+    }
+    try:
+        match = opportunities.opportunities_for_project(payload, limite=8)
+    except Exception:  # noqa: BLE001
+        match = {"municipio": payload["municipio"], "total_municipio": 0,
+                 "oportunidades": [], "indisponivel": True}
+    lines = ["== OPORTUNIDADES DE FOMENTO CONVERGENTES =="]
+    opps = match.get("oportunidades") or []
+    if not opps:
+        lines.append(
+            "Radar de oportunidades indisponivel no momento da emissao; "
+            "consulte o Observatorio Territorial da plataforma."
+            if match.get("indisponivel")
+            else f"Nenhuma oportunidade adicional mapeada para "
+                 f"{match.get('municipio') or 'o municipio'}."
+        )
+        lines.append("")
+        return lines
+    lines.append(
+        f"Radar mapeou {match.get('total_municipio', 0)} oportunidade(s) "
+        f"elegivel(eis) em {match.get('municipio')} — confirmar situacao e "
+        "exigencias na fonte oficial antes do protocolo."
+    )
+    for o in opps:
+        valor = f"R$ {_num(o.get('valor_global'))}" if o.get("valor_global") else "—"
+        lines.append(
+            f"- {o.get('titulo')} [{o.get('id')}] | {o.get('fonte')} | "
+            f"{valor} | {o.get('status')} | {o.get('prazo_submissao')}"
+        )
+    lines.append("")
+    return lines
+
+
 def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     ind = result.get("indicadores_viabilidade", {})
     enq = result.get("enquadramento_e_financiadores", {})
@@ -1489,6 +1591,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     if enq.get("alerta_jurisdicao_planilha"):
         lines.append(f"Alerta: {enq.get('alerta_jurisdicao_planilha')}")
     lines.append("")
+    lines += _oportunidades_linhas_texto(inp)
     lines.append("== INDICADORES DE VIABILIDADE (KPIs) ==")
     lines.append(f"VPL Liquido (12% a.a.): R$ {_num(ind.get('vpl_liquido_12aa_rs'))}")
     lines.append(f"TIR (6 anos): {_num(ind.get('tir_interna_6_anos_pct'))}%")
