@@ -11,6 +11,8 @@ Cobre:
 - cache ~24h e reset; shape do get_feed_status.
 """
 
+import time
+
 import pytest
 
 from src import opportunities_feed as feed
@@ -608,6 +610,86 @@ def test_execucao_id_invalido_sem_http(monkeypatch):
     res = feed.get_execucao_plano_acao("abc")
     assert res["disponivel"] is False
     assert res["erro"]
+
+
+def test_execucao_cache_sobrevive_ao_refresh_do_feed(monkeypatch):
+    """reset_oportunidades_cache() (o que POST /refresh chama) NÃO pode
+    derrubar entradas de execução — cache lazy por plano."""
+    chamadas = {"n": 0}
+
+    def fake(url, **k):
+        chamadas["n"] += 1
+        if "empenhos-especiais" in url:
+            return _payload_paginado([_empenho(10.0, "2026-01-01")])
+        return _plano_trabalho()
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    feed.get_execucao_plano_acao(1)
+    assert chamadas["n"] == 2
+    feed.reset_oportunidades_cache()
+    feed.get_execucao_plano_acao(1)
+    assert chamadas["n"] == 2  # servido do _execucao_cache
+
+
+def test_execucao_erro_upstream_cache_ttl_curto(monkeypatch):
+    """Falha total upstream -> entrada cacheada com TTL curto (~5min),
+    nunca grudada 24h."""
+    monkeypatch.setattr(feed, "_request_json", lambda url, **k: None)
+    res = feed.get_execucao_plano_acao(321)
+    assert res["disponivel"] is False and res["erro"]
+    delta = feed._execucao_cache[321]["expires_at"] - time.monotonic()
+    assert 0 < delta <= feed._TRANSFEREGOV_EXECUCAO_ERRO_TTL_S
+
+
+def test_execucao_vazio_cache_ttl_curto(monkeypatch):
+    """Plano sem dados ainda -> TTL curto: empenhos futuros não ficam
+    escondidos por 24h atrás de um 'indisponível'."""
+    monkeypatch.setattr(feed, "_request_json", lambda url, **k: _payload_paginado([]))
+    res = feed.get_execucao_plano_acao(77)
+    assert res["disponivel"] is False and res["erro"] is None
+    delta = feed._execucao_cache[77]["expires_at"] - time.monotonic()
+    assert 0 < delta <= feed._TRANSFEREGOV_EXECUCAO_ERRO_TTL_S
+
+
+def test_execucao_falha_pagina_intermediaria_propagada(monkeypatch):
+    """Upstream morre na página 2: dados da p1 preservados + truncado +
+    erro propagado (TTL curto) — não silenciado com erro None + 24h."""
+    def fake(url, **k):
+        if "empenhos-especiais" in url:
+            if "pagina=2" in url:
+                return None
+            return _payload_paginado(
+                [_empenho(10.0, "2026-01-01")], total_pages=3
+            )
+        return _plano_trabalho()
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    res = feed.get_execucao_plano_acao(88)
+    assert res["disponivel"] is True
+    assert res["empenhos"]["quantidade"] == 1
+    assert res["empenhos"]["truncado"] is True
+    assert res["erro"]
+    assert "paginar" in res["erro"]
+    delta = feed._execucao_cache[88]["expires_at"] - time.monotonic()
+    assert 0 < delta <= feed._TRANSFEREGOV_EXECUCAO_ERRO_TTL_S
+
+
+def test_execucao_valor_nan_inf_ignorados_na_soma(monkeypatch):
+    """valor_empenho 'nan'/'inf' passa por float() mas não pode
+    contaminar o total (JSON estrito)."""
+    def fake(url, **k):
+        if "empenhos-especiais" in url:
+            return _payload_paginado([
+                _empenho("nan", "2026-01-01"),
+                _empenho("Infinity", "2026-01-02"),
+                _empenho(10.0, "2026-01-03"),
+            ])
+        return _plano_trabalho()
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    res = feed.get_execucao_plano_acao(66)
+    assert res["empenhos"]["total_empenhado_rs"] == 10.0
+    assert res["empenhos"]["quantidade"] == 3
 
 
 def test_normalizar_transferegov_detalhes_inclui_id_plano_acao():

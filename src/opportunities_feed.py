@@ -33,6 +33,7 @@ dados, nunca valores inferidos a partir do plano. Cache próprio de 24h
 from __future__ import annotations
 
 import hashlib
+import math
 import os
 import re
 import time
@@ -319,16 +320,19 @@ def _empenhos_plano_acao(
     id_plano_acao: int,
     timeout: float,
     retries: int,
-) -> tuple[list[dict], bool, bool]:
+) -> tuple[list[dict], bool, bool, bool]:
     """Empenhos de um plano (paginado, tamanhoPagina=50, cap honesto).
 
-    Devolve ``(itens, truncado, falhou)``: ``falhou`` quando a 1ª página
-    não responde; falha em página posterior preserva o que já veio e é
-    reportada como ``truncado`` (parcial) — nunca silencia.
+    Devolve ``(itens, truncado, falhou_total, falhou_parcial)``:
+    ``falhou_total`` quando a 1ª página não responde; falha em página
+    posterior preserva o que já veio mas é propagada como
+    ``falhou_parcial`` (+ ``truncado``) — nunca silenciada nem
+    confundida com truncamento por cap.
     """
     itens: list[dict] = []
     pagina, total = 1, 1
     truncado = False
+    falhou_parcial = False
     while pagina <= total and pagina <= _TRANSFEREGOV_EXECUCAO_MAX_PAGINAS:
         payload = _request_json(
             f"{base}/empenhos-especiais?id_plano_acao={id_plano_acao}"
@@ -338,8 +342,9 @@ def _empenhos_plano_acao(
         )
         if payload is None:
             if pagina == 1:
-                return [], False, True
+                return [], False, True, False
             truncado = True  # perdemos páginas restantes por falha
+            falhou_parcial = True
             break
         lote = _extrair_lista(payload) or []
         itens += lote
@@ -349,7 +354,7 @@ def _empenhos_plano_acao(
             break
     if pagina <= total:
         truncado = True  # cap de páginas atingido com dados restantes
-    return itens, truncado, False
+    return itens, truncado, False, falhou_parcial
 
 
 def _plano_trabalho_plano_acao(
@@ -395,8 +400,8 @@ def get_execucao_plano_acao(
         return hit["payload"]
 
     base = _execucao_base_url()
-    empenhos_raw, truncado, falhou_emp = _empenhos_plano_acao(
-        base, pid, timeout, retries
+    empenhos_raw, truncado, falhou_emp, falhou_emp_parcial = (
+        _empenhos_plano_acao(base, pid, timeout, retries)
     )
     pt_raw, falhou_pt = _plano_trabalho_plano_acao(base, pid, timeout, retries)
 
@@ -447,11 +452,14 @@ def get_execucao_plano_acao(
             "prazo_meses": _to_int(pt_raw.get("prazo_execucao_meses_plano_trabalho")),
         }
 
-    erro = None
+    falhas: list[str] = []
     if falhou_emp:
-        erro = "consulta de empenhos indisponível (dados parciais)"
-    elif falhou_pt:
-        erro = "consulta de plano de trabalho indisponível (dados parciais)"
+        falhas.append("consulta de empenhos indisponível")
+    elif falhou_emp_parcial:
+        falhas.append("falha ao paginar empenhos")
+    if falhou_pt:
+        falhas.append("consulta de plano de trabalho indisponível")
+    erro = " ; ".join(falhas) + " (dados parciais)" if falhas else None
 
     payload = {
         "disponivel": bool(empenhos_raw or pt_raw),
@@ -461,9 +469,9 @@ def get_execucao_plano_acao(
         "erro": erro,
     }
     ttl = (
-        _TRANSFEREGOV_EXECUCAO_ERRO_TTL_S
-        if erro
-        else TRANSFEREGOV_EXECUCAO_TTL
+        TRANSFEREGOV_EXECUCAO_TTL
+        if payload["disponivel"] and not erro
+        else _TRANSFEREGOV_EXECUCAO_ERRO_TTL_S
     )
     _execucao_cache[pid] = {"expires_at": now + ttl, "payload": payload}
     return payload
@@ -519,9 +527,11 @@ def _pick(item: dict, *keys: str):
 
 def _to_float(v) -> Optional[float]:
     try:
-        return float(v)
+        f = float(v)
     except (TypeError, ValueError):
         return None
+    # "nan"/"inf" passam por float() mas quebrariam somas e JSON estrito.
+    return f if math.isfinite(f) else None
 
 
 _MUNICIPIOS_CANONICOS: Optional[dict] = None
