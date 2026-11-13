@@ -55,7 +55,8 @@
     "M70_FCO_CORE_SCHEMA_AND_DNS_INFRA",
     "M67_JAVA_CORE_DUAL_MODE_AND_ACCOUNTING_BLOCKS",
     "M68_JAVA_CORE_ANALYTICAL_BLOCKS_IRR_BATCH_22_OF_22",
-    "M71_JAVA_CORE_STAGING_SHADOW_PARITY_LIVE"
+    "M71_JAVA_CORE_STAGING_SHADOW_PARITY_LIVE",
+    "M72_EXPORT_PACKAGE_ZIP_PIPELINE_PROJECT_TO_VAULT"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -100,7 +101,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M71",
+  "last_milestone": "M72",
   "milestones": [
     {
       "id": "M30",

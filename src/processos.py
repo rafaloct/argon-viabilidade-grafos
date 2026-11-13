@@ -116,6 +116,15 @@ def _movimentar(client, processo_id: str, tipo: str, descricao: str,
     })
 
 
+def registrar_exportacao(client, processo_id: str, descricao: str,
+                         autor: Optional[str] = None,
+                         metadata: Optional[dict] = None) -> None:
+    """Trilha do pipeline projeto → vault: registra a geração de um pacote
+    de export no histórico do processo (tipo 'sistema')."""
+    _movimentar(client, processo_id, tipo="sistema", descricao=descricao,
+                autor=autor, metadata=metadata)
+
+
 def listar_processos(client, status: Optional[str] = None,
                      responsavel: Optional[str] = None,
                      project_id: Optional[str] = None) -> List[Dict[str, Any]]:

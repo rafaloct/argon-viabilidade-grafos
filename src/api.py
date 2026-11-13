@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import binascii
 import dataclasses
+import json
 import os
 import re
 import threading
@@ -25,6 +26,7 @@ from src import (
     db,
     documents,
     enrich,
+    export_pacote,
     export_xlsx,
     guardrails,
     java_bridge,
@@ -684,6 +686,15 @@ def processo_zip(processo_id: str,
         inp = _INPUTS_ADAPTER.validate_python(proj.get("mvps_inputs") or {})
         gerados["carta_consulta.pdf"] = documents.render_pdf(kpis, inp, definitivo=False)
         gerados["projeto_definitivo.pdf"] = documents.render_pdf(kpis, inp, definitivo=True)
+    except Exception:
+        pass
+    try:
+        gerados["workbook_bancario.xlsx"] = export_xlsx.generate_viability_xlsx(
+            kpis, inp).getvalue()
+        gerados["deck_executivo.pptx"] = presentations.generate_presentation_pptx(kpis, inp)
+        gerados["efno_payload.json"] = json.dumps(
+            documents.generate_efno_payload(kpis, inp),
+            ensure_ascii=False, indent=2).encode("utf-8")
     except Exception:
         pass
     try:
@@ -1411,6 +1422,56 @@ def project_export_xlsx(project_id: str):
     return Response(
         content=output.getvalue(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.get("/projects/{project_id}/export/pacote")
+def project_export_pacote(project_id: str):
+    """Pacote completo de export (ZIP): workbook .xlsx + deck .pptx +
+    Projeto Definitivo/Carta Consulta .pdf + Carta Consulta .html +
+    payload e-FNO .json + manifesto. Registra a geração no histórico dos
+    processos vinculados (pipeline projeto → vault)."""
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    row = rows[0]
+    kpis = row.get("calculated_kpis") or {}
+    try:
+        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"mvps_inputs armazenado é inválido: {exc}",
+        )
+    procs: List[Dict[str, Any]] = []
+    try:
+        procs = client.select("processos", {"project_id": f"eq.{project_id}",
+                                            "order": "updated_at.desc", "limit": "5"})
+    except Exception:
+        procs = []
+    blob = export_pacote.build_pacote_zip(
+        kpis, inp,
+        meta={"project_id": project_id,
+              "numero_processo": procs[0]["numero"] if procs else None})
+    for proc in procs:
+        try:
+            processos.registrar_exportacao(
+                client, proc["id"],
+                "Pacote de export gerado (xlsx + pptx + pdf + html + efno + manifesto)",
+                metadata={"artefato": "pacote_export", "destino": "vault_fomento"})
+        except Exception:
+            pass
+    safe_name = re.sub(r'[^a-zA-Z0-9_-]', '_', inp.razao_social or 'Projeto')
+    filename = f"Pacote_Export_{safe_name}_{project_id[:8]}.zip"
+    return Response(
+        content=blob, media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 

@@ -2152,6 +2152,7 @@
             <button class="btn btn-primary" onclick="openDoc('definitivo', 'html')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13"/></svg> Projeto Definitivo (HTML)</button>
             <button class="btn btn-secondary" onclick="openDoc('definitivo', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13M9 7h6M9 11h6"/></svg> Projeto Definitivo (PDF)</button>
             <button class="btn btn-accent" onclick="openDoc('apresentacao', 'pptx')"><svg class="ico" viewBox="0 0 24 24"><path d="M2 4h20v12H2zM8 20h8M12 16v4M7 11l3-3 3 3 4-4"/></svg> Apresentação Bancária (PPTX)</button>
+            <button class="btn btn-primary" onclick="exportPacote()" title="ZIP com workbook + deck + PDFs + Carta Consulta + payload e-FNO + manifesto (pipeline projeto → vault)"><svg class="ico" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg> Pacote Completo de Export (.zip)</button>
           </div>
         </div>
       </div>
@@ -4197,6 +4198,19 @@
       const a = document.createElement('a');
       a.href = `/projects/${activeProjectId}/documents?kind=${kind}&format=${format}`;
       a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function exportPacote() {
+      if (!activeProjectId) {
+        alert('Por favor, avalie o projeto primeiro para obter o ID de persistência.');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = `/projects/${activeProjectId}/export/pacote`;
       a.rel = 'noopener noreferrer';
       document.body.appendChild(a);
       a.click();
