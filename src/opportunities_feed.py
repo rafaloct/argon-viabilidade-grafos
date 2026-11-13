@@ -21,6 +21,13 @@ Fontes:
 Regra de honestidade: nunca inventar abrangência — ``municipios_elegiveis``
 só é preenchido quando a fonte traz município/localidade; caso contrário
 fica ``[]`` e o item carrega ``dados_parciais=True``.
+
+Execução financeira lazy (M92): ``get_execucao_plano_acao(id_plano_acao)``
+busca sob demanda (por plano, nunca em lote) ``empenhos-especiais`` e
+``planos-trabalho-especiais`` na mesma ``api-publica``, agregando em um
+dict honesto — ``disponivel: false`` quando a fonte falha ou não tem
+dados, nunca valores inferidos a partir do plano. Cache próprio de 24h
+(``_execucao_cache``) que sobrevive ao ``/opportunities/refresh``.
 """
 
 from __future__ import annotations
@@ -45,6 +52,11 @@ TRANSFEREGOV_BENEFICIARIOS_URL_DEFAULT = (
     "https://api-publica.transferegov.gestao.gov.br"
     "/especiais/beneficiarios-especiais"
 )
+# Base do módulo Transferências Especiais para as consultas lazy de
+# execução (empenhos-especiais / planos-trabalho-especiais).
+TRANSFEREGOV_EXECUCAO_URL_DEFAULT = (
+    "https://api-publica.transferegov.gestao.gov.br/especiais"
+)
 EMENDAS_URL_DEFAULT = (
     "https://api.portaldatransparencia.gov.br"
     "/api-de-dados/emendas?uf=TO&pagina=1"
@@ -65,6 +77,9 @@ _TRANSFEREGOV_MAX_PAGINAS = 5
 _TRANSFEREGOV_MAX_BENEFICIARIOS = 400
 _TRANSFEREGOV_MAX_PAGINAS_PLANOS = 3
 _TRANSFEREGOV_MAX_WORKERS = 8
+TRANSFEREGOV_EXECUCAO_TTL = 24 * 60 * 60  # ~24h, mesmo padrão do feed
+_TRANSFEREGOV_EXECUCAO_ERRO_TTL_S = 5 * 60  # erro upstream não fica "grudado" 24h
+_TRANSFEREGOV_EXECUCAO_MAX_PAGINAS = 10  # cap: 10 páginas × 50 = 500 empenhos
 
 _oportunidades_cache: dict = {
     "expires_at": 0.0,
@@ -75,6 +90,12 @@ _oportunidades_cache: dict = {
     "fontes": None,
     "fonte": None,
 }
+
+# Cache lazy de execução por plano de ação: id_plano_acao ->
+# {"expires_at": float, "payload": dict}. Separado de _oportunidades_cache
+# de propósito: reset_oportunidades_cache() (refresh do feed) NÃO o limpa —
+# os dados de execução são por plano e não dependem do ciclo do feed.
+_execucao_cache: dict = {}
 
 
 # ---------------------------------------------------------------------------
@@ -256,6 +277,206 @@ def fetch_doe_to(
 
 
 # ---------------------------------------------------------------------------
+# Execução financeira lazy por plano de ação (M92)
+# ---------------------------------------------------------------------------
+
+def _to_int(v) -> Optional[int]:
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _execucao_base_url() -> str:
+    return (
+        os.environ.get("OPPS_TRANSFEREGOV_EXECUCAO_URL", "").strip()
+        or TRANSFEREGOV_EXECUCAO_URL_DEFAULT
+    )
+
+
+def _execucao_indisponivel(erro: Optional[str]) -> dict:
+    return {
+        "disponivel": False,
+        "empenhos": {
+            "total_empenhado_rs": 0.0,
+            "quantidade": 0,
+            "ultima_emissao": None,
+            "situacoes": [],
+        },
+        "plano_trabalho": {
+            "situacao": None,
+            "inicio_execucao": None,
+            "fim_execucao": None,
+            "prazo_meses": None,
+        },
+        "fonte_url": TRANSFEREGOV_PORTAL_URL,
+        "erro": erro,
+    }
+
+
+def _empenhos_plano_acao(
+    base: str,
+    id_plano_acao: int,
+    timeout: float,
+    retries: int,
+) -> tuple[list[dict], bool, bool]:
+    """Empenhos de um plano (paginado, tamanhoPagina=50, cap honesto).
+
+    Devolve ``(itens, truncado, falhou)``: ``falhou`` quando a 1ª página
+    não responde; falha em página posterior preserva o que já veio e é
+    reportada como ``truncado`` (parcial) — nunca silencia.
+    """
+    itens: list[dict] = []
+    pagina, total = 1, 1
+    truncado = False
+    while pagina <= total and pagina <= _TRANSFEREGOV_EXECUCAO_MAX_PAGINAS:
+        payload = _request_json(
+            f"{base}/empenhos-especiais?id_plano_acao={id_plano_acao}"
+            f"&pagina={pagina}&tamanhoPagina=50",
+            timeout=timeout,
+            retries=retries,
+        )
+        if payload is None:
+            if pagina == 1:
+                return [], False, True
+            truncado = True  # perdemos páginas restantes por falha
+            break
+        lote = _extrair_lista(payload) or []
+        itens += lote
+        total = _paginas(payload)
+        pagina += 1
+        if not lote:
+            break
+    if pagina <= total:
+        truncado = True  # cap de páginas atingido com dados restantes
+    return itens, truncado, False
+
+
+def _plano_trabalho_plano_acao(
+    base: str,
+    id_plano_acao: int,
+    timeout: float,
+    retries: int,
+) -> tuple[Optional[dict], bool]:
+    """Primeiro plano de trabalho do plano de ação. ``(registro, falhou)``."""
+    payload = _request_json(
+        f"{base}/planos-trabalho-especiais?id_plano_acao={id_plano_acao}",
+        timeout=timeout,
+        retries=retries,
+    )
+    if payload is None:
+        return None, True
+    itens = _extrair_lista(payload) or []
+    return (itens[0] if itens else None), False
+
+
+def get_execucao_plano_acao(
+    id_plano_acao,
+    timeout: float = FETCH_TIMEOUT_SECONDS,
+    retries: int = FETCH_RETRIES,
+) -> dict:
+    """Execução financeira lazy de um plano de ação (empenhos + plano trabalho).
+
+    Consulta sob demanda — nunca em lote (o único filtro server-side
+    válido é ``id_plano_acao``). Nunca levanta exceção: falha total ou
+    resposta vazia devolvem ``{"disponivel": False, ...}`` honesto;
+    nenhum valor é inferido a partir dos valores do plano. Cache de 24h
+    por plano (5 min em erro), sobrevivente ao refresh do feed.
+    """
+    pid = _to_int(str(id_plano_acao).strip()) if id_plano_acao is not None else None
+    if pid is None or pid <= 0:
+        return _execucao_indisponivel(
+            f"id_plano_acao inválido: {id_plano_acao!r}"
+        )
+
+    now = time.monotonic()
+    hit = _execucao_cache.get(pid)
+    if hit and now < hit["expires_at"]:
+        return hit["payload"]
+
+    base = _execucao_base_url()
+    empenhos_raw, truncado, falhou_emp = _empenhos_plano_acao(
+        base, pid, timeout, retries
+    )
+    pt_raw, falhou_pt = _plano_trabalho_plano_acao(base, pid, timeout, retries)
+
+    if falhou_emp and falhou_pt:
+        payload = _execucao_indisponivel(
+            "fonte Transferegov indisponível (empenhos e plano de trabalho)"
+        )
+        _execucao_cache[pid] = {
+            "expires_at": now + _TRANSFEREGOV_EXECUCAO_ERRO_TTL_S,
+            "payload": payload,
+        }
+        return payload
+
+    total_emp = 0.0
+    emissoes: list[str] = []
+    situacoes: list[str] = []
+    for e in empenhos_raw:
+        v = _to_float(e.get("valor_empenho"))
+        if v is not None:
+            total_emp += v
+        d = e.get("data_emissao_empenho")
+        if d:
+            emissoes.append(str(d))
+        s = e.get("descricao_situacao_empenho") or e.get("situacao_empenho")
+        if s and str(s) not in situacoes:
+            situacoes.append(str(s))
+
+    empenhos = {
+        "total_empenhado_rs": round(total_emp, 2),
+        "quantidade": len(empenhos_raw),
+        "ultima_emissao": max(emissoes) if emissoes else None,
+        "situacoes": situacoes,
+    }
+    if truncado:
+        empenhos["truncado"] = True
+
+    pt = {
+        "situacao": None,
+        "inicio_execucao": None,
+        "fim_execucao": None,
+        "prazo_meses": None,
+    }
+    if pt_raw:
+        pt = {
+            "situacao": pt_raw.get("situacao_plano_trabalho"),
+            "inicio_execucao": pt_raw.get("data_inicio_execucao_plano_trabalho"),
+            "fim_execucao": pt_raw.get("data_fim_execucao_plano_trabalho"),
+            "prazo_meses": _to_int(pt_raw.get("prazo_execucao_meses_plano_trabalho")),
+        }
+
+    erro = None
+    if falhou_emp:
+        erro = "consulta de empenhos indisponível (dados parciais)"
+    elif falhou_pt:
+        erro = "consulta de plano de trabalho indisponível (dados parciais)"
+
+    payload = {
+        "disponivel": bool(empenhos_raw or pt_raw),
+        "empenhos": empenhos,
+        "plano_trabalho": pt,
+        "fonte_url": TRANSFEREGOV_PORTAL_URL,
+        "erro": erro,
+    }
+    ttl = (
+        _TRANSFEREGOV_EXECUCAO_ERRO_TTL_S
+        if erro
+        else TRANSFEREGOV_EXECUCAO_TTL
+    )
+    _execucao_cache[pid] = {"expires_at": now + ttl, "payload": payload}
+    return payload
+
+
+def reset_execucao_cache() -> None:
+    """Limpa o cache de execução (testes). Intencionalmente NÃO é chamado
+    por ``reset_oportunidades_cache`` — o refresh do feed não deve derrubar
+    as entradas lazy por plano."""
+    _execucao_cache.clear()
+
+
+# ---------------------------------------------------------------------------
 # Normalização — item bruto -> schema de oportunidade do produto
 # ---------------------------------------------------------------------------
 
@@ -420,6 +641,7 @@ def _detalhes_transferegov(item: dict, municipio: str | None) -> dict:
     esses dados permitem localizar o instrumento na consulta oficial.
     """
     pares = [
+        ("id_plano_acao", item.get("id_plano_acao")),
         ("codigo_plano_acao", item.get("codigo_plano_acao")),
         ("exercicio", item.get("ano_plano_acao")),
         ("situacao", item.get("situacao_plano_acao")),
