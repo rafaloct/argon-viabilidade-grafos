@@ -1481,6 +1481,11 @@ async def ai_voice_extract_audio(request: Request) -> dict:
                     "{'audio_base64', 'media_type'}."
                 ),
             )
+        if not isinstance(body, dict):
+            raise HTTPException(
+                status_code=422,
+                detail="Envelope JSON inválido — envie um objeto {'audio_base64', ...}.",
+            )
         b64 = body.get("audio_base64")
         if not isinstance(b64, str) or not b64.strip():
             raise HTTPException(
@@ -1591,6 +1596,11 @@ async def ai_capex_extract(request: Request) -> dict:
                     "Envie multipart com campo 'file' ou JSON "
                     "{'file_base64', 'media_type', 'nome_arquivo'}."
                 ),
+            )
+        if not isinstance(body, dict):
+            raise HTTPException(
+                status_code=422,
+                detail="Envelope JSON inválido — envie um objeto {'file_base64', ...}.",
             )
         b64 = body.get("file_base64")
         if not isinstance(b64, str) or not b64.strip():

@@ -238,3 +238,38 @@ def test_capex_extract_nome_arquivo_sanitizado(client, monkeypatch):
     assert "\n" not in nome
     assert ".." not in nome
     assert len(nome) <= 120
+
+
+def test_json_nao_objeto_422(client):
+    """IMPORTANT da review T2: body list/null/string → 422 (não 500)."""
+    for corpo in ([1, 2], None, "x"):
+        res = client.post("/ai/capex-extract", json=corpo)
+        assert res.status_code == 422, (corpo, res.status_code)
+
+
+def test_voice_extract_json_nao_objeto_422(client):
+    """Mesmo guard aplicado ao endpoint irmão de áudio (paridade)."""
+    for corpo in ([1, 2], "x"):
+        res = client.post("/ai/voice-extract-audio", json=corpo)
+        assert res.status_code == 422, (corpo, res.status_code)
+
+
+def test_nome_arquivo_backslash_sanitizado(client, monkeypatch):
+    """MINOR-3: vetor C:\\fakepath\\ realmente exercido."""
+    capturado = {}
+    monkeypatch.setattr("src.ai_flows._llm_models", lambda: [])
+    import src.capex_extract as ce
+    orig = ce.extrair_itens_capex
+
+    def spy(conteudo, mime, nome):
+        capturado["nome"] = nome
+        return orig(conteudo, mime, nome)
+
+    monkeypatch.setattr("src.capex_extract.extrair_itens_capex", spy)
+    res = client.post(
+        "/ai/capex-extract",
+        json={"file_base64": "aGVsbG8=", "media_type": "text/plain",
+              "nome_arquivo": "C:\\fakepath\\orcamento.pdf"},
+    )
+    assert res.status_code in (200, 501)
+    assert capturado["nome"] == "orcamento.pdf"
