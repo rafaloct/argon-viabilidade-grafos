@@ -230,6 +230,50 @@ def precos_to() -> dict:
     }
 
 
+def _insert_project_row(client, row: Dict[str, Any]) -> Tuple[list, Optional[str]]:
+    """Insert em ``projects`` resiliente a FK pendente.
+
+    Quando ``vetor_tocantins_2045_code`` referencia um vetor ainda não
+    semeado em ``strategic_vectors`` (PostgREST 409 / PG 23503), retenta sem
+    o campo — o código permanece preservado dentro de ``mvps_inputs`` —
+    e devolve o código descartado para aviso ao chamador.
+    """
+    try:
+        return client.insert("projects", row), None
+    except httpx.HTTPStatusError as exc:
+        resp = exc.response
+        code = row.get("vetor_tocantins_2045_code")
+        if code and resp is not None and resp.status_code == 409:
+            try:
+                pgcode = resp.json().get("code")
+            except Exception:
+                pgcode = None
+            if pgcode == "23503":
+                rows = client.insert(
+                    "projects", {**row, "vetor_tocantins_2045_code": None})
+                return rows, code
+        raise
+
+
+def _supabase_persist_error(exc: httpx.HTTPError) -> HTTPException:
+    """Mapeia falha de escrita no Supabase: erro determinístico de dados
+    (PostgREST 4xx, ex.: violação de constraint) vira 422 com o detalhe real —
+    que atravessa o gateway — em vez de 502, cuja página o Cloudflare
+    substitui por HTML genérico de indisponibilidade."""
+    resp = getattr(exc, "response", None)
+    if isinstance(exc, httpx.HTTPStatusError) and resp is not None and resp.status_code < 500:
+        try:
+            msg = resp.json().get("message") or str(exc)
+        except Exception:
+            msg = str(exc)
+        return HTTPException(
+            status_code=422,
+            detail=f"Dados rejeitados pela persistência (PostgREST {resp.status_code}): {msg}",
+        )
+    return HTTPException(
+        status_code=502, detail=f"Falha ao persistir no Supabase: {exc}")
+
+
 @app.post("/projects/evaluate")
 def projects_evaluate(
     body: EvaluateRequest,
@@ -280,11 +324,16 @@ def projects_evaluate(
             "status": "EVALUATED",
         }
         try:
-            rows = client.insert("projects", project_row)
+            rows, vetor_dropped = _insert_project_row(client, project_row)
         except httpx.HTTPError as exc:
-            raise HTTPException(status_code=502, detail=f"Falha ao persistir no Supabase: {exc}")
+            raise _supabase_persist_error(exc)
         project_id = rows[0].get("id") if rows else None
         result = {**result, "project_id": project_id}
+        if vetor_dropped:
+            result = {**result, "aviso_persistencia": (
+                f"vetor_tocantins_2045_code '{vetor_dropped}' ainda não "
+                "cadastrado em strategic_vectors — projeto gravado sem "
+                "vínculo FK (código preservado em mvps_inputs).")}
 
         if persist_graph:
             payload = dag.build_graph_payload(result)
@@ -851,9 +900,9 @@ def _persist_missing_inputs_project(
     if inputs.get("vetor_tocantins_2045_code"):
         row["vetor_tocantins_2045_code"] = inputs["vetor_tocantins_2045_code"]
     try:
-        rows = client.insert("projects", row)
+        rows, _dropped = _insert_project_row(client, row)
     except httpx.HTTPError as exc:
-        raise HTTPException(status_code=502, detail=f"Falha ao persistir no Supabase: {exc}")
+        raise _supabase_persist_error(exc)
     return rows[0].get("id") if rows else None
 
 
