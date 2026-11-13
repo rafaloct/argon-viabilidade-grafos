@@ -97,6 +97,22 @@ _oportunidades_cache: dict = {
 # de propósito: reset_oportunidades_cache() (refresh do feed) NÃO o limpa —
 # os dados de execução são por plano e não dependem do ciclo do feed.
 _execucao_cache: dict = {}
+_EXECUCAO_CACHE_MAX = 512
+
+
+def _execucao_cache_put(pid: int, expires_at: float, payload: dict) -> None:
+    """Insere no cache com bound: estourando o cap, descarta expirados e,
+    persistindo o excesso, a entrada mais velha (menor ``expires_at``)."""
+    if len(_execucao_cache) >= _EXECUCAO_CACHE_MAX:
+        now = time.monotonic()
+        for k in [k for k, v in _execucao_cache.items()
+                  if v["expires_at"] <= now]:
+            _execucao_cache.pop(k, None)
+        if len(_execucao_cache) >= _EXECUCAO_CACHE_MAX:
+            mais_antigo = min(
+                _execucao_cache, key=lambda k: _execucao_cache[k]["expires_at"])
+            _execucao_cache.pop(mais_antigo, None)
+    _execucao_cache[pid] = {"expires_at": expires_at, "payload": payload}
 
 
 # ---------------------------------------------------------------------------
@@ -409,10 +425,8 @@ def get_execucao_plano_acao(
         payload = _execucao_indisponivel(
             "fonte Transferegov indisponível (empenhos e plano de trabalho)"
         )
-        _execucao_cache[pid] = {
-            "expires_at": now + _TRANSFEREGOV_EXECUCAO_ERRO_TTL_S,
-            "payload": payload,
-        }
+        _execucao_cache_put(pid, now + _TRANSFEREGOV_EXECUCAO_ERRO_TTL_S,
+                            payload)
         return payload
 
     total_emp = 0.0
@@ -473,7 +487,7 @@ def get_execucao_plano_acao(
         if payload["disponivel"] and not erro
         else _TRANSFEREGOV_EXECUCAO_ERRO_TTL_S
     )
-    _execucao_cache[pid] = {"expires_at": now + ttl, "payload": payload}
+    _execucao_cache_put(pid, now + ttl, payload)
     return payload
 
 
