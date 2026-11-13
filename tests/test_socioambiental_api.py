@@ -283,3 +283,27 @@ def test_evaluate_sem_bloco_nao_reanexa(client, monkeypatch):
     assert res.status_code == 200
     linhas = [r for t, r in fake.inseridos if t == "projects"]
     assert "socioambiental" not in linhas[0]["mvps_inputs"]
+
+
+def test_export_pacote_reflete_autodeclaracao(client, monkeypatch):
+    """Regressão: o endpoint do dossiê deve reanexar o bloco passthrough
+    ao inp validado — sem isso o pré-check do ZIP degradava a pendente
+    mesmo com autodeclaração persistida."""
+    import io
+    import zipfile
+
+    row = _row_persistido({"socioambiental": {
+        "tipo_imovel": "rural", "possui_car": True,
+        "car_numero": "TO-1234567-ABCDEF"}})
+    row["calculated_kpis"] = {"enquadramento_e_financiadores": {
+        "enquadramento_societario_tributario": "ME",
+        "fundo_constitucional_competente": "FNO"}}
+    fake = _FakeClient(row=row)
+    monkeypatch.setattr("src.db.get_client", lambda: fake)
+    res = client.get(f"/projects/{PROJECT_ID}/export/pacote")
+    assert res.status_code == 200
+    nomes = zipfile.ZipFile(io.BytesIO(res.content)).namelist()
+    membro = "04_LICENCIAMENTO/Pre_Check_Socioambiental.md"
+    assert membro in nomes
+    conteudo = zipfile.ZipFile(io.BytesIO(res.content)).read(membro).decode("utf-8")
+    assert "TO-1234567-ABCDEF" in conteudo

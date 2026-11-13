@@ -1855,13 +1855,20 @@ def project_export_pacote(project_id: str):
         raise HTTPException(status_code=404, detail="Projeto não encontrado.")
     row = rows[0]
     kpis = row.get("calculated_kpis") or {}
+    mvps_stored = row.get("mvps_inputs") or {}
     try:
-        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
+        inp = _INPUTS_ADAPTER.validate_python(mvps_stored)
     except ValidationError as exc:
         raise HTTPException(
             status_code=500,
             detail=f"mvps_inputs armazenado é inválido: {exc}",
         )
+    # Blocos passthrough (ex.: ``socioambiental`` M93) não entram no
+    # dataclass — reanexar como atributo para o dossiê enxergá-los.
+    if isinstance(mvps_stored, dict):
+        for _k in _PASSTHROUGH_INPUT_KEYS:
+            if _k in mvps_stored:
+                setattr(inp, _k, mvps_stored[_k])
     procs: List[Dict[str, Any]] = []
     try:
         procs = client.select("processos", {"project_id": f"eq.{project_id}",
