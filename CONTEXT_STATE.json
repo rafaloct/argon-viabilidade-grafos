@@ -101,7 +101,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M83",
+  "last_milestone": "M84",
   "m83_memorial_contextual_fatia_e": {
     "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
     "testes": "344 passed",
@@ -481,5 +481,10 @@
         "CRUD Java (fase 4 opcional)"
       ]
     }
+  },
+  "m84_oficina_p0": {
+    "descricao": "Oficina de Projetos P0: POST /intake (E0/E1) classifica proposta (tipo/setor/porte/editais FNO-BASA-AMABIO-Garagem-FAPTO-Pronampe-FINEP), gera proposal_documents via checklist_documental, opcional inputs MVPS -> evaluate+persist+project_id. GET /proposals, /proposals/{id}, /proposals/{id}/checklist. src/proposals.py classificador deterministico. Migration 003 proposals+proposal_documents em viabilidade_graph (PENDENTE aplicar - supabase MCP offline). Decisoes: schema estendido, templates oficiais BASA em vault 12_Templates, single-tenant.",
+    "testes": "354 passed",
+    "commit": "a6f165e"
   }
 }
