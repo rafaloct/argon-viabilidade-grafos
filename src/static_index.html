@@ -4667,6 +4667,7 @@
       const transBotoes = podeOperar ? prox.map(s =>
         `<button class="btn btn-secondary" onclick="procMudarStatus('${p.id}','${s}')">→ ${_PROC_STATUS[s] || s}</button>`).join('') : '';
       const zipBtn = `<button class="btn btn-secondary" onclick="procBaixarZip('${p.id}')">📦 ZIP do dossiê</button>`;
+      const memBtn = `<button class="btn btn-secondary" onclick="procMemorial('${p.id}')">📄 Memorial contextual</button>`;
       const posseBtn = !p.responsavel
         ? `<button class="btn btn-secondary" onclick="procAssumir('${p.id}')">✋ Assumir processo</button>`
         : `<button class="btn btn-secondary" onclick="procDevolver('${p.id}')">↩ Devolver à fila</button>`;
@@ -4749,9 +4750,10 @@
           ${p.orgao_destino ? `<span class="proc-kv">→ ${p.orgao_destino}</span>` : ''}
           ${p.despacho_protocolo ? `<span class="badge badge-accent">protocolo ${p.despacho_protocolo}</span>` : ''}
         </div>
-        <div class="proc-transitions">${transBotoes}${zipBtn}${posseBtn}</div>
+        <div class="proc-transitions">${transBotoes}${zipBtn}${memBtn}${posseBtn}</div>
         ${prontidaoHtml}
         ${acaoHtml}
+        <div id="proc-memorial"></div>
         ${editForm}
         ${despachoForm}
         ${andamentoForm}
@@ -4928,6 +4930,27 @@
       if (de && !de.value.trim() && it.resumo) de.value = it.resumo;
       const pr = document.getElementById('andProtocolo');
       if (pr && !pr.value.trim() && it.protocolo) pr.value = it.protocolo;
+    }
+
+    async function procMemorial(procId) {
+      const box = document.getElementById('proc-memorial');
+      if (!box) return;
+      box.innerHTML = '<div class="proc-kv">🧠 gerando memorial contextual…</div>';
+      try {
+        const r = await authFetch(`/processos/${procId}/memorial`);
+        const d = await r.json();
+        if (!r.ok) { box.innerHTML = `<div class="error-msg">${d.detail || 'falha'}</div>`; return; }
+        const secs = (d.secoes_renderizadas || []).map(s =>
+          `<div class="memorial-secao"><h4>${s.titulo}</h4><p>${s.texto}</p></div>`).join('');
+        const aviso = (d.leaks || []).length
+          ? '<div class="error-msg">⚠ tokens não resolvidos / vazamento numérico detectado — revise antes de usar.</div>' : '';
+        const unres = (d.unresolved || []).length
+          ? `<div class="proc-kv">tokens sem valor: ${d.unresolved.join(', ')}</div>` : '';
+        box.innerHTML = `<div class="doc-item"><strong>📄 Memorial contextual</strong>
+          <span class="proc-kv">evidências reais do dossiê + KPIs do grafo</span></div>${secs}${aviso}${unres}`;
+      } catch (e) {
+        box.innerHTML = `<div class="error-msg">Erro ao gerar memorial: ${e.message}</div>`;
+      }
     }
 
     async function procAnalisarAnexo(procId, anexoId) {

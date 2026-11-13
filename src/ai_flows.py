@@ -572,8 +572,79 @@ class NarrativeBundle(BaseModel):
     leaks: List[Dict[str, Any]] = Field(default_factory=list)
 
 
+def compose_secao_processo() -> "NarrativeSection":
+    """Fatia E — seção de tramitação: evidências reais do dossiê via tokens
+    ``{{REF:}}``, resolvidos por ``ref_map_processo`` (anexos, datas,
+    protocolo). Nenhum dado de processo entra como literal na prosa."""
+    return NarrativeSection(
+        secao_id="tramitacao_dossie",
+        titulo="Tramitação e Evidências do Dossiê",
+        texto_tokens=(
+            "O processo de instrução do pedido encontra-se em "
+            "{{REF:status_processo}}, sob responsabilidade de "
+            "{{REF:responsavel_processo}}. A documentação comprobatória "
+            "anexada ao dossiê compreende {{REF:anexos_verificados}}. "
+            "Quanto ao protocolo junto ao financiador, {{REF:despacho_protocolo}}. "
+            "Últimos andamentos registrados: {{REF:andamentos}}."
+        ),
+    )
+
+
+_STATUS_PROC_PT = {
+    "recebido": "recebimento", "em_analise": "análise",
+    "aguardando_documentos": "coleta documental",
+    "em_montagem": "montagem do dossiê",
+    "pronto_despacho": "prontidão para despacho",
+    "despachado": "acompanhamento pós-protocolo",
+    "devolvido": "tratamento de exigências",
+    "concluido": "conclusão", "arquivado": "arquivo",
+}
+
+
+def ref_map_processo(proc: Dict[str, Any]) -> Dict[str, str]:
+    """Monta os valores dos tokens ``{{REF:}}`` a partir do processo detalhado
+    (evidências reais: anexos, movimentações, protocolo)."""
+    def _data(iso: Optional[str]) -> str:
+        return (iso or "")[:10]
+
+    anexos = proc.get("anexos") or []
+    movs = proc.get("movimentacoes") or []
+
+    partes = []
+    for a in anexos:
+        veredito = (a.get("analise") or {}).get("veredito")
+        sufx = {
+            "verificado": "verificado por IA",
+            "suspeito": "sob revisão",
+        }.get(veredito, "anexado")
+        partes.append(f"{a.get('nome_arquivo') or 'anexo'} ({sufx} em {_data(a.get('created_at'))})")
+    anexos_txt = "; ".join(partes) if partes else "nenhum anexo até o momento"
+
+    if proc.get("despacho_protocolo"):
+        despacho = (f"o pedido foi protocolado sob o número "
+                    f"{proc['despacho_protocolo']} em "
+                    f"{_data(proc.get('despachado_em'))}"
+                    + (f" junto a {proc['orgao_destino']}" if proc.get("orgao_destino") else ""))
+    else:
+        despacho = "o pedido ainda não foi despachado"
+
+    ands = [m for m in movs if m.get("tipo") in ("andamento", "despacho", "devolucao")][:3]
+    and_txt = "; ".join(
+        f"{_data(m.get('created_at'))} — {m.get('descricao', '')[:120]}" for m in ands
+    ) or "nenhum andamento registrado"
+
+    return {
+        "status_processo": _STATUS_PROC_PT.get(proc.get("status"), proc.get("status") or "—"),
+        "responsavel_processo": proc.get("responsavel") or "fila de atendimento (sem responsável)",
+        "anexos_verificados": anexos_txt,
+        "despacho_protocolo": despacho,
+        "andamentos": and_txt,
+    }
+
+
 def compose_narrative_tokens(
     kind: str = "carta_consulta",
+    com_processo: bool = False,
 ) -> NarrativeBundle:
     """Esqueleto narrativo de padrão bancário, exclusivamente em tokens.
 
@@ -630,6 +701,8 @@ def compose_narrative_tokens(
                 "{{NODE:preco_venda_principal_kg}} por unidade vendida."
             ),
         ))
+    if com_processo:
+        secoes.append(compose_secao_processo())
     bundle = NarrativeBundle(kind=kind, secoes=secoes)
     bundle.leaks = [
         {"secao_id": s.secao_id, **leak}
@@ -669,13 +742,20 @@ def render_narrative(
     bundle: NarrativeBundle,
     result: Dict[str, Any],
     inputs: Dict[str, Any],
+    ref_map: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
     """Resolve os tokens do bundle contra o resultado do DAG.
 
     Retorna ``{"secoes_renderizadas": [...], "bindings": [...], "unresolved":
-    [...]}`` — bindings alimenta o lineage manifest do dossiê.
+    [...]}`` — bindings alimenta o lineage manifest do dossiê. ``ref_map``
+    (opcional) resolve tokens ``{{REF:}}`` com evidências do processo.
     """
-    resolver = guardrails.kpi_resolver(result, inputs)
+    kpi_res = guardrails.kpi_resolver(result, inputs)
+
+    def resolver(kind: str, key: str) -> Any:
+        if kind == "REF":
+            return (ref_map or {}).get(key)
+        return kpi_res(kind, key)
 
     # Formatador ciente da chave: sufixo ``_pct`` ou fração <= 1 em campo de
     # taxa/alíquota/TMA rende percentual pt-BR; demais seguem a heurística.
