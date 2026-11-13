@@ -813,6 +813,7 @@
     }
     .trilha-card h3 { font-size: 1.15rem; color: var(--text); margin-bottom: 0.3rem; }
     .trilha-card .trilha-sub { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.25rem; }
+    .trilha-disclaimer { font-size: 0.78rem; color: var(--text-muted); border-top: 1px dashed var(--border, #d8d0c8); padding-top: 0.7rem; margin-top: 1rem; }
     .trilha-nav { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
     .trilha-hint { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.3rem; }
     .trilha-hint b { color: var(--primary); }
@@ -1468,6 +1469,8 @@
           <button class="btn btn-primary" id="btnTrilhaWhats" onclick="trilhaWhatsApp()"><svg class="ico" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"/></svg> Receber acompanhamento no WhatsApp</button>
           <div class="trilha-status" id="trilhaWhatsStatus"></div>
 
+          <p class="trilha-disclaimer">Esta simulação ajuda a preparar o seu projeto — <b>não é aprovação de crédito nem garantia de contratação</b>. A decisão final é sempre do agente financeiro (ex.: Banco da Amazônia, BNDES), que pode pedir ajustes e documentos adicionais.</p>
+
           <div class="trilha-nav" style="margin-top: 1.5rem;">
             <button class="btn btn-secondary" onclick="trilhaGoTo(3)">← Ajustar investimento</button>
             <button class="btn btn-secondary" onclick="toggleExpertMode(true)"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M16 8l-2.5 5.5L8 16l2.5-5.5z"/></svg> Ver análise completa (modo técnico)</button>
@@ -2092,7 +2095,7 @@
               </div>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que o Comitê de Crédito avalia:</span>
-                <p>Garante que não exista nenhum ano com saldo de caixa negativo ("buraco de liquidez") e que a folga sobre o PEF garanta a solvência do empréstimo mesmo em anos de seca ou crise.</p>
+                <p>Mostra que não existe nenhum ano com saldo de caixa negativo ("buraco de liquidez") e mede a folga sobre o PEF — o quanto o projeto aguenta pagar o empréstimo em anos de seca ou crise.</p>
               </div>
             </div>
 
@@ -2124,7 +2127,7 @@
               </div>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que o Comitê de Crédito avalia:</span>
-                <p>ICSD médio &ge; 1,30x (atingimos 1,85x) e VPL &gt; 0. Sem esses dois indicadores aprovados, nenhuma diretoria de banco estatal libera o recurso.</p>
+                <p>ICSD médio &ge; 1,30x (atingimos 1,85x) e VPL &gt; 0 — condições mínimas de solvência que o banco avalia. Atingi-las fortalece o pedido, mas a aprovação do crédito sempre depende da análise do agente.</p>
               </div>
             </div>
 
@@ -3234,7 +3237,7 @@
             <p>É o termômetro de risco do banqueiro. Mede quantas vezes a geração operacional de caixa líquida da fábrica (EBITDA) é capaz de cobrir o boleto anual do financiamento bancário (Amortização do Principal + Juros FNO).</p>
             <div class="explain-section">
               <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este valor:</span>
-              <p><code>ICSD = EBITDA / Serviço Anual da Dívida</code>. Se o ICSD for 1.0x, todo o caixa da empresa vai só para pagar o banco, sem sobrar nada. O Banco da Amazônia e o BNDES exigem ICSD mínimo de 1.30x (30% de margem de segurança). Nosso projeto atinge média de <strong>${solv.media_icsd.toFixed(2)}x</strong>, garantindo total solvência e aprovação com risco mínimo.</p>
+              <p><code>ICSD = EBITDA / Serviço Anual da Dívida</code>. Se o ICSD for 1.0x, todo o caixa da empresa vai só para pagar o banco, sem sobrar nada. O Banco da Amazônia e o BNDES exigem ICSD mínimo de 1.30x (30% de margem de segurança). Nosso projeto atinge média de <strong>${solv.media_icsd.toFixed(2)}x</strong> — um sinal forte de solvência na análise do banco (a decisão de crédito continua sendo do agente financeiro).</p>
             </div>
           </div>
           <div class="info-box" style="margin-top: 1rem; background: rgba(46,111,64,0.08); border-color: rgba(46,111,64,0.3); color: #2E6F40;">

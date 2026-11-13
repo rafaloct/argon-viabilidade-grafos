@@ -346,6 +346,15 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
         manifesto += ["", "## Artefatos não gerados", ""]
         manifesto += [f"- `{nome}`: {erro}" for nome, erro in falhas.items()]
 
+    manifesto += [
+        "",
+        "---",
+        "",
+        "> Dossiê gerado eletronicamente pela Plataforma Desenvolve TO (Tocantins 2045).",
+        "> Instrumento de análise preliminar — **não constitui aprovação de crédito",
+        "> nem garantia de contratação**. A decisão final é do agente financeiro.",
+    ]
+
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         # O parecer pré-protocolo é o primeiro membro do ZIP — o documento
