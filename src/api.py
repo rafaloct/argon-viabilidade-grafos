@@ -146,6 +146,20 @@ class ProcessoNotaReq(BaseModel):
     autor: Optional[str] = None
 
 
+class ProcessoAssumirReq(BaseModel):
+    responsavel: Optional[str] = None  # gestão pode atribuir a terceiros
+
+
+class ProcessoDevolverReq(BaseModel):
+    motivo: Optional[str] = None
+
+
+class ProcessoAndamentoReq(BaseModel):
+    descricao: str
+    fonte: Optional[str] = None      # ex.: "gestor BASA", "e-FNO", "e-mail"
+    protocolo: Optional[str] = None  # nº de protocolo externo, se houver
+
+
 class ProcessoDespachoReq(BaseModel):
     orgao_destino: str
     forma: str
@@ -577,14 +591,29 @@ def config_public() -> dict:
     }
 
 
+def _e_gestao(ctx: auth.AuthCtx) -> bool:
+    return auth.ROLE_LEVEL.get(ctx.papel, 0) >= auth.ROLE_LEVEL["supervisor"]
+
+
 @app.post("/processos", status_code=201)
 def processo_criar(body: ProcessoCreate,
-                   ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
-    """Abre um processo de atendimento sobre um projeto avaliado."""
+                   ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+    """Abre um processo de atendimento sobre um projeto avaliado.
+
+    Qualquer usuário autenticado abre processo — ele nasce **sem responsável**
+    (entra na fila) até alguém executar ``POST /processos/{id}/assumir``.
+    A gestão pode já abrir com ``responsavel`` definido.
+    """
+    if body.responsavel and not _e_gestao(ctx) and body.responsavel != ctx.nome:
+        raise HTTPException(
+            status_code=403,
+            detail="Só a gestão pode abrir processo já atribuído a terceiros.",
+        )
     try:
         return processos.criar_processo(
             ctx.client, body.project_id, body.linha_fomento,
-            body.orgao_destino, body.responsavel or ctx.nome, body.observacoes,
+            body.orgao_destino, body.responsavel, body.observacoes,
+            autor=ctx.nome,
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
@@ -596,13 +625,100 @@ def processo_criar(body: ProcessoCreate,
 def processo_listar(status: Optional[str] = Query(None),
                     responsavel: Optional[str] = Query(None),
                     project_id: Optional[str] = Query(None),
+                    visao: Optional[str] = Query(
+                        None,
+                        description="todas | fila | minhas | minhas_fila"),
                     ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
-    """Lista processos de atendimento (filtros: status, responsavel, projeto)."""
+    """Lista processos de atendimento.
+
+    Gestão (supervisor/admin) vê tudo por padrão e pode filtrar qualquer
+    responsável. Demais papéis veem a fila + os próprios processos
+    (``minhas_fila``) — não enxergam processos de terceiros.
+    """
+    if _e_gestao(ctx):
+        vis = visao or "todas"
+    else:
+        vis = visao if visao in ("fila", "minhas", "minhas_fila") else "minhas_fila"
+        responsavel = None  # filtro por terceiro só vale para a gestão
     try:
-        return {"processos": processos.listar_processos(ctx.client, status, responsavel, project_id),
-                "status_labels": processos.STATUS_LABELS}
+        return {"processos": processos.listar_processos(
+                    ctx.client, status, responsavel, project_id,
+                    visao=vis, operador_nome=ctx.nome),
+                "status_labels": processos.STATUS_LABELS,
+                "visao": vis}
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
+
+
+@app.post("/processos/{processo_id}/assumir")
+def processo_assumir(processo_id: str,
+                     body: Optional[ProcessoAssumirReq] = None,
+                     ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+    """Assume o processo da fila para si (``responsavel`` := usuário logado).
+
+    A gestão pode atribuir a outra pessoa via ``body.responsavel`` e
+    reatribuir processo já assumido; demais papéis só assumem processo
+    sem dono para si.
+    """
+    gestao = _e_gestao(ctx)
+    quem = (body.responsavel if body else None) or ctx.nome
+    if quem != ctx.nome and not gestao:
+        raise HTTPException(
+            status_code=403,
+            detail="Só a gestão pode atribuir processo a outra pessoa.",
+        )
+    try:
+        return processos.assumir(ctx.client, processo_id, quem,
+                                 autor=ctx.nome, forcar=gestao)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.post("/processos/{processo_id}/devolver")
+def processo_devolver(processo_id: str,
+                      body: Optional[ProcessoDevolverReq] = None,
+                      ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+    """Devolve o processo à fila (``responsavel`` := NULL).
+
+    O responsável devolve o próprio; a gestão devolve qualquer um.
+    """
+    gestao = _e_gestao(ctx)
+    rows = ctx.client.select("processos", {"id": f"eq.{processo_id}"})
+    if not rows:
+        raise HTTPException(status_code=404, detail="Processo não encontrado.")
+    atual = rows[0].get("responsavel")
+    if atual and atual != ctx.nome and not gestao:
+        raise HTTPException(
+            status_code=403,
+            detail="Só o responsável ou a gestão pode devolver o processo à fila.",
+        )
+    try:
+        return processos.devolver_fila(
+            ctx.client, processo_id, autor=ctx.nome,
+            motivo=(body.motivo if body else None))
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.post("/processos/{processo_id}/andamentos", status_code=201)
+def processo_andamento(processo_id: str, body: ProcessoAndamentoReq,
+                       ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
+    """Registra andamento externo do protocolo (retorno do gestor, exigência,
+    complementação, deferimento) na timeline do processo."""
+    try:
+        rows = ctx.client.select("processos", {"id": f"eq.{processo_id}"})
+        if not rows:
+            raise HTTPException(status_code=404, detail="Processo não encontrado.")
+        processos.registrar_andamento(
+            ctx.client, processo_id, body.descricao, autor=ctx.nome,
+            metadata={"fonte": body.fonte, "protocolo": body.protocolo})
+        return {"ok": True}
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
 
 
 @app.get("/processos/{processo_id}")
@@ -624,9 +740,16 @@ def processo_detalhe(processo_id: str,
 def processo_editar(processo_id: str, body: ProcessoUpdateReq,
                     ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
     """Edita dados do processo (responsável, destino, prioridade, obs.)."""
+    patch = body.model_dump(exclude_none=True)
+    if patch.get("responsavel") and patch["responsavel"] != ctx.nome \
+            and not _e_gestao(ctx):
+        raise HTTPException(
+            status_code=403,
+            detail="Atribuir a terceiros é exclusivo da gestão — use /assumir.",
+        )
     try:
         return processos.atualizar_processo(
-            ctx.client, processo_id, body.model_dump(exclude_none=True), ctx.nome)
+            ctx.client, processo_id, patch, ctx.nome)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except httpx.HTTPError as exc:

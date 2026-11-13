@@ -101,7 +101,12 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M72",
+  "last_milestone": "M77",
+  "m77_fila_posse_protocolo": {
+    "descricao": "Modelo fila sem dono: POST /processos rebaixado p/ leitor (qualquer autenticado abre) e nasce responsavel=NULL; posse só via POST /processos/{id}/assumir (idempotente; gestão forcar p/ reatribuir) e /devolver (dono ou gestão). mudar_status NÃO atribui mais responsavel. PATCH de responsavel a terceiros restrito à gestão. listar_processos ganha visao (todas|fila|minhas|minhas_fila) — não-gestão vê só fila+próprios. Novos tipos de movimentação 'assumir' e 'andamento' (POST /andamentos: retorno do gestor, exigência, protocolo). Elo verificar→anexar: upload_anexo c/ doc_id marca documentacao_status[doc_id]=pronto (origem=anexo_processo); remover_anexo reverte p/ pendente se era origem anexo. UI: filtro de visão na fila, badge '📥 na fila', botões Assumir/Devolver, formulário Andamento do protocolo.",
+    "testes": "327 passed, 1 skipped",
+    "commit": "ver git log develop"
+  },
   "milestones": [
     {
       "id": "M30",

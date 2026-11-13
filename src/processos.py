@@ -47,7 +47,8 @@ STATUS_LABELS = {
     "arquivado": "Arquivado",
 }
 
-_TIPOS_MOV = {"criacao", "status", "nota", "anexo", "despacho", "sistema"}
+_TIPOS_MOV = {"criacao", "status", "nota", "anexo", "despacho", "sistema",
+              "assumir", "andamento"}
 
 
 def _now() -> str:
@@ -82,8 +83,13 @@ def _gen_numero(seq_hint: str = "") -> str:
 
 def criar_processo(client, project_id: str, linha_fomento: Optional[str] = None,
                    orgao_destino: Optional[str] = None, responsavel: Optional[str] = None,
-                   observacoes: Optional[str] = None) -> Dict[str, Any]:
-    """Abre um processo de atendimento sobre um projeto avaliado."""
+                   observacoes: Optional[str] = None,
+                   autor: Optional[str] = None) -> Dict[str, Any]:
+    """Abre um processo de atendimento sobre um projeto avaliado.
+
+    ``responsavel`` inicia ``None`` (fila) — o processo só ganha dono quando
+    alguém executa ``assumir``. ``autor`` registra quem abriu na timeline.
+    """
     rows = client.select("projects", {"id": f"eq.{project_id}", "select": "id"})
     if not rows:
         raise ValueError("Projeto não encontrado.")
@@ -98,7 +104,7 @@ def criar_processo(client, project_id: str, linha_fomento: Optional[str] = None,
     })[0]
     _movimentar(client, proc["id"], tipo="criacao", para_status="recebido",
                 descricao=f"Processo {proc['numero']} aberto a partir do projeto.",
-                autor=responsavel)
+                autor=autor or responsavel)
     return proc
 
 
@@ -125,9 +131,80 @@ def registrar_exportacao(client, processo_id: str, descricao: str,
                 autor=autor, metadata=metadata)
 
 
+def registrar_andamento(client, processo_id: str, descricao: str,
+                        autor: Optional[str] = None,
+                        metadata: Optional[dict] = None) -> None:
+    """Andamento externo do protocolo — retorno do gestor, exigência,
+    complementação enviada, deferimento/liberação. Distinto da 'nota'
+    (anotação interna da equipe)."""
+    _movimentar(client, processo_id, tipo="andamento", descricao=descricao,
+                autor=autor, metadata=metadata)
+
+
+def assumir(client, processo_id: str, quem: str,
+            autor: Optional[str] = None,
+            forcar: bool = False) -> Dict[str, Any]:
+    """Atribui o processo a ``quem`` (tira da fila).
+
+    Processo já assumido por terceiro exige ``forcar=True`` (gestão) — um
+    operador comum não pode tomar o processo de outro sem devolução.
+    """
+    rows = client.select("processos", {"id": f"eq.{processo_id}"})
+    if not rows:
+        raise ValueError("Processo não encontrado.")
+    atual = rows[0].get("responsavel")
+    if atual == quem:
+        return rows[0]  # idempotente — já é o dono
+    if atual and not forcar:
+        raise ValueError(
+            f"Processo já está com '{atual}'. Devolva à fila ou peça à "
+            "gestão para reatribuir."
+        )
+    updated = client.update("processos", {"id": f"eq.{processo_id}"},
+                            {"responsavel": quem, "updated_at": _now()})[0]
+    _movimentar(
+        client, processo_id, tipo="assumir",
+        descricao=(f"{quem} assumiu o processo"
+                   + (f" (antes: {atual})" if atual else " (estava na fila)")),
+        autor=autor or quem,
+        metadata={"de_responsavel": atual, "para_responsavel": quem},
+    )
+    return updated
+
+
+def devolver_fila(client, processo_id: str,
+                  autor: Optional[str] = None,
+                  motivo: Optional[str] = None) -> Dict[str, Any]:
+    """Devolve o processo à fila (``responsavel`` volta a ``None``)."""
+    rows = client.select("processos", {"id": f"eq.{processo_id}"})
+    if not rows:
+        raise ValueError("Processo não encontrado.")
+    atual = rows[0].get("responsavel")
+    if not atual:
+        return rows[0]
+    updated = client.update("processos", {"id": f"eq.{processo_id}"},
+                            {"responsavel": None, "updated_at": _now()})[0]
+    _movimentar(
+        client, processo_id, tipo="assumir",
+        descricao=(f"{atual} devolveu o processo à fila"
+                   + (f" — {motivo}" if motivo else "")),
+        autor=autor,
+        metadata={"de_responsavel": atual, "para_responsavel": None},
+    )
+    return updated
+
+
 def listar_processos(client, status: Optional[str] = None,
                      responsavel: Optional[str] = None,
-                     project_id: Optional[str] = None) -> List[Dict[str, Any]]:
+                     project_id: Optional[str] = None,
+                     visao: Optional[str] = None,
+                     operador_nome: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Lista processos com escopo de visão.
+
+    ``visao``: ``'todas'`` (gestão), ``'fila'`` (só sem responsável),
+    ``'minhas'`` (só do operador) ou ``'minhas_fila'`` (do operador + fila —
+    visão padrão de quem não é gestão).
+    """
     params: Dict[str, str] = {"order": "updated_at.desc"}
     if status:
         params["status"] = f"eq.{status}"
@@ -135,6 +212,12 @@ def listar_processos(client, status: Optional[str] = None,
         params["responsavel"] = f"eq.{responsavel}"
     if project_id:
         params["project_id"] = f"eq.{project_id}"
+    if visao == "fila":
+        params["responsavel"] = "is.null"
+    elif visao == "minhas" and operador_nome:
+        params["responsavel"] = f"eq.{operador_nome}"
+    elif visao == "minhas_fila" and operador_nome:
+        params["or"] = f"(responsavel.eq.{operador_nome},responsavel.is.null)"
     return client.select("processos", params)
 
 
@@ -171,8 +254,8 @@ def mudar_status(client, processo_id: str, novo_status: str, autor: Optional[str
             f"(permitidas: {', '.join(STATUS_FLOW.get(atual, [])) or 'nenhuma'})"
         )
     patch: Dict[str, Any] = {"status": novo_status, "updated_at": _now()}
-    if responsavel := autor:
-        patch["responsavel"] = responsavel
+    # Responsável NÃO muda aqui: a posse só muda via assumir()/devolver_fila()
+    # — mudar status não é assumir o processo.
     updated = client.update("processos", {"id": f"eq.{processo_id}"}, patch)[0]
     _movimentar(
         client, processo_id, tipo="status",
@@ -224,7 +307,45 @@ def upload_anexo(client, processo_id: str, nome_arquivo: str, conteudo: bytes,
         autor=uploaded_by,
         metadata={"anexo_id": anexo["id"], "doc_id": doc_id},
     )
+    if doc_id:
+        _sync_doc_status(client, rows[0].get("project_id"), doc_id, anexo["id"])
     return anexo
+
+
+def _sync_doc_status(client, project_id: Optional[str], doc_id: str,
+                     anexo_id: Optional[str]) -> None:
+    """Elo verificar → anexar: um anexo vinculado a um ``doc_id`` do checklist
+    marca o documento como ``pronto`` em ``projects.documentacao_status``.
+    Passar ``anexo_id=None`` reverte para ``pendente`` quando o último anexo
+    daquele doc é removido — mas só se a marcação veio de anexo (``origem``)."""
+    if not project_id:
+        return
+    try:
+        prows = client.select("projects", {"id": f"eq.{project_id}",
+                                           "select": "documentacao_status"})
+        if not prows:
+            return
+        status_map = dict(prows[0].get("documentacao_status") or {})
+        atual = status_map.get(doc_id) or {}
+        if anexo_id:
+            status_map[doc_id] = {
+                "status": "pronto",
+                "origem": "anexo_processo",
+                "anexo_id": anexo_id,
+                "updated_at": _now(),
+            }
+        elif atual.get("origem") == "anexo_processo":
+            status_map[doc_id] = {
+                "status": "pendente",
+                "origem": "anexo_processo",
+                "updated_at": _now(),
+            }
+        else:
+            return  # status manual não é mexido por remoção de anexo
+        client.update("projects", {"id": f"eq.{project_id}"},
+                      {"documentacao_status": status_map})
+    except Exception:
+        pass  # checklist é best-effort — nunca derruba o upload/remoção
 
 
 def download_anexo(anexo: Dict[str, Any], token: Optional[str] = None) -> bytes:
@@ -248,6 +369,16 @@ def remover_anexo(client, processo_id: str, anexo_id: str, motivo: str,
     url = f"{_storage_base()}/storage/v1/object/{STORAGE_BUCKET}/{anexo['storage_path']}"
     httpx.delete(url, headers=_storage_headers(token), timeout=30.0)
     client.delete("processo_anexos", {"id": f"eq.{anexo_id}"})
+    if anexo.get("doc_id"):
+        restantes = client.select(
+            "processo_anexos",
+            {"processo_id": f"eq.{processo_id}",
+             "doc_id": f"eq.{anexo['doc_id']}", "select": "id"})
+        if not restantes:
+            prows = client.select("processos", {"id": f"eq.{processo_id}",
+                                              "select": "project_id"})
+            _sync_doc_status(client, (prows[0] if prows else {}).get("project_id"),
+                             anexo["doc_id"], anexo_id=None)
     _movimentar(
         client, processo_id, tipo="sistema",
         descricao=f"Anexo removido: {anexo['nome_arquivo']} — motivo: {motivo or 'não informado'}",

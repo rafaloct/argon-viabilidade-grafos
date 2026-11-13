@@ -2548,6 +2548,12 @@
           <select id="filaStatus" onchange="loadFilaProcessos()">
             <option value="">Todos os status</option>
           </select>
+          <select id="filaVisao" onchange="loadFilaProcessos()">
+            <option value="">Minha fila (padrão)</option>
+            <option value="fila">Somente sem responsável</option>
+            <option value="minhas">Só meus processos</option>
+            <option value="todas">Todas (gestão)</option>
+          </select>
           <button class="btn btn-secondary" onclick="loadFilaProcessos()">↻ Atualizar</button>
         </div>
         <div id="filaTabela" style="margin-top:0.6rem;"></div>
@@ -4496,7 +4502,7 @@
       pronto_despacho: 'Pronto p/ despacho', despachado: 'Despachado',
       devolvido: 'Devolvido', concluido: 'Concluído', arquivado: 'Arquivado',
     };
-    const _MOV_TIPO = {criacao: 'Criação', status: 'Mudança de status', nota: 'Anotação', anexo: 'Anexo', despacho: 'Despacho', sistema: 'Sistema'};
+    const _MOV_TIPO = {criacao: 'Criação', status: 'Mudança de status', nota: 'Anotação', anexo: 'Anexo', despacho: 'Despacho', sistema: 'Sistema', assumir: 'Posse', andamento: 'Andamento do protocolo'};
 
     let _procAtivo = null;
     let _filaSel = null;
@@ -4570,8 +4576,12 @@
       if (!tbl) return;
       if (!_auth()) { tbl.innerHTML = _loginHtml(); return; }
       const st = (document.getElementById('filaStatus') || {}).value || '';
+      const vis = (document.getElementById('filaVisao') || {}).value || '';
       try {
-        const resp = await authFetch('/processos' + (st ? `?status=${st}` : ''));
+        const qs = [];
+        if (st) qs.push(`status=${st}`);
+        if (vis) qs.push(`visao=${vis}`);
+        const resp = await authFetch('/processos' + (qs.length ? `?${qs.join('&')}` : ''));
         const data = await parseJsonResponse(resp);
         const labels = data.status_labels || {};
         const sel = document.getElementById('filaStatus');
@@ -4588,10 +4598,11 @@
             <td><strong>${p.numero || '—'}</strong></td>
             <td style="font-size:0.72rem;">${(p.project_id || '').slice(0, 8)}…</td>
             <td><span class="proc-status-pill" data-status="${p.status}">${_PROC_STATUS[p.status] || p.status}</span></td>
-            <td>${p.responsavel || '—'}</td>
+            <td>${p.responsavel || '<span class="badge badge-accent">📥 na fila</span>'}</td>
             <td style="font-size:0.78rem;">${p.orgao_destino || '—'}</td>
             <td style="font-size:0.74rem;">${(p.updated_at || '').slice(0, 16).replace('T', ' ')}</td>
-            <td><button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="filaAbrir('${p.id}')">abrir</button></td>
+            <td><button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="filaAbrir('${p.id}')">abrir</button>
+              ${!p.responsavel ? `<button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="procAssumir('${p.id}')">assumir</button>` : ''}</td>
           </tr>`).join('')}</tbody></table>`
           : '<div class="proc-empty">Nenhum processo na fila. Abra um processo a partir do passo Protocolo de um projeto avaliado.</div>';
         const a = _auth();
@@ -4656,6 +4667,9 @@
       const transBotoes = podeOperar ? prox.map(s =>
         `<button class="btn btn-secondary" onclick="procMudarStatus('${p.id}','${s}')">→ ${_PROC_STATUS[s] || s}</button>`).join('') : '';
       const zipBtn = `<button class="btn btn-secondary" onclick="procBaixarZip('${p.id}')">📦 ZIP do dossiê</button>`;
+      const posseBtn = !p.responsavel
+        ? `<button class="btn btn-secondary" onclick="procAssumir('${p.id}')">✋ Assumir processo</button>`
+        : `<button class="btn btn-secondary" onclick="procDevolver('${p.id}')">↩ Devolver à fila</button>`;
       const editForm = podeOperar ? `
         <div class="proc-form">
           <input id="editResp" placeholder="Responsável" value="${p.responsavel || ''}" style="flex:1;">
@@ -4674,6 +4688,14 @@
           </select>
           <input id="despProtocolo" placeholder="Nº protocolo (se houver)" style="flex:1;">
           <button class="btn btn-secondary" onclick="procDespachar('${p.id}')">Despachar</button>
+        </div>` : '';
+      const andamentoForm = podeOperar ? `
+        <div class="doc-section-title" style="margin-top:0.6rem;">Andamento do protocolo</div>
+        <div class="proc-form">
+          <input id="andDescricao" placeholder="Retorno/exigência do gestor (ex.: BASA pediu complementação do orçamento)" style="flex:2;">
+          <input id="andFonte" placeholder="Fonte (gestor BASA, e-FNO…)" style="flex:1;">
+          <input id="andProtocolo" placeholder="Nº protocolo" style="flex:1;">
+          <button class="btn btn-secondary" onclick="procAndamento('${p.id}')">Registrar</button>
         </div>` : '';
       const movHtml = movs.length ? movs.map(m => `
         <div class="mov-item">
@@ -4696,13 +4718,14 @@
         <div class="proc-head">
           <span class="proc-numero">${p.numero || 'Processo'}</span>
           <span class="proc-status-pill" data-status="${p.status}">${_PROC_STATUS[p.status] || p.status}</span>
-          ${p.responsavel ? `<span class="proc-kv">responsável: ${p.responsavel}</span>` : ''}
+          ${p.responsavel ? `<span class="proc-kv">responsável: ${p.responsavel}</span>` : '<span class="badge badge-accent">📥 na fila — sem responsável</span>'}
           ${p.orgao_destino ? `<span class="proc-kv">→ ${p.orgao_destino}</span>` : ''}
           ${p.despacho_protocolo ? `<span class="badge badge-accent">protocolo ${p.despacho_protocolo}</span>` : ''}
         </div>
-        <div class="proc-transitions">${transBotoes}${zipBtn}</div>
+        <div class="proc-transitions">${transBotoes}${zipBtn}${posseBtn}</div>
         ${editForm}
         ${despachoForm}
+        ${andamentoForm}
         <div class="proc-grid">
           <div>
             <div class="proc-col-title">Anexos do dossiê</div>
@@ -4789,6 +4812,48 @@
         body: JSON.stringify({texto: t.trim()}),
       });
       if (!resp.ok) { alert('Falha ao registrar nota.'); return; }
+      await _procRefresh();
+    }
+
+    async function procAssumir(id) {
+      const resp = await authFetch(`/processos/${id}/assumir`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}',
+      });
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        alert(d.detail || 'Não foi possível assumir (HTTP ' + resp.status + ')');
+        return;
+      }
+      await _procRefresh();
+    }
+
+    async function procDevolver(id) {
+      const motivo = prompt('Motivo da devolução à fila (opcional):');
+      if (motivo === null) return;
+      const resp = await authFetch(`/processos/${id}/devolver`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({motivo: motivo || null}),
+      });
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        alert(d.detail || 'Não foi possível devolver (HTTP ' + resp.status + ')');
+        return;
+      }
+      await _procRefresh();
+    }
+
+    async function procAndamento(id) {
+      const desc = (document.getElementById('andDescricao') || {}).value;
+      if (!desc || !desc.trim()) { alert('Descreva o andamento do protocolo.'); return; }
+      const resp = await authFetch(`/processos/${id}/andamentos`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          descricao: desc.trim(),
+          fonte: (document.getElementById('andFonte') || {}).value || null,
+          protocolo: (document.getElementById('andProtocolo') || {}).value || null,
+        }),
+      });
+      if (!resp.ok) { alert('Falha ao registrar andamento (HTTP ' + resp.status + ')'); return; }
       await _procRefresh();
     }
 
