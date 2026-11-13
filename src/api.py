@@ -2066,6 +2066,41 @@ def territorial_municipality_opportunities(name: str) -> dict:
     }
 
 
+@app.get("/territorial/planos-acao/{id_plano_acao}/execucao")
+def territorial_plano_acao_execucao(id_plano_acao: int) -> dict:
+    """Execução financeira lazy de um plano de ação do Transferegov (M92).
+
+    Enriquecimento sob demanda, por plano — nunca em lote: consulta
+    ``empenhos-especiais`` e ``planos-trabalho-especiais`` da API pública
+    de Transferências Especiais e devolve o dict honesto do feed
+    (``disponivel``, ``empenhos``, ``plano_trabalho``, ``fonte_url``,
+    ``erro``). ``disponivel: false`` é um estado legítimo (fonte fora do
+    ar ou plano sem execução) e volta com HTTP 200 — indisponibilidade de
+    fonte upstream nunca é 5xx nosso. O try/except é cinto e suspensório:
+    ``get_execucao_plano_acao`` já não levanta exceção por contrato.
+    """
+    try:
+        return opportunities_feed.get_execucao_plano_acao(id_plano_acao)
+    except Exception as exc:  # noqa: BLE001 - feed nunca deve quebrar o endpoint
+        return {
+            "disponivel": False,
+            "empenhos": {
+                "total_empenhado_rs": 0.0,
+                "quantidade": 0,
+                "ultima_emissao": None,
+                "situacoes": [],
+            },
+            "plano_trabalho": {
+                "situacao": None,
+                "inicio_execucao": None,
+                "fim_execucao": None,
+                "prazo_meses": None,
+            },
+            "fonte_url": opportunities_feed.TRANSFEREGOV_PORTAL_URL,
+            "erro": str(exc),
+        }
+
+
 
 
 
