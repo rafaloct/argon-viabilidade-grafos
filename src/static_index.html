@@ -5596,6 +5596,50 @@
     let _oppItems = [];
     let _oppRendered = 0;
 
+    const _OPP_DET_LABELS = {
+      codigo_plano_acao: 'Plano de ação',
+      exercicio: 'Exercício',
+      situacao: 'Situação',
+      data_aceite: 'Data de aceite',
+      parlamentar: 'Parlamentar autor',
+      numero_emenda: 'Emenda nº',
+      categoria_despesa: 'Categoria de despesa',
+      areas_politicas: 'Áreas de política pública',
+      programacao_orcamentaria: 'Programação orçamentária',
+      valor_investimento: 'Valor investimento',
+      valor_custeio: 'Valor custeio',
+      banco: 'Banco',
+      situacao_conta: 'Situação da conta',
+      motivo_impedimento: 'Motivo do impedimento',
+      beneficiario: 'Beneficiário',
+    };
+    const _OPP_DET_BRL = new Set(['valor_investimento', 'valor_custeio']);
+
+    function _fmtDetValor(k, v) {
+      if (_OPP_DET_BRL.has(k)) {
+        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v) || 0);
+      }
+      if (k === 'data_aceite' && /^\d{4}-\d{2}-\d{2}/.test(String(v))) {
+        const [y, m, d] = String(v).slice(0, 10).split('-');
+        return `${d}/${m}/${y}`;
+      }
+      return v;
+    }
+
+    function _oppDetalhesHTML(o) {
+      const det = o.detalhes;
+      if (!det || !Object.keys(det).length) return '';
+      const rows = Object.keys(_OPP_DET_LABELS)
+        .filter(k => det[k] !== undefined && det[k] !== null && det[k] !== '')
+        .map(k => `<div style="display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.18rem 0; border-bottom: 1px dashed var(--card-border);"><span style="color: var(--text-muted);">${_OPP_DET_LABELS[k]}</span><span style="text-align: right; font-weight: 600; color: #4a4036;">${_fmtDetValor(k, det[k])}</span></div>`)
+        .join('');
+      if (!rows) return '';
+      return `<details style="margin-top: 0.6rem; font-size: 0.74rem;">
+        <summary style="cursor: pointer; font-weight: 700; color: var(--primary); padding: 0.3rem 0;">Ficha do plano de ação — datas e identificadores</summary>
+        <div style="padding: 0.3rem 0 0.1rem;">${rows}</div>
+      </details>`;
+    }
+
     function _oppCardHTML(o) {
       const valFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global || 0);
       return `
@@ -5610,6 +5654,7 @@
             <div style="font-size: 0.78rem; color: #5C4E42; margin-top: 0.5rem;">
               <strong>Fonte / Órgão:</strong> ${o.fonte} &bull; ${o.orgao_concessor}
             </div>
+            ${_oppDetalhesHTML(o)}
           </div>
 
           <div style="margin-top: 0.85rem; padding-top: 0.6rem; border-top: 1px solid var(--card-border);">
