@@ -11,6 +11,8 @@ Cobre:
 - cache ~24h e reset; shape do get_feed_status.
 """
 
+import time
+
 import pytest
 
 from src import opportunities_feed as feed
@@ -21,9 +23,12 @@ from src.opportunities import OPPORTUNITIES_DATABASE as STATIC
 def _limpa_cache_feed(monkeypatch):
     monkeypatch.delenv("PORTAL_TRANSPARENCIA_API_KEY", raising=False)
     monkeypatch.delenv("DOE_TO_FEED_URL", raising=False)
+    monkeypatch.delenv("OPPS_TRANSFEREGOV_EXECUCAO_URL", raising=False)
     feed.reset_oportunidades_cache()
+    feed.reset_execucao_cache()
     yield
     feed.reset_oportunidades_cache()
+    feed.reset_execucao_cache()
 
 
 def _todas_fontes_falham(monkeypatch):
@@ -290,7 +295,7 @@ def test_normalizar_transferegov_detalhes_omite_campos_vazios():
         "nome_banco_plano_acao": "",
     })
     det = rec.get("detalhes", {})
-    assert det == {"valor_investimento": 10.0}
+    assert det == {"id_plano_acao": 9, "valor_investimento": 10.0}
     assert all(v not in (None, "", [], {}) for v in det.values())
 
 
@@ -438,3 +443,259 @@ def test_perfil_municipio_casa_live_com_municipio(monkeypatch):
 
     opps = opportunities.get_opportunities_for_municipality("Gurupi")
     assert any(o.get("cobertura") == "live" for o in opps)
+
+
+# ---------------------------------------------------------------------------
+# Execução financeira lazy por plano de ação (M92)
+# ---------------------------------------------------------------------------
+
+def _empenho(valor, emissao, situacao="EMITIDO"):
+    return {
+        "valor_empenho": valor,
+        "data_emissao_empenho": emissao,
+        "descricao_situacao_empenho": situacao,
+        "numero_empenho": "2026NE0001",
+    }
+
+
+def _plano_trabalho(**kw):
+    pt = {
+        "situacao_plano_trabalho": "EM EXECUCAO",
+        "data_inicio_execucao_plano_trabalho": "2026-01-01",
+        "data_fim_execucao_plano_trabalho": "2026-12-31",
+        "prazo_execucao_meses_plano_trabalho": 12,
+    }
+    pt.update(kw)
+    return {"data": [pt]}
+
+
+def test_execucao_empenhos_paginados_somam_e_ultima_emissao(monkeypatch):
+    """Empenhos em 2 páginas: soma defensiva + última emissão = max(data)."""
+    urls = []
+
+    def fake(url, **k):
+        urls.append(url)
+        if "empenhos-especiais" in url:
+            if "pagina=2" in url:
+                return _payload_paginado([
+                    _empenho("30.25", "2026-03-05"),
+                    _empenho(None, "2026-01-20", "CANCELADO"),
+                ], total_pages=2)
+            return _payload_paginado([
+                _empenho(100.0, "2026-02-10"),
+                _empenho(50.0, "2026-03-05"),
+            ], total_pages=2)
+        if "planos-trabalho-especiais" in url:
+            return _plano_trabalho()
+        return None
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    res = feed.get_execucao_plano_acao(123)
+
+    assert res["disponivel"] is True
+    assert res["erro"] is None
+    emp = res["empenhos"]
+    assert emp["quantidade"] == 4
+    assert emp["total_empenhado_rs"] == 180.25  # None ignorado, "30.25" coagido
+    assert emp["ultima_emissao"] == "2026-03-05"
+    assert emp["situacoes"] == ["EMITIDO", "CANCELADO"]  # dedup, ordem
+    pt = res["plano_trabalho"]
+    assert pt["situacao"] == "EM EXECUCAO"
+    assert pt["inicio_execucao"] == "2026-01-01"
+    assert pt["fim_execucao"] == "2026-12-31"
+    assert pt["prazo_meses"] == 12
+    # contrato da API: filtro por id_plano_acao + página de 50
+    assert any("empenhos-especiais" in u and "id_plano_acao=123" in u
+               and "tamanhoPagina=50" in u for u in urls)
+    assert any("planos-trabalho-especiais" in u and "id_plano_acao=123" in u
+               for u in urls)
+
+
+def test_execucao_vazia_disponivel_false(monkeypatch):
+    """Respostas vazias em ambas as fontes -> 'não disponível' honesto."""
+    monkeypatch.setattr(feed, "_request_json", lambda url, **k: _payload_paginado([]))
+    res = feed.get_execucao_plano_acao(123)
+    assert res["disponivel"] is False
+    assert res["erro"] is None  # vazio não é erro — é ausência honesta
+    assert res["empenhos"]["quantidade"] == 0
+    assert res["empenhos"]["total_empenhado_rs"] == 0.0
+
+
+def test_execucao_falha_http_nao_levanta(monkeypatch):
+    """Falha total upstream -> disponivel:false + erro, sem exceção."""
+    monkeypatch.setattr(feed, "_request_json", lambda url, **k: None)
+    res = feed.get_execucao_plano_acao(123)
+    assert res["disponivel"] is False
+    assert res["erro"]
+
+
+def test_execucao_falha_parcial_empenhos_mas_plano_trabalho_ok(monkeypatch):
+    """Empenhos fora + PT ok -> dados parciais com erro sinalizado."""
+    def fake(url, **k):
+        if "empenhos-especiais" in url:
+            return None
+        return _plano_trabalho(situacao_plano_trabalho="APTO A EXECUTAR")
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    res = feed.get_execucao_plano_acao(123)
+    assert res["disponivel"] is True
+    assert res["erro"]  # honestidade: parte da fonte falhou
+    assert res["plano_trabalho"]["situacao"] == "APTO A EXECUTAR"
+    assert res["empenhos"]["quantidade"] == 0
+
+
+def test_execucao_cache_segunda_chamada_nao_refaz_http(monkeypatch):
+    """Mesmo id 2x -> 1 ida ao upstream (empenhos p1 + plano trabalho)."""
+    chamadas = {"n": 0}
+
+    def fake(url, **k):
+        chamadas["n"] += 1
+        if "empenhos-especiais" in url:
+            return _payload_paginado([_empenho(10.0, "2026-01-01")])
+        return _plano_trabalho()
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    a = feed.get_execucao_plano_acao(77)
+    b = feed.get_execucao_plano_acao(77)
+    assert chamadas["n"] == 2
+    assert a == b
+    feed.get_execucao_plano_acao(78)
+    assert chamadas["n"] == 4  # outro id -> nova ida
+
+
+def test_execucao_plano_trabalho_sem_empenhos_disponivel(monkeypatch):
+    """PT com dados + zero empenhos -> disponivel True (PT é execução)."""
+    def fake(url, **k):
+        if "empenhos-especiais" in url:
+            return _payload_paginado([])
+        return _plano_trabalho(
+            situacao_plano_trabalho="EXECUTADO",
+            data_inicio_execucao_plano_trabalho="2025-03-01",
+            data_fim_execucao_plano_trabalho="2025-09-01",
+            prazo_execucao_meses_plano_trabalho="6",
+        )
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    res = feed.get_execucao_plano_acao(9)
+    assert res["disponivel"] is True
+    assert res["plano_trabalho"]["situacao"] == "EXECUTADO"
+    assert res["plano_trabalho"]["prazo_meses"] == 6
+
+
+def test_execucao_paginacao_empenhos_limitada_e_sinalizada(monkeypatch):
+    """Plano com muitas páginas: cap honesto + flag truncado."""
+    paginas = {"n": 0}
+
+    def fake(url, **k):
+        if "empenhos-especiais" in url:
+            paginas["n"] += 1
+            return _payload_paginado(
+                [_empenho(1.0, "2026-01-01")], total_pages=99
+            )
+        return _plano_trabalho()
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    res = feed.get_execucao_plano_acao(55)
+    assert paginas["n"] == feed._TRANSFEREGOV_EXECUCAO_MAX_PAGINAS
+    assert res["empenhos"]["truncado"] is True
+    assert res["empenhos"]["quantidade"] == feed._TRANSFEREGOV_EXECUCAO_MAX_PAGINAS
+
+
+def test_execucao_id_invalido_sem_http(monkeypatch):
+    """id não numérico -> resposta honesta, nenhuma chamada HTTP."""
+    def _boom(url, **k):
+        raise AssertionError("não deveria fazer HTTP para id inválido")
+
+    monkeypatch.setattr(feed, "_request_json", _boom)
+    res = feed.get_execucao_plano_acao("abc")
+    assert res["disponivel"] is False
+    assert res["erro"]
+
+
+def test_execucao_cache_sobrevive_ao_refresh_do_feed(monkeypatch):
+    """reset_oportunidades_cache() (o que POST /refresh chama) NÃO pode
+    derrubar entradas de execução — cache lazy por plano."""
+    chamadas = {"n": 0}
+
+    def fake(url, **k):
+        chamadas["n"] += 1
+        if "empenhos-especiais" in url:
+            return _payload_paginado([_empenho(10.0, "2026-01-01")])
+        return _plano_trabalho()
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    feed.get_execucao_plano_acao(1)
+    assert chamadas["n"] == 2
+    feed.reset_oportunidades_cache()
+    feed.get_execucao_plano_acao(1)
+    assert chamadas["n"] == 2  # servido do _execucao_cache
+
+
+def test_execucao_erro_upstream_cache_ttl_curto(monkeypatch):
+    """Falha total upstream -> entrada cacheada com TTL curto (~5min),
+    nunca grudada 24h."""
+    monkeypatch.setattr(feed, "_request_json", lambda url, **k: None)
+    res = feed.get_execucao_plano_acao(321)
+    assert res["disponivel"] is False and res["erro"]
+    delta = feed._execucao_cache[321]["expires_at"] - time.monotonic()
+    assert 0 < delta <= feed._TRANSFEREGOV_EXECUCAO_ERRO_TTL_S
+
+
+def test_execucao_vazio_cache_ttl_curto(monkeypatch):
+    """Plano sem dados ainda -> TTL curto: empenhos futuros não ficam
+    escondidos por 24h atrás de um 'indisponível'."""
+    monkeypatch.setattr(feed, "_request_json", lambda url, **k: _payload_paginado([]))
+    res = feed.get_execucao_plano_acao(77)
+    assert res["disponivel"] is False and res["erro"] is None
+    delta = feed._execucao_cache[77]["expires_at"] - time.monotonic()
+    assert 0 < delta <= feed._TRANSFEREGOV_EXECUCAO_ERRO_TTL_S
+
+
+def test_execucao_falha_pagina_intermediaria_propagada(monkeypatch):
+    """Upstream morre na página 2: dados da p1 preservados + truncado +
+    erro propagado (TTL curto) — não silenciado com erro None + 24h."""
+    def fake(url, **k):
+        if "empenhos-especiais" in url:
+            if "pagina=2" in url:
+                return None
+            return _payload_paginado(
+                [_empenho(10.0, "2026-01-01")], total_pages=3
+            )
+        return _plano_trabalho()
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    res = feed.get_execucao_plano_acao(88)
+    assert res["disponivel"] is True
+    assert res["empenhos"]["quantidade"] == 1
+    assert res["empenhos"]["truncado"] is True
+    assert res["erro"]
+    assert "paginar" in res["erro"]
+    delta = feed._execucao_cache[88]["expires_at"] - time.monotonic()
+    assert 0 < delta <= feed._TRANSFEREGOV_EXECUCAO_ERRO_TTL_S
+
+
+def test_execucao_valor_nan_inf_ignorados_na_soma(monkeypatch):
+    """valor_empenho 'nan'/'inf' passa por float() mas não pode
+    contaminar o total (JSON estrito)."""
+    def fake(url, **k):
+        if "empenhos-especiais" in url:
+            return _payload_paginado([
+                _empenho("nan", "2026-01-01"),
+                _empenho("Infinity", "2026-01-02"),
+                _empenho(10.0, "2026-01-03"),
+            ])
+        return _plano_trabalho()
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    res = feed.get_execucao_plano_acao(66)
+    assert res["empenhos"]["total_empenhado_rs"] == 10.0
+    assert res["empenhos"]["quantidade"] == 3
+
+
+def test_normalizar_transferegov_detalhes_inclui_id_plano_acao():
+    """Card precisa do id para chamar /planos-acao/{id}/execucao."""
+    rec = feed._normalizar_transferegov({
+        "id_plano_acao": 42,
+        "valor_investimento_plano_acao": 1.0,
+    })
+    assert rec["detalhes"]["id_plano_acao"] == 42

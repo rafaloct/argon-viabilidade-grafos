@@ -5654,18 +5654,89 @@
       return v;
     }
 
+    function _oppDetRowHTML(label, valorHTML) {
+      return `<div style="display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.18rem 0; border-bottom: 1px dashed var(--card-border);"><span style="color: var(--text-muted);">${label}</span><span style="text-align: right; font-weight: 600; color: #4a4036;">${valorHTML}</span></div>`;
+    }
+
     function _oppDetalhesHTML(o) {
       const det = o.detalhes;
       if (!det || !Object.keys(det).length) return '';
       const rows = Object.keys(_OPP_DET_LABELS)
         .filter(k => det[k] !== undefined && det[k] !== null && det[k] !== '')
-        .map(k => `<div style="display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.18rem 0; border-bottom: 1px dashed var(--card-border);"><span style="color: var(--text-muted);">${_OPP_DET_LABELS[k]}</span><span style="text-align: right; font-weight: 600; color: #4a4036;">${_fmtDetValor(k, det[k])}</span></div>`)
+        .map(k => _oppDetRowHTML(_OPP_DET_LABELS[k], _fmtDetValor(k, det[k])))
         .join('');
-      if (!rows) return '';
+      // Trigger lazy (M92): id_plano_acao é chave de join — não é exibido como
+      // linha, só dispara a consulta sob demanda ao endpoint de execução.
+      const pid = parseInt(String(det.id_plano_acao), 10);
+      const execTrigger = (Number.isFinite(pid) && pid > 0)
+        ? `<div class="opp-exec" style="margin-top: 0.35rem;">
+            <button type="button" title="Consultar empenhos e plano de trabalho no Transferegov" onclick="_carregarExecucao(${pid}, this)" style="background: none; border: none; padding: 0.15rem 0; cursor: pointer; font-size: 0.74rem; font-weight: 700; color: var(--primary);">▸ Execução financeira</button>
+          </div>`
+        : '';
+      if (!rows && !execTrigger) return '';
       return `<details style="margin-top: 0.6rem; font-size: 0.74rem;">
         <summary style="cursor: pointer; font-weight: 700; color: var(--primary); padding: 0.3rem 0;">Ficha do plano de ação — datas e identificadores</summary>
         <div style="padding: 0.3rem 0 0.1rem;">${rows}</div>
+        ${execTrigger}
       </details>`;
+    }
+
+    const _OPP_BRL_FMT = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function _fmtExecData(v) {
+      const s = String(v === null || v === undefined ? '' : v);
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const [y, m, d] = s.slice(0, 10).split('-');
+        return `${d}/${m}/${y}`;
+      }
+      return s ? escHTML(s) : '—';
+    }
+
+    function _execucaoHTML(d) {
+      if (!d || typeof d !== 'object' || !d.disponivel) {
+        const erro = (d && d.erro)
+          ? `<div style="font-size: 0.66rem; color: var(--text-muted);" title="${escHTML(d.erro)}">${escHTML(d.erro)}</div>`
+          : '';
+        return `<div style="color: var(--text-muted); padding: 0.3rem 0;">Execução ainda não disponível para este plano.${erro}</div>`;
+      }
+      const emp = (d.empenhos && typeof d.empenhos === 'object') ? d.empenhos : {};
+      const pt = (d.plano_trabalho && typeof d.plano_trabalho === 'object') ? d.plano_trabalho : {};
+      const situacoes = [];
+      (Array.isArray(emp.situacoes) ? emp.situacoes : []).forEach(s => {
+        const t = String(s === null || s === undefined ? '' : s).trim();
+        if (t && situacoes.indexOf(t) === -1) situacoes.push(t);
+      });
+      let html = '<div style="margin-top: 0.35rem; padding-top: 0.3rem; border-top: 1px solid var(--card-border);">';
+      html += _oppDetRowHTML('Total empenhado', _OPP_BRL_FMT.format(Number(emp.total_empenhado_rs) || 0));
+      html += _oppDetRowHTML('Empenhos emitidos', escHTML(emp.quantidade === undefined || emp.quantidade === null ? '0' : String(emp.quantidade)));
+      html += _oppDetRowHTML('Última emissão', _fmtExecData(emp.ultima_emissao));
+      if (situacoes.length) html += _oppDetRowHTML('Situação dos empenhos', escHTML(situacoes.join(' · ')));
+      if (pt.inicio_execucao || pt.fim_execucao) {
+        html += _oppDetRowHTML('Período de execução (PT)', `${_fmtExecData(pt.inicio_execucao)} – ${_fmtExecData(pt.fim_execucao)}`);
+      }
+      if (pt.prazo_meses !== null && pt.prazo_meses !== undefined) {
+        html += _oppDetRowHTML('Prazo de execução (PT)', `${escHTML(String(pt.prazo_meses))} meses`);
+      }
+      if (pt.situacao) html += _oppDetRowHTML('Situação do PT', escHTML(String(pt.situacao)));
+      if (emp.truncado) {
+        html += `<div style="color: var(--text-muted); padding: 0.15rem 0; font-style: italic;">Listagem parcial — demais empenhos no portal Transferegov.</div>`;
+      }
+      if (d.erro) {
+        html += `<div style="font-size: 0.66rem; color: var(--text-muted); padding-top: 0.15rem;" title="${escHTML(d.erro)}">${escHTML(d.erro)}</div>`;
+      }
+      return html + '</div>';
+    }
+
+    async function _carregarExecucao(idPlanoAcao, el) {
+      const box = (el && el.closest) ? (el.closest('.opp-exec') || el) : el;
+      if (!box) return;
+      box.innerHTML = '<span style="color: var(--text-muted);">Consultando execução financeira…</span>';
+      try {
+        const data = await fetchJsonWithRetry(`/territorial/planos-acao/${encodeURIComponent(idPlanoAcao)}/execucao`);
+        box.innerHTML = _execucaoHTML(data);
+      } catch (e) {
+        box.innerHTML = '<span style="color: var(--text-muted);">Falha ao consultar execução — tente novamente</span>';
+      }
     }
 
     function _oppCardHTML(o) {
