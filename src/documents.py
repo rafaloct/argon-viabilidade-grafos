@@ -6,6 +6,7 @@ dict retornado por ``FinancialViabilityDAG.evaluate()`` e dos inputs MVPS.
 
 from __future__ import annotations
 import html
+import re
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Tuple
 
@@ -62,6 +63,44 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   padding: 10px 14px; border-radius: 6px; margin: 12px 0; color: #5C4E42; }
 p.narrativa { text-align: justify; text-justify: inter-word; margin: 6px 0 14px 0;
   color: #231B15; hyphens: auto; }
+/* ===== Ficha técnica — grade campo:valor sem visual de tabela ===== */
+dl.ficha { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 28px;
+  margin: 10px 0 18px; background: #FFFFFF; border: 1px solid #E6DEC8;
+  border-radius: 8px; padding: 12px 18px; }
+dl.ficha .fi { display: flex; justify-content: space-between; align-items: baseline;
+  gap: 14px; padding: 6px 0; border-bottom: 1px dotted #E6DEC8; }
+dl.ficha .fi:last-child, dl.ficha .fi:nth-last-child(2):nth-child(odd) { border-bottom: none; }
+dl.ficha dt { font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.4px; color: #6f6654; flex-shrink: 0; }
+dl.ficha dd { margin: 0; font-size: 12.5px; color: #231B15; text-align: right;
+  font-weight: 500; }
+/* ===== Demonstrativo contábil — linhas de seção, subtotal e total ===== */
+table.stmt td { font-variant-numeric: tabular-nums; }
+table.stmt tr.st-sec td { background: #F6F1E2; font-weight: 700; font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.5px; color: #1B4D4F;
+  border-bottom: 1px solid #E6DEC8; }
+table.stmt tr.st-sub td { border-top: 1px solid #231B15; font-weight: 600;
+  background: #FBF9F1; }
+table.stmt tr.st-tot td { border-top: 3px double #2C1D14; font-weight: 800;
+  color: #1B4D4F; background: #FBF3DC; }
+td.neg { color: #C9783B; font-weight: 600; }
+/* ===== Checklist de protocolo — agrupado por fase, com chips ===== */
+.check-grupo { border: 1px solid #E6DEC8; border-radius: 8px; overflow: hidden;
+  margin: 10px 0 18px; background: #FFFFFF; }
+.check-fase { background: #F6F1E2; color: #1B4D4F; font-weight: 700; font-size: 11px;
+  text-transform: uppercase; letter-spacing: 0.6px; padding: 6px 14px;
+  border-bottom: 1px solid #E6DEC8; }
+.check-item { display: flex; gap: 12px; align-items: baseline; padding: 8px 14px;
+  border-bottom: 1px solid #F1E9D5; font-size: 12.5px; }
+.check-item:last-child { border-bottom: none; }
+.check-item .doc { flex: 1; color: #231B15; }
+.check-item .meta { font-size: 10.5px; color: #6f6654; display: block; margin-top: 2px; }
+.chip { display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: 0.5px;
+  text-transform: uppercase; padding: 2px 8px; border-radius: 99px; white-space: nowrap;
+  align-self: center; }
+.chip.bloq { background: rgba(217, 78, 31, 0.12); color: #D94E1F; border: 1px solid rgba(217,78,31,.35); }
+.chip.req { background: rgba(27, 77, 79, 0.1); color: #1B4D4F; border: 1px solid rgba(27,77,79,.3); }
+.chip.cond { background: rgba(138, 92, 14, 0.1); color: #8a5c0e; border: 1px solid rgba(138,92,14,.3); }
 .assinaturas { margin: 34px 0 6px; padding: 18px 20px 24px; background: #FFFFFF;
   border: 1px solid #E6DEC8; border-radius: 8px; page-break-inside: avoid; }
 .assinaturas .ass-titulo { font-family: "Fraunces", Georgia, serif; font-size: 13.5px;
@@ -176,19 +215,47 @@ def _pct(value: Any) -> str:
         return "—"
 
 
+_STMT_TOTAL_RE = re.compile(
+    r"total|l[ií]quido|resultado|saldo|margem|lucro|fontes|usos", re.IGNORECASE
+)
+
+
+def _is_neg(cell: Any) -> bool:
+    s = str(cell or "").strip()
+    return s.startswith("-") or s.startswith("(-") or s.startswith("(−")
+
+
 def _table(headers: List[str], rows: List[List[Any]], numeric_cols: set | None = None) -> str:
+    """Tabela de demonstrativo contábil: header em terra, zebra papel,
+    numéricos à direita e semântica automática de linha — o primeiro campo
+    contendo 'total'/'líquido'/'resultado'/'saldo' vira linha de total
+    (dupla linha superior, padrão de fecho de demonstrativo) e valores
+    negativos saem em terra vermelha."""
     numeric_cols = numeric_cols or set()
     head = "".join(
         f'<th class="{"num" if i in numeric_cols else ""}">{_esc(h)}</th>' for i, h in enumerate(headers)
     )
     body_rows = []
     for row in rows:
+        label = str(row[0] or "") if row else ""
+        cls = ' class="st-tot"' if _STMT_TOTAL_RE.search(label) else ""
         cells = "".join(
-            f'<td class="{"num" if i in numeric_cols else ""}">{cell if isinstance(cell, str) and cell.startswith("<") else _esc(cell)}</td>'
+            f'<td class="{"num" if i in numeric_cols else ""}{" neg" if _is_neg(cell) else ""}">'
+            f'{cell if isinstance(cell, str) and cell.startswith("<") else _esc(cell)}</td>'
             for i, cell in enumerate(row)
         )
-        body_rows.append(f"<tr>{cells}</tr>")
-    return f"<table><thead><tr>{head}</tr></thead><tbody>{''.join(body_rows)}</tbody></table>"
+        body_rows.append(f"<tr{cls}>{cells}</tr>")
+    return f'<table class="stmt"><thead><tr>{head}</tr></thead><tbody>{"".join(body_rows)}</tbody></table>'
+
+
+def _ficha(pairs: List[tuple]) -> str:
+    """Ficha técnica — grade de campo:valor (2 colunas) para dados cadastrais;
+    mais limpa que uma tabela Item/Valor."""
+    itens = "".join(
+        f'<div class="fi"><dt>{_esc(label)}</dt><dd>{_esc(value)}</dd></div>'
+        for label, value in pairs
+    )
+    return f'<dl class="ficha">{itens}</dl>'
 
 
 def _money_table(pairs: List[tuple]) -> str:
@@ -239,17 +306,15 @@ def _identificacao_html(inp: Any) -> str:
         f"município de {_esc(inp.municipio)}/{_esc(inp.uf)}, inserida no vetor estratégico "
         f"{_esc(inp.vetor_tocantins_2045_code)} do Tocantins 2045."
     )
-    return intro + _table(
-        ["Campo", "Valor"],
+    return intro + _ficha(
         [
-            ["Razão Social", inp.razao_social],
-            ["Município", inp.municipio],
-            ["UF", inp.uf],
-            ["Setor", inp.setor],
-            ["Produto Principal", inp.produto_principal],
-            ["Subproduto", inp.subproduto_nome],
-            ["CNPJ/CPF", inp.cnpj_ou_cpf or "—"],
-            ["Vetor Estratégico Tocantins 2045", inp.vetor_tocantins_2045_code],
+            ("Razão Social", inp.razao_social),
+            ("Município / UF", f"{inp.municipio}/{inp.uf}"),
+            ("Setor", inp.setor),
+            ("Produto Principal", inp.produto_principal),
+            ("Subproduto", inp.subproduto_nome),
+            ("CNPJ/CPF", inp.cnpj_ou_cpf or "—"),
+            ("Vetor Estratégico TO-2045", inp.vetor_tocantins_2045_code),
         ],
     )
 
@@ -311,13 +376,12 @@ def _enquadramento_html(result: Dict[str, Any], inp: Any) -> str:
         f"{_esc(enq.get('classificacao_bndes'))}, observam-se as linhas elegíveis abaixo, com seus "
         f"tetos financiáveis, amparo legal e garantias admitidas."
     )
-    info = intro + _table(
-        ["Item", "Valor"],
+    info = intro + _ficha(
         [
-            ["Porte / Enquadramento societário-tributário", enq.get("enquadramento_societario_tributario")],
-            ["Fundo constitucional competente", enq.get("fundo_constitucional_competente")],
-            ["Instituição gestora", enq.get("instituicao_gestora_regional")],
-            ["Classificação BNDES", enq.get("classificacao_bndes")],
+            ("Porte / Enquadramento", enq.get("enquadramento_societario_tributario")),
+            ("Fundo constitucional", enq.get("fundo_constitucional_competente")),
+            ("Instituição gestora", enq.get("instituicao_gestora_regional")),
+            ("Classificação BNDES", enq.get("classificacao_bndes")),
         ],
     )
     linhas = enq.get("linhas_elegiveis", []) or []
@@ -376,23 +440,28 @@ def _checklist_documental_html(result: Dict[str, Any], inp: Any) -> str:
                 f"impedem o protocolo da proposta."
             )
         )
-        rows = []
+        por_fase: Dict[str, List[Dict[str, Any]]] = {}
         for d in bloco["documentos"]:
-            if d.get("bloqueia_protocolo"):
-                obrig = "Sim — bloqueia protocolo"
-            elif d["obrigatorio"]:
-                obrig = "Sim"
-            else:
-                obrig = "Condicional"
-            rows.append(
-                [d["fase"], d["doc"], obrig, d["orgao_emissor"], d["base_legal"]]
-            )
-        partes.append(
-            _table(
-                ["Fase", "Documento", "Obrigatório", "Órgão Emissor", "Base Legal"],
-                rows,
-            )
-        )
+            por_fase.setdefault(d["fase"], []).append(d)
+        grupo = ['<div class="check-grupo">']
+        for fase, docs in por_fase.items():
+            grupo.append(f'<div class="check-fase">Fase: {_esc(fase)}</div>')
+            for d in docs:
+                if d.get("bloqueia_protocolo"):
+                    chip = '<span class="chip bloq">Bloqueia protocolo</span>'
+                elif d["obrigatorio"]:
+                    chip = '<span class="chip req">Obrigatório</span>'
+                else:
+                    chip = '<span class="chip cond">Condicional</span>'
+                meta = f'{_esc(d["orgao_emissor"])}'
+                if d.get("base_legal"):
+                    meta += f' · {_esc(d["base_legal"])}'
+                grupo.append(
+                    f'<div class="check-item">{chip}<div class="doc">{_esc(d["doc"])}'
+                    f'<span class="meta">{meta}</span></div></div>'
+                )
+        grupo.append("</div>")
+        partes.append("".join(grupo))
         fontes = bloco.get("fontes_oficiais") or []
         if fontes:
             partes.append(
@@ -1935,7 +2004,76 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
     )
     pdf.set_text_color(35, 27, 21)
     pdf.ln(3)
+    tbl_buf: List[tuple] = []
+    zebra = 0
+
+    def flush_table() -> None:
+        nonlocal zebra
+        if not tbl_buf:
+            return
+        ncols = max(1 + len(vals) for _, vals, _ in tbl_buf)
+        lab_w = 52.0
+        col_w = (180.0 - lab_w) / max(ncols - 1, 1)
+        fs = 6.8 if ncols > 5 else 8.0
+        lab_chars = max(18, int(lab_w * 5.0 / fs))
+        val_chars = max(6, int(col_w * 5.0 / fs))
+        for ri, (label, vals, is_hdr) in enumerate(tbl_buf):
+            if pdf.will_page_break(5.2):
+                pdf.add_page()
+            y = pdf.get_y()
+            if is_hdr:
+                pdf.set_fill_color(44, 29, 20)
+                pdf.set_text_color(246, 241, 226)
+                pdf.set_font("helvetica", "B", fs)
+            else:
+                total = bool(_STMT_TOTAL_RE.search(label))
+                pdf.set_font("helvetica", "B" if total else "", fs)
+                pdf.set_fill_color(*(250, 247, 238) if ri % 2 else (255, 255, 255))
+                pdf.set_text_color(35, 27, 21)
+            pdf.rect(pdf.l_margin, y, 180, 4.6, "F")
+            pdf.set_xy(pdf.l_margin, y + 0.3)
+            pdf.cell(lab_w, 4.0, _latin1(label[:lab_chars]))
+            for ci in range(ncols - 1):
+                val = vals[ci] if ci < len(vals) else ""
+                neg = val.strip().startswith("-") or val.strip().startswith("(-")
+                if neg:
+                    pdf.set_text_color(201, 120, 59)
+                pdf.cell(col_w, 4.0, _latin1(val[:val_chars]), align="R")
+                if neg:
+                    pdf.set_text_color(35, 27, 21)
+            pdf.set_y(y + 4.6)
+        pdf.ln(1.5)
+        tbl_buf.clear()
+        zebra = 0
+
+    def kv_row(label: str, value: str) -> None:
+        nonlocal zebra
+        if pdf.will_page_break(5.0):
+            pdf.add_page()
+            zebra = 0
+        y = pdf.get_y()
+        pdf.set_fill_color(*(250, 247, 238) if zebra % 2 else (255, 255, 255))
+        pdf.rect(pdf.l_margin, y, 180, 4.6, "F")
+        pdf.set_xy(pdf.l_margin + 1.5, y + 0.3)
+        pdf.set_font("helvetica", "B", 7.8)
+        pdf.set_text_color(27, 77, 79)
+        pdf.cell(88, 4.0, _latin1(label[:64]))
+        pdf.set_font("helvetica", "", 8.2)
+        pdf.set_text_color(35, 27, 21)
+        pdf.cell(86, 4.0, _latin1(value[:60]), align="R")
+        pdf.set_y(y + 4.6)
+        zebra += 1
+
     for line in lines:
+        if " | " in line:
+            segs = [s.strip() for s in line.split("|")]
+            head = re.split(r"\s{2,}", segs[0], maxsplit=1)
+            label = head[0].strip()
+            vals = ([head[1].strip()] if len(head) > 1 else []) + segs[1:]
+            vals = [re.sub(r"^\w{2,14}:\s*", "", v) for v in vals if v]
+            tbl_buf.append((label.lstrip("- ").strip(), vals, label.rstrip().endswith(":")))
+            continue
+        flush_table()
         if line.startswith("=="):
             pdf.ln(2)
             pdf.set_fill_color(27, 77, 79)
@@ -1946,12 +2084,21 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
             pdf.rect(pdf.l_margin, pdf.get_y(), 180, 0.8, "F")
             pdf.set_text_color(35, 27, 21)
             pdf.ln(2)
-        elif line.startswith("- "):
-            pdf.set_font("helvetica", "", 8)
-            pdf.multi_cell(0, 4, _latin1(line), new_x="LMARGIN", new_y="NEXT")
+            zebra = 0
+        elif not line.strip():
+            pdf.ln(1.5)
+            zebra = 0
         else:
-            pdf.set_font("helvetica", "", 9)
-            pdf.multi_cell(0, 5, _latin1(line) if line else " ", new_x="LMARGIN", new_y="NEXT")
+            m = re.match(r"^-?\s*([^:|]{4,64}?):\s+(.{1,80})$", line)
+            if m and re.match(r"^(R\$|[-(]?\d|[A-Z]{2,}|\S+%|[A-ZÀ-Ú][\w ./()%-]{0,60}$)", m.group(2).strip()):
+                kv_row(m.group(1).strip(), m.group(2).strip())
+            else:
+                zebra = 0
+                pdf.set_font("helvetica", "", 8.6)
+                pdf.set_text_color(60, 50, 40)
+                pdf.multi_cell(0, 4.6, _latin1(line), new_x="LMARGIN", new_y="NEXT", align="J")
+                pdf.set_text_color(35, 27, 21)
+    flush_table()
     if definitivo:
         _pdf_assinaturas(pdf, inp)
     return bytes(pdf.output())
