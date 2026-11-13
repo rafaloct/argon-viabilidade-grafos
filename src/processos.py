@@ -1,0 +1,289 @@
+"""Gestão de processos de atendimento — da avaliação ao despacho.
+
+Um processo nasce de um projeto persistido e acompanha o trabalho da equipe
+de apoio: status operacional, histórico de movimentações (andamentos),
+anexos dos documentos obrigatórios (Supabase Storage) e o despacho final
+para o gestor da linha de fomento (BASA, SUDECO, BNDES...).
+
+Storage: bucket público `processos-anexos` (Supabase Storage REST).
+"""
+
+from __future__ import annotations
+
+import io
+import os
+import re
+import uuid
+import zipfile
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+import httpx
+
+STORAGE_BUCKET = "processos-anexos"
+
+# Máquina de estados do atendimento: transições permitidas.
+STATUS_FLOW = {
+    "recebido": ["em_analise", "arquivado"],
+    "em_analise": ["aguardando_documentos", "em_montagem", "arquivado"],
+    "aguardando_documentos": ["em_montagem", "em_analise", "arquivado"],
+    "em_montagem": ["pronto_despacho", "aguardando_documentos", "em_analise"],
+    "pronto_despacho": ["despachado", "em_montagem"],
+    "despachado": ["concluido", "devolvido"],
+    "devolvido": ["em_montagem", "aguardando_documentos", "arquivado"],
+    "concluido": [],
+    "arquivado": ["recebido"],
+}
+
+STATUS_LABELS = {
+    "recebido": "Recebido",
+    "em_analise": "Em análise",
+    "aguardando_documentos": "Aguardando documentos",
+    "em_montagem": "Em montagem do dossiê",
+    "pronto_despacho": "Pronto para despacho",
+    "despachado": "Despachado",
+    "devolvido": "Devolvido pelo gestor",
+    "concluido": "Concluído",
+    "arquivado": "Arquivado",
+}
+
+_TIPOS_MOV = {"criacao", "status", "nota", "anexo", "despacho", "sistema"}
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _storage_base() -> str:
+    return os.environ.get("SUPABASE_URL", "https://lgtphbbpgqnzduhtyate.supabase.co").rstrip("/")
+
+
+def _storage_key() -> str:
+    return (
+        os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        or os.environ.get("SUPABASE_KEY", "").strip()
+    )
+
+
+def _gen_numero(seq_hint: str = "") -> str:
+    return f"DTO-{datetime.now().strftime('%Y')}-{uuid.uuid4().hex[:6].upper()}"
+
+
+def criar_processo(client, project_id: str, linha_fomento: Optional[str] = None,
+                   orgao_destino: Optional[str] = None, responsavel: Optional[str] = None,
+                   observacoes: Optional[str] = None) -> Dict[str, Any]:
+    """Abre um processo de atendimento sobre um projeto avaliado."""
+    rows = client.select("projects", {"id": f"eq.{project_id}", "select": "id"})
+    if not rows:
+        raise ValueError("Projeto não encontrado.")
+    proc = client.insert("processos", {
+        "project_id": project_id,
+        "numero": _gen_numero(),
+        "status": "recebido",
+        "linha_fomento": linha_fomento,
+        "orgao_destino": orgao_destino,
+        "responsavel": responsavel,
+        "observacoes": observacoes,
+    })[0]
+    _movimentar(client, proc["id"], tipo="criacao", para_status="recebido",
+                descricao=f"Processo {proc['numero']} aberto a partir do projeto.",
+                autor=responsavel)
+    return proc
+
+
+def _movimentar(client, processo_id: str, tipo: str, descricao: str,
+                de_status: Optional[str] = None, para_status: Optional[str] = None,
+                autor: Optional[str] = None, metadata: Optional[dict] = None) -> None:
+    client.insert("processo_movimentacoes", {
+        "processo_id": processo_id,
+        "tipo": tipo if tipo in _TIPOS_MOV else "nota",
+        "de_status": de_status,
+        "para_status": para_status,
+        "descricao": descricao,
+        "autor": autor,
+        "metadata": metadata or {},
+    })
+
+
+def listar_processos(client, status: Optional[str] = None,
+                     responsavel: Optional[str] = None,
+                     project_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    params: Dict[str, str] = {"order": "updated_at.desc"}
+    if status:
+        params["status"] = f"eq.{status}"
+    if responsavel:
+        params["responsavel"] = f"eq.{responsavel}"
+    if project_id:
+        params["project_id"] = f"eq.{project_id}"
+    return client.select("processos", params)
+
+
+def detalhar_processo(client, processo_id: str) -> Optional[Dict[str, Any]]:
+    rows = client.select("processos", {"id": f"eq.{processo_id}"})
+    if not rows:
+        return None
+    proc = rows[0]
+    proc["movimentacoes"] = client.select(
+        "processo_movimentacoes",
+        {"processo_id": f"eq.{processo_id}", "order": "created_at.desc"})
+    proc["anexos"] = client.select(
+        "processo_anexos",
+        {"processo_id": f"eq.{processo_id}", "order": "created_at.asc"})
+    proj = client.select("projects", {"id": f"eq.{proc['project_id']}",
+                                    "select": "id,mvps_inputs,calculated_kpis"})
+    proc["projeto"] = proj[0] if proj else None
+    proc["proximos_status"] = STATUS_FLOW.get(proc["status"], [])
+    return proc
+
+
+def mudar_status(client, processo_id: str, novo_status: str, autor: Optional[str] = None,
+                 descricao: Optional[str] = None) -> Dict[str, Any]:
+    rows = client.select("processos", {"id": f"eq.{processo_id}"})
+    if not rows:
+        raise ValueError("Processo não encontrado.")
+    proc = rows[0]
+    atual = proc["status"]
+    if novo_status not in STATUS_FLOW:
+        raise ValueError(f"Status inválido: {novo_status}")
+    if novo_status not in STATUS_FLOW.get(atual, []):
+        raise ValueError(
+            f"Transição não permitida: {atual} → {novo_status} "
+            f"(permitidas: {', '.join(STATUS_FLOW.get(atual, [])) or 'nenhuma'})"
+        )
+    patch: Dict[str, Any] = {"status": novo_status, "updated_at": _now()}
+    if responsavel := autor:
+        patch["responsavel"] = responsavel
+    updated = client.update("processos", {"id": f"eq.{processo_id}"}, patch)[0]
+    _movimentar(
+        client, processo_id, tipo="status",
+        de_status=atual, para_status=novo_status,
+        descricao=descricao or f"Status: {STATUS_LABELS.get(atual, atual)} → {STATUS_LABELS.get(novo_status, novo_status)}",
+        autor=autor,
+    )
+    return updated
+
+
+def registrar_nota(client, processo_id: str, texto: str,
+                   autor: Optional[str] = None) -> None:
+    _movimentar(client, processo_id, tipo="nota", descricao=texto, autor=autor)
+
+
+def _san(nome: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9._-]", "_", nome)[:120]
+
+
+def upload_anexo(client, processo_id: str, nome_arquivo: str, conteudo: bytes,
+                 mime: str = "application/octet-stream", doc_id: Optional[str] = None,
+                 uploaded_by: Optional[str] = None) -> Dict[str, Any]:
+    """Sobe o arquivo ao bucket e registra anexo + movimentação."""
+    rows = client.select("processos", {"id": f"eq.{processo_id}"})
+    if not rows:
+        raise ValueError("Processo não encontrado.")
+    path = f"{processo_id}/{uuid.uuid4().hex[:8]}_{_san(nome_arquivo)}"
+    url = f"{_storage_base()}/storage/v1/object/{STORAGE_BUCKET}/{path}"
+    resp = httpx.post(
+        url,
+        headers={
+            "apikey": _storage_key(),
+            "Authorization": f"Bearer {_storage_key()}",
+            "Content-Type": mime,
+            "x-upsert": "true",
+        },
+        content=conteudo,
+        timeout=30.0,
+    )
+    resp.raise_for_status()
+    anexo = client.insert("processo_anexos", {
+        "processo_id": processo_id,
+        "doc_id": doc_id,
+        "nome_arquivo": nome_arquivo,
+        "storage_path": path,
+        "mime": mime,
+        "tamanho": len(conteudo),
+        "uploaded_by": uploaded_by,
+    })[0]
+    _movimentar(
+        client, processo_id, tipo="anexo",
+        descricao=f"Anexo recebido: {nome_arquivo}" + (f" (doc: {doc_id})" if doc_id else ""),
+        autor=uploaded_by,
+        metadata={"anexo_id": anexo["id"], "doc_id": doc_id},
+    )
+    return anexo
+
+
+def download_anexo(anexo: Dict[str, Any]) -> bytes:
+    """Baixa o arquivo do bucket público."""
+    url = f"{_storage_base()}/storage/v1/object/public/{STORAGE_BUCKET}/{anexo['storage_path']}"
+    resp = httpx.get(url, timeout=30.0)
+    resp.raise_for_status()
+    return resp.content
+
+
+def gerar_zip_despacho(client, processo_id: str,
+                       documentos_gerados: Optional[Dict[str, bytes]] = None) -> bytes:
+    """ZIP de despacho: todos os anexos do processo + documentos gerados
+    pela plataforma (se fornecidos) + manifesto de rastreabilidade."""
+    proc = detalhar_processo(client, processo_id)
+    if proc is None:
+        raise ValueError("Processo não encontrado.")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for anexo in proc["anexos"]:
+            try:
+                dados = download_anexo(anexo)
+            except Exception:
+                dados = b""
+            pasta = anexo.get("doc_id") or "outros"
+            z.writestr(f"anexos/{pasta}/{_san(anexo['nome_arquivo'])}", dados)
+        for nome, blob in (documentos_gerados or {}).items():
+            if blob:
+                z.writestr(f"gerados/{_san(nome)}", blob)
+        manifesto = [
+            f"Processo: {proc['numero']} ({proc['id']})",
+            f"Status: {STATUS_LABELS.get(proc['status'], proc['status'])}",
+            f"Órgão de destino: {proc.get('orgao_destino') or '—'}",
+            f"Gerado em: {_now()}",
+            "",
+            "ANEXOS",
+            *[f"- {a['nome_arquivo']} (doc_id={a.get('doc_id') or 'livre'}, "
+              f"{a.get('tamanho') or 0} bytes, {a.get('created_at','')[:10]})"
+              for a in proc["anexos"]],
+            "",
+            "MOVIMENTAÇÕES",
+            *[f"- [{m['created_at'][:16]}] {m['tipo']}: {m['descricao']}"
+              for m in reversed(proc["movimentacoes"])],
+        ]
+        z.writestr("MANIFESTO.txt", "\n".join(manifesto))
+    return buf.getvalue()
+
+
+def despachar(client, processo_id: str, orgao_destino: str, forma: str,
+              protocolo: Optional[str] = None, autor: Optional[str] = None,
+              observacao: Optional[str] = None) -> Dict[str, Any]:
+    """Registra o despacho do dossiê ao gestor (transição para 'despachado')."""
+    rows = client.select("processos", {"id": f"eq.{processo_id}"})
+    if not rows:
+        raise ValueError("Processo não encontrado.")
+    atual = rows[0]["status"]
+    if "despachado" not in STATUS_FLOW.get(atual, []):
+        raise ValueError(
+            f"Despacho só é permitido a partir de 'pronto_despacho' (atual: {atual})."
+        )
+    updated = client.update("processos", {"id": f"eq.{processo_id}"}, {
+        "status": "despachado",
+        "orgao_destino": orgao_destino,
+        "despachado_em": _now(),
+        "despacho_forma": forma,
+        "despacho_protocolo": protocolo,
+        "updated_at": _now(),
+    })[0]
+    _movimentar(
+        client, processo_id, tipo="despacho",
+        de_status=atual, para_status="despachado",
+        descricao=f"Despachado para {orgao_destino} via {forma}"
+                  + (f" — protocolo {protocolo}" if protocolo else "")
+                  + (f". {observacao}" if observacao else ""),
+        autor=autor,
+        metadata={"forma": forma, "protocolo": protocolo},
+    )
+    return updated

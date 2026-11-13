@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
-from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
@@ -31,6 +31,7 @@ from src import (
     precos_base_to as precos_base_to_lib,
     presentations,
     presets_to as presets_to_lib,
+    processos,
     regional_policies,
     sheet_sections,
     territorial,
@@ -121,6 +122,33 @@ class CollectResponseRequest(BaseModel):
     respostas: Dict[str, Any] = Field(default_factory=dict)
     phone: Optional[str] = None
     origem: Optional[str] = None
+
+
+class ProcessoCreate(BaseModel):
+    project_id: str
+    linha_fomento: Optional[str] = None
+    orgao_destino: Optional[str] = None
+    responsavel: Optional[str] = None
+    observacoes: Optional[str] = None
+
+
+class ProcessoStatusReq(BaseModel):
+    status: str
+    autor: Optional[str] = None
+    descricao: Optional[str] = None
+
+
+class ProcessoNotaReq(BaseModel):
+    texto: str
+    autor: Optional[str] = None
+
+
+class ProcessoDespachoReq(BaseModel):
+    orgao_destino: str
+    forma: str
+    protocolo: Optional[str] = None
+    autor: Optional[str] = None
+    observacao: Optional[str] = None
 
 
 class DocStatusRequest(BaseModel):
@@ -467,6 +495,173 @@ def project_documentacao_status(project_id: str, body: DocStatusRequest) -> dict
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao atualizar o Supabase: {exc}")
     return {"ok": True, "doc_id": body.doc_id, "status": body.status}
+
+
+# -----------------------------------------------------------------------------
+# Gestão de processos de atendimento (equipe de apoio → despacho ao gestor)
+# -----------------------------------------------------------------------------
+
+
+def _proc_client():
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    return client
+
+
+@app.post("/processos", status_code=201)
+def processo_criar(body: ProcessoCreate) -> dict:
+    """Abre um processo de atendimento sobre um projeto avaliado."""
+    client = _proc_client()
+    try:
+        return processos.criar_processo(
+            client, body.project_id, body.linha_fomento,
+            body.orgao_destino, body.responsavel, body.observacoes,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.get("/processos")
+def processo_listar(status: Optional[str] = Query(None),
+                    responsavel: Optional[str] = Query(None),
+                    project_id: Optional[str] = Query(None)) -> dict:
+    """Lista processos de atendimento (filtros: status, responsavel, projeto)."""
+    client = _proc_client()
+    try:
+        return {"processos": processos.listar_processos(client, status, responsavel, project_id),
+                "status_labels": processos.STATUS_LABELS}
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
+
+
+@app.get("/processos/{processo_id}")
+def processo_detalhe(processo_id: str) -> dict:
+    """Detalhe: projeto vinculado, anexos, histórico de movimentações e
+    próximos status permitidos."""
+    client = _proc_client()
+    try:
+        proc = processos.detalhar_processo(client, processo_id)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
+    if proc is None:
+        raise HTTPException(status_code=404, detail="Processo não encontrado.")
+    return proc
+
+
+@app.post("/processos/{processo_id}/status")
+def processo_status(processo_id: str, body: ProcessoStatusReq) -> dict:
+    """Transição de status da máquina de atendimento (registra movimentação)."""
+    client = _proc_client()
+    try:
+        return processos.mudar_status(client, processo_id, body.status,
+                                      body.autor, body.descricao)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.post("/processos/{processo_id}/notas", status_code=201)
+def processo_nota(processo_id: str, body: ProcessoNotaReq) -> dict:
+    """Registra uma movimentação de anotação na timeline do processo."""
+    client = _proc_client()
+    try:
+        rows = client.select("processos", {"id": f"eq.{processo_id}"})
+        if not rows:
+            raise HTTPException(status_code=404, detail="Processo não encontrado.")
+        processos.registrar_nota(client, processo_id, body.texto, body.autor)
+        return {"ok": True}
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.post("/processos/{processo_id}/anexos", status_code=201)
+async def processo_anexo(
+    processo_id: str,
+    arquivo: UploadFile = File(...),
+    doc_id: Optional[str] = Form(None),
+    uploaded_by: Optional[str] = Form(None),
+) -> dict:
+    """Upload de documento obrigatório/anexo ao processo (Supabase Storage)."""
+    client = _proc_client()
+    conteudo = await arquivo.read()
+    if not conteudo:
+        raise HTTPException(status_code=422, detail="Arquivo vazio.")
+    try:
+        return processos.upload_anexo(
+            client, processo_id, arquivo.filename or "arquivo",
+            conteudo, arquivo.content_type or "application/octet-stream",
+            doc_id, uploaded_by,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha no storage/persistência: {exc}")
+
+
+@app.get("/processos/{processo_id}/anexos/{anexo_id}")
+def processo_anexo_download(processo_id: str, anexo_id: str):
+    """Download de um anexo do processo."""
+    client = _proc_client()
+    rows = client.select("processo_anexos", {"id": f"eq.{anexo_id}",
+                                           "processo_id": f"eq.{processo_id}"})
+    if not rows:
+        raise HTTPException(status_code=404, detail="Anexo não encontrado.")
+    anexo = rows[0]
+    try:
+        dados = processos.download_anexo(anexo)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha no storage: {exc}")
+    return Response(
+        content=dados,
+        media_type=anexo.get("mime") or "application/octet-stream",
+        headers={"Content-Disposition": f'inline; filename="{anexo["nome_arquivo"]}"'},
+    )
+
+
+@app.get("/processos/{processo_id}/zip")
+def processo_zip(processo_id: str):
+    """ZIP de despacho: anexos + documentos gerados (Carta/Definitivo PDF)
+    + manifesto com histórico de movimentações."""
+    client = _proc_client()
+    proc = processos.detalhar_processo(client, processo_id)
+    if proc is None:
+        raise HTTPException(status_code=404, detail="Processo não encontrado.")
+    gerados: dict = {}
+    proj = proc.get("projeto") or {}
+    kpis = proj.get("calculated_kpis") or {}
+    try:
+        inp = _INPUTS_ADAPTER.validate_python(proj.get("mvps_inputs") or {})
+        gerados["carta_consulta.pdf"] = documents.render_pdf(kpis, inp, definitivo=False)
+        gerados["projeto_definitivo.pdf"] = documents.render_pdf(kpis, inp, definitivo=True)
+    except Exception:
+        pass
+    try:
+        blob = processos.gerar_zip_despacho(client, processo_id, gerados)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return Response(
+        content=blob, media_type="application/zip",
+        headers={"Content-Disposition":
+                 f'attachment; filename="dossie_{proc["numero"]}.zip"'},
+    )
+
+
+@app.post("/processos/{processo_id}/despachar")
+def processo_despachar(processo_id: str, body: ProcessoDespachoReq) -> dict:
+    """Registra o despacho do dossiê ao gestor (órgão, forma, protocolo)."""
+    client = _proc_client()
+    try:
+        return processos.despachar(client, processo_id, body.orgao_destino,
+                                   body.forma, body.protocolo, body.autor,
+                                   body.observacao)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
 
 
 @app.get("/documentos/checklist")
