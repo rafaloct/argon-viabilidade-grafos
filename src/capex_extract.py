@@ -161,7 +161,9 @@ def _num_finito(v: Any) -> Optional[float]:
             f = float(s)
         except ValueError:
             return None
-    return f if math.isfinite(f) else None
+    # Magnitude acima de 1e12 não é orçamento real e pode transbordar para inf
+    # na multiplicação qtd×valor — descarta como inválido (hardening M94).
+    return f if math.isfinite(f) and abs(f) <= 1e12 else None
 
 
 # -----------------------------------------------------------------------------

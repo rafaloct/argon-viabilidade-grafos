@@ -437,3 +437,20 @@ def test_prompt_sistema_contrato(monkeypatch):
     # instrui a ignorar itens sem preço legível
     assert "preço" in sysmsg or "preco" in sysmsg
     assert "legível" in sysmsg or "legivel" in sysmsg
+
+
+def test_magnitude_absurda_descartada():
+    """Hardening da revisão final: valores finitos mas absurdos (1e308)
+    não passam — evitam overflow para inf no qtd×valor do motor."""
+    itens, avisos = capex_extract._normalizar_itens(
+        {"itens": [{"descricao": "Máquina", "quantidade": 1e200,
+                    "valor_unitario": 1e308, "categoria_sugerida": "maquinas_equipamentos"},
+                   {"descricao": "Freezer", "quantidade": 2,
+                    "valor_unitario": 1e15, "categoria_sugerida": "maquinas_equipamentos"},
+                   {"descricao": "Câmara fria", "quantidade": 1,
+                    "valor_unitario": 50000, "categoria_sugerida": "maquinas_equipamentos"}]}
+    )
+    # 1e308 e 1e15 (>1e12) descartados; apenas o item legítimo sobrevive
+    assert itens == [{"categoria": "maquinas_equipamentos",
+                      "descricao": "Câmara fria", "quantidade": 1,
+                      "valor_unitario": 50000}]
