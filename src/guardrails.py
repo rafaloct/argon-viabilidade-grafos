@@ -27,7 +27,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 # 1. Token Binding
 # ---------------------------------------------------------------------------
 
-TOKEN_RE = re.compile(r"\{\{(NODE|KPI|PII):([A-Za-z0-9_.\[\]-]+)\}\}")
+TOKEN_RE = re.compile(r"\{\{(NODE|KPI|PII|REF):([A-Za-z0-9_.\[\]-]+)\}\}")
 
 # Literais normativos e históricos que a prosa pode citar sem token (fontes em
 # src/legal.py e no Plano Estratégico TO 1993–2010 / Tocantins 2045).

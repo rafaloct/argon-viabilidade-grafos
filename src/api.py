@@ -774,6 +774,46 @@ def processo_detalhe(processo_id: str,
     return proc
 
 
+@app.get("/processos/{processo_id}/memorial")
+def processo_memorial(processo_id: str, kind: str = "carta_consulta",
+                      ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+    """Fatia E — memorial contextual: narrativa bancária (tokens NODE/KPI)
+    + seção de tramitação do dossiê (tokens REF resolvidos das evidências
+    reais: anexos verificados, protocolo, andamentos)."""
+    if kind not in ("carta_consulta", "definitivo"):
+        raise HTTPException(422, "kind deve ser 'carta_consulta' ou 'definitivo'")
+    try:
+        proc = processos.detalhar_processo(ctx.client, processo_id)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
+    if proc is None:
+        raise HTTPException(status_code=404, detail="Processo não encontrado.")
+    proj = proc.get("projeto") or {}
+    inputs = proj.get("mvps_inputs") or {}
+    try:
+        inp = _parse_inputs(inputs)
+        result = FinancialViabilityDAG(inp).evaluate()
+    except ZeroDivisionError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Divisão por zero durante a avaliação do DAG: {exc}",
+        )
+    bundle = ai_flows.compose_narrative_tokens(kind=kind, com_processo=True)
+    bundle = ai_flows.polish_narrative_llm(bundle) or bundle
+    rendered = ai_flows.render_narrative(
+        bundle, result, dataclasses.asdict(inp),
+        ref_map=ai_flows.ref_map_processo(proc),
+    )
+    return {
+        "processo_id": processo_id,
+        "engine": bundle.engine,
+        "kind": kind,
+        "secoes_tokens": [s.model_dump() for s in bundle.secoes],
+        "leaks": bundle.leaks,
+        **rendered,
+    }
+
+
 def _processo_prontidao(proc: dict) -> dict:
     """Verificar → anexar → despachar: cruza o checklist do projeto com os
     anexos vinculados por doc_id e resume a aptidão do processo ao despacho."""

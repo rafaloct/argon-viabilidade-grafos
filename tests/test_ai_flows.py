@@ -126,6 +126,58 @@ def test_render_narrative_binds_real_dag_values():
     assert "{{" not in texto
 
 
+# ---- Fatia E — memorial contextual (tokens {{REF:}}) -------------------------
+
+def test_secao_processo_zero_leaks_e_tokens_ref():
+    sec = ai_flows.compose_secao_processo()
+    assert sec.secao_id == "tramitacao_dossie"
+    assert guardrails.scan_numeric_leaks(sec.texto_tokens) == []
+    assert "{{REF:" in sec.texto_tokens
+
+
+def test_ref_map_processo_usa_evidencias_reais():
+    proc = {
+        "status": "despachado", "responsavel": "Ana",
+        "orgao_destino": "BASA Palmas", "despacho_protocolo": "2026-BASA-123",
+        "despachado_em": "2026-03-10T12:00:00",
+        "anexos": [{"nome_arquivo": "cnd_federal.pdf",
+                    "created_at": "2026-03-08T09:00:00",
+                    "analise": {"veredito": "verificado"}}],
+        "movimentacoes": [
+            {"tipo": "andamento", "descricao": "Gestor pediu matrícula",
+             "created_at": "2026-03-11T10:00:00"},
+            {"tipo": "nota", "descricao": "interna", "created_at": "2026-03-09"},
+        ],
+    }
+    rm = ai_flows.ref_map_processo(proc)
+    assert rm["responsavel_processo"] == "Ana"
+    assert "cnd_federal.pdf" in rm["anexos_verificados"]
+    assert "verificado por IA" in rm["anexos_verificados"]
+    assert "2026-BASA-123" in rm["despacho_protocolo"]
+    assert "BASA Palmas" in rm["despacho_protocolo"]
+    assert "matrícula" in rm["andamentos"]
+    assert "interna" not in rm["andamentos"]  # nota interna não vira evidência
+
+
+def test_render_narrative_resolve_ref_tokens():
+    inp = MinimumViableProjectInputs()
+    result = FinancialViabilityDAG(inp).evaluate()
+    bundle = ai_flows.compose_narrative_tokens("carta_consulta", com_processo=True)
+    assert bundle.secoes[-1].secao_id == "tramitacao_dossie"
+    rendered = ai_flows.render_narrative(
+        bundle, result, dataclasses.asdict(inp),
+        ref_map=ai_flows.ref_map_processo({
+            "status": "em_montagem", "responsavel": "João",
+            "anexos": [], "movimentacoes": [],
+        }),
+    )
+    assert rendered["unresolved"] == []
+    sec = rendered["secoes_renderizadas"][-1]
+    assert "João" in sec["texto"]
+    assert "ainda não foi despachado" in sec["texto"]
+    assert "{{REF:" not in sec["texto"]
+
+
 # ---- Endpoints /ai/* --------------------------------------------------------
 
 def test_ai_voice_extract_endpoint(client):
