@@ -943,7 +943,7 @@ class FinancialViabilityDAG:
 
         icsd_validos = [x for x in icsd_list if x is not None]
         media_icsd = round(sum(icsd_validos) / len(icsd_validos), 2) if icsd_validos else 0.0
-        status_aprovacao = "Aprovado / Alta Solvência (ICSD > 1.30)" if media_icsd >= 1.30 else "Em Análise de Risco pelo Comitê"
+        status_aprovacao = "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito" if media_icsd >= 1.30 else "Em Análise de Risco pelo Comitê"
 
         # --- Aprimoramentos científicos (M27, aditivos): CFADS, TIR FCFF/FCFE ---
         # CFADS (Cash Flow Available for Debt Service): padrão-ouro de DSCR em project

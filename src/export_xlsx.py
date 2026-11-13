@@ -210,6 +210,18 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _apply_text_cell(ws_capa.cell(row=row_idx, column=1), "• A definir em negociação com o agente financeiro")
         row_idx += 1
 
+    row_idx += 1
+    ws_capa.merge_cells(f"A{row_idx}:E{row_idx}")
+    cell_legal = ws_capa.cell(row=row_idx, column=1)
+    cell_legal.value = (
+        "Documento gerado eletronicamente pela Plataforma Desenvolve TO (Tocantins 2045). "
+        "Instrumento de apresentação e análise preliminar — não constitui aprovação de "
+        "crédito nem garantia de contratação."
+    )
+    cell_legal.font = Font(name=FONT_NAME, size=9, italic=True)
+    cell_legal.alignment = Alignment(wrap_text=True)
+    ws_capa.row_dimensions[row_idx].height = 30
+
     _auto_fit_columns(ws_capa)
 
     # 1. ABA RESUMO EXECUTIVO
