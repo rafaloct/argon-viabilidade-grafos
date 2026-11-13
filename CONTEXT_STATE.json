@@ -547,7 +547,7 @@
     "data": "2026-11-13",
     "descricao": "OCR local (tesseract) como fallback da cadeia OpenRouter. Novo src/ocr_local.py: ocr_imagem (tesseract stdin/stdout, cadeia de idiomas por->eng->default, fail-open sem binario) e ocr_pdf (rasteriza ate 5 paginas via pypdfium2 import-guarded, OCR por pagina). anexo_analise: imagem com VL falho -> OCR -> classificador de texto (metodo 'imagem_ocr'); pdf_sem_texto -> OCR -> texto (metodo 'pdf_ocr'); inconsistencias honestas quando OCR leu mas a IA nao classificou. capex_extract: mesmos dois caminhos (VL falha -> OCR; pdf escaneado -> OCR), metodo_extracao reflete imagem_ocr/pdf_ocr. requirements +pypdfium2>=4.30,<5; Dockerfile +tesseract-ocr +tesseract-ocr-por (sem o binario tudo degrada como antes). Envs: TESSERACT_CMD, OCR_TESSERACT_LANG.",
     "testes": "646 pytest verdes (+20 em test_ocr_local.py), Golden Master intacto (VPL 417.339,34 / TIR 42,42%)",
-    "pendente_deploy": "Rebuild da imagem Docker para o tesseract existir em prod — ate la o fallback e inerte (ocr_disponivel=False, degradacao honesta).",
+    "pendente_deploy": "Commit 513f860 pushed direto na main 2026-11-13 (mesmo fluxo do M98/M99) — autodeploy Dokploy acionado; /health ok pos-push. Presenca do binario tesseract no container nao observavel via HTTP — confirmar no log de build do Dokploy (apt-get tesseract-ocr). Codigo e fail-open: sem o binario, comportamento anterior preservado.",
     "m99_pendente_resolvido": "M99 verificado live 2026-11-13: portal_transparencia=ok 2198 itens em staging E prod; doe_to nao_configurado (DOE_TO_FEED_URL nao setada — input humano)."
   },
   "m99_checkpoint_historico": {
