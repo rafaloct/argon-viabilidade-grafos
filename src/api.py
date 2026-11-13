@@ -36,6 +36,7 @@ from src import (
     presentations,
     presets_to as presets_to_lib,
     processos,
+    proposals,
     regional_policies,
     sheet_sections,
     territorial,
@@ -1972,3 +1973,197 @@ def territorial_municipality_opportunities(name: str) -> dict:
 
 
 
+
+
+# ---------------------------------------------------------------------------
+# Oficina de Projetos — intake, propostas e checklist documental (E0/E1/E3)
+# ---------------------------------------------------------------------------
+
+
+class IntakeRequest(BaseModel):
+    """Recepção de proposta para a oficina (single-tenant)."""
+    titulo: str = Field(..., min_length=3, max_length=300)
+    tipo: Optional[str] = None
+    descricao: Optional[str] = None
+    cnpj_cpf: Optional[str] = None
+    responsavel: Optional[str] = None
+    telefone: Optional[str] = None
+    origem: Optional[str] = "api"
+    municipio: Optional[str] = None
+    uf: Optional[str] = None
+    setor: Optional[str] = None
+    cnae: Optional[str] = None
+    porte: Optional[str] = None
+    receita_bruta_anual: Optional[float] = None
+    inputs: Optional[Dict[str, Any]] = None
+
+
+def _proposal_row(body: IntakeRequest) -> Dict[str, Any]:
+    return {
+        "titulo": body.titulo.strip(),
+        "tipo": body.tipo or "outro",
+        "descricao": body.descricao,
+        "cnpj_cpf": body.cnpj_cpf,
+        "responsavel": body.responsavel,
+        "telefone": body.telefone,
+        "origem": body.origem or "api",
+        "municipio": body.municipio,
+        "status": "RECEBIDO",
+    }
+
+
+def _persist_proposal(client, body: IntakeRequest) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """Insere proposal + proposal_documents previstos e retorna (row, docs)."""
+    payload = body.model_dump(exclude={"inputs"})
+    classificacao = proposals.classify_proposal(payload)
+    row = _proposal_row(body)
+    row["tipo"] = classificacao["tipo"]
+    row["classificacao"] = classificacao
+    rows = client.insert("proposals", row)
+    proposal = rows[0] if rows else {}
+    proposal_id = proposal.get("id")
+    docs = proposals.build_proposal_documents(classificacao)
+    if proposal_id and docs:
+        for d in docs:
+            d["proposal_id"] = proposal_id
+        try:
+            client.insert("proposal_documents", docs)
+        except Exception:
+            pass
+    return proposal, docs
+
+
+@app.post("/intake")
+def intake(body: IntakeRequest) -> dict:
+    """E0/E1 — recebe uma proposta, classifica (E1) e gera o checklist documental.
+
+    Com ``inputs`` (snapshot MVPS) também persiste o projeto de viabilidade e
+    vincula ``project_id`` à proposta.
+    """
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    payload = body.model_dump(exclude={"inputs"})
+    classificacao = proposals.classify_proposal(payload)
+
+    project_id = None
+    if body.inputs:
+        try:
+            inp = _parse_inputs(body.inputs)
+            dag = FinancialViabilityDAG(inp)
+            result = dag.evaluate()
+            enquadramento = result["enquadramento_e_financiadores"]
+            project_row = {
+                "razao_social": inp.razao_social,
+                "municipio": inp.municipio,
+                "uf": inp.uf,
+                "setor": inp.setor,
+                "porte_enquadrado": enquadramento["enquadramento_societario_tributario"],
+                "fundo_competente": enquadramento["fundo_constitucional_competente"],
+                "vetor_tocantins_2045_code": inp.vetor_tocantins_2045_code,
+                "mvps_inputs": dataclasses.asdict(inp),
+                "calculated_kpis": result,
+                "missing_human_nodes": detect_missing_human_inputs(dataclasses.asdict(inp)),
+                "status": "EVALUATED",
+            }
+            prows = client.insert("projects", project_row)
+            project_id = prows[0].get("id") if prows else None
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"Falha ao avaliar inputs: {exc}")
+
+    row = _proposal_row(body)
+    row["tipo"] = classificacao["tipo"]
+    row["classificacao"] = classificacao
+    if project_id:
+        row["project_id"] = project_id
+    try:
+        rows = client.insert("proposals", row)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir proposta: {exc}")
+    proposal = rows[0] if rows else {}
+    proposal_id = proposal.get("id")
+
+    docs = proposals.build_proposal_documents(classificacao)
+    persisted_docs = 0
+    if proposal_id and docs:
+        for d in docs:
+            d["proposal_id"] = proposal_id
+        try:
+            client.insert("proposal_documents", docs)
+            persisted_docs = len(docs)
+        except Exception:
+            pass
+
+    return {
+        "proposal_id": proposal_id,
+        "project_id": project_id,
+        "status": "CLASSIFICADO" if classificacao["campos_faltantes_classificacao"] == [] else "RECEBIDO",
+        "classificacao": classificacao,
+        "documents_gerados": persisted_docs,
+    }
+
+
+@app.get("/proposals")
+def list_proposals(
+    status: Optional[str] = Query(None),
+    limit: int = Query(50, ge=1, le=200),
+) -> dict:
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    params: Dict[str, Any] = {"order": "created_at.desc", "limit": str(limit)}
+    if status:
+        params["status"] = f"eq.{status}"
+    try:
+        rows = client.select("proposals", params)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    return {"total": len(rows), "proposals": rows}
+
+
+@app.get("/proposals/{proposal_id}")
+def get_proposal(proposal_id: str) -> dict:
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("proposals", {"id": f"eq.{proposal_id}"})
+        docs = client.select(
+            "proposal_documents", {"proposal_id": f"eq.{proposal_id}"}
+        )
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Proposta não encontrada.")
+    return {"proposal": rows[0], "documents": docs}
+
+
+@app.get("/proposals/{proposal_id}/checklist")
+def proposal_checklist(proposal_id: str) -> dict:
+    """E3 — checklist documental da proposta (classificação persistida + catálogo)."""
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("proposals", {"id": f"eq.{proposal_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Proposta não encontrada.")
+    row = rows[0]
+    stored = row.get("classificacao") or {}
+    payload = {
+        "tipo": row.get("tipo"),
+        "descricao": row.get("descricao") or row.get("titulo"),
+        "cnpj_cpf": row.get("cnpj_cpf"),
+        **{k: v for k, v in stored.items() if k in ("setor", "porte", "uf", "municipio", "cnae")},
+    }
+    classificacao = proposals.classify_proposal(payload)
+    return {
+        "proposal_id": proposal_id,
+        "classificacao": classificacao,
+        "editais_candidatos": classificacao["editais_candidatos"],
+        "campos_faltantes": classificacao["campos_faltantes_classificacao"],
+    }
