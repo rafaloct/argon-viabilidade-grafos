@@ -26,7 +26,11 @@ from __future__ import annotations
 import dataclasses
 from typing import Any, Dict, List, Optional, Tuple
 
-from src.checklist_documental import aplicar_checklist, resolver_linhas_do_projeto
+from src.checklist_documental import (
+    CHECKLIST_DOCUMENTAL,
+    aplicar_checklist,
+    resolver_linhas_do_projeto,
+)
 from src.engine import (
     detect_missing_human_inputs,
     detect_template_default_inheritance,
@@ -57,6 +61,10 @@ _PISO_DSCR_DEFAULT = 1.30
 _CONTRAPARTIDA_MINIMA_PCT = 0.15
 _TOLERANCIA_RESIDUO_USOS_FONTES = 0.01
 
+# Seções núcleo do resultado do motor — ausência de conteúdo em todas indica
+# que o projeto não foi efetivamente avaliado (fail-visible, nunca "seguir").
+_SECOES_MOTOR = ("solvencia_bancaria", "indicadores_viabilidade", "usos_e_fontes")
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -79,6 +87,14 @@ def _inputs_dict(inp: Any) -> Dict[str, Any]:
 
 def _num(v: Any) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
+
+
+def _as_dict(v: Any) -> Dict[str, Any]:
+    return v if isinstance(v, dict) else {}
+
+
+def _as_list(v: Any) -> List[Any]:
+    return list(v) if isinstance(v, (list, tuple)) else []
 
 
 def _brl(valor: Any) -> str:
@@ -149,10 +165,31 @@ def _build_bloqueadores(
     enq: Dict[str, Any],
     razao_social: str,
     cnpj: str,
+    tem_resultado: bool,
+    tem_divida: bool,
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
 
+    if not tem_resultado:
+        itens.append(_achado(
+            item=(
+                "Resultado do motor de viabilidade ausente — reavaliar o "
+                "projeto antes do protocolo."
+            ),
+            por_que_importa=(
+                "Sem o resultado calculado (KPIs, solvência, usos e fontes) "
+                "não há evidência para emitir parecer — um 'seguir' seria "
+                "um sinal verde sem base."
+            ),
+            como_resolver=(
+                "Executar/reavaliar o projeto no motor de viabilidade e "
+                "reenviar o resultado à revisão."
+            ),
+        ))
+
     for m in missing:
+        if not isinstance(m, dict):
+            continue
         itens.append(_achado(
             item=f"Dado-raiz ausente: {m.get('pergunta_ao_usuario', m.get('node_id', ''))}",
             por_que_importa=(
@@ -164,7 +201,10 @@ def _build_bloqueadores(
         ))
 
     media_icsd = solv.get("media_icsd_cfads")
-    if _num(media_icsd) and media_icsd < 1.0:
+    # Sem demanda de dívida (financiamento 0 e nenhum ICSD observado), o
+    # motor emite media_icsd_cfads = 0.0 — não é insolvência, é projeto
+    # integralmente próprio; o bloqueador só se aplica quando há dívida.
+    if _num(media_icsd) and media_icsd < 1.0 and tem_divida:
         itens.append(_achado(
             item="Projeto não gera caixa suficiente para servir a dívida em nenhum cenário.",
             por_que_importa=(
@@ -194,7 +234,7 @@ def _build_bloqueadores(
         ))
 
     if enq_presente:
-        elegiveis = enq.get("linhas_elegiveis") or []
+        elegiveis = _as_list(enq.get("linhas_elegiveis"))
         if not elegiveis:
             itens.append(_achado(
                 item="Nenhuma linha de crédito elegível — sem objeto de protocolo.",
@@ -234,7 +274,7 @@ def _build_verificacoes(
 
     piso = politica.get("piso_dscr")
     piso = piso if _num(piso) else _PISO_DSCR_DEFAULT
-    anos_abaixo = politica.get("anos_abaixo_do_piso") or []
+    anos_abaixo = _as_list(politica.get("anos_abaixo_do_piso"))
     if anos_abaixo:
         anos_txt = ", ".join(str(a) for a in anos_abaixo)
         itens.append(_achado(
@@ -302,7 +342,9 @@ def _build_verificacoes(
             ))
 
     produto_base = template.get("produto_base_template") or "caso-base"
-    for s in template.get("campos_suspeitos") or []:
+    for s in _as_list(template.get("campos_suspeitos")):
+        if not isinstance(s, dict):
+            continue
         campo = s.get("campo", "")
         status = s.get("status") or "REQUIRES_CONFIRMATION"
         itens.append(_achado(
@@ -440,21 +482,24 @@ def _build_gaps(
     chaves_garantia: set = set()
     seen: set = set()
 
-    blocos = checklist.get("checklist") or []
+    blocos = _as_list(checklist.get("checklist"))
 
     def _docs_ordenados():
         # bloqueantes de protocolo de todas as linhas primeiro; depois os
         # demais obrigatórios — ordem global, dedup por documento a seguir.
         for bloco in blocos:
-            for d in bloco.get("documentos") or []:
-                if d.get("bloqueia_protocolo"):
+            bloco = _as_dict(bloco)
+            for d in _as_list(bloco.get("documentos")):
+                if _as_dict(d).get("bloqueia_protocolo"):
                     yield bloco, d
         for bloco in blocos:
-            for d in bloco.get("documentos") or []:
-                if not d.get("bloqueia_protocolo") and d.get("obrigatorio"):
+            bloco = _as_dict(bloco)
+            for d in _as_list(bloco.get("documentos")):
+                if not _as_dict(d).get("bloqueia_protocolo") and _as_dict(d).get("obrigatorio"):
                     yield bloco, d
 
     for bloco, d in _docs_ordenados():
+        d = _as_dict(d)
         linha_nome = bloco.get("nome") or bloco.get("linha") or ""
         linha_chave = bloco.get("linha") or ""
         doc = str(d.get("doc") or "").strip()
@@ -492,13 +537,26 @@ def build_credit_review(
     inputs_dict = _inputs_dict(inp)
     result = dict(kpis) if isinstance(kpis, dict) else {}
 
-    solv = result.get("solvencia_bancaria") or {}
-    politica = solv.get("politica") or {}
-    indic = result.get("indicadores_viabilidade") or {}
-    usos = result.get("usos_e_fontes") or {}
+    solv = _as_dict(result.get("solvencia_bancaria"))
+    politica = _as_dict(solv.get("politica"))
+    indic = _as_dict(result.get("indicadores_viabilidade"))
+    usos = _as_dict(result.get("usos_e_fontes"))
     enq_presente = "enquadramento_e_financiadores" in result
-    enq = result.get("enquadramento_e_financiadores") or {}
-    aud = result.get("auditoria_grafo") or {}
+    enq = _as_dict(result.get("enquadramento_e_financiadores"))
+    aud = _as_dict(result.get("auditoria_grafo"))
+
+    # Resultado considerado ausente quando nenhuma seção núcleo tem conteúdo
+    # — bloqueia o parecer em vez de emitir um "seguir" sem base calculada.
+    tem_resultado = any(result.get(s) for s in _SECOES_MOTOR)
+
+    fin = usos.get("financiamento_fomento_rs")
+    media_icsd = solv.get("media_icsd_cfads")
+    piso = politica.get("piso_dscr")
+    piso = piso if _num(piso) else _PISO_DSCR_DEFAULT
+    # Há dívida a servir quando o projeto demanda financiamento ou quando o
+    # motor observou algum ICSD-CFADS não-nulo ano a ano.
+    icsd_anos = _as_list(solv.get("icsd_cfads_ano_a_ano"))
+    tem_divida = (_num(fin) and fin > 0) or any(_num(v) for v in icsd_anos)
 
     razao_social = str(inputs_dict.get("razao_social") or "").strip()
     cnpj = str(inputs_dict.get("cnpj_ou_cpf") or "").strip()
@@ -506,23 +564,24 @@ def build_credit_review(
     municipio = str(inputs_dict.get("municipio") or "").strip()
 
     try:
-        missing = detect_missing_human_inputs(inputs_dict)
+        missing = _as_list(detect_missing_human_inputs(inputs_dict))
     except Exception:
         missing = []
 
     try:
-        template = detect_template_default_inheritance(inputs_dict)
+        template = _as_dict(detect_template_default_inheritance(inputs_dict))
     except Exception:
         template = {"campos_suspeitos": []}
-    campos_suspeitos = template.get("campos_suspeitos") or []
+    campos_suspeitos = _as_list(template.get("campos_suspeitos"))
 
     try:
-        checklist = aplicar_checklist(inputs_dict, enq or None)
+        checklist = _as_dict(aplicar_checklist(inputs_dict, enq or None))
     except Exception:
         checklist = {"linhas_resolvidas": [], "checklist": []}
 
     bloqueadores = _build_bloqueadores(
         missing, solv, enq_presente, enq, razao_social, cnpj,
+        tem_resultado, tem_divida,
     )
     verificacoes = _build_verificacoes(
         solv, politica, indic, usos, aud, template,
@@ -537,12 +596,8 @@ def build_credit_review(
         for g in gaps if g["bloqueia_protocolo"]
     ])
 
-    fin = usos.get("financiamento_fomento_rs")
     vpl = indic.get("vpl_liquido_12aa_rs")
     tir = indic.get("tir_interna_6_anos_pct")
-    media_icsd = solv.get("media_icsd_cfads")
-    piso = politica.get("piso_dscr")
-    piso = piso if _num(piso) else _PISO_DSCR_DEFAULT
 
     perguntas = _dedupe([
         f"Qual a decomposição dos R$ {_brl(fin)} de financiamento solicitado "
@@ -557,18 +612,18 @@ def build_credit_review(
 
     mitigacao: List[str] = []
     if chaves_garantia:
-        elegivel = _elegivel_para_fase(
-            enq.get("linhas_elegiveis") or [], chaves_garantia,
-        )
-        nome_linha = (elegivel or {}).get("linha") or "linha elegível"
-        garantias = list((elegivel or {}).get("garantias_aceitas") or [])[:3]
+        elegivel = _as_dict(_elegivel_para_fase(
+            _as_list(enq.get("linhas_elegiveis")), chaves_garantia,
+        ))
+        nome_linha = elegivel.get("linha") or "linha elegível"
+        garantias = _as_list(elegivel.get("garantias_aceitas"))[:3]
         gar_txt = ", ".join(str(g) for g in garantias) or "garantias reais ou fidejussórias"
         mitigacao.append(
             f"Estruturar garantia aceita pela linha {nome_linha}: "
             f"{gar_txt} ou FGI/FAMPE."
         )
-    anos_abaixo = politica.get("anos_abaixo_do_piso") or []
-    if anos_abaixo or (_num(media_icsd) and media_icsd < piso):
+    anos_abaixo = _as_list(politica.get("anos_abaixo_do_piso"))
+    if anos_abaixo or (tem_divida and _num(media_icsd) and media_icsd < piso):
         mitigacao.append(
             f"Alongar prazo/carência ou reduzir alavancagem até ICSD-CFADS "
             f"≥ {_fmt_num(piso)}."
@@ -585,13 +640,13 @@ def build_credit_review(
 
     gestor = enq.get("instituicao_gestora_regional")
     if not gestor:
-        blocos = checklist.get("checklist") or []
-        gestor = blocos[0].get("gestor") if blocos else None
+        blocos = _as_list(checklist.get("checklist"))
+        gestor = _as_dict(blocos[0]).get("gestor") if blocos else None
 
     resumo = {
         "fundo_competente": enq.get("fundo_constitucional_competente"),
         "gestor": gestor,
-        "linhas_resolvidas": list(checklist.get("linhas_resolvidas") or []),
+        "linhas_resolvidas": _as_list(checklist.get("linhas_resolvidas")),
         "financiamento_fomento_rs": fin,
         "vpl_liquido_rs": vpl,
         "tir_6_anos_pct": tir,
@@ -626,7 +681,7 @@ def build_credit_review(
 
 def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
     """Renderiza o pacote de revisão em markdown pt-BR (determinístico)."""
-    review = review or {}
+    review = _as_dict(review)
     inputs_dict = _inputs_dict(inp)
     proponente = (
         review.get("proponente")
@@ -640,8 +695,13 @@ def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
     )
     parecer = review.get("parecer") or PARECER_TRAVAR
     rotulo = _ROTULOS_PARECER.get(parecer, str(parecer).upper())
-    resumo = review.get("resumo") or {}
-    linhas_resolvidas = resumo.get("linhas_resolvidas") or []
+    resumo = _as_dict(review.get("resumo"))
+    linhas_resolvidas = _as_list(resumo.get("linhas_resolvidas"))
+    # Chaves de checklist ("fno_basa") → nome legível da linha quando existe.
+    linhas_txt = ", ".join(
+        str(_as_dict(CHECKLIST_DOCUMENTAL.get(str(l))).get("nome") or l)
+        for l in linhas_resolvidas
+    ) or "—"
 
     lines: List[str] = [
         f"# PARECER PRÉ-PROTOCOLO — {proponente}",
@@ -652,8 +712,7 @@ def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
         f"**Gestor:** {resumo.get('gestor') or '—'}",
         "",
         "## Resumo executivo",
-        f"- Linhas de crédito resolvidas: "
-        f"{', '.join(str(l) for l in linhas_resolvidas) or '—'}",
+        f"- Linhas de crédito resolvidas: {linhas_txt}",
         f"- Financiamento de fomento: R$ {_brl(resumo.get('financiamento_fomento_rs'))}",
         f"- VPL líquido (12 anos): R$ {_brl(resumo.get('vpl_liquido_rs'))}",
         f"- TIR (6 anos): {_fmt_num(resumo.get('tir_6_anos_pct'), 1)}% a.a.",
@@ -671,11 +730,12 @@ def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
         ("Atenção geral", "atencao_geral"),
     ):
         lines.append(f"## {titulo}")
-        itens = review.get(chave) or []
+        itens = _as_list(review.get(chave))
         if not itens:
             lines.append("- Nenhum item nesta severidade.")
         else:
             for it in itens:
+                it = _as_dict(it)
                 lines.append(f"- **{it.get('item', '')}**")
                 if it.get("por_que_importa"):
                     lines.append(f"  - Por que importa: {it['por_que_importa']}")
@@ -684,7 +744,7 @@ def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
         lines.append("")
 
     lines.append("## Gaps de evidência documental")
-    gaps = review.get("gaps_evidencia") or []
+    gaps = [_as_dict(g) for g in _as_list(review.get("gaps_evidencia"))]
     if not gaps:
         lines.append("- Nenhum gap identificado.")
     else:
@@ -711,7 +771,7 @@ def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
         ("Mitigação sugerida", "mitigacao_sugerida"),
     ):
         lines.append(f"## {titulo}")
-        itens = review.get(chave) or []
+        itens = _as_list(review.get(chave))
         if not itens:
             lines.append("- Nenhum.")
         else:

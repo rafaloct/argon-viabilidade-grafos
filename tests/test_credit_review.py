@@ -120,11 +120,39 @@ def test_deterministico():
 
 
 def test_nunca_quebra_kpis_none():
-    inp, _ = _evaluate()  # sem cnpj → dado-raiz ausente → travar
+    """Inputs completos + resultado ausente → travar honesto (não 'seguir')."""
+    inp, _ = _evaluate(cnpj_ou_cpf=CNPJ_TESTE)
     review = build_credit_review(None, inp)
     assert isinstance(review, dict)
-    assert review["parecer"] in (PARECER_TRAVAR, PARECER_RESSALVAS)
+    assert review["parecer"] == PARECER_TRAVAR
+    assert any("motor" in b["item"] or "Resultado" in b["item"]
+               for b in review["bloqueadores"])
     assert review["disclaimer"]
+
+
+def test_travar_sem_resultado_motor():
+    """Resultado vazio também bloqueia (dict presente, sem seções núcleo)."""
+    inp, _ = _evaluate(cnpj_ou_cpf=CNPJ_TESTE)
+    review = build_credit_review({"observacao": "sem avaliação"}, inp)
+    assert review["parecer"] == PARECER_TRAVAR
+    assert any("motor de viabilidade ausente" in b["item"]
+               for b in review["bloqueadores"])
+
+
+def test_autofinanciado_sem_bloqueador_icsd():
+    """Projeto 100% próprio: motor emite media_icsd=0.0 sem dívida a servir.
+
+    Não é insolvência — o bloqueador de ICSD não pode disparar; a atenção
+    'sem demanda de crédito' segue presente.
+    """
+    inp, kpis = _evaluate(cnpj_ou_cpf=CNPJ_TESTE)
+    kpis["usos_e_fontes"]["financiamento_fomento_rs"] = 0.0
+    kpis["solvencia_bancaria"]["media_icsd_cfads"] = 0.0
+    kpis["solvencia_bancaria"]["icsd_cfads_ano_a_ano"] = [None] * 6
+    review = build_credit_review(kpis, inp)
+    assert review["parecer"] == PARECER_SEGUIR
+    assert not any("dívida" in b["item"] for b in review["bloqueadores"])
+    assert any("Sem demanda de crédito" in a["item"] for a in review["atencao_geral"])
 
 
 def test_render_markdown():
@@ -138,6 +166,9 @@ def test_render_markdown():
         assert secao in md
     assert review["disclaimer"] in md
     assert DISCLAIMER_PARECER == review["disclaimer"]
+    # chaves de checklist viram nomes legíveis no resumo
+    assert "fno_basa" not in md
+    assert "FNO" in md
     ultima = md.rstrip().splitlines()[-1]
     assert ultima.startswith("*") and ultima.endswith("*")
 
