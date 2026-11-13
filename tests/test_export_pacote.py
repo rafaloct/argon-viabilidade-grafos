@@ -11,6 +11,7 @@ import zipfile
 
 import pytest
 
+from src.credit_review import DISCLAIMER_PARECER
 from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
 from src.export_pacote import build_pacote_zip
 
@@ -56,6 +57,31 @@ def test_build_pacote_zip_contents():
     manifesto = z.read("MANIFESTO.md").decode("utf-8")
     assert "Duty Indústria de Charque Ltda" in manifesto
     assert "abc-123" in manifesto
+
+
+def test_build_pacote_zip_parecer_pre_protocolo():
+    """00_REVISAO_BANCARIA/Parecer_Pre_Protocolo.md abre o dossiê: simulação
+    da due diligence do gestor antes dos artefatos gerados em 02_PROJETO/."""
+    inp = _duty_inputs()
+    result = FinancialViabilityDAG(inp).evaluate()
+    blob = build_pacote_zip(result, inp, meta={"project_id": "abc-123"})
+
+    z = zipfile.ZipFile(io.BytesIO(blob))
+    names = z.namelist()
+
+    path = "00_REVISAO_BANCARIA/Parecer_Pre_Protocolo.md"
+    assert path in names
+    # a revisão bancária precede os artefatos gerados do projeto no ZIP
+    assert names.index(path) < names.index(
+        "02_PROJETO/Planilha_Viabilidade.xlsx")
+
+    conteudo = z.read(path).decode("utf-8")
+    assert conteudo.startswith("# PARECER")
+    assert DISCLAIMER_PARECER in conteudo
+
+    manifesto = z.read("MANIFESTO.md").decode("utf-8")
+    assert "00_REVISAO_BANCARIA/" in manifesto
+    assert "parecer pré-protocolo simulado" in manifesto.lower()
 
 
 def test_build_pacote_zip_manifesto_sem_meta():

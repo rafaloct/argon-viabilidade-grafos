@@ -24,7 +24,14 @@ import zipfile
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from src import checklist_documental, documents, export_xlsx, opportunities, presentations
+from src import (
+    checklist_documental,
+    credit_review,
+    documents,
+    export_xlsx,
+    opportunities,
+    presentations,
+)
 
 
 # Pastas do dossiê eletrônico por fase do processo de crédito, no padrão
@@ -176,6 +183,16 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
     gerados: Dict[str, bytes] = {}
     falhas: Dict[str, str] = {}
 
+    # Parecer pré-protocolo (revisão bancária simulada) abre o dossiê — é a
+    # primeira leitura do gestor antes dos artefatos do projeto.
+    try:
+        gerados["00_REVISAO_BANCARIA/Parecer_Pre_Protocolo.md"] = (
+            credit_review.render_parecer_markdown(
+                credit_review.build_credit_review(kpis, inp), inp
+            ).encode("utf-8"))
+    except Exception as exc:  # noqa: BLE001 — artefato independente
+        falhas["Parecer_Pre_Protocolo.md"] = str(exc)
+
     try:
         gerados[f"{_PASTA_PROJETO}/Planilha_Viabilidade.xlsx"] = (
             export_xlsx.generate_viability_xlsx(kpis, inp).getvalue())
@@ -248,6 +265,7 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
         "",
         "| Pasta | Conteúdo |",
         "|---|---|",
+        "| `00_REVISAO_BANCARIA/` | Parecer pré-protocolo simulado (revisão bancária) |",
         "| `01_CADASTRO/` | Documentos cadastrais do proponente — ver `_PENDENTES.txt` |",
         "| `02_PROJETO/` | Artefatos gerados: Projeto Definitivo, Carta Consulta (PDF/HTML), planilha bancária XLSX, deck executivo, payload e-FNO e radar de oportunidades |",
         "| `03_GARANTIA/` | Documentos de garantia — ver `_PENDENTES.txt` |",
