@@ -1419,6 +1419,7 @@
       <button class="tab-btn" onclick="switchTab('efno')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"/></svg> e-FNO Digital (BASA)</button>
       <button class="tab-btn" onclick="switchTab('cidades')"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11zM12 10m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg> 139 Cidades (Observatório)</button>
       <button class="tab-btn" onclick="switchTab('liberacao')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M12 3l7 3v6c0 4.4-3 8.4-7 9-4-0.6-7-4.6-7-9V6z"/></svg> Documentos &amp; Liberação</button>
+      <button class="tab-btn" onclick="switchTab('processos')"><svg class="ico" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg> Gestão de Atendimento</button>
       <button class="tab-btn" onclick="switchTab('coleta')"><svg class="ico" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"/></svg> Coleta &amp; Enriquecimento</button>
       <button class="tab-btn" onclick="switchTab('didatico')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Guia &amp; Curiosidades</button>
     </div>
@@ -2537,6 +2538,22 @@
       </div>
     </div>
 
+    <!-- TAB: GESTÃO DE ATENDIMENTO (fila da equipe de apoio) -->
+    <div id="tab-processos" class="tab-content">
+      <div class="panel">
+        <h2 class="panel-title"><svg class="ico" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg> Fila de Atendimento — Processos do Dossiê</h2>
+        <p class="panel-subtitle">Acompanhamento da equipe de apoio: cada processo registra as movimentações, os anexos recebidos do proponente e o despacho final ao órgão gestor.</p>
+        <div class="form-group" style="flex-direction: row; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+          <select id="filaStatus" onchange="loadFilaProcessos()">
+            <option value="">Todos os status</option>
+          </select>
+          <button class="btn btn-secondary" onclick="loadFilaProcessos()">↻ Atualizar</button>
+        </div>
+        <div id="filaTabela" style="margin-top:0.6rem;"></div>
+      </div>
+      <div id="filaDetail"></div>
+    </div>
+
     <!-- TAB 9: GUIA DIDÁTICO E CURIOSIDADES -->
     <div id="tab-didatico" class="tab-content">
       <div class="panel">
@@ -2695,6 +2712,9 @@
       }
       if (name === 'liberacao') {
         renderLiberacaoChecklist();
+      }
+      if (name === 'processos') {
+        loadFilaProcessos();
       }
     }
 
@@ -4465,6 +4485,53 @@
     const _MOV_TIPO = {criacao: 'Criação', status: 'Mudança de status', nota: 'Anotação', anexo: 'Anexo', despacho: 'Despacho', sistema: 'Sistema'};
 
     let _procAtivo = null;
+    let _filaSel = null;
+
+    async function loadFilaProcessos(selId) {
+      const tbl = document.getElementById('filaTabela');
+      if (!tbl) return;
+      const st = (document.getElementById('filaStatus') || {}).value || '';
+      try {
+        const resp = await fetch('/processos' + (st ? `?status=${st}` : ''));
+        const data = await parseJsonResponse(resp);
+        const labels = data.status_labels || {};
+        const sel = document.getElementById('filaStatus');
+        if (sel && sel.options.length <= 1) {
+          Object.entries(labels).forEach(([k, v]) => {
+            const o = document.createElement('option'); o.value = k; o.textContent = v;
+            sel.appendChild(o);
+          });
+        }
+        const lista = data.processos || [];
+        tbl.innerHTML = lista.length ? `<table class="disc-table" style="width:100%;">
+          <thead><tr><th>Processo</th><th>Projeto</th><th>Status</th><th>Responsável</th><th>Destino</th><th>Atualizado</th><th></th></tr></thead>
+          <tbody>${lista.map(p => `<tr>
+            <td><strong>${p.numero || '—'}</strong></td>
+            <td style="font-size:0.72rem;">${(p.project_id || '').slice(0, 8)}…</td>
+            <td><span class="proc-status-pill" data-status="${p.status}">${_PROC_STATUS[p.status] || p.status}</span></td>
+            <td>${p.responsavel || '—'}</td>
+            <td style="font-size:0.78rem;">${p.orgao_destino || '—'}</td>
+            <td style="font-size:0.74rem;">${(p.updated_at || '').slice(0, 16).replace('T', ' ')}</td>
+            <td><button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="filaAbrir('${p.id}')">abrir</button></td>
+          </tr>`).join('')}</tbody></table>`
+          : '<div class="proc-empty">Nenhum processo na fila. Abra um processo a partir do passo Protocolo de um projeto avaliado.</div>';
+        if (selId) await filaAbrir(selId);
+        else if (_filaSel && lista.some(p => p.id === _filaSel)) await filaAbrir(_filaSel);
+      } catch (e) { tbl.innerHTML = `<div class="proc-empty">Fila indisponível: ${e.message}</div>`; }
+    }
+
+    async function filaAbrir(id) {
+      _filaSel = id;
+      const host = document.getElementById('filaDetail');
+      const det = await parseJsonResponse(await fetch(`/processos/${id}`));
+      renderProcesso(host, det);
+    }
+
+    function _procRefresh() {
+      const tab = document.getElementById('tab-processos');
+      if (tab && tab.classList.contains('active')) loadFilaProcessos(_filaSel);
+      else loadProcessosPanel();
+    }
 
     async function loadProcessosPanel() {
       const host = document.getElementById('processosPanel');
@@ -4562,7 +4629,7 @@
         body: JSON.stringify({project_id: activeProjectId}),
       });
       if (!resp.ok) { alert('Falha ao abrir processo: HTTP ' + resp.status); return; }
-      await loadProcessosPanel();
+      await _procRefresh();
     }
 
     async function procMudarStatus(id, status) {
@@ -4575,7 +4642,7 @@
         alert(d.detail || 'Transição não permitida (HTTP ' + resp.status + ')');
         return;
       }
-      await loadProcessosPanel();
+      await _procRefresh();
     }
 
     async function procUpload(id) {
@@ -4587,7 +4654,7 @@
       if (docId) fd.append('doc_id', docId.trim());
       const resp = await fetch(`/processos/${id}/anexos`, {method: 'POST', body: fd});
       if (!resp.ok) { alert('Falha no upload: HTTP ' + resp.status); return; }
-      await loadProcessosPanel();
+      await _procRefresh();
     }
 
     async function procNota(id) {
@@ -4598,7 +4665,7 @@
         body: JSON.stringify({texto: t.trim()}),
       });
       if (!resp.ok) { alert('Falha ao registrar nota.'); return; }
-      await loadProcessosPanel();
+      await _procRefresh();
     }
 
     async function procDespachar(id) {
@@ -4616,7 +4683,7 @@
         alert(d.detail || 'Falha no despacho.');
         return;
       }
-      await loadProcessosPanel();
+      await _procRefresh();
     }
 
     async function loadProtocoloChecklists(linhasEl) {
