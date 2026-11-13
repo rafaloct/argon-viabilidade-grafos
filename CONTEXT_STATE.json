@@ -84,8 +84,12 @@
       "pergunta_ao_usuario": "M85 cobriu os 139 NOMES oficiais (live IBGE + snapshot offline, registros honestos dados_parciais); os ~20 sem registro rico seguem sem tipologia PNDR/vocacao — requer fonte territorial verificada (SUDAM/MIDR tipologia PNDR por municipio ou auditoria humana)"
     },
     {
-      "node_id": "OPPORTUNITIES_LIVE_ENV_AND_N8N",
-      "pergunta_ao_usuario": "M86 entregou o feed live (Transferegov + Portal da Transparencia + DOE-TO) com GET status e POST refresh; falta operacionalizar: PORTAL_TRANSPARENCIA_API_KEY e DOE_TO_FEED_URL nos envs Dokploy (OPPS_TRANSFEREGOV_URL opcional) e importar/ativar integrations/desenvolveto-opportunities-refresh.n8n.json no n8n"
+      "node_id": "OPPORTUNITIES_LIVE_ENVS_DOKPLOY",
+      "pergunta_ao_usuario": "Setar na UI Dokploy (envs write-only via MCP — saveEnvironment substitui o env inteiro e a leitura retorna REDACTED) em desenvolveto-prod e -staging: PORTAL_TRANSPARENCIA_API_KEY=<chave api-de-dados> e DOE_TO_FEED_URL=<endpoint JSON DOE-TO/SICS>. Transferegov ja funciona sem env (M87, api-publica)."
+    },
+    {
+      "node_id": "N8N_CREATE_WORKFLOW_FK_FIX",
+      "pergunta_ao_usuario": "n8n rejeita qualquer create_workflow via API publica (FK workflow_entity.versionId -> workflow_history.versionId; instancia 2.x nao insere a linha de historico). Contornos: importar integrations/desenvolveto-opportunities-refresh.n8n.json pela UI (rota /rest cria historico) OU atualizar/corrigir a versao do n8n. Refresh diario ja coberto pelo Cloudflare Worker desenvolveto-ops-refresh."
     }
   ],
   "active_connectors": [
@@ -103,7 +107,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M86",
+  "last_milestone": "M87",
   "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
   "m83_memorial_contextual_fatia_e": {
     "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -522,5 +526,7 @@
     "descricao": "Oficina de Projetos P0: POST /intake (E0/E1) classifica proposta (tipo/setor/porte/editais FNO-BASA-AMABIO-Garagem-FAPTO-Pronampe-FINEP), gera proposal_documents via checklist_documental, opcional inputs MVPS -> evaluate+persist+project_id. GET /proposals, /proposals/{id}, /proposals/{id}/checklist. src/proposals.py classificador deterministico. Migration 003 proposals+proposal_documents em viabilidade_graph (PENDENTE aplicar - supabase MCP offline). Decisoes: schema estendido, templates oficiais BASA em vault 12_Templates, single-tenant.",
     "testes": "354 passed",
     "commit": "a6f165e"
-  }
+  },
+  "deploy_producao_m85_m86": "PR #4 mergeado via squash 2f152ef7 (main). Producao verificada: health 200, /territorial/municipalities total=139 fonte=ibge+base_enriquecida (IBGE live OK em prod), /territorial/opportunities/status ativo com fontes honestas (transferegov=falha [endpoint default nao respondeu — revisar OPPS_TRANSFEREGOV_URL], portal_transparencia=sem_chave, doe_to=nao_configurado). Import n8n do workflow refresh BLOQUEADO por bug da instancia: workflow_entity FK violation FK_08d6c67b7f722b0039d9d5ed620 em qualquer create_workflow (testado com workflow minimo 2 nos) — requer correcao no n8n/migration do banco.",
+  "deploy_producao_m87": "M87 — migracao Transferegov para api-publica.transferegov.gestao.gov.br (endpoint legado api.transferegov... retorna 403 — API migrada para o novo ambiente). Fetcher em 2 passos: beneficiarios-especiais?uf_beneficiario=TO (140 beneficiarios) -> planos-acao-especiais?id_beneficiario=* em ThreadPoolExecutor(8). Smoke real no sandbox: 1959 planos em ~8.6s, 1900 com municipio canonico ('MUNICIPIO DE TALISMA' -> 'Talisma'). Novos envs opcionais: OPPS_TRANSFEREGOV_URL (planos) e OPPS_TRANSFEREGOV_BENEFICIARIOS_URL. Diagnostico n8n via dados MCP (pg-kreativ): create_workflow quebra na FK workflow_entity.versionId -> workflow_history.versionId (DEFERRABLE INITIALLY DEFERRED) — a API publica POST /workflows nao insere a linha de workflow_history nesta versao do n8n; banco integro (78 workflows, 105 historico, 0 orfaos). Contornos: importar JSON pela UI (rota /rest) ou corrigir/atualizar versao do n8n; dados MCP e read-only. Substituto agendado em producao: Cloudflare Worker 'desenvolveto-ops-refresh' (conta 8b1d9dad, cron '0 9 * * *' = 06:00 America/Araguaina) POSTando /territorial/opportunities/refresh em prod e staging — equivale ao workflow n8n bloqueado."
 }

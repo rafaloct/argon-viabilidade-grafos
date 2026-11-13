@@ -6,8 +6,12 @@ conector IBGE de municípios (httpx + timeout + retries + None em qualquer
 falha + cache ~24h + fallback garantido).
 
 Fontes:
-1. Transferegov — API pública de Transferências Especiais (Emendas Pix /
-   convênios), filtrada por UF=TO. URL configurável via ``OPPS_TRANSFEREGOV_URL``.
+1. Transferegov — nova API pública (``api-publica.transferegov.gestao.gov.br``)
+   de Transferências Especiais, em 2 passos: ``beneficiarios-especiais``
+   filtrado por ``uf_beneficiario=TO`` e ``planos-acao-especiais`` por
+   ``id_beneficiario`` (a API não oferece filtro de UF nos planos).
+   URLs configuráveis via ``OPPS_TRANSFEREGOV_URL`` e
+   ``OPPS_TRANSFEREGOV_BENEFICIARIOS_URL``.
 2. Portal da Transparência — API de Dados ``/emendas`` (emendas parlamentares
    com localidade de gasto no TO). Requer ``PORTAL_TRANSPARENCIA_API_KEY``
    (header ``chave-api-dados``); sem chave a fonte é pulada ("sem_chave").
@@ -26,15 +30,20 @@ import os
 import re
 import time
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Optional
 
 import httpx
 
 
-TRANSFEREGOV_URL_DEFAULT = (
-    "https://api.transferegov.gestao.gov.br"
-    "/fundamentais/transferencias_especiais?unidade_federativa=TO"
+TRANSFEREGOV_PLANOS_URL_DEFAULT = (
+    "https://api-publica.transferegov.gestao.gov.br"
+    "/especiais/planos-acao-especiais"
+)
+TRANSFEREGOV_BENEFICIARIOS_URL_DEFAULT = (
+    "https://api-publica.transferegov.gestao.gov.br"
+    "/especiais/beneficiarios-especiais"
 )
 EMENDAS_URL_DEFAULT = (
     "https://api.portaldatransparencia.gov.br"
@@ -46,6 +55,10 @@ DOE_PORTAL_URL = "https://diariooficial.to.gov.br"
 FETCH_TIMEOUT_SECONDS = 8.0
 FETCH_RETRIES = 1
 _CACHE_TTL_S = 24 * 60 * 60  # ~24h
+_TRANSFEREGOV_MAX_PAGINAS = 5
+_TRANSFEREGOV_MAX_BENEFICIARIOS = 400
+_TRANSFEREGOV_MAX_PAGINAS_PLANOS = 3
+_TRANSFEREGOV_MAX_WORKERS = 8
 
 _oportunidades_cache: dict = {
     "expires_at": 0.0,
@@ -101,13 +114,104 @@ def _extrair_lista(payload: object) -> Optional[list[dict]]:
 # Fetchers — cada um retorna lista de itens brutos ou None
 # ---------------------------------------------------------------------------
 
+def _paginas(payload: object) -> int:
+    if isinstance(payload, dict):
+        tp = payload.get("total_pages")
+        if isinstance(tp, int) and tp > 0:
+            return tp
+    return 1
+
+
+def _beneficiarios_to(
+    url_base: str,
+    timeout: float,
+    retries: int,
+) -> Optional[dict[int, str]]:
+    """id_beneficiario -> nome_beneficiario para UF=TO (paginado).
+
+    None quando a primeira página falha — sinaliza fonte indisponível.
+    """
+    resultado: dict[int, str] = {}
+    pagina, total = 1, 1
+    while pagina <= total and pagina <= _TRANSFEREGOV_MAX_PAGINAS:
+        payload = _request_json(
+            f"{url_base}?uf_beneficiario=TO&pagina={pagina}&tamanho_da_pagina=200",
+            timeout=timeout,
+            retries=retries,
+        )
+        if payload is None:
+            return None if pagina == 1 else resultado
+        for b in _extrair_lista(payload) or []:
+            bid, nome = b.get("id_beneficiario"), str(b.get("nome_beneficiario") or "").strip()
+            if bid is not None and nome:
+                resultado[bid] = nome
+        total = _paginas(payload)
+        pagina += 1
+    return resultado
+
+
+def _planos_de_beneficiario(
+    url_base: str,
+    id_beneficiario: int,
+    timeout: float,
+    retries: int,
+) -> Optional[list[dict]]:
+    """Planos de ação de um beneficiário (paginado). None = falha total."""
+    itens: list[dict] = []
+    pagina, total = 1, 1
+    while pagina <= total and pagina <= _TRANSFEREGOV_MAX_PAGINAS_PLANOS:
+        payload = _request_json(
+            f"{url_base}?id_beneficiario={id_beneficiario}&pagina={pagina}&tamanho_da_pagina=200",
+            timeout=timeout,
+            retries=retries,
+        )
+        if payload is None:
+            return None if pagina == 1 else itens
+        itens += _extrair_lista(payload) or []
+        total = _paginas(payload)
+        pagina += 1
+    return itens
+
+
 def fetch_transferegov(
     timeout: float = FETCH_TIMEOUT_SECONDS,
     retries: int = FETCH_RETRIES,
 ) -> Optional[list[dict]]:
-    """Transferências Especiais do Transferegov filtradas por UF=TO."""
-    url = os.environ.get("OPPS_TRANSFEREGOV_URL", "").strip() or TRANSFEREGOV_URL_DEFAULT
-    return _extrair_lista(_request_json(url, timeout=timeout, retries=retries))
+    """Planos de ação de Transferências Especiais para beneficiários do TO.
+
+    API pública nova (``api-publica``): a consulta de planos não filtra por
+    UF — primeiro lista-se ``beneficiarios-especiais?uf_beneficiario=TO`` e
+    depois ``planos-acao-especiais?id_beneficiario=...`` em paralelo. Cada
+    item retornado carrega ``_beneficiario_nome`` para mapeamento municipal.
+    """
+    url_planos = (
+        os.environ.get("OPPS_TRANSFEREGOV_URL", "").strip()
+        or TRANSFEREGOV_PLANOS_URL_DEFAULT
+    )
+    url_benef = (
+        os.environ.get("OPPS_TRANSFEREGOV_BENEFICIARIOS_URL", "").strip()
+        or TRANSFEREGOV_BENEFICIARIOS_URL_DEFAULT
+    )
+    beneficiarios = _beneficiarios_to(url_benef, timeout, retries)
+    if beneficiarios is None:
+        return None
+    ids = list(beneficiarios)[:_TRANSFEREGOV_MAX_BENEFICIARIOS]
+    with ThreadPoolExecutor(max_workers=_TRANSFEREGOV_MAX_WORKERS) as pool:
+        respostas = list(
+            pool.map(
+                lambda b: _planos_de_beneficiario(url_planos, b, timeout, retries),
+                ids,
+            )
+        )
+    if ids and all(r is None for r in respostas):
+        return None
+    itens: list[dict] = []
+    for bid, planos in zip(ids, respostas):
+        for p in planos or []:
+            item = dict(p)
+            item["_beneficiario_nome"] = beneficiarios[bid]
+            itens.append(item)
+    return itens
 
 
 def fetch_emendas_portal_transparencia(
@@ -193,6 +297,46 @@ def _to_float(v) -> Optional[float]:
         return None
 
 
+_MUNICIPIOS_CANONICOS: Optional[dict] = None
+_PREFIXOS_BENEFICIARIO = (
+    "PREFEITURA MUNICIPAL DE ",
+    "PREFEITURA DE ",
+    "MUNICIPIO DE ",
+    "MUNICÍPIO DE ",
+    "CAMARA MUNICIPAL DE ",
+    "CÂMARA MUNICIPAL DE ",
+)
+
+
+def _sem_acento_casefold(texto: str) -> str:
+    nfkd = unicodedata.normalize("NFKD", texto.strip())
+    return "".join(c for c in nfkd if not unicodedata.combining(c)).casefold()
+
+
+def _chave_beneficiario(nome: str) -> str:
+    n = nome.strip().upper()
+    for prefixo in _PREFIXOS_BENEFICIARIO:
+        if n.startswith(prefixo):
+            n = n[len(prefixo):]
+            break
+    return _sem_acento_casefold(n)
+
+
+def _municipios_canonicos() -> dict:
+    """nome normalizado -> nome canônico (acentuado) dos 139 municípios do TO."""
+    global _MUNICIPIOS_CANONICOS
+    if _MUNICIPIOS_CANONICOS is None:
+        from src.territorial import IBGE_COMPLEMENTO_SNAPSHOT, MUNICIPALITIES_DATA
+
+        mapa = {
+            _sem_acento_casefold(m["nome"]): m["nome"] for m in MUNICIPALITIES_DATA
+        }
+        for nome in IBGE_COMPLEMENTO_SNAPSHOT:
+            mapa.setdefault(_sem_acento_casefold(nome), nome)
+        _MUNICIPIOS_CANONICOS = mapa
+    return _MUNICIPIOS_CANONICOS
+
+
 def _municipios_do_item(item: dict) -> list[str]:
     """Extrai municípios quando a fonte os fornece explicitamente.
 
@@ -259,19 +403,64 @@ def _oportunidade(
 
 
 def _normalizar_transferegov(item: dict) -> dict:
-    seed = str(_pick(item, "nomePrograma", "programa", "titulo", "objeto") or item)
+    rec = dict(item)
+    canonico = _municipios_canonicos().get(
+        _chave_beneficiario(str(item.get("_beneficiario_nome") or ""))
+    )
+    if canonico:
+        rec["municipio"] = canonico
+    investimento = _to_float(item.get("valor_investimento_plano_acao"))
+    custeio = _to_float(item.get("valor_custeio_plano_acao"))
+    if investimento is not None or custeio is not None:
+        rec["valor_tgov"] = round((investimento or 0.0) + (custeio or 0.0), 2)
+    if item.get("ano_plano_acao"):
+        rec["exercicio"] = f"Exercício {item['ano_plano_acao']}"
     return _oportunidade(
-        id_=str(item.get("id") or f"OPP-TGOV-LIVE-{_hash_curto('tgov', seed)}"),
+        id_=str(
+            item.get("id_plano_acao") and f"OPP-TGOV-PA-{item['id_plano_acao']}"
+            or item.get("id")
+            or f"OPP-TGOV-{_hash_curto('tgov', str(item.get('codigo_plano_acao', item)))}"
+        ),
         categoria="Transferência Especial (Transferegov)",
         fonte="API Transferegov (live)",
-        item=item,
-        titulo_keys=("nomePrograma", "programa", "titulo", "planoAcao", "objeto"),
-        descricao_keys=("objeto", "descricao", "resumo", "finalidade"),
-        valor_keys=("valorGlobal", "valor_global", "valorRepasse", "valor", "valorInvestimento"),
-        orgao_keys=("orgaoConcessor", "orgao", "unidadeGestoraConcedente", "ministério"),
+        item=rec,
+        titulo_keys=(
+            "nome_objeto",
+            "detalhamento_objeto",
+            "codigo_emenda_parlamentar_formatado_plano_acao",
+            "nomePrograma",
+            "programa",
+            "titulo",
+            "planoAcao",
+            "objeto",
+        ),
+        descricao_keys=(
+            "detalhamento_objeto",
+            "nome_objeto",
+            "descricao_programacao_orcamentaria_plano_acao",
+            "codigo_descricao_areas_politicas_publicas_plano_acao",
+            "objeto",
+            "descricao",
+            "resumo",
+            "finalidade",
+        ),
+        valor_keys=(
+            "valor_tgov",
+            "valorGlobal",
+            "valor_global",
+            "valorRepasse",
+            "valor",
+            "valorInvestimento",
+        ),
+        orgao_keys=(
+            "nome_parlamentar_emenda_plano_acao",
+            "orgaoConcessor",
+            "orgao",
+            "unidadeGestoraConcedente",
+        ),
         link_keys=("link", "url", "linkOficial"),
-        status_keys=("situacao", "status"),
-        prazo_keys=("dataFimVigencia", "vigencia", "prazo", "dataLimite"),
+        status_keys=("situacao_plano_acao", "situacao", "status"),
+        prazo_keys=("exercicio", "dataFimVigencia", "vigencia", "prazo", "dataLimite"),
         link_default=TRANSFEREGOV_PORTAL_URL,
     )
 
