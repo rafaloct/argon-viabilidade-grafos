@@ -102,6 +102,7 @@
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
   "last_milestone": "M82",
+  "deploy_producao_m81_m82": "PR #2 mergeado via squash a0032f44 (main). Producao verificada: health 200, /ai/next-question ativo (0/7 -> cnpj_ou_cpf), /processos/{id}/anexos/{aid}/analisar roteado com auth (401 anon). Migration 008 aplicada no Supabase pelo usuario.",
   "m82_copiloto_fatias_b_d": {
     "descricao": "Fatia B (intake contínuo): POST /ai/next-question — dado inputs parciais, devolve a próxima pergunta mais valiosa (ordem dos 7 nós-raiz via detect_missing_human_inputs), progresso n/7 e done. UI: após 'Analisar meu relato', o reply pergunta o próximo dado (loop: responde→analisa→pergunta). Fatia D (próxima ação do operador): _proxima_acao determinística em prontidao — assumir / revisar_anexos / cobrar_documentos(+docs) / despachar / acompanhar / avancar; exibida como '▶' no painel do processo. Resta do brainstorm: Fatia E (memorial contextual com evidências reais).",
     "testes": "341 passed",
