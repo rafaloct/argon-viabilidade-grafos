@@ -6562,8 +6562,14 @@
         const hit = sel && [...sel.options].find(o => o.value && o.value.length > 3 && low.includes(o.value.toLowerCase()));
         if (hit) { sel.value = hit.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
         const faltam = (data.missing_human_nodes || []).map(m => (m.node_id || '').replace(/_/g, ' ')).filter(Boolean);
+        const engine = ex.engine || '';
+        const llmOn = engine.startsWith('openrouter');
+        const engineBadge = llmOn
+          ? `<div class="ai-miss" style="color:var(--verde-folha,#2E7D32);">🧠 IA real (${engine.replace('openrouter:', '')})</div>`
+          : `<div class="ai-miss">⚙️ Extração local simplificada — a IA está indisponível neste ambiente${(data.ai_status || {}).error ? ` (${data.ai_status.error})` : ''}. Se algum dado ficou de fora, preencha nos campos.</div>`;
         reply.innerHTML =
           `<div class="ai-msg">${ex.confirmation_message_whatsapp || 'Analisei seu relato e preenchi o que reconheci.'}</div>` +
+          engineBadge +
           (chips.length ? `<div class="ai-chips">${chips.join('')}</div>` : '') +
           (faltam.length ? `<div class="ai-miss">Nos próximos passos ainda vou precisar de: <b>${faltam.join(', ')}</b>.</div>` : '');
         updateTemplateGuard();

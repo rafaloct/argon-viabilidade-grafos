@@ -101,7 +101,12 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M77",
+  "last_milestone": "M78",
+  "m78_voice_extract_llm_resiliencia": {
+    "descricao": "Voice-extract antes: LLM único ou mock mudo — resposta 'nenhum dado reconhecido' indistinguível de IA ativa. Agora: cadeia de fallback de modelos free (AI_EXTRACT_MODEL → meta-llama/llama-3.3-70b:free → google/gemma-3-27b-it:free; AI_EXTRACT_MODEL_FALLBACKS p/ override), ai_flows.LLM_STATUS exposto no payload (ai_status: configured/attempts/engine/error), badge na UI ('🧠 IA real' vs '⚙️ extração local simplificada'), mock ampliado (vocabulário farinha/mandioca/café/cachaça + padrão genérico '<verbo de produção> X', escala mil/tonelada) e mensagem honesta quando nada é extraído. PENDENTE: OPENROUTER_API_KEY existe em prod (desenvolveto-*) mas NÃO no env do staging — adicionar no Dokploy UI ou via saveEnvironment (env vem redacted no MCP).",
+    "testes": "331 passed, 1 skipped",
+    "commit": "ver git log develop"
+  },
   "m77_fila_posse_protocolo": {
     "descricao": "Modelo fila sem dono: POST /processos rebaixado p/ leitor (qualquer autenticado abre) e nasce responsavel=NULL; posse só via POST /processos/{id}/assumir (idempotente; gestão forcar p/ reatribuir) e /devolver (dono ou gestão). mudar_status NÃO atribui mais responsavel. PATCH de responsavel a terceiros restrito à gestão. listar_processos ganha visao (todas|fila|minhas|minhas_fila) — não-gestão vê só fila+próprios. Novos tipos de movimentação 'assumir' e 'andamento' (POST /andamentos: retorno do gestor, exigência, protocolo). Elo verificar→anexar: upload_anexo c/ doc_id marca documentacao_status[doc_id]=pronto (origem=anexo_processo); remover_anexo reverte p/ pendente se era origem anexo. UI: filtro de visão na fila, badge '📥 na fila', botões Assumir/Devolver, formulário Andamento do protocolo.",
     "testes": "327 passed, 1 skipped",

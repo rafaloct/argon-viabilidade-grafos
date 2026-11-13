@@ -214,3 +214,57 @@ def test_voice_extract_endpoint_uses_mock_when_no_llm_key(client, monkeypatch):
     })
     assert res.status_code == 200
     assert res.json()["extraction"]["engine"] == "mock_deterministic"
+    assert res.json()["ai_status"]["configured"] is False
+
+
+def test_extract_with_llm_fallback_chain(monkeypatch):
+    """Primário falha → próximo modelo da cadeia responde."""
+    import httpx
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    monkeypatch.delenv("AI_EXTRACT_MODEL", raising=False)
+    chamados = []
+
+    def _post(url, headers=None, json=None, timeout=None):
+        chamados.append(json["model"])
+        if "nemotron" in json["model"]:
+            raise httpx.HTTPStatusError("429", request=None, response=None)
+        return _fake_llm_response(
+            '{"detected_sector":"INDUSTRIA","produto_principal":"farinha",'
+            '"capacidade_instalada_anual_kg":null,"preco_venda_principal_kg":null,'
+            '"preco_materia_prima_kg":null,"municipio":null}'
+        )
+
+    monkeypatch.setattr("httpx.post", _post)
+    out = ai_flows.extract_with_llm("produzo farinha de mandioca")
+    assert out is not None
+    assert chamados[0].startswith("nvidia/")
+    assert len(chamados) >= 2
+    assert out.engine == f"openrouter:{chamados[-1]}"
+    assert ai_flows.LLM_STATUS["attempts"][0]["ok"] is False
+    assert ai_flows.LLM_STATUS["attempts"][-1]["ok"] is True
+
+
+def test_extract_llm_status_registra_falhas(monkeypatch):
+    import httpx
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    def _boom(*a, **kw):
+        raise httpx.ConnectError("down")
+    monkeypatch.setattr("httpx.post", _boom)
+    assert ai_flows.extract_with_llm("relato") is None
+    assert ai_flows.LLM_STATUS["configured"] is True
+    assert len(ai_flows.LLM_STATUS["attempts"]) >= 2  # primário + fallback
+
+
+def test_voice_extract_mock_produto_generico():
+    out = ai_flows.extract_mvps_from_transcript(
+        "produzo rapadura em Palmas, 200 kg por mês")
+    prod = next((n for n in out.extracted_nodes
+                 if n.node_key == "produto_principal"), None)
+    assert prod is not None
+    assert "rapadura" in prod.extracted_value.lower()
+
+
+def test_voice_extract_mock_nada_reconhecido_mensagem_honesta():
+    out = ai_flows.extract_mvps_from_transcript("xyz 123 bla bla")
+    assert out.extracted_nodes == []
+    assert "não consegui identificar" in out.confirmation_message_whatsapp

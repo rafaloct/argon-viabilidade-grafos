@@ -1171,6 +1171,7 @@ def _voice_extraction_payload(transcript: str) -> dict:
     }
     return {
         "extraction": extraction.model_dump(),
+        "ai_status": dict(ai_flows.LLM_STATUS),
         "inputs_parciais": inputs_parciais,
         "missing_human_nodes": detect_missing_human_inputs(inputs_parciais),
         "template_defaults": detect_template_default_inheritance(inputs_parciais),
