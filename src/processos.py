@@ -65,6 +65,17 @@ def _storage_key() -> str:
     )
 
 
+def _storage_headers(token: Optional[str] = None,
+                     content_type: Optional[str] = None) -> dict:
+    """Headers do Storage REST: apikey anon + Bearer = JWT do operador
+    quando presente (RLS authenticated); senão, a própria chave do env."""
+    h = {"apikey": _storage_key(),
+         "Authorization": f"Bearer {token or _storage_key()}"}
+    if content_type:
+        h["Content-Type"] = content_type
+    return h
+
+
 def _gen_numero(seq_hint: str = "") -> str:
     return f"DTO-{datetime.now().strftime('%Y')}-{uuid.uuid4().hex[:6].upper()}"
 
@@ -174,8 +185,9 @@ def _san(nome: str) -> str:
 
 def upload_anexo(client, processo_id: str, nome_arquivo: str, conteudo: bytes,
                  mime: str = "application/octet-stream", doc_id: Optional[str] = None,
-                 uploaded_by: Optional[str] = None) -> Dict[str, Any]:
-    """Sobe o arquivo ao bucket e registra anexo + movimentação."""
+                 uploaded_by: Optional[str] = None,
+                 token: Optional[str] = None) -> Dict[str, Any]:
+    """Sobe o arquivo ao bucket (privado) e registra anexo + movimentação."""
     rows = client.select("processos", {"id": f"eq.{processo_id}"})
     if not rows:
         raise ValueError("Processo não encontrado.")
@@ -183,12 +195,7 @@ def upload_anexo(client, processo_id: str, nome_arquivo: str, conteudo: bytes,
     url = f"{_storage_base()}/storage/v1/object/{STORAGE_BUCKET}/{path}"
     resp = httpx.post(
         url,
-        headers={
-            "apikey": _storage_key(),
-            "Authorization": f"Bearer {_storage_key()}",
-            "Content-Type": mime,
-            "x-upsert": "true",
-        },
+        headers={**_storage_headers(token, mime), "x-upsert": "true"},
         content=conteudo,
         timeout=30.0,
     )
@@ -211,16 +218,64 @@ def upload_anexo(client, processo_id: str, nome_arquivo: str, conteudo: bytes,
     return anexo
 
 
-def download_anexo(anexo: Dict[str, Any]) -> bytes:
-    """Baixa o arquivo do bucket público."""
-    url = f"{_storage_base()}/storage/v1/object/public/{STORAGE_BUCKET}/{anexo['storage_path']}"
-    resp = httpx.get(url, timeout=30.0)
+def download_anexo(anexo: Dict[str, Any], token: Optional[str] = None) -> bytes:
+    """Baixa o arquivo do bucket privado (JWT authenticated)."""
+    url = f"{_storage_base()}/storage/v1/object/{STORAGE_BUCKET}/{anexo['storage_path']}"
+    resp = httpx.get(url, headers=_storage_headers(token), timeout=30.0)
     resp.raise_for_status()
     return resp.content
 
 
+def remover_anexo(client, processo_id: str, anexo_id: str, motivo: str,
+                  autor: Optional[str] = None,
+                  token: Optional[str] = None) -> None:
+    """Remove anexo (objeto + registro). O motivo fica na timeline — o rastro
+    de que o arquivo existiu e por que saiu é preservado."""
+    rows = client.select("processo_anexos", {"id": f"eq.{anexo_id}",
+                                           "processo_id": f"eq.{processo_id}"})
+    if not rows:
+        raise ValueError("Anexo não encontrado.")
+    anexo = rows[0]
+    url = f"{_storage_base()}/storage/v1/object/{STORAGE_BUCKET}/{anexo['storage_path']}"
+    httpx.delete(url, headers=_storage_headers(token), timeout=30.0)
+    client.delete("processo_anexos", {"id": f"eq.{anexo_id}"})
+    _movimentar(
+        client, processo_id, tipo="sistema",
+        descricao=f"Anexo removido: {anexo['nome_arquivo']} — motivo: {motivo or 'não informado'}",
+        autor=autor,
+        metadata={"anexo_id": anexo_id, "nome_arquivo": anexo["nome_arquivo"]},
+    )
+
+
+def atualizar_processo(client, processo_id: str, campos: Dict[str, Any],
+                       autor: Optional[str] = None) -> Dict[str, Any]:
+    """Edita dados do processo (responsável, destino, prioridade, linha,
+    observações) — cada edição vira movimentação na timeline."""
+    permitidos = {"responsavel", "orgao_destino", "prioridade",
+                  "linha_fomento", "observacoes"}
+    patch = {k: v for k, v in campos.items() if k in permitidos}
+    if not patch:
+        raise ValueError("Nenhum campo editável informado.")
+    rows = client.select("processos", {"id": f"eq.{processo_id}"})
+    if not rows:
+        raise ValueError("Processo não encontrado.")
+    antes = dict(rows[0])
+    patch["updated_at"] = _now()
+    updated = client.update("processos", {"id": f"eq.{processo_id}"}, patch)[0]
+    diffs = [f"{k}: {antes.get(k) or '—'} → {v or '—'}"
+             for k, v in patch.items() if k != "updated_at" and antes.get(k) != v]
+    _movimentar(
+        client, processo_id, tipo="sistema",
+        descricao="Dados do processo atualizados — " + "; ".join(diffs)
+                  if diffs else "Dados do processo reconfirmados sem alteração.",
+        autor=autor,
+    )
+    return updated
+
+
 def gerar_zip_despacho(client, processo_id: str,
-                       documentos_gerados: Optional[Dict[str, bytes]] = None) -> bytes:
+                       documentos_gerados: Optional[Dict[str, bytes]] = None,
+                       token: Optional[str] = None) -> bytes:
     """ZIP de despacho: todos os anexos do processo + documentos gerados
     pela plataforma (se fornecidos) + manifesto de rastreabilidade."""
     proc = detalhar_processo(client, processo_id)
@@ -230,7 +285,7 @@ def gerar_zip_despacho(client, processo_id: str,
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for anexo in proc["anexos"]:
             try:
-                dados = download_anexo(anexo)
+                dados = download_anexo(anexo, token=token)
             except Exception:
                 dados = b""
             pasta = anexo.get("doc_id") or "outros"

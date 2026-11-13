@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
-from fastapi import FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
@@ -20,6 +20,7 @@ from src import (
     ai_flows,
     api_fco,
     audio_transcribe,
+    auth,
     checklist_documental,
     db,
     documents,
@@ -149,6 +150,14 @@ class ProcessoDespachoReq(BaseModel):
     protocolo: Optional[str] = None
     autor: Optional[str] = None
     observacao: Optional[str] = None
+
+
+class ProcessoUpdateReq(BaseModel):
+    responsavel: Optional[str] = None
+    orgao_destino: Optional[str] = None
+    prioridade: Optional[str] = None
+    linha_fomento: Optional[str] = None
+    observacoes: Optional[str] = None
 
 
 class DocStatusRequest(BaseModel):
@@ -499,24 +508,32 @@ def project_documentacao_status(project_id: str, body: DocStatusRequest) -> dict
 
 # -----------------------------------------------------------------------------
 # Gestão de processos de atendimento (equipe de apoio → despacho ao gestor)
+# Autenticação: Bearer JWT do Supabase Auth; papéis na tabela 'operadores'
+#   leitor: consulta | operador: + movimenta, anexa, anota, edita
+#   supervisor: + despacha e remove anexos | admin: gerencia operadores
 # -----------------------------------------------------------------------------
 
 
-def _proc_client():
-    client = db.get_client()
-    if client is None:
-        raise HTTPException(status_code=503, detail=_PERSIST_503)
-    return client
+@app.get("/config/public")
+def config_public() -> dict:
+    """Config pública para a SPA se autenticar no Supabase Auth
+    (a anon key é pública por desenho — o RLS faz a guarda real)."""
+    return {
+        "supabase_url": os.environ.get(
+            "SUPABASE_URL", "https://lgtphbbpgqnzduhtyate.supabase.co"),
+        "supabase_anon_key": os.environ.get("SUPABASE_KEY", ""),
+        "auth_required": True,
+    }
 
 
 @app.post("/processos", status_code=201)
-def processo_criar(body: ProcessoCreate) -> dict:
+def processo_criar(body: ProcessoCreate,
+                   ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
     """Abre um processo de atendimento sobre um projeto avaliado."""
-    client = _proc_client()
     try:
         return processos.criar_processo(
-            client, body.project_id, body.linha_fomento,
-            body.orgao_destino, body.responsavel, body.observacoes,
+            ctx.client, body.project_id, body.linha_fomento,
+            body.orgao_destino, body.responsavel or ctx.nome, body.observacoes,
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
@@ -527,37 +544,51 @@ def processo_criar(body: ProcessoCreate) -> dict:
 @app.get("/processos")
 def processo_listar(status: Optional[str] = Query(None),
                     responsavel: Optional[str] = Query(None),
-                    project_id: Optional[str] = Query(None)) -> dict:
+                    project_id: Optional[str] = Query(None),
+                    ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
     """Lista processos de atendimento (filtros: status, responsavel, projeto)."""
-    client = _proc_client()
     try:
-        return {"processos": processos.listar_processos(client, status, responsavel, project_id),
+        return {"processos": processos.listar_processos(ctx.client, status, responsavel, project_id),
                 "status_labels": processos.STATUS_LABELS}
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
 
 
 @app.get("/processos/{processo_id}")
-def processo_detalhe(processo_id: str) -> dict:
+def processo_detalhe(processo_id: str,
+                     ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
     """Detalhe: projeto vinculado, anexos, histórico de movimentações e
     próximos status permitidos."""
-    client = _proc_client()
     try:
-        proc = processos.detalhar_processo(client, processo_id)
+        proc = processos.detalhar_processo(ctx.client, processo_id)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
     if proc is None:
         raise HTTPException(status_code=404, detail="Processo não encontrado.")
+    proc["seu_papel"] = ctx.papel
     return proc
 
 
-@app.post("/processos/{processo_id}/status")
-def processo_status(processo_id: str, body: ProcessoStatusReq) -> dict:
-    """Transição de status da máquina de atendimento (registra movimentação)."""
-    client = _proc_client()
+@app.patch("/processos/{processo_id}")
+def processo_editar(processo_id: str, body: ProcessoUpdateReq,
+                    ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
+    """Edita dados do processo (responsável, destino, prioridade, obs.)."""
     try:
-        return processos.mudar_status(client, processo_id, body.status,
-                                      body.autor, body.descricao)
+        return processos.atualizar_processo(
+            ctx.client, processo_id, body.model_dump(exclude_none=True), ctx.nome)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
+
+
+@app.post("/processos/{processo_id}/status")
+def processo_status(processo_id: str, body: ProcessoStatusReq,
+                    ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
+    """Transição de status da máquina de atendimento (registra movimentação)."""
+    try:
+        return processos.mudar_status(ctx.client, processo_id, body.status,
+                                      body.autor or ctx.nome, body.descricao)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except httpx.HTTPError as exc:
@@ -565,14 +596,15 @@ def processo_status(processo_id: str, body: ProcessoStatusReq) -> dict:
 
 
 @app.post("/processos/{processo_id}/notas", status_code=201)
-def processo_nota(processo_id: str, body: ProcessoNotaReq) -> dict:
+def processo_nota(processo_id: str, body: ProcessoNotaReq,
+                  ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
     """Registra uma movimentação de anotação na timeline do processo."""
-    client = _proc_client()
     try:
-        rows = client.select("processos", {"id": f"eq.{processo_id}"})
+        rows = ctx.client.select("processos", {"id": f"eq.{processo_id}"})
         if not rows:
             raise HTTPException(status_code=404, detail="Processo não encontrado.")
-        processos.registrar_nota(client, processo_id, body.texto, body.autor)
+        processos.registrar_nota(ctx.client, processo_id, body.texto,
+                                 body.autor or ctx.nome)
         return {"ok": True}
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao persistir: {exc}")
@@ -584,17 +616,17 @@ async def processo_anexo(
     arquivo: UploadFile = File(...),
     doc_id: Optional[str] = Form(None),
     uploaded_by: Optional[str] = Form(None),
+    ctx: auth.AuthCtx = Depends(auth.require_role("operador")),
 ) -> dict:
-    """Upload de documento obrigatório/anexo ao processo (Supabase Storage)."""
-    client = _proc_client()
+    """Upload de documento obrigatório/anexo ao processo (bucket privado)."""
     conteudo = await arquivo.read()
     if not conteudo:
         raise HTTPException(status_code=422, detail="Arquivo vazio.")
     try:
         return processos.upload_anexo(
-            client, processo_id, arquivo.filename or "arquivo",
+            ctx.client, processo_id, arquivo.filename or "arquivo",
             conteudo, arquivo.content_type or "application/octet-stream",
-            doc_id, uploaded_by,
+            doc_id, uploaded_by or ctx.nome, token=ctx.token,
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
@@ -603,16 +635,16 @@ async def processo_anexo(
 
 
 @app.get("/processos/{processo_id}/anexos/{anexo_id}")
-def processo_anexo_download(processo_id: str, anexo_id: str):
-    """Download de um anexo do processo."""
-    client = _proc_client()
-    rows = client.select("processo_anexos", {"id": f"eq.{anexo_id}",
-                                           "processo_id": f"eq.{processo_id}"})
+def processo_anexo_download(processo_id: str, anexo_id: str,
+                            ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))):
+    """Download de um anexo do processo (sessão autenticada)."""
+    rows = ctx.client.select("processo_anexos", {"id": f"eq.{anexo_id}",
+                                                 "processo_id": f"eq.{processo_id}"})
     if not rows:
         raise HTTPException(status_code=404, detail="Anexo não encontrado.")
     anexo = rows[0]
     try:
-        dados = processos.download_anexo(anexo)
+        dados = processos.download_anexo(anexo, token=ctx.token)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha no storage: {exc}")
     return Response(
@@ -622,12 +654,27 @@ def processo_anexo_download(processo_id: str, anexo_id: str):
     )
 
 
+@app.delete("/processos/{processo_id}/anexos/{anexo_id}")
+def processo_anexo_remover(processo_id: str, anexo_id: str,
+                           motivo: Optional[str] = Query(None),
+                           ctx: auth.AuthCtx = Depends(auth.require_role("supervisor"))) -> dict:
+    """Remove um anexo (supervisor+). O motivo fica registrado na timeline."""
+    try:
+        processos.remover_anexo(ctx.client, processo_id, anexo_id,
+                                motivo or "", ctx.nome, token=ctx.token)
+        return {"ok": True}
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha no storage/persistência: {exc}")
+
+
 @app.get("/processos/{processo_id}/zip")
-def processo_zip(processo_id: str):
+def processo_zip(processo_id: str,
+                 ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))):
     """ZIP de despacho: anexos + documentos gerados (Carta/Definitivo PDF)
     + manifesto com histórico de movimentações."""
-    client = _proc_client()
-    proc = processos.detalhar_processo(client, processo_id)
+    proc = processos.detalhar_processo(ctx.client, processo_id)
     if proc is None:
         raise HTTPException(status_code=404, detail="Processo não encontrado.")
     gerados: dict = {}
@@ -640,7 +687,8 @@ def processo_zip(processo_id: str):
     except Exception:
         pass
     try:
-        blob = processos.gerar_zip_despacho(client, processo_id, gerados)
+        blob = processos.gerar_zip_despacho(ctx.client, processo_id, gerados,
+                                            token=ctx.token)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     return Response(
@@ -651,13 +699,13 @@ def processo_zip(processo_id: str):
 
 
 @app.post("/processos/{processo_id}/despachar")
-def processo_despachar(processo_id: str, body: ProcessoDespachoReq) -> dict:
-    """Registra o despacho do dossiê ao gestor (órgão, forma, protocolo)."""
-    client = _proc_client()
+def processo_despachar(processo_id: str, body: ProcessoDespachoReq,
+                       ctx: auth.AuthCtx = Depends(auth.require_role("supervisor"))) -> dict:
+    """Registra o despacho do dossiê ao gestor — ação de supervisor."""
     try:
-        return processos.despachar(client, processo_id, body.orgao_destino,
-                                   body.forma, body.protocolo, body.autor,
-                                   body.observacao)
+        return processos.despachar(ctx.client, processo_id, body.orgao_destino,
+                                   body.forma, body.protocolo,
+                                   body.autor or ctx.nome, body.observacao)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     except httpx.HTTPError as exc:

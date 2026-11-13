@@ -144,7 +144,7 @@ def test_upload_anexo_e_zip(client, monkeypatch):
         captured["content"] = content
         return FakeResp()
 
-    def fake_get(url, timeout=None):
+    def fake_get(url, timeout=None, headers=None):
         r = FakeResp()
         r.content = b"conteudo-do-anexo"
         return r
@@ -180,3 +180,44 @@ def test_detalhar_processo(client):
     assert det["projeto"]["id"] == "proj-1"
     assert det["proximos_status"] == ["em_analise", "arquivado"]
     assert processos.detalhar_processo(client, "inexistente") is None
+
+
+def test_atualizar_processo_registra_diff(client):
+    proc = processos.criar_processo(client, "proj-1")
+    upd = processos.atualizar_processo(
+        client, proc["id"],
+        {"responsavel": "Bruno", "orgao_destino": "SUDECO",
+         "campo_nao_permitido": "x"},
+        autor="Ana")
+    assert upd["responsavel"] == "Bruno"
+    assert upd["orgao_destino"] == "SUDECO"
+    assert "campo_nao_permitido" not in upd
+    movs = client.select("processo_movimentacoes", {"processo_id": f"eq.{proc['id']}"})
+    assert movs[-1]["tipo"] == "sistema"
+    assert "responsavel" in movs[-1]["descricao"]
+    with pytest.raises(ValueError, match="editável"):
+        processos.atualizar_processo(client, proc["id"], {"status": "x"})
+
+
+def test_remover_anexo_preserva_rastro(client, monkeypatch):
+    proc = processos.criar_processo(client, "proj-1")
+
+    class FakeResp:
+        def raise_for_status(self):
+            pass
+        content = b"x"
+
+    monkeypatch.setattr(processos.httpx, "post", lambda *a, **k: FakeResp())
+    monkeypatch.setattr(processos.httpx, "get", lambda *a, **k: FakeResp())
+    deletado = {}
+    monkeypatch.setattr(processos.httpx, "delete",
+                        lambda url, **k: deletado.setdefault("url", url) or FakeResp())
+    anexo = processos.upload_anexo(client, proc["id"], "rg.pdf", b"x", doc_id="rg")
+    processos.remover_anexo(client, proc["id"], anexo["id"], "documento vencido", "Sup")
+    assert "url" in deletado and anexo["storage_path"] in deletado["url"]
+    assert client.select("processo_anexos", {"processo_id": f"eq.{proc['id']}"}) == []
+    movs = client.select("processo_movimentacoes", {"processo_id": f"eq.{proc['id']}"})
+    assert "removido" in movs[-1]["descricao"]
+    assert "documento vencido" in movs[-1]["descricao"]
+    with pytest.raises(ValueError, match="não encontrado"):
+        processos.remover_anexo(client, proc["id"], "inexistente", "m")

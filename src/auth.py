@@ -1,0 +1,112 @@
+"""Autenticação e papéis da equipe de apoio (Supabase Auth).
+
+Sessão: JWT emitido pelo Supabase Auth (e-mail/senha). O backend valida o
+token em ``/auth/v1/user`` e busca o papel do operador na tabela
+``operadores``. Os dados de processos passam a ser acessados com o **JWT do
+próprio operador** (RLS authenticated) — não mais com a chave anon.
+
+Papéis (hierarquia crescente): leitor < operador < supervisor < admin.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from typing import Optional
+
+import httpx
+from fastapi import Depends, Header, HTTPException
+
+from src import db
+
+ROLE_LEVEL = {"leitor": 1, "operador": 2, "supervisor": 3, "admin": 4}
+
+_TIMEOUT = 10.0
+
+
+def _base_url() -> str:
+    return os.environ.get(
+        "SUPABASE_URL", "https://lgtphbbpgqnzduhtyate.supabase.co"
+    ).rstrip("/")
+
+
+def anon_key() -> str:
+    return (
+        os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+        or os.environ.get("SUPABASE_KEY", "").strip()
+    )
+
+
+def verify_jwt(token: str) -> Optional[dict]:
+    """Valida o JWT do operador no Supabase Auth. None = inválido/expirado."""
+    resp = httpx.get(
+        f"{_base_url()}/auth/v1/user",
+        headers={"apikey": anon_key(), "Authorization": f"Bearer {token}"},
+        timeout=_TIMEOUT,
+    )
+    if resp.status_code != 200:
+        return None
+    data = resp.json()
+    return data if data.get("id") else None
+
+
+@dataclass
+class AuthCtx:
+    """Contexto de autenticação: operador + client PostgREST com seu JWT."""
+    user: dict
+    operador: dict
+    token: str
+    client: object
+
+    @property
+    def nome(self) -> str:
+        return self.operador.get("nome") or self.user.get("email", "")
+
+    @property
+    def papel(self) -> str:
+        return self.operador.get("papel", "leitor")
+
+
+def require_role(min_role: str):
+    """Dependência FastAPI: exige sessão válida e papel >= ``min_role``."""
+    async def dep(authorization: Optional[str] = Header(None)) -> AuthCtx:
+        base = db.get_client()
+        if base is None:
+            raise HTTPException(status_code=503,
+                                detail="Persistência indisponível (SUPABASE_KEY).")
+        if not authorization or not authorization.lower().startswith("bearer "):
+            raise HTTPException(
+                status_code=401,
+                detail="Autenticação requerida — envie o Bearer token do Supabase Auth.",
+            )
+        token = authorization.split(None, 1)[1].strip()
+        try:
+            user = verify_jwt(token)
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502,
+                                detail=f"Falha ao validar sessão: {exc}")
+        if user is None:
+            raise HTTPException(status_code=401,
+                                detail="Sessão inválida ou expirada — faça login novamente.")
+        client = base.with_token(token)
+        try:
+            ops = client.select("operadores", {
+                "user_id": f"eq.{user['id']}", "ativo": "eq.true"})
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502,
+                                detail=f"Falha ao consultar papel: {exc}")
+        if not ops:
+            raise HTTPException(
+                status_code=403,
+                detail="Usuário autenticado sem papel na equipe de apoio "
+                       "(cadastre em 'operadores').",
+            )
+        op = ops[0]
+        if ROLE_LEVEL.get(op.get("papel", ""), 0) < ROLE_LEVEL[min_role]:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Papel '{op.get('papel')}' insuficiente — "
+                       f"a ação requer '{min_role}' ou superior.",
+            )
+        return AuthCtx(user=user, operador=op, token=token, client=client)
+    return dep

@@ -4486,13 +4486,78 @@
 
     let _procAtivo = null;
     let _filaSel = null;
+    let _supaCfg = null;
+
+    function _auth() {
+      try { return JSON.parse(localStorage.getItem('dto_auth') || 'null'); } catch (e) { return null; }
+    }
+
+    async function authFetch(url, opts) {
+      const a = _auth();
+      opts = opts || {};
+      opts.headers = Object.assign({}, opts.headers, a && a.access_token ? {'Authorization': 'Bearer ' + a.access_token} : {});
+      const resp = await fetch(url, opts);
+      if (resp.status === 401) {
+        _authClear();
+        throw new Error('Sessão expirada — faça login novamente na aba Gestão de Atendimento.');
+      }
+      return resp;
+    }
+
+    function _authClear() { localStorage.removeItem('dto_auth'); }
+
+    function _loginHtml(motivo) {
+      return `<div class="proc-panel" style="max-width:480px;">
+        <div class="doc-section-title">Acesso da equipe de apoio</div>
+        <p class="proc-kv">${motivo || 'A gestão de processos é restrita à equipe. Entre com suas credenciais.'}</p>
+        <div class="proc-form">
+          <input id="loginEmail" type="email" placeholder="E-mail" style="flex:2;">
+          <input id="loginSenha" type="password" placeholder="Senha" style="flex:1;" onkeydown="if(event.key==='Enter')doLogin()">
+          <button class="btn btn-secondary" onclick="doLogin()">Entrar</button>
+        </div>
+      </div>`;
+    }
+
+    async function _supaConfig() {
+      if (_supaCfg) return _supaCfg;
+      _supaCfg = await (await fetch('/config/public')).json();
+      return _supaCfg;
+    }
+
+    async function doLogin() {
+      const email = (document.getElementById('loginEmail') || {}).value || '';
+      const senha = (document.getElementById('loginSenha') || {}).value || '';
+      if (!email || !senha) { alert('Informe e-mail e senha.'); return; }
+      try {
+        const cfg = await _supaConfig();
+        const resp = await fetch(`${cfg.supabase_url}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: {'apikey': cfg.supabase_anon_key, 'Content-Type': 'application/json'},
+          body: JSON.stringify({email: email.trim(), password: senha}),
+        });
+        const d = await resp.json();
+        if (!resp.ok || !d.access_token) { alert('Login recusado: ' + (d.error_description || d.msg || resp.status)); return; }
+        localStorage.setItem('dto_auth', JSON.stringify({access_token: d.access_token, refresh_token: d.refresh_token, email}));
+        await loadFilaProcessos();
+      } catch (e) { alert('Falha no login: ' + e.message); }
+    }
+
+    function doLogout() {
+      _authClear();
+      _filaSel = null;
+      const host = document.getElementById('filaTabela');
+      const det = document.getElementById('filaDetail');
+      if (det) det.innerHTML = '';
+      if (host) host.innerHTML = _loginHtml('Sessão encerrada.');
+    }
 
     async function loadFilaProcessos(selId) {
       const tbl = document.getElementById('filaTabela');
       if (!tbl) return;
+      if (!_auth()) { tbl.innerHTML = _loginHtml(); return; }
       const st = (document.getElementById('filaStatus') || {}).value || '';
       try {
-        const resp = await fetch('/processos' + (st ? `?status=${st}` : ''));
+        const resp = await authFetch('/processos' + (st ? `?status=${st}` : ''));
         const data = await parseJsonResponse(resp);
         const labels = data.status_labels || {};
         const sel = document.getElementById('filaStatus');
@@ -4515,15 +4580,21 @@
             <td><button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="filaAbrir('${p.id}')">abrir</button></td>
           </tr>`).join('')}</tbody></table>`
           : '<div class="proc-empty">Nenhum processo na fila. Abra um processo a partir do passo Protocolo de um projeto avaliado.</div>';
+        const a = _auth();
+        tbl.innerHTML = `<div class="proc-head" style="margin-bottom:0.4rem;">
+            <span class="proc-kv">👤 ${(a && a.email) || ''} <button class="doc-link" style="border:0;background:none;cursor:pointer;" onclick="doLogout()">sair</button></span>
+          </div>` + tbl.innerHTML;
         if (selId) await filaAbrir(selId);
         else if (_filaSel && lista.some(p => p.id === _filaSel)) await filaAbrir(_filaSel);
-      } catch (e) { tbl.innerHTML = `<div class="proc-empty">Fila indisponível: ${e.message}</div>`; }
+      } catch (e) {
+        tbl.innerHTML = _auth() ? `<div class="proc-empty">Fila indisponível: ${e.message}</div>` : _loginHtml(e.message);
+      }
     }
 
     async function filaAbrir(id) {
       _filaSel = id;
       const host = document.getElementById('filaDetail');
-      const det = await parseJsonResponse(await fetch(`/processos/${id}`));
+      const det = await parseJsonResponse(await authFetch(`/processos/${id}`));
       renderProcesso(host, det);
     }
 
@@ -4536,8 +4607,15 @@
     async function loadProcessosPanel() {
       const host = document.getElementById('processosPanel');
       if (!host || !activeProjectId) return;
+      if (!_auth()) {
+        host.innerHTML = `<div class="proc-panel">
+          <div class="doc-section-title">Atendimento do dossiê</div>
+          <p class="proc-kv">Área restrita à equipe de apoio — faça login na aba <strong>Gestão de Atendimento</strong>.</p>
+        </div>`;
+        return;
+      }
       try {
-        const resp = await fetch(`/processos?project_id=${activeProjectId}`);
+        const resp = await authFetch(`/processos?project_id=${activeProjectId}`);
         const data = await parseJsonResponse(resp);
         const lista = data.processos || [];
         if (!lista.length) {
@@ -4549,7 +4627,7 @@
           </div>`;
           return;
         }
-        const det = await parseJsonResponse(await fetch(`/processos/${lista[0].id}`));
+        const det = await parseJsonResponse(await authFetch(`/processos/${lista[0].id}`));
         _procAtivo = det;
         renderProcesso(host, det);
       } catch (e) { console.warn('processos falhou', e); }
@@ -4559,10 +4637,18 @@
       const movs = (p.movimentacoes || []);
       const anexos = (p.anexos || []);
       const prox = (p.proximos_status || []).filter(s => s !== 'arquivado');
-      const transBotoes = prox.map(s =>
-        `<button class="btn btn-secondary" onclick="procMudarStatus('${p.id}','${s}')">→ ${_PROC_STATUS[s] || s}</button>`).join('');
-      const zipBtn = `<a class="btn btn-secondary" href="/processos/${p.id}/zip">📦 ZIP do dossiê</a>`;
-      const despachoForm = p.status === 'pronto_despacho' ? `
+      const podeOperar = ['operador','supervisor','admin'].includes(p.seu_papel || 'operador');
+      const podeSupervisionar = ['supervisor','admin'].includes(p.seu_papel || '');
+      const transBotoes = podeOperar ? prox.map(s =>
+        `<button class="btn btn-secondary" onclick="procMudarStatus('${p.id}','${s}')">→ ${_PROC_STATUS[s] || s}</button>`).join('') : '';
+      const zipBtn = `<button class="btn btn-secondary" onclick="procBaixarZip('${p.id}')">📦 ZIP do dossiê</button>`;
+      const editForm = podeOperar ? `
+        <div class="proc-form">
+          <input id="editResp" placeholder="Responsável" value="${p.responsavel || ''}" style="flex:1;">
+          <input id="editDest" placeholder="Órgão de destino" value="${p.orgao_destino || ''}" style="flex:2;">
+          <button class="btn btn-secondary" onclick="procSalvarDados('${p.id}')">Salvar dados</button>
+        </div>` : '';
+      const despachoForm = p.status === 'pronto_despacho' && podeSupervisionar ? `
         <div class="doc-section-title" style="margin-top:0.6rem;">Registrar despacho ao gestor</div>
         <div class="proc-form">
           <input id="despOrgao" placeholder="Órgão/banco de destino (ex.: BASA — Ag. Palmas)" style="flex:2;">
@@ -4589,7 +4675,8 @@
             <div>${a.nome_arquivo}</div>
             <div class="anexo-doc">${a.doc_id ? 'doc: ' + a.doc_id + ' · ' : ''}${((a.tamanho || 0) / 1024).toFixed(0)} KB</div>
           </div>
-          <a class="doc-link" href="/processos/${p.id}/anexos/${a.id}" target="_blank" rel="noopener">abrir</a>
+          <a class="doc-link" href="javascript:void(0)" onclick="procBaixarAnexo('${p.id}','${a.id}')">abrir</a>
+          ${podeSupervisionar ? `<a class="doc-link" href="javascript:void(0)" style="color:var(--danger, #B3400F);" onclick="procRemoverAnexo('${p.id}','${a.id}')">remover</a>` : ''}
         </div>`).join('') : '<div class="proc-empty">Nenhum anexo ainda — suba os documentos obrigatórios recebidos do proponente.</div>';
       host.innerHTML = `<div class="proc-panel">
         <div class="proc-head">
@@ -4600,6 +4687,7 @@
           ${p.despacho_protocolo ? `<span class="badge badge-accent">protocolo ${p.despacho_protocolo}</span>` : ''}
         </div>
         <div class="proc-transitions">${transBotoes}${zipBtn}</div>
+        ${editForm}
         ${despachoForm}
         <div class="proc-grid">
           <div>
@@ -4624,7 +4712,7 @@
     }
 
     async function procCriar() {
-      const resp = await fetch('/processos', {
+      const resp = await authFetch('/processos', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({project_id: activeProjectId}),
       });
@@ -4633,7 +4721,7 @@
     }
 
     async function procMudarStatus(id, status) {
-      const resp = await fetch(`/processos/${id}/status`, {
+      const resp = await authFetch(`/processos/${id}/status`, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({status}),
       });
@@ -4652,7 +4740,7 @@
       fd.append('arquivo', f.files[0]);
       const docId = (document.getElementById('procDocId') || {}).value;
       if (docId) fd.append('doc_id', docId.trim());
-      const resp = await fetch(`/processos/${id}/anexos`, {method: 'POST', body: fd});
+      const resp = await authFetch(`/processos/${id}/anexos`, {method: 'POST', body: fd});
       if (!resp.ok) { alert('Falha no upload: HTTP ' + resp.status); return; }
       await _procRefresh();
     }
@@ -4660,7 +4748,7 @@
     async function procNota(id) {
       const t = (document.getElementById('procNota') || {}).value;
       if (!t || !t.trim()) return;
-      const resp = await fetch(`/processos/${id}/notas`, {
+      const resp = await authFetch(`/processos/${id}/notas`, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({texto: t.trim()}),
       });
@@ -4674,7 +4762,7 @@
       const prot = (document.getElementById('despProtocolo') || {}).value;
       if (!orgao || !forma) { alert('Informe o órgão de destino e a forma de envio.'); return; }
       if (!confirm(`Confirmar despacho do dossiê para ${orgao} via ${forma}?`)) return;
-      const resp = await fetch(`/processos/${id}/despachar`, {
+      const resp = await authFetch(`/processos/${id}/despachar`, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({orgao_destino: orgao, forma, protocolo: prot || null}),
       });
@@ -4684,6 +4772,54 @@
         return;
       }
       await _procRefresh();
+    }
+
+    async function procSalvarDados(id) {
+      const body = {};
+      const r = (document.getElementById('editResp') || {}).value;
+      const d = (document.getElementById('editDest') || {}).value;
+      if (r) body.responsavel = r.trim();
+      if (d) body.orgao_destino = d.trim();
+      const resp = await authFetch(`/processos/${id}`, {
+        method: 'PATCH', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body),
+      });
+      if (!resp.ok) { alert('Falha ao salvar: HTTP ' + resp.status); return; }
+      await _procRefresh();
+    }
+
+    async function procRemoverAnexo(id, anexoId) {
+      const motivo = prompt('Motivo da remoção do anexo (fica registrado na timeline):');
+      if (motivo === null) return;
+      const resp = await authFetch(`/processos/${id}/anexos/${anexoId}?motivo=${encodeURIComponent(motivo)}`,
+        {method: 'DELETE'});
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        alert(d.detail || 'Falha ao remover anexo.');
+        return;
+      }
+      await _procRefresh();
+    }
+
+    async function _baixarAutenticado(url, filename) {
+      try {
+        const resp = await authFetch(url);
+        if (!resp.ok) { alert('Falha no download: HTTP ' + resp.status); return; }
+        const blob = await resp.blob();
+        const objUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objUrl; a.download = filename; a.target = '_blank';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+      } catch (e) { alert(e.message); }
+    }
+
+    function procBaixarAnexo(id, anexoId) {
+      _baixarAutenticado(`/processos/${id}/anexos/${anexoId}`, 'anexo');
+    }
+
+    function procBaixarZip(id) {
+      _baixarAutenticado(`/processos/${id}/zip`, 'dossie.zip');
     }
 
     async function loadProtocoloChecklists(linhasEl) {
