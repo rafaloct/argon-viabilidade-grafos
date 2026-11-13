@@ -101,7 +101,12 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M80",
+  "last_milestone": "M81",
+  "m81_copiloto_processo_fatias_a_c": {
+    "descricao": "Fatia A (verificar→anexar real): src/anexo_analise.py — POST /processos/{id}/anexos/{anexo_id}/analisar + flag analisar no upload. Extrai texto (pypdf p/ PDF, texto, imagem→modelo VL nemotron, fallback utf-8 p/ mime genérico), classifica contra o checklist do projeto via cadeia de modelos, extrai campos (cnpj/emissão/validade/emitente), regras determinísticas pós-LLM (vencimento, CNPJ divergente do cnpj_ou_cpf). Confiança≥0.7+zero inconsistências → auto-vínculo doc_id + pronto (origem anexo_processo_ia); inconsistências → em_andamento + anexos_suspeitos na prontidao (bloqueia pode_despachar). Coluna analise JSONB (migration 008 — APLICAR no Supabase). Fatia C (acompanhar protocolo): ai_flows.interpretar_retorno_gestor → POST /processos/{id}/interpretar-andamento classifica retorno do gestor (exigencia/deferimento/indeferimento/complemento/informacao + protocolo+prazo+itens+doc_ids filtrados ao checklist); POST /andamentos aceita doc_ids_reabrir → processos.reabrir_doc_exigencia volta doc a pendente (origem exigencia_gestor, idempotente, movimentação própria). UI: botão 🔍 analisar por anexo + badge do veredito; form andamento ganha 'colar retorno do gestor → 🤖 interpretar' pré-preenchendo tudo. requirements +pypdf>=4,<6.",
+    "testes": "339 passed",
+    "commit": "ver git log develop"
+  },
   "m80_merge_prod_e_brainstorm_ia": {
     "descricao": "PR #1 mergeado (squash 0c6d03d) — produção deployada e verificada: health 200, voice-extract openrouter:nemotron extraindo de verdade em prod. Brainstorm 'do assistente de relato ao copiloto do processo' versionado em docs/vault/20_BRAINSTORM_IA_COPILOTO_DO_PROCESSO.md: diagnóstico de incoerência (IA periférica vs esteira de caso), matriz ator×jornada, regras de coerência (extensão Lei de Ferro), 5 fatias precisas A–E (leitura documental de anexos, interpretar retorno gestor, intake contínuo, próxima ação, memorial contextual). Sequência: A+C primeiro.",
     "testes": "332 passed, 1 skipped",

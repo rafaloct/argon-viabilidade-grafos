@@ -4677,6 +4677,7 @@
           ${pr.pode_despachar
             ? `✅ <strong>Dossiê apto a despacho</strong> — ${rz.pronto || 0}/${rz.total || 0} documentos prontos`
             : `⏳ <strong>${rz.bloqueantes_pendentes || 0} documento(s) bloqueante(s) pendente(s)</strong> — ${rz.pronto || 0}/${rz.total || 0} prontos · ${pr.docs_com_anexo || 0} com anexo vinculado`}
+          ${(pr.anexos_suspeitos || []).length ? `<div style="margin-top:0.3rem; font-size:0.76rem; color:var(--danger,#B3400F);">⚠️ ${pr.anexos_suspeitos.length} anexo(s) com inconsistência apontada pela IA — revise antes do despacho</div>` : ''}
           ${(pr.bloqueantes_sem_anexo || []).length ? `<div style="margin-top:0.3rem; font-size:0.76rem;">faltam anexar/verificar: ${pr.bloqueantes_sem_anexo.join(', ')}</div>` : ''}
         </div>` : '';
       const editForm = podeOperar ? `
@@ -4705,7 +4706,12 @@
           <input id="andFonte" placeholder="Fonte (gestor BASA, e-FNO…)" style="flex:1;">
           <input id="andProtocolo" placeholder="Nº protocolo" style="flex:1;">
           <button class="btn btn-secondary" onclick="procAndamento('${p.id}')">Registrar</button>
-        </div>` : '';
+        </div>
+        <div class="proc-form">
+          <input id="andTextoGestor" placeholder="Cole aqui o retorno do gestor para a IA interpretar…" style="flex:3;">
+          <button class="btn btn-secondary" title="Classifica o retorno e sugere docs a reabrir" onclick="procInterpretar('${p.id}')">🤖 interpretar</button>
+        </div>
+        <div id="andInterpretacao" style="font-size:0.78rem;"></div>` : '';
       const movHtml = movs.length ? movs.map(m => `
         <div class="mov-item">
           <span class="mov-tipo" data-tipo="${m.tipo}">${_MOV_TIPO[m.tipo] || m.tipo}</span>
@@ -4713,16 +4719,26 @@
           <div>${m.descricao || ''}</div>
           ${m.autor ? `<div class="mov-autor">por ${m.autor}</div>` : ''}
         </div>`).join('') : '<div class="proc-empty">Sem movimentações.</div>';
-      const anexosHtml = anexos.length ? anexos.map(a => `
+      const anexosHtml = anexos.length ? anexos.map(a => {
+        const an = a.analise || {};
+        const anInc = (an.inconsistencias || []).length;
+        const anBadge = an.analisado_em
+          ? `<div class="anexo-doc" style="color:${anInc ? 'var(--danger,#B3400F)' : 'var(--verde-folha,#2E7D32)'};">
+              ${anInc ? '⚠️' : '🤖'} ${an.tipo_documento || 'analisado'}${an.confianca ? ' · ' + Math.round(an.confianca * 100) + '%' : ''}${anInc ? ' · ' + anInc + ' inconsistência(s)' : ''}
+            </div>` : '';
+        return `
         <div class="anexo-item">
           <span>📎</span>
           <div style="flex:1;">
             <div>${a.nome_arquivo}</div>
             <div class="anexo-doc">${a.doc_id ? 'doc: ' + a.doc_id + ' · ' : ''}${((a.tamanho || 0) / 1024).toFixed(0)} KB</div>
+            ${anBadge}
           </div>
+          ${podeOperar ? `<a class="doc-link" href="javascript:void(0)" title="Ler o documento com IA" onclick="procAnalisarAnexo('${p.id}','${a.id}')">🔍 analisar</a>` : ''}
           <a class="doc-link" href="javascript:void(0)" onclick="procBaixarAnexo('${p.id}','${a.id}')">abrir</a>
           ${podeSupervisionar ? `<a class="doc-link" href="javascript:void(0)" style="color:var(--danger, #B3400F);" onclick="procRemoverAnexo('${p.id}','${a.id}')">remover</a>` : ''}
-        </div>`).join('') : '<div class="proc-empty">Nenhum anexo ainda — suba os documentos obrigatórios recebidos do proponente.</div>';
+        </div>`;
+      }).join('') : '<div class="proc-empty">Nenhum anexo ainda — suba os documentos obrigatórios recebidos do proponente.</div>';
       host.innerHTML = `<div class="proc-panel">
         <div class="proc-head">
           <span class="proc-numero">${p.numero || 'Processo'}</span>
@@ -4852,18 +4868,83 @@
       await _procRefresh();
     }
 
+    let _andDocsReabrir = [];
+
     async function procAndamento(id) {
       const desc = (document.getElementById('andDescricao') || {}).value;
       if (!desc || !desc.trim()) { alert('Descreva o andamento do protocolo.'); return; }
+      const reabrir = _andDocsReabrir;
       const resp = await authFetch(`/processos/${id}/andamentos`, {
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({
           descricao: desc.trim(),
           fonte: (document.getElementById('andFonte') || {}).value || null,
           protocolo: (document.getElementById('andProtocolo') || {}).value || null,
+          doc_ids_reabrir: reabrir,
         }),
       });
       if (!resp.ok) { alert('Falha ao registrar andamento (HTTP ' + resp.status + ')'); return; }
+      const d = await resp.json().catch(() => ({}));
+      _andDocsReabrir = [];
+      if ((d.docs_reabertos || []).length) {
+        alert('Documentos reabertos no checklist: ' + d.docs_reabertos.join(', '));
+      }
+      await _procRefresh();
+    }
+
+    async function procInterpretar(id) {
+      const ta = document.getElementById('andTextoGestor');
+      const out = document.getElementById('andInterpretacao');
+      const texto = (ta.value || '').trim();
+      if (texto.length < 5) { alert('Cole o retorno do gestor para interpretar.'); return; }
+      out.innerHTML = '<i>Interpretando…</i>';
+      const resp = await authFetch(`/processos/${id}/interpretar-andamento`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({texto}),
+      });
+      if (!resp.ok) { out.innerHTML = 'Falha ao interpretar (HTTP ' + resp.status + ')'; return; }
+      const d = await resp.json();
+      const it = d.interpretacao;
+      if (!it) {
+        out.innerHTML = '<i>IA indisponível — preencha manualmente.</i>';
+        return;
+      }
+      _andDocsReabrir = it.doc_ids_relacionados || [];
+      const tipos = {exigencia: '⚠️ Exigência', deferimento: '✅ Deferimento',
+                     indeferimento: '⛔ Indeferimento', complemento: '📎 Complemento',
+                     informacao: 'ℹ️ Informação'};
+      out.innerHTML =
+        `<b>${tipos[it.tipo] || it.tipo}</b> — ${it.resumo || ''}` +
+        (it.prazo_dias ? ` · prazo ${it.prazo_dias}d` : '') +
+        (it.protocolo ? ` · prot. ${it.protocolo}` : '') +
+        (it.itens_exigidos && it.itens_exigidos.length
+          ? `<div>itens: ${it.itens_exigidos.join('; ')}</div>` : '') +
+        (_andDocsReabrir.length
+          ? `<div style="color:var(--danger,#B3400F);">ao registrar, reabre: ${_andDocsReabrir.join(', ')}</div>` : '');
+      const de = document.getElementById('andDescricao');
+      if (de && !de.value.trim() && it.resumo) de.value = it.resumo;
+      const pr = document.getElementById('andProtocolo');
+      if (pr && !pr.value.trim() && it.protocolo) pr.value = it.protocolo;
+    }
+
+    async function procAnalisarAnexo(procId, anexoId) {
+      const resp = await authFetch(`/processos/${procId}/anexos/${anexoId}/analisar`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}',
+      });
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        alert(d.detail || 'Falha na análise (HTTP ' + resp.status + ')');
+        return;
+      }
+      const an = await resp.json();
+      const inc = (an.inconsistencias || []);
+      alert(
+        `Análise do documento (${an.engine || 'IA'}):\n` +
+        `Tipo: ${an.tipo_documento || 'não identificado'}\n` +
+        `Sugestão: ${an.doc_id_sugerido || '—'} (${Math.round((an.confianca || 0) * 100)}%)\n` +
+        (an.vinculo_automatico ? `Vinculado automaticamente a: ${an.vinculo_automatico}\n` : '') +
+        (inc.length ? `Inconsistências:\n- ${inc.join('\n- ')}` : 'Sem inconsistências apontadas.')
+      );
       await _procRefresh();
     }
 

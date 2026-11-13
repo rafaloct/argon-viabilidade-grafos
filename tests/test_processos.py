@@ -395,3 +395,186 @@ def test_prontidao_cruza_checklist_e_anexos(client, monkeypatch):
     pr = api_mod._processo_prontidao(det)
     assert pr["pode_despachar"] is True
     assert pr["bloqueantes_sem_anexo"] == []
+
+
+def _fake_llm_resp(payload: dict):
+    import json as _json
+
+    class R:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"choices": [{"message": {"content": _json.dumps(payload)}}]}
+
+    return R()
+
+
+def test_analisar_anexo_autovincula_checklist(client, monkeypatch):
+    """Fatia A: IA lê o anexo, sugere doc_id do checklist e auto-vincula."""
+    from src import anexo_analise
+
+    client.update("projects", {"id": "eq.proj-1"},
+                  {"mvps_inputs": {"programa_fomento": "FNO"}})
+    proc = processos.criar_processo(client, "proj-1")
+    docs = anexo_analise._docs_do_projeto(
+        client.select("projects", {"id": "eq.proj-1"})[0])
+    alvo = docs[0]["doc_id"]
+
+    class FakePost:
+        def raise_for_status(self):
+            pass
+        content = b"{}"
+
+    monkeypatch.setattr(processos.httpx, "post", lambda *a, **k: FakePost())
+    anexo = processos.upload_anexo(client, proc["id"], "cnd.pdf", b"x")
+    monkeypatch.setattr(
+        processos, "download_anexo",
+        lambda a, token=None: b"CERTIDAO NEGATIVA DE DEBITOS FEDERAIS")
+    llm_payload = {
+        "doc_id_sugerido": alvo,
+        "tipo_documento": "Certidão Negativa de Débitos",
+        "confianca": 0.92,
+        "campos": {"cnpj": "12345678000190", "data_emissao": "2026-10-01",
+                   "data_validade": "2027-04-01", "emitente": "Receita Federal"},
+        "inconsistencias": [],
+    }
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setattr(anexo_analise.httpx, "post",
+                        lambda *a, **k: _fake_llm_resp(llm_payload))
+    analise = anexo_analise.analisar_anexo(client, proc["id"], anexo["id"],
+                                           autor="Ana")
+    assert analise["doc_id_sugerido"] == alvo
+    assert analise["confianca"] == 0.92
+    assert analise["vinculo_automatico"] == alvo
+    row = client.select("processo_anexos", {"id": f"eq.{anexo['id']}"})[0]
+    assert row["doc_id"] == alvo
+    assert row["analise"]["engine"].startswith("openrouter:")
+    proj = client.select("projects", {"id": "eq.proj-1"})[0]
+    st = proj["documentacao_status"][alvo]
+    assert st["status"] == "pronto"
+    assert st["origem"] == "anexo_processo_ia"
+    movs = client.select("processo_movimentacoes",
+                         {"processo_id": f"eq.{proc['id']}"})
+    assert "Análise IA" in movs[-1]["descricao"]
+
+
+def test_interpretar_retorno_gestor_classifica(monkeypatch):
+    """Fatia C: LLM classifica retorno do gestor e mapeia docs do checklist."""
+    from src import ai_flows
+
+    docs = [{"doc_id": "fno_basa:cnd", "nome": "CND Federal"},
+            {"doc_id": "fno_basa:orcamento", "nome": "Orçamento"}]
+    payload = {
+        "tipo": "exigencia",
+        "resumo": "Gestor exigiu CND válida e complementação do orçamento",
+        "protocolo": "FNO-2026-777",
+        "prazo_dias": 15,
+        "itens_exigidos": ["CND federal vencida", "complementar orçamento"],
+        "doc_ids_relacionados": ["fno_basa:cnd", "doc_invalido"],
+        "status_sugerido": "devolvido",
+    }
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    import httpx
+    monkeypatch.setattr(httpx, "post",
+                        lambda *a, **k: _fake_llm_resp(payload))
+    it = ai_flows.interpretar_retorno_gestor(
+        "Informamos que a proposta retornou com exigências: a CND federal "
+        "apresentada está vencida e o orçamento precisa de complementação. "
+        "Prazo de 15 dias. Protocolo FNO-2026-777.", docs)
+    assert it["tipo"] == "exigencia"
+    assert it["protocolo"] == "FNO-2026-777"
+    assert it["prazo_dias"] == 15
+    # doc inválido (fora do checklist) é filtrado
+    assert it["doc_ids_relacionados"] == ["fno_basa:cnd"]
+    assert it["engine"].startswith("openrouter:")
+
+
+def test_interpretar_retorno_sem_llm_retorna_none(monkeypatch):
+    from src import ai_flows
+
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    assert ai_flows.interpretar_retorno_gestor("gestor aprovou", []) is None
+
+
+def test_reabrir_doc_exigencia_volta_pendente(client):
+    """Exigência do gestor reabre doc pronto do checklist → pendente."""
+    client.update("projects", {"id": "eq.proj-1"}, {
+        "documentacao_status": {"fno_basa:cnd": {"status": "pronto",
+                                                 "origem": "anexo_processo"}},
+    })
+    ok = processos.reabrir_doc_exigencia(
+        client, "proj-1", "fno_basa:cnd", "CND vencida exigida pelo gestor",
+        autor="Sup", processo_id="proc-x")
+    assert ok is True
+    proj = client.select("projects", {"id": "eq.proj-1"})[0]
+    st = proj["documentacao_status"]["fno_basa:cnd"]
+    assert st["status"] == "pendente"
+    assert st["origem"] == "exigencia_gestor"
+    movs = client.select("processo_movimentacoes",
+                         {"processo_id": "eq.proc-x"})
+    assert "reabriu" in movs[-1]["descricao"]
+    # idempotente: segunda exigência no mesmo doc não duplica
+    assert processos.reabrir_doc_exigencia(
+        client, "proj-1", "fno_basa:cnd", "de novo",
+        processo_id="proc-x") is False
+
+
+def test_analisar_anexo_inconsistencia_nao_marca_pronto(client, monkeypatch):
+    """Doc vencido → inconsistência; checklist vai a em_andamento, não pronto."""
+    from src import anexo_analise
+
+    client.update("projects", {"id": "eq.proj-1"},
+                  {"mvps_inputs": {"programa_fomento": "FNO"}})
+    proc = processos.criar_processo(client, "proj-1")
+    docs = anexo_analise._docs_do_projeto(
+        client.select("projects", {"id": "eq.proj-1"})[0])
+    alvo = docs[0]["doc_id"]
+
+    class FakePost:
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(processos.httpx, "post", lambda *a, **k: FakePost())
+    anexo = processos.upload_anexo(client, proc["id"], "cnd.pdf", b"x")
+    monkeypatch.setattr(processos, "download_anexo",
+                        lambda a, token=None: b"CND vencida")
+    llm_payload = {
+        "doc_id_sugerido": alvo,
+        "tipo_documento": "Certidão Negativa de Débitos",
+        "confianca": 0.88,
+        "campos": {"data_validade": "2020-01-01"},
+        "inconsistencias": [],
+    }
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setattr(anexo_analise.httpx, "post",
+                        lambda *a, **k: _fake_llm_resp(llm_payload))
+    analise = anexo_analise.analisar_anexo(client, proc["id"], anexo["id"])
+    assert any("vencido" in i for i in analise["inconsistencias"])
+    assert "vinculo_automatico" not in analise
+    proj = client.select("projects", {"id": "eq.proj-1"})[0]
+    assert proj["documentacao_status"][alvo]["status"] == "em_andamento"
+
+
+def test_analisar_anexo_sem_llm_registra_metodo(client, monkeypatch):
+    """Sem OPENROUTER_API_KEY a análise não quebra: engine sem_llm + trilha."""
+    from src import anexo_analise
+
+    proc = processos.criar_processo(client, "proj-1")
+
+    class FakePost:
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(processos.httpx, "post", lambda *a, **k: FakePost())
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    anexo = processos.upload_anexo(client, proc["id"], "nota.txt", b"x",
+                                   mime="text/plain")
+    monkeypatch.setattr(processos, "download_anexo",
+                        lambda a, token=None: b"conteudo qualquer")
+    analise = anexo_analise.analisar_anexo(client, proc["id"], anexo["id"])
+    assert analise["engine"] == "sem_llm"
+    assert analise["metodo_extracao"] == "texto"
+    movs = client.select("processo_movimentacoes",
+                         {"processo_id": f"eq.{proc['id']}"})
+    assert "Análise IA" in movs[-1]["descricao"]
