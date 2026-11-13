@@ -454,3 +454,32 @@ def test_magnitude_absurda_descartada():
     assert itens == [{"categoria": "maquinas_equipamentos",
                       "descricao": "Câmara fria", "quantidade": 1,
                       "valor_unitario": 50000}]
+
+
+def test_num_finito_formatos_br_us():
+    """M98: formatos numéricos de orçamento — o último separador é o decimal.
+    Antes: '1,500.00' (US) virava 1.5 e '1.500' (milhar pt-BR) virava 1.5."""
+    casos = {
+        "1.500,00": 1500.0,      # pt-BR milhar+decimal
+        "1,500.00": 1500.0,      # US milhar+decimal
+        "1.500": 1500.0,         # milhar pt-BR puro
+        "1,500": 1500.0,         # milhar US puro
+        "1,50": 1.5,             # decimal pt-BR
+        "1.5": 1.5,              # decimal US
+        "12.345.678,90": 12345678.9,
+        "1,234,567.89": 1234567.89,
+        "R$ 4.200,75": 4200.75,
+    }
+    for raw, esperado in casos.items():
+        assert capex_extract._num_finito(raw) == esperado, raw
+
+
+def test_num_finito_milhar_ambiguo_grupo_de_3():
+    """Grupos de exatamente 3 dígitos após o separador são tratados como
+    milhar (uma furadeira de '1,500' não custa R$ 1,50); vírgula com 1-2
+    dígitos segue decimal pt-BR."""
+    assert capex_extract._num_finito("2,500") == 2500.0
+    assert capex_extract._num_finito("2,50") == 2.5
+    assert capex_extract._num_finito("2,5") == 2.5
+    assert capex_extract._num_finito("2.500") == 2500.0
+    assert capex_extract._num_finito("2.50") == 2.5

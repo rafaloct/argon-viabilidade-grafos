@@ -155,8 +155,20 @@ def _num_finito(v: Any) -> Optional[float]:
         if not s:
             return None
         s = s.replace("R$", "").replace(" ", "").replace(" ", "").strip()
-        if "," in s:  # pt-BR: milhar com ponto, decimal com vírgula
-            s = s.replace(".", "").replace(",", ".")
+        # Separadores: pt-BR "1.234,56" | US "1,234.56" | milhar "1.234"/"1,234".
+        # Regra: com os dois separadores, o último é o decimal; com um só e
+        # grupos de 3 dígitos, é separador de milhar; senão, vírgula é decimal.
+        if "," in s and "." in s:
+            if s.rfind(",") > s.rfind("."):
+                s = s.replace(".", "").replace(",", ".")
+            else:
+                s = s.replace(",", "")
+        elif re.fullmatch(r"\d{1,3}(\.\d{3})+", s):
+            s = s.replace(".", "")
+        elif re.fullmatch(r"\d{1,3}(,\d{3})+", s):
+            s = s.replace(",", "")
+        elif "," in s:
+            s = s.replace(",", ".")
         try:
             f = float(s)
         except ValueError:

@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
@@ -984,9 +985,11 @@ async def processo_anexo(
         raise HTTPException(status_code=502, detail=f"Falha no storage/persistência: {exc}")
     if analisar:
         try:
-            anexo["analise"] = anexo_analise.analisar_anexo(
+            # LLM sync em threadpool — não bloqueia o event loop (M98).
+            anexo["analise"] = await run_in_threadpool(
+                anexo_analise.analisar_anexo,
                 ctx.client, processo_id, anexo["id"],
-                autor=ctx.nome, token=ctx.token)
+                ctx.nome, ctx.token)
         except Exception:
             anexo["analise"] = None  # análise nunca derruba o upload
     return anexo
@@ -1512,7 +1515,9 @@ async def ai_voice_extract_audio(request: Request) -> dict:
             detail=f"Áudio excede o limite de {_AUDIO_MAX_BYTES // (1024 * 1024)} MB.",
         )
 
-    transcript = audio_transcribe.transcribe_audio(audio_bytes, media_type)
+    # STT sync em threadpool — não bloqueia o event loop (M98).
+    transcript = await run_in_threadpool(
+        audio_transcribe.transcribe_audio, audio_bytes, media_type)
     if transcript is None:
         raise HTTPException(
             status_code=501,
@@ -1682,7 +1687,9 @@ async def ai_capex_extract(request: Request) -> dict:
             ),
         )
 
-    resultado = capex_extract.extrair_itens_capex(
+    # Extração LLM sync em threadpool — não bloqueia o event loop (M98).
+    resultado = await run_in_threadpool(
+        capex_extract.extrair_itens_capex,
         file_bytes, media_type, _sanitizar_nome_arquivo(nome_arquivo))
     if not resultado.get("disponivel"):
         motivo = "; ".join(str(a) for a in resultado.get("avisos") or [])
