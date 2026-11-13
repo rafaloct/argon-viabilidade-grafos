@@ -41,6 +41,7 @@ from src import (
     proposals,
     regional_policies,
     sheet_sections,
+    socioambiental,
     territorial,
 )
 from src.engine import (
@@ -193,6 +194,16 @@ class DocStatusRequest(BaseModel):
 
 
 _DOC_STATUS_VALIDOS = {"pendente", "em_andamento", "pronto", "dispensado"}
+
+
+class SocioambientalPreCheckRequest(BaseModel):
+    """Body do pré-check socioambiental — mesmo shape do evaluate.
+
+    ``inputs`` é ``Any`` de propósito: o pré-check degrada qualquer
+    malformação para o packet honesto (pendente/nao_verificado) em vez de
+    rejeitar — o endpoint nunca responde 5xx por payload ruim.
+    """
+    inputs: Any = None
 
 
 def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
@@ -1947,6 +1958,70 @@ def project_credit_review(project_id: str, formato: str = Query("json")):
             media_type="text/markdown; charset=utf-8",
         )
     return review
+
+
+@app.post("/projects/socioambiental-pre-check")
+def projects_socioambiental_pre_check_direct(
+    body: Optional[SocioambientalPreCheckRequest] = None,
+    formato: str = Query("json"),
+):
+    """Pré-checklist socioambiental (BASA Ambiental, CMN 4.327/2014) a
+    partir de inputs diretos — mesmo shape do ``/projects/evaluate``
+    (``{"inputs": {...}}``) com bloco opcional ``socioambiental`` de
+    autodeclaração dentro de ``inputs``.
+
+    Não chama o motor financeiro: o pré-check é determinístico sobre
+    cnae/produto/setor + autodeclarações. Payload ausente ou malformado
+    degrada honestamente — packet com pendente/nao_verificado, nunca
+    ``ok`` fabricado e nunca 5xx. ``?formato=md`` devolve o pré-check
+    renderizado em markdown.
+    """
+    payload = body.inputs if body is not None else None
+    try:
+        packet = socioambiental.build_pre_check_socioambiental(payload)
+    except Exception:
+        # Cinto e suspensório: o builder é defensivo por contrato, mas o
+        # endpoint nunca devolve 5xx por payload ruim — degrada para o
+        # packet honesto construído a partir de payload vazio.
+        packet = socioambiental.build_pre_check_socioambiental({})
+    if formato == "md":
+        return PlainTextResponse(
+            socioambiental.render_socioambiental_md(packet),
+            media_type="text/markdown; charset=utf-8",
+        )
+    return packet
+
+
+@app.get("/projects/{project_id}/socioambiental-pre-check")
+def project_socioambiental_pre_check(project_id: str, formato: str = Query("json")):
+    """Pré-checklist socioambiental para projeto persistido.
+
+    Lê ``mvps_inputs`` da linha em ``projects`` (mesmo lookup do
+    credit-review GET) — o bloco ``socioambiental`` de autodeclaração
+    viaja no payload e persiste no JSONB. Sem o bloco, o packet degrada
+    para pendente/nao_verificado — nunca ``ok`` fabricado.
+    ``?formato=md`` devolve o pré-check renderizado em markdown.
+    """
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    mvps = rows[0].get("mvps_inputs") or {}
+    try:
+        packet = socioambiental.build_pre_check_socioambiental(mvps)
+    except Exception:
+        packet = socioambiental.build_pre_check_socioambiental({})
+    if formato == "md":
+        return PlainTextResponse(
+            socioambiental.render_socioambiental_md(packet),
+            media_type="text/markdown; charset=utf-8",
+        )
+    return packet
 
 
 @app.get("/territorial/municipalities")
