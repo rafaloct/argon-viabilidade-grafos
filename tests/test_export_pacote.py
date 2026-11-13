@@ -70,10 +70,8 @@ def test_build_pacote_zip_parecer_pre_protocolo():
     names = z.namelist()
 
     path = "00_REVISAO_BANCARIA/Parecer_Pre_Protocolo.md"
-    assert path in names
-    # a revisão bancária precede os artefatos gerados do projeto no ZIP
-    assert names.index(path) < names.index(
-        "02_PROJETO/Planilha_Viabilidade.xlsx")
+    # o parecer é o primeiro membro do ZIP — leitura inicial do gestor
+    assert names.index(path) == 0
 
     conteudo = z.read(path).decode("utf-8")
     assert conteudo.startswith("# PARECER")
@@ -82,6 +80,27 @@ def test_build_pacote_zip_parecer_pre_protocolo():
     manifesto = z.read("MANIFESTO.md").decode("utf-8")
     assert "00_REVISAO_BANCARIA/" in manifesto
     assert "parecer pré-protocolo simulado" in manifesto.lower()
+
+
+def test_build_pacote_zip_parecer_falha_nao_derruba(monkeypatch):
+    """Se a revisão bancária falhar, o pacote ainda é montado e a falha
+    consta em 'Artefatos não gerados' do manifesto."""
+    def _boom(kpis, inp):
+        raise RuntimeError("falha simulada de revisão")
+
+    monkeypatch.setattr(
+        "src.credit_review.build_credit_review", _boom)
+
+    inp = _duty_inputs()
+    result = FinancialViabilityDAG(inp).evaluate()
+    blob = build_pacote_zip(result, inp)
+
+    z = zipfile.ZipFile(io.BytesIO(blob))
+    assert "00_REVISAO_BANCARIA/Parecer_Pre_Protocolo.md" not in z.namelist()
+
+    manifesto = z.read("MANIFESTO.md").decode("utf-8")
+    assert "Artefatos não gerados" in manifesto
+    assert "Parecer_Pre_Protocolo.md" in manifesto
 
 
 def test_build_pacote_zip_manifesto_sem_meta():
