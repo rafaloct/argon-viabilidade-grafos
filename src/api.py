@@ -1897,7 +1897,9 @@ def projects_credit_review_direct(
     inp = _parse_inputs(body.inputs)
     dag = FinancialViabilityDAG(inp)
     try:
-        result = dag.evaluate()
+        # include_stress=False: o bloco de estresse não é consumido por
+        # build_credit_review e este endpoint dispara a cada evaluate da UI.
+        result = dag.evaluate(include_stress=False)
     except ZeroDivisionError as exc:
         raise HTTPException(
             status_code=422,

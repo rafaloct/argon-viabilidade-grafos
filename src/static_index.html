@@ -6489,14 +6489,21 @@
         .replace(/\x22/g, '&quot;').replace(/\x27/g, '&#39;');
     }
 
+    let _credReviewSeq = 0;
+
     function requestCredReview(inputs) {
       const panel = document.getElementById('credReviewPanel');
       if (panel) panel.hidden = true; // evita exibir parecer velho enquanto o novo chega
+      const seq = ++_credReviewSeq;
       fetchJsonWithRetry('/projects/credit-review', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ inputs })
-      }).then(renderCredReview).catch(() => {});
+      }).then(review => {
+        // resposta tardia de um evaluate anterior não pode sobrescrever o parecer novo
+        if (seq !== _credReviewSeq) return;
+        renderCredReview(review);
+      }).catch(() => {});
     }
 
     function renderCredReview(review) {
@@ -6533,7 +6540,7 @@
       if (perguntas.length) det += `<div class="cr-sec"><h5>Perguntas que o banco pode fazer</h5><ul class="cr-list">${perguntas.slice(0, 5).map(liStr).join('')}</ul></div>`;
       if (mitig.length) det += `<div class="cr-sec"><h5>Como melhorar antes de protocolar</h5><ul class="cr-list">${mitig.map(liStr).join('')}</ul></div>`;
 
-      const docsBlq = resumo.documentos_bloqueantes_total || 0;
+      const docsBlq = Number(resumo.documentos_bloqueantes_total) || 0;
       panel.innerHTML = `
         <div class="cr-head">
           <h4>Como o banco vai avaliar seu projeto</h4>

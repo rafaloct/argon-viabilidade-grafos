@@ -545,9 +545,13 @@ def build_credit_review(
     enq = _as_dict(result.get("enquadramento_e_financiadores"))
     aud = _as_dict(result.get("auditoria_grafo"))
 
-    # Resultado considerado ausente quando nenhuma seção núcleo tem conteúdo
-    # — bloqueia o parecer em vez de emitir um "seguir" sem base calculada.
-    tem_resultado = any(result.get(s) for s in _SECOES_MOTOR)
+    # Resultado considerado presente somente quando as três seções núcleo do
+    # motor estão completas (dicts não vazios) — um resultado parcial ou
+    # truncado bloqueia o parecer em vez de emitir um "seguir" sem base
+    # calculada.
+    tem_resultado = all(
+        isinstance(result.get(s), dict) and result.get(s) for s in _SECOES_MOTOR
+    )
 
     fin = usos.get("financiamento_fomento_rs")
     media_icsd = solv.get("media_icsd_cfads")

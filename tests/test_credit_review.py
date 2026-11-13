@@ -139,6 +139,24 @@ def test_travar_sem_resultado_motor():
                for b in review["bloqueadores"])
 
 
+def test_travar_resultado_motor_parcial():
+    """Resultado parcial/truncado bloqueia: uma única seção núcleo não basta.
+
+    Regressão M91: ``tem_resultado`` exige as três seções núcleo como dicts
+    não vazios — antes, qualquer seção truthy admitia 'seguir' sem evidência
+    de solvência.
+    """
+    inp, kpis = _evaluate(cnpj_ou_cpf=CNPJ_TESTE)
+    review = build_credit_review(
+        {"usos_e_fontes": {"usos_total_rs": 1}}, inp,
+    )
+    assert review["parecer"] == PARECER_TRAVAR
+    assert any("motor de viabilidade ausente" in b["item"]
+               for b in review["bloqueadores"])
+    # e o resultado completo do motor segue emitindo 'seguir'
+    assert build_credit_review(kpis, inp)["parecer"] == PARECER_SEGUIR
+
+
 def test_autofinanciado_sem_bloqueador_icsd():
     """Projeto 100% próprio: motor emite media_icsd=0.0 sem dívida a servir.
 
