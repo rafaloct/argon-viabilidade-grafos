@@ -541,5 +541,23 @@
   "m95_deploy": "M95 deployado em produção — PR #13 squash c2af7bf24a8950070920e5f5e57593a0c62dc391, CI verde (merge 41c48af de main em develop resolveu CONTEXT_STATE com --ours). Verificado live: HTML de prod serve 'trilha-disclaimer' + 'não é aprovação de crédito nem garantia' + 'sinal forte de solvência'; over-promise 'aprovação com risco mínimo' ausente. FILA M92–M95 COMPLETA em produção.",
   "m96_consolidacao": "M96 — Consolidação/varredura de parked follow-ups M91–M95. Backend: formato Literal['json','md'] nos 4 endpoints (422 estrito); _execucao_cache LRU cap 512 (_execucao_cache_put: expirados depois mais antigo); leitura bounded nos 2 uploads (multipart read(max+1) + _ler_json_limitado com stream capado — Content-Length desonesto não contorna); whitelist MIME no capex-extract (image/*, pdf, text/plain, octet-stream, vazio; áudio/vídeo -> 422); llm_json não-dict -> disponivel:false honesto. UI: escHTML em _oppCardHTML/_fmtDetValor/openMunicipalityOpportunities + _oppHref allowlist http/https (link 'javascript:' -> '#'); retry em _carregarExecucao e no upload CAPEX (_capexLastFile + #btnCapexRetry); avisos CAPEX dedup + aviso de substituição de agregado (semântica M30). 610 pytest verdes (+16 em test_m96_consolidacao.py), Golden Master intacto. Parked remanescentes: LGPD service_role (credencial humana), PNDR ~20 municípios (fonte verificada), envs Dokploy Transparência/DOE-TO, n8n FK fix, OCR local, threadpool LLM, socioambiental dedup docs, US number format.",
   "m96_deploy": "M96 deployado em produção — PR #14 squash 4a4e595a8d30a8607108173f14a953458d9a3328, CI verde (merge f13dce3 de main em develop resolveu CONTEXT_STATE --ours). Verificado live: POST /projects/socioambiental-pre-check?formato=xml -> 422; /ai/capex-extract com video/mp4 -> 422 'Tipo de arquivo não aceito'; HTML serve _oppHref, btnCapexRetry, escHTML(o.titulo), 'tentar novamente' e aviso de substituição de agregado.",
-  "deploy_producao_m97": "2026-11-13: PR #15 squash-merged (0fa3207), CI verde. Verificado live em produção: GET /territorial/municipalities/Goiatins → registro rico (Norte, Média Renda e Médio Dinamismo, prioritario_fno=true, codigo_ibge 1709005); POST /projects/regional-policy Gurupi → 'Média Renda e Alto Dinamismo' | Sul | prioritario_fno=false | fator_localizacao 1.1 | teto 100% — regra oficial PNDR III em produção."
+  "deploy_producao_m97": "2026-11-13: PR #15 squash-merged (0fa3207), CI verde. Verificado live em produção: GET /territorial/municipalities/Goiatins → registro rico (Norte, Média Renda e Médio Dinamismo, prioritario_fno=true, codigo_ibge 1709005); POST /projects/regional-policy Gurupi → 'Média Renda e Alto Dinamismo' | Sul | prioritario_fno=false | fator_localizacao 1.1 | teto 100% — regra oficial PNDR III em produção.",
+  "ultimo_checkpoint": {
+    "milestone": "M98",
+    "data": "2026-11-14",
+    "descricao": "Parser CAPEX _num_finito formato-aware (US '1,500.00'/BR '1.500,00' corretos, cap 1e12) + run_in_threadpool nos 3 endpoints async com chamadas sync pesadas (anexos, audio, capex). n8n workflow create permanece parked (MCP sem tool de create).",
+    "testes": "613 pytest verdes (+2); Golden Master intacto (VPL 417.339,34 / TIR 42,42%)",
+    "pr": "https://github.com/rafaloct/argon-viabilidade-grafos/pull/16",
+    "squash_main": "06116ba",
+    "deploy_verificado": "POST /ai/capex-extract live em prod: text/plain com 'R$ 1.500,00' -> 1500.0, total_extraido 7200.0 == total_declarado, metodo 'texto', disponivel:true"
+  },
+  "parked_followups": [
+    "LGPD/RLS: migrar anon -> service_role (aguardando credencial humana Supabase)",
+    "Vocacoes dos 20 municipios ex-faltantes: refinamento conservador quando Perfil SEPLAN-TO acessivel",
+    "Envs Dokploy: chave-api-dados Portal Transparencia + feeds DOE-TO (credencial humana)",
+    "n8n workflow create/fix: MCP expoe docs/search/validate mas sem tool de create confirmada",
+    "OCR local (tesseract) como fallback da cadeia OpenRouter",
+    "Dedup de gaps socioambientais por nome de documento",
+    "Projeto Empresarial completo (doc 16): orcamento discriminado, garantias, cronograma mensal"
+  ]
 }
