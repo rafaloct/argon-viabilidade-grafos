@@ -11,6 +11,9 @@ contratação), os artefatos gerados vão para ``02_PROJETO/`` e cada pasta
 carrega ``_PENDENTES.txt`` listando honestamente o que ainda falta anexar.
 Desde o M91 o arquivo é aberto por ``00_REVISAO_BANCARIA/`` — o parecer
 pré-protocolo simulado (revisão bancária), primeiro membro do ZIP.
+Desde o M93 a pasta ``04_LICENCIAMENTO/`` abre com
+``Pre_Check_Socioambiental.md`` — o pré-checklist BASA Ambiental (CMN
+4.327/2014) que orienta o que anexar, antes do ``_PENDENTES.txt`` da fase.
 
 Usado pelo endpoint ``GET /projects/{id}/export/pacote`` e enriquece o
 ZIP de despacho dos processos de atendimento (pipeline projeto → vault).
@@ -33,6 +36,7 @@ from src import (
     export_xlsx,
     opportunities,
     presentations,
+    socioambiental,
 )
 
 
@@ -48,6 +52,21 @@ _FASES_DOSSIE: List[tuple[str, str]] = [
 
 _PASTA_PROJETO = "02_PROJETO"
 _PARECER_PATH = "00_REVISAO_BANCARIA/Parecer_Pre_Protocolo.md"
+_PRECHECK_PASTA = "04_LICENCIAMENTO"
+_PRECHECK_PATH = "04_LICENCIAMENTO/Pre_Check_Socioambiental.md"
+
+# Texto honesto gravado no lugar do pré-check quando o builder falha — o
+# membro continua existindo e o ZIP nunca quebra por este artefato.
+_PRECHECK_INDISPONIVEL = (
+    "# PRÉ-CHECK SOCIOAMBIENTAL — BASA Ambiental\n\n"
+    "**Pré-check indisponível** — não foi possível gerar a avaliação "
+    "socioambiental no momento da emissão deste dossiê.\n\n"
+    "Os critérios do BASA Ambiental (Resolução CMN nº 4.327/2014) continuam "
+    "valendo: verifique embargos e autos de infração (IBAMA), a 'Lista Suja' "
+    "do trabalho escravo (MTE), o CAR (SICAR) e o enquadramento de "
+    "licenciamento (Naturatins). O `_PENDENTES.txt` desta pasta lista os "
+    "documentos de licenciamento exigidos pelas linhas de crédito elegíveis.\n"
+)
 
 
 def _san(nome: str) -> str:
@@ -85,6 +104,33 @@ def _pendentes_por_fase(inp: Any, kpis: Dict[str, Any]) -> Dict[str, List[Dict[s
                 "base_legal": d.get("base_legal") or "",
             }
     return {fase: list(docs.values()) for fase, docs in por_fase.items()}
+
+
+def _payload_socioambiental(inp: Any) -> Dict[str, Any]:
+    """Monta o payload do pré-check a partir dos mvps_inputs do projeto.
+
+    ``inp`` é normalmente o dataclass validado — ``dataclasses.asdict``
+    devolve os campos do projeto (município, CNAE, produto, setor) que
+    alimentam a derivação de licenciamento. O bloco opcional
+    ``socioambiental`` de autodeclaração é passthrough (não entra no
+    dataclass): quando o chamador o reanexa — atributo no objeto ou chave
+    num dict cru de mvps_inputs — ele viaja junto. Sem ele, o pré-check
+    degrada honestamente para pendente/não verificado, nunca ``ok``.
+    """
+    if dataclasses.is_dataclass(inp) and not isinstance(inp, type):
+        payload: Dict[str, Any] = dataclasses.asdict(inp)
+    elif isinstance(inp, dict):
+        payload = dict(inp)
+    else:
+        payload = {}
+    bloco = getattr(inp, "socioambiental", None)
+    if not isinstance(bloco, dict) or not bloco:
+        bloco = payload.get("socioambiental")
+    if isinstance(bloco, dict) and bloco:
+        payload["socioambiental"] = bloco
+    else:
+        payload.pop("socioambiental", None)
+    return payload
 
 
 def _pendentes_txt(fase: str, docs: List[Dict[str, Any]]) -> str:
@@ -241,6 +287,18 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
         n_opps = 0
         falhas["Oportunidades_Convergentes.txt"] = str(exc)
 
+    # Pré-check socioambiental (M93 — BASA Ambiental, CMN 4.327/2014):
+    # orienta o que anexar na fase de licenciamento, por isso é escrito
+    # ANTES do _PENDENTES.txt da pasta. Falha do builder → texto honesto
+    # de indisponibilidade; este artefato nunca derruba o ZIP.
+    try:
+        gerados[_PRECHECK_PATH] = socioambiental.render_socioambiental_md(
+            socioambiental.build_pre_check_socioambiental(
+                _payload_socioambiental(inp))
+        ).encode("utf-8")
+    except Exception:  # noqa: BLE001 — nunca quebra o pacote
+        gerados[_PRECHECK_PATH] = _PRECHECK_INDISPONIVEL.encode("utf-8")
+
     pendentes = _pendentes_por_fase(inp, kpis)
 
     razao = getattr(inp, "razao_social", None) or "Projeto"
@@ -272,7 +330,7 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
         "| `01_CADASTRO/` | Documentos cadastrais do proponente — ver `_PENDENTES.txt` |",
         "| `02_PROJETO/` | Artefatos gerados: Projeto Definitivo, Carta Consulta (PDF/HTML), planilha bancária XLSX, deck executivo, payload e-FNO e radar de oportunidades |",
         "| `03_GARANTIA/` | Documentos de garantia — ver `_PENDENTES.txt` |",
-        "| `04_LICENCIAMENTO/` | Licenças e registros — ver `_PENDENTES.txt` |",
+        "| `04_LICENCIAMENTO/` | Pré-check socioambiental (BASA Ambiental) + licenças e registros — ver `_PENDENTES.txt` |",
         "| `05_CONTRATACAO/` | Minutas, CCB e averbações — ver `_PENDENTES.txt` |",
         "",
         "## Pendências",
@@ -295,7 +353,12 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
         parecer = gerados.pop(_PARECER_PATH, None)
         if parecer is not None:
             z.writestr(_san(_PARECER_PATH), parecer)
+        # O pré-check socioambiental abre a pasta de licenciamento — antes
+        # do _PENDENTES.txt da fase, para orientar o que anexar.
+        precheck = gerados.pop(_PRECHECK_PATH, None)
         for pasta, fase in _FASES_DOSSIE:
+            if pasta == _PRECHECK_PASTA and precheck is not None:
+                z.writestr(_san(_PRECHECK_PATH), precheck)
             z.writestr(_san(f"{pasta}/_PENDENTES.txt"),
                        _pendentes_txt(fase, pendentes.get(fase, []))
                        .encode("utf-8"))
