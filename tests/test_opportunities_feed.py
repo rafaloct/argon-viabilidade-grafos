@@ -101,10 +101,15 @@ def test_doe_sem_url_nem_tenta_http(monkeypatch):
 def test_merge_live_adiciona_item_normalizado(monkeypatch):
     monkeypatch.setattr(feed, "fetch_transferegov", lambda **k: [
         {
-            "nomePrograma": "Transferência Especial Pavimentação TO",
-            "objeto": "Pavimentação de vias urbanas",
-            "valorGlobal": 1234567.89,
-            "municipio": "Palmas",
+            "id_plano_acao": 999,
+            "nome_objeto": "Pavimentação de vias urbanas",
+            "detalhamento_objeto": "Pavimentação de vias urbanas",
+            "valor_investimento_plano_acao": 1000000.0,
+            "valor_custeio_plano_acao": 234567.89,
+            "situacao_plano_acao": "CIENTE",
+            "ano_plano_acao": 2026,
+            "nome_parlamentar_emenda_plano_acao": "Dep. Exemplo",
+            "_beneficiario_nome": "MUNICIPIO DE PALMAS",
         }
     ])
     monkeypatch.setattr(feed, "fetch_emendas_portal_transparencia", lambda **k: None)
@@ -112,12 +117,16 @@ def test_merge_live_adiciona_item_normalizado(monkeypatch):
 
     base = feed.get_opportunities(STATIC)
     assert len(base) == len(STATIC) + 1
-    live = [o for o in base if o["id"].startswith("OPP-TGOV-LIVE-")]
+    live = [o for o in base if o["id"].startswith("OPP-TGOV-PA-")]
     assert len(live) == 1
     item = live[0]
+    assert item["id"] == "OPP-TGOV-PA-999"
     assert item["cobertura"] == "live"
     assert item["fonte"].startswith("API Transferegov")
     assert item["municipios_elegiveis"] == ["Palmas"]
+    assert item["valor_global"] == 1234567.89  # investimento + custeio
+    assert item["prazo_submissao"] == "Exercício 2026"
+    assert item["status"] == "CIENTE"
     assert item["dados_parciais"] is False
 
     st = feed.get_feed_status()
@@ -139,6 +148,90 @@ def test_live_sem_municipio_nao_inventa_abrangencia(monkeypatch):
     assert len(live) == 1
     assert live[0]["municipios_elegiveis"] == []
     assert live[0]["dados_parciais"] is True  # falta descricao
+
+
+# ---------------------------------------------------------------------------
+# Transferegov — API pública nova (api-publica) em 2 passos
+# ---------------------------------------------------------------------------
+
+def _payload_paginado(data, total_pages=1):
+    return {
+        "data": data,
+        "total_pages": total_pages,
+        "total_items": len(data),
+        "page_number": 1,
+        "page_size": 200,
+    }
+
+
+def test_fetch_transferegov_api_publica_dois_passos(monkeypatch):
+    """beneficiarios TO -> planos por id_beneficiario (api-publica migrada)."""
+    chamadas = []
+
+    def fake(url, **k):
+        chamadas.append(url)
+        if "beneficiarios-especiais" in url:
+            return _payload_paginado([
+                {"id_beneficiario": 1, "nome_beneficiario": "MUNICIPIO DE PALMAS"},
+                {"id_beneficiario": 2, "nome_beneficiario": "MUNICIPIO DE TALISMA"},
+                {"id_beneficiario": 3, "nome_beneficiario": "GOVERNO DO ESTADO DO TOCANTINS"},
+            ])
+        if "id_beneficiario=1" in url:
+            return _payload_paginado([{"id_plano_acao": 11, "valor_investimento_plano_acao": 10.0}])
+        if "id_beneficiario=2" in url:
+            return _payload_paginado([{"id_plano_acao": 22, "valor_investimento_plano_acao": 20.0}])
+        if "id_beneficiario=3" in url:
+            return _payload_paginado([])
+        return None
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    itens = feed.fetch_transferegov()
+    assert len(itens) == 2
+    nomes = {i["_beneficiario_nome"] for i in itens}
+    assert nomes == {"MUNICIPIO DE PALMAS", "MUNICIPIO DE TALISMA"}
+    assert any("beneficiarios-especiais" in u for u in chamadas)
+    assert any("planos-acao-especiais" in u and "id_beneficiario=1" in u for u in chamadas)
+
+
+def test_fetch_transferegov_falha_beneficiarios_retorna_none(monkeypatch):
+    monkeypatch.setattr(feed, "_request_json", lambda url, **k: None)
+    assert feed.fetch_transferegov() is None
+
+
+def test_fetch_transferegov_todos_planos_falham_retorna_none(monkeypatch):
+    def fake(url, **k):
+        if "beneficiarios-especiais" in url:
+            return _payload_paginado([
+                {"id_beneficiario": 1, "nome_beneficiario": "MUNICIPIO DE PALMAS"},
+            ])
+        return None
+
+    monkeypatch.setattr(feed, "_request_json", fake)
+    assert feed.fetch_transferegov() is None
+
+
+def test_normalizar_transferegov_municipio_canonico():
+    """'MUNICIPIO DE TALISMA' vira o nome canônico 'Talismã' (com acento)."""
+    rec = feed._normalizar_transferegov({
+        "id_plano_acao": 5,
+        "nome_objeto": "Equipamentos",
+        "detalhamento_objeto": "Aquisição",
+        "valor_investimento_plano_acao": 10.0,
+        "_beneficiario_nome": "MUNICIPIO DE TALISMA",
+    })
+    assert rec["municipios_elegiveis"] == ["Talismã"]
+
+
+def test_normalizar_transferegov_beneficiario_nao_municipal_sem_abrangencia():
+    """Entes não municipais (governo estadual etc.) não viram município."""
+    rec = feed._normalizar_transferegov({
+        "id_plano_acao": 6,
+        "nome_objeto": "Programa estadual",
+        "detalhamento_objeto": "x",
+        "valor_investimento_plano_acao": 10.0,
+        "_beneficiario_nome": "GOVERNO DO ESTADO DO TOCANTINS",
+    })
+    assert rec["municipios_elegiveis"] == []
 
 
 def test_emenda_portal_transparencia_normalizada(monkeypatch):
