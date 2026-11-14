@@ -1295,8 +1295,12 @@ def _notify_missing_inputs(
     }
     webhook = os.environ.get("N8N_MISSING_INPUTS_WEBHOOK", "").strip()
     if webhook:
+        headers = {}
+        webhook_auth = os.environ.get("N8N_WEBHOOK_AUTH_VALUE", "").strip()
+        if webhook_auth:
+            headers["X-DTO-Webhook-Auth"] = webhook_auth
         try:
-            httpx.post(webhook, json=payload, timeout=5)
+            httpx.post(webhook, json=payload, headers=headers, timeout=5)
             notified = True
         except Exception:
             pass

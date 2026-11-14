@@ -23,6 +23,7 @@
 | M102b | Atribuição municipal nos atos via citação canônica | staging Araguaína/Palmas verificado | ✅ PR #20 |
 | M102c | `valor_global` extraído da ementa dos atos (BR money) + fix bloco inteiro | pytest; staging 20/41 atos com valor | ✅ PR #21 + #22 |
 | OPS-1 | `JAVA_CORE_URL` prod apontava p/ app de staging → corrigido p/ `app-connect-auxiliary-matrix-95cpdv` | `/health/parity` `PASS` diff R$0,00 staging+prod | ✅ redeploy Dokploy |
+| M103 | Deploy n8n: 3 workflows ativos (missing-inputs sync, whatsapp-inbound, opportunities-refresh 06:00) + fan-out Evolution + env `N8N_MISSING_INPUTS_WEBHOOK` | E2E live: `notified:true` stg+prod; inbound→Supabase→collect-response `atualizado:true`; exec n8n 6458 | ✅ |
 
 ## Integrações operacionais (verificadas live)
 
@@ -30,20 +31,21 @@
 - Transferegov API (planos de ação lazy por município)
 - DOE-TO atos: PDFs das 3 edições recentes → 41 atos filtrados (convênios, chamadas, regimes SEFAZ) com atribuição municipal + valor
 - Java Core shadow parity: **PASS** em prod (antes JAVA_UNREACHABLE — URL apontava p/ staging)
-=======
 - DOE-TO atos: PDFs das 3 edições recentes → 41 atos filtrados com atribuição municipal + valor
 - Portal da Transparência CGU `/emendas` (`chave-api-dados`, recorte client-side honesto)
 - DOE-TO `api.json` (`DOE_TO_FEED_URL`, edições diárias)
 - OpenRouter (IA: extração CAPEX, anexos, STT, classificação, fallback OCR local)
 - Dokploy autodeploy (develop→staging, main→prod)
+- n8n workflows Desenvolve TO: missing-inputs `NZragGltaoFmDNfH`, inbound `5c5n3A96xynoSidQ`, refresh `N0Ff3owUE4K3eQr3` — todos ATIVOS
+- Evolution API (`tds_suporte_audiovisual`): sendText verificado (cred `tdsEvoCred001x`); inbound recebe via fan-out do workflow `tds-evo-wa`
 
 ## Parked / bloqueados
 
 | Item | Bloqueio |
 |---|---|
 | RLS hardening (deny anon writes) | SQL dashboard Supabase ou Management PAT |
-| n8n workflow create (`whatsapp-inbound`) | MCP sem tool de create; exige UI/credencial |
-| EVOLUTION_* + N8N_MISSING_INPUTS_WEBHOOK | confirmar se existiam antes do overwrite de env |
+| Evolution→n8n em número real | fan-out configurado; validar com mensagem WhatsApp real |
+| n8n Public API create quebrado (FK versionId→workflow_history) | workaround: update_full_workflow em registros inativos |
 | Vocações refinadas dos 20 municípios | Perfil SEPLAN-TO inacessível do Codespace |
 | Emendas individuais TO | cobertura limitada ao cap de páginas/ano (honesto) |
 | Paginação física idêntica ao PDF legado | baixo valor marginal |
