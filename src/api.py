@@ -8,6 +8,7 @@ import json
 import os
 import re
 import threading
+import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
@@ -1290,6 +1291,57 @@ def _attach_collection_context(
         pass
 
 
+# --- Rate limit do envio WhatsApp (anti-spam) -------------------------------
+# O endpoint é público e dispara mensagens WhatsApp reais para o `phone`
+# informado — sem limite, qualquer cliente poderia spamar números arbitrários.
+# Janela deslizante em memória (reseta no deploy): 3 envios/telefone/24h e
+# 30 envios/IP/hora (cobre rotação de telefones pelo mesmo cliente).
+_NOTIFY_RATE_PHONE: Dict[str, List[float]] = {}
+_NOTIFY_RATE_IP: Dict[str, List[float]] = {}
+_NOTIFY_PHONE_LIMIT = 3
+_NOTIFY_PHONE_WINDOW_S = 24 * 60 * 60
+_NOTIFY_IP_LIMIT = 30
+_NOTIFY_IP_WINDOW_S = 60 * 60
+_NOTIFY_RATE_MAX_KEYS = 10_000
+
+
+def _rate_hit(table: Dict[str, List[float]], key: str, limit: int, window: float) -> bool:
+    now = time.monotonic()
+    hits = [t for t in table.get(key, []) if now - t < window]
+    if len(hits) >= limit:
+        table[key] = hits
+        return False
+    hits.append(now)
+    table[key] = hits
+    if len(table) > _NOTIFY_RATE_MAX_KEYS:
+        for k in [k for k, v in table.items() if not v or now - v[-1] > window]:
+            del table[k]
+        if len(table) > _NOTIFY_RATE_MAX_KEYS:
+            table.clear()
+    return True
+
+
+def _notify_rate_ok(phone: str, client_ip: str) -> bool:
+    """True se o envio WhatsApp pode prosseguir.
+
+    Sem telefone no corpo não há alvo de mensagem (o webhook n8n ainda é
+    chamado, mas nada é enviado) — o limite só se aplica a chamadas com
+    ``phone`` real, para não afetar o uso legítimo da Trilha.
+    """
+    digits = re.sub(r"\D", "", phone or "")
+    if not digits:
+        return True
+    if not _rate_hit(
+        _NOTIFY_RATE_PHONE, digits, _NOTIFY_PHONE_LIMIT, _NOTIFY_PHONE_WINDOW_S
+    ):
+        return False
+    if client_ip and not _rate_hit(
+        _NOTIFY_RATE_IP, client_ip, _NOTIFY_IP_LIMIT, _NOTIFY_IP_WINDOW_S
+    ):
+        return False
+    return True
+
+
 def _notify_missing_inputs(
     missing: List[Dict[str, str]],
     body: Dict[str, Any],
@@ -1354,13 +1406,17 @@ def _notify_missing_inputs(
 
 
 @app.post("/projects/missing-inputs")
-def projects_missing_inputs(body: Dict[str, Any]) -> dict:
+def projects_missing_inputs(body: Dict[str, Any], request: Request) -> dict:
     """OUTBOUND do fluxo human-in-the-loop.
 
     Retorna os nós-raiz pendentes + ``project_id`` (quando o projeto está
     persistido via ``project_id`` no corpo ou ``persist: true``) + ``inputs``
     (snapshot original) para que a resposta do produtor seja roteada de volta
     a ``POST /projects/collect-response``.
+
+    O envio WhatsApp passa por rate limit em memória (ver ``_notify_rate_ok``);
+    quando limitado, ``notified`` é ``False`` e ``notify_rate_limited`` vem
+    ``True`` — o restante da resposta segue funcional.
     """
     inputs_snapshot = _extract_inputs_snapshot(body)
     missing = detect_missing_human_inputs(inputs_snapshot)
@@ -1369,15 +1425,19 @@ def projects_missing_inputs(body: Dict[str, Any]) -> dict:
         _attach_collection_context(project_id, missing, body)
     elif body.get("persist"):
         project_id = _persist_missing_inputs_project(inputs_snapshot, missing, body)
+    client_ip = request.client.host if request.client else ""
+    rate_ok = _notify_rate_ok(str(body.get("phone") or ""), client_ip)
+    notified = rate_ok and _notify_missing_inputs(
+        missing, body, project_id=project_id, inputs=inputs_snapshot
+    )
     return {
         "missing": missing,
         "complete": not missing,
         "project_id": project_id,
         "inputs": inputs_snapshot,
         "template_defaults": detect_template_default_inheritance(inputs_snapshot),
-        "notified": _notify_missing_inputs(
-            missing, body, project_id=project_id, inputs=inputs_snapshot
-        ),
+        "notified": notified,
+        "notify_rate_limited": not rate_ok,
     }
 
 

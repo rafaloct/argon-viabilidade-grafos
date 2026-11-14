@@ -127,3 +127,49 @@ def test_missing_inputs_webhook_sem_auth_sem_header(client, monkeypatch):
     client.post("/projects/missing-inputs", json={})
     _url, kwargs = calls[0]
     assert "X-DTO-Webhook-Auth" not in kwargs["headers"]
+
+
+def test_missing_inputs_rate_limit_por_telefone(client, monkeypatch):
+    """Mesmo telefone estoura o limite (3/24h): o endpoint segue 200 mas
+    `notified` vira False e `notify_rate_limited` sinaliza o bloqueio."""
+    monkeypatch.setenv("N8N_MISSING_INPUTS_WEBHOOK", "https://n8n.example.com/hook")
+    calls = []
+    monkeypatch.setattr(httpx, "post", _fake_post(calls))
+
+    phone = "63988887777"
+    for i in range(3):
+        res = client.post("/projects/missing-inputs", json={"phone": phone})
+        assert res.json()["notified"] is True
+    res = client.post("/projects/missing-inputs", json={"phone": phone})
+    body = res.json()
+    assert res.status_code == 200
+    assert body["notified"] is False
+    assert body["notify_rate_limited"] is True
+    assert len(body["missing"]) == 7  # resposta segue funcional
+    assert len(calls) == 3
+
+
+def test_missing_inputs_rate_limit_por_ip(client, monkeypatch):
+    """Rotação de telefones pelo mesmo IP também é barrada (30/hora)."""
+    monkeypatch.setenv("N8N_MISSING_INPUTS_WEBHOOK", "https://n8n.example.com/hook")
+    calls = []
+    monkeypatch.setattr(httpx, "post", _fake_post(calls))
+
+    for i in range(30):
+        res = client.post(
+            "/projects/missing-inputs", json={"phone": f"639{i:08d}"}
+        )
+        assert res.json()["notified"] is True
+    res = client.post("/projects/missing-inputs", json={"phone": "63900000000"})
+    assert res.json()["notified"] is False
+    assert res.json()["notify_rate_limited"] is True
+    assert len(calls) == 30
+
+
+def test_missing_inputs_sem_phone_nao_consome_rate(client, monkeypatch):
+    """Chamadas sem `phone` (Trilha compute-only) não consomem o limite
+    nem são sinalizadas como limitadas."""
+    calls = []
+    monkeypatch.setattr(httpx, "post", _fake_post(calls))
+    res = client.post("/projects/missing-inputs", json={})
+    assert res.json()["notify_rate_limited"] is False
