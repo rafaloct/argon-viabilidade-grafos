@@ -580,7 +580,7 @@
   "session": "devin-cli",
   "milestone_atual": "M101-DOE-APIJSON",
   "status": "Ciclo DOE-TO completo (M101→M102c) + OPS-1 Java parity PASS — fila code-actionable esgotada; remanescentes exigem credenciais",
-  "resumo_ultimo_ciclo": "M103: 3 workflows n8n deployados/ativos, round trip WhatsApp verificado E2E (notified:true + inbound→collect-response), refresh diario 06:00 ativo, env N8N_MISSING_INPUTS_WEBHOOK em staging+prod",
+  "resumo_ultimo_ciclo": "M103+M104 (PR #23 b944f9f): workflows n8n ativos + round trip E2E + header auth nos webhooks",
   "m103_n8n_roundtrip": {
     "escopo": "Deploy e verificacao E2E dos 3 workflows n8n versionados + wiring Evolution",
     "workflows": {
@@ -613,5 +613,10 @@
     },
     "env_dokploy": "N8N_MISSING_INPUTS_WEBHOOK setado em staging+prod (redeploy ok)",
     "credencial_evolution": "tdsEvoCred001x 'TDS Evolution apikey' (httpHeaderAuth) — autentica verificada"
+  },
+  "m104_webhook_auth": {
+    "credencial_n8n": "TQFmVdo8Sakn4JUk 'Desenvolve TO Webhook Auth' (httpHeaderAuth X-DTO-Webhook-Auth)",
+    "api_env": "N8N_WEBHOOK_AUTH_VALUE em staging+prod",
+    "verificado": "403 sem header / 200 com header; notified:true em staging com auth; PR #23 squash b944f9f"
   }
 }
