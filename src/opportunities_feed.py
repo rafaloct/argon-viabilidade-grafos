@@ -1000,6 +1000,9 @@ _ATO_KW_FRACO_RE = re.compile(
 _ATO_TIPOS_INSTRUMENTO = (
     "EDITAL", "CHAMADA", "EXTRATO", "TERMO", "CONTRATO", "AVISO",
 )
+# Intimações/citações fiscais não são fomento (ruído real: ~40% dos headers da
+# Ed.7182) — só passam se houver keyword forte.
+_ATO_EXCLUSAO_RE = re.compile(r"NOTIFICA[ÇC][ÃA]O|CITA[ÇC][ÃA]O|INTIMA[ÇC][ÃA]O", re.IGNORECASE)
 _ATO_MAX_TITULO = 180
 _ATO_MAX_EMENTA = 400
 
@@ -1060,13 +1063,20 @@ def extrair_atos_doe(texto: str) -> list[dict]:
         fim = matches[i + 1].start() if i + 1 < len(matches) else inicio + 2000
         ementa = re.sub(r"\s+", " ", texto[inicio:fim]).strip()[:_ATO_MAX_EMENTA]
         alvo = titulo + " " + ementa
+        forte = _ATO_KW_FORTE_RE.search(alvo)
         instrumento = titulo.upper().startswith(_ATO_TIPOS_INSTRUMENTO)
-        if not _ATO_KW_FORTE_RE.search(alvo) and not (
-            instrumento and _ATO_KW_FRACO_RE.search(alvo)
-        ):
+        if not forte and not (instrumento and _ATO_KW_FRACO_RE.search(alvo)):
+            continue
+        if _ATO_EXCLUSAO_RE.search(titulo) and not forte:
             continue
         atos.append({"ato_titulo": titulo, "ementa": ementa})
-    return atos
+    # dedup por título+ementa idênticos (atos replicados por município com
+    # ementas distintas permanecem — são oportunidades diferentes)
+    vistos: set[tuple[str, str]] = set()
+    return [
+        a for a in atos
+        if (k := (a["ato_titulo"], a["ementa"])) not in vistos and not vistos.add(k)
+    ]
 
 
 def _expandir_atos_doe(item: dict) -> list[dict]:

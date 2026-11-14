@@ -947,6 +947,11 @@ PORTARIA-SEDUC Nº 1865, DE 11 DE NOVEMBRO DE 2026
 
 A SECRETÁRIA resolve: Art. 1º Designar os servidores para exercerem o
 encargo de Fiscal de Convênio, bem como seu respectivo substituto.
+
+EDITAL DE NOTIFICAÇÃO Nº 137/2026
+
+A Fazenda Pública Estadual NOTIFICA o(s) contribuinte(s) abaixo relacionados
+para regularização de débitos junto à Dívida Ativa.
 """
 
 
@@ -960,6 +965,8 @@ def test_extrair_atos_doe_filtra_fomento():
     # "Fiscal de Convênio" em portaria de pessoal: keyword fraca, tipo não
     # instrumento — filtrada (regressão do falso positivo real Ed.7182)
     assert not any("SEDUC" in t for t in titulos)
+    # EDITAL DE NOTIFICAÇÃO = intimação fiscal, não fomento
+    assert not any("NOTIFICAÇÃO" in t for t in titulos)
 
 
 def test_extrair_atos_doe_texto_vazio_ou_sem_ato():
