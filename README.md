@@ -122,7 +122,31 @@ pytest -v
 | `GET` | `/territorial/municipalities/{name}` | Perfil socioeconômico e vocação produtiva de um município específico |
 | `POST` | `/projects/enrich` | Resolução cadastral automática via BrasilAPI (CNPJ, endereço, CNAE e setor) |
 | `POST` | `/projects/missing-inputs` | Identificação de dados faltantes e disparo via n8n / Evolution WhatsApp |
+| `POST` | `/projects/collect-response` | Callback inbound: respostas WhatsApp mescladas nos inputs do projeto |
 | `GET` | `/projects/{id}/documents` | Emissão da Carta Consulta e Projeto Definitivo em HTML ou PDF |
+| `GET` | `/projects/{id}/documentacao` | Projeto Definitivo completo (26 seções, HTML/PDF) para o banco |
+| `POST` | `/projects/credit-review` | Parecer de crédito estruturado (5 Cs) para análise bancária |
+| `GET` | `/territorial/opportunities` | Radar de oportunidades: Transferegov + CGU emendas + DOE-TO (live ~24h de cache) |
+| `GET` | `/territorial/opportunities/status` | Status das fontes live (`inicializando`/`snapshot`/`live+snapshot`) |
+| `POST` | `/territorial/opportunities/refresh` | Força recoleta das fontes (`X-Refresh-Token` quando `OPPS_REFRESH_TOKEN` setado) |
+| `GET` | `/territorial/municipalities/{name}/opportunities` | Oportunidades elegíveis filtradas por município |
+| `GET` | `/health/parity` | Paridade Python×Java (Strangler Fig shadow) — PASS/diff |
+| `POST` | `/ai/next-question` | Próxima pergunta mais valiosa do intake (determinístico) |
+| `POST` | `/ai/voice-extract` · `/ai/voice-extract-audio` | Extração MVPS de texto/áudio via OpenRouter |
+| `POST` | `/ai/capex-extract` | Extração de CAPEX a partir de orçamento (foto/PDF/texto) |
+| `POST` | `/intake` · `GET` `/proposals` | Classificação de propostas + checklist documental |
+| `GET`/`POST` | `/processos[...]` | CRUD do ciclo de financiamento (12 entidades FCO + state machine) |
+
+### 🔒 Segurança e Rate Limits
+
+| Proteção | Escopo |
+| :--- | :--- |
+| Rate limit 3 envios/telefone/24h + 30/IP/hora | `POST /projects/missing-inputs` (WhatsApp) |
+| Rate limit 20 req/IP/hora | `POST /ai/*` (créditos OpenRouter) |
+| `X-Refresh-Token` | `POST /territorial/opportunities/refresh` (quando `OPPS_REFRESH_TOKEN` setado) |
+| `X-Collect-Token` | `POST /projects/collect-response` (quando `COLLECT_RESPONSE_TOKEN` setado) |
+| `X-DTO-Webhook-Auth` | Webhooks n8n Desenvolve TO (headerAuth credential) |
+| Uploads MIME-allowlist + limites de tamanho | anexos/CAPEX/STT |
 
 
 ### 3. Rodar a API Localmente

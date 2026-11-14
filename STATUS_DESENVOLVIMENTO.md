@@ -28,6 +28,8 @@
 | M105 | Warm-up do feed de oportunidades no startup (daemon thread) + `/status` honesto `inicializando` em cache frio | pytest 70 feed-verdes; antes `/status` timeout >60s pós-deploy | ✅ `40de771` (develop) |
 | M106 | `POST /territorial/opportunities/refresh` com token `OPPS_REFRESH_TOKEN` (opt-in; 403 sem `X-Refresh-Token`) | pytest: sem-header/errado→403, correto→200 | ✅ `bc49416` (develop) — **ops parked:** header no workflow n8n + env Dokploy aguardam gateway MCP |
 | M107 | Rate limit anti-spam no WhatsApp de `missing-inputs` (3/telefone/24h + 30/IP/h, sliding window em memória) | pytest 667 verdes; 3 testes novos | ✅ `d3e7c70` (develop) |
+| M108 | Rate limit 20 req/IP/hora nos `POST /ai/*` (middleware) — fecha drenagem de créditos OpenRouter | pytest: 21ª req → 429, outras rotas livres | ✅ PR #24 `c344636` |
+| M109 | Token opt-in `X-Collect-Token` em `/projects/collect-response` (`COLLECT_RESPONSE_TOKEN`) | pytest: 403 sem/errado, 200 correto | ✅ PR #24 `c344636` — wiring n8n parked c/ M106 |
 
 ## Integrações operacionais (verificadas live)
 

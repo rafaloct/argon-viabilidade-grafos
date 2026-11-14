@@ -5,10 +5,12 @@ import base64
 import binascii
 import dataclasses
 import json
+import logging
 import os
 import re
 import threading
 import time
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
@@ -55,6 +57,9 @@ from src.engine import (
     detect_template_default_inheritance,
 )
 
+logger = logging.getLogger("desenvolveto")
+
+
 def _warm_opportunities_feed() -> None:
     """Aquece o cache das fontes live (Transferegov/CGU/DOE) em background.
 
@@ -64,18 +69,26 @@ def _warm_opportunities_feed() -> None:
     (a rota serve o snapshot estático mesmo sem live).
     """
     try:
-        opportunities.list_opportunities()
+        started = time.monotonic()
+        items = opportunities.list_opportunities()
+        fontes = opportunities_feed.get_feed_status().get("fontes", {})
+        resumo = {k: v.get("status") for k, v in fontes.items()}
+        logger.info(
+            "feed warm-up concluído em %.1fs — %d itens (%s)",
+            time.monotonic() - started, len(items), resumo,
+        )
     except Exception:
-        pass
+        logger.exception("feed warm-up falhou — snapshot estático segue servindo")
 
 
-app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__)
-app.include_router(api_fco.router)
-
-
-@app.on_event("startup")
-def _startup_warm_feed() -> None:
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
     threading.Thread(target=_warm_opportunities_feed, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, lifespan=_lifespan)
+app.include_router(api_fco.router)
 
 
 # --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
@@ -91,6 +104,7 @@ async def _ai_rate_limit_middleware(request: Request, call_next):
     if request.method == "POST" and request.url.path.startswith("/ai/"):
         ip = request.client.host if request.client else ""
         if ip and not _rate_hit(_AI_RATE_IP, ip, _AI_RATE_LIMIT, _AI_RATE_WINDOW_S):
+            logger.warning("rate limit /ai excedido — ip=%s path=%s", ip, request.url.path)
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Limite de requisições /ai excedido — tente novamente em instantes."},
@@ -1447,9 +1461,16 @@ def projects_missing_inputs(body: Dict[str, Any], request: Request) -> dict:
         project_id = _persist_missing_inputs_project(inputs_snapshot, missing, body)
     client_ip = request.client.host if request.client else ""
     rate_ok = _notify_rate_ok(str(body.get("phone") or ""), client_ip)
+    if not rate_ok:
+        logger.warning(
+            "notify WhatsApp rate-limited — ip=%s phone=%s",
+            client_ip, re.sub(r"\D", "", str(body.get("phone") or ""))[-4:].rjust(4, "*"),
+        )
     notified = rate_ok and _notify_missing_inputs(
         missing, body, project_id=project_id, inputs=inputs_snapshot
     )
+    if notified:
+        logger.info("notify WhatsApp disparado — project_id=%s", project_id)
     return {
         "missing": missing,
         "complete": not missing,
@@ -1977,6 +1998,10 @@ def projects_collect_response(body: CollectResponseRequest, request: Request) ->
     """
     token = os.environ.get("COLLECT_RESPONSE_TOKEN", "").strip()
     if token and request.headers.get("X-Collect-Token", "") != token:
+        logger.warning(
+            "collect-response rejeitado — ip=%s project_id=%s",
+            request.client.host if request.client else "", body.project_id,
+        )
         raise HTTPException(status_code=403, detail="X-Collect-Token inválido ou ausente")
     client = db.get_client()
     if client is None:
@@ -2437,6 +2462,10 @@ def territorial_opportunities_refresh(request: Request) -> dict:
     """
     token = os.environ.get("OPPS_REFRESH_TOKEN", "").strip()
     if token and request.headers.get("X-Refresh-Token", "") != token:
+        logger.warning(
+            "refresh oportunidades rejeitado — ip=%s",
+            request.client.host if request.client else "",
+        )
         raise HTTPException(status_code=403, detail="X-Refresh-Token inválido ou ausente")
     opportunities_feed.reset_oportunidades_cache()
     items = opportunities.list_opportunities()
