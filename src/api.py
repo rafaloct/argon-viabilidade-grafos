@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from src import (
@@ -76,6 +76,26 @@ app.include_router(api_fco.router)
 @app.on_event("startup")
 def _startup_warm_feed() -> None:
     threading.Thread(target=_warm_opportunities_feed, daemon=True).start()
+
+
+# --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
+# Endpoints públicos que consomem créditos LLM — sem limite, qualquer cliente
+# poderia drenar a conta. 20 req/IP/hora por janela deslizante em memória.
+_AI_RATE_IP: Dict[str, List[float]] = {}
+_AI_RATE_LIMIT = 20
+_AI_RATE_WINDOW_S = 60 * 60
+
+
+@app.middleware("http")
+async def _ai_rate_limit_middleware(request: Request, call_next):
+    if request.method == "POST" and request.url.path.startswith("/ai/"):
+        ip = request.client.host if request.client else ""
+        if ip and not _rate_hit(_AI_RATE_IP, ip, _AI_RATE_LIMIT, _AI_RATE_WINDOW_S):
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Limite de requisições /ai excedido — tente novamente em instantes."},
+            )
+    return await call_next(request)
 
 _INPUTS_ADAPTER = TypeAdapter(MinimumViableProjectInputs)
 _INPUT_FIELDS = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}

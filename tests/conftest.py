@@ -14,6 +14,8 @@ import src.api as api
 def _reset_notify_rate_limits():
     api._NOTIFY_RATE_PHONE.clear()
     api._NOTIFY_RATE_IP.clear()
+    api._AI_RATE_IP.clear()
     yield
     api._NOTIFY_RATE_PHONE.clear()
     api._NOTIFY_RATE_IP.clear()
+    api._AI_RATE_IP.clear()

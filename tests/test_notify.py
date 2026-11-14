@@ -173,3 +173,22 @@ def test_missing_inputs_sem_phone_nao_consome_rate(client, monkeypatch):
     monkeypatch.setattr(httpx, "post", _fake_post(calls))
     res = client.post("/projects/missing-inputs", json={})
     assert res.json()["notify_rate_limited"] is False
+
+
+def test_ai_endpoints_rate_limit_por_ip(client):
+    """POST /ai/* consome créditos OpenRouter — 20 req/IP/hora, depois 429."""
+    for _ in range(20):
+        res = client.post("/ai/next-question", json={"inputs": {}})
+        assert res.status_code == 200
+    res = client.post("/ai/next-question", json={"inputs": {}})
+    assert res.status_code == 429
+    assert "Limite" in res.json()["detail"]
+
+
+def test_ai_rate_limit_nao_afeta_outras_rotas(client):
+    """O middleware só cobre POST /ai/* — outras rotas seguem livres."""
+    for _ in range(21):
+        res = client.post("/ai/next-question", json={"inputs": {}})
+    assert res.status_code == 429
+    assert client.get("/health").status_code == 200
+    assert client.post("/projects/missing-inputs", json={}).status_code == 200
