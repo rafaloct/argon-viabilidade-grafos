@@ -291,12 +291,17 @@ def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
     return inp
 
 
+_STARTED_AT = datetime.now(timezone.utc)
+
+
 @app.get("/health")
 def health() -> dict:
     return {
         "status": "ok",
         "version": __version__,
         "db_configured": db.get_client() is not None,
+        "feed": opportunities_feed.get_feed_status().get("fonte"),
+        "uptime_s": int((datetime.now(timezone.utc) - _STARTED_AT).total_seconds()),
     }
 
 
