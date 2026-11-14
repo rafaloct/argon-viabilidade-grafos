@@ -54,8 +54,27 @@ from src.engine import (
     detect_template_default_inheritance,
 )
 
+def _warm_opportunities_feed() -> None:
+    """Aquece o cache das fontes live (Transferegov/CGU/DOE) em background.
+
+    A primeira recoleta leva ~60-90s; sem o warm-up, o primeiro request a
+    ``/territorial/opportunities`` pós-deploy pagava esse custo síncrono.
+    Executado em daemon thread no startup — falha silenciosa por design
+    (a rota serve o snapshot estático mesmo sem live).
+    """
+    try:
+        opportunities.list_opportunities()
+    except Exception:
+        pass
+
+
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__)
 app.include_router(api_fco.router)
+
+
+@app.on_event("startup")
+def _startup_warm_feed() -> None:
+    threading.Thread(target=_warm_opportunities_feed, daemon=True).start()
 
 _INPUTS_ADAPTER = TypeAdapter(MinimumViableProjectInputs)
 _INPUT_FIELDS = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}

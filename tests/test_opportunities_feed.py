@@ -365,11 +365,20 @@ def test_cache_reusa_fetch_e_reset_forca_novo(monkeypatch):
 
 def test_get_feed_status_shape(monkeypatch):
     _todas_fontes_falham(monkeypatch)
+    feed.get_opportunities(STATIC)
     st = feed.get_feed_status()
     assert set(st["fontes"]) == {"transferegov", "portal_transparencia", "doe_to"}
     for fonte in st["fontes"].values():
         assert "status" in fonte and "itens" in fonte
     assert "fonte" in st and "live" in st
+
+
+def test_get_feed_status_cache_frio_nao_recoleta():
+    """Cache frio (pós-deploy/reset) reporta 'inicializando' sem disparar
+    recoleta síncrona — o warm-up em background da API popula o cache."""
+    st = feed.get_feed_status()
+    assert st["fonte"] == "inicializando"
+    assert st["fontes"] == {}
 
 
 # ---------------------------------------------------------------------------
@@ -396,6 +405,7 @@ def test_endpoint_opportunities_offline_retorna_snapshot(monkeypatch):
 def test_endpoint_opportunities_status(monkeypatch):
     _todas_fontes_falham(monkeypatch)
     client = TestClient(app)
+    client.get("/territorial/opportunities")  # popula o cache de fontes
     resp = client.get("/territorial/opportunities/status")
     assert resp.status_code == 200
     data = resp.json()
