@@ -871,3 +871,52 @@ def test_normalizar_emenda_fallback_liquidado_quando_empenhado_vazio():
     rec = feed._normalizar_emenda(_emenda(empenhado=""))
     assert rec["valor_global"] == 1000000.0
     assert rec["dados_parciais"] is False
+
+
+# ---------------------------------------------------------------------------
+# M100 — DOE-TO api.json (edições) na normalização
+# ---------------------------------------------------------------------------
+
+def _doe_edicao(edicao="7179", suplemento=False):
+    return {
+        "id": 9001,
+        "edicao": edicao,
+        "data": "10/11/2026",
+        "data_iso8601": "2026-11-10",
+        "suplemento": suplemento,
+        "paginas": 77,
+        "tamanho": "903.81 KB",
+        "downloads": 3645,
+        "link": "https://diariooficial.to.gov.br/edicoes/7179.pdf",
+        "imagem": "https://diariooficial.to.gov.br/capas/7179.jpg",
+    }
+
+
+def test_normalizar_doe_edicao_api_json():
+    rec = feed._normalizar_doe(_doe_edicao())
+    assert rec["id"] == "OPP-DOE-9001"
+    assert "7179" in rec["titulo"]
+    assert "10/11/2026" in rec["titulo"]
+    assert "77 pág." in rec["descricao"]
+    assert rec["link_oficial"].endswith("7179.pdf")
+    assert rec["categoria"] == "Publicação Oficial Estadual"
+    # edição não é linha de fomento: sem valor, sem município — parcial honesto
+    assert rec["valor_global"] is None
+    assert rec["municipios_elegiveis"] == []
+    assert rec["dados_parciais"] is True
+
+
+def test_normalizar_doe_edicao_suplemento_marcado():
+    rec = feed._normalizar_doe(_doe_edicao(suplemento=True))
+    assert "suplemento" in rec["titulo"]
+
+
+def test_normalizar_doe_item_generico_preservado():
+    rec = feed._normalizar_doe({
+        "titulo": "Portaria PROSPERAR 12/2026",
+        "resumo": "Concede incentivo fiscal",
+        "valor": 50000.0,
+        "link": "https://example.test/p",
+    })
+    assert rec["titulo"] == "Portaria PROSPERAR 12/2026"
+    assert rec["valor_global"] == 50000.0
