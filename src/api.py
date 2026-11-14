@@ -1965,12 +1965,19 @@ def _build_resposta_whatsapp(
 
 
 @app.post("/projects/collect-response")
-def projects_collect_response(body: CollectResponseRequest) -> dict:
+def projects_collect_response(body: CollectResponseRequest, request: Request) -> dict:
     """
     INBOUND do fluxo human-in-the-loop: o n8n devolve as respostas que o
     produtor enviou pelo WhatsApp; a plataforma mescla nos inputs MVPS do
     projeto persistido e recalcula os nós-raiz ainda pendentes.
+
+    Quando ``COLLECT_RESPONSE_TOKEN`` está configurado, exige o header
+    ``X-Collect-Token`` correspondente — sem ele, qualquer cliente poderia
+    injetar respostas arbitrárias em qualquer ``project_id`` conhecido.
     """
+    token = os.environ.get("COLLECT_RESPONSE_TOKEN", "").strip()
+    if token and request.headers.get("X-Collect-Token", "") != token:
+        raise HTTPException(status_code=403, detail="X-Collect-Token inválido ou ausente")
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)

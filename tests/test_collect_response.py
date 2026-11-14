@@ -386,3 +386,27 @@ def test_missing_inputs_evolution_message_carries_metadata(client, monkeypatch):
     assert sent["metadata"]["project_id"] == PROJECT_ID
     assert sent["metadata"]["callback_path"] == "/projects/collect-response"
     assert f"Ref.: {PROJECT_ID}" in sent["text"]
+
+
+def test_collect_response_token_protegido(client, monkeypatch):
+    """Com COLLECT_RESPONSE_TOKEN setado, o callback exige X-Collect-Token
+    (403 sem/com token errado; 200 com o correto). Sem a env, comportamento
+    aberto permanece — o workflow n8n passa a enviar quando a env existir."""
+    monkeypatch.setenv("COLLECT_RESPONSE_TOKEN", "tok-coleta")
+    fake = FakeSupabase(mvps_inputs={})
+    monkeypatch.setattr("src.db.get_client", lambda: fake)
+
+    res = _post(client, {"capacidade_produtiva_anual": "100"})
+    assert res.status_code == 403
+    res = client.post(
+        "/projects/collect-response",
+        json={"project_id": PROJECT_ID, "respostas": {"capacidade_produtiva_anual": "100"}},
+        headers={"X-Collect-Token": "errado"},
+    )
+    assert res.status_code == 403
+    res = client.post(
+        "/projects/collect-response",
+        json={"project_id": PROJECT_ID, "respostas": {"capacidade_produtiva_anual": "100"}},
+        headers={"X-Collect-Token": "tok-coleta"},
+    )
+    assert res.status_code == 200
