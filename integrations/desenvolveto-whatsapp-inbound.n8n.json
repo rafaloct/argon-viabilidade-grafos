@@ -14,7 +14,10 @@
       "name": "Webhook WhatsApp Inbound",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [0, 0],
+      "position": [
+        0,
+        0
+      ],
       "webhookId": "desenvolve-to-whatsapp-inbound"
     },
     {
@@ -25,19 +28,31 @@
       "name": "Extrair Mensagem (Evolution)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [220, 0]
+      "position": [
+        220,
+        0
+      ]
     },
     {
       "parameters": {
         "method": "GET",
-        "url": "={{ ($env.SUPABASE_URL || 'https://lgtphbbpgqnzduhtyate.supabase.co') + '/rest/v1/projects?select=id,missing_human_nodes&order=created_at.desc&limit=1' + ($json.project_ref ? '&id=eq.' + $json.project_ref : '&mvps_inputs->_respostas_coletadas->_meta->>phone=eq.' + $json.phone) }}",
+        "url": "={{ 'https://lgtphbbpgqnzduhtyate.supabase.co/rest/v1/projects?select=id,missing_human_nodes&order=created_at.desc&limit=1' + ($json.project_ref ? '&id=eq.' + $json.project_ref : '&mvps_inputs->_respostas_coletadas->_meta->>phone=eq.' + $json.phone) }}",
         "sendHeaders": true,
         "specifyHeaders": "keypair",
         "headerParameters": {
           "parameters": [
-            { "name": "apikey", "value": "={{ $env.SUPABASE_KEY }}" },
-            { "name": "Authorization", "value": "=Bearer {{ $env.SUPABASE_KEY }}" },
-            { "name": "Accept-Profile", "value": "viabilidade_graph" }
+            {
+              "name": "apikey",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxndHBoYmJwZ3FuemR1aHR5YXRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxOTIyNzEsImV4cCI6MjEwNTc2ODI3MX0.Z0dmQ2iv7qnv70TWKvueYwyY9GeBGteoDD2mIp5PLKI"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxndHBoYmJwZ3FuemR1aHR5YXRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxOTIyNzEsImV4cCI6MjEwNTc2ODI3MX0.Z0dmQ2iv7qnv70TWKvueYwyY9GeBGteoDD2mIp5PLKI"
+            },
+            {
+              "name": "Accept-Profile",
+              "value": "viabilidade_graph"
+            }
           ]
         },
         "options": {}
@@ -46,8 +61,12 @@
       "name": "Buscar Projeto (Supabase)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [440, 0],
-      "onError": "continueRegularOutput"
+      "position": [
+        440,
+        0
+      ],
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -57,18 +76,28 @@
       "name": "Montar Callback",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [660, 0]
+      "position": [
+        660,
+        0
+      ]
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
           "conditions": [
             {
               "id": "cond-projeto-encontrado",
               "leftValue": "={{ $json.encontrado }}",
               "rightValue": true,
-              "operator": { "type": "boolean", "operation": "true" }
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
             }
           ],
           "combinator": "and"
@@ -79,17 +108,23 @@
       "name": "Projeto Encontrado?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [880, 0]
+      "position": [
+        880,
+        0
+      ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ ($env.DESENVOLVETO_API_URL || 'https://desenvolveto.ipexdesenvolvimento.cloud') + '/projects/collect-response' }}",
+        "url": "https://desenvolveto.ipexdesenvolvimento.cloud/projects/collect-response",
         "sendHeaders": true,
         "specifyHeaders": "keypair",
         "headerParameters": {
           "parameters": [
-            { "name": "Content-Type", "value": "application/json" }
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
           ]
         },
         "sendBody": true,
@@ -102,7 +137,10 @@
       "name": "Callback collect-response",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1100, -120],
+      "position": [
+        1100,
+        -120
+      ],
       "onError": "continueRegularOutput"
     },
     {
@@ -113,7 +151,10 @@
         "specifyHeaders": "keypair",
         "headerParameters": {
           "parameters": [
-            { "name": "Content-Type", "value": "application/json" }
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
           ]
         },
         "sendBody": true,
@@ -128,7 +169,10 @@
       "name": "Responder WhatsApp (Evolution)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1320, -120],
+      "position": [
+        1320,
+        -120
+      ],
       "onError": "continueRegularOutput",
       "credentials": {
         "httpHeaderAuth": {
@@ -145,7 +189,10 @@
         "specifyHeaders": "keypair",
         "headerParameters": {
           "parameters": [
-            { "name": "Content-Type", "value": "application/json" }
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
           ]
         },
         "sendBody": true,
@@ -160,7 +207,10 @@
       "name": "Responder Sem Projeto (Evolution)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [1100, 120],
+      "position": [
+        1100,
+        120
+      ],
       "onError": "continueRegularOutput",
       "credentials": {
         "httpHeaderAuth": {
@@ -171,7 +221,7 @@
     },
     {
       "parameters": {
-        "content": "## Inbound — fecha o round trip human-in-the-loop\n\n**Entrada:** Evolution API dispara `MESSAGES_UPSERT` → `Webhook WhatsApp Inbound` (`POST /webhook/desenvolve-to-whatsapp-inbound`).\n\n**Roteamento do project_id:**\n1. `Ref.: <uuid>` na mensagem citada/digitada → `id=eq.<uuid>` no Supabase.\n2. Sem Ref. → lookup `projects.mvps_inputs->_respostas_coletadas->_meta->>phone = <telefone>` (gravado pela API em `/projects/missing-inputs` com `persist: true` ou `project_id`).\n\n**Callback:** `POST $DESENVOLVETO_API_URL/projects/collect-response` com `{ project_id, respostas, phone, origem: 'whatsapp-evolution' }`. A API mescla as respostas nos inputs MVPS, recalcula `missing_restante` e devolve `resposta_whatsapp`, que é reenviada ao produtor.\n\n**Env vars (n8n):** `SUPABASE_URL`, `SUPABASE_KEY`, `DESENVOLVETO_API_URL`.\n**Credencial Evolution:** `TDS Evolution apikey` (instância `tds_suporte_audiovisual`).\n\n**Parse de respostas:** `chave: valor`/`chave=valor` por linha; `1. valor` mapeia ao n-ésimo nó pendente; texto livre → `_respostas_coletadas` para revisão.",
+        "content": "## Inbound — fecha o round trip human-in-the-loop\n\n**Entrada:** Evolution API dispara `MESSAGES_UPSERT` → `Webhook WhatsApp Inbound` (`POST /webhook/desenvolve-to-whatsapp-inbound`).\n\n**Roteamento do project_id:**\n1. `Ref.: <uuid>` na mensagem citada/digitada → `id=eq.<uuid>` no Supabase.\n2. Sem Ref. → lookup `projects.mvps_inputs->_respostas_coletadas->_meta->>phone = <telefone>` (gravado pela API em `/projects/missing-inputs` com `persist: true` ou `project_id`).\n\n**Callback:** `POST $DESENVOLVETO_API_URL/projects/collect-response` com `{ project_id, respostas, phone, origem: 'whatsapp-evolution' }`. A API mescla as respostas nos inputs MVPS, recalcula `missing_restante` e devolve `resposta_whatsapp`, que é reenviada ao produtor.\n\n**Env vars (n8n):** `SUPABASE_URL`, `SUPABASE_KEY`, `DESENVOLVETO_API_URL`.\n**Credencial Evolution:** `TDS Evolution apikey` (instância `tds_suporte_audiovisual`).\n\n**Parse de respostas:** `chave: valor`/`chave=valor` por linha; `1. valor` mapeia ao n-ésimo nó pendente; texto livre → `_respostas_coletadas` para revisão.\n\n**NOTA DEPLOY (M103):** a instancia n8n tem N8N_BLOCK_ENV_ACCESS_IN_NODE — $env foi removido, valores literais. Buscar Projeto usa alwaysOutputData:true (Supabase [] emitiria 0 itens e mataria o fluxo). O evento Evolution chega via fan-out aditivo no workflow 'TDS — Evolution WhatsApp RAG Bot' (tds-evo-wa → repassa body p/ este webhook). Deploy realizado via update_full_workflow reaproveitando registros (create via Public API quebrado: FK workflow_entity.versionId→workflow_history).",
         "height": 460,
         "width": 560
       },
@@ -179,52 +229,83 @@
       "name": "Nota — Inbound Round Trip",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [0, 240]
+      "position": [
+        0,
+        240
+      ]
     }
   ],
   "connections": {
     "Webhook WhatsApp Inbound": {
       "main": [
         [
-          { "node": "Extrair Mensagem (Evolution)", "type": "main", "index": 0 }
+          {
+            "node": "Extrair Mensagem (Evolution)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
     "Extrair Mensagem (Evolution)": {
       "main": [
         [
-          { "node": "Buscar Projeto (Supabase)", "type": "main", "index": 0 }
+          {
+            "node": "Buscar Projeto (Supabase)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
     "Buscar Projeto (Supabase)": {
       "main": [
         [
-          { "node": "Montar Callback", "type": "main", "index": 0 }
+          {
+            "node": "Montar Callback",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
     "Montar Callback": {
       "main": [
         [
-          { "node": "Projeto Encontrado?", "type": "main", "index": 0 }
+          {
+            "node": "Projeto Encontrado?",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
     "Projeto Encontrado?": {
       "main": [
         [
-          { "node": "Callback collect-response", "type": "main", "index": 0 }
+          {
+            "node": "Callback collect-response",
+            "type": "main",
+            "index": 0
+          }
         ],
         [
-          { "node": "Responder Sem Projeto (Evolution)", "type": "main", "index": 0 }
+          {
+            "node": "Responder Sem Projeto (Evolution)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
     "Callback collect-response": {
       "main": [
         [
-          { "node": "Responder WhatsApp (Evolution)", "type": "main", "index": 0 }
+          {
+            "node": "Responder WhatsApp (Evolution)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     }
