@@ -574,9 +574,9 @@
     "Rotacionar segredos colados no chat (service_role, OpenRouter, chave-api-dados)"
   ],
   "session": "devin-cli",
-  "milestone_atual": "M101-DOE-APIJSON",
-  "status": "Ciclo DOE-TO completo (M101→M102c) + OPS-1 Java parity PASS — fila code-actionable esgotada; remanescentes exigem credenciais",
-  "resumo_ultimo_ciclo": "M103+M104 (PR #23 b944f9f): workflows n8n ativos + round trip E2E + header auth nos webhooks",
+  "milestone_atual": "M110-OBSERVABILITY",
+  "status": "Hardening producao M105-M110 entregue (PRs #24/#25); ops de envs/n8n parked aguardando gateway MCP",
+  "resumo_ultimo_ciclo": "M105 warm-up feed startup + /status 'inicializando' (verificado live prod); M106 refresh token opt-in; M107 rate limit WhatsApp 3/tel/24h+30/IP/h; M108 rate limit /ai 20/IP/h; M109 token collect-response opt-in; M110 logging observabilidade",
   "m103_n8n_roundtrip": {
     "escopo": "Deploy e verificacao E2E dos 3 workflows n8n versionados + wiring Evolution",
     "workflows": {
@@ -614,5 +614,23 @@
     "credencial_n8n": "TQFmVdo8Sakn4JUk 'Desenvolve TO Webhook Auth' (httpHeaderAuth X-DTO-Webhook-Auth)",
     "api_env": "N8N_WEBHOOK_AUTH_VALUE em staging+prod",
     "verificado": "403 sem header / 200 com header; notified:true em staging com auth; PR #23 squash b944f9f"
+  },
+  "m105_m110_hardening": {
+    "escopo": "Seguranca + resiliencia + observabilidade em endpoints publicos",
+    "entregue": [
+      "Warm-up daemon thread no startup: /status 'inicializando' em cache frio (antes: timeout >60s no 1o request pos-deploy — verificado live em prod 18:33)",
+      "OPPS_REFRESH_TOKEN opt-in: X-Refresh-Token exigido quando setado",
+      "COLLECT_RESPONSE_TOKEN opt-in: X-Collect-Token no callback inbound",
+      "Rate limit WhatsApp missing-inputs: 3/telefone/24h + 30/IP/hora (sliding window memoria)",
+      "Rate limit POST /ai/*: 20/IP/hora via middleware (creditos OpenRouter)",
+      "Logging 'desenvolveto': warm-up, rate-limit trips, 403s, notify (telefone mascarado)",
+      "README: rotas atualizadas + secao seguranca; .env.example completo"
+    ],
+    "ops_parked": "OPPS_REFRESH_TOKEN+COLLECT_RESPONSE_TOKEN nos envs Dokploy + headers nos workflows n8n (N0Ff3owUE4K3eQr3, 5c5n3A96xynoSidQ) — ordem: workflow primeiro; gateway MCP fora do ar no ciclo",
+    "evidencias": {
+      "prod_status_frio": "GET /territorial/opportunities/status → 'inicializando' 1.7s (antes timeout)",
+      "prod_warm": "100s depois: live+snapshot 2034 itens, 3 fontes ok",
+      "pytest": "670 verdes; conftest reseta dicts de rate limit"
+    }
   }
 }
