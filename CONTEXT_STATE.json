@@ -77,11 +77,7 @@
   "pending_human_inputs": [
     {
       "node_id": "SUPABASE_SERVICE_ROLE_AND_RLS_HARDENING",
-      "pergunta_ao_usuario": "Trocar SUPABASE_KEY no Dokploy/Codespaces pela service_role e restringir policies anon (migration 002 ja deu GRANTs de tabela; anon ainda le/grava projects, graph_nodes, graph_edges)"
-    },
-    {
-      "node_id": "OPPORTUNITIES_LIVE_ENVS_DOKPLOY",
-      "pergunta_ao_usuario": "Setar na UI Dokploy (envs write-only via MCP — saveEnvironment substitui o env inteiro e a leitura retorna REDACTED) em desenvolveto-prod e -staging: PORTAL_TRANSPARENCIA_API_KEY=<chave api-de-dados> e DOE_TO_FEED_URL=<endpoint JSON DOE-TO/SICS>. Transferegov ja funciona sem env (M87, api-publica)."
+      "pergunta_ao_usuario": "Service_role ja deployada (M99). Falta: endurecer policies RLS (deny anon writes) — SQL no dashboard Supabase ou Management PAT."
     },
     {
       "node_id": "N8N_CREATE_WORKFLOW_FK_FIX",
