@@ -30,6 +30,8 @@
 | M107 | Rate limit anti-spam no WhatsApp de `missing-inputs` (3/telefone/24h + 30/IP/h, sliding window em memória) | pytest 667 verdes; 3 testes novos | ✅ `d3e7c70` (develop) |
 | M108 | Rate limit 20 req/IP/hora nos `POST /ai/*` (middleware) — fecha drenagem de créditos OpenRouter | pytest: 21ª req → 429, outras rotas livres | ✅ PR #24 `c344636` |
 | M109 | Token opt-in `X-Collect-Token` em `/projects/collect-response` (`COLLECT_RESPONSE_TOKEN`) | pytest: 403 sem/errado, 200 correto | ✅ PR #24 `c344636` — wiring n8n parked c/ M106 |
+| M110 | Logging `desenvolveto` (warm-up, rate-limit trips, 403s, notify) + lifespan handler (deprecation removida) | suite limpa, 1 warning só (httpx/testclient 3rd-party) | ✅ PR #25 `824e7b3` |
+| M111 | `/health` enriquecido (feed + uptime) + `/config/public` não expõe chave não-anon (guarda role no JWT) | pytest: anon servida, service_role barrada | ✅ PR #26 `1355644` |
 
 ## Integrações operacionais (verificadas live)
 
