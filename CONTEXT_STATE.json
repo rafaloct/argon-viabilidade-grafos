@@ -77,11 +77,7 @@
   "pending_human_inputs": [
     {
       "node_id": "SUPABASE_SERVICE_ROLE_AND_RLS_HARDENING",
-      "pergunta_ao_usuario": "Trocar SUPABASE_KEY no Dokploy/Codespaces pela service_role e restringir policies anon (migration 002 ja deu GRANTs de tabela; anon ainda le/grava projects, graph_nodes, graph_edges)"
-    },
-    {
-      "node_id": "OPPORTUNITIES_LIVE_ENVS_DOKPLOY",
-      "pergunta_ao_usuario": "Setar na UI Dokploy (envs write-only via MCP — saveEnvironment substitui o env inteiro e a leitura retorna REDACTED) em desenvolveto-prod e -staging: PORTAL_TRANSPARENCIA_API_KEY=<chave api-de-dados> e DOE_TO_FEED_URL=<endpoint JSON DOE-TO/SICS>. Transferegov ja funciona sem env (M87, api-publica)."
+      "pergunta_ao_usuario": "Service_role ja deployada (M99). Falta: endurecer policies RLS (deny anon writes) — SQL no dashboard Supabase ou Management PAT."
     },
     {
       "node_id": "N8N_CREATE_WORKFLOW_FK_FIX",
@@ -580,7 +576,7 @@
   "session": "devin-cli",
   "milestone_atual": "M101-DOE-APIJSON",
   "status": "Ciclo DOE-TO completo (M101→M102c) + OPS-1 Java parity PASS — fila code-actionable esgotada; remanescentes exigem credenciais",
-  "resumo_ultimo_ciclo": "M103: 3 workflows n8n deployados/ativos, round trip WhatsApp verificado E2E (notified:true + inbound→collect-response), refresh diario 06:00 ativo, env N8N_MISSING_INPUTS_WEBHOOK em staging+prod",
+  "resumo_ultimo_ciclo": "M103+M104 (PR #23 b944f9f): workflows n8n ativos + round trip E2E + header auth nos webhooks",
   "m103_n8n_roundtrip": {
     "escopo": "Deploy e verificacao E2E dos 3 workflows n8n versionados + wiring Evolution",
     "workflows": {
@@ -613,5 +609,10 @@
     },
     "env_dokploy": "N8N_MISSING_INPUTS_WEBHOOK setado em staging+prod (redeploy ok)",
     "credencial_evolution": "tdsEvoCred001x 'TDS Evolution apikey' (httpHeaderAuth) — autentica verificada"
+  },
+  "m104_webhook_auth": {
+    "credencial_n8n": "TQFmVdo8Sakn4JUk 'Desenvolve TO Webhook Auth' (httpHeaderAuth X-DTO-Webhook-Auth)",
+    "api_env": "N8N_WEBHOOK_AUTH_VALUE em staging+prod",
+    "verificado": "403 sem header / 200 com header; notified:true em staging com auth; PR #23 squash b944f9f"
   }
 }

@@ -1350,12 +1350,16 @@ def get_opportunities(static_base: list[dict]) -> list[dict]:
 
 
 def get_feed_status() -> dict:
-    """Status das fontes live para o endpoint /territorial/opportunities/status."""
+    """Status das fontes live para o endpoint /territorial/opportunities/status.
+
+    Não dispara recoleta: em cache frio (recém-deploy) responde
+    ``"inicializando"`` — o warm-up em background da API popula o cache.
+    """
     c = _oportunidades_cache
     if c["fontes"] is None:
-        _live_items(time.monotonic())
+        return {"fonte": "inicializando", "live": c["live"], "fontes": {}}
     return {
         "fonte": c["fonte"] or ("live+snapshot" if c["live"] else "snapshot"),
         "live": c["live"],
-        "fontes": c["fontes"] or {},
+        "fontes": c["fontes"],
     }

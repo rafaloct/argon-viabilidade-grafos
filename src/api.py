@@ -8,13 +8,14 @@ import json
 import os
 import re
 import threading
+import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from src import (
@@ -54,8 +55,47 @@ from src.engine import (
     detect_template_default_inheritance,
 )
 
+def _warm_opportunities_feed() -> None:
+    """Aquece o cache das fontes live (Transferegov/CGU/DOE) em background.
+
+    A primeira recoleta leva ~60-90s; sem o warm-up, o primeiro request a
+    ``/territorial/opportunities`` pós-deploy pagava esse custo síncrono.
+    Executado em daemon thread no startup — falha silenciosa por design
+    (a rota serve o snapshot estático mesmo sem live).
+    """
+    try:
+        opportunities.list_opportunities()
+    except Exception:
+        pass
+
+
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__)
 app.include_router(api_fco.router)
+
+
+@app.on_event("startup")
+def _startup_warm_feed() -> None:
+    threading.Thread(target=_warm_opportunities_feed, daemon=True).start()
+
+
+# --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
+# Endpoints públicos que consomem créditos LLM — sem limite, qualquer cliente
+# poderia drenar a conta. 20 req/IP/hora por janela deslizante em memória.
+_AI_RATE_IP: Dict[str, List[float]] = {}
+_AI_RATE_LIMIT = 20
+_AI_RATE_WINDOW_S = 60 * 60
+
+
+@app.middleware("http")
+async def _ai_rate_limit_middleware(request: Request, call_next):
+    if request.method == "POST" and request.url.path.startswith("/ai/"):
+        ip = request.client.host if request.client else ""
+        if ip and not _rate_hit(_AI_RATE_IP, ip, _AI_RATE_LIMIT, _AI_RATE_WINDOW_S):
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Limite de requisições /ai excedido — tente novamente em instantes."},
+            )
+    return await call_next(request)
 
 _INPUTS_ADAPTER = TypeAdapter(MinimumViableProjectInputs)
 _INPUT_FIELDS = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
@@ -1271,6 +1311,57 @@ def _attach_collection_context(
         pass
 
 
+# --- Rate limit do envio WhatsApp (anti-spam) -------------------------------
+# O endpoint é público e dispara mensagens WhatsApp reais para o `phone`
+# informado — sem limite, qualquer cliente poderia spamar números arbitrários.
+# Janela deslizante em memória (reseta no deploy): 3 envios/telefone/24h e
+# 30 envios/IP/hora (cobre rotação de telefones pelo mesmo cliente).
+_NOTIFY_RATE_PHONE: Dict[str, List[float]] = {}
+_NOTIFY_RATE_IP: Dict[str, List[float]] = {}
+_NOTIFY_PHONE_LIMIT = 3
+_NOTIFY_PHONE_WINDOW_S = 24 * 60 * 60
+_NOTIFY_IP_LIMIT = 30
+_NOTIFY_IP_WINDOW_S = 60 * 60
+_NOTIFY_RATE_MAX_KEYS = 10_000
+
+
+def _rate_hit(table: Dict[str, List[float]], key: str, limit: int, window: float) -> bool:
+    now = time.monotonic()
+    hits = [t for t in table.get(key, []) if now - t < window]
+    if len(hits) >= limit:
+        table[key] = hits
+        return False
+    hits.append(now)
+    table[key] = hits
+    if len(table) > _NOTIFY_RATE_MAX_KEYS:
+        for k in [k for k, v in table.items() if not v or now - v[-1] > window]:
+            del table[k]
+        if len(table) > _NOTIFY_RATE_MAX_KEYS:
+            table.clear()
+    return True
+
+
+def _notify_rate_ok(phone: str, client_ip: str) -> bool:
+    """True se o envio WhatsApp pode prosseguir.
+
+    Sem telefone no corpo não há alvo de mensagem (o webhook n8n ainda é
+    chamado, mas nada é enviado) — o limite só se aplica a chamadas com
+    ``phone`` real, para não afetar o uso legítimo da Trilha.
+    """
+    digits = re.sub(r"\D", "", phone or "")
+    if not digits:
+        return True
+    if not _rate_hit(
+        _NOTIFY_RATE_PHONE, digits, _NOTIFY_PHONE_LIMIT, _NOTIFY_PHONE_WINDOW_S
+    ):
+        return False
+    if client_ip and not _rate_hit(
+        _NOTIFY_RATE_IP, client_ip, _NOTIFY_IP_LIMIT, _NOTIFY_IP_WINDOW_S
+    ):
+        return False
+    return True
+
+
 def _notify_missing_inputs(
     missing: List[Dict[str, str]],
     body: Dict[str, Any],
@@ -1335,13 +1426,17 @@ def _notify_missing_inputs(
 
 
 @app.post("/projects/missing-inputs")
-def projects_missing_inputs(body: Dict[str, Any]) -> dict:
+def projects_missing_inputs(body: Dict[str, Any], request: Request) -> dict:
     """OUTBOUND do fluxo human-in-the-loop.
 
     Retorna os nós-raiz pendentes + ``project_id`` (quando o projeto está
     persistido via ``project_id`` no corpo ou ``persist: true``) + ``inputs``
     (snapshot original) para que a resposta do produtor seja roteada de volta
     a ``POST /projects/collect-response``.
+
+    O envio WhatsApp passa por rate limit em memória (ver ``_notify_rate_ok``);
+    quando limitado, ``notified`` é ``False`` e ``notify_rate_limited`` vem
+    ``True`` — o restante da resposta segue funcional.
     """
     inputs_snapshot = _extract_inputs_snapshot(body)
     missing = detect_missing_human_inputs(inputs_snapshot)
@@ -1350,15 +1445,19 @@ def projects_missing_inputs(body: Dict[str, Any]) -> dict:
         _attach_collection_context(project_id, missing, body)
     elif body.get("persist"):
         project_id = _persist_missing_inputs_project(inputs_snapshot, missing, body)
+    client_ip = request.client.host if request.client else ""
+    rate_ok = _notify_rate_ok(str(body.get("phone") or ""), client_ip)
+    notified = rate_ok and _notify_missing_inputs(
+        missing, body, project_id=project_id, inputs=inputs_snapshot
+    )
     return {
         "missing": missing,
         "complete": not missing,
         "project_id": project_id,
         "inputs": inputs_snapshot,
         "template_defaults": detect_template_default_inheritance(inputs_snapshot),
-        "notified": _notify_missing_inputs(
-            missing, body, project_id=project_id, inputs=inputs_snapshot
-        ),
+        "notified": notified,
+        "notify_rate_limited": not rate_ok,
     }
 
 
@@ -1866,12 +1965,19 @@ def _build_resposta_whatsapp(
 
 
 @app.post("/projects/collect-response")
-def projects_collect_response(body: CollectResponseRequest) -> dict:
+def projects_collect_response(body: CollectResponseRequest, request: Request) -> dict:
     """
     INBOUND do fluxo human-in-the-loop: o n8n devolve as respostas que o
     produtor enviou pelo WhatsApp; a plataforma mescla nos inputs MVPS do
     projeto persistido e recalcula os nós-raiz ainda pendentes.
+
+    Quando ``COLLECT_RESPONSE_TOKEN`` está configurado, exige o header
+    ``X-Collect-Token`` correspondente — sem ele, qualquer cliente poderia
+    injetar respostas arbitrárias em qualquer ``project_id`` conhecido.
     """
+    token = os.environ.get("COLLECT_RESPONSE_TOKEN", "").strip()
+    if token and request.headers.get("X-Collect-Token", "") != token:
+        raise HTTPException(status_code=403, detail="X-Collect-Token inválido ou ausente")
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)
@@ -2318,13 +2424,20 @@ def territorial_opportunities_status() -> dict:
 
 
 @app.post("/territorial/opportunities/refresh")
-def territorial_opportunities_refresh() -> dict:
+def territorial_opportunities_refresh(request: Request) -> dict:
     """Força recoleta das fontes live de oportunidades (cache ~24h ignorado).
 
     Chamado pelo workflow n8n `desenvolveto-opportunities-refresh` (diário)
     e disponível para operação manual. Apenas URLs fixas/oficiais são
     consultadas — nenhuma URL controlada pelo cliente é usada.
+
+    Quando ``OPPS_REFRESH_TOKEN`` está configurado, exige o header
+    ``X-Refresh-Token`` correspondente — a recoleta é cara (~60-90s de
+    chamadas upstream) e não pode ser um alvo de abuso anônimo.
     """
+    token = os.environ.get("OPPS_REFRESH_TOKEN", "").strip()
+    if token and request.headers.get("X-Refresh-Token", "") != token:
+        raise HTTPException(status_code=403, detail="X-Refresh-Token inválido ou ausente")
     opportunities_feed.reset_oportunidades_cache()
     items = opportunities.list_opportunities()
     return {
