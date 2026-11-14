@@ -960,6 +960,176 @@ def _normalizar_emenda(item: dict) -> Optional[dict]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# M102 — extração de atos de fomento dos PDFs das edições DOE-TO
+# ---------------------------------------------------------------------------
+#
+# A edição inteira (M101) é informativa; o sinal real está nos atos internos
+# (decretos de incentivo, editais, extratos de convênio). Extração bounded:
+# ``DOE_TO_ATOS_MAX_EDICOES`` edições mais recentes (default 3, 0 desliga),
+# ``DOE_TO_ATOS_MAX_PAGINAS`` páginas por PDF (default 80) e
+# ``DOE_TO_ATOS_MAX_PDF_MB`` de payload (default 8). Qualquer falha é não
+# fatal — a edição normalizada permanece no radar.
+
+_ATO_TIPOS = (
+    "DECRETO", "LEI", "MEDIDA PROVIS[ÓO]RIA", "PORTARIA", "RESOLU[ÇC][ÃA]O",
+    "INSTRU[ÇC][ÃA]O NORMATIVA", "EDITAL", "CHAMADA P[ÚU]BLICA",
+    "AVISO DE LICITA[ÇC][ÃA]O", "EXTRATO DE CONV[ÊE]NIO",
+    "TERMO DE CONV[ÊE]NIO", "CONTRATO DE RATEIO",
+)
+_ATO_HEADER_RE = re.compile(
+    r"(?m)^\s{0,10}((?:" + "|".join(_ATO_TIPOS) + r")\b[^\n]{0,160}?N[ºOo°]?\s*"
+    r"[\d][\d./-]*[^\n]{0,160}?)\s*$"
+)
+# Keyword forte: sinal inequívoco de fomento — sozinha mantém qualquer ato.
+# Keyword fraca: "convênio"/"concessão"/"habilitação" aparecem em atos de
+# pessoal (ex.: designação de "Fiscal de Convênio") — só mantêm atos cujo
+# tipo é um instrumento de fomento (edital, chamada, extrato de convênio).
+_ATO_KW_FORTE_RE = re.compile(
+    r"incentiv|fomento|financiament|icms|prosperar|proind[úu]stria|"
+    r"fund[o0] constitucional|fno\b|subven[çc]|isen[çc][ãa]o|diferiment|"
+    r"cr[ée]dito presumido|regime (especial|diferenciado)|tare\b|"
+    r"chamada p[úu]blica|sele[çc][ãa]o p[úu]blica|capital de giro",
+    re.IGNORECASE,
+)
+_ATO_KW_FRACO_RE = re.compile(
+    r"cr[ée]dit|edital|concess[ãa]o|repasse|conv[êe]nio|habilita[çc][ãa]o|"
+    r"licita[çc][ãa]o|preg[ãa]o",
+    re.IGNORECASE,
+)
+_ATO_TIPOS_INSTRUMENTO = (
+    "EDITAL", "CHAMADA", "EXTRATO", "TERMO", "CONTRATO", "AVISO",
+)
+# Intimações/citações fiscais não são fomento (ruído real: ~40% dos headers da
+# Ed.7182) — só passam se houver keyword forte.
+_ATO_EXCLUSAO_RE = re.compile(r"NOTIFICA[ÇC][ÃA]O|CITA[ÇC][ÃA]O|INTIMA[ÇC][ÃA]O", re.IGNORECASE)
+_ATO_MAX_TITULO = 180
+_ATO_MAX_EMENTA = 400
+
+
+def _request_bytes(
+    url: str,
+    timeout: float = FETCH_TIMEOUT_SECONDS,
+    retries: int = FETCH_RETRIES,
+    max_bytes: int = 8 * 1024 * 1024,
+) -> Optional[bytes]:
+    """GET binário robusto com cap de tamanho — None em qualquer falha."""
+    for _attempt in range(retries + 1):
+        try:
+            with httpx.stream("GET", url, timeout=timeout) as resp:
+                resp.raise_for_status()
+                buf = bytearray()
+                for chunk in resp.iter_bytes(64 * 1024):
+                    buf += chunk
+                    if len(buf) > max_bytes:
+                        return None
+                return bytes(buf)
+        except Exception:  # noqa: BLE001 - indisponibilidade nunca quebra o radar
+            continue
+    return None
+
+
+def _pdf_texto_paginas(conteudo: bytes, max_paginas: int) -> Optional[str]:
+    """Texto de até ``max_paginas`` via pypdf — None sem texto/ausência da lib."""
+    try:
+        import io
+
+        from pypdf import PdfReader
+    except ImportError:
+        return None
+    try:
+        reader = PdfReader(io.BytesIO(conteudo))
+        partes = [p.extract_text() or "" for p in reader.pages[:max_paginas]]
+        texto = "\n".join(partes).strip()
+        return texto or None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def extrair_atos_doe(texto: str) -> list[dict]:
+    """Segmenta atos oficiais do texto de uma edição e filtra por sinal de fomento.
+
+    Retorna ``[{ato_titulo, ementa}]`` ordenado por aparição. Somente atos cujo
+    cabeçalho+ementa contenham keyword de fomento (incentivo, edital, convênio,
+    crédito, ICMS etc.) — nomeações/exonerações são descartadas.
+    """
+    if not texto:
+        return []
+    matches = list(_ATO_HEADER_RE.finditer(texto))
+    atos: list[dict] = []
+    for i, m in enumerate(matches):
+        titulo = re.sub(r"\s+", " ", m.group(1)).strip(" .")[:_ATO_MAX_TITULO]
+        inicio = m.end()
+        fim = matches[i + 1].start() if i + 1 < len(matches) else inicio + 2000
+        ementa = re.sub(r"\s+", " ", texto[inicio:fim]).strip()[:_ATO_MAX_EMENTA]
+        alvo = titulo + " " + ementa
+        forte = _ATO_KW_FORTE_RE.search(alvo)
+        instrumento = titulo.upper().startswith(_ATO_TIPOS_INSTRUMENTO)
+        if not forte and not (instrumento and _ATO_KW_FRACO_RE.search(alvo)):
+            continue
+        if _ATO_EXCLUSAO_RE.search(titulo) and not forte:
+            continue
+        atos.append({"ato_titulo": titulo, "ementa": ementa})
+    # dedup por título+ementa idênticos (atos replicados por município com
+    # ementas distintas permanecem — são oportunidades diferentes)
+    vistos: set[tuple[str, str]] = set()
+    return [
+        a for a in atos
+        if (k := (a["ato_titulo"], a["ementa"])) not in vistos and not vistos.add(k)
+    ]
+
+
+def _expandir_atos_doe(item: dict) -> list[dict]:
+    """Baixa o PDF de uma edição e devolve itens de atos de fomento.
+
+    Fail-open total: sem link, PDF inalcançável, PDF escaneado ou sem atos
+    relevantes → ``[]`` (a edição normalizada continua no radar).
+    """
+    link = str(item.get("link") or item.get("url") or "").strip()
+    if not link.lower().endswith((".pdf", "/download")) and "download" not in link.lower():
+        return []
+    edicao_id = item.get("id")
+    if edicao_id is None:
+        return []
+    try:
+        max_mb = int(os.environ.get("DOE_TO_ATOS_MAX_PDF_MB", "8"))
+        max_pag = int(os.environ.get("DOE_TO_ATOS_MAX_PAGINAS", "80"))
+    except ValueError:
+        max_mb, max_pag = 8, 80
+    pdf = _request_bytes(link, max_bytes=max_mb * 1024 * 1024)
+    if not pdf or not pdf.startswith(b"%PDF"):
+        return []
+    texto = _pdf_texto_paginas(pdf, max_pag)
+    if not texto:
+        return []
+    edicao = str(item.get("edicao") or edicao_id)
+    out: list[dict] = []
+    for seq, ato in enumerate(extrair_atos_doe(texto)[:30], start=1):
+        out.append(_oportunidade(
+            id_=f"OPP-DOE-ATO-{edicao_id}-{seq:02d}",
+            categoria="Ato Oficial Estadual",
+            fonte=f"DOE-TO Ed.{edicao} / api.json+pdf",
+            item={
+                "titulo": ato["ato_titulo"],
+                "descricao": ato["ementa"],
+                "link": link,
+            },
+            titulo_keys=("titulo",),
+            descricao_keys=("descricao",),
+            valor_keys=("valor_global", "valor"),
+            link_keys=("link",),
+            link_default=DOE_PORTAL_URL,
+        ))
+    return out
+
+
+def _atos_max_edicoes() -> int:
+    try:
+        return max(0, int(os.environ.get("DOE_TO_ATOS_MAX_EDICOES", "3")))
+    except ValueError:
+        return 3
+
+
 def _normalizar_doe(item: dict) -> dict:
     """Item do feed DOE-TO → oportunidade.
 
@@ -1073,6 +1243,11 @@ def _coletar_live() -> tuple[list[dict], dict]:
         raw = fetch_doe_to()
         fontes["doe_to"] = _st("ok" if raw is not None else "falha", len(raw or []), ts)
         itens += [_normalizar_doe(r) for r in raw or []]
+        max_ed = _atos_max_edicoes()
+        if raw and max_ed:
+            with ThreadPoolExecutor(max_workers=min(3, max_ed)) as pool:
+                for l in pool.map(_expandir_atos_doe, raw[:max_ed]):
+                    itens += l
     else:
         fontes["doe_to"] = _st("nao_configurado", 0, ts)
 

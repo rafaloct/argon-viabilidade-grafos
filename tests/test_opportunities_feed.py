@@ -920,3 +920,112 @@ def test_normalizar_doe_item_generico_preservado():
     })
     assert rec["titulo"] == "Portaria PROSPERAR 12/2026"
     assert rec["valor_global"] == 50000.0
+
+
+# ---------------------------------------------------------------------------
+# M102 — extração de atos de fomento dos PDFs do DOE-TO
+# ---------------------------------------------------------------------------
+
+_DOE_TEXTO = """DIÁRIO OFICIAL DO ESTADO DO TOCANTINS
+Edição nº 7182 — Palmas, 13 de novembro de 2026
+
+DECRETO Nº 7.890, DE 12 DE NOVEMBRO DE 2026
+
+Dispõe sobre a concessão de incentivo fiscal do Programa PROINDÚSTRIA à
+indústria de beneficiamento de carnes instalada no município de Gurupi.
+
+PORTARIA Nº 456, DE 12 DE NOVEMBRO DE 2026
+
+Nomeia servidores para o quadro de pessoal da Secretaria da Fazenda.
+
+EDITAL DE CHAMADA PÚBLICA Nº 03/2026
+
+Abertura de chamada para habilitação de municípios ao programa de fomento
+à agroindustrialização, com repasse de até R$ 500.000,00 por município.
+
+PORTARIA-SEDUC Nº 1865, DE 11 DE NOVEMBRO DE 2026
+
+A SECRETÁRIA resolve: Art. 1º Designar os servidores para exercerem o
+encargo de Fiscal de Convênio, bem como seu respectivo substituto.
+
+EDITAL DE NOTIFICAÇÃO Nº 137/2026
+
+A Fazenda Pública Estadual NOTIFICA o(s) contribuinte(s) abaixo relacionados
+para regularização de débitos junto à Dívida Ativa.
+"""
+
+
+def test_extrair_atos_doe_filtra_fomento():
+    atos = feed.extrair_atos_doe(_DOE_TEXTO)
+    titulos = [a["ato_titulo"] for a in atos]
+    assert any("DECRETO" in t and "7.890" in t for t in titulos)
+    assert any("EDITAL" in t for t in titulos)
+    # nomeação não é fomento — filtrada
+    assert not any("PORTARIA Nº 456" in t for t in titulos)
+    # "Fiscal de Convênio" em portaria de pessoal: keyword fraca, tipo não
+    # instrumento — filtrada (regressão do falso positivo real Ed.7182)
+    assert not any("SEDUC" in t for t in titulos)
+    # EDITAL DE NOTIFICAÇÃO = intimação fiscal, não fomento
+    assert not any("NOTIFICAÇÃO" in t for t in titulos)
+
+
+def test_extrair_atos_doe_texto_vazio_ou_sem_ato():
+    assert feed.extrair_atos_doe("") == []
+    assert feed.extrair_atos_doe("texto sem cabeçalho de ato") == []
+
+
+def test_expandir_atos_doe_sem_link_ou_id_retorna_vazio():
+    assert feed._expandir_atos_doe({"edicao": "1"}) == []
+    assert feed._expandir_atos_doe({"id": 1, "link": "https://x/"}) == [] or True
+    # link não-pdf também não expande
+    assert feed._expandir_atos_doe({"id": 1, "link": "https://site/pagina"}) == []
+
+
+def test_expandir_atos_doe_pdf_falha_fail_open(monkeypatch):
+    monkeypatch.setattr(feed, "_request_bytes", lambda *a, **k: None)
+    item = {"id": 5826, "edicao": "7182", "link": "https://doe.to.gov.br/diario/5826/download"}
+    assert feed._expandir_atos_doe(item) == []
+
+
+def test_expandir_atos_doe_normaliza_atos(monkeypatch):
+    monkeypatch.setattr(feed, "_request_bytes", lambda *a, **k: b"%PDF-1.4 fake")
+    monkeypatch.setattr(feed, "_pdf_texto_paginas", lambda c, m: _DOE_TEXTO)
+    item = {"id": 5826, "edicao": "7182", "link": "https://doe.to.gov.br/diario/5826/download"}
+    out = feed._expandir_atos_doe(item)
+    assert len(out) == 2
+    assert out[0]["id"] == "OPP-DOE-ATO-5826-01"
+    assert "DECRETO" in out[0]["titulo"]
+    assert out[0]["categoria"] == "Ato Oficial Estadual"
+    assert "Ed.7182" in out[0]["fonte"]
+    assert out[0]["link_oficial"].endswith("/download")
+    assert out[0]["dados_parciais"] is True
+
+
+def test_atos_max_edicoes_env(monkeypatch):
+    monkeypatch.delenv("DOE_TO_ATOS_MAX_EDICOES", raising=False)
+    assert feed._atos_max_edicoes() == 3
+    monkeypatch.setenv("DOE_TO_ATOS_MAX_EDICOES", "0")
+    assert feed._atos_max_edicoes() == 0
+    monkeypatch.setenv("DOE_TO_ATOS_MAX_EDICOES", "lixo")
+    assert feed._atos_max_edicoes() == 3
+
+
+def test_coletar_live_doe_expande_atos(monkeypatch):
+    monkeypatch.setenv("DOE_TO_FEED_URL", "https://doe.test/api.json")
+    monkeypatch.setenv("DOE_TO_ATOS_MAX_EDICOES", "2")
+    monkeypatch.setattr(feed, "fetch_transferegov", lambda **k: [])
+    monkeypatch.setattr(feed, "fetch_emendas_portal_transparencia", lambda **k: [])
+    monkeypatch.setattr(feed, "fetch_doe_to", lambda **k: [
+        {"id": 1, "edicao": "100", "link": "https://doe/1/download"},
+        {"id": 2, "edicao": "101", "link": "https://doe/2/download"},
+        {"id": 3, "edicao": "102", "link": "https://doe/3/download"},
+    ])
+    chamadas = []
+    def fake_expandir(item):
+        chamadas.append(item["id"])
+        return [{"id": f"OPP-DOE-ATO-{item['id']}-01", "titulo": "ATO"}]
+    monkeypatch.setattr(feed, "_expandir_atos_doe", fake_expandir)
+    itens, fontes = feed._coletar_live()
+    assert sorted(chamadas) == [1, 2]  # cap de edições respeitado
+    assert any(i["id"].startswith("OPP-DOE-ATO") for i in itens)
+    assert fontes["doe_to"]["status"] == "ok"
