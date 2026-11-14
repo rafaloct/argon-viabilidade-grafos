@@ -1079,6 +1079,39 @@ def extrair_atos_doe(texto: str) -> list[dict]:
     ]
 
 
+_MUN_PALAVRA = r"[A-ZÀ-Ý][a-zà-ÿ']+"
+_MUN_NOME = rf"{_MUN_PALAVRA}(?:\s+(?:{_MUN_PALAVRA}|d[a-z]+))*"
+_MUN_CAPS = r"[A-ZÀ-Ý]{3,}(?:\s+[A-ZÀ-Ý]+)*"
+_MUN_CITADO_RES = (
+    re.compile(rf"({_MUN_NOME})\s*/\s*TO\b"),
+    re.compile(rf"({_MUN_CAPS})\s*/\s*TO\b"),
+    re.compile(rf"Munic[íi]pio\s+d[a-z]{{1,3}}\s+({_MUN_NOME})", re.IGNORECASE),
+)
+
+
+def _municipios_citados_ato(titulo: str, ementa: str) -> list[str]:
+    """Municípios do TO citados no título+ementa do ato (canonicalizados).
+
+    Três padrões: ``Nome/TO`` title-case, ``NOME/TO`` caps e ``Município de X``.
+    Só nomes que batem na base canônica de 139 — capturas amplas falsas
+    ("COPA DOS CAMPEÕES 2026 em Araguaína") caem no filtro canônico. Cap de 3.
+    """
+    alvo = titulo + " " + ementa
+    out: list[str] = []
+    canon = _municipios_canonicos()
+    for rx in _MUN_CITADO_RES:
+        for m in rx.finditer(alvo):
+            nome = m.group(1).strip(" ,.")
+            if len(nome) < 3:
+                continue
+            oficial = canon.get(_sem_acento_casefold(nome))
+            if oficial and oficial not in out:
+                out.append(oficial)
+            if len(out) == 3:
+                return out
+    return out
+
+
 def _expandir_atos_doe(item: dict) -> list[dict]:
     """Baixa o PDF de uma edição e devolve itens de atos de fomento.
 
@@ -1105,15 +1138,19 @@ def _expandir_atos_doe(item: dict) -> list[dict]:
     edicao = str(item.get("edicao") or edicao_id)
     out: list[dict] = []
     for seq, ato in enumerate(extrair_atos_doe(texto)[:30], start=1):
+        citados = _municipios_citados_ato(ato["ato_titulo"], ato["ementa"])
+        item_ato = {
+            "titulo": ato["ato_titulo"],
+            "descricao": ato["ementa"],
+            "link": link,
+        }
+        if citados:
+            item_ato["municipio"] = "; ".join(citados)
         out.append(_oportunidade(
             id_=f"OPP-DOE-ATO-{edicao_id}-{seq:02d}",
             categoria="Ato Oficial Estadual",
             fonte=f"DOE-TO Ed.{edicao} / api.json+pdf",
-            item={
-                "titulo": ato["ato_titulo"],
-                "descricao": ato["ementa"],
-                "link": link,
-            },
+            item=item_ato,
             titulo_keys=("titulo",),
             descricao_keys=("descricao",),
             valor_keys=("valor_global", "valor"),
