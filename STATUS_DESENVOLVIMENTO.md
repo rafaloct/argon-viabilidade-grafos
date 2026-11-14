@@ -21,15 +21,22 @@
 | M101 | Feed DOE-TO `api.json` — edições diárias normalizadas | pytest + staging/prod `doe_to=ok` 11 itens | ✅ PR #18 `79486a5` |
 | M102 | Atos de fomento extraídos dos PDFs DOE (segmentação + filtro 2-tiers + exclusão intimações + dedup) | pytest + staging 66→41 atos de qualidade | ✅ PR #19 `6ed5908` |
 | M102b | Atribuição municipal nos atos via citação canônica | staging Araguaína/Palmas verificado | ✅ PR #20 |
+<<<<<<< HEAD
 | M102c | `valor_global` extraído da ementa dos atos (BR money) | pytest 660 verdes | ✅ PR #21 |
 | OPS-1 | `JAVA_CORE_URL` prod apontava p/ app de staging → corrigido p/ `app-connect-auxiliary-matrix-95cpdv` | `/health/parity` `PASS` diff R$0,00 | ✅ redeploy Dokploy |
+=======
+>>>>>>> origin/main
 
 ## Integrações operacionais (verificadas live)
 
 - Supabase (anon + service_role server-side, M99)
 - Transferegov API (planos de ação lazy por município)
+<<<<<<< HEAD
 - DOE-TO atos: PDFs das 3 edições recentes → 41 atos filtrados (convênios, chamadas, regimes SEFAZ) com atribuição municipal + valor
 - Java Core shadow parity: **PASS** em prod (antes JAVA_UNREACHABLE — URL apontava p/ staging)
+=======
+- DOE-TO atos: PDFs das 3 edições recentes → 41 atos filtrados (convênios, chamadas, regimes SEFAZ) com atribuição municipal
+>>>>>>> origin/main
 - Portal da Transparência CGU `/emendas` (`chave-api-dados`, recorte client-side honesto)
 - DOE-TO `api.json` (`DOE_TO_FEED_URL`, edições diárias)
 - OpenRouter (IA: extração CAPEX, anexos, STT, classificação, fallback OCR local)
