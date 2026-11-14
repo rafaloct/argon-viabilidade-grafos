@@ -117,3 +117,33 @@ def test_missing_inputs_endpoint(client):
     body = client.post("/projects/missing-inputs", json=full).json()
     assert [m["node_id"] for m in body["missing"]] == ["coeficientes_insumos"]
     assert body["complete"] is False
+
+
+def _jwt(role):
+    import base64, json
+    def b64(d):
+        return base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b"=").decode()
+    return f"{b64({'alg':'HS256'})}.{b64({'role':role,'ref':'x','exp':9999999999})}.sig"
+
+
+def test_config_public_expoem_anon(client, monkeypatch):
+    monkeypatch.setenv("SUPABASE_KEY", _jwt("anon"))
+    body = client.get("/config/public").json()
+    assert body["supabase_anon_key"].split(".")[1]
+
+
+def test_config_public_nao_vaza_service_role(client, monkeypatch):
+    """Se a env apontar uma chave não-anon (service_role por engano),
+    o endpoint não a expõe — retorna vazio."""
+    monkeypatch.setenv("SUPABASE_KEY", _jwt("service_role"))
+    monkeypatch.delenv("SUPABASE_ANON_KEY", raising=False)
+    body = client.get("/config/public").json()
+    assert body["supabase_anon_key"] == ""
+
+
+def test_config_public_anon_key_dedicada(client, monkeypatch):
+    """SUPABASE_ANON_KEY tem precedência sobre SUPABASE_KEY."""
+    monkeypatch.setenv("SUPABASE_KEY", _jwt("service_role"))
+    monkeypatch.setenv("SUPABASE_ANON_KEY", _jwt("anon"))
+    body = client.get("/config/public").json()
+    assert body["supabase_anon_key"].split(".")[1]
