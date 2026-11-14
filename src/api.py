@@ -10,6 +10,7 @@ import os
 import re
 import threading
 import time
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
@@ -80,13 +81,14 @@ def _warm_opportunities_feed() -> None:
         logger.exception("feed warm-up falhou — snapshot estático segue servindo")
 
 
-app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__)
-app.include_router(api_fco.router)
-
-
-@app.on_event("startup")
-def _startup_warm_feed() -> None:
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
     threading.Thread(target=_warm_opportunities_feed, daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, lifespan=_lifespan)
+app.include_router(api_fco.router)
 
 
 # --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
