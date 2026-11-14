@@ -2337,13 +2337,20 @@ def territorial_opportunities_status() -> dict:
 
 
 @app.post("/territorial/opportunities/refresh")
-def territorial_opportunities_refresh() -> dict:
+def territorial_opportunities_refresh(request: Request) -> dict:
     """Força recoleta das fontes live de oportunidades (cache ~24h ignorado).
 
     Chamado pelo workflow n8n `desenvolveto-opportunities-refresh` (diário)
     e disponível para operação manual. Apenas URLs fixas/oficiais são
     consultadas — nenhuma URL controlada pelo cliente é usada.
+
+    Quando ``OPPS_REFRESH_TOKEN`` está configurado, exige o header
+    ``X-Refresh-Token`` correspondente — a recoleta é cara (~60-90s de
+    chamadas upstream) e não pode ser um alvo de abuso anônimo.
     """
+    token = os.environ.get("OPPS_REFRESH_TOKEN", "").strip()
+    if token and request.headers.get("X-Refresh-Token", "") != token:
+        raise HTTPException(status_code=403, detail="X-Refresh-Token inválido ou ausente")
     opportunities_feed.reset_oportunidades_cache()
     items = opportunities.list_opportunities()
     return {

@@ -434,6 +434,23 @@ def test_endpoint_opportunities_refresh(monkeypatch):
     assert resp.json()["feed"]["fonte"] == "live+snapshot"
 
 
+def test_endpoint_refresh_token_protegido(monkeypatch):
+    """Com OPPS_REFRESH_TOKEN setado, o refresh exige X-Refresh-Token."""
+    _todas_fontes_falham(monkeypatch)
+    monkeypatch.setenv("OPPS_REFRESH_TOKEN", "tok-segredo")
+    client = TestClient(app)
+    assert client.post("/territorial/opportunities/refresh").status_code == 403
+    assert client.post(
+        "/territorial/opportunities/refresh",
+        headers={"X-Refresh-Token": "errado"},
+    ).status_code == 403
+    resp = client.post(
+        "/territorial/opportunities/refresh",
+        headers={"X-Refresh-Token": "tok-segredo"},
+    )
+    assert resp.status_code == 200
+
+
 def test_perfil_municipio_nao_casa_live_sem_municipio(monkeypatch):
     monkeypatch.setattr(feed, "fetch_transferegov", lambda **k: [
         {"titulo": "Programa sem localidade", "descricao": "x", "valor": 1.0}
