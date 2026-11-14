@@ -25,6 +25,9 @@
 | OPS-1 | `JAVA_CORE_URL` prod apontava p/ app de staging → corrigido p/ `app-connect-auxiliary-matrix-95cpdv` | `/health/parity` `PASS` diff R$0,00 staging+prod | ✅ redeploy Dokploy |
 | M103 | Deploy n8n: 3 workflows ativos (missing-inputs sync, whatsapp-inbound, opportunities-refresh 06:00) + fan-out Evolution + env `N8N_MISSING_INPUTS_WEBHOOK` | E2E live: `notified:true` stg+prod; inbound→Supabase→collect-response `atualizado:true`; exec n8n 6458 | ✅ PR #23 `b944f9f` |
 | M104 | Header auth `X-DTO-Webhook-Auth` nos webhooks n8n (cred dedicada) + `N8N_WEBHOOK_AUTH_VALUE` na API | live: 403 sem header / 200 com header; `notified:true` staging c/ auth | ✅ PR #23 `b944f9f` |
+| M105 | Warm-up do feed de oportunidades no startup (daemon thread) + `/status` honesto `inicializando` em cache frio | pytest 70 feed-verdes; antes `/status` timeout >60s pós-deploy | ✅ `40de771` (develop) |
+| M106 | `POST /territorial/opportunities/refresh` com token `OPPS_REFRESH_TOKEN` (opt-in; 403 sem `X-Refresh-Token`) | pytest: sem-header/errado→403, correto→200 | ✅ `bc49416` (develop) — **ops parked:** header no workflow n8n + env Dokploy aguardam gateway MCP |
+| M107 | Rate limit anti-spam no WhatsApp de `missing-inputs` (3/telefone/24h + 30/IP/h, sliding window em memória) | pytest 667 verdes; 3 testes novos | ✅ `d3e7c70` (develop) |
 
 ## Integrações operacionais (verificadas live)
 
