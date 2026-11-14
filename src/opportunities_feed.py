@@ -961,14 +961,39 @@ def _normalizar_emenda(item: dict) -> Optional[dict]:
 
 
 def _normalizar_doe(item: dict) -> dict:
+    """Item do feed DOE-TO → oportunidade.
+
+    Dois shapes suportados:
+    - Edição da API pública (``api.json``): ``id/edicao/data/data_iso8601/
+      suplemento/paginas/tamanho/downloads/link`` — publicação diária inteira,
+      entra como item informativo estadual (sem município nem valor).
+    - Item genérico de feed customizado via ``DOE_TO_FEED_URL``.
+    """
     seed = str(_pick(item, "titulo", "title", "manchete", "resumo") or item)
+    rec = dict(item)
+    edicao = str(item.get("edicao") or "").strip()
+    if edicao and not _pick(item, "titulo", "title", "manchete"):
+        data_pub = str(item.get("data") or item.get("data_iso8601") or "").strip()
+        supl = " (suplemento)" if item.get("suplemento") else ""
+        rec["titulo"] = f"DOE-TO — Edição nº {edicao}{supl}" + (
+            f" · {data_pub}" if data_pub else "")
+        meta = [
+            f"{item['paginas']} pág." if item.get("paginas") else None,
+            str(item["tamanho"]) if item.get("tamanho") else None,
+            "edição diária do Diário Oficial do Estado do Tocantins",
+        ]
+        rec["descricao_doe"] = " · ".join(p for p in meta if p)
     return _oportunidade(
-        id_=str(item.get("id") or f"OPP-DOE-LIVE-{_hash_curto('doe', seed)}"),
-        categoria="Incentivo Fiscal Estadual",
-        fonte="DOE-TO / SICS (live)",
-        item=item,
+        id_=str(
+            item.get("id") and f"OPP-DOE-{item['id']}"
+            or f"OPP-DOE-LIVE-{_hash_curto('doe', seed)}"
+        ),
+        categoria="Publicação Oficial Estadual",
+        fonte="DOE-TO / api.json (live)",
+        item=rec,
         titulo_keys=("titulo", "title", "manchete", "ato", "portaria"),
-        descricao_keys=("resumo", "ementa", "descricao", "texto", "conteudo"),
+        descricao_keys=(
+            "descricao_doe", "resumo", "ementa", "descricao", "texto", "conteudo"),
         valor_keys=("valor_global", "valor", "montante"),
         orgao_keys=("orgao", "secretaria", "emissor"),
         link_keys=("link", "url", "link_oficial"),
