@@ -1061,7 +1061,8 @@ def extrair_atos_doe(texto: str) -> list[dict]:
         titulo = re.sub(r"\s+", " ", m.group(1)).strip(" .")[:_ATO_MAX_TITULO]
         inicio = m.end()
         fim = matches[i + 1].start() if i + 1 < len(matches) else inicio + 2000
-        ementa = re.sub(r"\s+", " ", texto[inicio:fim]).strip()[:_ATO_MAX_EMENTA]
+        bloco = re.sub(r"\s+", " ", texto[inicio:fim]).strip()
+        ementa = bloco[:_ATO_MAX_EMENTA]
         alvo = titulo + " " + ementa
         forte = _ATO_KW_FORTE_RE.search(alvo)
         instrumento = titulo.upper().startswith(_ATO_TIPOS_INSTRUMENTO)
@@ -1069,7 +1070,13 @@ def extrair_atos_doe(texto: str) -> list[dict]:
             continue
         if _ATO_EXCLUSAO_RE.search(titulo) and not forte:
             continue
-        atos.append({"ato_titulo": titulo, "ementa": ementa})
+        atos.append({
+            "ato_titulo": titulo,
+            "ementa": ementa,
+            # valor buscado no bloco inteiro — extratos trazem "Valor global:
+            # R$ X" depois de Objeto/Base Legal, fora da janela de 400 chars
+            "valor": _valor_citado_ato(titulo, bloco[:4000]),
+        })
     # dedup por título+ementa idênticos (atos replicados por município com
     # ementas distintas permanecem — são oportunidades diferentes)
     vistos: set[tuple[str, str]] = set()
@@ -1159,9 +1166,8 @@ def _expandir_atos_doe(item: dict) -> list[dict]:
             "descricao": ato["ementa"],
             "link": link,
         }
-        valor = _valor_citado_ato(ato["ato_titulo"], ato["ementa"])
-        if valor is not None:
-            item_ato["valor"] = valor
+        if ato.get("valor") is not None:
+            item_ato["valor"] = ato["valor"]
         if citados:
             item_ato["municipio"] = "; ".join(citados)
         out.append(_oportunidade(
