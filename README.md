@@ -99,7 +99,7 @@ pip install -r requirements-dev.txt
 # Teste de regressão estrito (Planilha Legada vs DAG Corrigido)
 python -m src.cli --self-test
 
-# Executar a suíte de 95 testes automatizados (unit, integration e e2e)
+# Executar a suíte de testes automatizados (unit, integration e e2e)
 pytest -v
 ```
 

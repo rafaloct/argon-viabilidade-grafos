@@ -291,12 +291,17 @@ def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
     return inp
 
 
+_STARTED_AT = datetime.now(timezone.utc)
+
+
 @app.get("/health")
 def health() -> dict:
     return {
         "status": "ok",
         "version": __version__,
         "db_configured": db.get_client() is not None,
+        "feed": opportunities_feed.get_feed_status().get("fonte"),
+        "uptime_s": int((datetime.now(timezone.utc) - _STARTED_AT).total_seconds()),
     }
 
 
@@ -666,6 +671,32 @@ def project_documentacao_status(project_id: str, body: DocStatusRequest) -> dict
 # -----------------------------------------------------------------------------
 
 
+def _public_anon_key() -> str:
+    """Anon key para a SPA — com guarda: se a env apontar uma chave
+    não-anon (ex.: service_role configurada por engano em SUPABASE_KEY),
+    o endpoint não a expõe e loga o erro."""
+    key = (
+        os.environ.get("SUPABASE_ANON_KEY")
+        or os.environ.get("SUPABASE_KEY")
+        or ""
+    ).strip()
+    if not key:
+        return ""
+    try:
+        payload = key.split(".")[1]
+        payload += "=" * (-len(payload) % 4)
+        role = json.loads(base64.urlsafe_b64decode(payload)).get("role")
+        if role != "anon":
+            logger.error(
+                "/config/public: chave Supabase com role=%r não é anon — não exposta",
+                role,
+            )
+            return ""
+    except Exception:
+        pass  # não-JWT: expõe como está (compat)
+    return key
+
+
 @app.get("/config/public")
 def config_public() -> dict:
     """Config pública para a SPA se autenticar no Supabase Auth
@@ -673,7 +704,7 @@ def config_public() -> dict:
     return {
         "supabase_url": os.environ.get(
             "SUPABASE_URL", "https://lgtphbbpgqnzduhtyate.supabase.co"),
-        "supabase_anon_key": os.environ.get("SUPABASE_KEY", ""),
+        "supabase_anon_key": _public_anon_key(),
         "auth_required": True,
     }
 
