@@ -942,6 +942,11 @@ EDITAL DE CHAMADA PÚBLICA Nº 03/2026
 
 Abertura de chamada para habilitação de municípios ao programa de fomento
 à agroindustrialização, com repasse de até R$ 500.000,00 por município.
+
+PORTARIA-SEDUC Nº 1865, DE 11 DE NOVEMBRO DE 2026
+
+A SECRETÁRIA resolve: Art. 1º Designar os servidores para exercerem o
+encargo de Fiscal de Convênio, bem como seu respectivo substituto.
 """
 
 
@@ -952,6 +957,9 @@ def test_extrair_atos_doe_filtra_fomento():
     assert any("EDITAL" in t for t in titulos)
     # nomeação não é fomento — filtrada
     assert not any("PORTARIA Nº 456" in t for t in titulos)
+    # "Fiscal de Convênio" em portaria de pessoal: keyword fraca, tipo não
+    # instrumento — filtrada (regressão do falso positivo real Ed.7182)
+    assert not any("SEDUC" in t for t in titulos)
 
 
 def test_extrair_atos_doe_texto_vazio_ou_sem_ato():

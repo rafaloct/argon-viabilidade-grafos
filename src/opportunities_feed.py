@@ -981,12 +981,24 @@ _ATO_HEADER_RE = re.compile(
     r"(?m)^\s{0,10}((?:" + "|".join(_ATO_TIPOS) + r")\b[^\n]{0,160}?N[ºOo°]?\s*"
     r"[\d][\d./-]*[^\n]{0,160}?)\s*$"
 )
-_ATO_KEYWORDS_RE = re.compile(
-    r"incentiv|fomento|financiament|cr[ée]dit|icms|prosperar|proind[úu]stria|"
-    r"fund[o0] constitucional|fno\b|subven[çc]|edital|chamada p[úu]blica|"
-    r"sele[çc][ãa]o p[úu]blica|isen[çc][ãa]o|diferiment|concess[ãa]o|"
-    r"repasse|conv[êe]nio|habilita[çc][ãa]o",
+# Keyword forte: sinal inequívoco de fomento — sozinha mantém qualquer ato.
+# Keyword fraca: "convênio"/"concessão"/"habilitação" aparecem em atos de
+# pessoal (ex.: designação de "Fiscal de Convênio") — só mantêm atos cujo
+# tipo é um instrumento de fomento (edital, chamada, extrato de convênio).
+_ATO_KW_FORTE_RE = re.compile(
+    r"incentiv|fomento|financiament|icms|prosperar|proind[úu]stria|"
+    r"fund[o0] constitucional|fno\b|subven[çc]|isen[çc][ãa]o|diferiment|"
+    r"cr[ée]dito presumido|regime (especial|diferenciado)|tare\b|"
+    r"chamada p[úu]blica|sele[çc][ãa]o p[úu]blica|capital de giro",
     re.IGNORECASE,
+)
+_ATO_KW_FRACO_RE = re.compile(
+    r"cr[ée]dit|edital|concess[ãa]o|repasse|conv[êe]nio|habilita[çc][ãa]o|"
+    r"licita[çc][ãa]o|preg[ãa]o",
+    re.IGNORECASE,
+)
+_ATO_TIPOS_INSTRUMENTO = (
+    "EDITAL", "CHAMADA", "EXTRATO", "TERMO", "CONTRATO", "AVISO",
 )
 _ATO_MAX_TITULO = 180
 _ATO_MAX_EMENTA = 400
@@ -1047,7 +1059,11 @@ def extrair_atos_doe(texto: str) -> list[dict]:
         inicio = m.end()
         fim = matches[i + 1].start() if i + 1 < len(matches) else inicio + 2000
         ementa = re.sub(r"\s+", " ", texto[inicio:fim]).strip()[:_ATO_MAX_EMENTA]
-        if not _ATO_KEYWORDS_RE.search(titulo + " " + ementa):
+        alvo = titulo + " " + ementa
+        instrumento = titulo.upper().startswith(_ATO_TIPOS_INSTRUMENTO)
+        if not _ATO_KW_FORTE_RE.search(alvo) and not (
+            instrumento and _ATO_KW_FRACO_RE.search(alvo)
+        ):
             continue
         atos.append({"ato_titulo": titulo, "ementa": ementa})
     return atos
