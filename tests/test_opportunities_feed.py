@@ -1029,3 +1029,24 @@ def test_coletar_live_doe_expande_atos(monkeypatch):
     assert sorted(chamadas) == [1, 2]  # cap de edições respeitado
     assert any(i["id"].startswith("OPP-DOE-ATO") for i in itens)
     assert fontes["doe_to"]["status"] == "ok"
+
+
+def test_municipios_citados_ato_canonico():
+    f = feed._municipios_citados_ato
+    assert f("EXTRATO", "Realizar a COPA DOS CAMPEÕES 2026 em Araguaína/TO") == ["Araguaína"]
+    assert f("EXTRATO", "em ARAGUAÍNA/TO") == ["Araguaína"]
+    assert f("DECRETO", "no município de Gurupi") == ["Gurupi"]
+    assert f("PORTARIA", "atos em São Paulo/SP") == []
+    assert f("EDITAL", "municípios de Praia Norte/TO e Nazaré/TO") == ["Praia Norte", "Nazaré"]
+
+
+def test_expandir_atos_doe_atribui_municipio(monkeypatch):
+    monkeypatch.setattr(feed, "_request_bytes", lambda *a, **k: b"%PDF-1.4 fake")
+    texto = """EXTRATO DE CONVÊNIO Nº 001/2026
+
+Realizar a COPA DOS CAMPEÕES 2026 em Araguaína/TO.
+"""
+    monkeypatch.setattr(feed, "_pdf_texto_paginas", lambda c, m: texto)
+    item = {"id": 9, "edicao": "1", "link": "https://doe/9/download"}
+    out = feed._expandir_atos_doe(item)
+    assert out[0]["municipios_elegiveis"] == ["Araguaína"]
