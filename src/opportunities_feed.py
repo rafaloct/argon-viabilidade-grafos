@@ -1112,6 +1112,21 @@ def _municipios_citados_ato(titulo: str, ementa: str) -> list[str]:
     return out
 
 
+_VALOR_RS_RE = re.compile(
+    r"R\$\s*([\d][\d.]*,\d{2})"
+    r"|valor (?:global|total|estimado)[:\s]*(?:R\$\s*)?([\d][\d.]*,\d{2})",
+    re.IGNORECASE,
+)
+
+
+def _valor_citado_ato(titulo: str, ementa: str) -> Optional[float]:
+    """Primeiro valor R$ explícito na ementa — None quando ausente/ambíguo."""
+    m = _VALOR_RS_RE.search(titulo + " " + ementa)
+    if not m:
+        return None
+    return _to_float_br(m.group(1) or m.group(2))
+
+
 def _expandir_atos_doe(item: dict) -> list[dict]:
     """Baixa o PDF de uma edição e devolve itens de atos de fomento.
 
@@ -1144,6 +1159,9 @@ def _expandir_atos_doe(item: dict) -> list[dict]:
             "descricao": ato["ementa"],
             "link": link,
         }
+        valor = _valor_citado_ato(ato["ato_titulo"], ato["ementa"])
+        if valor is not None:
+            item_ato["valor"] = valor
         if citados:
             item_ato["municipio"] = "; ".join(citados)
         out.append(_oportunidade(

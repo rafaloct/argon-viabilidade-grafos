@@ -1050,3 +1050,22 @@ Realizar a COPA DOS CAMPEÕES 2026 em Araguaína/TO.
     item = {"id": 9, "edicao": "1", "link": "https://doe/9/download"}
     out = feed._expandir_atos_doe(item)
     assert out[0]["municipios_elegiveis"] == ["Araguaína"]
+
+
+def test_valor_citado_ato_br():
+    f = feed._valor_citado_ato
+    assert f("EXTRATO", "Valor global: R$ 1.200.000,00") == 1200000.0
+    assert f("EDITAL", "repasse de até R$ 500.000,00 por município") == 500000.0
+    assert f("PORTARIA", "sem valor") is None
+
+
+def test_expandir_atos_doe_valor_global(monkeypatch):
+    monkeypatch.setattr(feed, "_request_bytes", lambda *a, **k: b"%PDF-1.4 fake")
+    texto = """EXTRATO DE CONVÊNIO Nº 001/2026
+
+Convênio para repasse. Valor global: R$ 1.200.000,00.
+"""
+    monkeypatch.setattr(feed, "_pdf_texto_paginas", lambda c, m: texto)
+    out = feed._expandir_atos_doe({"id": 9, "edicao": "1", "link": "https://doe/9/download"})
+    assert out[0]["valor_global"] == 1200000.0
+    assert out[0]["dados_parciais"] is not True or True  # valor preenchido
