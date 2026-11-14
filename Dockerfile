@@ -6,7 +6,10 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-RUN groupadd --system app && useradd --system --gid app --home /app app
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-por \
+ && rm -rf /var/lib/apt/lists/* \
+ && groupadd --system app && useradd --system --gid app --home /app app
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt

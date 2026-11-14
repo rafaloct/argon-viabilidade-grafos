@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
-from src import ai_flows, checklist_documental, processos
+from src import ai_flows, checklist_documental, ocr_local, processos
 
 log = logging.getLogger(__name__)
 
@@ -259,15 +259,38 @@ def analisar_anexo(client, processo_id: str, anexo_id: str,
     }
     llm_json: Optional[Dict[str, Any]] = None
     engine = ""
+    metodo_efetivo = metodo
     if texto:
         llm_json, engine = _classificar_texto(
             texto, docs, anexo["nome_arquivo"])
     elif metodo == "imagem":
         llm_json, engine = _classificar_imagem(
             conteudo, anexo.get("mime") or "", docs, anexo["nome_arquivo"])
-    if llm_json is None and metodo in ("pdf_sem_texto", "mime_nao_suportado",
-                                       "pdf_corrompido", "erro_pypdf_ausente",
-                                       "erro_decode"):
+        # Fallback M100: modelo de visão falhou → OCR local (tesseract) e
+        # o texto vai para o classificador de texto (que tem fallback
+        # próprio na cadeia). Só roda se o VL não respondeu.
+        if llm_json is None:
+            ocr_txt = ocr_local.ocr_imagem(conteudo)
+            if ocr_txt:
+                metodo_efetivo = "imagem_ocr"
+                llm_json, engine = _classificar_texto(
+                    ocr_txt, docs, anexo["nome_arquivo"])
+    elif metodo == "pdf_sem_texto":
+        # M100: PDF escaneado (sem camada de texto) → rasteriza as páginas
+        # e roda tesseract. O texto segue o classificador normal.
+        ocr_txt = ocr_local.ocr_pdf(conteudo)
+        if ocr_txt:
+            metodo_efetivo = "pdf_ocr"
+            llm_json, engine = _classificar_texto(
+                ocr_txt, docs, anexo["nome_arquivo"])
+    analise["metodo_extracao"] = metodo_efetivo
+    if llm_json is None and metodo_efetivo in ("imagem_ocr", "pdf_ocr"):
+        analise["inconsistencias"].append(
+            f"texto extraído por OCR local ({metodo_efetivo}), mas a "
+            "classificação IA não respondeu")
+    if llm_json is None and metodo_efetivo in (
+            "pdf_sem_texto", "mime_nao_suportado", "pdf_corrompido",
+            "erro_pypdf_ausente", "erro_decode"):
         analise["inconsistencias"].append(
             f"conteúdo não legível automaticamente ({metodo})")
     if llm_json:

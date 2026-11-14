@@ -31,7 +31,7 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
-from src import ai_flows, anexo_analise
+from src import ai_flows, anexo_analise, ocr_local
 
 log = logging.getLogger(__name__)
 
@@ -354,11 +354,33 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
             "preencha os itens manualmente.")
         return out
 
+    llm_json: Optional[Dict[str, Any]] = None
+    engine = ""
+    metodo_efetivo = metodo
+    ilegivel = False
     if texto:
         llm_json, engine = _extrair_via_texto(texto, nome_arquivo)
     elif metodo == "imagem":
         llm_json, engine = _extrair_via_imagem(conteudo, mime, nome_arquivo)
+        # Fallback M100: modelo de visão falhou → OCR local (tesseract)
+        # e o texto segue a cadeia de texto (que tem fallback próprio).
+        if llm_json is None:
+            ocr_txt = ocr_local.ocr_imagem(conteudo)
+            if ocr_txt:
+                metodo_efetivo = "imagem_ocr"
+                llm_json, engine = _extrair_via_texto(ocr_txt, nome_arquivo)
+    elif metodo == "pdf_sem_texto":
+        # M100: PDF escaneado → rasteriza (pypdfium2) + tesseract por página.
+        ocr_txt = ocr_local.ocr_pdf(conteudo)
+        if ocr_txt:
+            metodo_efetivo = "pdf_ocr"
+            llm_json, engine = _extrair_via_texto(ocr_txt, nome_arquivo)
+        else:
+            ilegivel = True
     else:
+        ilegivel = True
+    out["metodo_extracao"] = metodo_efetivo
+    if ilegivel:
         out["avisos"].append(
             "Não consegui ler este arquivo — envie uma foto nítida ou um "
             "PDF do orçamento, ou preencha os itens manualmente.")
