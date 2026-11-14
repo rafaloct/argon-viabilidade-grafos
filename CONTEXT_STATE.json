@@ -572,15 +572,15 @@
     "pendente": "RESOLVIDO 2026-11-13: verificado live — staging portal_transparencia=ok 2198 itens; prod portal_transparencia=ok 2198 itens. Chave chega ao processo nos dois ambientes. doe_to segue nao_configurado (DOE_TO_FEED_URL nao setada)."
   },
   "parked_followups": [
-    "RLS: endurecer policies (deny anon writes) — exige SQL no dashboard Supabase ou Management PAT; service key ja deployada no servidor",
+    "RLS: endurecer policies (deny anon writes) — exige SQL no dashboard Supabase ou Management PAT; service key ja deployada",
+    "n8n workflow create (whatsapp-inbound/missing-inputs): MCP n8n expoe 0 tools — exige UI da instancia ou token de API",
+    "EVOLUTION_* + N8N_MISSING_INPUTS_WEBHOOK: missing-inputs responde notified=false — webhook/Evolution nao configurados; precisa das credenciais/URL do webhook",
     "Vocacoes dos 20 municipios ex-faltantes: refinamento quando Perfil SEPLAN-TO acessivel",
-    "Envs Dokploy remanescentes: EVOLUTION_*, N8N_MISSING_INPUTS_WEBHOOK (verificar se existiam antes do overwrite de staging) — DOE_TO_FEED_URL resolvido em M101",
-    "n8n workflow create/fix: MCP sem tool de create confirmada",
-    "Dedup de gaps por nome de documento: RESOLVIDO como nao-defeito (verificado M98+M100 — _build_gaps em credit_review.py e _pendentes_por_fase em export_pacote.py ja deduplicam por doc/fase)",
-    "Emendas individuais TO: cobertura limitada ao cap de paginas por exercicio (honesta, nao exaustiva)"
+    "Emendas individuais TO: cobertura limitada ao cap de paginas por exercicio (honesta)",
+    "Rotacionar segredos colados no chat (service_role, OpenRouter, chave-api-dados)"
   ],
   "session": "devin-cli",
   "milestone_atual": "M101-DOE-APIJSON",
-  "status": "M102c em prod + paridade Java/Python PASS (host corrigido)",
+  "status": "Ciclo DOE-TO completo (M101→M102c) + OPS-1 Java parity PASS — fila code-actionable esgotada; remanescentes exigem credenciais",
   "resumo_ultimo_ciclo": "DOE-TO feed live: DOE_TO_FEED_URL=https://diariooficial.to.gov.br/api.json aplicada em staging+prod via Dokploy MCP. Verificado staging: doe_to=ok, 11 edicoes (OPP-DOE-5826 Ed.7182 13/11/2026 89pag), links doe.to.gov.br reais. 3 testes novos; feed 58 verdes."
 }
