@@ -8,6 +8,7 @@ from src.api import app
 
 NOTIFY_ENVS = (
     "N8N_MISSING_INPUTS_WEBHOOK",
+    "N8N_WEBHOOK_AUTH_VALUE",
     "EVOLUTION_API_URL",
     "EVOLUTION_API_KEY",
     "EVOLUTION_INSTANCE",
@@ -104,3 +105,25 @@ def test_missing_inputs_notify_failure_swallowed(client, monkeypatch):
     res = client.post("/projects/missing-inputs", json={})
     assert res.status_code == 200
     assert res.json()["notified"] is False
+
+
+def test_missing_inputs_webhook_auth_header(client, monkeypatch):
+    monkeypatch.setenv("N8N_MISSING_INPUTS_WEBHOOK", "https://n8n.example.com/hook")
+    monkeypatch.setenv("N8N_WEBHOOK_AUTH_VALUE", "segredo-x")
+    calls = []
+    monkeypatch.setattr(httpx, "post", _fake_post(calls))
+
+    res = client.post("/projects/missing-inputs", json={"phone": "63999990000"})
+    assert res.json()["notified"] is True
+    _url, kwargs = calls[0]
+    assert kwargs["headers"]["X-DTO-Webhook-Auth"] == "segredo-x"
+
+
+def test_missing_inputs_webhook_sem_auth_sem_header(client, monkeypatch):
+    monkeypatch.setenv("N8N_MISSING_INPUTS_WEBHOOK", "https://n8n.example.com/hook")
+    calls = []
+    monkeypatch.setattr(httpx, "post", _fake_post(calls))
+
+    client.post("/projects/missing-inputs", json={})
+    _url, kwargs = calls[0]
+    assert "X-DTO-Webhook-Auth" not in kwargs["headers"]
