@@ -146,8 +146,9 @@ def test_export_pacote_xlsx_and_definitivo_include_agency_dispatch():
 
 
 def test_cloudformation_and_provision_script_exist():
-    cfn = Path("/workspaces/argon-viabilidade-grafos/infra/aws/cloudformation-desenvolveto-sa-east-1.yaml")
-    sh = Path("/workspaces/argon-viabilidade-grafos/scripts/aws/provision_budget_and_bedrock.sh")
+    root = Path(__file__).resolve().parent.parent
+    cfn = root / "infra" / "aws" / "cloudformation-desenvolveto-sa-east-1.yaml"
+    sh = root / "scripts" / "aws" / "provision_budget_and_bedrock.sh"
     assert cfn.exists()
     assert sh.exists()
     cfn_text = cfn.read_text(encoding="utf-8")
