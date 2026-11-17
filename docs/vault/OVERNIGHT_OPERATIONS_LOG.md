@@ -97,7 +97,20 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
   2. **M123 (Incentivos Estaduais TO & TARE-TO)**: `avaliar_enquadramento_incentivos_estaduais_to` em `src/despacho_agencia.py`, integrando `regional_policies.evaluate_regional_policy_benefits` (tipologia PNDR, PROINDÚSTRIA Lei 1.385/2003, PROSPERAR Lei 1.355/2002 e redução estimada de ICMS) ao pacote de despacho e ao `DESPACHO_01_MUNICIPAL_FISCAL_TRABALHISTA` (SICS-TO / SEFAZ-TO).
 - **Testes**:
   - `685 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Entrega**:
+  - [PR #33](https://github.com/rafaloct/argon-viabilidade-grafos/pull/33) mergeado em `main` (`3d8b66a9e5d1a881a081a60ee3324ef2dc3d5885`).
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+---
+
+## Ciclo #009 — Memória Analítica de Capital de Giro e Ciclo Financeiro Fleuriet (`M122`) + Auditoria Cofre S3 (`sa-east-1`) (`2026-11-17T02:35:00Z`)
+- **Frente Escolhida (M122)**:
+  - Implementação de `avaliar_ciclo_financeiro_capital_giro` em `src/despacho_agencia.py` (aderente à skill `financial-engineering` e Vault Doc 15), calculando a evolução da NCG (Ano 1 → Maturidade), Ciclo Operacional e Ciclo Financeiro líquido (`PMRE + PMRV - PMPC`), cobertura em dias de faturamento e adequação do giro associado FNO, com renderização na Minuta de Despacho e na UI (`src/static_index.html`).
+  - Auditoria ao vivo do Cofre S3 AWS (`s3://desenvolveto-dossies-vault-634781127625-sa-east-1-prod/dossies/`) confirmando os 3 dossiês ZIP arquivados em `sa-east-1`.
+- **Testes**:
+  - `686 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
 
 
 
