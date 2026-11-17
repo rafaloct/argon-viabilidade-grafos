@@ -95,7 +95,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M136: CI self-hosted destravado — Maven Wrapper 3.3.4 (only-script, pin Maven 3.9.9) em backend-java; java-core-gate usa ./mvnw -B -q test. Run 44151116356 100% verde; merge autonomo PR #42 (squash da29bb4) entregou M135+M136 em producao.",
+  "last_milestone": "M137: Export Google Doc editavel — src/gdocs_export.py (OAuth2 refresh flow + upload multipart HTML->google-apps.document + permissao anyone writer/reader), endpoints POST /projects/export/google-doc e /projects/{id}/export/google-doc, botoes na secao Dossies. Credenciais GOOGLE_OAUTH_* decriptadas do upstream_oauth do Junctio e provisionadas no env Dokploy staging+prod. E2E real em staging: link publico 200 + conteudo oficial convertido. 805 testes verdes, golden master intacto.",
   "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
   "m83_memorial_contextual_fatia_e": {
     "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -263,7 +263,7 @@
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.44.0",
-  "ultimo_milestone": "M136",
+  "ultimo_milestone": "M137",
   "marcos_recentes": [
     {
       "id": "M55",
