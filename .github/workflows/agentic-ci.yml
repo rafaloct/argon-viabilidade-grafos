@@ -10,7 +10,7 @@ on:
 jobs:
   validate-viability-dag:
     name: Python Engine & Sidecar Gate
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -52,7 +52,7 @@ jobs:
 
   java-core-gate:
     name: Java 21 Core (Spring Boot 3.3 + Golden Master Test)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -62,12 +62,12 @@ jobs:
           cache: 'maven'
       - name: Run Maven Test Gate (H2 In-Memory + BigDecimal Parity)
         working-directory: backend-java
-        run: mvn -B -q test
+        run: ./mvnw -B -q test
 
   docker-build-gate:
     name: Multi-Service Docker Build Verification
     needs: [validate-viability-dag, java-core-gate]
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
       - name: Build Java Core Image
