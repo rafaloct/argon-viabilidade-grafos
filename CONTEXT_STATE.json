@@ -268,7 +268,7 @@
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.42.0",
-  "ultimo_milestone": "M129",
+  "ultimo_milestone": "M132",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -435,7 +435,7 @@
       "verificacao": "/health/parity PASS total_runs=1 diff=0.0"
     }
   ],
-  "ultima_atualizacao": "2026-11-14T10:45:00Z",
+  "ultima_atualizacao": "2026-11-17T11:08:00Z",
   "notas": [
     "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
     "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."
@@ -715,5 +715,14 @@
       "backend-java/src/main/java/br/gov/to/desenvolve/fco/domain/ProjectSubmissionEntity.java"
     ],
     "testes": "735 passed; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
+  },
+  "m132_duty_charque_graph_backfill": {
+    "escopo": "Validacao e execucao de backfill do grafo baseline Duty Charque via POST /projects/evaluate?persist_graph=true em staging (f7562ce4-84b2-48bd-a646-74c8cf8ee705) e producao (c0c58be8-1e23-4c9c-bfac-50873a736815), confirmando no Supabase 197 graph_nodes e 259 graph_edges (evolucao sobre os ~152n/235e iniciais da fila) com VPL Golden Master R$ 417.339,34.",
+    "arquivos": [
+      "CONTEXT_STATE.json",
+      "docs/vault/OVERNIGHT_OPERATIONS_LOG.md",
+      "obsidian-vault/Fila-Auto-desenvolvimento.md"
+    ],
+    "testes": "735 passed; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos; Supabase 197n/259e verificados"
   }
 }
