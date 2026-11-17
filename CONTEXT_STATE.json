@@ -63,7 +63,8 @@
   "M139_UX2_WIZARD_PROGRESSIVO_6_ETAPAS",
   "M140_UX3_AJUDA_CONTEXTUAL_CARDS_E_EXERCICIOS",
   "M141_UX4_COACH_CONTEXTUAL_DETERMINISTICO_DAG",
-  "M142_UX5_BOT_RAG_CONTEXTO_TELEFONE_FIX_ANYTHINGLLM_POCKETBASE"
+  "M142_UX5_BOT_RAG_CONTEXTO_TELEFONE_FIX_ANYTHINGLLM_POCKETBASE",
+  "M143_UX6_BOT_BRAIN_BEDROCK_RAG_PROPRIO_FONTE_CITADA_HANDOFF_LGPD"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -100,7 +101,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M142: UX-5 Bot WhatsApp RAG — contexto de projeto por telefone + fix do 404 \"Missing or invalid collection context\". Novo GET /projects/context-by-phone (X-Collect-Token): lookup phone→projeto via mvps_inputs._respostas_coletadas._meta.phone, contexto deterministico livre de PII (municipio/UF, setor, porte, fundo, pendencias rotuladas via coach.NODE_TEMPLATES) injetado pelo worker no prompt do AnythingLLM. Root cause do 404: DNS round-robin do nome pocketbase para 3 containers (TDS + 2 Jalapao sem a colecao rag_interactions) — alias tds-pocketbase na dokploy-network => IP unico, POST verificado 200. n8n: worker +Buscar Contexto Projeto/+Mesclar Contexto, timeout AnythingLLM 15s→45s, Telemetria→tds-pocketbase; bot RAG ok? looseTypeValidation; tdsTelemetry001/tdsErrFallback1 → tds-pocketbase + enum channel worker. Bot segue INATIVO (pedido usuario); DTO_COLLECT_TOKEN criado como variavel n8n (nao commitado). 4 workflows versionados em integrations/. 15 testes novos; 905 verdes; golden master intacto.",
+ "last_milestone": "M143: UX-6 Bot WhatsApp camada Bedrock — cerebro do bot migrado de AnythingLLM para src/bot_brain.py + RAG proprio no backend. Corpus auditavel (chunks curados de normas com fontes reais do legal.py + glossario plain_language + cards contextual_help + templates coach), retrieval deterministico lexical+idf (zero rede), geracao ancorada via aws_bedrock.invoke_bedrock_messages tier=reasoning (guardrail leizat77ge1c via env), ground_reply poda sentencas com cifras ausentes das fontes (Lei de Ferro no chat), fallback extrativo honesto sem LLM, escalonamento humano por gatilhos deterministicos (pedido_humano/tema_sensivel/dados_pessoais_lgpd/emergencia/baixa_confianca) e sanitize_pii server-side (defesa em profundidade). Novo POST /bot/reply (X-Collect-Token; contexto por telefone/project_id best-effort via rag_context — Supabase down nao derruba a resposta). integrations/tds-rag-worker.n8n.json: no 'Consultar AnythingLLM' -> 'Consultar Bot Brain' (POST /bot/reply, header DTO_COLLECT_TOKEN) + Normalizar/Telemetria no novo contrato (route bedrock, outcome handoff_*). Bot segue INATIVO a pedido do usuario — sem teste de mensagem real. 39 testes novos; 944 verdes; golden master intacto; consumo AWS do ciclo US$ 0.",
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -267,8 +268,8 @@
   }
  ],
  "autor": "Rafael Luciano da Silva",
- "versao_plataforma": "1.45.0",
- "ultimo_milestone": "M142",
+ "versao_plataforma": "1.46.0",
+ "ultimo_milestone": "M143",
  "marcos_recentes": [
   {
    "id": "M55",
@@ -447,9 +448,14 @@
   {
    "id": "M142",
    "descricao": "M142: UX-5 Bot WhatsApp RAG — contexto de projeto por telefone + fix do 404 \"Missing or invalid collection context\". Novo GET /projects/context-by-phone (X-Collect-Token): lookup phone→projeto via mvps_inputs._respostas_coletadas._meta.phone, contexto deterministico livre de PII (municipio/UF, setor, porte, fundo, pendencias rotuladas via coach.NODE_TEMPLATES) injetado pelo worker no prompt do AnythingLLM. Root cause do 404: DNS round-robin do nome pocketbase para 3 containers (TDS + 2 Jalapao s"
+  },
+  {
+   "id": "M143",
+   "descricao": "M143: UX-6 Bot WhatsApp camada Bedrock — cerebro do bot migrado de AnythingLLM para src/bot_brain.py + RAG proprio no backend. Corpus auditavel (chunks curados de normas com fontes reais do legal.py + glossario plain_language + cards contextual_help + templates coach), retrieval deterministico lexical+idf (zero rede), geracao ancorada via aws_bedrock.invoke_bedrock_messages tier=reasoning (guardrail leizat77ge1c via env), ground_reply poda sentencas com cifras ausentes das fontes (Lei de Ferro no chat), fallback extrativo honesto sem LLM, escalonamento humano por gatilhos deterministicos (pedido_humano/tema_sensivel/dados_pessoais_lgpd/emergencia/baixa_confianca) e sanitize_pii server-side (defesa em profundidade). Novo POST /bot/reply (X-Collect-Token; contexto por telefone/project_id best-effort via rag_context — Supabase down nao derruba a resposta). integrations/tds-rag-worker.n8n.json: no 'Consultar AnythingLLM' -> 'Consultar Bot Brain' (POST /bot/reply, header DTO_COLLECT_TOKEN) + Normalizar/Telemetria no novo contrato (route bedrock, outcome handoff_*). Bot segue INATIVO a pedido do usuario — sem teste de mensagem real. 39 testes novos; 944 verdes; golden master intacto; consumo AWS do ciclo US$ 0.",
+   "verificacao": "pytest 944 passed (39 novos em test_bot_brain.py); self-test golden master intacto; smoke local :8944 — /bot/reply FNO (extrativo c/ fonte), handoff pedido_humano, baixa_confianca, PII mascarada, governance spend US$ 0"
   }
  ],
- "ultima_atualizacao": "2026-11-17T23:45:00Z",
+ "ultima_atualizacao": "2026-11-17T23:50:00Z",
  "notas": [
   "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
   "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."
@@ -799,5 +805,16 @@
   "evidencias": "pytest 905 passed; self-test golden master intacto; staging /projects/context-by-phone -> 403 sem token (rota viva); POST rag_interactions via alias -> 200; PR #48 CI verde; merge 1abe485.",
   "backup_vps": "/tmp/workflow_backup_pre_ux5.json (snapshot pre-patch dos 4 workflows)",
   "segue_manual": "Reativar bot/webhook Evolution e testar mensagem real — bloqueado a pedido do usuario (ver nota na fila)."
+ },
+ "m143_ux6_bot_brain": {
+  "escopo": "UX-6: avaliar/migrar cerebro do bot WhatsApp de AnythingLLM p/ Bedrock + RAG proprio — fonte citada, escalonamento humano, guardrails LGPD.",
+  "entregue": [
+   "src/bot_brain.py: corpus() auditavel (~70 chunks com fonte), retrieve() lexical+idf determinístico, sanitize_pii(), detect_escalation() (emergencia/lgpd/tema_sensivel/pedido_humano), ground_reply() (cifra so se constar na fonte), responder() orquestrando Bedrock tier=reasoning + fallback extrativo",
+   "POST /bot/reply (X-Collect-Token; text/phone/contexto/project_id/channel/session_id; lookup de contexto best-effort)",
+   "integrations/tds-rag-worker.n8n.json: AnythingLLM -> POST /bot/reply; Normalizar no novo contrato (ok/reply_text/sources/engine/escalate/confidence); Telemetria route=bedrock + outcome handoff_*",
+   "ADR-006 registrando a decisao arquitetural"
+  ],
+  "evidencias": "pytest 944 passed; self-test exit 0 (VPL corrigido R$ 417.339,34); smoke local 4 cenarios ok",
+  "segue_manual": "Reativar bot/webhook permanece bloqueado pela nota da fila (bot desligado a pedido do usuario); ao reativar, reimportar tds-rag-worker no n8n — AnythingLLM/kreativ-rag deixa de ser dependencia do caminho"
  }
 }

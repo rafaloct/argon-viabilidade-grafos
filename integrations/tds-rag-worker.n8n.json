@@ -95,8 +95,8 @@
       ]
     },
     {
-      "id": "Consultar AnythingLLM",
-      "name": "Consultar AnythingLLM",
+      "id": "Consultar Bot Brain",
+      "name": "Consultar Bot Brain",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
@@ -105,7 +105,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "=http://kreativ-rag:3001/api/v1/workspace/{{ $json.workspace }}/chat",
+        "url": "https://desenvolveto.ipexdesenvolvimento.cloud/bot/reply",
         "sendHeaders": true,
         "specifyHeaders": "keypair",
         "headerParameters": {
@@ -113,27 +113,23 @@
             {
               "name": "Content-Type",
               "value": "application/json"
+            },
+            {
+              "name": "X-Collect-Token",
+              "value": "={{ $vars.DTO_COLLECT_TOKEN }}"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ message: $json.message_final, mode: 'chat', sessionId: $json.session_id }) }}",
+        "jsonBody": "={{ JSON.stringify({ text: $json.sanitized, phone: $json.user_key, contexto: $json.contexto || '', project_id: $json.project_id || null, channel: $json.channel || 'unknown', session_id: $json.session_id || '' }) }}",
         "options": {
-          "timeout": 45000,
+          "timeout": 30000,
           "response": {
             "response": {
               "neverError": true
             }
           }
-        },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth"
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "tdsAllmCred001",
-          "name": "TDS AnythingLLM Bearer"
         }
       },
       "onError": "continueRegularOutput"
@@ -148,7 +144,7 @@
         300
       ],
       "parameters": {
-        "jsCode": "const it = $input.first().json;\nconst prev = $('Sanitizar PII').item.json;\nconst ctxN = $('Mesclar Contexto').item.json;\nconst session_id = $('Hash Sessao').item.json.session_id || 'na';\nconst latency = Date.now() - prev.t0;\nlet ok = false, reply = '', status = it && it.statusCode ? it.statusCode : null, err = null, sources = 0;\nconst metrics = it && it.metrics ? it.metrics : {};\nif (it && it.textResponse) {\n  reply = String(it.textResponse).replace(/<think>[\\s\\S]*?<\\/think>/gi, '').trim();\n  sources = (it.sources || []).length;\n  ok = reply.length > 0;\n  if (!ok) err = 'empty_textResponse';\n} else if (it && it.error) err = String(typeof it.error === 'object' ? (it.error.message || JSON.stringify(it.error)) : it.error).slice(0, 280);\nelse err = 'no_textResponse status=' + status;\nif (it && it.error && it.error.description) err = String(it.error.description).slice(0, 280);\nconst timeout = !!(err && /timeout|ETIMEDOUT|timed out|aborted|abort/i.test(err)) || status === 504 || status === 408;\nreturn [{ json: {\n  ok, reply_text: reply.slice(0, 4096), sources, latency_ms: latency, rag_status: status,\n  tokens_in: metrics.prompt_tokens || 0, tokens_out: metrics.completion_tokens || 0,\n  error: err, timeout, workspace: prev.workspace, channel: prev.channel,\n  remote_jid: prev.remote_jid, instance: prev.instance,\n  conversation_id: prev.conversation_id, account_id: prev.account_id,\n  project_id: ctxN.project_id || null, project_found: !!ctxN.project_found,\n  user_hash: session_id, session_id, pii_stripped: prev.pii_found,\n  chars_in: prev.chars_in, chars_out: reply.length }}];"
+        "jsCode": "const it = $input.first().json;\nconst prev = $('Sanitizar PII').item.json;\nconst ctxN = $('Mesclar Contexto').item.json;\nconst session_id = $('Hash Sessao').item.json.session_id || 'na';\nconst latency = Date.now() - prev.t0;\nlet ok = false, reply = '', status = it && it.statusCode ? it.statusCode : null, err = null;\nlet sources = 0, escalate = false, escalation_reason = null, confidence = 0, engine = '';\nif (it && it.reply_text) {\n  reply = String(it.reply_text).trim();\n  ok = it.ok === true && reply.length > 0;\n  sources = Array.isArray(it.sources) ? it.sources.length : 0;\n  escalate = it.escalate === true;\n  escalation_reason = it.escalation_reason || null;\n  confidence = typeof it.confidence === 'number' ? it.confidence : 0;\n  engine = it.engine || '';\n  if (!ok) err = 'empty_reply_text';\n} else if (it && it.error) err = String(typeof it.error === 'object' ? (it.error.message || JSON.stringify(it.error)) : it.error).slice(0, 280);\nelse err = 'no_reply_text status=' + status;\nif (it && it.error && it.error.description) err = String(it.error.description).slice(0, 280);\nconst timeout = !!(err && /timeout|ETIMEDOUT|timed out|aborted|abort/i.test(err)) || status === 504 || status === 408;\nreturn [{ json: {\n  ok, reply_text: reply.slice(0, 4096), sources, engine, escalate, escalation_reason, confidence,\n  latency_ms: latency, rag_status: status,\n  tokens_in: 0, tokens_out: 0,\n  error: err, timeout, workspace: prev.workspace, channel: prev.channel,\n  remote_jid: prev.remote_jid, instance: prev.instance,\n  conversation_id: prev.conversation_id, account_id: prev.account_id,\n  project_id: ctxN.project_id || null, project_found: !!ctxN.project_found,\n  user_hash: session_id, session_id, pii_stripped: prev.pii_found,\n  chars_in: prev.chars_in, chars_out: reply.length }}];"
       }
     },
     {
@@ -175,7 +171,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ ts: new Date().toISOString(), user_hash: $json.user_hash || 'na', channel: $json.channel || 'worker', workspace: $json.workspace || 'tds', route: 'rag', outcome: $json.ok ? ($json.sources > 0 ? 'rag_ok' : 'rag_low_confidence') : ($json.timeout ? 'fallback_timeout' : 'fallback_error'), latency_ms: $json.latency_ms || 0, chars_in: $json.chars_in || 0, chars_out: $json.chars_out || 0, pii_stripped: $json.pii_stripped || 0, tokens_in: $json.tokens_in || 0, tokens_out: $json.tokens_out || 0, error: $json.error || '', workflow: $json.caller || 'tds-rag-worker' }) }}",
+        "jsonBody": "={{ JSON.stringify({ ts: new Date().toISOString(), user_hash: $json.user_hash || 'na', channel: $json.channel || 'worker', workspace: $json.workspace || 'tds', route: 'bedrock', outcome: $json.escalate ? 'handoff_' + ($json.escalation_reason || 'x') : ($json.ok ? ($json.sources > 0 ? 'rag_ok' : 'rag_low_confidence') : ($json.timeout ? 'fallback_timeout' : 'fallback_error')), latency_ms: $json.latency_ms || 0, chars_in: $json.chars_in || 0, chars_out: $json.chars_out || 0, pii_stripped: $json.pii_stripped || 0, tokens_in: $json.tokens_in || 0, tokens_out: $json.tokens_out || 0, error: $json.error || '', workflow: $json.caller || 'tds-rag-worker' }) }}",
         "options": {}
       },
       "onError": "continueRegularOutput"
@@ -244,14 +240,14 @@
       "main": [
         [
           {
-            "node": "Consultar AnythingLLM",
+            "node": "Consultar Bot Brain",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Consultar AnythingLLM": {
+    "Consultar Bot Brain": {
       "main": [
         [
           {
