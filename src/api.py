@@ -52,6 +52,7 @@ from src import (
     presets_to as presets_to_lib,
     processos,
     proposals,
+    rag_context,
     regional_policies,
     sheet_sections,
     socioambiental,
@@ -2137,6 +2138,55 @@ def projects_collect_response(body: CollectResponseRequest, request: Request) ->
         "missing_restante": missing_restante,
         "resposta_whatsapp": _build_resposta_whatsapp(recebidos, revisao, missing_restante),
     }
+
+
+@app.get("/projects/context-by-phone")
+def projects_context_by_phone(
+    request: Request,
+    phone: str = Query(""),
+    project_id: str = Query(""),
+) -> dict:
+    """Contexto determinístico do projeto para o bot RAG (UX-5, Camada B).
+
+    Localiza o projeto mais recente vinculado ao ``phone`` (gravado em
+    ``mvps_inputs._respostas_coletadas._meta.phone`` pelo collect-response)
+    ou a ``project_id`` direto, e devolve um resumo livre de PII para o
+    worker n8n injetar na pergunta do AnythingLLM — o bot passa a responder
+    "em que pé está meu projeto" com dados reais em vez de texto genérico.
+
+    Quando ``COLLECT_RESPONSE_TOKEN`` está configurado, exige o header
+    ``X-Collect-Token`` (mesmo credencial do inbound — sem ele, qualquer
+    cliente poderia sondar pendências por número de telefone).
+    """
+    token = os.environ.get("COLLECT_RESPONSE_TOKEN", "").strip()
+    if token and request.headers.get("X-Collect-Token", "") != token:
+        raise HTTPException(status_code=403, detail="X-Collect-Token inválido ou ausente")
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+
+    if project_id:
+        params: Optional[Dict[str, str]] = {
+            "id": f"eq.{project_id}",
+            "select": "id,municipio,uf,setor,porte_enquadrado,fundo_competente,status,missing_human_nodes",
+            "limit": "1",
+        }
+    else:
+        params = rag_context.params_busca_por_telefone(phone)
+        if params is None:
+            raise HTTPException(
+                status_code=422,
+                detail="Informe phone com ao menos 8 dígitos ou project_id.",
+            )
+    try:
+        rows = client.select("projects", params)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+
+    if not rows:
+        return {"found": False, "version": rag_context.RAG_CONTEXT_VERSION}
+    ctx = rag_context.build_project_context(rows[0])
+    return {"found": True, **ctx}
 
 
 @app.post("/projects/graph")
