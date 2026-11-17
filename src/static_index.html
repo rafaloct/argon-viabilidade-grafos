@@ -5369,6 +5369,10 @@
       const cgHtml = cgFl.ncg_ano1_fmt
         ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>🔄 Ciclo Financeiro Fleuriet:</b> NCG Ano 1 ${escHTML(cgFl.ncg_ano1_fmt)} → Maturidade ${escHTML(cgFl.ncg_maturidade_fmt)} (${(cgFl.dias_faturamento_cobertos_ano1 || 0).toFixed(1)} dias de faturamento · Ciclo financeiro ${(cgFl.ciclo_financeiro_dias || 0).toFixed(1)}d).</div>`
         : '';
+      const audPrz = d.auditoria_prazos_carencia_payback || {};
+      const przHtml = audPrz.status_auditoria_prazos
+        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>⏱️ Auditoria Carência & Payback FNO:</b> Carência ${(audPrz.carencia_meses || 0).toFixed(0)}m vs. ramp-up 70% (${audPrz.ano_atinge_70pct ? 'Ano ' + audPrz.ano_atinge_70pct : 'N/A'}) · Payback ${(audPrz.payback_descontado_anos || 0).toFixed(2)}a vs. prazo total ${(audPrz.prazo_total_financiamento_anos || 0).toFixed(1)}a (folga ${(audPrz.folga_quitacao_anos || 0).toFixed(2)}a).</div>`
+        : '';
       const agsHtml = ags.map(a =>
         `<div class="memorial-secao" style="margin-top:0.5rem;">
           <h4>Passo ${a.ordem} — ${escHTML(a.entidade_competente)}</h4>
@@ -5391,6 +5395,7 @@
           ${garHtml}
           ${incHtml}
           ${cgHtml}
+          ${przHtml}
         </div>
         ${agsHtml}
         ${d.resumo_whatsapp_portador ? `<details style="margin-top:0.65rem;"><summary style="cursor:pointer; font-size:0.84rem; font-weight:600;">📲 Resumo Mobile p/ WhatsApp do Portador</summary><pre style="white-space:pre-wrap; font-size:0.79rem; background:rgba(43,36,24,0.04); padding:0.65rem; border-radius:6px; margin-top:0.4rem;">${escHTML(d.resumo_whatsapp_portador)}</pre></details>` : ''}

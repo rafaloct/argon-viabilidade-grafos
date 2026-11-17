@@ -412,6 +412,87 @@ def test_fleuriet_working_capital_cycle_in_agency_dispatch():
     assert "Modelo Fleuriet" in data["minuta_despacho_agencia_md"]
 
 
+def test_auditoria_prazos_carencia_amortizacao_e_payback_fno():
+    from src import despacho_agencia
+    from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
+
+    inp_base = MinimumViableProjectInputs()
+    kpis_base = FinancialViabilityDAG(inp_base).evaluate(include_stress=False)
+
+    aud = despacho_agencia.auditar_prazos_carencia_e_payback(inp_base, kpis_base)
+    assert aud["carencia_meses"] == 12.0
+    assert aud["carencia_anos"] == 1.0
+    assert aud["prazo_amortizacao_meses"] == 60.0
+    assert aud["prazo_total_financiamento_anos"] == 6.0
+    assert aud["atinge_70pct_no_horizonte"] is True
+    assert aud["ano_atinge_70pct"] == 3
+    assert aud["meses_ate_70pct"] == 36.0
+    assert aud["carencia_cobre_rampup_70pct"] is False
+    assert aud["hiato_carencia_rampup_meses"] == 24.0
+    assert aud["payback_dentro_prazo_financiamento"] is True
+    assert aud["folga_quitacao_anos"] > 0.0
+    assert aud["status_auditoria_prazos"] == "ATENCAO_CARENCIA_CURTA_OU_FOLGA_ESTREITA"
+    assert len(aud["recomendacoes_carta_consulta"]) >= 2
+
+    inp_dict = {
+        "carencia_meses": 36,
+        "prazo_amortizacao_meses": 60,
+        "curva_ocupacao_capacidade": [0.50, 0.60, 0.70, 0.80, 0.90, 0.90],
+    }
+    aud_ok = despacho_agencia.auditar_prazos_carencia_e_payback(inp_dict, kpis_base)
+    assert aud_ok["carencia_cobre_rampup_70pct"] is True
+    assert aud_ok["hiato_carencia_rampup_meses"] == 0.0
+    assert aud_ok["prazo_total_financiamento_anos"] == 8.0
+    assert aud_ok["status_auditoria_prazos"] == "PRAZOS_EQUILIBRADOS_FNO"
+
+    pkg = despacho_agencia.build_agency_dispatch_package(kpis_base, inp_base)
+    assert "auditoria_prazos_carencia_payback" in pkg
+    assert "### 2.7 Auditoria de Carência, Amortização FNO e Payback Descontado vs. Ramp-Up" in pkg["minuta_despacho_agencia_md"]
+
+
+def test_xlsx_despacho_agencias_includes_prontidao_garantias_incentivos_e_fleuriet():
+    import openpyxl
+    from src import despacho_agencia, export_xlsx
+    from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
+
+    inp = MinimumViableProjectInputs()
+    kpis = FinancialViabilityDAG(inp).evaluate(include_stress=False)
+    pkg = despacho_agencia.build_agency_dispatch_package(kpis, inp)
+
+    xlsx_buf = export_xlsx.generate_viability_xlsx(kpis, inp)
+    wb = openpyxl.load_workbook(xlsx_buf)
+    assert "Despacho Agencias" in wb.sheetnames
+
+    ws = wb["Despacho Agencias"]
+    conteudo = "\n".join(
+        str(c.value)
+        for row in ws.iter_rows()
+        for c in row
+        if c.value is not None
+    )
+
+    assert "PRONTIDÃO BANCÁRIA, GARANTIAS REAIS, INCENTIVOS TO E CICLO FLEURIET" in conteudo
+    sc = pkg["score_prontidao_protocolo"]
+    assert f"{sc['score_0_100']:.1f}/100" in conteudo
+    assert sc["faixa_prontidao"] in conteudo
+
+    assert "102.64%" in conteudo
+    assert "Piso 130%" in conteudo
+    assert "FGO" in conteudo and "FGI" in conteudo and "FAMPE" in conteudo
+
+    assert "PROINDÚSTRIA" in conteudo
+    assert "PROSPERAR" in conteudo
+    assert "TARE-TO" in conteudo
+    assert "Economia ICMS estimada" in conteudo
+
+    cg_fl = pkg["ciclo_financeiro_capital_giro"]
+    assert "Ciclo Financeiro Fleuriet" in conteudo
+    assert cg_fl["ncg_ano1_fmt"] in conteudo
+    assert cg_fl["ncg_maturidade_fmt"] in conteudo
+    assert f"{cg_fl['ciclo_financeiro_dias']:.1f} dias" in conteudo
+
+
+
 
 
 
