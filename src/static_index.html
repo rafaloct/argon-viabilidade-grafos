@@ -640,6 +640,7 @@
     .kpi-card .value.blue { color: var(--primary); }
     .kpi-card .value.warn { color: var(--warning); }
     .kpi-card .value.purple { color: var(--purple); }
+    .pl-term { border-bottom: 1px dotted var(--text-muted); cursor: help; }
     
     .doc-actions {
       display: flex;
@@ -1528,27 +1529,27 @@
       </div>
       <div class="step-item" onclick="goToModule(4)">
         <div class="step-num">Módulo 4</div>
-        <div class="step-name">Produção &amp; BOM</div>
+        <div class="step-name" title="BOM — receita do produto: Lista de ingredientes e quantidades necessárias para produzir cada unidade do produto.">Produção &amp; BOM</div>
       </div>
       <div class="step-item" onclick="goToModule(5)">
         <div class="step-num">Módulo 5</div>
-        <div class="step-name">Vendas &amp; ICMS</div>
+        <div class="step-name" title="ICMS — imposto estadual da venda: Imposto do estado cobrado sobre cada venda de mercadoria, já embutido no preço.">Vendas &amp; ICMS</div>
       </div>
       <div class="step-item" onclick="goToModule(6)">
         <div class="step-num">Módulo 6</div>
-        <div class="step-name">DRE &amp; Lucro</div>
+        <div class="step-name" title="DRE — demonstrativo de lucro: Relatório ano a ano de receitas menos custos e impostos, mostrando o lucro contábil.">DRE &amp; Lucro</div>
       </div>
       <div class="step-item" onclick="goToModule(7)">
         <div class="step-num">Módulo 7</div>
-        <div class="step-name">Giro (NCG)</div>
+        <div class="step-name" title="NCG — dinheiro parado no giro: É o dinheiro que fica parado no estoque e nas vendas a prazo enquanto você paga fornecedor e salário antes de receber.">Giro · dinheiro parado</div>
       </div>
       <div class="step-item" onclick="goToModule(8)">
         <div class="step-num">Módulo 8</div>
-        <div class="step-name">Fluxo Caixa</div>
+        <div class="step-name" title="Fluxo de caixa livre — extrato do dinheiro de verdade: O dinheiro que entra e sai do cofre ano a ano — diferente do lucro, que é conta de papel.">Fluxo Caixa</div>
       </div>
       <div class="step-item" onclick="goToModule(9)">
         <div class="step-num">Módulo 9</div>
-        <div class="step-name">Retorno &amp; VPL</div>
+        <div class="step-name" title="VPL — dinheiro que sobra: Quanto o projeto vale em dinheiro de hoje depois de pagar tudo — acima de zero, o negócio enriquece o dono.">Retorno &amp; VPL</div>
       </div>
     </div>
 
@@ -2065,7 +2066,7 @@
             <div class="module-header">
               <div class="module-title">
                 <span class="mod-num">Módulo 7</span>
-                <span><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg> Necessidades de Capital de Giro (NCG) &amp; Prazos Médios Operacionais</span>
+                <span><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg> <span class="pl-term" title="NCG — dinheiro parado no giro: É o dinheiro que fica parado no estoque e nas vendas a prazo enquanto você paga fornecedor e salário antes de receber.">Dinheiro parado no giro (NCG)</span> &amp; Prazos Médios Operacionais</span>
                 <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-7')" title="O que é NCG e Usos e Fontes?">!</button>
               </div>
               <span class="badge badge-purple">Liquidez Fleuriet &bull; Balanço Usos ≡ Fontes</span>
@@ -2102,7 +2103,7 @@
                 <span><svg class="ico" viewBox="0 0 24 24"><path d="M12 2v20M17 6.5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6.5"/></svg> Fluxo de Caixa Livre Projetado, Amortização FNO &amp; Ponto de Equilíbrio</span>
                 <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-8')" title="Como o Fluxo de Caixa e o PEF são calculados?">!</button>
               </div>
-              <span class="badge badge-warn">Regime de Caixa &bull; PEO / PEF</span>
+              <span class="badge badge-warn" title="PEO — faturamento mínimo p/ operar: Vendas mínimas só para cobrir os custos fixos do ano, sem contar a parcela da dívida.">Regime de Caixa &bull; PEO / PEF</span>
             </div>
 
             <div id="exp-mod-8" class="explain-panel">
@@ -2131,7 +2132,7 @@
             <div class="module-header">
               <div class="module-title">
                 <span class="mod-num">Módulo 9</span>
-                <span><svg class="ico" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H5a4 4 0 0 0 3.9 4M16 5h3a4 4 0 0 1-3.9 4M12 13v4m-5 4h10m-5-4v4M8 21h8"/></svg> Avaliação de Retorno do Investimento (VPL, TIR, Payback) &amp; Solvência Bancária (ICSD)</span>
+                <span><svg class="ico" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H5a4 4 0 0 0 3.9 4M16 5h3a4 4 0 0 1-3.9 4M12 13v4m-5 4h10m-5-4v4M8 21h8"/></svg> <span title="As 4 medidas que o banco usa para decidir: dinheiro que sobra (VPL), rentabilidade (TIR), tempo p/ o dinheiro voltar (payback) e folga de caixa p/ banco (ICSD).">Avaliação de Retorno do Investimento (VPL, TIR, Payback) &amp; Solvência Bancária (ICSD)</span></span>
                 <button type="button" class="help-btn" onclick="toggleExplain('exp-mod-9')" title="O que significam as métricas de retorno e solvência?">!</button>
               </div>
               <span class="badge">Comitê de Crédito BASA / BNDES</span>
@@ -2155,42 +2156,42 @@
             <div class="kpi-grid">
               <div class="kpi-card">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <div class="label">VPL Líquido (12% a.a.)</div>
+                  <div class="label" title="Quanto o projeto vale em dinheiro de hoje depois de pagar tudo — acima de zero, o negócio enriquece o dono."><span class="pl-term">Dinheiro que sobra</span> (VPL, 12% a.a.)</div>
                   <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-vpl')" title="Como calculamos o VPL?">!</button>
                 </div>
                 <div class="value" id="kpiVPL">R$ 0,00</div>
               </div>
               <div class="kpi-card">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <div class="label">TIR Anual Equivalente</div>
+                  <div class="label" title="Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação."><span class="pl-term">Rentabilidade</span> (TIR anual)</div>
                   <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-tir')" title="Como calculamos a TIR?">!</button>
                 </div>
                 <div class="value blue" id="kpiTIR">0,0%</div>
               </div>
               <div class="kpi-card">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <div class="label">Payback Descontado</div>
+                  <div class="label" title="Em quantos anos o investimento volta para o bolso, já descontando o valor do dinheiro no tempo."><span class="pl-term">Tempo p/ o dinheiro voltar</span> (payback)</div>
                   <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-payback')" title="Como calculamos o Payback?">!</button>
                 </div>
                 <div class="value warn" id="kpiPayback">0,0 anos</div>
               </div>
               <div class="kpi-card">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <div class="label">Investimento Total (Usos)</div>
+                  <div class="label" title="Usos e Fontes — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">Investimento Total (Usos)</div>
                   <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-inv')" title="Como chegamos ao Investimento Total?">!</button>
                 </div>
                 <div class="value purple" id="kpiInvestimento">R$ 0,00</div>
               </div>
               <div class="kpi-card">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <div class="label">Financiamento FNO</div>
+                  <div class="label" title="FNO — crédito barato do governo: Linha de financiamento com juros subsidiados do governo federal para empresas da Amazônia Legal, operada pelo Banco da Amazônia."><span class="pl-term">Crédito barato do governo</span> (FNO)</div>
                   <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-fin')" title="Como calculamos o Financiamento FNO?">!</button>
                 </div>
                 <div class="value" id="kpiFinanciamento">R$ 0,00</div>
               </div>
               <div class="kpi-card">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <div class="label">Ponto de Equilíbrio (PEF)</div>
+                  <div class="label" title="Vendas mínimas no ano para quitar todos os custos e a parcela do financiamento."><span class="pl-term">Faturamento mínimo p/ pagar tudo</span> (PEF)</div>
                   <button type="button" class="help-btn" onclick="toggleExplain('exp-kpi-pef')" title="O que é o Ponto de Equilíbrio Financeiro?">!</button>
                 </div>
                 <div class="value blue" id="kpiPEF">R$ 0,00</div>
@@ -2421,11 +2422,11 @@
         <div id="tornadoResults" style="margin-top: 1.25rem; display: none;">
           <div class="kpi-grid">
             <div class="kpi-card">
-              <div class="label">VPL Cenário Base</div>
+              <div class="label" title="VPL — dinheiro que sobra: Quanto o projeto vale em dinheiro de hoje depois de pagar tudo — acima de zero, o negócio enriquece o dono.">VPL Cenário Base</div>
               <div class="value" id="tornadoBaseVPL">R$ 0,00</div>
             </div>
             <div class="kpi-card">
-              <div class="label">TIR Cenário Base</div>
+              <div class="label" title="TIR — rentabilidade: Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação.">TIR Cenário Base</div>
               <div class="value blue" id="tornadoBaseTIR">0,0%</div>
             </div>
             <div class="kpi-card">
@@ -2475,24 +2476,24 @@
         <div id="mcResults" style="margin-top: 1.25rem; display: none;">
           <div class="kpi-grid">
             <div class="kpi-card">
-              <div class="label">Probabilidade de VPL &gt; 0</div>
+              <div class="label" title="VPL — dinheiro que sobra: Quanto o projeto vale em dinheiro de hoje depois de pagar tudo — acima de zero, o negócio enriquece o dono.">Probabilidade de VPL &gt; 0</div>
               <div class="value" id="mcProbSucesso">0%</div>
             </div>
             <div class="kpi-card">
-              <div class="label">Value at Risk (VaR 95%)</div>
+              <div class="label" title="VaR — perda provável no pior cenário: Quanto o projeto pode perder de valor nos 5% piores cenários simulados.">Value at Risk (VaR 95%)</div>
               <div class="value warn" id="mcVaR">R$ 0,00</div>
             </div>
             <div class="kpi-card">
-              <div class="label">Média dos VPLs</div>
+              <div class="label" title="VPL — dinheiro que sobra: Quanto o projeto vale em dinheiro de hoje depois de pagar tudo — acima de zero, o negócio enriquece o dono.">Média dos VPLs</div>
               <div class="value blue" id="mcMediaVPL">R$ 0,00</div>
             </div>
             <div class="kpi-card">
-              <div class="label">Desvio Padrão</div>
+              <div class="label" title="O quanto os resultados simulados variam em torno da média — maior, mais incerto o projeto."><span class="pl-term">Espalhamento dos resultados</span> (desvio padrão)</div>
               <div class="value purple" id="mcDesvio">R$ 0,00</div>
             </div>
           </div>
 
-          <h4 style="margin-top: 1rem; color: #5C4E42; font-size: 0.95rem;">Histograma de Frequências do VPL:</h4>
+          <h4 style="margin-top: 1rem; color: #5C4E42; font-size: 0.95rem;" title="VPL — dinheiro que sobra: Quanto o projeto vale em dinheiro de hoje depois de pagar tudo — acima de zero, o negócio enriquece o dono.">Histograma de Frequências do VPL:</h4>
           <div class="hist-container" id="mcHistogram"></div>
         </div>
       </div>
@@ -2574,7 +2575,7 @@
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Siga Brasil / Transferegov</div>
           </div>
           <div class="kpi-card">
-            <div class="label">Prioritários FNO (até 100%)</div>
+            <div class="label" title="FNO — crédito barato do governo: Linha de financiamento com juros subsidiados do governo federal para empresas da Amazônia Legal, operada pelo Banco da Amazônia.">Prioritários FNO (até 100%)</div>
             <div class="value purple" id="munPrioritariosKpi">—</div>
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">PNDR Baixa e Média Renda</div>
           </div>
@@ -3229,7 +3230,7 @@
             : (anosRuins.length ? 'Anos abaixo do piso: ' + anosRuins.map(a => 'Ano ' + a).join(', ') : 'Política de crédito não atendida.');
           politicaHtml = `
             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
-              <span class="badge" style="${polStyle} margin: 0;">DSCR mín. observado ${fmtNum(pol.dscr_minimo_observado)} (piso ${fmtNum(pol.piso_dscr)})</span>
+              <span class="badge" style="${polStyle} margin: 0;" title="DSCR — folga de caixa p/ banco: Mesma métrica do ICSD em sigla internacional: quantas vezes o caixa anual cobre a parcela do financiamento.">DSCR mín. observado ${fmtNum(pol.dscr_minimo_observado)} (piso ${fmtNum(pol.piso_dscr)})</span>
               <span style="font-size: 0.78rem; color: var(--text-muted);">${polNota}</span>
             </div>`;
         }
@@ -3238,24 +3239,24 @@
           <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 0;">
             <div class="kpi-card">
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div class="label">Média ICSD (Cobertura da Dívida)</div>
+                <div class="label" title="Quantas vezes o caixa gerado no ano cobre a parcela do financiamento — o banco exige no mínimo 1,30."><span class="pl-term">Folga de caixa p/ banco</span> (ICSD médio)</div>
                 <button type="button" class="help-btn" onclick="toggleExplain('exp-icsd-solv')" title="O que é o ICSD?">!</button>
               </div>
               <div class="value ${solv.media_icsd >= 1.3 ? '' : 'warn'}">${solv.media_icsd.toFixed(2)}x</div>
               <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Mínimo bancário: 1.30x</div>
             </div>
             <div class="kpi-card">
-              <div class="label">Margem EBITDA Média</div>
+              <div class="label" title="O dinheiro que a operação gera por ano antes de pagar banco, imposto de renda e o desgaste das máquinas."><span class="pl-term">Caixa gerado pela operação</span> (margem EBITDA)</div>
               <div class="value blue">${solv.margem_ebitda_media_pct}%</div>
               <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Geração operacional / vendas</div>
             </div>
             <div class="kpi-card">
-              <div class="label">Margem Líquida Média</div>
+              <div class="label" title="Percentual das vendas que sobra como lucro depois de pagar todos os custos e impostos."><span class="pl-term">Lucro limpo sobre as vendas</span> (margem líquida)</div>
               <div class="value">${solv.margem_liquida_media_pct}%</div>
               <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Retorno líquido pós-tributos</div>
             </div>
             <div class="kpi-card">
-              <div class="label">Resíduo Usos vs Fontes</div>
+              <div class="label" title="Usos e Fontes — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">Resíduo Usos vs Fontes</div>
               <div class="value" style="color: #2E6F40;">R$ 0,00</div>
               <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Balanço centesimal exato</div>
             </div>
@@ -3332,13 +3333,13 @@
         ufView.innerHTML = `
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem;">
             <div style="background: #f1e9d2; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
-              <h5 style="color: var(--primary); font-size: 0.95rem; margin-bottom: 0.75rem;">1. Aplicação de Recursos (USOS)</h5>
+              <h5 style="color: var(--primary); font-size: 0.95rem; margin-bottom: 0.75rem;" title="Usos — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">1. Aplicação de Recursos (USOS)</h5>
               <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <span>Investimento Fixo (Obras + Máq + Móv):</span>
                 <strong>${fmtBRL(data.resumo_investimento.inv_fixo_total_rs)}</strong>
               </div>
               <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
-                <span>Capital de Giro Inicial &amp; NCG:</span>
+                <span title="Capital de giro — dinheiro para girar: Recurso para pagar as contas do dia a dia (matéria-prima, salário, energia) até as vendas virarem caixa."><span class="pl-term">Dinheiro para girar</span> (capital de giro inicial + NCG):</span>
                 <strong>${fmtBRL(uf.usos_total_rs - data.resumo_investimento.inv_fixo_total_rs)}</strong>
               </div>
               <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: 0.95rem; font-weight: 700; color: var(--text); margin-top: 0.5rem; border-top: 2px solid var(--primary);">
@@ -3349,9 +3350,9 @@
             </div>
 
             <div style="background: #f1e9d2; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
-              <h5 style="color: var(--accent); font-size: 0.95rem; margin-bottom: 0.75rem;">2. Origem dos Recursos (FONTES)</h5>
+              <h5 style="color: var(--accent); font-size: 0.95rem; margin-bottom: 0.75rem;" title="Fontes — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">2. Origem dos Recursos (FONTES)</h5>
               <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
-                <span>Financiamento FNO (Banco da Amazônia):</span>
+                <span title="FNO — crédito barato do governo: Linha de financiamento com juros subsidiados do governo federal para empresas da Amazônia Legal, operada pelo Banco da Amazônia.">Financiamento FNO (Banco da Amazônia):</span>
                 <strong>${fmtBRL(uf.financiamento_fomento_rs)}</strong>
               </div>
               <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
@@ -3388,12 +3389,12 @@
           hA += `
             <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 0 0 1rem 0;">
               <div class="kpi-card">
-                <div class="label">TIR do Projeto &mdash; desalavancada (FCFF)</div>
+                <div class="label" title="Rentabilidade do empreendimento: Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação.">TIR do Projeto &mdash; desalavancada (FCFF)</div>
                 <div class="value blue">${fmtPct(indAv.tir_projeto_fcff_pct)}</div>
                 <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">retorno do empreendimento antes do serviço da dívida</div>
               </div>
               <div class="kpi-card">
-                <div class="label">TIR do Acionista &mdash; alavancada (FCFE)</div>
+                <div class="label" title="Rentabilidade do acionista: Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação.">TIR do Acionista &mdash; alavancada (FCFE)</div>
                 <div class="value">${fmtPct(indAv.tir_acionista_fcfe_pct)}</div>
                 <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">retorno sobre o capital próprio aportado</div>
               </div>
@@ -3404,7 +3405,7 @@
         const tirH = Array.isArray(indAv.tir_por_horizonte) ? indAv.tir_por_horizonte : [];
         if (tirH.length) {
           hA += `
-            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 0.5rem 0 0.4rem 0;">TIR por Horizonte de Análise</div>
+            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 0.5rem 0 0.4rem 0;" title="Rentabilidade (TIR): Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação.">Rentabilidade (TIR) por Horizonte de Análise</div>
             <div style="overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
               <thead>
@@ -3510,7 +3511,7 @@
             hN = `<details class="disc-panel">
               <summary>
                 <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-                <span>Memória de Cálculo da NCG &mdash; componentes ano a ano</span>
+                <span title="NCG — dinheiro parado no giro: É o dinheiro que fica parado no estoque e nas vendas a prazo enquanto você paga fornecedor e salário antes de receber.">Memória do <span class="pl-term">dinheiro parado no giro</span> (NCG) &mdash; ano a ano</span>
                 <span class="disc-hint">modelo Fleuriet &bull; 10 componentes</span>
               </summary>
               <div style="overflow-x: auto; margin-top: 0.5rem;">
@@ -3780,12 +3781,12 @@
           hC = `<details class="disc-panel">
             <summary>
               <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-              <span>Custo de Capital &amp; Convenções de Auditoria</span>
+              <span title="WACC — custo médio do dinheiro: Média ponderada do custo do dinheiro próprio e do emprestado, usada como taxa de desconto.">Custo de Capital &amp; Convenções de Auditoria</span>
               <span class="disc-hint">${rotuloTma[aud.metodo_tma] || aud.metodo_tma} &bull; TMA efetiva ${fmtPct((Number(aud.tma_efetiva_aa) || 0) * 100)} a.a.</span>
             </summary>
             <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 0.75rem;">
               <div class="kpi-card">
-                <div class="label">TMA Efetiva de Desconto</div>
+                <div class="label" title="TMA — taxa mínima de comparação: Taxa de referência para comparar o projeto — se render menos que ela, melhor deixar o dinheiro aplicado."><span class="pl-term">Taxa mínima de comparação</span> (TMA efetiva)</div>
                 <div class="value blue">${fmtPct((Number(aud.tma_efetiva_aa) || 0) * 100)}</div>
                 <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">${rotuloTma[aud.metodo_tma] || aud.metodo_tma}</div>
               </div>
@@ -6465,7 +6466,7 @@
               <div class="value" style="font-size: 1.1rem;">${escHTML(mun.tipologia_pndr || 'não mapeado')}</div>
             </div>
             <div class="kpi-card">
-              <div class="label">Teto FNO Financiável</div>
+              <div class="label" title="FNO — crédito barato do governo: Linha de financiamento com juros subsidiados do governo federal para empresas da Amazônia Legal, operada pelo Banco da Amazônia.">Teto FNO Financiável</div>
               <div class="value warn" style="font-size: 1.1rem;">${mun.dados_parciais ? 'Não auditado' : (mun.prioritario_fno ? '100% dos Itens' : '80% dos Itens')}</div>
             </div>
             <div class="kpi-card">
@@ -7149,15 +7150,15 @@
       }
 
       document.getElementById('trilhaKpis').innerHTML = `
-        <div class="kpi-card"><div class="label">Investimento total</div><div class="value purple">${fmtBRL(uf.usos_total_rs)}</div>
+        <div class="kpi-card"><div class="label" title="Usos e Fontes — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">Investimento total</div><div class="value purple">${fmtBRL(uf.usos_total_rs)}</div>
           <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">obras + máquinas + giro inicial</div></div>
-        <div class="kpi-card"><div class="label">Financiamento FNO estimado</div><div class="value blue">${fmtBRL(uf.financiamento_fomento_rs)}</div>
+        <div class="kpi-card"><div class="label" title="FNO — crédito barato do governo: Linha de financiamento com juros subsidiados do governo federal para empresas da Amazônia Legal, operada pelo Banco da Amazônia."><span class="pl-term">Crédito barato do governo</span> (FNO estimado)</div><div class="value blue">${fmtBRL(uf.financiamento_fomento_rs)}</div>
           <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">Banco da Amazônia</div></div>
-        <div class="kpi-card"><div class="label">Dinheiro que sobra (VPL)</div><div class="value">${fmtBRL(vpl)}</div>
+        <div class="kpi-card"><div class="label" title="Quanto o projeto vale em dinheiro de hoje depois de pagar tudo — acima de zero, o negócio enriquece o dono."><span class="pl-term">Dinheiro que sobra</span> (VPL)</div><div class="value">${fmtBRL(vpl)}</div>
           <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">lucro em valor de hoje, a 12% a.a.</div></div>
-        <div class="kpi-card"><div class="label">Retorno ao ano (TIR)</div><div class="value warn">${tir.toFixed(1)}% a.a.</div>
+        <div class="kpi-card"><div class="label" title="Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação."><span class="pl-term">Rentabilidade</span> (TIR)</div><div class="value warn">${tir.toFixed(1)}% a.a.</div>
           <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">payback em ${payback.toFixed(1)} anos</div></div>
-        <div class="kpi-card"><div class="label">Folga p/ pagar o banco (ICSD)</div><div class="value ${icsd >= 1.3 ? '' : 'warn'}">${icsd ? icsd.toFixed(2) + 'x' : '—'}</div>
+        <div class="kpi-card"><div class="label" title="Quantas vezes o caixa gerado no ano cobre a parcela do financiamento — o banco exige no mínimo 1,30."><span class="pl-term">Folga de caixa p/ banco</span> (ICSD)</div><div class="value ${icsd >= 1.3 ? '' : 'warn'}">${icsd ? icsd.toFixed(2) + 'x' : '—'}</div>
           <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">mínimo exigido: 1,30x</div></div>
       `;
     }

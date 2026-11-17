@@ -82,7 +82,7 @@ mensagens reais nem reativar webhook/workflows enquanto esta nota existir.
 
 ## UX Rework + Agente Companheiro (ver docs/vault/22_UX_REWORK_E_AGENTE_COMPANHEIRO.md)
 
-- [ ] UX-1 Plain language — Criar `src/plain_language.py` (mapa jargão→linguagem do produtor, auditável) e aplicar labels traduzidos nas seções críticas do `src/static_index.html` (NCG→'dinheiro parado no giro', ICSD→'folga de caixa p/ banco', TIR→'rentabilidade'); todo termo técnico com tooltip de 1 frase #argon #P1
+- [x] UX-1 Plain language — Criar `src/plain_language.py` (mapa jargão→linguagem do produtor, auditável) e aplicar labels traduzidos nas seções críticas do `src/static_index.html` (NCG→'dinheiro parado no giro', ICSD→'folga de caixa p/ banco', TIR→'rentabilidade'); todo termo técnico com tooltip de 1 frase #argon #P1 → commit d3c01f3
 - [ ] UX-2 Wizard progressivo — Converter `src/static_index.html` em stepper por etapas (Identificação→Enquadramento→Custos→Financeiro→Documentos→Revisão) com barra de progresso, voltar/avançar, perguntas condicionais por porte/segmento/município, e tela de revisão final; manter modo formulário completo alternativo #argon #P1
 - [ ] UX-3 Ajuda contextual — Cards inline 'por que pedimos isso' nos campos sensíveis (faturamento, dívidas, garantias, sócios) + exercícios de pensamento por etapa (ex.: 'some ração+frete+embalagem por saco') #argon #P2
 - [ ] UX-4 Coach contextual determinístico — Painel/insights por nó pendente do DAG usando `/projects/evaluate` + `alertas_integridade`, templates por nó SEM LLM na v1 #argon #P2

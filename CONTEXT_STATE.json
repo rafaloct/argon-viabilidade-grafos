@@ -58,7 +58,8 @@
     "M71_JAVA_CORE_STAGING_SHADOW_PARITY_LIVE",
     "M72_EXPORT_PACKAGE_ZIP_PIPELINE_PROJECT_TO_VAULT",
     "M85_MUNICIPALITIES_139_SNAPSHOT_FALLBACK",
-    "M86_OPPORTUNITIES_LIVE_INGESTION_FEED"
+    "M86_OPPORTUNITIES_LIVE_INGESTION_FEED",
+    "M138_PLAIN_LANGUAGE_UX1_GLOSSARY_AND_LABELS"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -95,7 +96,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M137: Export Google Doc editavel — src/gdocs_export.py (OAuth2 refresh flow + upload multipart HTML->google-apps.document + permissao anyone writer/reader), endpoints POST /projects/export/google-doc e /projects/{id}/export/google-doc, botoes na secao Dossies. Credenciais GOOGLE_OAUTH_* decriptadas do upstream_oauth do Junctio e provisionadas no env Dokploy staging+prod. E2E real em staging: link publico 200 + conteudo oficial convertido. 805 testes verdes, golden master intacto.",
+  "last_milestone": "M138: UX-1 Plain language — src/plain_language.py (mapa auditavel jargao->produtor: 24 termos, rotulo + tooltip de 1 frase, flag critico), GET /plain-language, labels traduzidos com tooltips title nas secoes criticas de static_index.html (NCG->dinheiro parado no giro, ICSD->folga de caixa p/ banco, TIR->rentabilidade, VPL/PEF/PEO/payback/DSCR/EBITDA/TMA/WACC/usos-fontes/FNO/DRE/ICMS/BOM/VaR/desvio). Auditoria de cobertura em tests/test_plain_language.py falha se rotulo/tooltip critico sumir da UI. 813 testes verdes, golden master intacto.",
   "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
   "m83_memorial_contextual_fatia_e": {
     "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -262,8 +263,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.44.0",
-  "ultimo_milestone": "M137",
+  "versao_plataforma": "1.45.0",
+  "ultimo_milestone": "M138",
   "marcos_recentes": [
     {
       "id": "M55",

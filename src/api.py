@@ -44,6 +44,7 @@ from src import (
     mercadopago_checkout,
     opportunities,
     opportunities_feed,
+    plain_language,
     precos_base_to as precos_base_to_lib,
     presentations,
     presets_to as presets_to_lib,
@@ -2853,6 +2854,23 @@ def get_sheet_section_detail(section_id: str) -> dict:
     if sec is None:
         raise HTTPException(status_code=404, detail=f"Seção '{section_id}' não encontrada.")
     return sec.to_dict()
+
+
+@app.get("/plain-language")
+def get_plain_language_glossary() -> dict:
+    """Glossário auditável jargão técnico → linguagem do produtor (UX-1).
+
+    Cada entrada traz ``termo`` (nome técnico), ``rotulo`` (linguagem
+    simples aplicada nos labels da UI) e ``tooltip`` (1 frase). Entradas
+    ``critico=True`` têm cobertura obrigatória em ``static_index.html``,
+    auditada pela suíte de testes.
+    """
+    items = plain_language.glossary()
+    return {
+        "version": plain_language.PLAIN_LANGUAGE_VERSION,
+        "total": len(items),
+        "glossary": items,
+    }
 
 
 @app.get("/territorial/opportunities")

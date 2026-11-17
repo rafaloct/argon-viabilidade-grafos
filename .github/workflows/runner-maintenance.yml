@@ -1,0 +1,57 @@
+name: Runner Maintenance — Disk Cleanup (self-hosted)
+
+# Limpeza manual do runner self-hosted (`ec2-argon`): layers de build do
+# `docker build .` (gate Python) + caches pip/maven acumulam e acabam
+# enchendo o disco — jobs morrem no "Set up job" com "No space left on
+# device" ao baixar actions/checkout. Este job NÃO usa `uses:` (nada de
+# actions/checkout) justamente para conseguir iniciar com disco quase cheio.
+#
+# Disparo: automático em todo push para develop/main (o workflow_dispatch
+# só é registrável após existir no branch default — até lá, o gatilho push
+# garante a limpeza contínua do runner a cada integração).
+on:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+
+jobs:
+  disk-cleanup:
+    name: Free runner disk (docker prune + caches + _work antigo)
+    runs-on: self-hosted
+    steps:
+      - name: Disk state BEFORE
+        run: |
+          df -h / || true
+          du -sh ~/actions-runner/_work 2>/dev/null || true
+          docker system df 2>/dev/null || true
+
+      - name: Docker prune (containers parados + TODO o build cache + imagens soltas)
+        run: |
+          docker container prune -f 2>/dev/null || true
+          docker builder prune -af 2>/dev/null || true
+          docker image prune -af 2>/dev/null || true
+
+      - name: Package-manager caches
+        run: |
+          rm -rf ~/.cache/pip 2>/dev/null || true
+          rm -rf ~/.npm/_cacache 2>/dev/null || true
+          pip cache purge 2>/dev/null || true
+
+      - name: Runner _work dirs com mais de 1 dia (nunca toca job ativo)
+        run: |
+          for d in ~/actions-runner/_work/*/ ; do
+            [ -d "$d" ] || continue
+            if [ -z "$(find "$d" -maxdepth 1 -type f -mtime -1 -print -quit)" ]; then
+              echo "removendo _work antigo: $d"
+              rm -rf "$d"
+            fi
+          done
+
+      - name: Journal e tmp antigos
+        run: |
+          journalctl --vacuum-size=50M 2>/dev/null || true
+          find /tmp -maxdepth 1 -mtime +2 -exec rm -rf {} + 2>/dev/null || true
+
+      - name: Disk state AFTER
+        run: |
+          df -h / || true
