@@ -143,3 +143,104 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes e Validação**:
   - `python3 -m pytest -q` + `python -m src.cli --self-test` executados e verdes.
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+---
+
+## Ciclo #013 — Migration Supabase `strategic_vectors` (6 vetores fundacionais) e RLS (`M127`) (`2026-11-17T10:17:00Z`)
+- **Frente Escolhida (Fila P1 — Migration Supabase)**:
+  - Criada `supabase/migrations/009_strategic_vectors_seed_and_rls.sql` versionando a DDL de `viabilidade_graph.strategic_vectors`, o vínculo FK `projects.vetor_tocantins_2045_code`, o seed idempotente dos 6 vetores fundacionais (`TO1993_INFRA_INTERMODAL`, `TO1993_ZPE_ARAGUAINA`, `TO1993_AGRO_IRRIGACAO_SEQUEIRO`, `TO1993_PROGER_SOCIAL`, `TO1993_ZEE_INSTITUCIONAL`, `TO2045_DIVERSIFICACAO_SOFISTICACAO`) espelhados da produção e as policies RLS (`allow_public_read_strategic_vectors`, `service_role_full_access_strategic_vectors`).
+  - Criados 3 testes de integridade em `tests/test_migrations_strategic_vectors.py`.
+- **Testes e Validação**:
+  - `688 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+---
+
+## Ciclo #014 — Cobertura Unitária de `src/despacho_agencia.py` (`M128`) (`2026-11-17T10:33:00Z`)
+- **Frente Escolida (Fila P1 — Testes `src/despacho_agencia.py`)**:
+  - Criada suíte unitária dedicada em `tests/test_despacho_agencia.py` (27 testes) cobrindo:
+    1. **Conformidade Trabalhista (5 obrigações)**: `CNDT_TST`, `CRF_FGTS`, `CND_RFB_INSS`, `QUADRO_PESSOAL_ENCARGOS` e `SST_E_TRABALHO_DIGNO`, transições via `documentacao_status`/`anexos`/`sem_trabalho_escravo`, alertas por regime (`simples_nacional`, `lucro_presumido`, `lucro_real`, pró-labore) e multiplicador 1993 de empregos indiretos.
+    2. **Cofre de Arquivos em 3 Grupos**: `ja_acumulados`, `emissao_imediata_digital` e `coleta_presencial_ou_tecnica`, consistência de totais, promoção via `proc` e `avisos_renovacao_certidoes`.
+    3. **Roteiro de Agências BASA**: `_resolver_polo_basa` (9 polos diretos, heurísticas municipais do TO, fallback Palmas) e `_roteiro_agencias_competentes` (TO vs. outra UF).
+    4. **Minutas de Despacho com Canhoto**: `gerar_despachos_por_entidade` (com e sem bloco PROINDÚSTRIA/PROSPERAR/TARE-TO), `render_minuta_despacho_agencia_md` (6 seções + `CANHOTO DE PROTOCOLO PRESENCIAL`) e `render_resumo_whatsapp_portador`.
+- **Testes e Validação**:
+  - `718 passed` (`python3 -m pytest -q`) + `3 passed` (`pytest python-analytics-worker/tests -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Entrega (PR #41)**:
+  - Push em `develop` (`9cf2aee2e01a114663c8922fe2386348c84d27a6`), staging `staging-dto.ipexdesenvolvimento.cloud/health` `ok` (`version: 1.29.0`).
+  - [PR #41](https://github.com/rafaloct/argon-viabilidade-grafos/pull/41) aberto (`develop → main`): `Java 21 Core` (`success`), `Python Engine & Sidecar Gate` (`failure` em 62s — log do Actions inacessível sem `gh`/token de Actions no MCP). Seguindo o guardrail, **merge em `main` NÃO realizado** até inspeção/correção do job no GitHub Actions.
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+---
+
+## Ciclo #015 — Cobertura Unitária de `src/aws_bedrock.py` (`M129`) (`2026-11-17T10:41:00Z`)
+- **Frente Escolida (Fila P1 — Testes `src/aws_bedrock.py`)**:
+  - Criada suíte unitária dedicada em `tests/test_aws_bedrock.py` (14 casos parametrizados/unitários) cobrindo:
+    1. **TaskTier Router**: ordenação e deduplicação para `reasoning`, `extraction`, `vision`, `deep_audit` e `speech`, fallback de tier desconhecido para `reasoning`, overrides `AWS_BEDROCK_MODEL_ID` / `AWS_BEDROCK_FALLBACK_MODELS` e `bedrock_configured()` (bearer vs SigV4).
+    2. **Fallback entre Modelos**: failover quando o modelo primário retorna HTTP 503/exceção, exaustão de candidatos com registro em `last_error`, Prompt Caching (`cachePoint`) em `deep_audit` (Claude) e payload multimodal `image_url` em `vision`.
+    3. **Guardrail On/Off**: omissão de `guardrailConfig` quando `AWS_BEDROCK_GUARDRAIL_ID` está ausente e envio de `guardrailConfig` (`leizat77ge1c`) + contagem de `guardrail_interventions` quando `stopReason == "guardrail_intervened"`.
+    4. **Gate de Orçamento FinOps**: validação de alertas `[50, 80, 95]` e `remaining_usd` em 80% de consumo, e bloqueio duro antes da chamada HTTP ao atingir a trava de segurança de 98%.
+    5. **Textract e Cofre S3**: `textract_detect_text` e `s3_put_dossie_object` mockados com `_HTTP_CLIENT`.
+- **Testes e Validação**:
+  - `732 passed` (`python3 -m pytest -q`) + `3 passed` (`pytest python-analytics-worker/tests -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `TIR = 42,42%`, `Usos == Fontes`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`; staging `/aws/governance-status` reportando `remaining_usd: 200.0`).
+
+---
+
+## Ciclo #016 — Persistência `parity_audit_logs` via `service_role` (`M130`) (`2026-11-17T10:49:00Z`)
+- **Frente Escolhida (Fila P2 — `parity_audit_logs`)**:
+  - Verificado via SSH (`tutor-tds-vps`) que `SUPABASE_SERVICE_ROLE_KEY` já está presente no ambiente dos containers `desenvolveto-staging` e `desenvolveto-prod`, e validada a tabela `parity_audit_logs` em `fco_core` e `fco_core_staging` (`vpl_diff_rs` e `usos_diff_rs` são colunas geradas no Postgres).
+  - Adicionado `db.get_service_role_client(schema=...)` em `src/db.py` (estrito para `SUPABASE_SERVICE_ROLE_KEY`, sem fallback para `anon`).
+  - Atualizado `src/java_bridge.py` com `get_parity_audit_schema()`, `get_parity_environment()`, `persist_parity_audit_log(...)` e persistência automática dentro de `run_shadow_compare(...)`, além de contadores `persisted_runs`/`persist_errors` em `/health/parity`.
+  - Atualizado `src/api.py` para medir `python_latency_ms` e passar `canonical_case` e `corrigir_bugs_legado` para `run_shadow_compare`, e `.env.example` documentando `PARITY_AUDIT_SCHEMA`, `PARITY_ENVIRONMENT` e `SUPABASE_SERVICE_ROLE_KEY`.
+  - Adicionados 3 testes em `tests/test_java_bridge_wiring.py` (isolamento `service_role` sem fallback anon, persistência com schema `fco_core_staging` sem colunas geradas, e tratamento resiliente de erro HTTP).
+- **Testes e Validação**:
+  - `735 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+
+
+
+
+
+
+
+
+
+
+
+---
+
+## Ciclo #017 — Java Core Staging com Postgres `fco_core_staging` (`M131`) (`2026-11-17T10:55:00Z`)
+- **Frente Escolhida (Fila P2 — Java Core staging)**:
+  - Removido `schema = "fco_core"` hardcoded de `@Table` em `ProjectEntity.java` e `ProjectSubmissionEntity.java`, e parametrizado `hibernate.default_schema` e `flyway.schemas` via `${SPRING_DATASOURCE_SCHEMA:fco_core}` em `backend-java/src/main/resources/application.yml` (mantendo `fco_core` como default para produção e testes).
+  - Configurado `desenvolveto-core-java-staging` (`UKu_SyxH_qH5BDYR16vge`) no Dokploy com o datasource Postgres (Supabase pooler `sa-east-1`, `currentSchema=fco_core_staging`, `SPRING_DATASOURCE_SCHEMA=fco_core_staging`, `FLYWAY_ENABLED=true`, `JPA_DDL_AUTO=update`), substituindo H2 in-memory.
+- **Testes e Validação**:
+  - `735 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+- **Atualização Ciclo #017 (Bloqueio #manual)**:
+  - Após redeploy `KLiNIfaIuo9gFsoHthCE2` (commit `8762e96`), o container `desenvolveto-core-java-staging` falhou no startup do Flyway com `java.net.SocketTimeoutException: Connect timed out` ao conectar em `aws-0-sa-east-1.pooler.supabase.com:5432`.
+  - Diagnóstico de rede na VPS `46.202.150.132`: `aws-0-sa-east-1.pooler.supabase.com:5432` e `:6543` sofrem timeout TCP IPv4 a partir da VPS (enquanto respondem normalmente do Codespace), e `db.lgtphbbpgqnzduhtyate.supabase.co:5432` resolve apenas IPv6 (`Network is unreachable` nos containers Docker Swarm). O mesmo sintoma afeta `desenvolveto-core-java` em produção (`app-connect-auxiliary-matrix-95cpdv`).
+  - **Ação tomada**: restaurado `desenvolveto-core-java-staging` para H2 in-memory (`staging-java` saudável) e movida a tarefa para `Bloqueadas — exigem humano (#manual)` na fila. A parametrização `SPRING_DATASOURCE_SCHEMA` em `backend-java` (`8762e96`) foi mantida (default `fco_core`).
+
+---
+
+## Ciclo #018 — Backfill do grafo baseline Duty Charque no Supabase (`M132`) (`2026-11-17T11:08:00Z`)
+- **Frente Escolhida (Fila P2 — Backfill Duty Charque)**:
+  - Verificado que `POST /projects/evaluate?persist_graph=true` já está implementado em `src/api.py` e que o Golden Master corrigido (`e45289e3-4fd8-4919-ac86-075bd3ce76a9`) já possui `197` nós e `259` arestas no Supabase (evolução do grafo que originalmente tinha `~152n/235e`).
+  - Executado `POST /projects/evaluate?persist_graph=true` com `{"inputs": {}}` (baseline Duty Charque) em staging (`f7562ce4-84b2-48bd-a646-74c8cf8ee705`) e produção (`c0c58be8-1e23-4c9c-bfac-50873a736815`), ambos retornando `VPL = R$ 417.339,34` e `graph = {"nodes": 197, "edges": 259}`.
+  - Conferidas diretamente no Supabase (`viabilidade_graph.projects`, `graph_nodes`, `graph_edges`) as contagens exatas (`nodes: 197`, `edges: 259`) para ambos os projetos.
+- **Testes e Validação**:
+  - `735 passed` (`python3 -m pytest -q`) + Golden Master intacto (`python -m src.cli --self-test`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+---
+
+## Ciclo #019 — M96 follow-ups: Deduplicação Socioambiental, Formato Numérico US e Avaliação CRUD Java Fase 4 (`M133`) (`2026-11-17T11:16:00Z`)
+- **Frente Escolhida (Fila P2 — M96 follow-ups)**:
+  1. **Deduplicação de documentos no pré-check socioambiental**: adicionado `deduplicar_documentos` / `_norm_doc_key` e `documentos_referenciados` em `src/socioambiental.py` (com renderização em `render_socioambiental_md`); endurecida a deduplicação por `doc_id` e nome normalizado em `src/despacho_agencia.py` (`_cofre_arquivos_em_tres_grupos`, pré-populado com `ja_acumulados`) e em `src/export_pacote.py` (`_pendentes_por_fase`).
+  2. **Formato numérico US**: atualizado `_num_finito` em `src/capex_extract.py` (suporte a `US$`/`$` e sinais `+/-` com separadores US/pt-BR), `_NUM`/`_parse_num` em `src/ai_flows.py` (números agrupados `1,234.56` e `1,234`), e `_to_float_br` em `src/opportunities_feed.py` (desambiguação por último separador `,`/`.`).
+  3. **Avaliação CRUD Java Fase 4 (opcional)**: documentada em `docs/vault/19_AUDITORIA_FUSAO_JAVA.md` (§10.4) — endpoints CRUD existem em `backend-java/`, mas `JAVA_CRUD_PRIMARY` é adiado por bloqueio de rede TCP IPv4/IPv6 da VPS para o pooler Supabase (`:5432/:6543`); mantido Python BFF (PostgREST HTTPS) para persistência e Java Core para cálculo (`JAVA_EVALUATE_PRIMARY=true`).
+- **Testes e Validação**:
+  - `745 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
