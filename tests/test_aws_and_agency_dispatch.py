@@ -282,5 +282,27 @@ def test_agency_dispatch_whatsapp_summary_format():
     assert "Folga Bodmer: 66.3%" in txt
 
 
+def test_solvency_stress_sensitivity_in_agency_dispatch():
+    resp = client.post("/projects/agency-dispatch", json={"inputs": {}})
+    assert resp.status_code == 200
+    data = resp.json()
+    sens = data["revisao_plano_e_processos_trabalhistas"]["sensibilidade_solvencia_estresse"]
+    assert sens["piso_dscr_politica"] == 1.3
+    assert sens["base"]["dscr_min"] == 2.97
+    assert sens["base"]["folga_bodmer_pct"] == 66.33
+    assert "receita_-10pct" in sens["cenarios"]
+    assert "mp_+10pct" in sens["cenarios"]
+    # Na indústria de charque (margem estreita e 80% de custo de carne in natura),
+    # choque de -10% no preço de venda reduz o DSCR abaixo de 1.30x e aciona o
+    # alerta preventivo de estresse de solvência para o comitê:
+    assert sens["cenarios"]["receita_-10pct"]["atende_piso_bancario"] is False
+    assert sens["resiliente_todos_choques"] is False
+    assert "DSCR" in sens["diagnostico_comite"]
+    eixos = [p["eixo"] for p in data["revisao_plano_e_processos_trabalhistas"]["pontos_revisao_plano"]]
+    assert any("Estresse de Solvência" in e for e in eixos)
+
+
+
+
 
 

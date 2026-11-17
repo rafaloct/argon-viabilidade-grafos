@@ -315,6 +315,15 @@ def avaliar_conformidade_trabalhista_e_plano(
             "impacto_agencia": "Apto para validação imediata na agência competente.",
         })
 
+    sensibilidade_solvencia = simular_sensibilidade_solvencia_estresse(inp, kpis)
+    if not sensibilidade_solvencia.get("resiliente_todos_choques", True):
+        pontos_revisao_plano.append({
+            "eixo": "Alerta de Estresse de Solvência (ICSD < 1,30x sob Choque)",
+            "diagnostico": sensibilidade_solvencia.get("diagnostico_comite", ""),
+            "acao_recomendada": "Avaliar alongamento de carência/prazo ou reforço de capital de giro próprio para preservar ICSD >= 1,30x mesmo sob queda de 10% na receita ou alta de 10% na matéria-prima.",
+            "impacto_agencia": "Antecipa questionamento da análise de risco de crédito do BASA/BNDES.",
+        })
+
     return {
         "empregos_diretos_formais": empregos_diretos,
         "empregos_indiretos_estimados_to1993": empregos_indiretos_estimados,
@@ -325,9 +334,103 @@ def avaliar_conformidade_trabalhista_e_plano(
         "obrigacoes_trabalhistas": obrigacoes_trabalhistas,
         "pontos_revisao_plano": pontos_revisao_plano,
         "simulacao_otimizacao_trabalhista": simular_otimizacao_trabalhista(inp, kpis),
+        "sensibilidade_solvencia_estresse": sensibilidade_solvencia,
         "pronto_conformidade_trabalhista": all(
             o["status"] == "verificado" for o in obrigacoes_trabalhistas[:3]
         ),
+    }
+
+
+def simular_sensibilidade_solvencia_estresse(inp: Any, kpis: Dict[str, Any]) -> Dict[str, Any]:
+    """Avalia a resiliência do ICSD-CFADS mínimo e da Folga de Caixa Tolerável
+    de Bodmer sob choques adversos padronizados pelo comitê bancário:
+      1) Queda de 10% no preço de venda (`receita_-10pct`);
+      2) Alta de 10% no custo da matéria-prima (`mp_+10pct`).
+    """
+    from .engine import FinancialViabilityDAG, MinimumViableProjectInputs
+
+    solv_base = kpis.get("solvencia_bancaria") or {}
+    piso_politica = float((solv_base.get("politica") or {}).get("piso_dscr_aplicado") or 1.30)
+    dscr_base = float(
+        (solv_base.get("politica") or {}).get("dscr_minimo_observado")
+        or solv_base.get("icsd_minimo_operacional")
+        or 0.0
+    )
+    folga_base = round(max(0.0, (dscr_base - 1.0) / dscr_base) * 100.0, 2) if dscr_base > 1.0 else 0.0
+
+    if isinstance(inp, MinimumViableProjectInputs):
+        base_inp = dataclasses.replace(inp, itens_investimento=[], quadro_pessoal=[])
+    else:
+        d_raw = _as_dict(inp)
+        campos_validos = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
+        filtrados = {k: v for k, v in d_raw.items() if k in campos_validos and k not in ("itens_investimento", "quadro_pessoal")}
+        try:
+            base_inp = MinimumViableProjectInputs(**filtrados)
+        except Exception:
+            base_inp = MinimumViableProjectInputs()
+
+    choques_spec = {
+        "receita_-10pct": (
+            "Queda de 10% no Preço de Venda (Receita -10%)",
+            dataclasses.replace(base_inp, preco_venda_principal_kg=base_inp.preco_venda_principal_kg * 0.90),
+        ),
+        "mp_+10pct": (
+            "Alta de 10% no Custo da Matéria-Prima (+10%)",
+            dataclasses.replace(base_inp, preco_materia_prima_kg=base_inp.preco_materia_prima_kg * 1.10),
+        ),
+    }
+
+    cenarios_out: Dict[str, Any] = {}
+    resiliente_todos = True
+    for chave, (rotulo, inp_choque) in choques_spec.items():
+        try:
+            res_c = FinancialViabilityDAG(inp_choque).evaluate(include_stress=False)
+            solv_c = res_c.get("solvencia_bancaria") or {}
+            ind_c = res_c.get("indicadores_viabilidade") or {}
+            dscr_c = float(
+                (solv_c.get("politica") or {}).get("dscr_minimo_observado")
+                or solv_c.get("icsd_minimo_operacional")
+                or 0.0
+            )
+            folga_c = round(max(0.0, (dscr_c - 1.0) / dscr_c) * 100.0, 2) if dscr_c > 1.0 else 0.0
+            vpl_c = float(ind_c.get("vpl_liquido_12aa_rs") or 0.0)
+            atende_piso = dscr_c >= piso_politica and vpl_c > 0
+            if not atende_piso:
+                resiliente_todos = False
+            cenarios_out[chave] = {
+                "rotulo": rotulo,
+                "dscr_min": round(dscr_c, 2),
+                "folga_bodmer_pct": folga_c,
+                "vpl_liquido_rs": round(vpl_c, 2),
+                "atende_piso_bancario": atende_piso,
+            }
+        except Exception:
+            resiliente_todos = False
+            cenarios_out[chave] = {
+                "rotulo": rotulo,
+                "dscr_min": 0.0,
+                "folga_bodmer_pct": 0.0,
+                "vpl_liquido_rs": 0.0,
+                "atende_piso_bancario": False,
+            }
+
+    r10 = cenarios_out.get("receita_-10pct", {})
+    mp10 = cenarios_out.get("mp_+10pct", {})
+    diagnostico = (
+        f"Base: DSCR mín. {dscr_base:.2f}x (Folga Bodmer {folga_base:.1f}%) | "
+        f"Receita -10%: DSCR {r10.get('dscr_min', 0.0):.2f}x (Folga {r10.get('folga_bodmer_pct', 0.0):.1f}%) | "
+        f"Matéria-Prima +10%: DSCR {mp10.get('dscr_min', 0.0):.2f}x (Folga {mp10.get('folga_bodmer_pct', 0.0):.1f}%)."
+    )
+
+    return {
+        "piso_dscr_politica": round(piso_politica, 2),
+        "base": {
+            "dscr_min": round(dscr_base, 2),
+            "folga_bodmer_pct": folga_base,
+        },
+        "cenarios": cenarios_out,
+        "resiliente_todos_choques": resiliente_todos,
+        "diagnostico_comite": diagnostico,
     }
 
 
@@ -807,6 +910,15 @@ def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
     ]
     for pt in trab["pontos_revisao_plano"]:
         linhas.append(f"- **{pt['eixo']}**: {pt['diagnostico']} → *Ação*: {pt['acao_recomendada']}")
+
+    sens = trab.get("sensibilidade_solvencia_estresse") or {}
+    if sens.get("diagnostico_comite"):
+        linhas += [
+            "",
+            "### 2.3 Sensibilidade de Solvência sob Estresse (DSCR-CFADS e Folga de Bodmer)",
+            "",
+            f"- **Diagnóstico de Resiliência**: {sens['diagnostico_comite']}",
+        ]
 
     linhas += [
         "",
