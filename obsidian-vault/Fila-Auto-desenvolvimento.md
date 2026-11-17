@@ -84,7 +84,7 @@ mensagens reais nem reativar webhook/workflows enquanto esta nota existir.
 
 - [x] UX-1 Plain language — Criar `src/plain_language.py` (mapa jargão→linguagem do produtor, auditável) e aplicar labels traduzidos nas seções críticas do `src/static_index.html` (NCG→'dinheiro parado no giro', ICSD→'folga de caixa p/ banco', TIR→'rentabilidade'); todo termo técnico com tooltip de 1 frase #argon #P1 → commit d3c01f3
 - [x] UX-2 Wizard progressivo — Converter `src/static_index.html` em stepper por etapas (Identificação→Enquadramento→Custos→Financeiro→Documentos→Revisão) com barra de progresso, voltar/avançar, perguntas condicionais por porte/segmento/município, e tela de revisão final; manter modo formulário completo alternativo #argon #P1 → commit 0b06d0e
-- [ ] UX-3 Ajuda contextual — Cards inline 'por que pedimos isso' nos campos sensíveis (faturamento, dívidas, garantias, sócios) + exercícios de pensamento por etapa (ex.: 'some ração+frete+embalagem por saco') #argon #P2
+- [x] UX-3 Ajuda contextual — Cards inline 'por que pedimos isso' nos campos sensíveis (faturamento, dívidas, garantias, sócios) + exercícios de pensamento por etapa (ex.: 'some ração+frete+embalagem por saco') #argon #P2 → commit 053b58b
 - [ ] UX-4 Coach contextual determinístico — Painel/insights por nó pendente do DAG usando `/projects/evaluate` + `alertas_integridade`, templates por nó SEM LLM na v1 #argon #P2
 - [ ] UX-5 Bot WhatsApp — Corrigir AnythingLLM 404 'Missing or invalid collection context' no workflow `tdsRagWorker001` e dar contexto de projeto por telefone ao bot RAG #argon #P1 #ssh
 - [ ] UX-6 Bot WhatsApp camada Bedrock — Avaliar/migrar cérebro do bot p/ `src/aws_bedrock.py` + RAG próprio; respostas com fonte citada, escalonamento humano, guardrails LGPD #argon #P2
