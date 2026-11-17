@@ -124,6 +124,10 @@
             {
               "name": "Content-Type",
               "value": "application/json"
+            },
+            {
+              "name": "X-Collect-Token",
+              "value": "={{ $env.COLLECT_RESPONSE_TOKEN }}"
             }
           ]
         },
