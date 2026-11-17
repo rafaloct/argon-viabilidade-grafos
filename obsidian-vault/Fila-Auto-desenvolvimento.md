@@ -42,7 +42,7 @@ Cada tarefa é uma linha neste padrão:
 
 - [x] parity_audit_logs — Persistir logs de auditoria de paridade Java↔Python usando `service_role` (ler valor do env do container via §4.3; pendência pós-cutover M72) #argon #P2 #ssh → commit dbe097d
 - [x] Backfill — Persistir o grafo baseline do projeto Duty Charque via `POST /projects/evaluate?persist_graph=true` e conferir contagens (~152n/235e) no Supabase #argon #P2 → commit 947fbb1
-- [ ] M96 follow-ups — Deduplicação de documentos no pré-check socioambiental, formato numérico US e avaliação do CRUD Java fase 4 (opcional) #argon #P2
+- [x] M96 follow-ups — Deduplicação de documentos no pré-check socioambiental, formato numérico US e avaliação do CRUD Java fase 4 (opcional) #argon #P2 → commit 14ac90b
 - [ ] Export — Gerar Carta Consulta/Projeto Definitivo como Google Doc editável via conector `google` MCP (link compartilhável) #argon #P2
 
 ### P3 — Produto e dados
