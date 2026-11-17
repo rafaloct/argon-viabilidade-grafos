@@ -575,7 +575,7 @@
   ],
   "session": "antigravity-argon",
   "milestone_atual": "M117-CERT-EXPIRY-WINDOW-GUARD",
-  "status": "PRs #27 e #28 mergeados em main e verificados em producao; Ciclo #004 (M117: Guarda preventiva de janela de validade de certidoes <= 15d) entregue",
+  "status": "PRs #27 (b8b99e4), #28 (2a7db84) e #29 (9fd1eed) mergeados em main e verificados em producao; operacao continua ativa (daemon :8000 + cron horario task-279)",
   "resumo_ultimo_ciclo": "M105 warm-up feed startup + /status 'inicializando' (verificado live prod); M106 refresh token opt-in; M107 rate limit WhatsApp 3/tel/24h+30/IP/h; M108 rate limit /ai 20/IP/h; M109 token collect-response opt-in; M110 logging observabilidade",
   "m103_n8n_roundtrip": {
     "escopo": "Deploy e verificacao E2E dos 3 workflows n8n versionados + wiring Evolution",

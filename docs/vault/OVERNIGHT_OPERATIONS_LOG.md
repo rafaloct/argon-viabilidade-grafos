@@ -48,10 +48,14 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 
 ---
 
-## Ciclo #004 — Guarda Preventiva de Janela de Validade de Certidões para Contratação (`M117`) (`2026-11-17T00:54:00Z`)
+## Ciclo #004 — Guarda Preventiva de Janela de Validade de Certidões para Contratação (`M117`) (`2026-11-17T01:03:00Z`)
 - **Frente Escolhida (M117)**:
   - Cálculo determinístico de `dias_ate_vencimento` e emissão de `avisos_renovacao` (não-bloqueante para o protocolo imediato, mas sinalizado no Cofre Documental de `despacho_agencia`) quando uma certidão válida vence em $\le 15$ dias, prevenindo devolução bancária durante o trâmite de comitê e contratação no BASA/SUDECO/BNDES.
-- **Testes**: `681 passed` (`python3 -m pytest -q`) + Golden Master intacto.
+- **Testes e Entrega**:
+  - `681 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`).
+  - [PR #29](https://github.com/rafaloct/argon-viabilidade-grafos/pull/29) validado pelo CI e **mergeado em `main` (`9fd1eed601360dedfc54a36e83f440538319833e`)**.
+  - Consumo AWS acumulado: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
 
 
 
