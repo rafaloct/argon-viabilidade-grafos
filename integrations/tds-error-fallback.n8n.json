@@ -1,0 +1,61 @@
+{
+  "name": "TDS — tds-error-fallback",
+  "nodes": [
+    {
+      "id": "e1",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -600,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "Log Falha no PB",
+      "name": "Log Falha no PB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -360,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://tds-pocketbase:8090/api/collections/rag_interactions/records",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ts: new Date().toISOString(), user_hash: 'na', channel: 'worker', workspace: 'tds', route: 'error', outcome: 'fallback_error', latency_ms: 0, chars_in: 0, chars_out: 0, pii_stripped: 0, error: String($json.execution && $json.execution.error ? $json.execution.error.message : 'unknown').slice(0,280), workflow: $json.workflow.name }) }}",
+        "options": {}
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Log Falha no PB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "staticData": null,
+  "tags": []
+}
