@@ -32,6 +32,7 @@ Cada tarefa é uma linha neste padrão:
 
 ### P1 — Infra e segurança de endpoints
 
+- [ ] CI self-hosted — Java gate quebrado: `mvn: command not found` no runner EC2 `devin-ec2` desde a migração `418142f` (ubuntu-latest → self-hosted); falha idêntica em todos os pushes posteriores (5+, incluindo docs-only). Corrigir instalando Maven no runner/AMI **ou** adicionar step de setup no job `java-core-gate` (apt `maven`, sdkman ou `mvnw` wrapper no `backend-java`) — BLOQUEIA merge autônomo em main (PR #42 e todos os futuros) #argon #P0
 - [x] Tokens de endpoint — Gerar `OPPS_REFRESH_TOKEN` e `COLLECT_RESPONSE_TOKEN` (`openssl rand -hex 32`), gravar no env Dokploy staging+prod (protocolo §4.3), adicionar headers `X-Refresh-Token`/`X-Collect-Token` nos workflows n8n `N0Ff3owUE4K3eQr3` e `5c5n3A96xynoSidQ` via MCP + `.env.example`, validar 403 sem token e 200 com token #argon #P1 #ssh → commit 696a10f
 - [x] ADR-004 — Registrar no vault a decisão de versionamento do obsidian-vault (segredos fora via .gitignore, sincronização Livesync pendente) #argon #P1 → commit 057599e
 - [x] Migration Supabase — Versionar seed dos 6 vetores strategic_vectors (TO1993_*/TO2045_*) e policies RLS em `supabase/migrations/` #argon #P1 → commit 90a4a31
