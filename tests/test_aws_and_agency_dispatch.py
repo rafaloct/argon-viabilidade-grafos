@@ -311,6 +311,94 @@ def test_solvency_stress_sensitivity_in_agency_dispatch():
     )
 
 
+def test_cobertura_garantias_bancarias_fno_130pct_and_fundo_garantidor():
+    from src import despacho_agencia
+    from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
+
+    inp_base = MinimumViableProjectInputs()
+    kpis_base = FinancialViabilityDAG(inp_base).evaluate(include_stress=False)
+    gar_base = despacho_agencia.avaliar_cobertura_garantias_bancarias(inp_base, kpis_base)
+
+    assert gar_base["financiamento_pleiteado_rs"] == 224900.92
+    assert gar_base["composicao_garantias_reais"]["imovel_terreno_obras_total_rs"] == 152221.86
+    assert gar_base["composicao_garantias_reais"]["alienacao_maquinas_equipamentos_total_rs"] == 78623.50
+    assert gar_base["garantias_reais_totais_rs"] == 230845.36
+    assert gar_base["piso_normativo_fno_basa_pct"] == 130.0
+    assert gar_base["garantia_minima_exigida_130pct_rs"] == 292371.20
+    assert gar_base["indice_cobertura_garantias_pct"] == 102.64
+    assert gar_base["atende_piso_130pct"] is False
+    assert gar_base["exige_aval_fundo_garantidor"] is True
+    assert gar_base["hiato_garantia_real_rs"] == 61525.84
+    assert gar_base["status_cobertura"] == "EXIGE_AVAL_COMPLEMENTAR_FUNDO_GARANTIDOR"
+
+    fg = gar_base["fundo_garantidor_complementar"]
+    assert fg["exigido"] is True
+    assert fg["cobertura_maxima_normativa_pct"] == 80.0
+    assert fg["aval_complementar_recomendado_rs"] == 61525.84
+    assert fg["indice_cobertura_combinada_pct"] == 130.0
+    codigos_fg = {op["codigo"] for op in fg["opcoes_fundos_garantidores"]}
+    assert {"FGI_BNDES", "FAMPE_SEBRAE", "FGO_PRONAMPE"} == codigos_fg
+
+    pkg = despacho_agencia.build_agency_dispatch_package(kpis_base, inp_base)
+    assert "cobertura_garantias_bancarias" in pkg
+    assert pkg["cobertura_garantias_bancarias"]["indice_cobertura_garantias_pct"] == 102.64
+    assert "102.64%" in pkg["minuta_despacho_agencia_md"]
+
+    inp_forte = MinimumViableProjectInputs(terreno_realizado_rs=120_000.0)
+    kpis_forte = FinancialViabilityDAG(inp_forte).evaluate(include_stress=False)
+    gar_forte = despacho_agencia.avaliar_cobertura_garantias_bancarias(inp_forte, kpis_forte)
+
+    assert gar_forte["indice_cobertura_garantias_pct"] >= 130.0
+    assert gar_forte["atende_piso_130pct"] is True
+    assert gar_forte["exige_aval_fundo_garantidor"] is False
+    assert gar_forte["hiato_garantia_real_rs"] == 0.0
+    assert gar_forte["status_cobertura"] == "SUFICIENTE_GARANTIA_REAL_130PCT"
+
+
+def test_state_tax_incentives_prosperar_proindustria_in_agency_dispatch():
+    payload = {
+        "inputs": {
+            "razao_social": "Frigorífico e Charqueada Norte Tocantins S.A.",
+            "cnpj_ou_cpf": "12.345.678/0001-99",
+            "municipio": "Araguatins",
+            "uf": "TO",
+            "setor": "INDUSTRIA",
+            "produto_principal": "Charque Bovino Curado",
+        }
+    }
+    resp = client.post("/projects/agency-dispatch", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+
+    assert "enquadramento_incentivos_estaduais_to" in data
+    inc = data["enquadramento_incentivos_estaduais_to"]
+    assert inc["municipio"] == "Araguatins"
+    assert inc["uf"] == "TO"
+    assert "Baixa Renda" in inc["tipologia_pndr"]
+    assert inc["elegivel_incentivo_estadual"] is True
+    assert inc["elegivel_proindustria"] is True
+    assert inc["elegivel_prosperar"] is True
+    assert "1.385/2003" in inc["base_legal_proindustria"]
+    assert "1.355/2002" in inc["base_legal_prosperar"]
+    assert "PROINDÚSTRIA" in inc["programas_elegiveis"]
+    assert "PROSPERAR" in inc["programas_elegiveis"]
+    assert inc["aliquota_efetiva_com_proindustria_pct"] == 2.0
+    assert inc["economia_icms_anual_estimada_rs"] > 0
+    assert "PROSPERAR" in inc["beneficio_estimado"]
+
+    desp_01 = next(
+        d for d in data["despachos_por_entidade"]
+        if d["id"] == "DESPACHO_01_MUNICIPAL_FISCAL_TRABALHISTA"
+    )
+    assert "SICS-TO" in desp_01["destinatario"]
+    assert "PROINDÚSTRIA" in desp_01["finalidade"]
+    assert "TARE-TO" in desp_01["minuta_texto"]
+    assert "1.385/2003" in desp_01["minuta_texto"]
+    assert "1.355/2002" in desp_01["minuta_texto"]
+    assert inc["tipologia_pndr"] in desp_01["minuta_texto"]
+
+
+
 
 
 
