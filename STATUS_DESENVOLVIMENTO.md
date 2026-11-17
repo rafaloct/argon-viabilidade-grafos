@@ -34,6 +34,7 @@
 | M111 | `/health` enriquecido (feed + uptime) + `on_event`→lifespan + `/config/public` não expõe chave não-anon (guarda role no JWT) | pytest 673: anon servida, service_role barrada; 1 warning só (httpx/testclient 3rd-party) | ✅ PR #26 `1355644` |
 | M112–M115 | Agent Toolkit for AWS (`sa-east-1`, `634781127625`) + Stack CFN `desenvolveto-governance-sa-east-1` (Bucket S3 Vault + Guardrail `leizat77ge1c` + Budget US$ 200) + Roteador Frontier (`mistral-large-3-675b` 219ms, `deepseek.v3.2` 236ms, `qwen3-vl-235b` 331ms, `claude-sonnet-4-6`) + Revisão Trabalhista/Simulador CLT + 4 Despachos por Entidade (incl. Termo Tripartite TO-2045) + Orquestrador E2E Paralelo (`POST /projects/run-e2e-cycle` em 1,72s) + Auto-Ancoragem Proporcional em `PRESETS_TO` | pytest 679 verdes + E2E live S3/Bedrock | ✅ PR #27 `b8b99e4` |
 | M116 | Análise documental paralela em lote (`POST /processos/{id}/analisar-lote` + botão UI) + Folga de Caixa Tolerável de Bodmer (`folga_caixa_toleravel_bodmer_pct` — Vault Doc 15 §5) em `credit_review` e `despacho_agencia` | pytest 680 verdes | ✅ PR #28 `2a7db84` |
+| M117 | Guarda preventiva de janela de validade de certidões para contratação ($\le 15$ dias: `dias_ate_vencimento` + `avisos_renovacao` não-bloqueante em `anexo_analise` e `despacho_agencia`) | pytest 681 verdes | ✅ Ciclo #004 |
 
 ## Integrações operacionais (verificadas live)
 

@@ -46,5 +46,13 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
   - [PR #28](https://github.com/rafaloct/argon-viabilidade-grafos/pull/28) validado pelo CI e **mergeado em `main` (`2a7db84cea3c2996eaf20fb948fa73d94370bbfd`)**.
   - Consumo AWS acumulado: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
 
+---
+
+## Ciclo #004 — Guarda Preventiva de Janela de Validade de Certidões para Contratação (`M117`) (`2026-11-17T00:54:00Z`)
+- **Frente Escolhida (M117)**:
+  - Cálculo determinístico de `dias_ate_vencimento` e emissão de `avisos_renovacao` (não-bloqueante para o protocolo imediato, mas sinalizado no Cofre Documental de `despacho_agencia`) quando uma certidão válida vence em $\le 15$ dias, prevenindo devolução bancária durante o trâmite de comitê e contratação no BASA/SUDECO/BNDES.
+- **Testes**: `681 passed` (`python3 -m pytest -q`) + Golden Master intacto.
+
+
 
 

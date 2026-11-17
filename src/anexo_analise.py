@@ -222,9 +222,18 @@ def _regras_deterministicas(analise: Dict[str, Any],
     """Aplica validações independentes do modelo sobre os campos extraídos."""
     campos = analise.get("campos") or {}
     inc = analise.setdefault("inconsistencias", [])
+    avisos = analise.setdefault("avisos_renovacao", [])
     validade = _parse_data(campos.get("data_validade"))
-    if validade and validade < date.today():
-        inc.append(f"documento vencido em {validade.isoformat()}")
+    if validade:
+        dias_restantes = (validade - date.today()).days
+        analise["dias_ate_vencimento"] = dias_restantes
+        if dias_restantes < 0:
+            inc.append(f"documento vencido em {validade.isoformat()}")
+        elif dias_restantes <= 15:
+            avisos.append(
+                f"certidão vence em {dias_restantes} dia(s) ({validade.isoformat()}) — "
+                "risco de expirar durante o trâmite de comitê/contratação; recomendado reemitir antes do despacho"
+            )
     cnpj_doc = _apenas_digitos(campos.get("cnpj"))
     cnpj_proj = _apenas_digitos(
         (proj.get("mvps_inputs") or {}).get("cnpj_ou_cpf"))

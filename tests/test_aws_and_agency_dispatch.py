@@ -254,3 +254,21 @@ def test_bodmer_dscr_cushion_and_batch_anexos_analysis(monkeypatch):
     assert lote["com_inconsistencia"] == 0
 
 
+def test_expiry_window_guard_15_days_non_blocking():
+    from datetime import date, timedelta
+    from src import anexo_analise
+
+    vence_em_7d = (date.today() + timedelta(days=7)).isoformat()
+    analise = {
+        "campos": {"cnpj": "12345678000199", "data_validade": vence_em_7d},
+        "inconsistencias": [],
+    }
+    anexo_analise._regras_deterministicas(analise, {"mvps_inputs": {"cnpj_ou_cpf": "12.345.678/0001-99"}})
+    # Não bloqueia como vencido, mas gera aviso preventivo de renovação para o comitê
+    assert analise["inconsistencias"] == []
+    assert analise["dias_ate_vencimento"] == 7
+    assert len(analise["avisos_renovacao"]) == 1
+    assert "7 dia(s)" in analise["avisos_renovacao"][0]
+
+
+
