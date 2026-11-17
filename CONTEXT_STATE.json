@@ -95,7 +95,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M102+M102b: atos de fomento extraidos dos PDFs das edicoes DOE-TO (3 mais recentes, pypdf bounded 80pag/8MB, ThreadPool 3). Segmentacao por headers oficiais; filtro 2-tiers (normativos exigem keyword forte; instrumento aceita fraca) matou falso positivo 'Fiscal de Convenio'; exclusao NOTIFICACAO/CITACAO/INTIMACAO (~40% dos headers era intimacao da Divida Ativa); dedup titulo+ementa. Prod: 41 atos reais (EXTRATO DE CONVENIO, EDITAL CHAMAMENTO SEJU, PORTARIA SEFAZ TARE/Regime Diferenciado). M102b: municipios_elegiveis via citacao canonica (Nome/TO, NOME/TO, 'Municipio de X') — convenio atribuido a Araguaina, pregão a Palmas.",
+  "last_milestone": "M135: Mercado Pago — checkout da taxa de elaboracao (custo_projeto_total = 2% do financiamento). Novo src/mercadopago_checkout.py: create_preference (Checkout Pro), verify_webhook_signature (HMAC-SHA256, manifest oficial id;request-id;ts), fetch_payment (reconsulta canonica), parse/resumo. API: POST /pagamentos/taxa-elaboracao/preferencia (inputs MVPS ou project_id persistido; grava checkout_criado em calculated_kpis.pagamento_taxa_elaboracao), POST /pagamentos/mercadopago/webhook (401 se MERCADOPAGO_WEBHOOK_SECRET setado e assinatura invalida; status sempre reconsultado na API do MP; approved -> status=TAXA_ELABORACAO_PAGA), GET /pagamentos/taxa-elaboracao/{project_id}. /config/public expoe mercadopago_public_key + checkout_enabled. UI: botao checkout nos Dossies.",
   "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
   "m83_memorial_contextual_fatia_e": {
     "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -263,7 +263,7 @@
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.44.0",
-  "ultimo_milestone": "M134",
+  "ultimo_milestone": "M135",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -433,6 +433,11 @@
       "id": "M134",
       "descricao": "SEPLAN-TO: vocações dos 20 municípios promovidos no M97 refinadas com Perfil Socioeconômico Municipal SEPLAN-TO / IBGE (PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026); corrigidas imprecisões geográficas (Aragominas, Araguacema Praia da Gaivota, Dois Irmãos do Tocantins, Rio dos Bois BR-153) e destacadas vocações específicas (Campos Lindos MATOPIBA, Araguaçu Capital do Gado Branco, Arapoema agroindústria, Lagoa da Confusão irrigação, Aliança/Santa Fé silvicultura, Muricilândia Rio Murici). M97-park resolvido.",
       "verificacao": "746 pytest verdes (incluindo test_vinte_municipios_refinados_seplan_to) + Golden Master intacto"
+    },
+    {
+      "id": "M135",
+      "descricao": "Mercado Pago — checkout da taxa de elaboração (nó custo_projeto_total do DAG = 2% do financiamento de fomento): módulo src/mercadopago_checkout.py do zero (preferência Checkout Pro via POST /checkout/preferences, validação de assinatura de webhook HMAC-SHA256 no manifest oficial, reconsulta de pagamento em /v1/payments/{id} como fonte canônica, parse de notificações Webhook+IPN legado). Endpoints POST /pagamentos/taxa-elaboracao/preferencia, POST /pagamentos/mercadopago/webhook e GET /pagamentos/taxa-elaboracao/{project_id}; status persistido em calculated_kpis.pagamento_taxa_elaboracao (approved → TAXA_ELABORACAO_PAGA). /config/public expõe apenas a public key. UI: botão \"Pagar Taxa de Elaboração\" na seção Dossiês. Credenciais já provisionadas no Dokploy prod+staging.",
+      "verificacao": "778 pytest verdes (32 novos em test_mercadopago_checkout.py) + Golden Master intacto (VPL legado 457.413,06; Usos==Fontes resíduo 0) + smoke test local dos endpoints"
     }
   ],
   "ultima_atualizacao": "2026-11-17T18:30:00Z",

@@ -297,3 +297,26 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes e Validação**:
   - `746 passed` (`python3 -m pytest -q`) + Golden Master intacto (`python3 -m src.cli --self-test`).
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+---
+
+## Ciclo #024 — Mercado Pago: Checkout da taxa de elaboração (M135) (`2026-11-17T19:00:00Z`)
+- **Frente Escolhida (Fila P3 — Mercado Pago, desbloqueada)**:
+  - O bloqueio do Ciclo #023 foi resolvido pelo humano: `MERCADOPAGO_ACCESS_TOKEN`/`MERCADOPAGO_PUBLIC_KEY`/`MERCADOPAGO_WEBHOOK_SECRET` provisionados no env Dokploy (prod `10e8rRTc89tqnapVM7V5i` + staging `EbyWj4XkD-FvvBpkXdGYw`) e GitHub secrets; token validado via `GET /users/me` (id 643850371, MLB).
+  - **Implementado do zero** (`src/mercadopago_checkout.py`):
+    1. `create_preference` — Checkout Pro (`POST /checkout/preferences`): item único `taxa-elaboracao-projeto` em BRL, `external_reference` = project_id (ou `DTO-TAXA-<uuid>` em modo anônimo), `notification_url`/`back_urls`/`auto_return=approved` apenas quando a URL pública é HTTPS.
+    2. `verify_webhook_signature` — HMAC-SHA256 do manifest oficial `id:{data.id};request-id:{x-request-id};ts:{ts};` contra `v1` do header `x-signature`, `compare_digest` em tempo constante; `data.id` alfanumérico é normalizado para minúsculas conforme a doc do MP.
+    3. `fetch_payment` — `GET /v1/payments/{id}` server-side: o corpo do webhook nunca é fonte de verdade (defesa contra notificação forjada mesmo sem segredo).
+    4. `parse_webhook_notification`/`resumo_pagamento` — normalização dos formatos Webhook JSON (`data.id`/`type=payment`) e IPN legado (`topic`/`id`, `merchant_order`).
+  - **API** (`src/api.py`):
+    - `POST /pagamentos/taxa-elaboracao/preferencia` — aceita `inputs` MVPS (avaliação anônima) ou `project_id` (reusa `mvps_inputs` persistidos); a taxa é lida do nó `custo_projeto_total` do DAG (2% × financiamento base — fórmula única do motor, sem duplicação). Registra `checkout_criado` em `calculated_kpis.pagamento_taxa_elaboracao` (merge não destrutivo). 503 sem access token; 404 projeto inexistente; 422 taxa R$ 0,00.
+    - `POST /pagamentos/mercadopago/webhook` — com `MERCADOPAGO_WEBHOOK_SECRET` configurado exige assinatura válida (401 caso contrário); sem segredo aceita mas sempre reconsulta a API do MP. `approved` promove o projeto a `status=TAXA_ELABORACAO_PAGA` e grava o resumo do pagamento nos KPIs.
+    - `GET /pagamentos/taxa-elaboracao/{project_id}` — status da cobrança (`nao_iniciado` quando ausente).
+    - `GET /config/public` — expõe `mercadopago_public_key` + `mercadopago_checkout_enabled` (access token jamais sai do servidor).
+  - **UI** (`src/static_index.html`): botão "Pagar Taxa de Elaboração (Mercado Pago)" na seção Dossiês — usa `project_id` quando persistido, senão envia os inputs do simulador; abre o `init_point` em nova aba e exibe o valor cobrado.
+  - **`.env.example`**: documentadas as 3 variáveis `MERCADOPAGO_*` (nomes apenas).
+- **Testes e Validação**:
+  - `778 passed` (`.venv/bin/python -m pytest -q`; 32 novos em `tests/test_mercadopago_checkout.py`: assinatura HMAC válida/inválida/peças ausentes/sem segredo, parse webhook+IPN+merchant_order, preferência sucesso/sem token/HTTP erro/rede falha, endpoint 503/404/422/502/200 com gravação em KPIs, webhook approved→`TAXA_ELABORACAO_PAGA`/rejected não promove/não-payment ack/ext_ref não-UUID ignora, status endpoint, `/config/public` sem vazamento do access token).
+  - Golden Master intacto: VPL legado `R$ 457.413,06`, VP fluxos `R$ 809.125,53`, investimento `R$ 351.712,47`, financiamento `R$ 224.900,92`, Usos==Fontes resíduo `R$ 0,00`.
+  - Smoke test local (uvicorn :8010): preferência 503 sem token; webhook merchant_order ack; webhook payment sem token ack sem processar; `/config/public` expõe flags corretas.
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`) — ciclo sem chamadas Bedrock/Textract.

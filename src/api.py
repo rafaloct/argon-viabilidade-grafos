@@ -10,6 +10,7 @@ import os
 import re
 import threading
 import time
+import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Literal, Optional, Tuple
@@ -39,6 +40,7 @@ from src import (
     export_xlsx,
     guardrails,
     java_bridge,
+    mercadopago_checkout,
     opportunities,
     opportunities_feed,
     precos_base_to as precos_base_to_lib,
@@ -715,6 +717,10 @@ def config_public() -> dict:
             "SUPABASE_URL", "https://lgtphbbpgqnzduhtyate.supabase.co"),
         "supabase_anon_key": _public_anon_key(),
         "auth_required": True,
+        # Public key do Mercado Pago é pública por desenho (SDK do checkout) —
+        # o access token nunca sai do servidor.
+        "mercadopago_public_key": mercadopago_checkout.get_public_key(),
+        "mercadopago_checkout_enabled": mercadopago_checkout.is_configured(),
     }
 
 
@@ -3047,4 +3053,254 @@ def proposal_checklist(proposal_id: str) -> dict:
         "classificacao": classificacao,
         "editais_candidatos": classificacao["editais_candidatos"],
         "campos_faltantes": classificacao["campos_faltantes_classificacao"],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Mercado Pago — checkout da taxa de elaboração do projeto
+# (nó ``custo_projeto_total`` do DAG = taxa_elaboracao_projeto_pct_fin × fin.)
+# ---------------------------------------------------------------------------
+
+
+class TaxaCheckoutRequest(BaseModel):
+    """Pedido de checkout da taxa de elaboração.
+
+    Dois modos: ``inputs`` direto (avaliação anônima — reusa o MVPS) ou
+    ``project_id`` de projeto já persistido (reusa ``mvps_inputs``).
+    """
+
+    inputs: Optional[Dict[str, Any]] = None
+    project_id: Optional[str] = None
+    payer_email: Optional[str] = None
+
+
+_UUID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
+    r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
+
+
+def _custo_projeto_total_rs(inp: MinimumViableProjectInputs) -> float:
+    """Lê o nó ``custo_projeto_total`` do DAG após evaluate.
+
+    É a taxa de elaboração cobrada do proponente — fórmula única do motor
+    (``taxa_elaboracao_projeto_pct_fin`` × financiamento base), idêntica no
+    Java Core; ler o nó evita duplicar a fórmula aqui.
+    """
+    dag = FinancialViabilityDAG(inp)
+    dag.evaluate(include_stress=False)
+    return round(float(dag.nodes.get("custo_projeto_total") or 0.0), 2)
+
+
+@app.post("/pagamentos/taxa-elaboracao/preferencia")
+def pagamento_preferencia(body: TaxaCheckoutRequest, request: Request) -> dict:
+    """Cria a preferência do Checkout Pro para a taxa de elaboração.
+
+    Devolve ``init_point`` (redirecionar o proponente) e registra o link
+    em ``calculated_kpis.pagamento_taxa_elaboracao`` quando ``project_id``
+    aponta para um projeto persistido.
+    """
+    if not mercadopago_checkout.is_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="MERCADOPAGO_ACCESS_TOKEN não configurado; checkout indisponível.",
+        )
+
+    project_row: Optional[dict] = None
+    client = db.get_client()
+    if body.project_id:
+        if client is None:
+            raise HTTPException(status_code=503, detail=_PERSIST_503)
+        try:
+            rows = client.select("projects", {"id": f"eq.{body.project_id}"})
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+        if not rows:
+            raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+        project_row = rows[0]
+        try:
+            inp = _INPUTS_ADAPTER.validate_python(project_row.get("mvps_inputs") or {})
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"mvps_inputs armazenado é inválido ({exc.error_count()} erro(s))",
+            )
+    elif isinstance(body.inputs, dict):
+        inp = _parse_inputs(body.inputs)
+    else:
+        raise HTTPException(
+            status_code=422,
+            detail="Informe 'inputs' (MVPS) ou 'project_id' de projeto persistido.",
+        )
+
+    valor = _custo_projeto_total_rs(inp)
+    if valor <= 0:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "custo_projeto_total = R$ 0,00 — a taxa de elaboração só é "
+                "cobrada quando há financiamento de fomento simulado."
+            ),
+        )
+
+    external_reference = (
+        body.project_id if body.project_id else f"DTO-TAXA-{uuid.uuid4().hex[:12].upper()}"
+    )
+    base_url = str(request.base_url).rstrip("/")
+    notification_url = (
+        f"{base_url}/pagamentos/mercadopago/webhook"
+        if base_url.startswith("https://")
+        else None
+    )
+    back_urls = (
+        {"success": base_url, "failure": base_url, "pending": base_url}
+        if base_url.startswith("https://")
+        else None
+    )
+    resultado = mercadopago_checkout.create_preference(
+        valor_rs=valor,
+        external_reference=external_reference,
+        titulo=(
+            f"Taxa de elaboração — {inp.razao_social or 'projeto empresarial'} "
+            f"({inp.municipio or 'TO'}/TO)"
+        )[:256],
+        notification_url=notification_url,
+        payer_email=body.payer_email,
+        back_urls=back_urls,
+        metadata={"project_id": body.project_id or "", "origem": "desenvolve-to"},
+    )
+    if not resultado.get("ok"):
+        raise HTTPException(
+            status_code=502,
+            detail=f"Falha ao criar a preferência no Mercado Pago: {resultado.get('erro')}",
+        )
+
+    if project_row is not None and client is not None:
+        kpis = dict(project_row.get("calculated_kpis") or {})
+        kpis["pagamento_taxa_elaboracao"] = {
+            "status": "checkout_criado",
+            "valor_cobrado_rs": valor,
+            "preference_id": resultado["preference_id"],
+            "external_reference": external_reference,
+            "criado_em": datetime.now(timezone.utc).isoformat(),
+        }
+        try:
+            client.update(
+                "projects", {"id": f"eq.{body.project_id}"},
+                {"calculated_kpis": kpis},
+            )
+        except Exception:
+            logger.warning(
+                "preferência criada mas não registrada no projeto %s",
+                body.project_id,
+            )
+
+    return {
+        "preference_id": resultado["preference_id"],
+        "init_point": resultado["init_point"],
+        "sandbox_init_point": resultado["sandbox_init_point"],
+        "valor_cobrado_rs": valor,
+        "external_reference": external_reference,
+        "project_id": body.project_id,
+    }
+
+
+@app.post("/pagamentos/mercadopago/webhook")
+async def pagamento_mercadopago_webhook(request: Request) -> dict:
+    """Recebe notificações do Mercado Pago (payment.* / IPN legado).
+
+    Com ``MERCADOPAGO_WEBHOOK_SECRET`` configurado, exige assinatura
+    ``x-signature`` válida (HMAC-SHA256 do manifest oficial). O status do
+    pagamento é sempre reconsultado na API do MP — o corpo do webhook
+    nunca é a fonte de verdade.
+    """
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    notif = mercadopago_checkout.parse_webhook_notification(
+        dict(request.query_params), body
+    )
+    if notif["tipo"] != "payment":
+        return {"received": True, "processed": False, "tipo": notif["tipo"]}
+
+    secret_configurado = bool(mercadopago_checkout.get_webhook_secret())
+    assinatura_ok = mercadopago_checkout.verify_webhook_signature(
+        request.headers.get("x-signature"),
+        request.headers.get("x-request-id"),
+        notif["data_id"],
+    )
+    if secret_configurado and not assinatura_ok:
+        logger.warning(
+            "webhook MP rejeitado — assinatura inválida (data.id=%s ip=%s)",
+            notif["data_id"], request.client.host if request.client else "",
+        )
+        raise HTTPException(status_code=401, detail="Assinatura do webhook inválida.")
+    if not secret_configurado:
+        logger.warning(
+            "MERCADOPAGO_WEBHOOK_SECRET ausente — notificação aceita sem "
+            "validação de assinatura (status será reconsultado na API do MP)."
+        )
+
+    payment = mercadopago_checkout.fetch_payment(notif["data_id"])
+    if payment is None:
+        return {
+            "received": True,
+            "processed": False,
+            "motivo": "pagamento não consultado na API do Mercado Pago",
+        }
+    resumo = mercadopago_checkout.resumo_pagamento(payment)
+
+    project_updated = False
+    ext_ref = resumo.get("external_reference") or ""
+    client = db.get_client()
+    if client is not None and _UUID_RE.match(ext_ref):
+        try:
+            rows = client.select("projects", {"id": f"eq.{ext_ref}"})
+        except httpx.HTTPError:
+            rows = []
+        if rows:
+            kpis = dict(rows[0].get("calculated_kpis") or {})
+            kpis["pagamento_taxa_elaboracao"] = {
+                **resumo,
+                "assinatura_validada": assinatura_ok,
+                "atualizado_em": datetime.now(timezone.utc).isoformat(),
+            }
+            patch: Dict[str, Any] = {"calculated_kpis": kpis}
+            if resumo.get("status") == "approved":
+                patch["status"] = "TAXA_ELABORACAO_PAGA"
+            try:
+                client.update("projects", {"id": f"eq.{ext_ref}"}, patch)
+                project_updated = True
+            except Exception:
+                logger.warning(
+                    "pagamento %s confirmado mas não gravado no projeto %s",
+                    resumo.get("payment_id"), ext_ref,
+                )
+
+    return {
+        "received": True,
+        "processed": True,
+        "payment_status": resumo.get("status"),
+        "project_updated": project_updated,
+    }
+
+
+@app.get("/pagamentos/taxa-elaboracao/{project_id}")
+def pagamento_taxa_status(project_id: str) -> dict:
+    """Status da cobrança da taxa de elaboração gravado no projeto."""
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    kpis = rows[0].get("calculated_kpis") or {}
+    pagamento = kpis.get("pagamento_taxa_elaboracao")
+    return {
+        "project_id": project_id,
+        "pagamento": pagamento or {"status": "nao_iniciado"},
     }
