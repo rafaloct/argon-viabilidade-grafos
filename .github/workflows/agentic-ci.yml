@@ -62,7 +62,7 @@ jobs:
           cache: 'maven'
       - name: Run Maven Test Gate (H2 In-Memory + BigDecimal Parity)
         working-directory: backend-java
-        run: mvn -B -q test
+        run: ./mvnw -B -q test
 
   docker-build-gate:
     name: Multi-Service Docker Build Verification
