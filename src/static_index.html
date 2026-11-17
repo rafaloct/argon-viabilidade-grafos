@@ -5350,6 +5350,10 @@
       const revHtml = (trab.pontos_revisao_plano || []).map(pt =>
         `<li><b>${escHTML(pt.eixo)}</b>: ${escHTML(pt.diagnostico)} → <i>${escHTML(pt.acao_recomendada)}</i></li>`
       ).join('');
+      const sens = trab.sensibilidade_solvencia_estresse || {};
+      const sensHtml = sens.diagnostico_comite
+        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>🛡️ Estresse de Solvência (Comitê):</b> ${escHTML(sens.diagnostico_comite)}</div>`
+        : '';
       const agsHtml = ags.map(a =>
         `<div class="memorial-secao" style="margin-top:0.5rem;">
           <h4>Passo ${a.ordem} — ${escHTML(a.entidade_competente)}</h4>
@@ -5368,6 +5372,7 @@
           <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${obsHtml}</ul>
           <h4 style="margin-top:0.5rem;">🔍 Revisão Preventiva do Plano</h4>
           <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${revHtml}</ul>
+          ${sensHtml}
         </div>
         ${agsHtml}
         ${d.resumo_whatsapp_portador ? `<details style="margin-top:0.65rem;"><summary style="cursor:pointer; font-size:0.84rem; font-weight:600;">📲 Resumo Mobile p/ WhatsApp do Portador</summary><pre style="white-space:pre-wrap; font-size:0.79rem; background:rgba(43,36,24,0.04); padding:0.65rem; border-radius:6px; margin-top:0.4rem;">${escHTML(d.resumo_whatsapp_portador)}</pre></details>` : ''}

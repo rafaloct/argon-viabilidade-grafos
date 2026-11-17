@@ -63,7 +63,19 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
   - `render_resumo_whatsapp_portador` em `src/despacho_agencia.py` + `formato="whatsapp"` (`text/plain`) em `POST /projects/agency-dispatch`, `GET /projects/{id}/agency-dispatch` e `GET /processos/{id}/despacho-preparado` + botão `📲 Copiar Roteiro p/ WhatsApp` e preview colapsável em `src/static_index.html`, permitindo ao produtor rural, industrial ou extensionista (Unitins/UFT/Sala do Empreendedor) levar no celular o passo a passo de comparecimento às agências, links diretos de emissão de certidões (`CNDT`, `CRF-FGTS`, `CND RFB/INSS`) e comprovantes exigidos no retorno.
 - **Testes**:
   - `682 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Entrega**:
+  - [PR #30](https://github.com/rafaloct/argon-viabilidade-grafos/pull/30) mergeado em `main` (`282498dd3bb75e808790b0840affaed70a7b3c23`).
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+---
+
+## Ciclo #006 (Cron Horário Iteration #2) — Simulador de Sensibilidade de Solvência (`DSCR` & Folga de Bodmer sob Estresse) (`M119`) (`2026-11-17T01:45:00Z`)
+- **Frente Escolhida (M119)**:
+  - Implementação de `simular_sensibilidade_solvencia_estresse` em `src/despacho_agencia.py`, recalculando o Grafo DAG sob choques padronizados de comitê de crédito (`receita_-10pct` e `mp_+10pct`) para confrontar o `DSCR-CFADS mínimo` e a `Folga de Caixa Tolerável de Bodmer` contra o piso da política bancária (`1,30x`) e sinalizar automaticamente na Revisão Preventiva do Plano e na Minuta de Despacho quando um choque de margem comprime a cobertura da dívida.
+- **Testes**:
+  - `683 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
 
 
 
