@@ -38,6 +38,7 @@ from src import (
     enrich,
     export_pacote,
     export_xlsx,
+    gdocs_export,
     guardrails,
     java_bridge,
     mercadopago_checkout,
@@ -2297,6 +2298,107 @@ def projects_export_xlsx_direct(body: EvaluateRequest):
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+_GDOC_KINDS = ("carta_consulta", "definitivo")
+
+
+def _gdoc_html_and_titulo(kpis: Dict[str, Any], inp: Any, kind: str,
+                          projeto_ref: Optional[str] = None) -> Tuple[str, str]:
+    """HTML oficial do documento + título amigável do arquivo no Drive."""
+    definitivo = kind == "definitivo"
+    html = (
+        documents.render_projeto_definitivo(kpis, inp)
+        if definitivo
+        else documents.render_carta_consulta(kpis, inp)
+    )
+    label = "Projeto Definitivo" if definitivo else "Carta Consulta"
+    titulo = f"{label} — {inp.razao_social} ({inp.municipio}/{inp.uf})"
+    if projeto_ref:
+        titulo += f" — {projeto_ref[:8]}"
+    titulo += f" — {datetime.now().strftime('%d/%m/%Y')}"
+    return html, titulo
+
+
+@app.post("/projects/export/google-doc")
+def projects_export_google_doc_direct(
+    body: EvaluateRequest,
+    kind: Literal["carta_consulta", "definitivo"] = Query("definitivo"),
+    share: Literal["anyone_writer", "anyone_reader", "restricted"] = Query("anyone_writer"),
+) -> dict:
+    """Gera a Carta Consulta ou o Projeto Definitivo como Google Doc editável
+    com link compartilhável, a partir de inputs diretos do simulador.
+
+    Registrado antes de ``/projects/{project_id}/export/google-doc`` para que
+    o segmento fixo ``export`` não seja capturado como project_id.
+    """
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    result = dag.evaluate()
+    html, titulo = _gdoc_html_and_titulo(result, inp, kind)
+    exp = gdocs_export.export_html_to_google_doc(titulo, html, share=share)
+    if not exp.get("ok"):
+        raise HTTPException(status_code=int(exp.get("status") or 502), detail=exp.get("erro"))
+    exp["kind"] = kind
+    exp["titulo"] = titulo
+    return exp
+
+
+@app.post("/projects/{project_id}/export/google-doc")
+def project_export_google_doc(
+    project_id: str,
+    kind: Literal["carta_consulta", "definitivo"] = Query("definitivo"),
+    share: Literal["anyone_writer", "anyone_reader", "restricted"] = Query("anyone_writer"),
+) -> dict:
+    """Gera a Carta Consulta ou o Projeto Definitivo de um projeto persistido
+    como Google Doc editável com link compartilhável (pipeline projeto → Drive)."""
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    row = rows[0]
+    kpis = row.get("calculated_kpis") or {}
+    mvps_stored = row.get("mvps_inputs") or {}
+    try:
+        inp = _INPUTS_ADAPTER.validate_python(mvps_stored)
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"mvps_inputs armazenado é inválido: {exc}",
+        )
+    if isinstance(mvps_stored, dict):
+        for _k in _PASSTHROUGH_INPUT_KEYS:
+            if _k in mvps_stored:
+                setattr(inp, _k, mvps_stored[_k])
+    html, titulo = _gdoc_html_and_titulo(kpis, inp, kind, projeto_ref=project_id)
+    exp = gdocs_export.export_html_to_google_doc(titulo, html, share=share)
+    if not exp.get("ok"):
+        raise HTTPException(status_code=int(exp.get("status") or 502), detail=exp.get("erro"))
+    exp["kind"] = kind
+    exp["titulo"] = titulo
+    exp["project_id"] = project_id
+    try:
+        procs = client.select("processos", {"project_id": f"eq.{project_id}",
+                                            "order": "updated_at.desc", "limit": "5"})
+    except Exception:
+        procs = []
+    for proc in procs:
+        try:
+            processos.registrar_exportacao(
+                client, proc["id"],
+                f"Google Doc editável gerado ({kind})",
+                metadata={"artefato": "google_doc", "kind": kind,
+                          "document_id": exp.get("document_id"),
+                          "share": exp.get("share")},
+            )
+        except Exception:
+            pass
+    return exp
 
 
 @app.post("/projects/credit-review")
