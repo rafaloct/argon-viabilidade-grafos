@@ -60,7 +60,8 @@
     "M85_MUNICIPALITIES_139_SNAPSHOT_FALLBACK",
     "M86_OPPORTUNITIES_LIVE_INGESTION_FEED",
     "M138_PLAIN_LANGUAGE_UX1_GLOSSARY_AND_LABELS",
-    "M139_UX2_WIZARD_PROGRESSIVO_6_ETAPAS"
+    "M139_UX2_WIZARD_PROGRESSIVO_6_ETAPAS",
+    "M140_UX3_AJUDA_CONTEXTUAL_CARDS_E_EXERCICIOS"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -97,7 +98,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M139: UX-2 Wizard progressivo — formulario tecnico de static_index.html convertido em stepper real de 6 etapas (Identificacao->Enquadramento->Custos->Financeiro->Documentos->Revisao) via data-wstage + paineis novos sec-wiz-enquadramento/documentos/revisao; rail de 6 pontos + barra de progresso + voltar/avancar + modo \"Formulario completo\" persistente (localStorage dto_wiz_mode); perguntas condicionais por setor (subproduto/coef. BOM ocultos p/ comercio+servicos), regime de consumo (cesta basica so em IVA dual), checkbox ICMS-ST (4 parametros), programa (hints nofno/pronampe/inovacao) e municipio (perfil PNDR live + teto FNO 80/100%); porte estimado ao vivo por receita ano 1; tela de revisao com resumo por etapa + alertas + KPIs do ultimo calculo; campos de enquadramento/documentos remanejados entre etapas sem mudar ids nem getSimulatorInputs; doc-actions do resultsPanel movido p/ etapa 5; goToModule delega M1-M5 ao wizard. Contrato estatico em tests/test_ux2_wizard.py (34 testes). 847 testes verdes, golden master intacto.",
+  "last_milestone": "M140: UX-3 Ajuda contextual — src/contextual_help.py (mapa auditavel: 4 cards 'por que pedimos isso' dos campos sensiveis FATURAMENTO/DIVIDAS/GARANTIAS/SOCIOS com por_que + onde_encontrar + exemplo; 6 exercicios de pensamento, um por etapa do wizard), GET /contextual-help, cards inline .why-card nos paineis (socios->terreno/contrapartida et.3, dividas->financiamento et.4, faturamento->vendas et.4, garantias->documentos et.5) e caixas .wiz-exercise 'Pense com calma' nas 6 etapas (ex.: 'some racao+frete+embalagem por saco' em Custos, 'qual mes a conta aperta mais' em Financeiro). Sem JS novo nem mudanca de ids — motor/golden master intocados. Contrato estatico em tests/test_ux3_contextual_help.py (19 testes). 866 testes verdes, golden master intacto.",
   "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
   "m83_memorial_contextual_fatia_e": {
     "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -265,7 +266,7 @@
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.45.0",
-  "ultimo_milestone": "M139",
+  "ultimo_milestone": "M140",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -442,7 +443,7 @@
       "verificacao": "778 pytest verdes (32 novos em test_mercadopago_checkout.py) + Golden Master intacto (VPL legado 457.413,06; Usos==Fontes resíduo 0) + smoke test local dos endpoints"
     }
   ],
-  "ultima_atualizacao": "2026-11-17T20:57:00Z",
+  "ultima_atualizacao": "2026-11-17T21:33:00Z",
   "notas": [
     "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
     "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."

@@ -947,6 +947,39 @@
     .wiz-rev-head { display: flex; justify-content: space-between; align-items: center; margin: 0 0 0.4rem 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ocre); }
     .wiz-rev-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     .wiz-rev-table td { padding: 0.35rem 0.5rem; border-bottom: 1px dashed var(--card-border); vertical-align: top; }
+
+    /* ===== UX-3 — Ajuda contextual: cards "por que pedimos isso" + exercícios por etapa ===== */
+    .why-card {
+      grid-column: 1 / -1;
+      background: #fbf6e7;
+      border: 1px solid var(--border-papel);
+      border-left: 3px solid var(--accent-capim-dourado);
+      border-radius: 8px;
+      padding: 0.75rem 0.95rem;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #5C4E42;
+    }
+    .why-card .why-title {
+      display: flex; align-items: center; gap: 0.4rem;
+      font-size: 0.82rem; font-weight: 800; color: var(--ocre-darkest);
+      margin-bottom: 0.35rem;
+    }
+    .why-card dl { margin: 0; display: grid; gap: 0.3rem; }
+    .why-card dt { display: inline; font-weight: 800; color: var(--primary); }
+    .why-card dd { display: inline; margin: 0; }
+    .why-card .why-ex { color: var(--text-muted); font-style: italic; }
+    .wiz-exercise {
+      display: flex; align-items: flex-start; gap: 0.55rem;
+      margin: 0.15rem 0 0.9rem 0;
+      padding: 0.65rem 0.9rem;
+      background: #eef4ee;
+      border: 1px dashed rgba(46, 111, 64, 0.45);
+      border-radius: 8px;
+      font-size: 0.82rem; line-height: 1.5; color: #2E6F40;
+    }
+    .wiz-exercise .ico { flex-shrink: 0; width: 1.05em; height: 1.05em; margin-top: 0.1em; }
+    .wiz-exercise b { color: #245a34; }
     .wiz-rev-table td:first-child { color: var(--text-muted); width: 46%; }
     .wiz-rev-table td:last-child { font-weight: 600; color: var(--text); }
     .wiz-rev-edit { font-size: 0.72rem; font-weight: 700; color: var(--primary); cursor: pointer; white-space: nowrap; background: none; border: none; padding: 0; text-transform: none; letter-spacing: normal; }
@@ -1692,6 +1725,11 @@
               </div>
             </div>
 
+            <div class="wiz-exercise">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg>
+              <span><b>Pense com calma:</b> Escreva num papel: o que você produz, para quem vende e quanto vendeu no mês mais fraco do ano passado — esse número já é metade da etapa.</span>
+            </div>
+
             <div class="form-grid">
               <div class="form-group">
                 <label>Razão Social / Proponente</label>
@@ -1775,6 +1813,11 @@
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que o Comitê de Crédito avalia:</span>
                 <p>Se o enquadramento escolhido é o mais vantajoso legalmente e se a empresa tem porte compatível com a linha (Pronampe só para micro e pequenas empresas; projetos grandes apontam para BNDES/Finame).</p>
               </div>
+            </div>
+
+            <div class="wiz-exercise">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg>
+              <span><b>Pense com calma:</b> Pergunte ao seu contador: qual regime de imposto a empresa usa hoje? Se não tiver contador, deixe o padrão — você confere tudo na Revisão.</span>
             </div>
 
             <div class="wiz-porte-box" id="wizPorteBox" title="Estimativa ao vivo — o porte oficial é calculado pelo motor na Revisão">
@@ -1880,6 +1923,11 @@
               </div>
             </div>
 
+            <div class="wiz-exercise">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg>
+              <span><b>Pense com calma:</b> Some tudo o que entra numa unidade do seu produto — matéria-prima, frete, embalagem e mão de obra direta (ex.: ração + frete + embalagem por saco). Esse total é o seu custo por unidade.</span>
+            </div>
+
             <div class="form-grid">
               <div class="form-group">
                 <label>Investimento em Máquinas &amp; Equipamentos (R$)</label>
@@ -1896,6 +1944,14 @@
               <div class="form-group">
                 <label>Terreno / Investimento já Realizado (R$)</label>
                 <input type="number" min="0" step="0.01" id="terrenoRealizado" value="18000.00">
+              </div>
+              <div class="why-card" data-why="socios">
+                <div class="why-title"><svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg> Por que pedimos isso — Sócios — a parte que sai do seu bolso</div>
+                <dl>
+                  <div><dt>Por que:</dt> <dd>O fundo não financia 100%: o que os sócios já colocaram do bolso (terreno, obra paga, dinheiro aplicado) é a contrapartida — a prova de compromisso que o banco exige.</dd></div>
+                  <div><dt>Onde encontrar:</dt> <dd>Some o que os sócios já investiram: terreno (escritura ou matrícula), obra pronta, máquinas próprias ou dinheiro aplicado no negócio.</dd></div>
+                  <div class="why-ex"><dt>Exemplo:</dt> <dd>Ex.: terreno de R$ 18.000 já integralizado + R$ 30.000 em caixa dos sócios = R$ 48.000 de contrapartida.</dd></div>
+                </dl>
               </div>
             </div>
 
@@ -1963,6 +2019,11 @@
               </div>
             </div>
 
+            <div class="wiz-exercise">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg>
+              <span><b>Pense com calma:</b> Pense no ano inteiro: qual mês a sua conta aperta mais? A parcela do financiamento tem que caber até nesse mês — anote o valor que você paga sem sufoco.</span>
+            </div>
+
             <div class="form-grid">
               <div class="form-group">
                 <label>% Financiamento dos Itens Fixos</label>
@@ -1981,6 +2042,14 @@
                 <input type="text" id="cronogramaAmortizacao" value="72 Meses (24 Carência + 48 Amort.)" disabled style="color: #6f6654; background: #f5efe0;">
               </div>
               <div class="wiz-cond-hint" data-cond-hint="teto" style="grid-column: 1 / -1; margin-top: 0;"></div>
+              <div class="why-card" data-why="dividas">
+                <div class="why-title"><svg class="ico" viewBox="0 0 24 24"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Por que pedimos isso — Dívidas — o que você vai dever ao banco</div>
+                <dl>
+                  <div><dt>Por que:</dt> <dd>A taxa, o percentual financiado e a carência definem o tamanho da parcela que sai do caixa todo mês — e se você já tem dívidas, o banco desconta essas parcelas antes de aprovar um novo crédito.</dd></div>
+                  <div><dt>Onde encontrar:</dt> <dd>Anote num papel as parcelas que você já paga hoje (carnês, empréstimos, cheque especial) e some o total mensal.</dd></div>
+                  <div class="why-ex"><dt>Exemplo:</dt> <dd>Ex.: FNO a 8% ao ano, 80% financiado, 24 meses de carência — a parcela só começa depois que a fábrica já está vendendo.</dd></div>
+                </dl>
+              </div>
             </div>
           </div>
 
@@ -2089,6 +2158,14 @@
                 <label>Utilidades Adicionais (R$/ano)</label>
                 <input type="number" step="0.01" min="0" id="utilidadesAdicionais" placeholder="0.00" title="Custos anuais de água, serviço químico/higienização e combustível de cozinha — itens que a planilha legada deixava em branco (2.9). Soma como custo indireto aditivo; vazio = 0">
               </div>
+              <div class="why-card" data-why="faturamento">
+                <div class="why-title"><svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/></svg> Por que pedimos isso — Faturamento — quanto a empresa vende</div>
+                <dl>
+                  <div><dt>Por que:</dt> <dd>O banco precisa saber quanto entra de dinheiro por ano para conferir se a parcela cabe no caixa — preço de venda vezes quantidade é a conta mais importante do projeto.</dd></div>
+                  <div><dt>Onde encontrar:</dt> <dd>Some as vendas dos últimos 12 meses no seu bloco de notas ou nos comprovantes — um chute honesto já serve para a simulação.</dd></div>
+                  <div class="why-ex"><dt>Exemplo:</dt> <dd>Ex.: 500 sacas de farinha por mês a R$ 80 cada = R$ 40.000 de faturamento por mês.</dd></div>
+                </dl>
+              </div>
             </div>
           </div>
 
@@ -2108,6 +2185,11 @@
               <p>São os papéis que o banco efetivamente lê: a capa (programa, data e garantias) e os dossiês exportáveis (Carta Consulta, Projeto Definitivo, planilha auditada, payload e-FNO, deck e Google Doc). O checklist completo de certidões exigidas por linha de crédito fica na aba <b>Documentos &amp; Liberação</b>.</p>
             </div>
 
+            <div class="wiz-exercise">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg>
+              <span><b>Pense com calma:</b> Liste no papel os bens que podem virar garantia (máquinas, veículo, o imóvel da empresa) e quem pode ser avalista — é exatamente o que o gerente do banco vai pedir.</span>
+            </div>
+
             <div class="form-grid">
               <div class="form-group">
                 <label>Data do Documento (Capa)</label>
@@ -2116,6 +2198,14 @@
               <div class="form-group" style="grid-column: 1 / -1;">
                 <label>Garantias Oferecidas ao Banco (separar por ponto-e-vírgula)</label>
                 <input type="text" id="garantiasBancarias" placeholder="Aval dos sócios; Alienação fiduciária dos bens financiados" title="Lista de garantias da seção 4.6 do documento legado — vazio usa o padrão (aval dos sócios + alienação fiduciária)">
+              </div>
+              <div class="why-card" data-why="garantias">
+                <div class="why-title"><svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Por que pedimos isso — Garantias — o que responde pela dívida</div>
+                <dl>
+                  <div><dt>Por que:</dt> <dd>É o que o banco pode retomar se a parcela não for paga — garantias bem listadas destravam a análise no comitê de crédito, que exige cobertura mínima de 130% do saldo devedor.</dd></div>
+                  <div><dt>Onde encontrar:</dt> <dd>Some o valor dos bens da empresa (máquinas, veículo, imóvel) nas notas fiscais ou na escritura — o padrão aval dos sócios mais alienação dos bens financiados já costuma bastar.</dd></div>
+                  <div class="why-ex"><dt>Exemplo:</dt> <dd>Ex.: Alienação fiduciária das máquinas; aval dos sócios; terreno da fábrica (matrícula 12.345).</dd></div>
+                </dl>
               </div>
             </div>
 
@@ -2152,6 +2242,11 @@
             <div id="exp-wiz-rev" class="explain-panel">
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>É a conferência final: resumo de tudo o que foi preenchido nas 5 etapas, com os pontos que ainda faltam ou parecem estranhos. Toque em <b>editar</b> para voltar direto na etapa correspondente. Quando estiver tudo certo, <b>Recalcular Grafo DAG</b> gera os resultados logo abaixo.</p>
+            </div>
+
+            <div class="wiz-exercise">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg>
+              <span><b>Pense com calma:</b> Leia o resumo em voz alta ou mostre para alguém de confiança: se um número parecer estranho para você, provavelmente está — volte na etapa e corrija antes de recalcular.</span>
             </div>
 
             <div id="wizReviewWarn"></div>
