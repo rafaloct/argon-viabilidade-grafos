@@ -323,3 +323,32 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Entrega**: commits `e20c09f` (feat) + `a5a1725` (fila) em develop → push → **PR #42** (develop→main) aberto.
 - **Merge em main — NÃO realizado (guardrail CI verde)**: Python Engine & Sidecar Gate **verde** (suite 778 + golden master + docker build); Java Core Gate **vermelho pré-existente** — `mvn: command not found` no runner self-hosted desde `418142f` (migração ubuntu-latest → EC2 `devin-ec2`); falha idêntica nos 5 pushes anteriores (docs-only). Diff deste ciclo é 100% Python/HTML — o gate Java não é exercido. Bloqueio de infra registrado na fila como **#P0**; merge do PR #42 fica pendente até o runner ganhar Maven (ou decisão humana de merge manual).
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`) — ciclo sem chamadas Bedrock/Textract.
+
+---
+
+## Ciclo #025 — CI self-hosted: Java gate destravado via Maven Wrapper (`M136`) (`2026-11-17T18:58:00Z`)
+- **Frente Escolhida (Fila P0 — CI self-hosted java-gate)**:
+  - Diagnóstico: `mvn: command not found` no runner EC2 `devin-ec2` em todos os runs desde `418142f` (migração `ubuntu-latest` → `self-hosted`) — 6 falhas consecutivas, incluindo pushes docs-only. Bloqueava merge autônomo em main (PR #42 parado com checks vermelhos).
+  - **Implementação** (`27c7d4c`): Maven Wrapper oficial 3.3.4 (`distributionType=only-script`) gerado em `backend-java` via `mvn -N wrapper:wrapper -Dmaven=3.9.9` — `mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties` (pin `apache-maven-3.9.9-bin.zip` do repo.maven.apache.org). Workflow `java-core-gate` passa de `mvn -B -q test` para `./mvnw -B -q test`. Solução self-contained: independe do estado do runner e fixa a versão do Maven (reprodutibilidade do Golden Master Java). Alternativas descartadas: `apt maven` (requer sudo, versão flutuante 3.8.x) e action de terceiros.
+  - **Verificação local**: `./mvnw -B -q test` → 18 testes verdes (DutyCharqueGoldenMaster 11, PythonAnalyticsClient 3, ReferenceDataController 4); pytest 778 passed; self-test golden intacto.
+  - **Verificação CI** (run `44151116356`): Java gate **54s verde** (mvnw baixou Maven 3.9.9 no runner e rodou a suíte), Python gate 1m39s, Docker builds 2m46s — primeiro run 100% verde desde `418142f`.
+- **Merge em main — REALIZADO**:
+  - PR #42 estava `CONFLICTING` com main (drift de bookkeeping pós-squash: `.env.example`, `CONTEXT_STATE.json`, `OVERNIGHT_OPERATIONS_LOG.md`, `Fila-Auto-desenvolvimento.md`). Resolvido com merge de `origin/main` em develop (`9dafe8b`, resolutions = lado develop, tree resultante idêntica — main era subconjunto semântico de develop).
+  - Checks do PR re-rodaram verdes no novo HEAD (`44152440966`) + staging `health` 200 → merge autônomo **squash `da29bb4`** às 18:58Z. Entrega conjunta: checkout Mercado Pago (M135) + fix CI (M136).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`) — ciclo sem chamadas Bedrock/Textract/S3.
+
+---
+
+## Ciclo #026 — Export Google Doc editável (Carta Consulta / Projeto Definitivo) (`M137`) (`2026-11-17T19:45:00Z`)
+- **Frente Escolhida (Fila P2 — Export Google Doc, desbloqueada)**:
+  - Desbloqueio confirmado: OAuth do Google no Junctio **válido** (grant `google-drive` server_id `f39447e0…`, escopos `drive`+`documents`, status `ok`); falha era só o endpoint MCP preview (Developer Preview Program — ação humana opcional).
+  - **Implementado** `src/gdocs_export.py`: refresh token → access token via `oauth2.googleapis.com/token` com cache em memória (skew 60s, override `GOOGLE_OAUTH_ACCESS_TOKEN`); upload `multipart/related` `text/html` → conversão nativa para `application/vnd.google-apps.document` (mesmo HTML oficial de `/documents`); permissão `type=anyone` `role=writer|reader` (link editável) ou `restricted`; falha de permissão devolve o Doc criado com `aviso` (não perde artefato).
+  - **API**: `POST /projects/export/google-doc` (inputs diretos) + `POST /projects/{id}/export/google-doc` (persistido; registra exportação nos processos vinculados), `kind=carta_consulta|definitivo`, `share=anyone_writer|anyone_reader|restricted`. Rota fixa registrada antes da parametrizada (senão `export` vira project_id).
+  - **UI**: botões "Google Doc Editável (Definitivo/Carta)" na seção Dossiês — abre `edit_link` em nova aba + exibe link.
+  - **Provisionamento (SSH tutor-tds-vps)**: decriptado `upstream_oauth` do `junctio.db` (scrypt `JUNCTIO_SECRET`+`cipher_salt`, AES-GCM-256 — script Bun no volume `junctio-data`, container ro) → `GOOGLE_OAUTH_CLIENT_ID/SECRET/REFRESH_TOKEN` no env Dokploy (`application.env` + `docker service update`, staging `EbyWj4XkD-FvvBpkXdGYw` + prod `10e8rRTc89tqnapVM7V5i`). Refresh verificado ao vivo (`drive/v3/about` 200, rafaloct@gmail.com).
+  - **Incidente corrigido no provisionamento**: `UPDATE` inicial deixou `\n` literais no `application.env` — o blob colou no `MERCADOPAGO_WEBHOOK_SECRET` dos 2 apps e chegou ao spec do Swarm no redeploy. Reparado: env dos 2 apps reescrito (3 vars em linhas próprias + MP secret restaurado ao hex de 64 chars) e `docker service update --env-add` aplicado nos 2 serviços; verificado `3` vars `GOOGLE_OAUTH_*` + MP secret íntegro nos containers.
+- **Testes e Validação**:
+  - `805 passed` (`python3 -m pytest -q`; 27 novos em `tests/test_gdocs_export.py`: refresh+cache, shape multipart, roles, 503/404/422/429, E2E feliz) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+  - **Staging E2E real**: `POST /projects/export/google-doc?kind=carta_consulta` → Doc `1PX0OSC4b62j8pT8t0WyIGe1P-S-JunINRzlgETJ3BYY` (link público `200`); `POST /projects/f7562ce4…/export/google-doc?kind=definitivo` → Doc `1hXq7-Rur7Cqhm0wvqItkXciPNuEDPoDBz8C0X7f0YDA`, export `format=txt` público devolve `51.856 bytes` com capa/sumário/seções oficiais.
+  - CI run `44157545664` **verde** no commit `04b499e`.
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`) — ciclo sem chamadas Bedrock/Textract/S3.

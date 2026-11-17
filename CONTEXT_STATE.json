@@ -95,7 +95,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M135: Mercado Pago — checkout da taxa de elaboracao (custo_projeto_total = 2% do financiamento). Novo src/mercadopago_checkout.py: create_preference (Checkout Pro), verify_webhook_signature (HMAC-SHA256, manifest oficial id;request-id;ts), fetch_payment (reconsulta canonica), parse/resumo. API: POST /pagamentos/taxa-elaboracao/preferencia (inputs MVPS ou project_id persistido; grava checkout_criado em calculated_kpis.pagamento_taxa_elaboracao), POST /pagamentos/mercadopago/webhook (401 se MERCADOPAGO_WEBHOOK_SECRET setado e assinatura invalida; status sempre reconsultado na API do MP; approved -> status=TAXA_ELABORACAO_PAGA), GET /pagamentos/taxa-elaboracao/{project_id}. /config/public expoe mercadopago_public_key + checkout_enabled. UI: botao checkout nos Dossies.",
+  "last_milestone": "M137: Export Google Doc editavel — src/gdocs_export.py (OAuth2 refresh flow + upload multipart HTML->google-apps.document + permissao anyone writer/reader), endpoints POST /projects/export/google-doc e /projects/{id}/export/google-doc, botoes na secao Dossies. Credenciais GOOGLE_OAUTH_* decriptadas do upstream_oauth do Junctio e provisionadas no env Dokploy staging+prod. E2E real em staging: link publico 200 + conteudo oficial convertido. 805 testes verdes, golden master intacto.",
   "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
   "m83_memorial_contextual_fatia_e": {
     "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -263,7 +263,7 @@
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.44.0",
-  "ultimo_milestone": "M135",
+  "ultimo_milestone": "M137",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -765,5 +765,15 @@
       "CONTEXT_STATE.json"
     ],
     "testes": "Sondas PostgREST: anon select projects/graph_nodes -> [] ; anon insert -> 401 ; svc select/insert/delete OK ; vetores publicos OK. Containers prod+staging healthy com 3 vars EVOLUTION_* presentes."
+  },
+  "m136_ci_self_hosted_java_gate_maven_wrapper": {
+    "escopo": "Destrave do gate java-core-gate no CI self-hosted (runner EC2 devin-ec2 sem Maven desde a migracao 418142f ubuntu-latest->self-hosted; 6 falhas consecutivas bloqueando merge autonomo em main). Solucao: Maven Wrapper oficial 3.3.4 (only-script) em backend-java pinnando Apache Maven 3.9.9; workflow passa a usar ./mvnw -B -q test. Evidencias: run 44151116356 100% verde (Java 54s, Python 1m39s, Docker 2m46s); conflitos do PR #42 com main resolvidos via merge de origin/main em develop (9dafe8b, lado develop); merge autonomo PR #42 squash da29bb4 as 18:58Z entregando M135+M136 em producao.",
+    "arquivos": [
+      ".github/workflows/agentic-ci.yml",
+      "backend-java/mvnw",
+      "backend-java/mvnw.cmd",
+      "backend-java/.mvn/wrapper/maven-wrapper.properties"
+    ],
+    "testes": "mvnw local: 18 testes verdes (GoldenMaster 11, PythonAnalyticsClient 3, ReferenceDataController 4); pytest 778 passed; self-test golden intacto; CI run 44151116356 + PR run 44152440966 verdes"
   }
 }

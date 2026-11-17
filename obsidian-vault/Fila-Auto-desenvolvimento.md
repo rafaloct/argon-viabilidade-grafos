@@ -32,7 +32,7 @@ Cada tarefa é uma linha neste padrão:
 
 ### P1 — Infra e segurança de endpoints
 
-- [ ] CI self-hosted — Java gate quebrado: `mvn: command not found` no runner EC2 `devin-ec2` desde a migração `418142f` (ubuntu-latest → self-hosted); falha idêntica em todos os pushes posteriores (5+, incluindo docs-only). Corrigir instalando Maven no runner/AMI **ou** adicionar step de setup no job `java-core-gate` (apt `maven`, sdkman ou `mvnw` wrapper no `backend-java`) — BLOQUEIA merge autônomo em main (PR #42 e todos os futuros) #argon #P0
+- [x] CI self-hosted — Java gate quebrado: `mvn: command not found` no runner EC2 `devin-ec2` desde a migração `418142f` (ubuntu-latest → self-hosted); falha idêntica em todos os pushes posteriores (5+, incluindo docs-only). Corrigir instalando Maven no runner/AMI **ou** adicionar step de setup no job `java-core-gate` (apt `maven`, sdkman ou `mvnw` wrapper no `backend-java`) — BLOQUEIA merge autônomo em main (PR #42 e todos os futuros) #argon #P0 → commit 27c7d4c
 - [x] Tokens de endpoint — Gerar `OPPS_REFRESH_TOKEN` e `COLLECT_RESPONSE_TOKEN` (`openssl rand -hex 32`), gravar no env Dokploy staging+prod (protocolo §4.3), adicionar headers `X-Refresh-Token`/`X-Collect-Token` nos workflows n8n `N0Ff3owUE4K3eQr3` e `5c5n3A96xynoSidQ` via MCP + `.env.example`, validar 403 sem token e 200 com token #argon #P1 #ssh → commit 696a10f
 - [x] ADR-004 — Registrar no vault a decisão de versionamento do obsidian-vault (segredos fora via .gitignore, sincronização Livesync pendente) #argon #P1 → commit 057599e
 - [x] Migration Supabase — Versionar seed dos 6 vetores strategic_vectors (TO1993_*/TO2045_*) e policies RLS em `supabase/migrations/` #argon #P1 → commit 90a4a31
@@ -54,7 +54,7 @@ Cada tarefa é uma linha neste padrão:
 
 - [x] Mercado Pago — Implementar checkout da taxa de elaboração (2% do financiamento, `taxa_elaboracao_projeto_pct_fin`/`custo_projeto_total` em `src/engine.py`): endpoint de preferência Checkout Pro/Transparent + webhook de notificação com validação `MERCADOPAGO_WEBHOOK_SECRET` — credenciais JÁ configuradas: `MERCADOPAGO_ACCESS_TOKEN`/`MERCADOPAGO_PUBLIC_KEY`/`MERCADOPAGO_WEBHOOK_SECRET` no env Dokploy (prod `10e8rRTc89tqnapVM7V5i` + staging `EbyWj4XkD-FvvBpkXdGYw`, UPDATE 2 em 2026-11-17) e GitHub secrets do repo; token validado via `GET /users/me` (id 643850371, MLB). Não há checkout pré-existente — criar módulo do zero #P3 → commit e20c09f
 
-- [ ] Export — Gerar Carta Consulta/Projeto Definitivo como Google Doc editável com link compartilhável — DESBLOQUEADO 2026-11-17: OAuth do Google no Junctio está VÁLIDO (refresh OK, escopos drive+docs); o que falha é só o endpoint MCP preview (Google Workspace MCPs exigem Developer Preview Program p/ projeto GCP 634808551265 — ação humana opcional no formulário de preview). CAMINHO FUNCIONAL: Drive API v3 + Docs API v1 REST diretas usando o access token do Junctio — decriptar `upstream_oauth.access_token_enc` do `/data/junctio.db` (volume `junctio-data`) com scrypt(JUNCTIO_SECRET, cipher_salt)+AES-GCM-256 (script de referência executado com sucesso: GET drive/v3/about → 200 rafaloct@gmail.com). Depois: POST /upload/drive/v3/files (mimeType google-apps.document) ou docs.googleapis.com/v1/documents.create + batchUpdate p/ conteúdo, e PATCH /drive/v3/files/{id}/permissions {role:writer, type:anyone} p/ link editável. Requer SSH tutor-tds-vps (#ssh) #P2
+- [x] Export — Gerar Carta Consulta/Projeto Definitivo como Google Doc editável com link compartilhável — RESOLVIDO 2026-11-17 (M137): `src/gdocs_export.py` (OAuth refresh flow + upload multipart/related HTML→`application/vnd.google-apps.document` + permission anyone/writer|reader|restricted); endpoints `POST /projects/export/google-doc` e `POST /projects/{id}/export/google-doc` (kind=carta_consulta|definitivo, share=anyone_writer|anyone_reader|restricted); UI com 2 botões na seção Dossiês; credenciais `GOOGLE_OAUTH_*` decriptadas do `upstream_oauth` do Junctio (scrypt+AES-GCM) e provisionadas no env Dokploy staging+prod; E2E real em staging: Doc `1PX0OSC4b62j8pT8t0WyIGe1P-S-JunINRzlgETJ3BYY` + `1hXq7-Rur7Cqhm0wvqItkXciPNuEDPoDBz8C0X7f0YDA` com link público 200 e conteúdo oficial; 805 testes verdes → commit 04b499e
 - [x] Java Core staging — Configurar credencial Postgres `fco_core_staging` no `desenvolveto-core-java-staging` (hoje H2 in-memory) → RESOLVIDO 2026-11-17: pooler Supabase voltou; env atualizado no Dokploy DB + `docker service update` (Postgres driver, `currentSchema=fco_core_staging`, `JPA_DDL_AUTO=update`, G1GC); evidência: `HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection`, `Started FcoCoreApplication in 57s`, `/actuator/health` = `UP`, container healthy — BLOQUEADO: VPS `46.202.150.132` com timeout TCP IPv4 para `aws-0-sa-east-1.pooler.supabase.com:5432/6543` (e containers Docker sem IPv6 para `db.*.supabase.co:5432`); inclusive `desenvolveto-core-java` prod está em crash-loop pelo mesmo motivo. Exige liberar saída IPv4 :5432/:6543 ou habilitar IPv6 no Docker/Supabase #manual #P2 #ssh
 
 - [x] RLS — Endurecer policies para deny anon writes em `projects`/`graph_nodes`/`graph_edges` → RESOLVIDO em `b56c9ad`: migration `supabase/migrations/010_harden_rls_core_tables_anon.sql` aplicada (ENABLE RLS + DROP `allow_all_*` + REVOKE anon/authenticated) #manual #P0
@@ -65,6 +65,20 @@ Cada tarefa é uma linha neste padrão:
 - [x] Obsidian Livesync — Configurar plugin Self-hosted Livesync no vault apontando para `obsidian-livesync` do Dokploy → CONFIGURADO 2026-11-17: CouchDB `brain.ipexdesenvolvimento.cloud` (container `desenvolveto-obsidianlivesync-matw8w-couchdb-1`) verificado — DBs `vault_fomento`/`brain` existiam vazias (doc_count=0, nenhum sync anterior); plugin obsidian-livesync 1.0.50 instalado em `Documents/Obsidian Vault/.obsidian/plugins/`, `community-plugins.json` habilitado, `data.json` com URI/user/db `vault_fomento` + criptografia ON (passphrase em `.livesync-passphrase.txt` no vault — copiar p/ gerenciador de senhas). PENDENTE verificação: usuário reiniciar Obsidian p/ primeiro sync encher `vault_fomento` #P0
 - [x] SSH codespace — Instalar chave `tutor_tds_vps` em `~/.ssh/` do codespace para destravar as tarefas `#ssh` → feito: chave copiada, `~/.ssh/config` criado, `ssh tutor-tds-vps` testado OK (hostname srv1533541, containers desenvolveto visíveis) #manual #P0
 
+
+## Bot WhatsApp DESATIVADO A PEDIDO DO USUARIO (2026-11-17) — NAO REATIVAR
+
+Usuario esta usando outra aplicacao (Chatwoot, instancia whatsapp_chatwoot) com
+o mesmo numero. NAO reativar nada abaixo sem pedido explicito do usuario:
+
+- Webhook Evolution tds-evo-wa em tds_suporte_audiovisual -> enabled=false
+- n8n NZragGltaoFmDNfH (Missing Inputs -> WhatsApp) -> active=false
+- n8n 5c5n3A96xynoSidQ (Inbound -> collect-response) -> active=false
+- n8n 7Z1ybqdVCr91gxKm (TDS Evolution RAG Bot) -> active=false
+- Obs: ao reativar webhook, restaurar events: MESSAGES_UPSERT, MESSAGES_UPDATE, SEND_MESSAGE, CONNECTION_UPDATE, QRCODE_UPDATED (a API zerou a lista no disable)
+
+Tarefas UX-5/UX-6 (bot WhatsApp): implementar codigo e OK, mas NAO testar com
+mensagens reais nem reativar webhook/workflows enquanto esta nota existir.
 
 ## UX Rework + Agente Companheiro (ver docs/vault/22_UX_REWORK_E_AGENTE_COMPANHEIRO.md)
 

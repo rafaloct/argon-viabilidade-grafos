@@ -2295,6 +2295,9 @@
             <button class="btn btn-secondary" onclick="openDoc('definitivo', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13M9 7h6M9 11h6"/></svg> Projeto Definitivo (PDF)</button>
             <button class="btn btn-accent" onclick="openDoc('apresentacao', 'pptx')"><svg class="ico" viewBox="0 0 24 24"><path d="M2 4h20v12H2zM8 20h8M12 16v4M7 11l3-3 3 3 4-4"/></svg> Apresentação Bancária (PPTX)</button>
             <button class="btn btn-primary" onclick="exportPacote()" title="ZIP com workbook + deck + PDFs + Carta Consulta + payload e-FNO + manifesto (pipeline projeto → vault)"><svg class="ico" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg> Pacote Completo de Export (.zip)</button>
+            <button class="btn btn-accent" id="btnGoogleDoc" onclick="exportGoogleDoc('definitivo')" title="Gera o Projeto Definitivo como Google Doc editável com link compartilhável (qualquer pessoa com o link pode editar)"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13l3 3 4-4"/></svg> Google Doc Editável (Definitivo)</button>
+            <button class="btn btn-secondary" onclick="exportGoogleDoc('carta_consulta')" title="Gera a Carta Consulta como Google Doc editável com link compartilhável"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6"/></svg> Google Doc Editável (Carta)</button>
+            <span id="googleDocStatus" style="font-size: 0.8rem; color: var(--muted);"></span>
           </div>
           <div class="doc-actions" style="margin-top: 0.75rem; align-items: center;">
             <button class="btn btn-accent" id="btnCheckoutTaxa" onclick="checkoutTaxaElaboracao()" title="Checkout Mercado Pago da taxa de elaboração (2% do financiamento — nó custo_projeto_total do DAG)"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M9 21v-6h6v6"/></svg> Pagar Taxa de Elaboração (Mercado Pago)</button>
@@ -4589,6 +4592,39 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
+    }
+
+    // Exporta o documento oficial como Google Doc editável (link compartilhável)
+    async function exportGoogleDoc(kind) {
+      const status = document.getElementById('googleDocStatus');
+      const btn = document.getElementById('btnGoogleDoc');
+      if (!lastEvaluatedResult && !activeProjectId) {
+        alert('Avalie o projeto primeiro — o Google Doc é gerado a partir dos seus dados.');
+        return;
+      }
+      btn.disabled = true;
+      status.innerText = 'gerando Google Doc…';
+      try {
+        let resp;
+        if (activeProjectId) {
+          resp = await fetch(`/projects/${activeProjectId}/export/google-doc?kind=${kind}&share=anyone_writer`, { method: 'POST' });
+        } else {
+          resp = await fetch(`/projects/export/google-doc?kind=${kind}&share=anyone_writer`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ inputs: getSimulatorInputs() }),
+          });
+        }
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || 'falha ao gerar o Google Doc');
+        const link = data.edit_link || data.web_view_link;
+        status.innerHTML = `✅ <a href="${link}" target="_blank" rel="noopener noreferrer">${link}</a>${data.aviso ? ' — ' + data.aviso : ''}`;
+        window.open(link, '_blank', 'noopener');
+      } catch (e) {
+        status.innerText = 'Google Doc indisponível: ' + e.message;
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     // Checkout Mercado Pago da taxa de elaboração (custo_projeto_total = 2% fin.)
