@@ -335,6 +335,92 @@ _DET_TIPO_IMOVEL_PENDENTE = (
 )
 
 
+_DOCUMENTOS_POR_CRITERIO: Dict[str, Dict[str, str]] = {
+    "CAR": {
+        "doc_id": "licenciamento:car_sicar",
+        "documento": "CAR — Cadastro Ambiental Rural (Recibo SICAR ativo)",
+        "criterio": "CAR",
+    },
+    "GEODESICAS": {
+        "doc_id": "licenciamento:coordenadas_geodesicas",
+        "documento": "Declaração de Coordenadas Geodésicas / Planilha AmazôniaRural (modelo BASA)",
+        "criterio": "GEODESICAS",
+    },
+    "LICENCA_AMBIENTAL": {
+        "doc_id": "licenciamento:licenca_ambiental",
+        "documento": "Licença Ambiental (LP/LI/LO) ou certidão do órgão ambiental competente",
+        "criterio": "LICENCA_AMBIENTAL",
+    },
+    "OUTORGA_AGUA": {
+        "doc_id": "licenciamento:outorga_agua",
+        "documento": "Outorga de direito de uso de recursos hídricos (ANA / Naturatins)",
+        "criterio": "OUTORGA_AGUA",
+    },
+    "CTF_IBAMA": {
+        "doc_id": "licenciamento:ctf_ibama",
+        "documento": "Certidão de regularidade no Cadastro Técnico Federal (CTF/IBAMA)",
+        "criterio": "CTF_IBAMA",
+    },
+    "DISPENSA_DOCUMENTAL": {
+        "doc_id": "licenciamento:dispensa_licenciamento",
+        "documento": "Declaração de dispensa de licenciamento ambiental (modelo BASA)",
+        "criterio": "DISPENSA_DOCUMENTAL",
+    },
+}
+
+
+def _norm_doc_key(nome: Any) -> str:
+    """Chave canônica para deduplicação de documentos (sem acento/caixa/travessões)."""
+    t = _norm(nome)
+    t = re.sub(r"[—–\-_/]+", " ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def deduplicar_documentos(docs: Any) -> List[Dict[str, Any]]:
+    """Deduplica lista de documentos socioambientais preservando a ordem.
+
+    Aceita dicts (``doc_id`` / ``documento`` / ``doc`` / ``titulo``) ou
+    strings simples. A deduplicação ocorre por ``doc_id`` normalizado (quando
+    presente) e pelo nome normalizado (sem acento, caixa ou travessões).
+    """
+    seen_ids: set[str] = set()
+    seen_names: set[str] = set()
+    out: List[Dict[str, Any]] = []
+    for item in _as_list(docs):
+        if isinstance(item, str):
+            nome = item.strip()
+            if not nome:
+                continue
+            entry: Dict[str, Any] = {"documento": nome}
+            doc_id = ""
+        elif isinstance(item, dict):
+            doc_id = str(item.get("doc_id") or "").strip()
+            nome = str(
+                item.get("documento")
+                or item.get("doc")
+                or item.get("titulo")
+                or doc_id
+            ).strip()
+            if not nome and not doc_id:
+                continue
+            entry = dict(item)
+            if nome and "documento" not in entry:
+                entry["documento"] = nome
+        else:
+            continue
+
+        id_key = doc_id.lower() if doc_id else ""
+        name_key = _norm_doc_key(nome)
+        if (id_key and id_key in seen_ids) or (name_key and name_key in seen_names):
+            continue
+        if id_key:
+            seen_ids.add(id_key)
+        if name_key:
+            seen_names.add(name_key)
+        out.append(entry)
+    return out
+
+
 # ---------------------------------------------------------------------------
 # API pública
 # ---------------------------------------------------------------------------
@@ -730,9 +816,20 @@ def build_pre_check_socioambiental(payload: Any) -> Dict[str, Any]:
         ),
     }
 
+    docs_brutos: List[Any] = []
+    for c in criterios:
+        if c["status"] != STATUS_NAO_SE_APLICA and c["codigo"] in _DOCUMENTOS_POR_CRITERIO:
+            doc_info = dict(_DOCUMENTOS_POR_CRITERIO[c["codigo"]])
+            doc_info["status_criterio"] = c["status"]
+            docs_brutos.append(doc_info)
+    for extra_doc in _as_list(decl.get("documentos")):
+        docs_brutos.append(extra_doc)
+    documentos_referenciados = deduplicar_documentos(docs_brutos)
+
     return {
         "criterios": criterios,
         "resumo": resumo,
+        "documentos_referenciados": documentos_referenciados,
         "derivado_de": {
             "atividade_licenciamento": atividade,
             "tipo_imovel": tipo,
@@ -785,6 +882,21 @@ def render_socioambiental_md(packet: Any) -> str:
             lines.append(f"- Onde verificar: {c['onde_verificar']}")
         if c.get("fonte_legal"):
             lines.append(f"- Fonte legal: {c['fonte_legal']}")
+        lines.append("")
+
+    docs_ref = [
+        _as_dict(d) for d in _as_list(packet.get("documentos_referenciados"))
+        if isinstance(d, dict)
+    ]
+    if docs_ref:
+        lines.append("## Documentos referenciados")
+        lines.append("")
+        for d in docs_ref:
+            nome = d.get("documento") or d.get("doc_id") or ""
+            crit = d.get("criterio") or ""
+            sufixo = f" (`{crit}`)" if crit else ""
+            if nome:
+                lines.append(f"- {nome}{sufixo}")
         lines.append("")
 
     lines.append(f"*{packet.get('disclaimer') or DISCLAIMER_PRE_CHECK}*")

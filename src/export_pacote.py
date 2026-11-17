@@ -94,10 +94,11 @@ def _pendentes_por_fase(inp: Any, kpis: Dict[str, Any]) -> Dict[str, List[Dict[s
             fase = str(d.get("fase") or "")
             if fase not in por_fase:
                 continue
-            chave = str(d.get("doc") or "")
-            if not chave or chave in por_fase[fase]:
+            chave = str(d.get("doc") or "").strip()
+            norm_chave = socioambiental._norm_doc_key(chave)
+            if not norm_chave or norm_chave in por_fase[fase]:
                 continue
-            por_fase[fase][chave] = {
+            por_fase[fase][norm_chave] = {
                 "doc": chave,
                 "linha": bloco.get("nome"),
                 "obrigatorio": bool(d.get("obrigatorio")),

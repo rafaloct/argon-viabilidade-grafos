@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "project_submissions", schema = "fco_core")
+@Table(name = "project_submissions")
 public class ProjectSubmissionEntity {
 
     @Id

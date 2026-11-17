@@ -82,8 +82,7 @@
     {
       "node_id": "N8N_CREATE_WORKFLOW_FK_FIX",
       "pergunta_ao_usuario": "n8n rejeita qualquer create_workflow via API publica (FK workflow_entity.versionId -> workflow_history.versionId; instancia 2.x nao insere a linha de historico). Contornos: importar integrations/desenvolveto-opportunities-refresh.n8n.json pela UI (rota /rest cria historico) OU atualizar/corrigir a versao do n8n. Refresh diario ja coberto pelo Cloudflare Worker desenvolveto-ops-refresh."
-    },
-    "M97-park: vocacoes dos 20 municipios novos sao conservadoras — refinar com Perfil Socioeconomico Municipal SEPLAN-TO (site to.gov.br inacessivel do Codespaces; fontes oficiais usadas: PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026)."
+    }
   ],
   "active_connectors": [
     "supabase",
@@ -267,8 +266,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.42.0",
-  "ultimo_milestone": "M103",
+  "versao_plataforma": "1.44.0",
+  "ultimo_milestone": "M134",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -433,9 +432,14 @@
       "id": "OPS-1",
       "descricao": "JAVA_CORE_URL prod corrigido p/ app-connect-auxiliary-matrix-95cpdv (apontava app de staging)",
       "verificacao": "/health/parity PASS total_runs=1 diff=0.0"
+    },
+    {
+      "id": "M134",
+      "descricao": "SEPLAN-TO: vocações dos 20 municípios promovidos no M97 refinadas com Perfil Socioeconômico Municipal SEPLAN-TO / IBGE (PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026); corrigidas imprecisões geográficas (Aragominas, Araguacema Praia da Gaivota, Dois Irmãos do Tocantins, Rio dos Bois BR-153) e destacadas vocações específicas (Campos Lindos MATOPIBA, Araguaçu Capital do Gado Branco, Arapoema agroindústria, Lagoa da Confusão irrigação, Aliança/Santa Fé silvicultura, Muricilândia Rio Murici). M97-park resolvido.",
+      "verificacao": "746 pytest verdes (incluindo test_vinte_municipios_refinados_seplan_to) + Golden Master intacto"
     }
   ],
-  "ultima_atualizacao": "2026-11-14T10:45:00Z",
+  "ultima_atualizacao": "2026-11-17T12:55:00Z",
   "notas": [
     "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
     "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."
@@ -474,7 +478,7 @@
     },
     "staging_java_app_id": "UKu_SyxH_qH5BDYR16vge",
     "staging_java_domain": "staging-java.ipexdesenvolvimento.cloud",
-    "staging_java_datasource": "H2 in-memory (standalone) — fco_core_staging Postgres pendente de credencial DB"
+    "staging_java_datasource": "H2 in-memory (restaurado; bloqueado #manual: VPS 46.202.150.132 com timeout TCP IPv4 para aws-0-sa-east-1.pooler.supabase.com:5432/6543)"
   },
   "milestones_fusion": {
     "M67": "Java Core BigDecimal Dual-Mode + 22-block DTO alignment + CFADS 2.97x + 72m debt schedule",
@@ -526,7 +530,7 @@
       "pendencias_pos_cutover": [
         "persistir parity_audit_logs (service_role)",
         "RLS hardening",
-        "CRUD Java (fase 4 opcional)"
+        "CRUD Java (fase 4 opcional — avaliado em M133: adiado até liberação TCP IPv4/IPv6 VPS->Supabase :5432/:6543; Python BFF PostgREST + Java evaluate segue ativo)"
       ]
     }
   },
@@ -677,5 +681,52 @@
     "escopo": "Looping continuo de auto-desenvolvimento (Ciclos #003 a #010): analise documental em lote, Folga de Bodmer, guarda de certidoes (<=15d), resumo WhatsApp do portador, sensibilidade DSCR/Bodmer, score de prontidao 0-100, cobertura de garantias FNO 130%, incentivos estaduais PROINDUSTRIA/PROSPERAR/TARE-TO, memoria Fleuriet, auditoria carencia/payback FNO e workbook XLSX enriquecido",
     "testes": "688 passed",
     "milestones": ["M116", "M117", "M118", "M119", "M120", "M121", "M122", "M123", "M124", "M125"]
+  },
+  "m126_endpoint_tokens_and_n8n_auth": {
+    "escopo": "Geracao de OPPS_REFRESH_TOKEN e COLLECT_RESPONSE_TOKEN, configuracao nos envs Dokploy (desenvolveto-staging e desenvolveto-prod), headers X-Refresh-Token e X-Collect-Token nos workflows n8n N0Ff3owUE4K3eQr3 e 5c5n3A96xynoSidQ e sincronia conceitual em integrations/*.n8n.json",
+    "testes": "688 passed; Golden Master intacto; validacao live 403 sem token e 200 com token em staging e prod"
+  },
+  "m128_despacho_agencia_unit_tests": {
+    "escopo": "Suite unitaria dedicada em tests/test_despacho_agencia.py cobrindo conformidade trabalhista (5 obrigacoes, revisao de plano, multiplicador 1993), cofre de arquivos em 3 grupos, roteiro de agencias BASA (9 polos + heuristicas + fallback) e minutas de despacho com canhoto presencial",
+    "arquivos": [
+      "tests/test_despacho_agencia.py"
+    ],
+    "testes": "718 passed (27 novos testes em test_despacho_agencia.py); Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
+  },
+  "m129_aws_bedrock_unit_tests": {
+    "escopo": "Suite unitaria dedicada em tests/test_aws_bedrock.py cobrindo TaskTier router (reasoning/extraction/vision/deep_audit/speech), overrides de modelo, fallback entre modelos e exaustao, guardrail on/off + guardrail_intervened, gate de orcamento FinOps (alertas 50/80/95% e trava 98%), Prompt Caching, multimodalidade base64, Textract e cofre S3",
+    "arquivos": [
+      "tests/test_aws_bedrock.py"
+    ],
+    "testes": "732 passed (14 novos testes em test_aws_bedrock.py); 3 passed sidecar; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
+  },
+  "m130_parity_audit_logs_persistence": {
+    "escopo": "Persistencia de logs de auditoria de paridade Java<->Python em parity_audit_logs (fco_core / fco_core_staging) usando exclusivamente SUPABASE_SERVICE_ROLE_KEY via db.get_service_role_client(schema=...), sem fallback para anon e sem enviar colunas geradas (vpl_diff_rs/usos_diff_rs). Exposicao de audit_schema, audit_environment, persisted_runs e persist_errors em /health/parity e propagacao de canonical_case/corrigir_bugs_legado/python_latency_ms em /projects/evaluate.",
+    "arquivos": [
+      "src/db.py",
+      "src/java_bridge.py",
+      "src/api.py",
+      "tests/test_java_bridge_wiring.py",
+      ".env.example"
+    ],
+    "testes": "735 passed (3 novos testes em test_java_bridge_wiring.py); Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
+  },
+  "m131_java_core_staging_postgres": {
+    "escopo": "Configuracao do datasource Postgres (Supabase pooler sa-east-1, schema fco_core_staging, Flyway enabled, JPA update) no desenvolveto-core-java-staging (UKu_SyxH_qH5BDYR16vge) via Dokploy saveEnvironment e suporte env-driven a SPRING_DATASOURCE_SCHEMA em application.yml, ProjectEntity e ProjectSubmissionEntity.",
+    "arquivos": [
+      "backend-java/src/main/resources/application.yml",
+      "backend-java/src/main/java/br/gov/to/desenvolve/fco/domain/ProjectEntity.java",
+      "backend-java/src/main/java/br/gov/to/desenvolve/fco/domain/ProjectSubmissionEntity.java"
+    ],
+    "testes": "735 passed; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
+  },
+  "m132_duty_charque_graph_backfill": {
+    "escopo": "Validacao e execucao de backfill do grafo baseline Duty Charque via POST /projects/evaluate?persist_graph=true em staging (f7562ce4-84b2-48bd-a646-74c8cf8ee705) e producao (c0c58be8-1e23-4c9c-bfac-50873a736815), confirmando no Supabase 197 graph_nodes e 259 graph_edges (evolucao sobre os ~152n/235e iniciais da fila) com VPL Golden Master R$ 417.339,34.",
+    "arquivos": [
+      "CONTEXT_STATE.json",
+      "docs/vault/OVERNIGHT_OPERATIONS_LOG.md",
+      "obsidian-vault/Fila-Auto-desenvolvimento.md"
+    ],
+    "testes": "735 passed; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos; Supabase 197n/259e verificados"
   }
 }

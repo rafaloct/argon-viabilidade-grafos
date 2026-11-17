@@ -540,3 +540,9 @@ jobs:
   }
 }
 ```
+
+### 10.4. Avaliação do CRUD Java Fase 4 (Pós-Cutover M72 — M133)
+
+- **Estado atual:** Os endpoints CRUD/workflow (`ProjectFcoController`, `ProjectWorkflowService`, `ProjectRepository`, `ProjectSubmissionRepository`) estão implementados em `backend-java/`, enquanto o cálculo já opera em produção via `JAVA_EVALUATE_PRIMARY=true` com fallback automático para `src/engine.py`.
+- **Bloqueio operacional documentado:** Na VPS Dokploy (`46.202.150.132`), conexões TCP IPv4 diretas para o pooler Postgres do Supabase (`aws-0-sa-east-1.pooler.supabase.com:5432/6543`) sofrem timeout (mantendo `desenvolveto-core-java-staging` em H2 in-memory). Em contrapartida, o BFF Python (`src/api.py` + `src/db.py`) persiste via PostgREST sobre HTTPS sem falhas de rede.
+- **Decisão:** **Adiar o cutover de persistência (`JAVA_CRUD_PRIMARY=true`, Fase 3/4)** como opcional até que a conectividade VPS→Postgres (`:5432/:6543` ou IPv6) seja liberada; manter Python BFF como camada de persistência/documentos/IA e Java Core focado no motor de cálculo (`POST /api/v1/projects/evaluate`).

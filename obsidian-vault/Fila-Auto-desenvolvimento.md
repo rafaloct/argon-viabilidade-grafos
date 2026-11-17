@@ -35,24 +35,26 @@ Cada tarefa é uma linha neste padrão:
 - [x] Tokens de endpoint — Gerar `OPPS_REFRESH_TOKEN` e `COLLECT_RESPONSE_TOKEN` (`openssl rand -hex 32`), gravar no env Dokploy staging+prod (protocolo §4.3), adicionar headers `X-Refresh-Token`/`X-Collect-Token` nos workflows n8n `N0Ff3owUE4K3eQr3` e `5c5n3A96xynoSidQ` via MCP + `.env.example`, validar 403 sem token e 200 com token #argon #P1 #ssh → commit 696a10f
 - [x] ADR-004 — Registrar no vault a decisão de versionamento do obsidian-vault (segredos fora via .gitignore, sincronização Livesync pendente) #argon #P1 → commit 057599e
 - [x] Migration Supabase — Versionar seed dos 6 vetores strategic_vectors (TO1993_*/TO2045_*) e policies RLS em `supabase/migrations/` #argon #P1 → commit 90a4a31
-- [ ] Testes — Cobrir `src/despacho_agencia.py`: conformidade trabalhista (5 obrigações), cofre de arquivos em 3 grupos, roteiro de agências BASA e minutas de despacho com canhoto #argon #P1
-- [ ] Testes — Cobrir `src/aws_bedrock.py`: TaskTier router (reasoning/extraction/vision/deep_audit), fallback entre modelos, guardrail on/off, gate de orçamento 80% #argon #P1
+- [x] Testes — Cobrir `src/despacho_agencia.py`: conformidade trabalhista (5 obrigações), cofre de arquivos em 3 grupos, roteiro de agências BASA e minutas de despacho com canhoto #argon #P1 → commit 0922b27
+- [x] Testes — Cobrir `src/aws_bedrock.py`: TaskTier router (reasoning/extraction/vision/deep_audit), fallback entre modelos, guardrail on/off, gate de orçamento 80% #argon #P1 → commit a17dfdd
 
 ### P2 — Persistência e integrações
 
-- [ ] parity_audit_logs — Persistir logs de auditoria de paridade Java↔Python usando `service_role` (ler valor do env do container via §4.3; pendência pós-cutover M72) #argon #P2 #ssh
-- [ ] Java Core staging — Configurar credencial Postgres `fco_core_staging` no `desenvolveto-core-java-staging` (hoje H2 in-memory); verificar via MCP `dados` ou env do container #argon #P2 #ssh
-- [ ] Backfill — Persistir o grafo baseline do projeto Duty Charque via `POST /projects/evaluate?persist_graph=true` e conferir contagens (~152n/235e) no Supabase #argon #P2
-- [ ] M96 follow-ups — Deduplicação de documentos no pré-check socioambiental, formato numérico US e avaliação do CRUD Java fase 4 (opcional) #argon #P2
-- [ ] Export — Gerar Carta Consulta/Projeto Definitivo como Google Doc editável via conector `google` MCP (link compartilhável) #argon #P2
+- [x] parity_audit_logs — Persistir logs de auditoria de paridade Java↔Python usando `service_role` (ler valor do env do container via §4.3; pendência pós-cutover M72) #argon #P2 #ssh → commit dbe097d
+- [x] Backfill — Persistir o grafo baseline do projeto Duty Charque via `POST /projects/evaluate?persist_graph=true` e conferir contagens (~152n/235e) no Supabase #argon #P2 → commit 947fbb1
+- [x] M96 follow-ups — Deduplicação de documentos no pré-check socioambiental, formato numérico US e avaliação do CRUD Java fase 4 (opcional) #argon #P2 → commit 14ac90b
 
 ### P3 — Produto e dados
 
-- [ ] SEPLAN-TO — Refinar vocações dos 20 municípios do snapshot IBGE com Perfil Socioeconômico Municipal (pesquisa web; fontes: PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026) #argon #P3
-- [ ] Observatório — Validação visual/funcional do render em produção (primeira carga, filtros, "Carregar mais oportunidades") via curl/browser disponível #argon #P3
-- [ ] Mercado Pago — Fluxo de cobrança da taxa de elaboração (2% do financiamento) integrado ao checkout existente #argon #P3
+- [x] SEPLAN-TO — Refinar vocações dos 20 municípios do snapshot IBGE com Perfil Socioeconômico Municipal (pesquisa web; fontes: PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026) #argon #P3 → commit c5f4190
+- [x] Observatório — Validação visual/funcional do render em produção (primeira carga, filtros, "Carregar mais oportunidades") via curl/browser disponível #argon #P3 → commit e2696da
 
 ## Bloqueadas — exigem humano (#manual)
+
+- [ ] Mercado Pago — Fluxo de cobrança da taxa de elaboração (2% do financiamento) integrado ao checkout existente — BLOQUEADO: credenciais `MERCADOPAGO_ACCESS_TOKEN`/`MERCADOPAGO_PUBLIC_KEY` ausentes no ambiente/Dokploy/Segredos; `mercadopago__get_credentials` para `AppID 7302012936068082` (`App-Checkout-Transparente-20261107-c63786dc72`) retorna `OAuth ownership validation failed` ("The access token does not belong to an OAuth application"); e não há checkout pré-existente neste repositório. Requer credenciais via painel Mercado Pago Developers ou reautenticação OAuth do MCP e definição do checkout alvo #manual #P3
+
+- [ ] Export — Gerar Carta Consulta/Projeto Definitivo como Google Doc editável via conector `google` MCP (link compartilhável) — BLOQUEADO: conector `google` MCP retorna `The caller does not have permission` (ex. `google-drive__list_recent_files`, `google-drive__search_files`), `MCP_GOOGLE_TOKEN` está ausente no ambiente e o MCP `google` não expõe tool para alterar permissões/compartilhamento público (`link compartilhável`). Requer autorização OAuth/escopos no gateway `mcp.ipexdesenvolvimento.cloud/mcp/google` e injeção de `MCP_GOOGLE_TOKEN` no Codespace/Dokploy #manual #P2
+- [ ] Java Core staging — Configurar credencial Postgres `fco_core_staging` no `desenvolveto-core-java-staging` (hoje H2 in-memory) — BLOQUEADO: VPS `46.202.150.132` com timeout TCP IPv4 para `aws-0-sa-east-1.pooler.supabase.com:5432/6543` (e containers Docker sem IPv6 para `db.*.supabase.co:5432`); inclusive `desenvolveto-core-java` prod está em crash-loop pelo mesmo motivo. Exige liberar saída IPv4 :5432/:6543 ou habilitar IPv6 no Docker/Supabase #manual #P2 #ssh
 
 - [ ] RLS — Endurecer policies para deny anon writes em `projects`/`graph_nodes`/`graph_edges` (dashboard Supabase ou Management PAT) #manual #P0
 - [ ] Rotação de segredos — `SUPABASE_SERVICE_ROLE_KEY`, OpenRouter e `chave-api-dados` expostos em chat: gerar novos, atualizar env Dokploy (via §4.3) + Codespaces/GitHub secrets (fora do alcance do agente — `gh` ausente) #manual #P0

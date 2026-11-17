@@ -1250,14 +1250,29 @@ def acumular_arquivos_obrigatorios(
     emissao_imediata_digital: List[Dict[str, Any]] = []
     coleta_presencial_ou_tecnica: List[Dict[str, Any]] = []
 
-    seen_docs = set()
+    from src.socioambiental import _norm_doc_key
+
+    seen_doc_ids = {
+        str(x.get("doc_id") or "").strip().lower()
+        for x in ja_acumulados
+        if x.get("doc_id")
+    }
+    seen_docs = {
+        _norm_doc_key(x.get("documento") or "")
+        for x in ja_acumulados
+        if x.get("documento")
+    }
     for bloco in aplicado.get("checklist") or []:
         for doc in bloco.get("documentos") or []:
-            doc_id = str(doc.get("doc_id") or "")
-            nome_doc = str(doc.get("doc") or doc_id)
-            if not doc_id or nome_doc in seen_docs:
+            doc_id = str(doc.get("doc_id") or "").strip()
+            nome_doc = str(doc.get("doc") or doc_id).strip()
+            id_key = doc_id.lower()
+            name_key = _norm_doc_key(nome_doc)
+            if not doc_id or id_key in seen_doc_ids or (name_key and name_key in seen_docs):
                 continue
-            seen_docs.add(nome_doc)
+            seen_doc_ids.add(id_key)
+            if name_key:
+                seen_docs.add(name_key)
 
             guia = doc.get("guia") or {}
             reg = proj_docs.get(doc_id) or {}
