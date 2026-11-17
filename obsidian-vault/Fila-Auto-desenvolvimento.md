@@ -36,7 +36,7 @@ Cada tarefa é uma linha neste padrão:
 - [x] ADR-004 — Registrar no vault a decisão de versionamento do obsidian-vault (segredos fora via .gitignore, sincronização Livesync pendente) #argon #P1 → commit 057599e
 - [x] Migration Supabase — Versionar seed dos 6 vetores strategic_vectors (TO1993_*/TO2045_*) e policies RLS em `supabase/migrations/` #argon #P1 → commit 90a4a31
 - [x] Testes — Cobrir `src/despacho_agencia.py`: conformidade trabalhista (5 obrigações), cofre de arquivos em 3 grupos, roteiro de agências BASA e minutas de despacho com canhoto #argon #P1 → commit 0922b27
-- [ ] Testes — Cobrir `src/aws_bedrock.py`: TaskTier router (reasoning/extraction/vision/deep_audit), fallback entre modelos, guardrail on/off, gate de orçamento 80% #argon #P1
+- [x] Testes — Cobrir `src/aws_bedrock.py`: TaskTier router (reasoning/extraction/vision/deep_audit), fallback entre modelos, guardrail on/off, gate de orçamento 80% #argon #P1 → commit a17dfdd
 
 ### P2 — Persistência e integrações
 
