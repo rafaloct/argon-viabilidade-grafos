@@ -31,4 +31,15 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Fase 2 e 3 (DIAGNOSTICAR & PRIORIZAR)**:
   - **Frente Escolhida (M115)**: Implementar `match_and_scale_preset_to_inputs` em `src/presets_to.py` integrado ao `POST /projects/run-e2e-cycle`, ancorando automaticamente o relato do produtor ao caso-base setorial do Tocantins (`queijo_coalho`, `polpa_frutas`, `farinha_mandioca`, `mel_abelhas`, `piscicultura_tilapia`, `ceramica_tijolo`, `capim_dourado_artesanato`, `bovinocultura_corte`, `energia_solar_rural`, `charque_bovino`) com escalonamento econômico de CAPEX/folha ($\text{escala} = \text{razão\_ROB}^{0,75} \in [0,10; 2,50]$) quando o produtor ainda não informou orçamento discriminado, preservando intacto o Golden Master.
   - Documentado ADR durável em `obsidian-vault/Desenvolve TO/Decisões/ADR-004 Roteador Multi-Modelo Bedrock sa-east-1 e Despacho Multi-Agencia.md`.
+- **Fase 6 (ENTREGAR — Ciclo #002)**:
+  - [PR #27](https://github.com/rafaloct/argon-viabilidade-grafos/pull/27) aberto, validado pelos 3 jobs do GitHub Actions CI (`Python Engine & Sidecar Gate`, `Java 21 Core`, `Multi-Service Docker Build Verification`) e mergeado em `main` (`b8b99e4d3e054670a7d5cd78243b00325d6e989c`).
+  - Produção (`desenvolveto.ipexdesenvolvimento.cloud`) verificada ao vivo (`primary_model: mistral.mistral-large-3-675b-instruct`, `guardrail_id: leizat77ge1c`).
+
+---
+
+## Ciclo #003 — Análise Documental em Lote Paralela (`M116`) + Folga de Caixa Tolerável de Bodmer (`2026-11-17T00:42:00Z`)
+- **Frente Escolhida (M116)**:
+  1. `analisar_lote_anexos` em `src/anexo_analise.py` + endpoint `POST /processos/{id}/analisar-lote` em `src/api.py` + botão `⚡ Analisar anexos em lote` em `src/static_index.html`, permitindo ao operador classificar e validar todos os anexos pendentes de um processo em paralelo via `ThreadPoolExecutor(4)` e `TaskTier` router.
+  2. Implementação da métrica didática **Folga de Caixa Tolerável de Bodmer (`folga_caixa_toleravel_bodmer_pct`)** prevista no Vault Doc 15 §5 ($\max(0, (\text{DSCR}_{\min} - 1)/\text{DSCR}_{\min}) \times 100 = 66,33\%$ no Golden Master) em `src/credit_review.py`, `src/despacho_agencia.py` e `src/static_index.html`.
+
 

@@ -647,6 +647,13 @@ def build_credit_review(
         blocos = _as_list(checklist.get("checklist"))
         gestor = _as_dict(blocos[0]).get("gestor") if blocos else None
 
+    dscr_min_val = politica.get("dscr_minimo_observado")
+    folga_bodmer_pct = (
+        round(max(0.0, (float(dscr_min_val) - 1.0) / float(dscr_min_val)) * 100.0, 2)
+        if _num(dscr_min_val) and float(dscr_min_val) > 1.0
+        else 0.0
+    )
+
     resumo = {
         "fundo_competente": enq.get("fundo_constitucional_competente"),
         "gestor": gestor,
@@ -655,6 +662,7 @@ def build_credit_review(
         "vpl_liquido_rs": vpl,
         "tir_6_anos_pct": tir,
         "media_icsd_cfads": media_icsd,
+        "folga_caixa_toleravel_bodmer_pct": folga_bodmer_pct,
         "documentos_bloqueantes_total": sum(
             1 for g in gaps if g["bloqueia_protocolo"]
         ),

@@ -188,3 +188,69 @@ def test_task_tier_routing_and_run_e2e_cycle_endpoint(monkeypatch):
     assert len(body["despachos_por_entidade"]) == 4
     assert "total_wall_clock_ms" in body["timings_ms"]
 
+
+def test_bodmer_dscr_cushion_and_batch_anexos_analysis(monkeypatch):
+    from src import anexo_analise, credit_review, processos
+
+    # 1. Folga de Caixa Tolerável de Bodmer no Golden Master (DSCR_min = 2.97 -> 66.33%)
+    inp = MinimumViableProjectInputs()
+    kpis = FinancialViabilityDAG(inp).evaluate(include_stress=False)
+    rev = credit_review.build_credit_review(kpis, inp)
+    pkg = despacho_agencia.build_agency_dispatch_package(kpis, inp)
+    assert rev["resumo"]["folga_caixa_toleravel_bodmer_pct"] == 66.33
+    assert pkg["resumo_projeto"]["folga_caixa_toleravel_bodmer_pct"] == 66.33
+    assert "Folga de Caixa Tolerável Bodmer: 66.33%" in pkg["minuta_despacho_agencia_md"]
+
+    # 2. Análise paralela em lote de anexos do processo (pula já analisados, analisa pendentes)
+    class FakeClient:
+        def __init__(self):
+            self.anexos = [
+                {"id": "a1", "processo_id": "p1", "nome_arquivo": "cndt.txt", "mime": "text/plain", "storage_path": "p1/cndt.txt", "doc_id": None, "analise": None},
+                {"id": "a2", "processo_id": "p1", "nome_arquivo": "crf.txt", "mime": "text/plain", "storage_path": "p1/crf.txt", "doc_id": "fno_basa:certidao_de_regularidade_do_fgts_crf", "analise": {"analisado_em": "2026-11-16T00:00:00Z"}},
+            ]
+            self.movs = []
+
+        def select(self, table, params=None):
+            if table == "processos":
+                return [{"id": "p1", "project_id": "proj1"}]
+            if table == "projects":
+                return [{"id": "proj1", "mvps_inputs": {"cnpj_ou_cpf": "12345678000199"}, "calculated_kpis": kpis, "documentacao_status": {}}]
+            if table == "processo_anexos":
+                if params and "id" in params:
+                    aid = params["id"].replace("eq.", "")
+                    return [a for a in self.anexos if a["id"] == aid]
+                return list(self.anexos)
+            return []
+
+        def update(self, table, match, values):
+            return [values]
+
+        def insert(self, table, values):
+            self.movs.append(values)
+            return [values]
+
+    monkeypatch.setattr(processos, "download_anexo", lambda anexo, token=None: b"Certidao Negativa de Debitos Trabalhistas TST CNPJ 12.345.678/0001-99")
+    monkeypatch.setattr(
+        anexo_analise,
+        "_classificar_texto",
+        lambda txt, docs, nome: (
+            {
+                "doc_id_sugerido": docs[0]["doc_id"],
+                "tipo_documento": "CNDT",
+                "confianca": 0.92,
+                "campos": {"cnpj": "12345678000199", "data_validade": "2027-05-01"},
+                "inconsistencias": [],
+            },
+            "bedrock:deepseek.v3.2",
+        ),
+    )
+
+    fc = FakeClient()
+    lote = anexo_analise.analisar_lote_anexos(fc, "p1", autor="operador@to.gov.br", forcar=False)
+    assert lote["total_anexos"] == 2
+    assert lote["analisados_agora"] == 1
+    assert lote["pulados_ja_analisados"] == 1
+    assert lote["auto_vinculados"] == 1
+    assert lote["com_inconsistencia"] == 0
+
+

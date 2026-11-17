@@ -1098,6 +1098,24 @@ def processo_anexo_analisar(processo_id: str, anexo_id: str,
         raise HTTPException(status_code=502, detail=f"Falha na análise: {exc}")
 
 
+@app.post("/processos/{processo_id}/analisar-lote")
+def processo_anexos_analisar_lote(
+    processo_id: str,
+    forcar: bool = Query(False),
+    ctx: auth.AuthCtx = Depends(auth.require_role("operador")),
+) -> dict:
+    """Analisa em paralelo todos os anexos ainda não analisados do processo
+    (ou todos quando `?forcar=true`) via Roteador Frontier (`vision`/`extraction`)."""
+    try:
+        return anexo_analise.analisar_lote_anexos(
+            ctx.client, processo_id, autor=ctx.nome, token=ctx.token, forcar=forcar
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha na análise em lote: {exc}")
+
+
 @app.get("/processos/{processo_id}/anexos/{anexo_id}")
 def processo_anexo_download(processo_id: str, anexo_id: str,
                             ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))):

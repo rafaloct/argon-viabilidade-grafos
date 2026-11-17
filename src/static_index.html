@@ -5032,6 +5032,9 @@
       const zipBtn = `<button class="btn btn-secondary" onclick="procBaixarZip('${p.id}')">📦 ZIP do dossiê</button>`;
       const memBtn = `<button class="btn btn-secondary" onclick="procMemorial('${p.id}')">📄 Memorial contextual</button>`;
       const despPrepBtn = `<button class="btn btn-secondary" onclick="procDespachoPreparado('${p.id}')">🏛️ Despacho p/ Agência & Trabalhista</button>`;
+      const loteAnexosBtn = podeOperar && anexos.length
+        ? `<button class="btn btn-secondary" onclick="procAnalisarLote('${p.id}')">⚡ Analisar anexos em lote (${anexos.length})</button>`
+        : '';
       const posseBtn = !p.responsavel
         ? `<button class="btn btn-secondary" onclick="procAssumir('${p.id}')">✋ Assumir processo</button>`
         : `<button class="btn btn-secondary" onclick="procDevolver('${p.id}')">↩ Devolver à fila</button>`;
@@ -5114,7 +5117,7 @@
           ${p.orgao_destino ? `<span class="proc-kv">→ ${p.orgao_destino}</span>` : ''}
           ${p.despacho_protocolo ? `<span class="badge badge-accent">protocolo ${p.despacho_protocolo}</span>` : ''}
         </div>
-        <div class="proc-transitions">${transBotoes}${zipBtn}${memBtn}${despPrepBtn}${posseBtn}</div>
+        <div class="proc-transitions">${transBotoes}${zipBtn}${memBtn}${despPrepBtn}${loteAnexosBtn}${posseBtn}</div>
         ${prontidaoHtml}
         ${acaoHtml}
         <div id="proc-memorial"></div>
@@ -5336,6 +5339,10 @@
       const cofre = d.cofre_acumulo_arquivos_obrigatorios || {};
       const ags = d.roteiro_agencias_competentes || [];
       const ciclo = d.fechamento_ciclo_tabela_inicial || {};
+      const rproj = d.resumo_projeto || {};
+      const bodmerTxt = typeof rproj.folga_caixa_toleravel_bodmer_pct === 'number'
+        ? ` · Folga de Caixa Tolerável (Bodmer): ${rproj.folga_caixa_toleravel_bodmer_pct.toFixed(1)}%`
+        : '';
       const obsHtml = (trab.obrigacoes_trabalhistas || []).map(o =>
         `<li><b>${escHTML(o.codigo)}</b> — ${escHTML(o.titulo)} <span class="badge">${escHTML(o.status)}</span> · <a href="${_oppHref(o.url_emissao)}" target="_blank" rel="noopener">Emitir / Conferir</a></li>`
       ).join('');
@@ -5353,7 +5360,7 @@
       return `
         <div class="doc-item">
           <strong>🏛️ Despacho Preparado para Agências Competentes & Revisão Trabalhista</strong>
-          <span class="proc-kv">Ciclo Tabela Inicial: ${ciclo.etapas_concluidas || 0}/${ciclo.total_etapas || 5} etapas · Acúmulo documental: ${cofre.indice_acumulo_pct || 0}% (${cofre.total_ja_acumulados || 0}/${cofre.total_documentos_mapeados || 0})</span>
+          <span class="proc-kv">Ciclo Tabela Inicial: ${ciclo.etapas_concluidas || 0}/${ciclo.total_etapas || 5} etapas · Acúmulo documental: ${cofre.indice_acumulo_pct || 0}% (${cofre.total_ja_acumulados || 0}/${cofre.total_documentos_mapeados || 0})${bodmerTxt}</span>
         </div>
         <div class="memorial-secao">
           <h4>👷 Conformidade Trabalhista e Geração de Empregos (${trab.empregos_diretos_formais || 0} diretos + ${trab.empregos_indiretos_estimados_to1993 || 0} indiretos Matriz 1993)</h4>
@@ -5457,6 +5464,26 @@
         `Sugestão: ${an.doc_id_sugerido || '—'} (${Math.round((an.confianca || 0) * 100)}%)\n` +
         (an.vinculo_automatico ? `Vinculado automaticamente a: ${an.vinculo_automatico}\n` : '') +
         (inc.length ? `Inconsistências:\n- ${inc.join('\n- ')}` : 'Sem inconsistências apontadas.')
+      );
+      await _procRefresh();
+    }
+
+    async function procAnalisarLote(procId) {
+      const resp = await authFetch(`/processos/${procId}/analisar-lote`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}',
+      });
+      if (!resp.ok) {
+        const d = await resp.json().catch(() => ({}));
+        alert(d.detail || 'Falha na análise em lote (HTTP ' + resp.status + ')');
+        return;
+      }
+      const res = await resp.json();
+      alert(
+        `Análise em Lote Concluída:\n` +
+        `- Total de anexos: ${res.total_anexos}\n` +
+        `- Analisados agora: ${res.analisados_agora} (pulados já analisados: ${res.pulados_ja_analisados})\n` +
+        `- Auto-vinculados ao checklist: ${res.auto_vinculados}\n` +
+        `- Com inconsistência p/ revisão: ${res.com_inconsistencia}`
       );
       await _procRefresh();
     }

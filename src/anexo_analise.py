@@ -374,3 +374,60 @@ def analisar_anexo(client, processo_id: str, anexo_id: str,
         metadata={"analise_anexo": analise, "anexo_id": anexo_id},
     )
     return analise
+
+
+def analisar_lote_anexos(
+    client,
+    processo_id: str,
+    autor: Optional[str] = None,
+    token: Optional[str] = None,
+    forcar: bool = False,
+) -> Dict[str, Any]:
+    """Analisa em paralelo (`ThreadPoolExecutor(max_workers=4)`) todos os anexos
+    pendentes de um processo (ou todos quando `forcar=True`) usando o roteador
+    Frontier (`vision` / `extraction`)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    prows = client.select("processos", {"id": f"eq.{processo_id}", "select": "id"})
+    if not prows:
+        raise ValueError("Processo não encontrado.")
+    rows = client.select(
+        "processo_anexos",
+        {"processo_id": f"eq.{processo_id}", "order": "created_at.asc"},
+    )
+    alvos = [
+        r for r in rows
+        if forcar or not (r.get("analise") or {}).get("analisado_em")
+    ]
+
+    def _run_one(anexo_row: Dict[str, Any]) -> Dict[str, Any]:
+        aid = anexo_row["id"]
+        try:
+            res = analisar_anexo(client, processo_id, aid, autor=autor, token=token)
+            return {"anexo_id": aid, "nome_arquivo": anexo_row.get("nome_arquivo"), "ok": True, "analise": res}
+        except Exception as exc:
+            return {"anexo_id": aid, "nome_arquivo": anexo_row.get("nome_arquivo"), "ok": False, "erro": str(exc)}
+
+    if alvos:
+        with ThreadPoolExecutor(max_workers=min(4, len(alvos))) as pool:
+            resultados = list(pool.map(_run_one, alvos))
+    else:
+        resultados = []
+
+    auto_vinc = sum(
+        1 for r in resultados
+        if r.get("ok") and (r.get("analise") or {}).get("vinculo_automatico")
+    )
+    com_inc = sum(
+        1 for r in resultados
+        if r.get("ok") and (r.get("analise") or {}).get("inconsistencias")
+    )
+    return {
+        "processo_id": processo_id,
+        "total_anexos": len(rows),
+        "analisados_agora": len(alvos),
+        "pulados_ja_analisados": len(rows) - len(alvos),
+        "auto_vinculados": auto_vinc,
+        "com_inconsistencia": com_inc,
+        "resultados": resultados,
+    }
