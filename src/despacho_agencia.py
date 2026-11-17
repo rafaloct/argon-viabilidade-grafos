@@ -916,6 +916,175 @@ def avaliar_ciclo_financeiro_capital_giro(
     }
 
 
+def auditar_prazos_carencia_e_payback(
+    inp: Any,
+    kpis: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Audita a aderência temporal entre a carência do financiamento FNO,
+    o ramp-up da capacidade instalada (marco >= 70%), o prazo total de
+    amortização e o Payback Descontado, gerando recomendações para a Carta
+    Consulta FNO/BASA."""
+    d = _as_dict(inp)
+    cronograma_divida = kpis.get("cronograma_divida") or []
+    ind = kpis.get("indicadores_viabilidade") or {}
+
+    if d.get("carencia_meses") is not None:
+        carencia_meses = max(0.0, float(d["carencia_meses"]))
+        carencia_anos = round(carencia_meses / 12.0, 2)
+        origem_carencia = "informada_meses"
+    elif d.get("carencia_anos") is not None:
+        carencia_anos = max(0.0, float(d["carencia_anos"]))
+        carencia_meses = round(carencia_anos * 12.0, 1)
+        origem_carencia = "informada_anos"
+    else:
+        anos_carencia_inf = 0
+        for item in cronograma_divida:
+            if float(item.get("amortizacao_principal_rs") or 0.0) <= 0.01:
+                anos_carencia_inf += 1
+            else:
+                break
+        if anos_carencia_inf == 0 and not cronograma_divida:
+            anos_carencia_inf = 1
+        carencia_anos = float(anos_carencia_inf)
+        carencia_meses = round(carencia_anos * 12.0, 1)
+        origem_carencia = "inferida_cronograma_divida"
+
+    if d.get("prazo_amortizacao_meses") is not None:
+        amortizacao_meses = max(0.0, float(d["prazo_amortizacao_meses"]))
+    elif d.get("prazo_amortizacao_anos") is not None:
+        amortizacao_meses = max(0.0, float(d["prazo_amortizacao_anos"]) * 12.0)
+    elif cronograma_divida:
+        anos_amort = sum(
+            1
+            for item in cronograma_divida
+            if float(item.get("amortizacao_principal_rs") or 0.0) > 0.01
+        )
+        amortizacao_meses = float(anos_amort * 12)
+    else:
+        amortizacao_meses = 60.0
+
+    amortizacao_anos = round(amortizacao_meses / 12.0, 2)
+    prazo_total_meses = round(carencia_meses + amortizacao_meses, 1)
+    prazo_total_anos = round(prazo_total_meses / 12.0, 2)
+
+    curva_bruta = [float(x) for x in (d.get("curva_ocupacao_capacidade") or [])]
+    fator_norm = 100.0 if curva_bruta and max(curva_bruta) > 1.5 else 1.0
+    curva_norm = [round(x / fator_norm, 4) for x in curva_bruta]
+
+    ano_atinge_70pct: Optional[int] = None
+    ocupacao_no_marco_70pct: Optional[float] = None
+    for idx, occ in enumerate(curva_norm):
+        if occ >= 0.70:
+            ano_atinge_70pct = idx + 1
+            ocupacao_no_marco_70pct = round(occ * 100.0, 1)
+            break
+
+    atinge_70pct_no_horizonte = ano_atinge_70pct is not None
+    meses_ate_70pct = (
+        float(ano_atinge_70pct * 12) if ano_atinge_70pct is not None else None
+    )
+    ocupacao_ano_fim_carencia_pct: Optional[float] = None
+    if curva_norm:
+        idx_pos_carencia = min(len(curva_norm) - 1, max(0, int(round(carencia_anos))))
+        ocupacao_ano_fim_carencia_pct = round(curva_norm[idx_pos_carencia] * 100.0, 1)
+
+    if meses_ate_70pct is not None:
+        carencia_cobre_rampup_70pct = carencia_meses >= meses_ate_70pct
+        hiato_carencia_rampup_meses = round(max(0.0, meses_ate_70pct - carencia_meses), 1)
+    else:
+        carencia_cobre_rampup_70pct = False
+        hiato_carencia_rampup_meses = None
+
+    payback_descontado_anos = round(float(ind.get("payback_descontado_anos") or 0.0), 2)
+    payback_descontado_meses = round(
+        float(ind.get("payback_descontado_meses") or (payback_descontado_anos * 12.0)),
+        1,
+    )
+    folga_quitacao_anos = round(prazo_total_anos - payback_descontado_anos, 2)
+    folga_quitacao_meses = round(prazo_total_meses - payback_descontado_meses, 1)
+    payback_dentro_prazo_financiamento = (
+        prazo_total_anos > 0.0 and payback_descontado_anos <= prazo_total_anos
+    )
+    razao_payback_prazo_pct = (
+        round((payback_descontado_anos / prazo_total_anos) * 100.0, 2)
+        if prazo_total_anos > 0.0
+        else 0.0
+    )
+
+    recomendacoes: List[str] = []
+    if not atinge_70pct_no_horizonte:
+        recomendacoes.append(
+            "A curva de ocupação não atinge 70% da capacidade instalada no horizonte projetado; "
+            "revisar plano comercial/escala antes do protocolo da Carta Consulta FNO/BASA."
+        )
+    elif not carencia_cobre_rampup_70pct:
+        recomendacoes.append(
+            f"A carência de {carencia_meses:.0f} meses ({carencia_anos:.1f} ano(s)) encerra antes "
+            f"de o empreendimento atingir 70% de ocupação (Ano {ano_atinge_70pct} / "
+            f"{meses_ate_70pct:.0f} meses; hiato de {hiato_carencia_rampup_meses:.0f} meses). "
+            "Pleitear na Carta Consulta FNO/BASA ampliação da carência para 24 a 36 meses ou "
+            "amortização escalonada durante o ramp-up."
+        )
+    else:
+        recomendacoes.append(
+            f"Carência de {carencia_meses:.0f} meses cobre integralmente a maturação até >= 70% "
+            f"de ocupação (Ano {ano_atinge_70pct}), preservando o caixa na partida operacional."
+        )
+
+    if not payback_dentro_prazo_financiamento:
+        recomendacoes.append(
+            f"Payback descontado ({payback_descontado_anos:.2f} anos / {payback_descontado_meses:.1f} meses) "
+            f"supera o prazo total do financiamento ({prazo_total_anos:.2f} anos / {prazo_total_meses:.0f} meses; "
+            f"déficit de {abs(folga_quitacao_anos):.2f} anos). Solicitar enquadramento em prazo FNO mais "
+            "longo (até 10–12 anos para investimento fixo industrial) ou reforçar aporte próprio."
+        )
+    elif folga_quitacao_anos < 1.0:
+        recomendacoes.append(
+            f"Payback descontado ({payback_descontado_anos:.2f} anos) ocorre dentro do prazo total "
+            f"({prazo_total_anos:.2f} anos), mas com folga estreita de {folga_quitacao_anos:.2f} ano(s) "
+            f"({folga_quitacao_meses:.1f} meses). Recomenda-se pleitear prazo total >= {payback_descontado_anos + 1.5:.1f} anos "
+            "na Carta Consulta FNO para absorver eventuais atrasos de ramp-up."
+        )
+    else:
+        recomendacoes.append(
+            f"Payback descontado ({payback_descontado_anos:.2f} anos / {payback_descontado_meses:.1f} meses) "
+            f"compatível com o prazo total ({prazo_total_anos:.2f} anos / {prazo_total_meses:.0f} meses), "
+            f"assegurando folga temporal de quitação de {folga_quitacao_anos:.2f} anos ({folga_quitacao_meses:.1f} meses)."
+        )
+
+    if not payback_dentro_prazo_financiamento or not atinge_70pct_no_horizonte:
+        status_auditoria = "ALERTA_DESCASAMENTO_TEMPORAL"
+    elif not carencia_cobre_rampup_70pct or folga_quitacao_anos < 1.0:
+        status_auditoria = "ATENCAO_CARENCIA_CURTA_OU_FOLGA_ESTREITA"
+    else:
+        status_auditoria = "PRAZOS_EQUILIBRADOS_FNO"
+
+    return {
+        "origem_carencia": origem_carencia,
+        "carencia_meses": carencia_meses,
+        "carencia_anos": carencia_anos,
+        "prazo_amortizacao_meses": amortizacao_meses,
+        "prazo_amortizacao_anos": amortizacao_anos,
+        "prazo_total_financiamento_meses": prazo_total_meses,
+        "prazo_total_financiamento_anos": prazo_total_anos,
+        "atinge_70pct_no_horizonte": atinge_70pct_no_horizonte,
+        "ano_atinge_70pct": ano_atinge_70pct,
+        "meses_ate_70pct": meses_ate_70pct,
+        "ocupacao_no_marco_70pct": ocupacao_no_marco_70pct,
+        "ocupacao_ano_pos_carencia_pct": ocupacao_ano_fim_carencia_pct,
+        "carencia_cobre_rampup_70pct": carencia_cobre_rampup_70pct,
+        "hiato_carencia_rampup_meses": hiato_carencia_rampup_meses,
+        "payback_descontado_anos": payback_descontado_anos,
+        "payback_descontado_meses": payback_descontado_meses,
+        "payback_dentro_prazo_financiamento": payback_dentro_prazo_financiamento,
+        "folga_quitacao_anos": folga_quitacao_anos,
+        "folga_quitacao_meses": folga_quitacao_meses,
+        "razao_payback_prazo_pct": razao_payback_prazo_pct,
+        "status_auditoria_prazos": status_auditoria,
+        "recomendacoes_carta_consulta": recomendacoes,
+    }
+
+
 def gerar_despachos_por_entidade(pacote: Dict[str, Any]) -> List[Dict[str, str]]:
     """Gera as 4 minutas formais de despacho/requerimento preparadas para as
     pessoas reais levarem às entidades competentes (incluindo o Termo Tripartite
@@ -1478,6 +1647,31 @@ def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
             f"- **Ciclo Operacional / Financeiro**: {cg_fleuriet.get('ciclo_operacional_dias', 0.0):.1f} dias / **{cg_fleuriet.get('ciclo_financeiro_dias', 0.0):.1f} dias** (Giro associado FNO: {cg_fleuriet.get('financiamento_giro_associado_fmt')})",
         ]
 
+    aud_prazos = pacote.get("auditoria_prazos_carencia_payback") or {}
+    if aud_prazos:
+        marco_70_txt = (
+            f"Ano {aud_prazos['ano_atinge_70pct']} ({aud_prazos['meses_ate_70pct']:.0f} meses, "
+            f"{aud_prazos['ocupacao_no_marco_70pct']:.1f}%)"
+            if aud_prazos.get("atinge_70pct_no_horizonte")
+            else "Não atinge 70% no horizonte"
+        )
+        linhas += [
+            "",
+            "### 2.7 Auditoria de Carência, Amortização FNO e Payback Descontado vs. Ramp-Up",
+            "",
+            f"- **Carência vs. Ramp-Up (>= 70%)**: Carência de **{aud_prazos.get('carencia_meses', 0.0):.0f} meses** "
+            f"({aud_prazos.get('carencia_anos', 0.0):.1f} ano(s)) frente ao marco de 70% em **{marco_70_txt}** "
+            f"— Cobre ramp-up: **{'SIM' if aud_prazos.get('carencia_cobre_rampup_70pct') else 'NÃO (requer atenção na Carta Consulta)'}**",
+            f"- **Payback Descontado vs. Prazo Total**: **{aud_prazos.get('payback_descontado_anos', 0.0):.2f} anos** "
+            f"({aud_prazos.get('payback_descontado_meses', 0.0):.1f} meses) contra prazo total de "
+            f"**{aud_prazos.get('prazo_total_financiamento_anos', 0.0):.2f} anos** "
+            f"({aud_prazos.get('prazo_total_financiamento_meses', 0.0):.0f} meses) — Folga de quitação: "
+            f"**{aud_prazos.get('folga_quitacao_anos', 0.0):.2f} anos** ({aud_prazos.get('folga_quitacao_meses', 0.0):.1f} meses) "
+            f"[Status: `{aud_prazos.get('status_auditoria_prazos')}`]",
+        ]
+        for rec in aud_prazos.get("recomendacoes_carta_consulta") or []:
+            linhas.append(f"  - *Recomendação FNO/BASA*: {rec}")
+
     linhas += [
         "",
         "## 3. INVENTÁRIO DE ACÚMULO DE ARQUIVOS OBRIGATÓRIOS NO DOSSIÊ",
@@ -1693,6 +1887,7 @@ def build_agency_dispatch_package(
     cobertura_garantias = avaliar_cobertura_garantias_bancarias(inp, kpis)
     incentivos_estaduais = avaliar_enquadramento_incentivos_estaduais_to(inp, kpis)
     ciclo_giro = avaliar_ciclo_financeiro_capital_giro(inp, kpis)
+    auditoria_prazos = auditar_prazos_carencia_e_payback(inp, kpis)
     resumo_projeto["score_prontidao_protocolo_0_100"] = prontidao_score["score_0_100"]
     resumo_projeto["faixa_prontidao_protocolo"] = prontidao_score["faixa_prontidao"]
     resumo_projeto["indice_cobertura_garantias_pct"] = cobertura_garantias["indice_cobertura_garantias_pct"]
@@ -1708,6 +1903,7 @@ def build_agency_dispatch_package(
         "cobertura_garantias_bancarias": cobertura_garantias,
         "enquadramento_incentivos_estaduais_to": incentivos_estaduais,
         "ciclo_financeiro_capital_giro": ciclo_giro,
+        "auditoria_prazos_carencia_payback": auditoria_prazos,
         "revisao_plano_e_processos_trabalhistas": trabalhista,
         "cofre_acumulo_arquivos_obrigatorios": cofre,
         "roteiro_agencias_competentes": agencias,

@@ -1138,6 +1138,11 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         trab = pkg_desp.get("revisao_plano_e_processos_trabalhistas") or {}
         otim = trab.get("simulacao_otimizacao_trabalhista") or {}
         cofre = pkg_desp.get("cofre_acumulo_arquivos_obrigatorios") or {}
+        score_pront = pkg_desp.get("score_prontidao_protocolo") or {}
+        gar = pkg_desp.get("cobertura_garantias_bancarias") or {}
+        fg = gar.get("fundo_garantidor_complementar") or {}
+        inc_est = pkg_desp.get("enquadramento_incentivos_estaduais_to") or {}
+        cg_fl = pkg_desp.get("ciclo_financeiro_capital_giro") or {}
 
         r_da = 3
         _apply_header_style(ws_da.cell(row=r_da, column=1), "Indicador Trabalhista / Documental", bg_color=COLOR_SUBHEADER_BG, font_size=10)
@@ -1158,6 +1163,66 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _add_thin_borders(ws_da, start_kv, r_da - 1, 1, 2)
 
         r_da += 1
+        ws_da.merge_cells(f"A{r_da}:B{r_da}")
+        _apply_header_style(
+            ws_da.cell(row=r_da, column=1),
+            "PRONTIDÃO BANCÁRIA, GARANTIAS REAIS, INCENTIVOS TO E CICLO FLEURIET",
+            bg_color=COLOR_SUBHEADER_BG, font_size=10,
+        )
+        r_da += 1
+        start_enq = r_da
+        piso_gar = gar.get("piso_normativo_fno_basa_pct", 130.0)
+        aval_txt = (
+            f"Exigido: {fg.get('aval_complementar_recomendado_fmt', 'R$ 0,00')} via "
+            f"{fg.get('fundo_preferencial_sugerido', 'FGO / FGI / FAMPE')} "
+            f"(Combinada: {fg.get('indice_cobertura_combinada_pct', 0.0):.2f}%)"
+            if gar.get("exige_aval_fundo_garantidor")
+            else "Dispensado (cobertura real >= 130%)"
+        )
+        if inc_est.get("elegivel_incentivo_estadual"):
+            progs_inc = ", ".join(inc_est.get("programas_elegiveis") or ["PROSPERAR"])
+            inc_txt = (
+                f"{progs_inc} · TARE-TO | ICMS {inc_est.get('aliquota_icms_nominal_pct', 18.0):.1f}% → "
+                f"{inc_est.get('aliquota_efetiva_recomendada_pct', 2.0):.1f}% | "
+                f"Economia ICMS estimada: R$ {inc_est.get('economia_icms_anual_estimada_rs', 0.0):,.2f}/ano"
+            )
+        else:
+            inc_txt = f"Não elegível a incentivos estaduais TO (UF: {inc_est.get('uf', '-')})"
+
+        for k_label, k_val in [
+            (
+                "Score de Prontidão para Protocolo (0–100)",
+                f"{score_pront.get('score_0_100', 0.0):.1f}/100 — {score_pront.get('faixa_prontidao', '-')}",
+            ),
+            (
+                f"Índice de Cobertura de Garantias Reais (vs. Piso {piso_gar:.0f}%)",
+                f"{gar.get('indice_cobertura_garantias_pct', 0.0):.2f}% "
+                f"({gar.get('garantias_reais_totais_fmt', 'R$ 0,00')} / {gar.get('financiamento_pleiteado_fmt', 'R$ 0,00')}) — "
+                f"{'Atende piso >= 130%' if gar.get('atende_piso_130pct') else 'Abaixo do piso 130%'}",
+            ),
+            (
+                "Aval Complementar (FGO / FGI / FAMPE)",
+                aval_txt,
+            ),
+            (
+                "Incentivos Fiscais Estaduais TO (PROINDÚSTRIA / PROSPERAR / TARE-TO)",
+                inc_txt,
+            ),
+            (
+                "Ciclo Financeiro Fleuriet (NCG Ano 1 → Maturidade)",
+                f"NCG {cg_fl.get('ncg_ano1_fmt', 'R$ 0,00')} → {cg_fl.get('ncg_maturidade_fmt', 'R$ 0,00')} | "
+                f"Ciclo Financeiro: {cg_fl.get('ciclo_financeiro_dias', 0.0):.1f} dias "
+                f"(Operacional: {cg_fl.get('ciclo_operacional_dias', 0.0):.1f} dias)",
+            ),
+        ]:
+            _apply_text_cell(ws_da.cell(row=r_da, column=1), k_label, bold=True)
+            c_val = ws_da.cell(row=r_da, column=2)
+            _apply_text_cell(c_val, k_val)
+            c_val.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+            r_da += 1
+        _add_thin_borders(ws_da, start_enq, r_da - 1, 1, 2)
+
+        r_da += 1
         for col_i, h in enumerate(["Passo", "Entidade Competente", "Onde Comparecer", "Quem Procurar", "Demanda a Resolver", "Protocolo de Saída"], start=1):
             _apply_header_style(ws_da.cell(row=r_da, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
         start_ag = r_da
@@ -1172,7 +1237,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
             r_da += 1
         _add_thin_borders(ws_da, start_ag, r_da - 1, 1, 6)
         _auto_fit_columns(ws_da, max_cols=6)
-        ws_da.column_dimensions["B"].width = 45
+        ws_da.column_dimensions["B"].width = 60
         ws_da.column_dimensions["E"].width = 55
         ws_da.column_dimensions["F"].width = 45
     except Exception:

@@ -674,8 +674,8 @@
     }
   },
   "m116_m118_autonomous_cycles": {
-    "escopo": "Looping continuo de auto-desenvolvimento (Ciclos #003 a #009): analise documental em lote, Folga de Bodmer, guarda de certidoes (<=15d), resumo WhatsApp do portador, sensibilidade DSCR/Bodmer, score de prontidao 0-100, cobertura de garantias FNO 130% (FGO/FGI/FAMPE), incentivos estaduais PROINDUSTRIA/PROSPERAR/TARE-TO e memoria Fleuriet de capital de giro",
-    "testes": "686 passed",
-    "milestones": ["M116", "M117", "M118", "M119", "M120", "M121", "M122", "M123"]
+    "escopo": "Looping continuo de auto-desenvolvimento (Ciclos #003 a #010): analise documental em lote, Folga de Bodmer, guarda de certidoes (<=15d), resumo WhatsApp do portador, sensibilidade DSCR/Bodmer, score de prontidao 0-100, cobertura de garantias FNO 130%, incentivos estaduais PROINDUSTRIA/PROSPERAR/TARE-TO, memoria Fleuriet, auditoria carencia/payback FNO e workbook XLSX enriquecido",
+    "testes": "688 passed",
+    "milestones": ["M116", "M117", "M118", "M119", "M120", "M121", "M122", "M123", "M124", "M125"]
   }
 }
