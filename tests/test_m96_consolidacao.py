@@ -164,3 +164,93 @@ def test_retry_execucao_e_capex_presentes():
 def test_aviso_substituicao_agregado_capex():
     assert "_CAPEX_AGGREGATE_FIELDS" in _STATIC_HTML
     assert "substituem o valor total já informado" in _STATIC_HTML
+
+
+# ---- M96 follow-ups: deduplicação socioambiental + formato numérico US --------
+
+def test_socioambiental_deduplicar_documentos_e_packet():
+    from src import socioambiental
+
+    dedup = socioambiental.deduplicar_documentos([
+        {"doc_id": "lic:car", "documento": "CAR — Cadastro Ambiental Rural"},
+        {"doc_id": "LIC:CAR", "documento": "CAR - Cadastro Ambiental Rural (duplicado)"},
+        {"documento": "CAR - Cadastro Ambiental Rural"},
+        "Licença Ambiental (LP/LI)",
+        "licenca ambiental (lp/li)",
+    ])
+    assert len(dedup) == 2
+    assert dedup[0]["doc_id"] == "lic:car"
+    assert dedup[1]["documento"] == "Licença Ambiental (LP/LI)"
+
+    packet = socioambiental.build_pre_check_socioambiental({
+        "socioambiental": {
+            "tipo_imovel": "rural",
+            "possui_car": True,
+            "documentos": [
+                {"doc_id": "licenciamento:car_sicar", "documento": "CAR duplicado"},
+                {"doc_id": "custom:doc_extra", "documento": "Memorial descritivo rural"},
+                "Memorial descritivo rural",
+            ],
+        }
+    })
+    docs = packet["documentos_referenciados"]
+    doc_ids = [d.get("doc_id") for d in docs if d.get("doc_id")]
+    assert len(doc_ids) == len(set(doc_ids))
+    assert any(d.get("doc_id") == "custom:doc_extra" for d in docs)
+    md = socioambiental.render_socioambiental_md(packet)
+    assert "## Documentos referenciados" in md
+
+
+def test_export_pacote_pendentes_deduplica_por_chave_normalizada(monkeypatch):
+    from src import checklist_documental, export_pacote
+    from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
+
+    inp = MinimumViableProjectInputs()
+    kpis = FinancialViabilityDAG(inp).evaluate()
+
+    fake_chk = {
+        "checklist": [
+            {
+                "nome": "FNO",
+                "documentos": [
+                    {"doc": "CAR — Cadastro Ambiental Rural", "fase": "licenciamento",
+                     "obrigatorio": True, "bloqueia_protocolo": False},
+                ],
+            },
+            {
+                "nome": "BNDES",
+                "documentos": [
+                    {"doc": "CAR - Cadastro Ambiental Rural", "fase": "licenciamento",
+                     "obrigatorio": True, "bloqueia_protocolo": False},
+                ],
+            },
+        ]
+    }
+    monkeypatch.setattr(checklist_documental, "aplicar_checklist", lambda *a, **k: fake_chk)
+    pendentes = export_pacote._pendentes_por_fase(inp, kpis)
+    assert len(pendentes["licenciamento"]) == 1
+
+
+@pytest.mark.parametrize("raw,esperado", [
+    ("1,234.56", 1234.56),
+    ("US$ 1,234.56", 1234.56),
+    ("$2,500.00", 2500.0),
+    ("-1,234", -1234.0),
+    ("-1,234.50", -1234.5),
+    ("1.234,56", 1234.56),
+    ("R$ 1.234,56", 1234.56),
+])
+def test_capex_num_finito_aceita_us_e_ptbr(raw, esperado):
+    assert capex_extract._num_finito(raw) == pytest.approx(esperado)
+
+
+def test_ai_flows_e_opportunities_aceitam_formato_numerico_us():
+    val, _ = ai_flows._find_number_near("vendo a 1,234.56 por lote", ["vendo"])
+    assert val == pytest.approx(1234.56)
+
+    val2, _ = ai_flows._find_number_near("produzo 1,200 kg", ["produzo"])
+    assert val2 == pytest.approx(1200.0)
+
+    assert opportunities_feed._to_float_br("1,234.56") == pytest.approx(1234.56)
+    assert opportunities_feed._to_float_br("1,234") == pytest.approx(1234.0)
+    assert opportunities_feed._to_float_br("1.234.567,89") == pytest.approx(1234567.89)

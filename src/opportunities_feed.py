@@ -638,14 +638,27 @@ def _to_float_br(v) -> Optional[float]:
     if isinstance(v, (int, float)):
         f = float(v)
         return f if math.isfinite(f) else None
-    s = re.sub(r"[^\d,.\-]", "", str(v or "").strip())
+    s = re.sub(r"[^\d,.\-+]", "", str(v or "").strip())
     if not s:
         return None
-    if "," in s:
-        # '.' é separador de milhar; ',' é decimal
-        s = s.replace(".", "").replace(",", ".")
+    sign = ""
+    if s[0] in ("+", "-"):
+        sign, s = s[0], s[1:]
+    if not s:
+        return None
+    if "," in s and "." in s:
+        if s.rfind(",") > s.rfind("."):
+            s = s.replace(".", "").replace(",", ".")
+        else:
+            s = s.replace(",", "")
+    elif re.fullmatch(r"\d{1,3}(,\d{3})+", s):
+        s = s.replace(",", "")
+    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", s):
+        s = s.replace(".", "")
+    elif "," in s:
+        s = s.replace(",", ".")
     try:
-        f = float(s)
+        f = float(sign + s)
     except ValueError:
         return None
     return f if math.isfinite(f) else None

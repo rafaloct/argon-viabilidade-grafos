@@ -144,7 +144,8 @@ def _norm_txt(v: Any) -> str:
 
 
 def _num_finito(v: Any) -> Optional[float]:
-    """Float finito ou ``None``. Aceita string pt-BR ("1.234,56", "R$ 850,00").
+    """Float finito ou ``None``. Aceita string pt-BR ("1.234,56", "R$ 850,00")
+    e US ("1,234.56", "US$ 1,234.56", "-1,234").
     NaN, ±inf, bools e lixo → ``None`` (regra duríssima M92)."""
     if v is None or isinstance(v, bool):
         return None
@@ -154,7 +155,15 @@ def _num_finito(v: Any) -> Optional[float]:
         s = str(v).strip()
         if not s:
             return None
-        s = s.replace("R$", "").replace(" ", "").replace(" ", "").strip()
+        s = re.sub(r"(?i)\b(?:us|brl|usd)?\s*[r$]?\s*\$?", "", s, count=1) if ("$" in s or "R$" in s or "US$" in s) else s
+        s = s.replace("R$", "").replace("US$", "").replace("$", "").replace("\u00a0", "").replace(" ", "").strip()
+        if not s:
+            return None
+        sign = ""
+        if s[0] in ("+", "-"):
+            sign, s = s[0], s[1:]
+        if not s:
+            return None
         # Separadores: pt-BR "1.234,56" | US "1,234.56" | milhar "1.234"/"1,234".
         # Regra: com os dois separadores, o último é o decimal; com um só e
         # grupos de 3 dígitos, é separador de milhar; senão, vírgula é decimal.
@@ -170,7 +179,7 @@ def _num_finito(v: Any) -> Optional[float]:
         elif "," in s:
             s = s.replace(",", ".")
         try:
-            f = float(s)
+            f = float(sign + s)
         except ValueError:
             return None
     # Magnitude acima de 1e12 não é orçamento real e pode transbordar para inf
