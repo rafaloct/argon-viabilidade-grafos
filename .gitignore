@@ -11,3 +11,9 @@ venv/
 
 # Java build artifacts
 backend-java/target/
+
+# Segredos locais do Obsidian Vault (NUNCA commitar)
+obsidian-vault/Segredos e acessos.md
+obsidian-vault/*Segredos*
+obsidian-vault/.obsidian/
+

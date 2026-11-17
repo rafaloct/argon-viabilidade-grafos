@@ -31,7 +31,7 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
-from src import ai_flows, anexo_analise, ocr_local
+from src import ai_flows, anexo_analise, aws_bedrock, ocr_local
 
 log = logging.getLogger(__name__)
 
@@ -333,7 +333,7 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
     LLM configurada, todas as tentativas falharam ou o arquivo é ilegível.
     """
     ai_flows.LLM_STATUS.update({
-        "configured": bool(ai_flows._llm_models()),
+        "configured": bool(ai_flows._llm_models() or aws_bedrock.bedrock_configured()),
         "attempts": [], "engine": None, "error": None,
     })
     texto, metodo = anexo_analise._extrair_texto(conteudo, mime or "")
@@ -348,7 +348,7 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
         "disponivel": False,
     }
 
-    if not ai_flows._llm_models():
+    if not ai_flows._llm_models() and not aws_bedrock.bedrock_configured():
         out["avisos"].append(
             "A leitura automática por IA não está disponível no momento — "
             "preencha os itens manualmente.")
@@ -362,21 +362,30 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
         llm_json, engine = _extrair_via_texto(texto, nome_arquivo)
     elif metodo == "imagem":
         llm_json, engine = _extrair_via_imagem(conteudo, mime, nome_arquivo)
-        # Fallback M100: modelo de visão falhou → OCR local (tesseract)
-        # e o texto segue a cadeia de texto (que tem fallback próprio).
+        # Fallback M100 + Textract: modelo de visão falhou → tenta Textract e
+        # depois OCR local (tesseract).
         if llm_json is None:
-            ocr_txt = ocr_local.ocr_imagem(conteudo)
+            ocr_txt = aws_bedrock.textract_detect_text(conteudo)
             if ocr_txt:
-                metodo_efetivo = "imagem_ocr"
+                metodo_efetivo = "imagem_textract"
                 llm_json, engine = _extrair_via_texto(ocr_txt, nome_arquivo)
+            else:
+                ocr_txt = ocr_local.ocr_imagem(conteudo)
+                if ocr_txt:
+                    metodo_efetivo = "imagem_ocr"
+                    llm_json, engine = _extrair_via_texto(ocr_txt, nome_arquivo)
     elif metodo == "pdf_sem_texto":
-        # M100: PDF escaneado → rasteriza (pypdfium2) + tesseract por página.
-        ocr_txt = ocr_local.ocr_pdf(conteudo)
+        ocr_txt = aws_bedrock.textract_detect_text(conteudo)
         if ocr_txt:
-            metodo_efetivo = "pdf_ocr"
+            metodo_efetivo = "pdf_textract"
             llm_json, engine = _extrair_via_texto(ocr_txt, nome_arquivo)
         else:
-            ilegivel = True
+            ocr_txt = ocr_local.ocr_pdf(conteudo)
+            if ocr_txt:
+                metodo_efetivo = "pdf_ocr"
+                llm_json, engine = _extrair_via_texto(ocr_txt, nome_arquivo)
+            else:
+                ilegivel = True
     else:
         ilegivel = True
     out["metodo_extracao"] = metodo_efetivo

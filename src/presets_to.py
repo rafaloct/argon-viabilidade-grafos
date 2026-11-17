@@ -720,3 +720,125 @@ PRESETS_TO: List[Dict[str, Any]] = [
         ],
     },
 ]
+
+_PRESET_KEYWORDS = (
+    ("queijo_coalho", ("queijo", "laticin", "leite", "requij", "mussarela")),
+    ("polpa_frutas", ("polpa", "fruta", "acai", "caju", "manga", "maracuja", "suco")),
+    ("farinha_mandioca", ("farinha", "mandioca", "polvilho", "tapioca", "fecula")),
+    ("mel_abelhas", ("mel", "abelha", "apicult", "propolis")),
+    ("piscicultura_tilapia", ("tilapia", "tambaqui", "peixe", "piscicult", "pintado")),
+    ("ceramica_tijolo", ("tijolo", "ceramica", "telha", "olaria")),
+    ("capim_dourado_artesanato", ("capim dourado", "artesanato", "jalapao", "biojoia", "buriti")),
+    ("bovinocultura_corte", ("boi gordo", "bovino", "bezerro", "gado de corte", "arroba")),
+    ("energia_solar_rural", ("solar", "fotovolta", "kwp", "painel solar", "usina solar")),
+    ("charque_bovino", ("charque", "carne seca", "carne de sol", "jerked beef")),
+)
+
+
+def match_and_scale_preset_to_inputs(
+    partial_inputs: Dict[str, Any],
+) -> tuple[Dict[str, Any], Dict[str, Any]]:
+    """Encontra o caso-base do Tocantins (`PRESETS_TO`) mais próximo do produto
+    informado e dimensiona proporcionalmente CAPEX e mão de obra quando o
+    usuário forneceu apenas dados parciais (ex.: relato por voz).
+
+    Regras de integridade:
+    - Jamais sobrescreve qualquer campo já informado explicitamente em ``partial_inputs``;
+    - Só escala CAPEX/folha quando o usuário informou ``capacidade_instalada_anual_kg``
+      (ou ``preco_venda_principal_kg``) e NÃO informou CAPEX nem quadro de pessoal;
+    - Retorna ``(merged_inputs, preset_meta)`` com rastreabilidade completa.
+    """
+    out = dict(partial_inputs or {})
+    prod_txt = str(out.get("produto_principal") or "").lower().strip()
+    if not prod_txt:
+        return out, {"matched": False, "preset_id": None}
+
+    matched_preset = None
+    for pid, kws in _PRESET_KEYWORDS:
+        if any(kw in prod_txt for kw in kws):
+            matched_preset = next((p for p in PRESETS_TO if p["id"] == pid), None)
+            break
+    if matched_preset is None:
+        return out, {"matched": False, "preset_id": None}
+
+    p_inp = dict(matched_preset.get("inputs") or {})
+    cap_user = float(out.get("capacidade_instalada_anual_kg") or 0.0)
+    cap_preset = float(p_inp.get("capacidade_instalada_anual_kg") or 1.0)
+    preco_user = float(out.get("preco_venda_principal_kg") or p_inp.get("preco_venda_principal_kg") or 1.0)
+    preco_preset = float(p_inp.get("preco_venda_principal_kg") or 1.0)
+
+    # Fator de escala proporcional à Receita Bruta implícita (capacidade × preço),
+    # limitado a [0.02, 3.00] para suportar desde microprodutores artesanais até plantas médias.
+    if cap_user > 0 and cap_preset > 0:
+        rob_ratio = (cap_user * preco_user) / max(1.0, cap_preset * preco_preset)
+        scale_factor = max(0.02, min(3.00, rob_ratio))
+    else:
+        scale_factor = 1.0
+
+    # 1. Coeficientes técnicos e parâmetros operacionais do setor (sem sobrescrever usuário)
+    for k_tech in (
+        "regime_tributario",
+        "coef_materia_prima_por_kg",
+        "preco_materia_prima_kg",
+        "coef_mat_secundario_por_kg",
+        "preco_mat_secundario_kg",
+        "subproduto_nome",
+        "preco_venda_subproduto_kg",
+        "curva_ocupacao_capacidade",
+        "pct_financiamento_fomento",
+        "pct_capital_giro_associado",
+        "prazo_estoque_mp_dias",
+        "prazo_estoque_pa_dias",
+    ):
+        if k_tech not in out and k_tech in p_inp:
+            out[k_tech] = p_inp[k_tech]
+
+    if "consumo_energia_cap_plena_kwh" not in out and "consumo_energia_cap_plena_kwh" in p_inp:
+        out["consumo_energia_cap_plena_kwh"] = round(float(p_inp["consumo_energia_cap_plena_kwh"]) * scale_factor, 2)
+    if "obras_civis_m2" not in out and "obras_civis_m2" in p_inp:
+        out["obras_civis_m2"] = round(float(p_inp["obras_civis_m2"]) * scale_factor, 2)
+
+    # 2. CAPEX e Folha escalados quando o usuário não forneceu CAPEX nem folha explícitos
+    user_gave_capex = any(
+        k in out for k in ("obras_civis_total_rs", "maquinas_equipamentos_total_rs", "itens_investimento")
+    )
+    if not user_gave_capex:
+        for k_cap in (
+            "terreno_realizado_rs",
+            "obras_civis_total_rs",
+            "maquinas_equipamentos_total_rs",
+            "moveis_utensilios_total_rs",
+            "veiculo_total_rs",
+        ):
+            if k_cap in p_inp:
+                out[k_cap] = round(float(p_inp[k_cap] or 0.0) * scale_factor, 2)
+
+    user_gave_labor = any(
+        k in out for k in ("folha_direta_anual_rs", "folha_indireta_anual_rs", "quadro_pessoal")
+    )
+    if not user_gave_labor:
+        if "folha_direta_anual_rs" in p_inp or "folha_indireta_anual_rs" in p_inp:
+            out["folha_direta_anual_rs"] = round(float(p_inp.get("folha_direta_anual_rs") or 0.0) * scale_factor, 2)
+            out["folha_indireta_anual_rs"] = round(float(p_inp.get("folha_indireta_anual_rs") or 0.0) * scale_factor, 2)
+        elif "quadro_pessoal" in p_inp and isinstance(p_inp["quadro_pessoal"], list):
+            mod_sum = sum(
+                float(r.get("quantidade", 0)) * float(r.get("salario_mensal", 0)) * 12.0
+                for r in p_inp["quadro_pessoal"] if r.get("tipo") == "MOD"
+            )
+            moi_sum = sum(
+                float(r.get("quantidade", 0)) * float(r.get("salario_mensal", 0)) * 12.0
+                for r in p_inp["quadro_pessoal"] if r.get("tipo") == "MOI"
+            )
+            out["folha_direta_anual_rs"] = round(mod_sum * scale_factor, 2)
+            out["folha_indireta_anual_rs"] = round(moi_sum * scale_factor, 2)
+        if "pro_labore_mensal_total_rs" not in out:
+            pl_mensal = float(p_inp.get("pro_labore_mensal_total_rs") or 2400.0)
+            out["pro_labore_mensal_total_rs"] = round(pl_mensal * scale_factor, 2)
+
+    return out, {
+        "matched": True,
+        "preset_id": matched_preset["id"],
+        "preset_nome": matched_preset["nome"],
+        "scale_factor": round(scale_factor, 4),
+    }
+

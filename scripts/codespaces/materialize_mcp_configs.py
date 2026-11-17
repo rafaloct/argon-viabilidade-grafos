@@ -52,15 +52,31 @@ def main() -> int:
 
     home = Path.home()
 
+    aws_mcp_entry = {
+        "command": "uvx",
+        "args": [
+            "mcp-proxy-for-aws@latest",
+            "https://aws-mcp.us-east-1.api.aws/mcp",
+            "--metadata",
+            "AWS_REGION=sa-east-1",
+        ],
+        "env": {
+            "AWS_MCP_PROXY_PROFILES": os.environ.get("AWS_MCP_PROXY_PROFILES", "desenvolveto-aws"),
+        },
+    }
+
     # Formato Antigravity (`agy` / ~/.gemini/config/mcp_config.json)
     agy = {
         "mcpServers": {
-            n: {
-                "serverUrl": f"{GW}/{p}",
-                "headers": {"Authorization": f"Bearer {os.environ[e]}"},
-                "timeoutSeconds": 120,
-            }
-            for n, e, p in servers
+            **{
+                n: {
+                    "serverUrl": f"{GW}/{p}",
+                    "headers": {"Authorization": f"Bearer {os.environ[e]}"},
+                    "timeoutSeconds": 120,
+                }
+                for n, e, p in servers
+            },
+            "aws-mcp": {**aws_mcp_entry, "timeoutSeconds": 120},
         }
     }
     write_json(home / ".gemini" / "config" / "mcp_config.json", agy)
@@ -68,11 +84,14 @@ def main() -> int:
     # Formato Devin CLI (~/.config/devin/mcp_config.json)
     devin = {
         "mcpServers": {
-            n: {
-                "url": f"{GW}/{p}",
-                "headers": {"Authorization": f"Bearer {os.environ[e]}"},
-            }
-            for n, e, p in servers
+            **{
+                n: {
+                    "url": f"{GW}/{p}",
+                    "headers": {"Authorization": f"Bearer {os.environ[e]}"},
+                }
+                for n, e, p in servers
+            },
+            "aws-mcp": aws_mcp_entry,
         }
     }
     write_json(home / ".config" / "devin" / "mcp_config.json", devin)

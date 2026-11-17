@@ -16,7 +16,7 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from src import checklist_documental, opportunities
+from src import checklist_documental, despacho_agencia, opportunities
 
 # Cores institucionais bancárias
 COLOR_HEADER_BG = "0D3B2E"  # Verde Petróleo escuro (FNO / Gov TO)
@@ -1120,6 +1120,63 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
             _add_thin_borders(ws_ta, start_au, row_ta - 1, 1, 2)
 
         _auto_fit_columns(ws_ta)
+
+    # 17. ABA DESPACHO AGENCIAS (Revisão Trabalhista, Cofre de Arquivos e Roteiro Presencial)
+    try:
+        pkg_desp = despacho_agencia.build_agency_dispatch_package(result, inputs)
+        ws_da = wb.create_sheet(title="Despacho Agencias")
+        ws_da.views.sheetView[0].showGridLines = True
+
+        ws_da.merge_cells("A1:F1")
+        _apply_header_style(
+            ws_da["A1"],
+            "REVISÃO TRABALHISTA, COFRE DE ARQUIVOS OBRIGATÓRIOS E DESPACHO PARA AGÊNCIAS COMPETENTES",
+            bg_color=COLOR_HEADER_BG, font_size=12,
+        )
+        ws_da.row_dimensions[1].height = 24
+
+        trab = pkg_desp.get("revisao_plano_e_processos_trabalhistas") or {}
+        otim = trab.get("simulacao_otimizacao_trabalhista") or {}
+        cofre = pkg_desp.get("cofre_acumulo_arquivos_obrigatorios") or {}
+
+        r_da = 3
+        _apply_header_style(ws_da.cell(row=r_da, column=1), "Indicador Trabalhista / Documental", bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        _apply_header_style(ws_da.cell(row=r_da, column=2), "Valor / Situação", bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        r_da += 1
+        start_kv = r_da
+        for k_label, k_val in [
+            ("Empregos Diretos Formais (MOD + MOI)", f"{trab.get('empregos_diretos_formais', 0)} posto(s)"),
+            ("Empregos Indiretos Estimados (Matriz 1993 +70%)", f"{trab.get('empregos_indiretos_estimados_to1993', 0)} posto(s)"),
+            ("Folha Anual Consolidada (R$)", f"R$ {trab.get('folha_anual_total_rs', 0.0):,.2f}"),
+            ("Alíquota Técnica Recomendada de Encargos (%)", f"{(otim.get('decomposicao_provisoes_clt') or {}).get('aliquota_tecnica_recomendada_pct', 0.0):.2f}%"),
+            ("Economia / Ajuste Anual de Caixa em Encargos (R$)", f"R$ {otim.get('economia_ou_ajuste_anual_caixa_rs', 0.0):,.2f}"),
+            ("Progresso de Acúmulo Documental no Cofre (%)", f"{cofre.get('indice_acumulo_pct', 0.0):.1f}% ({cofre.get('total_ja_acumulados', 0)}/{cofre.get('total_documentos_mapeados', 0)})"),
+        ]:
+            _apply_text_cell(ws_da.cell(row=r_da, column=1), k_label, bold=True)
+            _apply_text_cell(ws_da.cell(row=r_da, column=2), k_val)
+            r_da += 1
+        _add_thin_borders(ws_da, start_kv, r_da - 1, 1, 2)
+
+        r_da += 1
+        for col_i, h in enumerate(["Passo", "Entidade Competente", "Onde Comparecer", "Quem Procurar", "Demanda a Resolver", "Protocolo de Saída"], start=1):
+            _apply_header_style(ws_da.cell(row=r_da, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        start_ag = r_da
+        r_da += 1
+        for ag in pkg_desp.get("roteiro_agencias_competentes") or []:
+            _apply_text_cell(ws_da.cell(row=r_da, column=1), str(ag.get("ordem")), align="center")
+            _apply_text_cell(ws_da.cell(row=r_da, column=2), str(ag.get("entidade_competente")))
+            _apply_text_cell(ws_da.cell(row=r_da, column=3), str(ag.get("onde_ir")))
+            _apply_text_cell(ws_da.cell(row=r_da, column=4), str(ag.get("quem_procurar")))
+            _apply_text_cell(ws_da.cell(row=r_da, column=5), str(ag.get("demanda_a_resolver")))
+            _apply_text_cell(ws_da.cell(row=r_da, column=6), str(ag.get("comprovante_saida")))
+            r_da += 1
+        _add_thin_borders(ws_da, start_ag, r_da - 1, 1, 6)
+        _auto_fit_columns(ws_da, max_cols=6)
+        ws_da.column_dimensions["B"].width = 45
+        ws_da.column_dimensions["E"].width = 55
+        ws_da.column_dimensions["F"].width = 45
+    except Exception:
+        pass
 
     # Grava no buffer BytesIO
     output = BytesIO()

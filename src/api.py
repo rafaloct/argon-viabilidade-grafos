@@ -27,10 +27,12 @@ from src import (
     api_fco,
     audio_transcribe,
     auth,
+    aws_bedrock,
     capex_extract,
     checklist_documental,
     credit_review,
     db,
+    despacho_agencia,
     documents,
     enrich,
     export_pacote,
@@ -1155,6 +1157,10 @@ def processo_zip(processo_id: str,
         gerados["efno_payload.json"] = json.dumps(
             documents.generate_efno_payload(kpis, inp),
             ensure_ascii=False, indent=2).encode("utf-8")
+        gerados["despacho_agencia_competente.md"] = (
+            despacho_agencia.build_agency_dispatch_package(
+                kpis, inp, proc=proc, project_id=proj.get("id")
+            )["minuta_despacho_agencia_md"].encode("utf-8"))
     except Exception:
         pass
     try:
@@ -2391,6 +2397,256 @@ def project_socioambiental_pre_check(project_id: str, formato: Literal["json", "
             media_type="text/markdown; charset=utf-8",
         )
     return packet
+
+
+@app.get("/aws/governance-status")
+def aws_governance_status() -> dict:
+    """Diagnóstico completo do Agent Toolkit for AWS, status do Amazon Bedrock
+    (com Guardrails LGPD/DAG) e plano FinOps de alocação dos US$ 200 de créditos
+    da conta/projeto AWS."""
+    return aws_bedrock.build_aws_governance_status()
+
+
+class E2ECycleRequest(BaseModel):
+    transcript: Optional[str] = Field(
+        default=None,
+        description="Relato livre opcional do produtor para extração automática via Bedrock Frontier (Tier extraction)",
+    )
+    inputs: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Inputs MVPS do projeto (mesclados com os nós extraídos do transcript quando presentes)",
+    )
+    archive_s3: bool = Field(
+        default=True,
+        description="Quando True e AWS_S3_DOSSIE_BUCKET configurado, arquiva o Dossiê Eletrônico ZIP no Cofre S3 sa-east-1",
+    )
+
+
+@app.post("/projects/run-e2e-cycle")
+def projects_run_e2e_cycle(body: E2ECycleRequest) -> dict:
+    """Orquestrador Ponta a Ponta de Alta Velocidade (M115):
+    1. Extrai nós MVPS do relato (quando presente) via Bedrock Frontier (`deepseek.v3.2` / `mistral-large-3-675b`);
+    2. Executa o motor determinístico `FinancialViabilityDAG`;
+    3. Em paralelo (`ThreadPoolExecutor`), gera:
+       - Pacote de Revisão Trabalhista, Simulador CLT, Cofre de Arquivos Obrigatórios e 4 Minutas de Despacho por Entidade;
+       - Parecer de Revisão Bancária Pré-Protocolo;
+       - Memorial Técnico Polido Token-Bound via Bedrock Frontier (`mistral.mistral-large-3-675b-instruct`);
+       - Dossiê Eletrônico Completo (`.zip` com 10 artefatos em paralelo) + Arquivamento no Cofre S3 (`sa-east-1`).
+    """
+    from concurrent.futures import ThreadPoolExecutor
+    import uuid as _uuid
+
+    t_start = time.perf_counter()
+    timings_ms: Dict[str, int] = {}
+    models_used: Dict[str, str] = {}
+
+    merged_inputs = dict(body.inputs or {})
+    extraction_result = None
+    if body.transcript and body.transcript.strip():
+        t0 = time.perf_counter()
+        ext = ai_flows.extract_with_llm(body.transcript) or ai_flows.extract_mvps_from_transcript(body.transcript)
+        timings_ms["1_voice_extract_mvps_ms"] = int((time.perf_counter() - t0) * 1000)
+        models_used["extraction"] = ext.engine
+        extraction_result = ext.model_dump()
+        for node in ext.extracted_nodes:
+            if node.node_key not in merged_inputs or merged_inputs.get(node.node_key) in (None, ""):
+                merged_inputs[node.node_key] = node.extracted_value
+        if ext.detected_sector and "setor" not in merged_inputs:
+            merged_inputs["setor"] = ext.detected_sector
+
+    preset_anchoring = {"matched": False, "preset_id": None}
+    if merged_inputs.get("produto_principal"):
+        merged_inputs, preset_anchoring = presets_to_lib.match_and_scale_preset_to_inputs(merged_inputs)
+
+    t_dag = time.perf_counter()
+    inp = _parse_inputs(merged_inputs)
+    try:
+        kpis = FinancialViabilityDAG(inp).evaluate(include_stress=False)
+    except ZeroDivisionError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Divisão por zero durante a avaliação do DAG: {exc}",
+        )
+    timings_ms["2_dag_engine_ms"] = int((time.perf_counter() - t_dag) * 1000)
+    models_used["dag_numeric_core"] = "FinancialViabilityDAG (Usos == Fontes)"
+
+    cycle_id = f"e2e-{_uuid.uuid4().hex[:8]}"
+
+    def _task_dispatch():
+        t0 = time.perf_counter()
+        pkg = despacho_agencia.build_agency_dispatch_package(kpis, inp, project_id=cycle_id)
+        return pkg, int((time.perf_counter() - t0) * 1000)
+
+    def _task_credit():
+        t0 = time.perf_counter()
+        rev = credit_review.build_credit_review(kpis, inp)
+        return rev, int((time.perf_counter() - t0) * 1000)
+
+    def _task_memorial():
+        t0 = time.perf_counter()
+        bundle = ai_flows.compose_narrative_tokens(kind="definitivo")
+        polished = ai_flows.polish_narrative_llm(bundle) or bundle
+        rendered = ai_flows.render_narrative(polished, kpis, dataclasses.asdict(inp))
+        return {
+            "engine": polished.engine,
+            "secoes_renderizadas": rendered["secoes_renderizadas"],
+            "bindings_count": len(rendered["bindings"]),
+            "leaks_count": len(polished.leaks),
+        }, int((time.perf_counter() - t0) * 1000)
+
+    def _task_zip_and_s3():
+        t0 = time.perf_counter()
+        zbytes = export_pacote.build_pacote_zip(kpis, inp, meta={"project_id": cycle_id})
+        zip_ms = int((time.perf_counter() - t0) * 1000)
+        s3_uri = None
+        s3_ms = 0
+        if body.archive_s3:
+            ts3 = time.perf_counter()
+            s3_uri = aws_bedrock.s3_put_dossie_object(
+                f"dossies/{cycle_id}/Dossie_Eletronico_Completo.zip",
+                zbytes,
+                "application/zip",
+            )
+            s3_ms = int((time.perf_counter() - ts3) * 1000)
+        return len(zbytes), s3_uri, zip_ms, s3_ms
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        f_disp = pool.submit(_task_dispatch)
+        f_cred = pool.submit(_task_credit)
+        f_mem = pool.submit(_task_memorial)
+        f_zip = pool.submit(_task_zip_and_s3)
+
+        agency_pkg, ms_disp = f_disp.result()
+        cred_rev, ms_cred = f_cred.result()
+        mem_res, ms_mem = f_mem.result()
+        zip_size, s3_uri, ms_zip, ms_s3 = f_zip.result()
+
+    timings_ms["3_agency_dispatch_and_labor_ms"] = ms_disp
+    timings_ms["4_credit_review_ms"] = ms_cred
+    timings_ms["5_memorial_narrative_polish_ms"] = ms_mem
+    timings_ms["6_dossie_zip_parallel_ms"] = ms_zip
+    timings_ms["7_s3_vault_archive_ms"] = ms_s3
+    timings_ms["total_wall_clock_ms"] = int((time.perf_counter() - t_start) * 1000)
+    models_used["narrative_reasoning"] = mem_res["engine"]
+
+    return {
+        "cycle_id": cycle_id,
+        "status": "COMPLETED_E2E",
+        "timings_ms": timings_ms,
+        "models_used": models_used,
+        "s3_vault_uri": s3_uri,
+        "dossie_zip_size_bytes": zip_size,
+        "preset_anchoring": preset_anchoring,
+        "extraction": extraction_result,
+        "resumo_projeto": agency_pkg["resumo_projeto"],
+        "parecer_revisao_bancaria": cred_rev["parecer"],
+        "revisao_plano_e_processos_trabalhistas": agency_pkg["revisao_plano_e_processos_trabalhistas"],
+        "cofre_acumulo_arquivos_obrigatorios": agency_pkg["cofre_acumulo_arquivos_obrigatorios"],
+        "roteiro_agencias_competentes": agency_pkg["roteiro_agencias_competentes"],
+        "despachos_por_entidade": agency_pkg["despachos_por_entidade"],
+        "fechamento_ciclo_tabela_inicial": agency_pkg["fechamento_ciclo_tabela_inicial"],
+        "memorial_ia": mem_res,
+    }
+
+
+@app.post("/projects/agency-dispatch")
+def projects_agency_dispatch_direct(
+    body: EvaluateRequest,
+    formato: Literal["json", "md"] = Query("json"),
+):
+    """Gera o pacote de Revisão do Plano e Conformidade Trabalhista + Cofre de
+    Acúmulo de Arquivos Obrigatórios + Roteiro de Agências Competentes +
+    Fechamento do Ciclo da Tabela Inicial + Minuta de Despacho pronta para
+    impressão e protocolo presencial."""
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    try:
+        result = dag.evaluate(include_stress=False)
+    except ZeroDivisionError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Divisão por zero durante a avaliação do DAG: {exc}",
+        )
+    pkg = despacho_agencia.build_agency_dispatch_package(result, inp)
+    if formato == "md":
+        return PlainTextResponse(
+            pkg["minuta_despacho_agencia_md"],
+            media_type="text/markdown; charset=utf-8",
+        )
+    return pkg
+
+
+@app.get("/projects/{project_id}/agency-dispatch")
+def project_agency_dispatch(
+    project_id: str,
+    formato: Literal["json", "md"] = Query("json"),
+):
+    """Despacho preparado para agência competente + revisão trabalhista e cofre
+    documental a partir de projeto persistido."""
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    row = rows[0]
+    kpis = row.get("calculated_kpis") or {}
+    try:
+        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"mvps_inputs armazenado é inválido: {exc}",
+        )
+    pkg = despacho_agencia.build_agency_dispatch_package(
+        kpis, inp, project_id=project_id
+    )
+    if formato == "md":
+        return PlainTextResponse(
+            pkg["minuta_despacho_agencia_md"],
+            media_type="text/markdown; charset=utf-8",
+        )
+    return pkg
+
+
+@app.get("/processos/{processo_id}/despacho-preparado")
+def processo_despacho_preparado(
+    processo_id: str,
+    formato: Literal["json", "md"] = Query("json"),
+    ctx: auth.AuthCtx = Depends(auth.require_role("leitor")),
+):
+    """Despacho preparado para agência competente enriquecido com os anexos
+    reais já acumulados no processo (`processo_anexos`) e status documental."""
+    try:
+        proc = processos.detalhar_processo(ctx.client, processo_id)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
+    if proc is None:
+        raise HTTPException(status_code=404, detail="Processo não encontrado.")
+    proj = proc.get("projeto") or {}
+    kpis = proj.get("calculated_kpis") or {}
+    inputs = proj.get("mvps_inputs") or {}
+    try:
+        inp = _parse_inputs(inputs)
+        if not kpis:
+            kpis = FinancialViabilityDAG(inp).evaluate(include_stress=False)
+    except ZeroDivisionError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Divisão por zero durante a avaliação do DAG: {exc}",
+        )
+    pkg = despacho_agencia.build_agency_dispatch_package(
+        kpis, inp, proc=proc, project_id=proj.get("id")
+    )
+    if formato == "md":
+        return PlainTextResponse(
+            pkg["minuta_despacho_agencia_md"],
+            media_type="text/markdown; charset=utf-8",
+        )
+    return pkg
 
 
 @app.get("/territorial/municipalities")

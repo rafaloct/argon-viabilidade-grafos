@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
-from src import ai_flows, checklist_documental, ocr_local, processos
+from src import ai_flows, aws_bedrock, checklist_documental, ocr_local, processos
 
 log = logging.getLogger(__name__)
 
@@ -126,9 +126,26 @@ def _user_prompt(docs: List[Dict[str, Any]], nome_arquivo: str, conteudo_desc: s
 
 
 def _chamar_llm(messages: List[Dict[str, Any]], json_mode: bool = True,
-                apenas_primeiro: bool = False) -> Tuple[Optional[Dict[str, Any]], str]:
-    """Itera a cadeia de modelos (`ai_flows._llm_models`) e devolve
-    (json_parsed, engine). Nunca levanta — retorna (None, '') em falha total."""
+                apenas_primeiro: bool = False,
+                task_tier: str = "extraction") -> Tuple[Optional[Dict[str, Any]], str]:
+    """Itera Amazon Bedrock Frontier Router (quando habilitado) e a cadeia de
+    modelos (`ai_flows._llm_models`) e devolve (json_parsed, engine). Nunca
+    levanta — retorna (None, '') em falha total."""
+    if aws_bedrock.bedrock_configured():
+        tier_efetivo = "vision" if apenas_primeiro else task_tier
+        txt_b, eng_b = aws_bedrock.invoke_bedrock_messages(
+            messages, temperature=0.0, task_tier=tier_efetivo)
+        if txt_b:
+            try:
+                parsed = ai_flows._parse_llm_json(txt_b)
+                ai_flows.LLM_STATUS.setdefault("attempts", []).append(
+                    {"model": eng_b, "ok": True, "tier": tier_efetivo})
+                ai_flows.LLM_STATUS["engine"] = eng_b
+                return parsed, eng_b
+            except Exception as exc:
+                ai_flows.LLM_STATUS.setdefault("attempts", []).append(
+                    {"model": eng_b, "ok": False, "tier": tier_efetivo,
+                     "error": f"{type(exc).__name__}: {exc}"})
     cfgs = ai_flows._llm_models()
     for url, key, model in cfgs:
         try:
@@ -270,19 +287,31 @@ def analisar_anexo(client, processo_id: str, anexo_id: str,
         # o texto vai para o classificador de texto (que tem fallback
         # próprio na cadeia). Só roda se o VL não respondeu.
         if llm_json is None:
-            ocr_txt = ocr_local.ocr_imagem(conteudo)
+            ocr_txt = aws_bedrock.textract_detect_text(conteudo)
             if ocr_txt:
-                metodo_efetivo = "imagem_ocr"
+                metodo_efetivo = "imagem_textract"
                 llm_json, engine = _classificar_texto(
                     ocr_txt, docs, anexo["nome_arquivo"])
+            else:
+                ocr_txt = ocr_local.ocr_imagem(conteudo)
+                if ocr_txt:
+                    metodo_efetivo = "imagem_ocr"
+                    llm_json, engine = _classificar_texto(
+                        ocr_txt, docs, anexo["nome_arquivo"])
     elif metodo == "pdf_sem_texto":
-        # M100: PDF escaneado (sem camada de texto) → rasteriza as páginas
-        # e roda tesseract. O texto segue o classificador normal.
-        ocr_txt = ocr_local.ocr_pdf(conteudo)
+        # M100 + Textract: PDF escaneado (sem camada de texto) → tenta Textract
+        # ou rasteriza as páginas e roda tesseract.
+        ocr_txt = aws_bedrock.textract_detect_text(conteudo)
         if ocr_txt:
-            metodo_efetivo = "pdf_ocr"
+            metodo_efetivo = "pdf_textract"
             llm_json, engine = _classificar_texto(
                 ocr_txt, docs, anexo["nome_arquivo"])
+        else:
+            ocr_txt = ocr_local.ocr_pdf(conteudo)
+            if ocr_txt:
+                metodo_efetivo = "pdf_ocr"
+                llm_json, engine = _classificar_texto(
+                    ocr_txt, docs, anexo["nome_arquivo"])
     analise["metodo_extracao"] = metodo_efetivo
     if llm_json is None and metodo_efetivo in ("imagem_ocr", "pdf_ocr"):
         analise["inconsistencias"].append(

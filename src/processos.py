@@ -20,6 +20,8 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
+from src import aws_bedrock
+
 STORAGE_BUCKET = "processos-anexos"
 
 # Máquina de estados do atendimento: transições permitidas.
@@ -335,11 +337,18 @@ def upload_anexo(client, processo_id: str, nome_arquivo: str, conteudo: bytes,
         "tamanho": len(conteudo),
         "uploaded_by": uploaded_by,
     })[0]
+    s3_uri = aws_bedrock.s3_put_dossie_object(
+        f"anexos/{path}", conteudo, content_type=mime
+    )
+    meta_anexo: Dict[str, Any] = {"anexo_id": anexo["id"], "doc_id": doc_id}
+    if s3_uri:
+        meta_anexo["s3_vault_uri"] = s3_uri
+        anexo["s3_vault_uri"] = s3_uri
     _movimentar(
         client, processo_id, tipo="anexo",
         descricao=f"Anexo recebido: {nome_arquivo}" + (f" (doc: {doc_id})" if doc_id else ""),
         autor=uploaded_by,
-        metadata={"anexo_id": anexo["id"], "doc_id": doc_id},
+        metadata=meta_anexo,
     )
     if doc_id:
         _sync_doc_status(client, rows[0].get("project_id"), doc_id, anexo["id"])

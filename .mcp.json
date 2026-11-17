@@ -69,6 +69,18 @@
       "headers": {
         "Authorization": "Bearer ${MCP_FIGMA_TOKEN}"
       }
+    },
+    "aws-mcp": {
+      "command": "uvx",
+      "args": [
+        "mcp-proxy-for-aws@latest",
+        "https://aws-mcp.us-east-1.api.aws/mcp",
+        "--metadata",
+        "AWS_REGION=sa-east-1"
+      ],
+      "env": {
+        "AWS_MCP_PROXY_PROFILES": "desenvolveto-aws"
+      }
     }
   }
 }

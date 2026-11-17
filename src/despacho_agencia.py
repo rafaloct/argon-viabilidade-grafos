@@ -1,0 +1,952 @@
+"""Otimização e retransformação de processos trabalhistas, revisão de planos,
+acúmulo de arquivos obrigatórios e preparação de despachos presenciais/digitais
+para as agências competentes — fechando o ciclo proposto na Tabela Inicial
+(Plano Estratégico 1993 ASPLAN → Diagnóstico 2026 → Tocantins 2045).
+
+Este módulo transforma a jornada burocrática do cidadão, produtor rural,
+empresário, prefeitura (Sala do Empreendedor) e núcleos acadêmicos
+(Unitins/UFT/FAPTO) em um fluxo guiado de ponta a ponta:
+
+1. **Revisão do Plano e Conformidade Trabalhista**: audita quadro de pessoal
+   (MOD/MOI), encargos sociais, pró-labore, custo por emprego gerado vs.
+   referência histórica da Tabela Inicial e as 5 certidões/obrigações
+   trabalhistas críticas (CNDT/TST, CRF/FGTS, CND RFB/INSS, eSocial/Encargos
+   e SST/Lista Suja MTE).
+2. **Cofre de Acúmulo de Arquivos Obrigatórios**: classifica todos os
+   documentos exigidos pelas linhas de fomento em (a) já acumulados no dossiê,
+   (b) emissão digital imediata (com links oficiais diretos) e (c) coleta
+   presencial/técnica (cartório, CREA/CAU, contador, prefeitura).
+3. **Roteiro de Agências Competentes no Tocantins**: mapeia exatamente em
+   quais balcões físicos/digitais a pessoa real deve comparecer (polo BASA
+   mais próximo do município, Receita/SEFAZ-TO/JUCETINS, Naturatins,
+   Emater-TO, Cartório de Registro de Imóveis), o que levar em mãos e qual
+   protocolo exigir na saída.
+4. **Fechamento do Ciclo da Tabela Inicial + Minuta de Despacho**: conecta o
+   projeto ao vetor estratégico `viabilidade_graph.strategic_vectors` e emite
+   a Minuta de Despacho Formal com canhoto destacável de protocolo presencial.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+from src import checklist_documental, territorial
+
+# Polos de agências do Banco da Amazônia (BASA) no Tocantins para atendimento
+# presencial de FNO (Empresarial e Rural) — mapeados por proximidade regional.
+_POLOS_BASA_TO: Dict[str, Dict[str, str]] = {
+    "Palmas": {
+        "agencia": "Agência BASA Palmas — Centro (ACSU-SE 10 / JK)",
+        "municipio_polo": "Palmas/TO",
+        "abrangencia": "Região Central, Jalapão e entorno da Capital",
+        "setor_atendimento": "Gerência de Fomento Empresarial e Agropecuário (Protocolo SPDOC / e-FNO)",
+    },
+    "Araguaína": {
+        "agencia": "Agência BASA Araguaína — Polo Norte",
+        "municipio_polo": "Araguaína/TO",
+        "abrangencia": "Região Norte, Médio Norte e Bico do Papagaio",
+        "setor_atendimento": "Núcleo de Crédito de Fomento FNO / Atendimento PJ e Rural",
+    },
+    "Gurupi": {
+        "agencia": "Agência BASA Gurupi — Polo Sul",
+        "municipio_polo": "Gurupi/TO",
+        "abrangencia": "Região Sul e Vale do Javaés/Formoso",
+        "setor_atendimento": "Gerência de Relacionamento FNO / Comitê da Agência",
+    },
+    "Paraíso do Tocantins": {
+        "agencia": "Agência BASA Paraíso do Tocantins — Vale do Araguaia",
+        "municipio_polo": "Paraíso do Tocantins/TO",
+        "abrangencia": "Vale do Araguaia e Centro-Oeste Tocantinense",
+        "setor_atendimento": "Setor de Fomento e Crédito Rural/Empresarial",
+    },
+    "Porto Nacional": {
+        "agencia": "Agência BASA Porto Nacional",
+        "municipio_polo": "Porto Nacional/TO",
+        "abrangencia": "Eixo Porto Nacional, Silvanópolis, Monte do Carmo e Ipueiras",
+        "setor_atendimento": "Atendimento de Fomento FNO / Análise Documental",
+    },
+    "Colinas do Tocantins": {
+        "agencia": "Agência BASA Colinas do Tocantins",
+        "municipio_polo": "Colinas do Tocantins/TO",
+        "abrangencia": "Corredor Ferrovia Norte-Sul / Médio Norte",
+        "setor_atendimento": "Setor de Crédito de Fomento FNO",
+    },
+    "Dianópolis": {
+        "agencia": "Agência BASA Dianópolis — Sudeste",
+        "municipio_polo": "Dianópolis/TO",
+        "abrangencia": "Região Sudeste e Serras Gerais",
+        "setor_atendimento": "Atendimento FNO Empresarial e Rural",
+    },
+    "Guaraí": {
+        "agencia": "Agência BASA Guaraí — Centro-Norte",
+        "municipio_polo": "Guaraí/TO",
+        "abrangencia": "Eixo BR-153 Centro-Norte (Pedro Afonso, Miranorte, Colméia)",
+        "setor_atendimento": "Gerência de Fomento FNO",
+    },
+    "Tocantinópolis": {
+        "agencia": "Agência BASA Tocantinópolis — Bico do Papagaio",
+        "municipio_polo": "Tocantinópolis/TO",
+        "abrangencia": "Extremo Norte / Bico do Papagaio (Augustinópolis, Araguatins)",
+        "setor_atendimento": "Atendimento FNO PRONAF e Empresarial",
+    },
+}
+
+# Links diretos para emissão digital imediata de certidões trabalhistas e fiscais
+_LINKS_EMISSAO_IMEDIATA: List[tuple[str, str, str, str]] = [
+    (
+        "cndt",
+        "Certidão Negativa de Débitos Trabalhistas (CNDT)",
+        "https://cndt-certidao.tst.jus.br/",
+        "Emissão online gratuita e imediata pelo CNPJ/CPF no portal do TST (validade: 180 dias).",
+    ),
+    (
+        "fgts",
+        "Certidão de Regularidade do FGTS (CRF)",
+        "https://consulta-crf.caixa.gov.br/",
+        "Emissão online gratuita pela Caixa Econômica Federal (validade: 30 dias).",
+    ),
+    (
+        "federais",
+        "Certidão Conjunta de Débitos Federais e Dívida Ativa (RFB/PGFN — inclui INSS)",
+        "https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PJ/Emitir",
+        "Emissão online gratuita pela Receita Federal / PGFN (validade: 180 dias).",
+    ),
+    (
+        "estadua",
+        "Certidão Negativa de Débitos Estaduais (SEFAZ-TO)",
+        "https://www.sefaz.to.gov.br/",
+        "Emissão eletrônica de CND/CPEND no portal da Secretaria da Fazenda do Tocantins.",
+    ),
+    (
+        "junta",
+        "Certidão Simplificada e Contrato Social Consolidado (JUCETINS)",
+        "https://simplifica.to.gov.br/",
+        "Portal Simplifica Tocantins / Junta Comercial do Estado do Tocantins (JUCETINS).",
+    ),
+    (
+        "car",
+        "Recibo e Demonstrativo do Cadastro Ambiental Rural (CAR / SICAR)",
+        "https://www.car.gov.br/publico/imoveis/index",
+        "Consulta e download do recibo oficial do imóvel rural no SICAR Federal.",
+    ),
+]
+
+
+def _as_dict(inp: Any) -> Dict[str, Any]:
+    if dataclasses.is_dataclass(inp) and not isinstance(inp, type):
+        return dataclasses.asdict(inp)
+    if isinstance(inp, dict):
+        return dict(inp)
+    return {}
+
+
+def _fmt_brl(val: Any) -> str:
+    try:
+        v = float(val or 0.0)
+    except (TypeError, ValueError):
+        v = 0.0
+    return f"R$ {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _resolver_polo_basa(municipio: str) -> Dict[str, str]:
+    mun = (municipio or "Palmas").strip()
+    if mun in _POLOS_BASA_TO:
+        return _POLOS_BASA_TO[mun]
+    low = mun.lower()
+    for nome_polo, info in _POLOS_BASA_TO.items():
+        if nome_polo.lower() in low or low in info["abrangencia"].lower():
+            return info
+    # Heurística regional por municípios conhecidos do TO
+    if any(k in low for k in ("araguatins", "augustin", "xambio", "wanderl", "babacul")):
+        return _POLOS_BASA_TO["Araguaína"]
+    if any(k in low for k in ("formoso", "alvorada", "peixe", "duer", "figueir", "cariri")):
+        return _POLOS_BASA_TO["Gurupi"]
+    if any(k in low for k in ("lagoa da confus", "cristal", "pium", "divin", "barrol")):
+        return _POLOS_BASA_TO["Paraíso do Tocantins"]
+    if any(k in low for k in ("taguatinga", "arraias", "natividade", "almas", "aurora")):
+        return _POLOS_BASA_TO["Dianópolis"]
+    if any(k in low for k in ("pedro afonso", "miranorte", "miracema", "colmeia")):
+        return _POLOS_BASA_TO["Guaraí"]
+    return _POLOS_BASA_TO["Palmas"]
+
+
+def avaliar_conformidade_trabalhista_e_plano(
+    inp: Any,
+    kpis: Dict[str, Any],
+    proc: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Audita o plano de negócios sob a ótica trabalhista, previdenciária e
+    operacional, propondo revisões preventivas antes do protocolo na agência."""
+    d = _as_dict(inp)
+    quadro = d.get("quadro_pessoal") or []
+    folha_mod = float(d.get("folha_direta_anual_rs") or 0.0)
+    folha_moi = float(d.get("folha_indireta_anual_rs") or 0.0)
+    pro_labore = float(d.get("pro_labore_anual_rs") or (float(d.get("pro_labore_mensal_total_rs") or 0.0) * 12.0))
+    encargos_pct = float(d.get("encargos_sociais_pct") or 0.0)
+    regime = str(d.get("regime_tributario") or "legado").lower()
+
+    # Quantidade de postos formais diretos (MOD + MOI)
+    if quadro:
+        empregos_diretos = sum(int(item.get("quantidade") or 0) for item in quadro if isinstance(item, dict))
+    else:
+        # Estimativa honesta baseada no piso médio regional (~R$ 24.000/ano por posto)
+        folha_base = folha_mod + folha_moi
+        empregos_diretos = max(1, int(round(folha_base / 24000.0))) if folha_base > 0 else 1
+
+    # Multiplicador da Tabela Inicial (Plano Estratégico do Tocantins 1993 ASPLAN, pág. 42/46):
+    # a agroindustrialização e verticalização produtiva elevam em +70% a oferta de empregos.
+    setor = str(d.get("setor") or "INDUSTRIA").upper()
+    fator_indireto = 0.70 if setor in ("INDUSTRIA", "AGROPECUARIA") else 0.45
+    empregos_indiretos_estimados = max(1, int(round(empregos_diretos * fator_indireto)))
+    empregos_totais_ciclo = empregos_diretos + empregos_indiretos_estimados
+
+    usos_total = float(
+        ((kpis.get("usos_e_fontes") or {}).get("usos_total_rs"))
+        or ((kpis.get("investimento_total_rs")) or 0.0)
+    )
+    investimento_por_emprego_rs = round(usos_total / max(1, empregos_diretos), 2)
+
+    # Verifica status documental das certidões trabalhistas no projeto/processo
+    proj_docs = ((proc or {}).get("projeto") or {}).get("documentacao_status") or {}
+    anexos_proc = (proc or {}).get("anexos") or []
+    anexos_doc_ids = {str(a.get("doc_id") or "").lower() for a in anexos_proc}
+
+    def _status_obrigacao(keywords: tuple[str, ...]) -> str:
+        for k, v in proj_docs.items():
+            if any(kw in k.lower() for kw in keywords):
+                st = (v or {}).get("status") if isinstance(v, dict) else str(v)
+                if st in ("pronto", "dispensado"):
+                    return "verificado"
+        if any(any(kw in doc_id for kw in keywords) for doc_id in anexos_doc_ids):
+            return "verificado"
+        return "pendente_emissao"
+
+    socio_decl = d.get("socioambiental") if isinstance(d.get("socioambiental"), dict) else {}
+    sem_lista_suja = socio_decl.get("sem_trabalho_escravo") is True
+
+    obrigacoes_trabalhistas = [
+        {
+            "codigo": "CNDT_TST",
+            "titulo": "Certidão Negativa de Débitos Trabalhistas (CNDT)",
+            "base_legal": "Lei nº 12.440/2011 (CLT, art. 642-A)",
+            "orgao": "Tribunal Superior do Trabalho (TST)",
+            "status": _status_obrigacao(("cndt", "trabalhist")),
+            "url_emissao": "https://cndt-certidao.tst.jus.br/",
+            "orientacao_pratica": "Emitir gratuitamente com o CNPJ do proponente e dos sócios PJ; qualquer execução trabalhista não garantida trava a contratação bancária.",
+        },
+        {
+            "codigo": "CRF_FGTS",
+            "titulo": "Certidão de Regularidade do FGTS (CRF)",
+            "base_legal": "Lei nº 8.036/1990, art. 27 (obrigatória para crédito em IF oficial)",
+            "orgao": "Caixa Econômica Federal",
+            "status": _status_obrigacao(("fgts", "crf")),
+            "url_emissao": "https://consulta-crf.caixa.gov.br/",
+            "orientacao_pratica": "Conferir se a GFIP/DCTFWeb e o FGTS Digital estão em dia. Empresas sem empregados ativos devem apresentar declaração formal de inexistência de vínculo.",
+        },
+        {
+            "codigo": "CND_RFB_INSS",
+            "titulo": "Certidão Conjunta RFB/PGFN (Inclui Contribuições Sociais / INSS)",
+            "base_legal": "Lei nº 9.012/1995; IN RFB nº 2.063/2021",
+            "orgao": "Receita Federal do Brasil / PGFN",
+            "status": _status_obrigacao(("federais", "rfb", "inss", "pgfn")),
+            "url_emissao": "https://solucoes.receita.fazenda.gov.br/Servicos/certidaointernet/PJ/Emitir",
+            "orientacao_pratica": "Comprova regularidade previdenciária patronal e retenções do eSocial/DCTFWeb.",
+        },
+        {
+            "codigo": "QUADRO_PESSOAL_ENCARGOS",
+            "titulo": "Dimensionamento da Folha (MOD/MOI), Encargos Sociais e Provisões (13º + Férias)",
+            "base_legal": "CLT (Decreto-Lei nº 5.452/1943); Lei Complementar nº 123/2006",
+            "orgao": "Contabilidade / eSocial",
+            "status": "verificado" if (folha_mod + folha_moi > 0 and 0.20 <= encargos_pct <= 0.85) else "requer_revisao",
+            "url_emissao": "https://www.gov.br/esocial/",
+            "orientacao_pratica": (
+                f"Folha anual projetada de {_fmt_brl(folha_mod + folha_moi)} "
+                f"com alíquota de encargos de {encargos_pct * 100:.1f}% "
+                f"({empregos_diretos} posto(s) direto(s))."
+            ),
+        },
+        {
+            "codigo": "SST_E_TRABALHO_DIGNO",
+            "titulo": "Saúde e Segurança do Trabalho (PGR/PCMSO/NR-31) e Lista Suja MTE",
+            "base_legal": "Resolução CMN nº 4.327/2014 (PRSA BASA Ambiental); Portaria MTE NR-01/NR-31",
+            "orgao": "Ministério do Trabalho e Emprego (MTE)",
+            "status": "verificado" if sem_lista_suja else "pendente_declaracao",
+            "url_emissao": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho",
+            "orientacao_pratica": "Impedimento absoluto de crédito constitucional em caso de inclusão no Cadastro de Empregadores do MTE (trabalho análogo ao escravo).",
+        },
+    ]
+
+    pontos_revisao_plano: List[Dict[str, str]] = []
+    if not quadro:
+        pontos_revisao_plano.append({
+            "eixo": "Quadro de Pessoal Nominal (MOD/MOI)",
+            "diagnostico": "O projeto utiliza valores agregados de folha anual sem discriminar os cargos individuais em `quadro_pessoal`.",
+            "acao_recomendada": "Detalhar cargos (ex.: Operador de Produção, Auxiliar, Administrativo), quantidade de vagas e salário base mensal no Passo 3 da Trilha antes do protocolo definitivo no BASA/SUDECO.",
+            "impacto_agencia": "Evita diligência do analista bancário sobre memória de cálculo da mão de obra.",
+        })
+    if regime == "simples_nacional" and encargos_pct > 0.55:
+        pontos_revisao_plano.append({
+            "eixo": "Otimização Trabalhista / Previdenciária no Simples Nacional",
+            "diagnostico": f"Encargos sociais informados em {encargos_pct * 100:.1f}%, patamar típico de Lucro Real/Presumido (com INSS Patronal 20% + RAT + Sistema S).",
+            "acao_recomendada": "No Simples Nacional (Anexos I, II e III), a CPP (INSS Patronal) já integra o DAS; os encargos diretos sobre a folha (FGTS 8% + provisão de 13º e Férias + 1/3) situam-se em torno de 35% a 42%, aumentando a geração de caixa (CFADS/ICSD).",
+            "impacto_agencia": "Melhora o índice de cobertura do serviço da dívida (ICSD) sem subestimar direitos trabalhistas.",
+        })
+    elif regime in ("lucro_presumido", "lucro_real") and encargos_pct < 0.45:
+        pontos_revisao_plano.append({
+            "eixo": "Alerta de Subdimensionamento de Encargos Patronais",
+            "diagnostico": f"Regime {regime} com alíquota de encargos de apenas {encargos_pct * 100:.1f}%.",
+            "acao_recomendada": "Revisar a alíquota para contemplar INSS Patronal (20%), RAT/FAP, Terceiros (Sistema S), FGTS (8%), 13º e Férias (~55% a 68%), evitando glosa técnica do comitê de crédito.",
+            "impacto_agencia": "Prevenção de recusa por subestimativa de custos operacionais fixos/variáveis.",
+        })
+    if pro_labore <= 0:
+        pontos_revisao_plano.append({
+            "eixo": "Formalização de Pró-Labore Societário",
+            "diagnostico": "Pró-labore anual zerado nas premissas do plano.",
+            "acao_recomendada": "Registrar a retirada formal dos sócios-administradores (ao menos 1 salário mínimo mensal) para consistência com a GPS/DCTFWeb e análise de capacidade gerencial (5 Cs do Crédito).",
+            "impacto_agencia": "Demonstra separação contábil entre caixa da empresa e sustento familiar dos sócios.",
+        })
+    if not pontos_revisao_plano:
+        pontos_revisao_plano.append({
+            "eixo": "Consistência Trabalhista e Operacional Verificada",
+            "diagnostico": "Quadro de pessoal, encargos sociais e pró-labore estão parametrizados dentro das faixas técnicas aceitas pelos agentes financeiros.",
+            "acao_recomendada": "Manter as certidões CNDT, CRF-FGTS e CND RFB/INSS atualizadas na pasta 01_CADASTRO do dossiê.",
+            "impacto_agencia": "Apto para validação imediata na agência competente.",
+        })
+
+    return {
+        "empregos_diretos_formais": empregos_diretos,
+        "empregos_indiretos_estimados_to1993": empregos_indiretos_estimados,
+        "empregos_totais_no_ciclo": empregos_totais_ciclo,
+        "folha_anual_total_rs": round(folha_mod + folha_moi + pro_labore, 2),
+        "encargos_sociais_pct": round(encargos_pct * 100, 2),
+        "investimento_por_emprego_direto_rs": investimento_por_emprego_rs,
+        "obrigacoes_trabalhistas": obrigacoes_trabalhistas,
+        "pontos_revisao_plano": pontos_revisao_plano,
+        "simulacao_otimizacao_trabalhista": simular_otimizacao_trabalhista(inp, kpis),
+        "pronto_conformidade_trabalhista": all(
+            o["status"] == "verificado" for o in obrigacoes_trabalhistas[:3]
+        ),
+    }
+
+
+def simular_otimizacao_trabalhista(inp: Any, kpis: Dict[str, Any]) -> Dict[str, Any]:
+    """Calcula a memória analítica das provisões trabalhistas obrigatórias
+    (FGTS 8%, Férias + 1/3 = 11,11%, 13º Salário = 8,33%, INSS/RAT/Terceiros)
+    e simula a economia legal anual de caixa no enquadramento correto."""
+    d = _as_dict(inp)
+    folha_mod = float(d.get("folha_direta_anual_rs") or 0.0)
+    folha_moi = float(d.get("folha_indireta_anual_rs") or 0.0)
+    folha_base = folha_mod + folha_moi
+    encargos_informados_pct = float(d.get("encargos_sociais_pct") or 0.0)
+    regime = str(d.get("regime_tributario") or "legado").lower()
+
+    # Decomposição técnica das provisões trabalhistas obrigatórias (CLT)
+    provisao_fgts_pct = 0.08
+    provisao_ferias_terco_pct = 1.0 / 9.0       # ~11,11%
+    provisao_decimo_terceiro_pct = 1.0 / 12.0   # ~8,33%
+    fgts_sobre_provisoes_pct = 0.08 * (provisao_ferias_terco_pct + provisao_decimo_terceiro_pct)  # ~1,56%
+    piso_clt_direto_pct = (
+        provisao_fgts_pct
+        + provisao_ferias_terco_pct
+        + provisao_decimo_terceiro_pct
+        + fgts_sobre_provisoes_pct
+    )  # ~29,00%
+
+    if regime == "simples_nacional":
+        inss_patronal_rat_terceiros_pct = 0.08  # reserva técnica de rescisão/benefícios (CPP já está no DAS)
+        aliquota_tecnica_recomendada_pct = round(piso_clt_direto_pct + inss_patronal_rat_terceiros_pct, 4)  # ~37%
+    else:
+        inss_patronal_rat_terceiros_pct = 0.288  # INSS 20% + RAT 3% + Sistema S 5,8%
+        aliquota_tecnica_recomendada_pct = round(piso_clt_direto_pct + inss_patronal_rat_terceiros_pct, 4)  # ~57,8%
+
+    custo_encargos_atual_rs = round(folha_base * encargos_informados_pct, 2)
+    custo_encargos_recomendado_rs = round(folha_base * aliquota_tecnica_recomendada_pct, 2)
+    diferenca_anual_caixa_rs = round(custo_encargos_atual_rs - custo_encargos_recomendado_rs, 2)
+
+    return {
+        "regime_avaliado": regime,
+        "folha_base_mod_moi_anual_rs": round(folha_base, 2),
+        "decomposicao_provisoes_clt": {
+            "fgts_mensal_pct": 8.0,
+            "ferias_mais_um_terco_pct": 11.11,
+            "decimo_terceiro_salario_pct": 8.33,
+            "fgts_sobre_13_e_ferias_pct": 1.56,
+            "inss_patronal_rat_terceiros_pct": round(inss_patronal_rat_terceiros_pct * 100, 2),
+            "aliquota_tecnica_recomendada_pct": round(aliquota_tecnica_recomendada_pct * 100, 2),
+        },
+        "custo_encargos_declarado_anual_rs": custo_encargos_atual_rs,
+        "custo_encargos_tecnico_recomendado_anual_rs": custo_encargos_recomendado_rs,
+        "economia_ou_ajuste_anual_caixa_rs": diferenca_anual_caixa_rs,
+        "checklist_prevencao_passivo_trabalhista": [
+            "Envio mensal dos eventos periódicos S-1200 e S-1210 no eSocial + DCTFWeb até o dia 15",
+            "Recolhimento unificado do FGTS Digital até o dia 20 de cada mês (gera CRF/Caixa automático)",
+            "Elaboração e manutenção do PGR (Programa de Gerenciamento de Riscos) e PCMSO (NR-01 / NR-07 / NR-31)",
+            "Recibo formal de entrega de EPIs (NR-06) e registro de treinamento operacional dos trabalhadores",
+            "Conta de reserva mensal em capital de giro para provisão de 13º salário e férias + 1/3 (19,44% da folha)",
+        ],
+    }
+
+
+def gerar_despachos_por_entidade(pacote: Dict[str, Any]) -> List[Dict[str, str]]:
+    """Gera as 4 minutas formais de despacho/requerimento preparadas para as
+    pessoas reais levarem às entidades competentes (incluindo o Termo Tripartite
+    Unitins/UFT/FAPTO/SICS de vinculação à Tabela Inicial)."""
+    proj = pacote["resumo_projeto"]
+    trab = pacote["revisao_plano_e_processos_trabalhistas"]
+    cofre = pacote["cofre_acumulo_arquivos_obrigatorios"]
+    ciclo = pacote["fechamento_ciclo_tabela_inicial"]
+    agencias = pacote["roteiro_agencias_competentes"]
+    data_str = pacote["gerado_em"][:10]
+    ref = pacote.get("numero_processo") or pacote.get("project_id") or "PRE-PROTOCOLO"
+
+    ag_banco = agencias[-1]["entidade_competente"] if agencias else proj["fundo_competente"]
+
+    return [
+        {
+            "id": "DESPACHO_01_MUNICIPAL_FISCAL_TRABALHISTA",
+            "destinatario": f"Sala do Empreendedor / Prefeitura Municipal de {proj['municipio']}-{proj['uf']} · JUCETINS · SEFAZ-TO",
+            "finalidade": "Requerimento Unificado de Regularidade Cadastral, Alvará e Certidões Fiscais/Trabalhistas (Pasta 01_CADASTRO)",
+            "minuta_texto": (
+                f"REQUERIMENTO DE REGULARIZAÇÃO CADASTRAL E CERTIDÕES (REF. {ref})\n"
+                f"Ao Balcão da Sala do Empreendedor / Prefeitura de {proj['municipio']}-{proj['uf']} e Agências JUCETINS / SEFAZ-TO.\n\n"
+                f"O proponente {proj['razao_social']} (CNPJ/CPF {proj['cnpj_ou_cpf']}), em fase de instrução de dossiê de financiamento "
+                f"produtivo junto ao {proj['fundo_competente']} para o projeto de {proj['produto_principal']} (Investimento: {proj['usos_total_fmt']}; "
+                f"Geração de {trab['empregos_diretos_formais']} empregos diretos formais), requer a emissão/validação prioritária de:\n"
+                "1) Alvará de Localização e Funcionamento / Certidão de Uso e Ocupação do Solo;\n"
+                "2) Certidão Negativa de Débitos Municipais e Estaduais (SEFAZ-TO);\n"
+                "3) Conferência de Certidão Simplificada JUCETINS e validação das certidões trabalhistas federais (CNDT/TST, CRF-FGTS e CND RFB/INSS).\n\n"
+                f"{proj['municipio']}/{proj['uf']}, {data_str} — Assinatura do Proponente: _______________________________"
+            ),
+        },
+        {
+            "id": "DESPACHO_02_AMBIENTAL_E_ENGENHARIA",
+            "destinatario": f"Naturatins (Regional {proj['municipio']}) · CREA-TO / CAU-TO · Emater-TO",
+            "finalidade": "Requerimento de Licenciamento/Dispensa Ambiental, Validação de CAR e ART (Pasta 04_LICENCIAMENTO)",
+            "minuta_texto": (
+                f"REQUERIMENTO DE ENQUADRAMENTO AMBIENTAL E TÉCNICO (REF. {ref})\n"
+                f"Ao Instituto Natureza do Tocantins (Naturatins), CREA-TO e Emater-TO.\n\n"
+                f"O empreendimento {proj['razao_social']} (CNPJ/CPF {proj['cnpj_ou_cpf']}), situado em {proj['municipio']}/{proj['uf']}, "
+                f"apresenta em anexo o Pré-Check Socioambiental BASA Ambiental (Resolução CMN nº 4.327/2014) e o memorial de investimentos "
+                f"de {proj['produto_principal']}, requerendo a emissão de Licença Ambiental (LP/LI ou Declaração de Dispensa de Licenciamento), "
+                "homologação do Recibo do CAR/SICAR (quando aplicável) e registro da Anotação de Responsabilidade Técnica (ART).\n\n"
+                f"{proj['municipio']}/{proj['uf']}, {data_str} — Assinatura do Proponente / Resp. Técnico: _______________________________"
+            ),
+        },
+        {
+            "id": "DESPACHO_03_TRIPARTITE_TOCANTINS_2045",
+            "destinatario": "Consórcio Tripartite Tocantins 2045 (Governo SICS + Unitins + UFT + FAPTO)",
+            "finalidade": "Termo de Chancelamento Técnico-Extensionista e Vinculação à Tabela Inicial (1993 ASPLAN → 2026 → 2045)",
+            "minuta_texto": (
+                f"TERMO DE CHANCELAMENTO TÉCNICO-EXTENSIONISTA — TOCANTINS 2045 (REF. {ref})\n"
+                "À Coordenação do Projeto Tocantins 2045 (SICS / Unitins / UFT / FAPTO).\n\n"
+                f"Atesta-se para fins de instrução bancária e priorização de fomento regional que o projeto de {proj['produto_principal']} "
+                f"do proponente {proj['razao_social']} em {proj['municipio']}/{proj['uf']} foi submetido à modelagem determinística no Grafo DAG "
+                f"da Plataforma Desenvolve TO, apresentando fechamento contábil exato (Usos ≡ Fontes = {proj['usos_total_fmt']}), "
+                f"VPL de {proj['vpl_fmt']}, TIR de {proj['tir_pct']:.2f}% a.a. e ICSD mínimo de {proj['icsd_min']:.2f}x.\n"
+                f"- Vetor Estratégico da Tabela Inicial: {ciclo['vetor_tabela_inicial']['code']} ({ciclo['vetor_tabela_inicial']['title']})\n"
+                f"- Linhagem Fundacional 1993: {ciclo['linhagem_historica_1993']['title']}\n"
+                f"- Impacto Social e Trabalhista: {trab['empregos_diretos_formais']} empregos diretos + {trab['empregos_indiretos_estimados_to1993']} indiretos estimados.\n\n"
+                f"{proj['municipio']}/{proj['uf']}, {data_str}\n"
+                "Assinatura do Extensionista / Pesquisador (Unitins/UFT/FAPTO): _______________________________\n"
+                "Assinatura do Proponente: _______________________________"
+            ),
+        },
+        {
+            "id": "DESPACHO_04_AGENCIA_FINANCEIRA_PROTOCOLO",
+            "destinatario": ag_banco,
+            "finalidade": "Ofício de Protocolo Oficial do Dossiê Eletrônico (SPDOC / e-FNO) e Abertura de Comitê de Crédito",
+            "minuta_texto": (
+                f"OFÍCIO DE PROTOCOLO DE CARTA CONSULTA E DOSSIÊ ELETRÔNICO (REF. {ref})\n"
+                f"À {ag_banco}.\n\n"
+                f"O proponente {proj['razao_social']} (CNPJ/CPF {proj['cnpj_ou_cpf']}) encaminha para protocolo formal e análise de crédito "
+                f"o Dossiê Eletrônico estruturado nas pastas 00_REVISAO_BANCARIA a 05_CONTRATACAO ({cofre['total_ja_acumulados']}/"
+                f"{cofre['total_documentos_mapeados']} documentos acumulados — {cofre['indice_acumulo_pct']}%), pleiteando financiamento de "
+                f"{proj['financiamento_fmt']} sobre o investimento total de {proj['usos_total_fmt']} na linha {proj['fundo_competente']}.\n\n"
+                f"{proj['municipio']}/{proj['uf']}, {data_str} — Protocolo Recebido por (Carimbo/Matrícula): _______________________________"
+            ),
+        },
+    ]
+
+
+def acumular_arquivos_obrigatorios(
+    inp: Any,
+    kpis: Dict[str, Any],
+    proc: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Consolida o Cofre de Acúmulo de Arquivos Obrigatórios por fase e canal
+    de obtenção (já acumulado no dossiê, emissão online imediata ou coleta
+    presencial/técnica)."""
+    d = _as_dict(inp)
+    enquadramento = kpis.get("enquadramento_e_financiadores") or {}
+    aplicado = checklist_documental.aplicar_checklist(d, enquadramento)
+
+    proj_docs = ((proc or {}).get("projeto") or {}).get("documentacao_status") or {}
+    anexos_proc = (proc or {}).get("anexos") or []
+    anexos_por_doc: Dict[str, Dict[str, Any]] = {}
+    for a in anexos_proc:
+        if a.get("doc_id"):
+            anexos_por_doc[str(a["doc_id"])] = a
+
+    ja_acumulados: List[Dict[str, Any]] = [
+        {
+            "doc_id": "plataforma:parecer_pre_protocolo",
+            "documento": "Parecer de Revisão Bancária Pré-Protocolo (00_REVISAO_BANCARIA)",
+            "fase": "projeto",
+            "origem": "gerado_automaticamente_plataforma",
+            "bloqueia_protocolo": False,
+        },
+        {
+            "doc_id": "plataforma:projeto_definitivo_pdf_xlsx",
+            "documento": "Projeto Técnico de Viabilidade Definitivo (PDF 25 seções + Planilha XLSX 16 abas + Payload e-FNO)",
+            "fase": "projeto",
+            "origem": "gerado_automaticamente_plataforma",
+            "bloqueia_protocolo": True,
+        },
+        {
+            "doc_id": "plataforma:pre_check_socioambiental",
+            "documento": "Pré-Check Socioambiental BASA Ambiental (04_LICENCIAMENTO)",
+            "fase": "licenciamento",
+            "origem": "gerado_automaticamente_plataforma",
+            "bloqueia_protocolo": False,
+        },
+    ]
+    emissao_imediata_digital: List[Dict[str, Any]] = []
+    coleta_presencial_ou_tecnica: List[Dict[str, Any]] = []
+
+    seen_docs = set()
+    for bloco in aplicado.get("checklist") or []:
+        for doc in bloco.get("documentos") or []:
+            doc_id = str(doc.get("doc_id") or "")
+            nome_doc = str(doc.get("doc") or doc_id)
+            if not doc_id or nome_doc in seen_docs:
+                continue
+            seen_docs.add(nome_doc)
+
+            guia = doc.get("guia") or {}
+            reg = proj_docs.get(doc_id) or {}
+            status_reg = reg.get("status") if isinstance(reg, dict) else None
+            anexo_real = anexos_por_doc.get(doc_id)
+
+            if guia.get("origem") == "plataforma" or status_reg in ("pronto", "dispensado") or anexo_real:
+                ja_acumulados.append({
+                    "doc_id": doc_id,
+                    "documento": nome_doc,
+                    "fase": doc.get("fase") or "cadastro",
+                    "origem": (
+                        f"anexo_verificado ({anexo_real.get('nome_arquivo')})"
+                        if anexo_real
+                        else ("gerado_automaticamente_plataforma" if guia.get("origem") == "plataforma" else "status_confirmado")
+                    ),
+                    "bloqueia_protocolo": bool(doc.get("bloqueia_protocolo")),
+                })
+                continue
+
+            low = nome_doc.lower()
+            matched_link = None
+            for kw, titulo_portal, url, instrucao in _LINKS_EMISSAO_IMEDIATA:
+                if kw in low:
+                    matched_link = (titulo_portal, url, instrucao)
+                    break
+
+            if matched_link:
+                emissao_imediata_digital.append({
+                    "doc_id": doc_id,
+                    "documento": nome_doc,
+                    "fase": doc.get("fase") or "cadastro",
+                    "orgao_emissor": doc.get("orgao_emissor") or matched_link[0],
+                    "url_emissao_direta": matched_link[1],
+                    "como_obter_agora": matched_link[2],
+                    "bloqueia_protocolo": bool(doc.get("bloqueia_protocolo")),
+                })
+            else:
+                coleta_presencial_ou_tecnica.append({
+                    "doc_id": doc_id,
+                    "documento": nome_doc,
+                    "fase": doc.get("fase") or "cadastro",
+                    "orgao_emissor": doc.get("orgao_emissor") or "Proponente / Balcão Competente",
+                    "base_legal": doc.get("base_legal") or "",
+                    "detalhe_preparo": doc.get("detalhe") or "",
+                    "bloqueia_protocolo": bool(doc.get("bloqueia_protocolo")),
+                })
+
+    total_itens = len(ja_acumulados) + len(emissao_imediata_digital) + len(coleta_presencial_ou_tecnica)
+    indice_pct = round((len(ja_acumulados) / max(1, total_itens)) * 100.0, 1)
+    bloqueantes_restantes = sum(
+        1 for x in (emissao_imediata_digital + coleta_presencial_ou_tecnica) if x.get("bloqueia_protocolo")
+    )
+
+    return {
+        "total_documentos_mapeados": total_itens,
+        "total_ja_acumulados": len(ja_acumulados),
+        "total_emissao_imediata_digital": len(emissao_imediata_digital),
+        "total_coleta_presencial_ou_tecnica": len(coleta_presencial_ou_tecnica),
+        "bloqueantes_protocolo_restantes": bloqueantes_restantes,
+        "indice_acumulo_pct": indice_pct,
+        "ja_acumulados": ja_acumulados,
+        "emissao_imediata_digital": emissao_imediata_digital,
+        "coleta_presencial_ou_tecnica": coleta_presencial_ou_tecnica,
+    }
+
+
+def _roteiro_agencias_competentes(
+    inp: Any,
+    kpis: Dict[str, Any],
+    cofre: Dict[str, Any],
+) -> List[Dict[str, Any]]:
+    """Monta o roteiro passo a passo das agências competentes onde as pessoas
+    reais (proponente, consultor, agente municipal ou núcleo acadêmico) devem
+    comparecer para finalizar o ciclo."""
+    d = _as_dict(inp)
+    municipio = str(d.get("municipio") or "Palmas").strip()
+    uf = str(d.get("uf") or "TO").strip().upper()
+    polo_basa = _resolver_polo_basa(municipio)
+    enquadramento = kpis.get("enquadramento_e_financiadores") or {}
+    fundo = str(enquadramento.get("fundo_constitucional_competente") or "FNO (Banco da Amazônia)")
+
+    agencias: List[Dict[str, Any]] = [
+        {
+            "ordem": 1,
+            "tipo": "BALCAO_DIGITAL_E_SALA_EMPREENDEDOR",
+            "entidade_competente": f"Sala do Empreendedor / Prefeitura Municipal de {municipio}-{uf} + JUCETINS + Receita/SEFAZ/TST",
+            "onde_ir": f"Atendimento Presencial na Prefeitura de {municipio} ou Balcão Único Digital (Simplifica TO / e-CAC / TST / Caixa)",
+            "quem_procurar": "Agente de Desenvolvimento Municipal / Contador Responsável",
+            "demanda_a_resolver": "Consolidar Certidões Trabalhistas e Fiscais (CNDT, CRF-FGTS, CND RFB/INSS, CND SEFAZ-TO, Certidão Municipal e Alvará de Localização)",
+            "arquivos_para_levar": [
+                "Cartão CNPJ e Contrato Social consolidado registrado na JUCETINS",
+                "Documento de identificação (RG/CNH e CPF) dos sócios-administradores",
+                "Comprovante de endereço atualizado do empreendimento (máx. 90 dias)",
+            ],
+            "comprovante_saida": "Pacote da pasta 01_CADASTRO 100% emitido e válido por no mínimo 30 dias.",
+        },
+        {
+            "ordem": 2,
+            "tipo": "ORGAO_AMBIENTAL_E_TECNICO",
+            "entidade_competente": "Naturatins (Instituto Natureza do Tocantins) + CREA-TO / CAU-TO + Emater-TO",
+            "onde_ir": f"Unidade Regional do Naturatins / Inspetoria do CREA-TO que atende {municipio}-{uf}",
+            "quem_procurar": "Analista de Licenciamento Ambiental / Engenheiro Responsável Técnico",
+            "demanda_a_resolver": "Emitir Licença Ambiental (LP/LI ou Declaração de Dispensa), Recibo do CAR/SICAR (se rural), ART de obra/instalação e 3 cotações formais dos fornecedores de CAPEX",
+            "arquivos_para_levar": [
+                "Pré-Check Socioambiental gerado pela plataforma (pasta 04_LICENCIAMENTO/Pre_Check_Socioambiental.md)",
+                "Memorial descritivo das obras civis e cotações de máquinas/equipamentos",
+                "Coordenadas geodésicas ou matrícula/CCIR do imóvel",
+            ],
+            "comprovante_saida": "Licença/Dispensa Ambiental + ART recolhida + FISA BASA Ambiental preenchida.",
+        },
+        {
+            "ordem": 3,
+            "tipo": "CARTORIO_REGISTRO_IMOVEIS",
+            "entidade_competente": f"Cartório de Registro de Imóveis e Tabelionato de Notas da Comarca de {municipio}-{uf}",
+            "onde_ir": f"Serventia Extrajudicial de Registro de Imóveis da Comarca de {municipio}",
+            "quem_procurar": "Oficial de Registro / Escrevente de Certidões",
+            "demanda_a_resolver": "Emitir Matrícula Atualizada e Certidão de Ônus Reais e Ações Reipersecutórias dos bens dados em garantia (máx. 30 dias)",
+            "arquivos_para_levar": [
+                "Número da matrícula do imóvel urbano/rural ou escritura pública",
+                "Dados dos sócios avalistas e cônjuges (certidão de estado civil para outorga uxória)",
+            ],
+            "comprovante_saida": "Certidão de Inteiro Teor e Ônus Reais anexada na pasta 03_GARANTIA.",
+        },
+        {
+            "ordem": 4,
+            "tipo": "AGENCIA_FINANCEIRA_PROTOCOLO_FINAL",
+            "entidade_competente": polo_basa["agencia"] if uf == "TO" else f"Agência Operadora — {fundo}",
+            "onde_ir": f"{polo_basa['municipio_polo']} ({polo_basa['abrangencia']})",
+            "quem_procurar": polo_basa["setor_atendimento"],
+            "demanda_a_resolver": "Protocolo Oficial da Carta Consulta e do Dossiê Eletrônico Completo (SPDOC / e-FNO) para abertura da análise técnica e comitê de crédito",
+            "arquivos_para_levar": [
+                "Minuta de Despacho Formal impressa em 2 vias (para carimbo de protocolo no canhoto)",
+                "Pen drive / arquivo `Dossie_Eletronico.zip` com as pastas 00_REVISAO_BANCARIA a 05_CONTRATACAO",
+                "Projeto Definitivo de Viabilidade assinado + Planilha Bancária XLSX + Payload e-FNO",
+            ],
+            "comprovante_saida": "Número oficial de Protocolo SPDOC / e-FNO registrado em `POST /processos/{id}/despachar` na plataforma.",
+        },
+    ]
+    return agencias
+
+
+def _fechamento_ciclo_tabela_inicial(
+    inp: Any,
+    kpis: Dict[str, Any],
+    trabalhista: Dict[str, Any],
+    cofre: Dict[str, Any],
+    proc: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Conecta o projeto e o despacho presencial de volta à Tabela Inicial
+    (`viabilidade_graph.strategic_vectors`: 1993 ASPLAN → 2026 FNO → Tocantins 2045)."""
+    d = _as_dict(inp)
+    code = str(d.get("vetor_tocantins_2045_code") or "TOCANTINS_2045")
+    vetores = {v["code"]: v for v in territorial.FALLBACK_VECTORS}
+    vetor_atual = vetores.get(code) or vetores.get("TOCANTINS_2045") or territorial.FALLBACK_VECTORS[-1]
+    vetor_1993 = vetores.get("PET_1993_2010") or territorial.FALLBACK_VECTORS[0]
+
+    ind_viab = kpis.get("indicadores_viabilidade") or {}
+    vpl = float(ind_viab.get("vpl_liquido_12aa_rs") or 0.0)
+    icsd = float(
+        ((kpis.get("solvencia_bancaria") or {}).get("politica") or {}).get("dscr_minimo_observado")
+        or (kpis.get("solvencia_bancaria") or {}).get("icsd_minimo_operacional")
+        or 0.0
+    )
+    status_proc = (proc or {}).get("status") or "em_preparacao"
+
+    etapas = [
+        {
+            "etapa": 1,
+            "nome": "Diagnóstico Territorial e Vocação (Tabela Inicial 1993 → 2045)",
+            "referencia_tabela_inicial": f"{vetor_atual['code']} — {vetor_atual['title']} ({vetor_atual['horizon']})",
+            "linhagem_1993": vetor_1993["title"] if vetor_1993 else "Plano Estratégico do Tocantins 1993–2010 (ASPLAN)",
+            "concluida": True,
+        },
+        {
+            "etapa": 2,
+            "nome": "Engenharia Financeira Determinística no Grafo DAG (Usos ≡ Fontes)",
+            "referencia_tabela_inicial": f"VPL {_fmt_brl(vpl)} | ICSD Mínimo {icsd:.2f}x (piso 1,30x)",
+            "concluida": vpl > 0 and icsd >= 1.30,
+        },
+        {
+            "etapa": 3,
+            "nome": "Revisão do Plano e Otimização dos Processos Trabalhistas",
+            "referencia_tabela_inicial": (
+                f"{trabalhista['empregos_diretos_formais']} empregos diretos + "
+                f"{trabalhista['empregos_indiretos_estimados_to1993']} indiretos (+70% matriz ASPLAN 1993)"
+            ),
+            "concluida": True,
+        },
+        {
+            "etapa": 4,
+            "nome": "Acúmulo de Arquivos Obrigatórios no Cofre do Dossiê",
+            "referencia_tabela_inicial": (
+                f"{cofre['total_ja_acumulados']}/{cofre['total_documentos_mapeados']} "
+                f"arquivos acumulados ({cofre['indice_acumulo_pct']}%)"
+            ),
+            "concluida": cofre["bloqueantes_protocolo_restantes"] == 0,
+        },
+        {
+            "etapa": 5,
+            "nome": "Despacho Preparado e Protocolo nas Agências Competentes",
+            "referencia_tabela_inicial": f"Status operacional: {status_proc}",
+            "concluida": status_proc in ("despachado", "concluido"),
+        },
+    ]
+
+    return {
+        "vetor_tabela_inicial": vetor_atual,
+        "linhagem_historica_1993": vetor_1993,
+        "etapas_ciclo": etapas,
+        "etapas_concluidas": sum(1 for e in etapas if e["concluida"]),
+        "total_etapas": len(etapas),
+        "proxima_etapa_humana": (
+            "Emitir certidões digitais pendentes (CNDT/CRF-FGTS/RFB) e comparecer à agência competente com a Minuta de Despacho"
+            if status_proc not in ("despachado", "concluido")
+            else "Acompanhar análise técnica e liberação das parcelas junto ao agente financeiro"
+        ),
+    }
+
+
+def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
+    """Renderiza a Minuta de Despacho Formal + Guia de Comparecimento às
+    Agências Competentes + Canhoto de Protocolo Presencial em Markdown/A4."""
+    proj = pacote["resumo_projeto"]
+    trab = pacote["revisao_plano_e_processos_trabalhistas"]
+    cofre = pacote["cofre_acumulo_arquivos_obrigatorios"]
+    agencias = pacote["roteiro_agencias_competentes"]
+    ciclo = pacote["fechamento_ciclo_tabela_inicial"]
+    agencia_principal = agencias[-1] if agencias else {}
+
+    linhas = [
+        "# DESPACHO EXECUTIVO DE ENCAMINHAMENTO À AGÊNCIA COMPETENTE",
+        f"**Plataforma Desenvolve TO — Planejamento Estratégico Tocantins 2045**",
+        "",
+        f"- **Data de Emissão**: {pacote['gerado_em'][:10]}",
+        f"- **Processo / Referência**: `{pacote.get('numero_processo') or pacote.get('project_id') or 'PRE-PROTOCOLO'}`",
+        f"- **Ao(À)**: **{agencia_principal.get('entidade_competente', 'Agência de Fomento Competente')}**",
+        f"- **Setor / Destinatário**: {agencia_principal.get('quem_procurar', 'Gerência de Fomento e Crédito')}",
+        f"- **Município de Jurisdição**: {proj['municipio']}/{proj['uf']}",
+        "",
+        "---",
+        "",
+        "## 1. IDENTIFICAÇÃO DO PROPONENTE E ENQUADRAMENTO NA TABELA INICIAL (1993 → 2026 → 2045)",
+        "",
+        f"Encaminhamos para protocolo, recepção documental e abertura de análise técnica e creditícia o dossiê completo do empreendimento **{proj['razao_social']}** (CNPJ/CPF: `{proj['cnpj_ou_cpf']}`), voltado à produção/operação de **{proj['produto_principal']}** no município de **{proj['municipio']}/{proj['uf']}**.",
+        "",
+        f"- **Vetor da Tabela Inicial (`strategic_vectors`)**: `{ciclo['vetor_tabela_inicial']['code']}` — {ciclo['vetor_tabela_inicial']['title']}",
+        f"- **Fundo Constitucional / Linha Competente**: {proj['fundo_competente']}",
+        f"- **Investimento Total (Usos ≡ Fontes)**: {proj['usos_total_fmt']} (Financiamento pleiteado: {proj['financiamento_fmt']})",
+        f"- **Indicadores Auditados no Grafo DAG**: VPL {proj['vpl_fmt']} | TIR {proj['tir_pct']:.2f}% a.a. | ICSD Mínimo {proj['icsd_min']:.2f}x",
+        "",
+        "## 2. REVISÃO DO PLANO E CONFORMIDADE TRABALHISTA / PREVIDENCIÁRIA",
+        "",
+        f"- **Geração de Empregos Diretos Formais**: **{trab['empregos_diretos_formais']} posto(s)** (+ **{trab['empregos_indiretos_estimados_to1993']} indiretos estimados** pela matriz de encadeamento ASPLAN 1993)",
+        f"- **Folha Anual Consolidada (MOD + MOI + Pró-Labore)**: {_fmt_brl(trab['folha_anual_total_rs'])} (Encargos sociais: {trab['encargos_sociais_pct']:.1f}%)",
+        f"- **Investimento por Emprego Direto Gerado**: {_fmt_brl(trab['investimento_por_emprego_direto_rs'])}",
+        "",
+        "### 2.1 Quadro de Obrigações Trabalhistas e Certidões Obrigatórias",
+        "",
+        "| Código | Obrigação / Certidão | Órgão | Status | Emissão Rápida |",
+        "| :--- | :--- | :--- | :--- | :--- |",
+    ]
+    for ob in trab["obrigacoes_trabalhistas"]:
+        linhas.append(
+            f"| `{ob['codigo']}` | {ob['titulo']} ({ob['base_legal']}) | {ob['orgao']} | **{ob['status'].upper()}** | {ob['url_emissao']} |"
+        )
+
+    linhas += [
+        "",
+        "### 2.2 Parecer de Revisão Preventiva do Plano de Negócios",
+        "",
+    ]
+    for pt in trab["pontos_revisao_plano"]:
+        linhas.append(f"- **{pt['eixo']}**: {pt['diagnostico']} → *Ação*: {pt['acao_recomendada']}")
+
+    linhas += [
+        "",
+        "## 3. INVENTÁRIO DE ACÚMULO DE ARQUIVOS OBRIGATÓRIOS NO DOSSIÊ",
+        "",
+        f"Progresso de acúmulo documental: **{cofre['total_ja_acumulados']}/{cofre['total_documentos_mapeados']} documentos acumulados ({cofre['indice_acumulo_pct']}%)**.",
+        "",
+        "### 3.1 Arquivos Já Acumulados no Dossiê Eletrônico",
+        "",
+    ]
+    for doc in cofre["ja_acumulados"]:
+        linhas.append(f"- [x] **[{doc['fase'].upper()}]** {doc['documento']} *(Origem: {doc['origem']})*")
+
+    if cofre["emissao_imediata_digital"]:
+        linhas += [
+            "",
+            "### 3.2 Certidões de Emissão Digital Imediata (Emitir Antes de Sair para a Agência)",
+            "",
+        ]
+        for doc in cofre["emissao_imediata_digital"]:
+            bloq = " **[BLOQUEIA PROTOCOLO]**" if doc["bloqueia_protocolo"] else ""
+            linhas.append(
+                f"- [ ] **[{doc['fase'].upper()}]** {doc['documento']}{bloq} — Emitir em: {doc['url_emissao_direta']}"
+            )
+
+    if cofre["coleta_presencial_ou_tecnica"]:
+        linhas += [
+            "",
+            "### 3.3 Documentos de Coleta Presencial / Assinatura Técnica",
+            "",
+        ]
+        for doc in cofre["coleta_presencial_ou_tecnica"]:
+            bloq = " **[BLOQUEIA PROTOCOLO]**" if doc["bloqueia_protocolo"] else ""
+            linhas.append(
+                f"- [ ] **[{doc['fase'].upper()}]** {doc['documento']}{bloq} *(Emissor: {doc['orgao_emissor']})*"
+            )
+
+    linhas += [
+        "",
+        "## 4. ROTEIRO DE COMPASSOS E AGÊNCIAS COMPETENTES PARA O PORTADOR (PESSOA REAL)",
+        "",
+    ]
+    for ag in agencias:
+        linhas += [
+            f"### Passo {ag['ordem']} — {ag['entidade_competente']}",
+            f"- **Onde comparecer**: {ag['onde_ir']}",
+            f"- **Quem procurar**: {ag['quem_procurar']}",
+            f"- **O que resolver**: {ag['demanda_a_resolver']}",
+            f"- **O que levar em mãos**: {'; '.join(ag['arquivos_para_levar'])}",
+            f"- **O que trazer de volta**: {ag['comprovante_saida']}",
+            "",
+        ]
+
+    linhas += [
+        "---",
+        "",
+        "## 5. MINUTAS ESPECÍFICAS POR ENTIDADE ENVOLVIDA (PREFEITURA, AMBIENTAL, TRIPARTITE TO-2045 E BANCO)",
+        "",
+    ]
+    for dp in pacote.get("despachos_por_entidade") or []:
+        linhas += [
+            f"### {dp['id']} — {dp['destinatario']}",
+            f"**Finalidade**: {dp['finalidade']}",
+            "",
+            "```text",
+            dp["minuta_texto"],
+            "```",
+            "",
+        ]
+
+    linhas += [
+        "---",
+        "",
+        "## 6. REQUERIMENTO DE PROTOCOLO E CANHOTO DE RECEBIMENTO NA AGÊNCIA",
+        "",
+        "Pelo presente instrumento, o proponente abaixo identificado requer a recepção formal da Carta Consulta e do Dossiê Eletrônico de Viabilidade Técnico-Econômico-Financeira para enquadramento e análise junto a esta agência competente.",
+        "",
+        "Local e Data: ____________________________, ____ de __________________ de 2026.",
+        "",
+        "Assinatura do Proponente / Representante Legal: _________________________________________",
+        "",
+        "---",
+        "### ✂️ CANHOTO DE PROTOCOLO PRESENCIAL (DESTACAR / CARIMBAR NA AGÊNCIA COMPETENTE)",
+        "| Campo de Controle | Preenchimento pela Agência / Entidade Competente |",
+        "| :--- | :--- |",
+        f"| **Proponente / CNPJ-CPF** | {proj['razao_social']} (`{proj['cnpj_ou_cpf']}`) |",
+        f"| **Agência Recebedora** | {agencia_principal.get('entidade_competente', '____________________________________')} |",
+        "| **Nº do Protocolo (SPDOC / e-FNO / SEI)** | `____________________________________________________` |",
+        "| **Nome e Matrícula do Atendente** | `____________________________________________________` |",
+        "| **Data, Hora e Carimbo de Recepção** | `____/____/2026 às ____:____h` |",
+        "",
+    ]
+    return "\n".join(linhas)
+
+
+def build_agency_dispatch_package(
+    kpis: Dict[str, Any],
+    inp: Any,
+    proc: Optional[Dict[str, Any]] = None,
+    project_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Constrói o pacote completo de Revisão Trabalhista/Plano + Acúmulo de
+    Arquivos Obrigatórios + Roteiro de Agências Competentes + Fechamento do
+    Ciclo da Tabela Inicial + Minuta de Despacho pronta para impressão."""
+    d = _as_dict(inp)
+    usos = kpis.get("usos_e_fontes") or {}
+    ind = kpis.get("indicadores_viabilidade") or {}
+    enq = kpis.get("enquadramento_e_financiadores") or {}
+    solv = kpis.get("solvencia_bancaria") or {}
+
+    icsd_min = float(
+        (solv.get("politica") or {}).get("dscr_minimo_observado")
+        or solv.get("icsd_minimo_operacional")
+        or 0.0
+    )
+
+    resumo_projeto = {
+        "razao_social": d.get("razao_social") or "Empreendimento Proponente",
+        "cnpj_ou_cpf": d.get("cnpj_ou_cpf") or "Não informado",
+        "municipio": d.get("municipio") or "Palmas",
+        "uf": d.get("uf") or "TO",
+        "produto_principal": d.get("produto_principal") or "Produção Agroindustrial",
+        "setor": d.get("setor") or "INDUSTRIA",
+        "fundo_competente": enq.get("fundo_constitucional_competente") or "FNO — Banco da Amazônia (BASA)",
+        "usos_total_rs": float(usos.get("usos_total_rs") or 0.0),
+        "usos_total_fmt": _fmt_brl(usos.get("usos_total_rs") or 0.0),
+        "financiamento_rs": float(usos.get("financiamento_fomento_rs") or 0.0),
+        "financiamento_fmt": _fmt_brl(usos.get("financiamento_fomento_rs") or 0.0),
+        "vpl_rs": float(ind.get("vpl_liquido_12aa_rs") or 0.0),
+        "vpl_fmt": _fmt_brl(ind.get("vpl_liquido_12aa_rs") or 0.0),
+        "tir_pct": float(ind.get("tir_interna_6_anos_pct") or 0.0),
+        "icsd_min": icsd_min,
+    }
+
+    trabalhista = avaliar_conformidade_trabalhista_e_plano(inp, kpis, proc=proc)
+    cofre = acumular_arquivos_obrigatorios(inp, kpis, proc=proc)
+    agencias = _roteiro_agencias_competentes(inp, kpis, cofre)
+    ciclo = _fechamento_ciclo_tabela_inicial(inp, kpis, trabalhista, cofre, proc=proc)
+
+    pacote: Dict[str, Any] = {
+        "gerado_em": datetime.now(timezone.utc).isoformat(),
+        "project_id": project_id or (proc or {}).get("project_id"),
+        "processo_id": (proc or {}).get("id"),
+        "numero_processo": (proc or {}).get("numero"),
+        "resumo_projeto": resumo_projeto,
+        "revisao_plano_e_processos_trabalhistas": trabalhista,
+        "cofre_acumulo_arquivos_obrigatorios": cofre,
+        "roteiro_agencias_competentes": agencias,
+        "fechamento_ciclo_tabela_inicial": ciclo,
+    }
+    pacote["despachos_por_entidade"] = gerar_despachos_por_entidade(pacote)
+    pacote["minuta_despacho_agencia_md"] = render_minuta_despacho_agencia_md(pacote)
+    return pacote

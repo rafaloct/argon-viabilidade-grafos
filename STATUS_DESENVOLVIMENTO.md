@@ -32,6 +32,7 @@
 | M109 | Token opt-in `X-Collect-Token` em `/projects/collect-response` (`COLLECT_RESPONSE_TOKEN`) | pytest: 403 sem/errado, 200 correto | ✅ PR #24 `c344636` — wiring n8n parked c/ M106 |
 | M110 | Logging `desenvolveto` (warm-up, rate-limit trips, 403s, notify — telefone mascarado) | suite limpa | ✅ PR #25 `824e7b3` |
 | M111 | `/health` enriquecido (feed + uptime) + `on_event`→lifespan + `/config/public` não expõe chave não-anon (guarda role no JWT) | pytest 673: anon servida, service_role barrada; 1 warning só (httpx/testclient 3rd-party) | ✅ PR #26 `1355644` |
+| M112–M115 | Agent Toolkit for AWS (`sa-east-1`, `634781127625`) + Stack CFN `desenvolveto-governance-sa-east-1` (Bucket S3 Vault + Guardrail `leizat77ge1c` + Budget US$ 200) + Roteador Frontier (`mistral-large-3-675b` 219ms, `deepseek.v3.2` 236ms, `qwen3-vl-235b` 331ms, `claude-sonnet-4-6`) + Revisão Trabalhista/Simulador CLT + 4 Despachos por Entidade (incl. Termo Tripartite TO-2045) + Orquestrador E2E Paralelo (`POST /projects/run-e2e-cycle` em 1,72s) + Auto-Ancoragem Proporcional em `PRESETS_TO` | pytest 679 verdes + E2E live S3/Bedrock | ✅ Ciclo #002 |
 
 ## Integrações operacionais (verificadas live)
 
