@@ -6,8 +6,12 @@ name: Runner Maintenance — Disk Cleanup (self-hosted)
 # device" ao baixar actions/checkout. Este job NÃO usa `uses:` (nada de
 # actions/checkout) justamente para conseguir iniciar com disco quase cheio.
 #
-# Disparo: apenas `gh workflow run runner-maintenance.yml --ref develop`.
+# Disparo: automático em todo push para develop/main (o workflow_dispatch
+# só é registrável após existir no branch default — até lá, o gatilho push
+# garante a limpeza contínua do runner a cada integração).
 on:
+  push:
+    branches: [main, develop]
   workflow_dispatch:
 
 jobs:
@@ -21,10 +25,11 @@ jobs:
           du -sh ~/actions-runner/_work 2>/dev/null || true
           docker system df 2>/dev/null || true
 
-      - name: Docker prune (imagens/volumes/cache de builds CI)
+      - name: Docker prune (containers parados + TODO o build cache + imagens soltas)
         run: |
-          docker system prune -af --volumes 2>/dev/null || true
+          docker container prune -f 2>/dev/null || true
           docker builder prune -af 2>/dev/null || true
+          docker image prune -af 2>/dev/null || true
 
       - name: Package-manager caches
         run: |
