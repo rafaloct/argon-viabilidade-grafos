@@ -269,3 +269,17 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes e Validação**:
   - `746 passed` (`python3 -m pytest -q`) + Golden Master intacto (`python3 -m src.cli --self-test`).
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+
+---
+
+## Ciclo #022 — Observatório: Validação visual/funcional do render em produção (`2026-11-17T13:02:00Z`)
+- **Frente Escolhida (Fila P3 — Observatório)**:
+  - Validado o Observatório em produção (`https://desenvolveto.ipexdesenvolvimento.cloud`) via `curl` e simulação de DOM/JS em Node.js (`vm.Script`) sobre o HTML e os dados reais servidos por `desenvolveto-prod`:
+    1. **Primeira carga**: `GET /` HTTP 200 (`443.378` bytes, script inline sem erros de sintaxe); `GET /territorial/municipalities` HTTP 200 (`139/139`, `ibge+base_enriquecida`); `GET /territorial/opportunities` HTTP 200 (`2.010` oportunidades = `1.959` Transferegov + `11` DOE-TO + snapshot, dotação total `R$ 6,03 Bi`); `filterOpportunities()` renderiza exatamente `OPP_PAGE_SIZE = 60` cards e exibe `#oppLoadMoreBtn` (`display: block`, `"Carregar mais oportunidades (1950 restantes)"`). Todos os `2.010` cards renderizam sem `NaN` ou `undefined`.
+    2. **Filtros**: categorias do `<select id="oppCategorySelect">` (`Emenda Parlamentar` -> 3, `Transferência Especial` -> 1.961, `Incentivo Fiscal` -> 2, `Linha Constitucional` -> 2, `Fomento Científico` -> 1) e busca textual (`agroindústria` -> 4, `estradas` -> 94, `solar` -> 4, `Palmas` -> 34) e filtros municipais (`region=Norte` -> 40, `search=soja` -> 11) respondem HTTP 200; filtros com `<= 60` itens ocultam `#oppLoadMoreBtn` (`display: none`).
+    3. **"Carregar mais oportunidades"**: `renderOppBatch()` incrementa de `60` -> `120` (`1890 restantes`) -> `180` (`1830 restantes`), e no filtro `estradas` (`94` itens) passa de `60` (`34 restantes`) para `94` ocultando o botão ao esgotar.
+    4. **Execução financeira sob demanda**: `GET /territorial/planos-acao/14055/execucao` HTTP 200 (`disponivel: true`).
+- **Testes e Validação**:
+  - `746 passed` (`python3 -m pytest -q`) + Golden Master intacto (`python3 -m src.cli --self-test`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
