@@ -987,6 +987,23 @@
     .wiz-warn-box { margin-bottom: 0.9rem; padding: 0.7rem 0.9rem; border-radius: 8px; background: #fdf3e4; border: 1px solid rgba(138, 92, 14, 0.45); font-size: 0.82rem; color: #5C4E42; }
     .wiz-kpi-strip { display: flex; gap: 1.2rem; flex-wrap: wrap; padding: 0.65rem 0.9rem; background: #eef4ee; border: 1px solid rgba(46, 111, 64, 0.3); border-radius: 8px; font-size: 0.82rem; color: #2E6F40; }
     .wiz-nav .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+    /* ===== UX-4: COACH CONTEXTUAL DETERMINÍSTICO (templates por nó do DAG) ===== */
+    .coach-panel {
+      margin-top: 0.7rem; padding: 0.7rem 0.95rem;
+      background: #f7f2e2; border: 1px solid var(--border-papel);
+      border-left: 3px solid var(--accent-capim-dourado);
+      border-radius: 8px; font-size: 0.82rem; line-height: 1.5; color: #5C4E42;
+    }
+    .coach-head { display: flex; align-items: center; gap: 0.45rem; font-weight: 800; color: var(--ocre-darkest); font-size: 0.84rem; }
+    .coach-progress { margin-left: auto; font-weight: 800; font-size: 0.78rem; color: #2E6F40; }
+    .coach-item { margin-top: 0.55rem; padding: 0.55rem 0.75rem; background: #fffdf4; border: 1px dashed var(--card-border); border-radius: 7px; }
+    .coach-item.warn { border-left: 3px solid var(--ocre); }
+    .coach-item.ok { border-left: 3px solid #2E6F40; }
+    .coach-item .ci-t { font-weight: 800; color: #4a3b20; }
+    .coach-item .ci-doc { display: inline-block; margin-top: 0.28rem; padding: 0.1rem 0.5rem; background: #efe6c8; border-radius: 999px; font-size: 0.72rem; color: #5C4E42; }
+    .coach-item .ci-ex { color: var(--text-muted); font-style: italic; }
+    .coach-item b { color: var(--primary); }
     @media (max-width: 640px) { .wiz-dot-label { display: none; } }
 
     .mun-info-card {
@@ -1698,6 +1715,16 @@
           </div>
           <div class="wiz-progress" title="Progresso do preenchimento"><div id="wizProgressFill"></div></div>
           <div id="wizStageHead"><b id="wizStageTitle">Etapa 1 de 6 — Identificação</b><span id="wizStageSub">Quem é a empresa, onde fica e o que ela produz.</span></div>
+          <!-- UX-4: painel do coach contextual — insights por nó pendente do DAG
+               (POST /coach/insights; templates determinísticos, sem LLM) -->
+          <div id="coachPanel" class="coach-panel" style="display:none;">
+            <div class="coach-head">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg>
+              <span>Coach do projeto</span>
+              <span id="coachProgress" class="coach-progress"></span>
+            </div>
+            <div id="coachBody"></div>
+          </div>
         </div>
 
         <form id="viabilityForm" class="wiz-guided" onsubmit="event.preventDefault(); evaluateProject();">
@@ -3201,6 +3228,7 @@
       if (f) f.classList.toggle('active', !guided);
       try { localStorage.setItem('dto_wiz_mode', wizMode); } catch (e) {}
       if (guided) wizShowStage(wizStage);
+      else coachSchedule();
     }
 
     function wizShowStage(n) {
@@ -3223,6 +3251,7 @@
       if (next) next.innerHTML = (wizStage === 6) ? 'Voltar ao início ↺' : 'Continuar →';
       if (wizStage === 6) wizRenderReview();
       if (wizStage === 2) wizUpdatePorte();
+      coachSchedule();
     }
 
     function wizGoTo(n) {
@@ -3423,8 +3452,82 @@
         form.dataset.wizBound = '1';
         form.addEventListener('change', () => wizApplyConditionals());
         form.addEventListener('input', () => { wizUpdatePorte(); });
+        // UX-4: o coach reage às mesmas mudanças, em listeners próprios —
+        // preserva o contrato dos listeners UX-2 e o debounce evita rajada.
+        form.addEventListener('change', () => coachSchedule());
+        form.addEventListener('input', () => coachSchedule());
       }
       wizApplyConditionals();
+      coachSchedule();
+    }
+
+    // -------- UX-4: coach contextual determinístico --------
+    // Painel que lê o estado do DAG via POST /coach/insights (templates por nó
+    // pendente + alertas_integridade + insights de KPI do último evaluate) —
+    // sem LLM. Filtra os insights pela etapa ativa do wizard; no modo
+    // "formulário completo" (e na Revisão) exibe tudo.
+    let _coachTimer = null;
+
+    function coachSchedule() {
+      if (_coachTimer) clearTimeout(_coachTimer);
+      _coachTimer = setTimeout(coachRefresh, 700);
+    }
+
+    function _coachItemPendente(i) {
+      return '<div class="coach-item">' +
+        '<div class="ci-t">📌 ' + escHTML(i.titulo) + '</div>' +
+        '<div>' + escHTML(i.por_que) + '</div>' +
+        '<div><b>O que fazer:</b> ' + escHTML(i.o_que_fazer) + '</div>' +
+        '<div><span class="ci-doc">📄 ' + escHTML(i.documento) + '</span></div>' +
+        '<div class="ci-ex">' + escHTML(i.exemplo) + '</div>' +
+        '</div>';
+    }
+
+    function _coachItemAlerta(a) {
+      return '<div class="coach-item warn">' +
+        '<div class="ci-t">⚠️ Confirmar ' + escHTML(a.rotulo || a.campo) + '</div>' +
+        '<div>' + escHTML(a.motivo || '') + '</div>' +
+        '<div><b>O que fazer:</b> ' + escHTML(a.o_que_fazer) + '</div>' +
+        '</div>';
+    }
+
+    function _coachItemKpi(k) {
+      return '<div class="coach-item' + (k.severidade === 'alta' ? ' warn' : '') + '">' +
+        '<div class="ci-t">📊 ' + escHTML(k.titulo) + '</div>' +
+        '<div>' + escHTML(k.detalhe || '') + '</div>' +
+        '<div><b>O que fazer:</b> ' + escHTML(k.o_que_fazer) + '</div>' +
+        '</div>';
+    }
+
+    async function coachRefresh() {
+      const panel = wizEl('coachPanel'), body = wizEl('coachBody'), prog = wizEl('coachProgress');
+      if (!panel || !body || !document.getElementById('viabilityForm')) return;
+      try {
+        const resp = await fetchJsonWithRetry('/coach/insights', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            inputs: getSimulatorInputs(),
+            result: (typeof lastEvaluatedResult !== 'undefined') ? lastEvaluatedResult : null
+          })
+        });
+        // Na etapa guiada filtra pela etapa ativa; modo completo e Revisão
+        // (etapa 6) mostram o painel inteiro — é o "estado do DAG" consolidado.
+        const etapa = (wizMode === 'guided' && wizStage < 6) ? wizStage : null;
+        const filtrar = i => (etapa === null || i.etapa === etapa);
+        const itens = (resp.alertas_integridade || []).filter(filtrar).map(_coachItemAlerta)
+          .concat((resp.insights || []).filter(filtrar).map(_coachItemPendente))
+          .concat((resp.insights_kpi || []).filter(filtrar).map(_coachItemKpi));
+        if (prog && resp.progresso) {
+          prog.textContent = resp.progresso.preenchidos + '/' + resp.progresso.total + ' dados essenciais';
+        }
+        body.innerHTML = itens.length
+          ? itens.join('')
+          : '<div class="coach-item ok"><div class="ci-t">✅ Nada pendente nesta etapa</div><div>' + escHTML(resp.resumo || '') + '</div></div>';
+        panel.style.display = 'block';
+      } catch (e) {
+        panel.style.display = 'none'; // best-effort — o coach nunca trava o formulário
+      }
     }
 
     async function loadSheetSections() {
@@ -5091,6 +5194,7 @@
         }
 
         document.getElementById('resultsPanel').style.display = 'block';
+        coachRefresh(); // UX-4: KPI insights do resultado recém-calculado
 
       } catch (e) {
         alert('Erro ao calcular projeto: ' + e.message);
