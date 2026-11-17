@@ -36,11 +36,11 @@ Cada tarefa é uma linha neste padrão:
 - [x] ADR-004 — Registrar no vault a decisão de versionamento do obsidian-vault (segredos fora via .gitignore, sincronização Livesync pendente) #argon #P1 → commit 057599e
 - [x] Migration Supabase — Versionar seed dos 6 vetores strategic_vectors (TO1993_*/TO2045_*) e policies RLS em `supabase/migrations/` #argon #P1 → commit 90a4a31
 - [x] Testes — Cobrir `src/despacho_agencia.py`: conformidade trabalhista (5 obrigações), cofre de arquivos em 3 grupos, roteiro de agências BASA e minutas de despacho com canhoto #argon #P1 → commit 0922b27
-- [x] Testes — Cobrir `src/aws_bedrock.py`: TaskTier router (reasoning/extraction/vision/deep_audit), fallback entre modelos, guardrail on/off, gate de orçamento 80% #argon #P1 → commit fe7b559
+- [x] Testes — Cobrir `src/aws_bedrock.py`: TaskTier router (reasoning/extraction/vision/deep_audit), fallback entre modelos, guardrail on/off, gate de orçamento 80% #argon #P1 → commit a17dfdd
 
 ### P2 — Persistência e integrações
 
-- [ ] parity_audit_logs — Persistir logs de auditoria de paridade Java↔Python usando `service_role` (ler valor do env do container via §4.3; pendência pós-cutover M72) #argon #P2 #ssh
+- [x] parity_audit_logs — Persistir logs de auditoria de paridade Java↔Python usando `service_role` (ler valor do env do container via §4.3; pendência pós-cutover M72) #argon #P2 #ssh → commit dbe097d
 - [ ] Java Core staging — Configurar credencial Postgres `fco_core_staging` no `desenvolveto-core-java-staging` (hoje H2 in-memory); verificar via MCP `dados` ou env do container #argon #P2 #ssh
 - [ ] Backfill — Persistir o grafo baseline do projeto Duty Charque via `POST /projects/evaluate?persist_graph=true` e conferir contagens (~152n/235e) no Supabase #argon #P2
 - [ ] M96 follow-ups — Deduplicação de documentos no pré-check socioambiental, formato numérico US e avaliação do CRUD Java fase 4 (opcional) #argon #P2
