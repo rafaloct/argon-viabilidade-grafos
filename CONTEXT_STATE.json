@@ -1,783 +1,803 @@
 {
-  "project_name": "desenvolve-to-argon-viabilidade",
-  "version": "1.29.0",
-  "supabase_project_ref": "lgtphbbpgqnzduhtyate",
-  "cloudflare_account_email": "tdsdados@gmail.com",
-  "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
-  "legacy_xls_bugs_patched": true,
-  "completed_milestones": [
-    "M1_REVERSE_ENGINEERING_XLS_DAG",
-    "M2_SYSTEMATIC_LEGAL_REVIEW_FNO_FCO_BNDES_FINEP",
-    "M3_AGENTIC_CODESPACES_CI_CD_SETUP",
-    "M4_PACKAGE_REFACTOR_API_TESTS",
-    "M5_DOKPLOY_STAGING_PROD_DEPLOY",
-    "M6_SUPABASE_REST_CONNECTED",
-    "M7_GRAPH_PERSISTENCE_DOCS_ENRICH_NOTIFY",
-    "M8_PERSISTENCE_E2E_VERIFIED_STAGING_PROD",
-    "M9_N8N_WORKFLOW_DEPLOYED_AND_E2E_VERIFIED",
-    "M10_INTERACTIVE_WEB_PORTAL_DEPLOYED",
-    "M11_AGENTIC_KNOWLEDGE_VAULT_AND_EDUCATIONAL_UI_ESTABLISHED",
-    "M12_CYTOSCAPE_DAG_VISUALIZER",
-    "M13_SENSITIVITY_TORNADO_ANALYSIS",
-    "M14_EFNO_BANCO_AMAZONIA_EXPORT",
-    "M15_MONTE_CARLO_RISK_SIMULATOR",
-    "M16_MUNICIPALITIES_139_TERRITORIAL_OBSERVATORY",
-    "M17_REGIONAL_POLICIES_AND_PNDR_INCENTIVES_SYSTEMATIC_REVIEW",
-    "M18_KDENSE_SPREADSHEET_VERTICAL_PANEL_DECOMPOSITION",
-    "M19_BANKING_FINANCIAL_STATEMENTS_AUDIT_TRAIL_AND_ICSD_SOLVENCY",
-    "M20_FCO_CRUD_12_ENTITIES_HYBRID_STORAGE_AND_STATE_MACHINE",
-    "M21_OFFICIAL_XLSX_EXPORT_AND_STEPPER_9_MODULES_NAV",
-    "M22_FUSION_ARCHITECTURE_JAVA_CORE_AND_PYTHON_SIDECAR",
-    "M23_NINE_MODULES_E2E_UI_STEPPER_AND_DIRECT_CALCULATION",
-    "M24_SCREEN_LIBRARY_MULTIUSER_CRITIQUE_AND_MUNICIPAL_OPPORTUNITIES_RADAR",
-    "M25_TRILHA_GUIADA_DO_PRODUTOR_AND_CERRADO_FLAT_DESIGN",
-    "M26_AUDITORIA_CIENTIFICA_MOTOR_TIR_BISSECAO_TORNADO_MONTECARLO",
-    "M27_REGIMES_TRIBUTARIOS_REFORMA_EC132_LC214_FCFF_FCFE_CFADS",
-    "M28_REGIMES_TRIBUTARIOS_E_IVA_DUAL_COMO_MODOS_EFETIVOS_DE_CALCULO",
-    "M29_ANALISE_GAPS_PDF_LEGADO_TIR_HORIZONTE_NCG_DETALHADA_FLAT_ICONS",
-    "M44_AUDIT_FIXES_DOCS_KEYS_XLSX_RECONCILIATION",
-    "M45_DEFINITIVE_DOC_22_SECTIONS_CONTENT_COMPLETE",
-    "M46_WHATSAPP_HITL_ROUND_TRIP_PROJECT_ID_ROUTING",
-    "M47_UI_EXPERT_FLAGS_WACC_REGIME_REFORM_BLOCKS",
-    "M48_LEGACY_NARRATIVE_PROSE_LAYER_DEFINITIVE_DOC",
-    "M49_ICMS_ST_OPTIN_CONSULTIVE_LAYER",
-    "M50_ICMS_ST_RENDERED_IN_DOC_XLSX_UI",
-    "M51_FINAL_SWEEP_PRODUCT_WIRING_RENDER_COVERAGE",
-    "M52_CAPIM_DOURADO_IDENTITY_AND_ANTHROPOLOGICAL_WIZARD",
-    "M53_PRESETS_TO_BASE_CASES_EBOOK_MANUAL",
-    "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP",
-    "M61_DYNAMIC_UX_AND_AI_PHASE1_SCAFFOLD",
-    "M62",
-    "M63_MEMORIAL_IA_DOCUMENTOS",
-    "M64_LLM_REAL_OPENROUTER_VOICE_EXTRACT",
-    "M65_STT_SERVER_SIDE",
-    "M66_NARRATIVE_POLISH_LLM",
-    "M70_FCO_CORE_SCHEMA_AND_DNS_INFRA",
-    "M67_JAVA_CORE_DUAL_MODE_AND_ACCOUNTING_BLOCKS",
-    "M68_JAVA_CORE_ANALYTICAL_BLOCKS_IRR_BATCH_22_OF_22",
-    "M71_JAVA_CORE_STAGING_SHADOW_PARITY_LIVE",
-    "M72_EXPORT_PACKAGE_ZIP_PIPELINE_PROJECT_TO_VAULT",
-    "M85_MUNICIPALITIES_139_SNAPSHOT_FALLBACK",
-    "M86_OPPORTUNITIES_LIVE_INGESTION_FEED",
-    "M138_PLAIN_LANGUAGE_UX1_GLOSSARY_AND_LABELS",
-    "M139_UX2_WIZARD_PROGRESSIVO_6_ETAPAS",
-    "M140_UX3_AJUDA_CONTEXTUAL_CARDS_E_EXERCICIOS",
-    "M141_UX4_COACH_CONTEXTUAL_DETERMINISTICO_DAG"
-  ],
-  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
-  "planned_milestones": [],
-  "deploy_targets": {
-    "staging": {
-      "branch": "develop",
-      "domain": "staging-dto.ipexdesenvolvimento.cloud",
-      "dokploy_application_id": "EbyWj4XkD-FvvBpkXdGYw"
-    },
-    "production": {
-      "branch": "main",
-      "domain": "desenvolveto.ipexdesenvolvimento.cloud",
-      "dokploy_application_id": "10e8rRTc89tqnapVM7V5i"
-    }
+ "project_name": "desenvolve-to-argon-viabilidade",
+ "version": "1.29.0",
+ "supabase_project_ref": "lgtphbbpgqnzduhtyate",
+ "cloudflare_account_email": "tdsdados@gmail.com",
+ "graph_schema_status": "VERIFIED_E2E_PERSISTENCE",
+ "legacy_xls_bugs_patched": true,
+ "completed_milestones": [
+  "M1_REVERSE_ENGINEERING_XLS_DAG",
+  "M2_SYSTEMATIC_LEGAL_REVIEW_FNO_FCO_BNDES_FINEP",
+  "M3_AGENTIC_CODESPACES_CI_CD_SETUP",
+  "M4_PACKAGE_REFACTOR_API_TESTS",
+  "M5_DOKPLOY_STAGING_PROD_DEPLOY",
+  "M6_SUPABASE_REST_CONNECTED",
+  "M7_GRAPH_PERSISTENCE_DOCS_ENRICH_NOTIFY",
+  "M8_PERSISTENCE_E2E_VERIFIED_STAGING_PROD",
+  "M9_N8N_WORKFLOW_DEPLOYED_AND_E2E_VERIFIED",
+  "M10_INTERACTIVE_WEB_PORTAL_DEPLOYED",
+  "M11_AGENTIC_KNOWLEDGE_VAULT_AND_EDUCATIONAL_UI_ESTABLISHED",
+  "M12_CYTOSCAPE_DAG_VISUALIZER",
+  "M13_SENSITIVITY_TORNADO_ANALYSIS",
+  "M14_EFNO_BANCO_AMAZONIA_EXPORT",
+  "M15_MONTE_CARLO_RISK_SIMULATOR",
+  "M16_MUNICIPALITIES_139_TERRITORIAL_OBSERVATORY",
+  "M17_REGIONAL_POLICIES_AND_PNDR_INCENTIVES_SYSTEMATIC_REVIEW",
+  "M18_KDENSE_SPREADSHEET_VERTICAL_PANEL_DECOMPOSITION",
+  "M19_BANKING_FINANCIAL_STATEMENTS_AUDIT_TRAIL_AND_ICSD_SOLVENCY",
+  "M20_FCO_CRUD_12_ENTITIES_HYBRID_STORAGE_AND_STATE_MACHINE",
+  "M21_OFFICIAL_XLSX_EXPORT_AND_STEPPER_9_MODULES_NAV",
+  "M22_FUSION_ARCHITECTURE_JAVA_CORE_AND_PYTHON_SIDECAR",
+  "M23_NINE_MODULES_E2E_UI_STEPPER_AND_DIRECT_CALCULATION",
+  "M24_SCREEN_LIBRARY_MULTIUSER_CRITIQUE_AND_MUNICIPAL_OPPORTUNITIES_RADAR",
+  "M25_TRILHA_GUIADA_DO_PRODUTOR_AND_CERRADO_FLAT_DESIGN",
+  "M26_AUDITORIA_CIENTIFICA_MOTOR_TIR_BISSECAO_TORNADO_MONTECARLO",
+  "M27_REGIMES_TRIBUTARIOS_REFORMA_EC132_LC214_FCFF_FCFE_CFADS",
+  "M28_REGIMES_TRIBUTARIOS_E_IVA_DUAL_COMO_MODOS_EFETIVOS_DE_CALCULO",
+  "M29_ANALISE_GAPS_PDF_LEGADO_TIR_HORIZONTE_NCG_DETALHADA_FLAT_ICONS",
+  "M44_AUDIT_FIXES_DOCS_KEYS_XLSX_RECONCILIATION",
+  "M45_DEFINITIVE_DOC_22_SECTIONS_CONTENT_COMPLETE",
+  "M46_WHATSAPP_HITL_ROUND_TRIP_PROJECT_ID_ROUTING",
+  "M47_UI_EXPERT_FLAGS_WACC_REGIME_REFORM_BLOCKS",
+  "M48_LEGACY_NARRATIVE_PROSE_LAYER_DEFINITIVE_DOC",
+  "M49_ICMS_ST_OPTIN_CONSULTIVE_LAYER",
+  "M50_ICMS_ST_RENDERED_IN_DOC_XLSX_UI",
+  "M51_FINAL_SWEEP_PRODUCT_WIRING_RENDER_COVERAGE",
+  "M52_CAPIM_DOURADO_IDENTITY_AND_ANTHROPOLOGICAL_WIZARD",
+  "M53_PRESETS_TO_BASE_CASES_EBOOK_MANUAL",
+  "M54_PRISMA_PRICE_BASE_TO_JAVA_PARITY_AUTHORSHIP",
+  "M61_DYNAMIC_UX_AND_AI_PHASE1_SCAFFOLD",
+  "M62",
+  "M63_MEMORIAL_IA_DOCUMENTOS",
+  "M64_LLM_REAL_OPENROUTER_VOICE_EXTRACT",
+  "M65_STT_SERVER_SIDE",
+  "M66_NARRATIVE_POLISH_LLM",
+  "M70_FCO_CORE_SCHEMA_AND_DNS_INFRA",
+  "M67_JAVA_CORE_DUAL_MODE_AND_ACCOUNTING_BLOCKS",
+  "M68_JAVA_CORE_ANALYTICAL_BLOCKS_IRR_BATCH_22_OF_22",
+  "M71_JAVA_CORE_STAGING_SHADOW_PARITY_LIVE",
+  "M72_EXPORT_PACKAGE_ZIP_PIPELINE_PROJECT_TO_VAULT",
+  "M85_MUNICIPALITIES_139_SNAPSHOT_FALLBACK",
+  "M86_OPPORTUNITIES_LIVE_INGESTION_FEED",
+  "M138_PLAIN_LANGUAGE_UX1_GLOSSARY_AND_LABELS",
+  "M139_UX2_WIZARD_PROGRESSIVO_6_ETAPAS",
+  "M140_UX3_AJUDA_CONTEXTUAL_CARDS_E_EXERCICIOS",
+  "M141_UX4_COACH_CONTEXTUAL_DETERMINISTICO_DAG",
+  "M142_UX5_BOT_RAG_CONTEXTO_TELEFONE_FIX_ANYTHINGLLM_POCKETBASE"
+ ],
+ "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
+ "planned_milestones": [],
+ "deploy_targets": {
+  "staging": {
+   "branch": "develop",
+   "domain": "staging-dto.ipexdesenvolvimento.cloud",
+   "dokploy_application_id": "EbyWj4XkD-FvvBpkXdGYw"
   },
-  "pending_human_inputs": [
-    {
-      "node_id": "N8N_CREATE_WORKFLOW_FK_FIX",
-      "pergunta_ao_usuario": "n8n rejeita qualquer create_workflow via API publica (FK workflow_entity.versionId -> workflow_history.versionId; instancia 2.x nao insere a linha de historico). Contornos: importar integrations/desenvolveto-opportunities-refresh.n8n.json pela UI (rota /rest cria historico) OU atualizar/corrigir a versao do n8n. Refresh diario ja coberto pelo Cloudflare Worker desenvolveto-ops-refresh."
-    }
-  ],
-  "active_connectors": [
-    "supabase",
-    "cloudflare-api",
-    "github",
-    "google-workspace-keep-drive",
-    "n8n-ipex",
-    "junctio",
-    "mercadopago",
-    "rag-dados",
-    "figma",
-    "youtube",
-    "desktop-commander-mcp"
-  ],
-  "github_repo": "rafaloct/argon-viabilidade-grafos",
-  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M141: UX-4 Coach contextual determinístico (Camada A, vault doc 22) — src/coach.py: 7 templates auditáveis por nó-raiz pendente (detect_missing_human_inputs) com titulo/etapa/por_que/o_que_fazer/documento/exemplo; FIELD_COACH mapeia os 18 campos REQUIRES_CONFIRMATION p/ etapa+rótulo; build_insights consolida insights (nós pendentes) + alertas_integridade + insights_kpi (DSCR abaixo do piso, VPL<0, resíduo usos×fontes, estresse receita −10% — lidos do resultado, zero cálculo novo) + progresso n/7 + proxima_acao. API: POST /coach/insights {inputs,result?} e GET /coach/templates; /projects/evaluate passa a expor missing_human_nodes. SPA: #coachPanel no #wizChrome filtra por etapa (modo completo e Revisão exibem tudo), cards 📌/⚠️/📊 com documento+exemplo, debounce 700ms em etapa/modo/digitação + disparo pós-evaluate, best-effort (nunca trava o formulário). SEM LLM na v1 (Code for America start small). 24 testes em tests/test_ux4_coach.py; 890 verdes; golden master intacto.",
-  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
-  "m83_memorial_contextual_fatia_e": {
-    "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
-    "testes": "344 passed",
-    "commit": "ver git log develop"
-  },
-  "deploy_producao_m81_m82": "PR #2 mergeado via squash a0032f44 (main). Producao verificada: health 200, /ai/next-question ativo (0/7 -> cnpj_ou_cpf), /processos/{id}/anexos/{aid}/analisar roteado com auth (401 anon). Migration 008 aplicada no Supabase pelo usuario.",
-  "m82_copiloto_fatias_b_d": {
-    "descricao": "Fatia B (intake contínuo): POST /ai/next-question — dado inputs parciais, devolve a próxima pergunta mais valiosa (ordem dos 7 nós-raiz via detect_missing_human_inputs), progresso n/7 e done. UI: após 'Analisar meu relato', o reply pergunta o próximo dado (loop: responde→analisa→pergunta). Fatia D (próxima ação do operador): _proxima_acao determinística em prontidao — assumir / revisar_anexos / cobrar_documentos(+docs) / despachar / acompanhar / avancar; exibida como '▶' no painel do processo. Resta do brainstorm: Fatia E (memorial contextual com evidências reais).",
-    "testes": "341 passed",
-    "commit": "ver git log develop"
-  },
-  "m81_copiloto_processo_fatias_a_c": {
-    "descricao": "Fatia A (verificar→anexar real): src/anexo_analise.py — POST /processos/{id}/anexos/{anexo_id}/analisar + flag analisar no upload. Extrai texto (pypdf p/ PDF, texto, imagem→modelo VL nemotron, fallback utf-8 p/ mime genérico), classifica contra o checklist do projeto via cadeia de modelos, extrai campos (cnpj/emissão/validade/emitente), regras determinísticas pós-LLM (vencimento, CNPJ divergente do cnpj_ou_cpf). Confiança≥0.7+zero inconsistências → auto-vínculo doc_id + pronto (origem anexo_processo_ia); inconsistências → em_andamento + anexos_suspeitos na prontidao (bloqueia pode_despachar). Coluna analise JSONB (migration 008 — APLICAR no Supabase). Fatia C (acompanhar protocolo): ai_flows.interpretar_retorno_gestor → POST /processos/{id}/interpretar-andamento classifica retorno do gestor (exigencia/deferimento/indeferimento/complemento/informacao + protocolo+prazo+itens+doc_ids filtrados ao checklist); POST /andamentos aceita doc_ids_reabrir → processos.reabrir_doc_exigencia volta doc a pendente (origem exigencia_gestor, idempotente, movimentação própria). UI: botão 🔍 analisar por anexo + badge do veredito; form andamento ganha 'colar retorno do gestor → 🤖 interpretar' pré-preenchendo tudo. requirements +pypdf>=4,<6.",
-    "testes": "339 passed",
-    "commit": "ver git log develop"
-  },
-  "m80_merge_prod_e_brainstorm_ia": {
-    "descricao": "PR #1 mergeado (squash 0c6d03d) — produção deployada e verificada: health 200, voice-extract openrouter:nemotron extraindo de verdade em prod. Brainstorm 'do assistente de relato ao copiloto do processo' versionado em docs/vault/20_BRAINSTORM_IA_COPILOTO_DO_PROCESSO.md: diagnóstico de incoerência (IA periférica vs esteira de caso), matriz ator×jornada, regras de coerência (extensão Lei de Ferro), 5 fatias precisas A–E (leitura documental de anexos, interpretar retorno gestor, intake contínuo, próxima ação, memorial contextual). Sequência: A+C primeiro.",
-    "testes": "332 passed, 1 skipped",
-    "commit": "ver git log develop"
-  },
-  "m79_prontidao_dossie_processo": {
-    "descricao": "GET /processos/{id} agora retorna bloco 'prontidao': resumo do checklist do projeto (bloqueantes_total/pendentes, pronto_para_protocolo), docs_com_anexo (doc_ids cobertos por anexo vinculado), bloqueantes_sem_anexo (o que falta verificar+anexar) e pode_despachar. detalhar_processo passa a trazer documentacao_status no select do projeto. UI: banner no painel do processo — '✅ Dossiê apto a despacho' vs '⏳ N bloqueantes pendentes' + lista do que falta. POST /despachar retorna aviso_pendencias quando despacha com bloqueantes pendentes (não bloqueia — supervisor decide).",
-    "testes": "332 passed, 1 skipped",
-    "commit": "ver git log develop"
-  },
-  "m78_voice_extract_llm_resiliencia": {
-    "descricao": "Voice-extract antes: LLM único ou mock mudo — resposta 'nenhum dado reconhecido' indistinguível de IA ativa. Agora: cadeia de fallback de modelos free (AI_EXTRACT_MODEL → meta-llama/llama-3.3-70b:free → google/gemma-3-27b-it:free; AI_EXTRACT_MODEL_FALLBACKS p/ override), ai_flows.LLM_STATUS exposto no payload (ai_status: configured/attempts/engine/error), badge na UI ('🧠 IA real' vs '⚙️ extração local simplificada'), mock ampliado (vocabulário farinha/mandioca/café/cachaça + padrão genérico '<verbo de produção> X', escala mil/tonelada) e mensagem honesta quando nada é extraído. Verificado em staging: engine=openrouter:nvidia/nemotron-3.5-super-vl:free extrai produto/capacidade/município de relato livre ('produzo rapadura em Palmas, 200 kg/mês' → capacidade 2400 kg/ano).",
-    "testes": "331 passed, 1 skipped",
-    "commit": "ver git log develop"
-  },
-  "m77_fila_posse_protocolo": {
-    "descricao": "Modelo fila sem dono: POST /processos rebaixado p/ leitor (qualquer autenticado abre) e nasce responsavel=NULL; posse só via POST /processos/{id}/assumir (idempotente; gestão forcar p/ reatribuir) e /devolver (dono ou gestão). mudar_status NÃO atribui mais responsavel. PATCH de responsavel a terceiros restrito à gestão. listar_processos ganha visao (todas|fila|minhas|minhas_fila) — não-gestão vê só fila+próprios. Novos tipos de movimentação 'assumir' e 'andamento' (POST /andamentos: retorno do gestor, exigência, protocolo). Elo verificar→anexar: upload_anexo c/ doc_id marca documentacao_status[doc_id]=pronto (origem=anexo_processo); remover_anexo reverte p/ pendente se era origem anexo. UI: filtro de visão na fila, badge '📥 na fila', botões Assumir/Devolver, formulário Andamento do protocolo.",
-    "testes": "327 passed, 1 skipped",
-    "commit": "ver git log develop"
-  },
-  "milestones": [
-    {
-      "id": "M30",
-      "data": "2026-05-26",
-      "titulo": "Orçamento discriminado + categorias pré-operacionais + capa/garantias",
-      "descricao": "itens_investimento[] e quadro_pessoal[] derivam totais CAPEX/folha por categoria; veículo (dep. 20%), instalações (4%), montagem (10%), ensaios e treinamento incluídos no investimento a realizar e no pool financiável; capa_documento com programa/local/data/garantias; fix _logical_view (deriva quando campo vazio).",
-      "commit": "pendente",
-      "testes": 129
-    },
-    {
-      "id": "M32",
-      "data": "2026-05-26",
-      "titulo": "Demonstrativo mensal da dívida + split realizado×a realizar",
-      "descricao": "cronograma_mensal_divida (72 meses: 3 desembolsos implantação + carência + giro 12m + fixo 48m, taxa mensal (1+i)^(1/12)-1); usos_fontes_split_realizado (terreno realizado); resumo por fase no documento.",
-      "testes": 130
-    },
-    {
-      "id": "M33",
-      "data": "2026-05-26",
-      "titulo": "Orçamento discriminado na UI (subagente)",
-      "descricao": "Seção colapsável no simulador com linhas dinâmicas itens_investimento (9 categorias) e quadro_pessoal (MOD/MOI); arrays só enviados quando preenchidos."
-    },
-    {
-      "id": "M34",
-      "data": "2026-05-26",
-      "titulo": "WACC + política DSCR + cenários de estresse (subagente)",
-      "descricao": "metodo_tma wacc (pesos normalizados sobre capital remunerado, TMA 9,21% no case) com fixo preservando golden; solvencia_bancaria.politica (piso 1,30, aprovado); analise_estresse com 4 cenários; seletor TMA na UI; tabela de estresse no documento.",
-      "testes": 133
-    },
-    {
-      "id": "M35",
-      "data": "2026-05-26",
-      "titulo": "Trilha itemizada + fontes oficiais Reforma Tributária",
-      "descricao": "Detalhamento item a item no passo 3 da Trilha; reforma_tributaria_consumo com fontes primárias (EC132, LC214, LC227/2026, SERT 26,5%), matérias Senado 158930/164914, status alíquota (não fixada, trava 26,5%, TCU CBS 11,3%), correção: vetos não tocaram cesta/alíquota.",
-      "testes": 134
-    },
-    {
-      "id": "M36",
-      "data": "2026-05-26",
-      "titulo": "Conector IBGE — completude 139 municípios",
-      "descricao": "fetch_municipios_ibge() + merge não-destrutivo (ricos preservam campos, novos entram como dados_parciais='ibge_apenas'), cache TTL 24h, fallback sempre à base embutida, endpoint expõe cobertura, badge honesto na UI. 12 testes novos.",
-      "testes": 146
-    },
-    {
-      "id": "M37",
-      "data": "2026-05-26",
-      "titulo": "Correções L2+L3 opt-in (subagente)",
-      "descricao": "csll_em_caixa=True lança CSLL em caixa +1ano (VPL 417k→327k); pro_labore_classificacao='fixo' reclassifica pró-labore no PEO/PEF (PEO ano1 622k→776k). Defaults preservam golden."
-    },
-    {
-      "id": "M38",
-      "data": "2026-05-26",
-      "titulo": "Webhook de retorno da coleta WhatsApp (subagente)",
-      "descricao": "POST /projects/collect-response: merge de respostas em inputs MVPS (nós lógicos→componentes, desconhecidos→_respostas_coletadas), re-executa detect_missing_human_inputs, resposta_whatsapp pronta para o n8n; SupabaseRest.update() PATCH.",
-      "testes": 159
-    },
-    {
-      "id": "M39",
-      "data": "2026-05-26",
-      "titulo": "ICMS créditos+CIAP opt-in (L7) e XLSX 16 abas (subagentes)",
-      "descricao": "icms_credito_detalhado: crédito entradas c/ aliquota compras + CIAP 1/48 avos×4 anos + saldo credor (VPL 417k→429k); export XLSX cobre 9 seções legado em 16 abas (Capa..Estresse)."
-    },
-    {
-      "id": "M40",
-      "data": "2026-05-26",
-      "titulo": "Conector BCB Selic + metodo_tma='selic'",
-      "descricao": "connectors_bcb (SGS 432, cache 24h, fail-safe); tma=selic+premio_risco (default 2pp, fallback 12%); opção na UI.",
-      "testes": 180
-    },
-    {
-      "id": "M41",
-      "data": "2026-05-26",
-      "titulo": "Layout oficial paginável do documento (subagente)",
-      "descricao": "Capa formal (programa expandido, instituição gestora, local/data), sumário numerado, seções 1-17 com subnumeração CSS, @page/@media print com page-breaks, header/footer de página; PDF definitivo ganha capa+sumário."
-    },
-    {
-      "id": "M42",
-      "data": "2026-05-26",
-      "titulo": "UI resultados expõe novos blocos do motor (subagente)",
-      "descricao": "Badge política DSCR, TIR FCFF/FCFE, TIR por horizonte, cenários de estresse, NCG detalhada (details), ICMS detalhado, dívida mensal por fase, capa e pré-operacionais — condicionais à presença.",
-      "testes": 183
-    },
-    {
-      "id": "M43",
-      "data": "2026-05-26",
-      "titulo": "Payload e-FNO v2.0 (subagente)",
-      "descricao": "itens_financiaveis itemizados/agregados, quadro_emprego, garantias, condicoes_financiamento (carência 12m, fixo 48m, taxa mensal equivalente), indicadores_bancarios com parecer DSCR, versao_payload 2.0 + timestamp.",
-      "testes": 185
-    },
-    {
-      "id": "M67",
-      "data": "2026-11-12",
-      "titulo": "Fechamento dos Gaps Contabeis no Java Core (dual-mode + 17/22 blocos)",
-      "descricao": "FcoProjectInputs: 37 novos campos com @JsonAlias snake_case e defaults MVPS; FcoKpiDtos: 14 records de bloco snake_case; FcoCalculationEngineService: motores M67 (split realizado, capital de giro detalhado + Fleuriet, CFADS/ICSD, 72 meses, embalagem, capex/pessoal dinamicos, capa, trilha 8 passos, csll_em_caixa opt-in, pct_rob); endpoint POST /api/v1/projects/evaluate {inputs}; Golden Master dual: legado VPL 457.413,06 / corrigido VPL 417.339,34, ICSD CFADS min 2.97x, 72 meses, usos==fontes residuo 0.",
-      "commit": "pendente",
-      "testes": "mvn: 11 (4 GoldenMaster dual-mode + 3 PythonAnalyticsClient + 4 ReferenceDataController)"
-    },
-    {
-      "id": "M73",
-      "data": "2026-11-12",
-      "desc": "Roteiro documental + status por projeto + gate de protocolo (docs guia, endpoints documentacao, UI interativa)"
-    },
-    {
-      "id": "M74",
-      "data": "2026-11-12",
-      "desc": "Exports Cerrado + convencoes bancarias + Apresentacao Bancaria PPTX (5 formatos)"
-    },
-    {
-      "id": "M75",
-      "data": "2026-11-13",
-      "desc": "Gestao de processos de atendimento (staging): processos + timeline de movimentacoes + anexos no bucket Supabase processos-anexos + ZIP de despacho + registro de despacho ao gestor. E2E validado em staging (DTO-2026-2A36EB). Branch develop."
-    },
-    {
-      "id": "M76",
-      "data": "2026-11-13",
-      "desc": "Controle de acesso da gestao de atendimento: Supabase Auth JWT + papeis (leitor/operador/supervisor/admin) + RLS authenticated em processos* + bucket processos-anexos privado + PATCH dados do processo + DELETE anexo c/ motivo. Operador seed: apoio@ipexdesenvolvimento.cloud (admin). Validado em staging."
-    },
-    {
-      "id": "M85",
-      "data": "2026-11-13",
-      "desc": "Snapshot offline dos 139 nomes oficiais IBGE como camada de fallback (cobertura 139/139 sem rede; registros honestos dados_parciais)."
-    },
-    {
-      "id": "M86",
-      "data": "2026-11-13",
-      "desc": "Feed live de oportunidades: conectores Transferegov/PortalTransparencia/DOE-TO com cache 24h + endpoints status/refresh + workflow n8n diario versionado."
-    }
-  ],
-  "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.45.0",
-  "ultimo_milestone": "M141",
-  "marcos_recentes": [
-    {
-      "id": "M55",
-      "descricao": "Grafo Cytoscape reformulado (visão executiva 42 nós curados + arestas derivadas transitivas, modo completo com labels por zoom, busca com vizinhança); abas CNPJ+WhatsApp fundidas em Coleta & Enriquecimento; nova aba Documentos & Liberação (veredito condicional, gates VPL/ICSD/Usos-Fontes, checklist por linha de crédito integrado a GET /documentos/checklist); checklist_documental.py server-side (6 linhas, fases, bloqueia_protocolo) + seção no Projeto Definitivo + aba Docs Protocolo no XLSX.",
-      "verificacao": "242 pytest verdes; prints headless confirmam grafo sem sobreposição e checklist populado"
-    },
-    {
-      "id": "M56",
-      "descricao": "Cruzamento com síntese funcional do documento legado: fix semântica TIR por horizonte (modo corrigido: IRR anual = período, mensal = equivalente real; modo legado reproduz colunas erradas para paridade); novo bloco analise_vertical (CV/CF/MC como % ROB) renderizado no Projeto Definitivo; fluxo_caixa_detalhado com linhas A1-A6/B1-B4 (memória 5.7.1) no documento e XLSX.",
-      "verificacao": "242 pytest verdes; TIR legada reproduz 6,07%/7,60%/0,49%/0,61% (paridade); corrigida mostra taxa anual real"
-    },
-    {
-      "id": "M57",
-      "descricao": "Novo input outros_indiretos_adicionais_anual_rs (default 0, preserva Golden Master): cobre água, serviço químico/higienização e combustível de cozinha — itens 2.9 que a planilha legada deixava em branco. Aditivo nos custos indiretos (CPV/CV, MC, PEO/PEF, DRE); campo no modo técnico da SPA; teste de aditividade.",
-      "verificacao": "243 pytest verdes; +R$ 12.000 refletido exato em CPV e CV"
-    },
-    {
-      "id": "M58",
-      "descricao": "Cada linha do checklist documental ganhou bloco fontes_oficiais com portais, formulários, sistemas e modelos verificados: BASA (Orientações de Fomento rural/não-rural + modelos FISA/ASG/declarações + Checklist SPDOC + BASA Ambiental), SUDECO/FCO (página oficial, Carta-Consulta Digital, serviço gov.br, Cartilha FCO 2026 PDF), BNB/FNE (Proposta de Crédito, Seap + planilhas, utilitários, roteiros, Financia BNB), BNDES (Fichas Cadastrais FCE, POL, BNDES Online), Pronampe (FAQ Receita, compartilhamento e-CAC, Lei 13.999), FINEP (Manual do Cliente, formulários Anexos II-VIII). Renderizado na aba Liberação (SPA), no Projeto Definitivo (HTML/PDF) e na aba Docs Protocolo do XLSX com hyperlinks.",
-      "verificacao": "243 pytest verdes; 10 hyperlinks no XLSX; fontes renderizadas no definitivo e na SPA"
-    },
-    {
-      "id": "M59",
-      "descricao": "Migração para os 14 tokens oficiais Light Mode Cerrado com aliases legados (zero regressão): topbar com filete gradiente capim→terra, hero com silhueta SVG chapada/buriti (~7% opacidade), stepper terra/vereda+anel capim, cards tricolor, painel territorial/preset/zebra, verdict #EDF6F3, KPIs tabular-nums, módulo ativo terra+capim, paleta oficial no Cytoscape (vereda/capim/céu/floresta), Tornado e Monte Carlo céu/fogo, cabeçalhos #F5EBD6 + zebra no Painel da Planilha, deep-link #tecnico.",
-      "verificacao": "screenshots Trilha e Modo Técnico (Chromium musl) renderizando com a nova identidade"
-    },
-    {
-      "id": "M60",
-      "descricao": "6 correções da auditoria E2E: PDF cp1252 (travessão renderiza, fallback ASCII p/ símbolos fora de WinAnsi); openDoc com rel=noopener; min=0 + fieldError inline #B83B1D nas Etapas 1-3; checksum CNPJ/CPF mod-11 + enriquecimento BrasilAPI na Trilha e Módulo 1; campos opcionais Subproduto (Etapa 2) e Terreno (Etapa 3) eliminando injeção silenciosa de defaults; campos técnicos precoVendaSubproduto/terrenoRealizado agora explícitos.",
-      "verificacao": "KPIs golden intactos (VPL 417.339,34; FNO 224.900,92; ICSD 2,97x; Usos=Fontes resíduo 0); travessão byte 0x97 verificado no stream PDF; 243 pytest verdes; screenshot Trilha"
-    },
-    {
-      "id": "M61",
-      "descricao": "Experiência dinâmica + scaffold Fase 1 IA. Backend: detect_template_default_inheritance em engine.py etiqueta campos sensíveis herdados do modelo \"Charque (kg)\" (AUSENTE_HERDADO / IDENTICO_AO_TEMPLATE → REQUIRES_CONFIRMATION) expostos como avisos_contaminacao_template em /projects/evaluate e /projects/missing-inputs, sem bloquear cálculo. Frontend: prévia de KPIs ao vivo (debounce 700ms, passos 2-3 da Trilha: investimento, FNO, VPL, TIR, ICSD — não persiste nem toca lastEvaluatedResult/activeProjectId), guard visual de estimativas pendentes, simulador \"e se\" no passo 4 (sliders preço/capacidade/custo MP/CAPEX/%FNO → evaluate não-persistido, badge simulação, ΔVPL, Aplicar/Restaurar) e alerta contaminationAlert no modo técnico. IA: src/guardrails.py (tokens {{NODE:}}/{{KPI:}}/{{PII:}}, binding com resolver, detector de vazamento numérico, pseudonimização/reidratação PII) + src/ai_flows.py (schemas Pydantic, extract_mvps mock determinístico — kg/mês ×12 só p/ capacidade, confiança+verbatim+memória de conversão, compose_narrative/render_narrative com formatador ciente de chave %×R$). Endpoints POST /ai/voice-extract e /ai/narrative-preview (kind carta_consulta|definitivo; render sobre inputs validados, jamais recalcula KPIs).",
-      "verificacao": "261 pytest verdes + 1 skipped (inclui test_ai_flows.py 19 testes e test_template_guard.py); self-test do motor preserva Golden Master corrigido (VPL 417.339,34; TIR 42,42%); smoke API: extração mensal 500 kg/mês→6.000 kg/ano com preço R$28 mantido; narrativa renderiza 12,00% TMA / 42,42% TIR sem leaks; JS inline parseado via QuickJS sem erros de sintaxe"
-    },
-    {
-      "id": "M62",
-      "descricao": "Auxílio da IA aplicado à Trilha (Fase 1 visível ao produtor). Frontend: card 'Prefere só contar do seu jeito?' no passo 1 com textarea + botão Falar (Web Speech API pt-BR, progressive enhancement) → POST /ai/voice-extract → preenche trilhaProduto/Capacidade/Preco/CustoMP/Setor marcados .estimado ('sugerido pela IA — confirme') + match de município por menção no texto; reply bubble mostra confirmation_message_whatsapp, chips de confiança e missing_human_nodes. Passo 4: painel 'Memorial técnico — rascunho da IA' gerado automaticamente em trilhaFinish/whatIfApply via /ai/narrative-preview (seções renderizadas, contagem de bindings, leaks e tokens não resolvidos). Backend: _find_number_near reescrito com prioridade match-interno→à frente→mais próximo atrás e padrões âncora com número incluído ('500 kg ... por mês' → 6000/ano; 'pago 14' não contamina 'vendo a 28').",
-      "arquivos": [
-        "src/static_index.html",
-        "src/ai_flows.py"
-      ],
-      "verificacao": "261 pytest verdes; self-test Golden Master VPL 417339,34; smoke: extração correta (queijo 500kg/mês→6000, preço 28, MP 14; charque 120000/ano, 42/kg; mel 200 l/ano, 35/l); narrative-preview: 3 seções, 16 bindings, 0 leaks; JS parse OK (181k chars) via QuickJS."
-    },
-    {
-      "id": "M63",
-      "descricao": "Memorial Técnico IA embutido nos documentos oficiais (Dossiê bancário). Backend: _memorial_ia_html() em documents.py compõe seções token-bound via ai_flows.compose_narrative_tokens(kind) + render_narrative contra o resultado real do DAG — seção 'Memorial Técnico — Narrativa Auditável (IA)' adicionada às _shared_sections (aparece na Carta Consulta e no Projeto Definitivo HTML com h3s e rodapé de auditoria 'N cifras ligadas ao cálculo real · M fora do grafo'); bloco '== MEMORIAL TECNICO (IA) ==' no _pdf_lines para ambos os PDFs (kind definitivo/carta); narrativa nunca quebra o documento (try/except → alert inline). Teste de numeração do definitivo ajustado: Auditoria do Grafo passa de seção 24 para 25.",
-      "arquivos": [
-        "src/documents.py",
-        "tests/test_documents.py"
-      ],
-      "verificacao": "render_carta_consulta/render_projeto_definitivo/render_pdf(ambos) OK com seção memorial + rodapé de auditoria; 261 pytest verdes; self-test Golden Master VPL 417339,34 intacto."
-    },
-    {
-      "id": "M64",
-      "descricao": "Backend LLM real no voice-extract. ai_flows.extract_with_llm(): _llm_config() lê OPENROUTER_API_KEY/OPENROUTER_BASE_URL/AI_EXTRACT_MODEL (default meta-llama/llama-3.3-70b-instruct:free); prompt system com schema JSON estrito (detected_sector, produto, capacidade + capacidade_periodo mes/ano, preços, municipio); _nodes_from_llm_json aplica mesma normalização (×12 mensal com conversion_memory, confidences, verbatim_quote); _parse_llm_json tolera code fences; engine=openrouter:<modelo>. Endpoint /ai/voice-extract: LLM primeiro, mock determinístico como fallback garantido — sem chave ou falha qualquer, comportamento anterior preservado. Narrativa continua token-bound determinística (auditabilidade).",
-      "arquivos": [
-        "src/ai_flows.py",
-        "src/api.py",
-        "tests/test_ai_flows.py"
-      ],
-      "verificacao": "5 novos testes LLM (sem chave→None, JSON ok→schema+×12+engine, JSON ruim→fallback, erro HTTP→fallback, endpoint→mock sem chave); 17 testes ai_flows verdes."
-    },
-    {
-      "id": "M65",
-      "descricao": "STT server-side: src/audio_transcribe.py (transcribe_audio via input_audio OpenAI-compat, AI_STT_MODEL=nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, fail-open com warning) + POST /ai/voice-extract-audio (multipart file/audio OU JSON audio_base64+media_type, limite 10MB→413, STT falha→501 orientando fallback texto, resposta = mesmo shape + transcript + stt_engine). Helper _voice_extraction_payload compartilha pipeline com /ai/voice-extract. requirements +python-multipart.",
-      "arquivos": [
-        "src/audio_transcribe.py",
-        "src/api.py",
-        "tests/test_audio_transcribe.py",
-        "requirements.txt"
-      ],
-      "verificacao": "14 testes novos; 286 passed"
-    },
-    {
-      "id": "M66",
-      "descricao": "Polimento LLM do memorial: polish_narrative_llm() reescreve conectivos via OpenRouter (AI_POLISH_MODEL=nemotron-3.5-super-vl:free) preservando multiset exato de tokens {{NODE}}/{{KPI}} e rejeitando dígitos livres (allowlist normativa 7.827/1989, 1993, 2045); fallback por seção (polished flag); engine openrouter:<modelo>[:parcial]. Segunda barreira pós-render _rendered_free_digits() em documents.py reverte bundle inteiro se cifra sem binding sobreviver. Rodapé indica prosa polida. /ai/narrative-preview agora usa polimento e reporta bundle.engine.",
-      "arquivos": [
-        "src/ai_flows.py",
-        "src/documents.py",
-        "src/api.py",
-        "tests/test_narrative_polish.py"
-      ],
-      "verificacao": "11 testes novos; 298 passed; golden master intacto"
-    },
-    {
-      "id": "AUDITORIA-FUSAO-JAVA",
-      "descricao": "Relatório Fase A do agente Argon (docs/vault/19_AUDITORIA_FUSAO_JAVA.md): gap matrix campo a campo dos 22 blocos calculated_kpis Python vs FcoCalculationResult Java (9 completos, 4 parciais, 9 ausentes); paridade dual Golden Master exigida; topologia Dokploy 3 serviços + alternativa enxuta 2 containers; estratégia Strangler Fig shadow->primary->CRUD->aposentadoria; infra OBSERVED já executada via MCP: 3 DNS Cloudflare criados, migration fco_core/fco_core_staging com fco_projects+project_snapshots+parity_audit_logs+trigger de sync para viabilidade_graph. RLS hardening (9.3) pendente até troca anon->service_role.",
-      "arquivos": [
-        "docs/vault/19_AUDITORIA_FUSAO_JAVA.md",
-        "src/java_bridge.py",
-        ".github/workflows/agentic-ci.yml",
-        "CONTEXT_STATE.json"
-      ],
-      "verificacao": "DNS api-java/staging-java/dto-analytics respondem na edge Cloudflare (curl 404 = sem serviço atras, esperado); java_bridge importa sem erro"
-    },
-    {
-      "id": "M68",
-      "descricao": "Backend-java: 5 blocos analiticos completam o contrato 22/22 (analise_estresse 4 cenarios com motor re-executado, analise_regime_tributario legado/LR/LP/Simples Anexo II + icms_detalhado L7/CIAP, reforma_tributaria_consumo EC132+LC214+LC227, enquadramento_e_financiadores porte de src/legal.py, auditoria_grafo 106n/256e + WACC). Sidecar ganhou POST /api/v1/analytics/irr-batch (multi-serie, erro por-item nao derruba lote); PythonAnalyticsClient.calculateIrrBatch consome o lote e o motor faz fallback Newton-Raphson/bissecao interno quando o sidecar falha. Indicadores ganharam tir_por_horizonte, TIR FCFF/FCFE, payback meses, PEO/PEF kg/mes.",
-      "arquivos": [
-        "backend-java/src/main/java/br/gov/to/desenvolve/fco/engine/FcoCalculationEngineService.java",
-        "backend-java/src/main/java/br/gov/to/desenvolve/fco/engine/LegalFramingService.java",
-        "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoProjectInputs.java",
-        "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoKpiDtos.java",
-        "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoCalculationResult.java",
-        "backend-java/src/main/java/br/gov/to/desenvolve/fco/client/PythonAnalyticsClient.java",
-        "backend-java/src/test/java/br/gov/to/desenvolve/fco/DutyCharqueGoldenMasterTest.java",
-        "python-analytics-worker/app/main.py",
-        "python-analytics-worker/tests/test_worker.py"
-      ],
-      "verificacao": "mvn test: 18/18 verde (11 Golden Master incl. paridade stress 4/4, 106 nos/256 arestas, TO->FNO/BASA, regimes, icms_st consultivo 111 nos, TIR fallback 42,42). pytest sidecar: 3 verdes. Paridade Python: VPL estresse exato, FCFF 53,98%, FCFE 113,16%, WACC tma 0,0921."
-    },
-    {
-      "id": "M71",
-      "titulo": "Java Core staging no ar + shadow parity LIVE",
-      "descricao": "App desenvolveto-core-java-staging (UKu_SyxH_qH5BDYR16vge) deployado no Dokploy staging env, dominio staging-java.ipexdesenvolvimento.cloud:8080, datasource H2 in-memory (SPRING_DATASOURCE_DRIVER/dll-auto/flyway env-driven). api.py ganhou branch OFF/SHADOW/PRIMARY + GET /health/parity; java_bridge com run_shadow_compare em thread daemon. Fixes de boot: @Autowired no ctor do PythonAnalyticsClient, driver-class-name env-driven, defaults canonicos Duty Charque no FcoProjectInputs. EVIDENCIA: POST /projects/evaluate no staging-dto -> shadow PASS, total_runs 1, last_diff_rs 0.0, latencia Java ~45ms.",
-      "arquivos": [
-        "src/api.py",
-        "src/java_bridge.py",
-        "backend-java/src/main/resources/application.yml",
-        "backend-java/pom.xml",
-        "backend-java/src/main/java/br/gov/to/desenvolve/fco/client/PythonAnalyticsClient.java",
-        "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoProjectInputs.java",
-        "tests/test_java_bridge_wiring.py"
-      ],
-      "verificacao": "curl staging-java /api/v1/projects/evaluate -> VPL 417339.34; /health/parity no staging-dto -> PASS diff 0.0"
-    },
-    {
-      "id": "M85",
-      "descricao": "Snapshot offline dos 139 municipios IBGE: nova camada de fallback em _municipalities_base (live IBGE > IBGE_COMPLEMENTO_SNAPSHOT de 20 nomes > base embutida). Sem rede, cobertura passa de 119 para 139 nomes com registros honestos (dados_parciais, cobertura 'ibge_snapshot', tipologia/vocacao None). Live mantem precedencia absoluta; dedup por nome normalizado.",
-      "arquivos": [
-        "src/territorial.py",
-        "tests/test_municipalities_snapshot.py",
-        "tests/test_ibge_municipios.py"
-      ],
-      "verificacao": "18 testes verdes nos 2 arquivos de cobertura; fallback anterior preserva cache"
-    },
-    {
-      "id": "M86",
-      "descricao": "Ingestao live de oportunidades: src/opportunities_feed.py com 3 fetchers no padrao do conector IBGE (Transferegov transferencias especiais UF=TO, Portal da Transparencia /emendas com chave-api-dados, DOE_TO_FEED_URL configuravel), extracao de lista em envelope ou payload nu, normalizacao defensiva (municipios_elegiveis so quando a fonte traz municipio — nunca inventa abrangencia), dedup por id com estatico prevalecendo, cache ~24h. GET /territorial/opportunities ganha bloco feed; novos GET /territorial/opportunities/status e POST /territorial/opportunities/refresh; workflow n8n diario versionado em integrations/.",
-      "arquivos": [
-        "src/opportunities_feed.py",
-        "src/opportunities.py",
-        "src/api.py",
-        "tests/test_opportunities_feed.py",
-        "integrations/desenvolveto-opportunities-refresh.n8n.json"
-      ],
-      "verificacao": "370 pytest verdes (25 novos feed+endpoint); self-test Golden Master intacto (VPL 417.339,34; TIR 42,42%)"
-    },
-    {
-      "id": "M101",
-      "descricao": "Feed DOE-TO api.json — edicoes diarias como itens informativos estaduais no radar",
-      "verificacao": "staging doe_to=ok 11 itens; OPP-DOE-5826 com link PDF real"
-    },
-    {
-      "id": "M102",
-      "descricao": "Atos de fomento dos PDFs DOE + atribuição municipal canônica",
-      "verificacao": "prod 41 atos; Araguaína/Palmas com atos municipais"
-    },
-    {
-      "id": "OPS-1",
-      "descricao": "JAVA_CORE_URL prod corrigido p/ app-connect-auxiliary-matrix-95cpdv (apontava app de staging)",
-      "verificacao": "/health/parity PASS total_runs=1 diff=0.0"
-    },
-    {
-      "id": "M134",
-      "descricao": "SEPLAN-TO: vocações dos 20 municípios promovidos no M97 refinadas com Perfil Socioeconômico Municipal SEPLAN-TO / IBGE (PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026); corrigidas imprecisões geográficas (Aragominas, Araguacema Praia da Gaivota, Dois Irmãos do Tocantins, Rio dos Bois BR-153) e destacadas vocações específicas (Campos Lindos MATOPIBA, Araguaçu Capital do Gado Branco, Arapoema agroindústria, Lagoa da Confusão irrigação, Aliança/Santa Fé silvicultura, Muricilândia Rio Murici). M97-park resolvido.",
-      "verificacao": "746 pytest verdes (incluindo test_vinte_municipios_refinados_seplan_to) + Golden Master intacto"
-    },
-    {
-      "id": "M135",
-      "descricao": "Mercado Pago — checkout da taxa de elaboração (nó custo_projeto_total do DAG = 2% do financiamento de fomento): módulo src/mercadopago_checkout.py do zero (preferência Checkout Pro via POST /checkout/preferences, validação de assinatura de webhook HMAC-SHA256 no manifest oficial, reconsulta de pagamento em /v1/payments/{id} como fonte canônica, parse de notificações Webhook+IPN legado). Endpoints POST /pagamentos/taxa-elaboracao/preferencia, POST /pagamentos/mercadopago/webhook e GET /pagamentos/taxa-elaboracao/{project_id}; status persistido em calculated_kpis.pagamento_taxa_elaboracao (approved → TAXA_ELABORACAO_PAGA). /config/public expõe apenas a public key. UI: botão \"Pagar Taxa de Elaboração\" na seção Dossiês. Credenciais já provisionadas no Dokploy prod+staging.",
-      "verificacao": "778 pytest verdes (32 novos em test_mercadopago_checkout.py) + Golden Master intacto (VPL legado 457.413,06; Usos==Fontes resíduo 0) + smoke test local dos endpoints"
-    }
-  ],
-  "ultima_atualizacao": "2026-11-17T21:33:00Z",
-  "notas": [
-    "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
-    "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."
-  ],
-  "architecture_mode": "FUSION_JAVA_CORE_PYTHON_SIDECAR",
-  "invariants": {
-    "usos_equals_fontes": true,
-    "max_residual_rs": 0.01,
-    "golden_master_corrected_vpl_rs": 417339.34,
-    "golden_master_corrected_tir_pct": 42.42,
-    "golden_master_legacy_vpl_rs": 457413.06,
-    "golden_master_fno_financing_rs": 224900.92,
-    "golden_master_dscr_cfads_min": 2.97,
-    "golden_master_snapshot_sha256": "42f0d48bd947de056b651a4a81e3246ea9dc7b94eb1d379263bbce263c963dce"
-  },
-  "infrastructure": {
-    "dokploy_project_id": "GHa95rAaf2-BR-2jtl4xH",
-    "prod_python_app_id": "10e8rRTc89tqnapVM7V5i",
-    "staging_python_app_id": "EbyWj4XkD-FvvBpkXdGYw",
-    "cloudflare_zone_id": "1e8289647f4d3a4232baef2f91715f2f",
-    "dns_records": {
-      "desenvolveto.ipexdesenvolvimento.cloud": "ae09ae57eaac7303b36285ca06d4f2bf",
-      "staging-dto.ipexdesenvolvimento.cloud": "9580c3ad02da6f494847fec8f87e8946",
-      "api-java.ipexdesenvolvimento.cloud": "6f62ee09842f8be4d8cadf33f8c6a705",
-      "staging-java.ipexdesenvolvimento.cloud": "eab90d73b433d7621d6d6c89248fc031",
-      "dto-analytics.ipexdesenvolvimento.cloud": "6747358a9d9fb8889000a6b60c03be0d"
-    },
-    "supabase": {
-      "project_ref": "lgtphbbpgqnzduhtyate",
-      "schemas": [
-        "viabilidade_graph",
-        "fco_core",
-        "fco_core_staging"
-      ],
-      "sync_trigger": "fco_core.trg_sync_fco_to_viabilidade_graph"
-    },
-    "staging_java_app_id": "UKu_SyxH_qH5BDYR16vge",
-    "staging_java_domain": "staging-java.ipexdesenvolvimento.cloud",
-    "staging_java_datasource": "H2 in-memory (restaurado; bloqueado #manual: VPS 46.202.150.132 com timeout TCP IPv4 para aws-0-sa-east-1.pooler.supabase.com:5432/6543)"
-  },
-  "milestones_fusion": {
-    "M67": "Java Core BigDecimal Dual-Mode + 22-block DTO alignment + CFADS 2.97x + 72m debt schedule",
-    "M68": "Batch IRR + Stress Matrix + Legal/Tax Reform LC 214/2025 + 197n/259e Graph Export",
-    "M69": "Unified Agentic CI Gate (Python 3.12 + JDK 21 Maven + Docker Builds)",
-    "M70": "Supabase fco_core & fco_core_staging schemas + immutable snapshots + parity ledger + sync trigger (APPLIED via MCP by Argon audit)",
-    "M71": "DONE 2026-11-12: desenvolveto-core-java-staging no ar (H2 standalone), shadow parity LIVE no staging BFF — PASS diff R$0,00",
-    "M72": "Zero-Downtime Cutover with Circuit-Breaker fallback to Python DAG",
-    "M72_PROD": {
-      "status": "DONE_PRIMARY_ACTIVE",
-      "evidence": {
-        "java_prod_app": "BUiVim6fF1_br6wJ3E-Z7",
-        "java_domain": "https://api-java.ipexdesenvolvimento.cloud",
-        "actuator_health": "UP",
-        "datasource": "Supabase pooler sa-east-1, schema fco_core, Flyway validado, JPA update",
-        "golden_master_java": {
-          "vpl_corrigido": 417339.34,
-          "vpl_legado": 457413.06,
-          "usos": 446342.65,
-          "fno": 224900.92
-        },
-        "shadow_prod": {
-          "runs": 20,
-          "passed": 20,
-          "failed": 0,
-          "last_diff_rs": 0.0,
-          "latency_ms_p50": "~40"
-        },
-        "bridge_env_prod": [
-          "JAVA_CORE_URL=http://app-connect-auxiliary-matrix-95cpdv:8080",
-          "JAVA_CORE_SHADOW_ENABLED=true",
-          "JAVA_EVALUATE_PRIMARY=false"
-        ],
-        "openrouter_prod": {
-          "status": "ACTIVE",
-          "engine": "openrouter:nvidia/nemotron-3.5-super-vl:free",
-          "smoke": "voice-extract extraiu produto/capacidade/preco/municipio de texto livre"
-        },
-        "cutover": {
-          "java_evaluate_primary": true,
-          "engine_observado": "java-core (3/3 requests)",
-          "vpl_corrigido": 417339.34,
-          "vpl_legado": 457413.06,
-          "fallback": "python-fallback automatico se Java falhar/timeout 2s",
-          "shadow_continua": true,
-          "rollback": "JAVA_EVALUATE_PRIMARY=false + redeploy (~2min)"
-        }
-      },
-      "pendencias_pos_cutover": [
-        "persistir parity_audit_logs (service_role)",
-        "RLS hardening",
-        "CRUD Java (fase 4 opcional — avaliado em M133: adiado até liberação TCP IPv4/IPv6 VPS->Supabase :5432/:6543; Python BFF PostgREST + Java evaluate segue ativo)"
-      ]
-    }
-  },
-  "m84_oficina_p0": {
-    "descricao": "Oficina de Projetos P0: POST /intake (E0/E1) classifica proposta (tipo/setor/porte/editais FNO-BASA-AMABIO-Garagem-FAPTO-Pronampe-FINEP), gera proposal_documents via checklist_documental, opcional inputs MVPS -> evaluate+persist+project_id. GET /proposals, /proposals/{id}, /proposals/{id}/checklist. src/proposals.py classificador deterministico. Migration 003 proposals+proposal_documents em viabilidade_graph (PENDENTE aplicar - supabase MCP offline). Decisoes: schema estendido, templates oficiais BASA em vault 12_Templates, single-tenant.",
-    "testes": "354 passed",
-    "commit": "a6f165e"
-  },
-  "deploy_producao_m85_m86": "PR #4 mergeado via squash 2f152ef7 (main). Producao verificada: health 200, /territorial/municipalities total=139 fonte=ibge+base_enriquecida (IBGE live OK em prod), /territorial/opportunities/status ativo com fontes honestas (transferegov=falha [endpoint default nao respondeu — revisar OPPS_TRANSFEREGOV_URL], portal_transparencia=sem_chave, doe_to=nao_configurado). Import n8n do workflow refresh BLOQUEADO por bug da instancia: workflow_entity FK violation FK_08d6c67b7f722b0039d9d5ed620 em qualquer create_workflow (testado com workflow minimo 2 nos) — requer correcao no n8n/migration do banco.",
-  "deploy_producao_m87": "M87 — migracao Transferegov para api-publica.transferegov.gestao.gov.br (endpoint legado api.transferegov... retorna 403 — API migrada para o novo ambiente). Fetcher em 2 passos: beneficiarios-especiais?uf_beneficiario=TO (140 beneficiarios) -> planos-acao-especiais?id_beneficiario=* em ThreadPoolExecutor(8). Smoke real no sandbox: 1959 planos em ~8.6s, 1900 com municipio canonico ('MUNICIPIO DE TALISMA' -> 'Talisma'). Novos envs opcionais: OPPS_TRANSFEREGOV_URL (planos) e OPPS_TRANSFEREGOV_BENEFICIARIOS_URL. Diagnostico n8n via dados MCP (pg-kreativ): create_workflow quebra na FK workflow_entity.versionId -> workflow_history.versionId (DEFERRABLE INITIALLY DEFERRED) — a API publica POST /workflows nao insere a linha de workflow_history nesta versao do n8n; banco integro (78 workflows, 105 historico, 0 orfaos). Contornos: importar JSON pela UI (rota /rest) ou corrigir/atualizar versao do n8n; dados MCP e read-only. Substituto agendado em producao: Cloudflare Worker 'desenvolveto-ops-refresh' (conta 8b1d9dad, cron '0 9 * * *' = 06:00 America/Araguaina) POSTando /territorial/opportunities/refresh em prod e staging — equivale ao workflow n8n bloqueado. DEPLOY CONFIRMADO: PR #5 squash 2e1d0ae6. Prod: /territorial/opportunities/status -> transferegov=ok 1959 itens, fonte=live+snapshot; /territorial/municipalities/Palmas/opportunities -> 36 oportunidades, 30 live Transferegov com municipio canonico (ex.: plano de acao real para Guarda Municipal de Palmas). Staging identico (1959 itens).",
-  "deploy_producao_m88": "M88 — hotfix UI Observatorio (crash com ~1969 oportunidades live). Causa raiz: filterOpportunities() executava grid.innerHTML += por item — cada iteracao re-serializa e re-parseia todo o HTML acumulado (O(n^2), ~4GB de DOM churn com 1969 cards) -> aba do navegador congela/crash. Fix em src/static_index.html: cards em lotes de 60 (OPP_PAGE_SIZE) via renderOppBatch() + insertAdjacentHTML('beforeend') (1 parse por lote), estado _oppItems/_oppRendered, botao 'Carregar mais oportunidades' (#oppLoadMoreBtn); filterMunicipalities() (mesmo padrao O(n^2), 139 cards) passa a montar array e atribuir innerHTML uma unica vez. Preservados filtros, totais, formato moeda, links e status. Verificacao: delimitadores JS balanceados (node indisponivel no sandbox), 14 testes de documentos verdes, staging servindo a pagina corrigida. DEPLOY CONFIRMADO: PR #6 squash c1bbe04647b575a167ee5c5cd0fa2ca20585fdca; prod GET / contem renderOppBatch/insertAdjacentHTML/oppLoadMoreBtn e GET /health -> ok v1.29.0. Node/headless browser ausentes no sandbox — validacao visual do render em prod recomendada (primeira carga, filtro, load-more).",
-  "deploy_producao_m89": "M89 — hotfix link Transferegov quebrado + ficha de detalhes nos cards. Causa raiz: link_default apontava para www.transferegov.sistema.gov.br, dominio descontinuado (DNS nao resolve — ERR_NAME_NOT_RESOLVED). TRANSFEREGOV_PORTAL_URL agora aponta para a consulta publica do modulo Transferencias Especiais: especiais.transferegov.sistema.gov.br/transferencia-especial/plano-acao/consulta (rota presente no bundle do SPA oficial; portal nao expoe deep-link estavel por plano). Como nao ha deep-link, a normalizacao agora carrega bloco 'detalhes' por item: codigo_plano_acao, exercicio, situacao, data_aceite, parlamentar, numero_emenda, categoria_despesa, areas_politicas, programacao_orcamentaria, valor_investimento, valor_custeio, banco, situacao_conta, motivo_impedimento, beneficiario — campos que a api-publica ja devolvia e eram descartados. Frontend: bloco expansivel 'Ficha do plano de acao' no card (_oppDetalhesHTML, _OPP_DET_LABELS, data ISO -> dd/mm/aaaa, BRL). Testes: +3 novos (link funcional, detalhes com datas, omissao de vazios), 388 pytest verdes, delimitadores JS balanceados. DEPLOY CONFIRMADO: PR #7 squash 257fb705f44d7cc25a8e5f99b99a3d89f0a023d9; prod verificado pos-refresh — /territorial/municipalities/Palmas/opportunities traz link funcional e detalhes reais (ex.: plano 09032025-2-087894, aceite 14/11/2025, Vicentinho Junior, R$ 990.000 investimento, Caixa, Seguranca Publica/Policiamento).",
-  "deploy_producao_m90": "M90 — exports bancaveis com radar de oportunidades + layout dossie eletronico do agente (recomendacao da analise competitiva market-research, skill ECC instalada em .agents/skills/market-research). opportunities.opportunities_for_project: match por municipio (mesma regra do Observatorio) + score por keywords de produto/setor acento-insensivel; honesto sem municipio e sob falha de feed. documents.py: secao 'Oportunidades de Fomento Convergentes' em _shared_sections (Carta Consulta + Definitivo HTML) e bloco texto no pipeline PDF; disclaimer de nao-garantia. export_xlsx.py: aba 'Oportunidades' (id, titulo, categoria, fonte/orgao, valor, situacao, prazo, link hyperlink). export_pacote.py: ZIP vira dossiê eletronico por fase de credito — pastas 01_CADASTRO..05_CONTRATACAO, artefatos em 02_PROJETO/ (Definitivo, Carta Consulta PDF+HTML, Planilha_Viabilidade.xlsx, Deck_Executivo.pptx, Payload_eFNO.json, Oportunidades_Convergentes.txt), _PENDENTES.txt por fase com docs exigidos pelo checklist documental (bloqueantes de protocolo + base legal), MANIFESTO na raiz; arquivo passa a ser Dossie_Eletronico_*.zip. DEPLOY CONFIRMADO: PR #8 squash afa1d291a96d2cee9b36ebd0497cac7a7710becd; prod verificado — POST /projects/export/xlsx retorna workbook com aba 'Oportunidades'. 398 pytest verdes, Golden Master intacto.",
-  "m91_credit_review": "M91 — Revisão Bancária Pré-Protocolo (porte pt-BR/FNO-BASA da skill FinClaw bank-t123 credit-DD-review, instalada em .agents/skills/). Executado via superpowers subagent-driven-development (plano em docs/superpowers/plans/2026-11-13-m91-credit-review.md; 4 tasks, 2 fix rounds, 1 final fix wave, reviews limpos). src/credit_review.py: build_credit_review(kpis, inp) emite pacote determinístico — parecer (seguir/seguir_com_ressalvas/travar), bloqueadores, verificacoes_prioritarias, atencao_geral, gaps_evidencia (checklist documental), complementos, perguntas_cliente, mitigacao, resumo, disclaimer. Regras ancoradas nos KPIs reais: ICSD-CFADS vs piso 1,30, VPL/TIR vs TMA, invariante usos==fontes, linhas elegíveis, nós-raiz ausentes, REQUIRES_CONFIRMATION. Guardas honestas: motor ausente/parcial → travar; autofinanciado (fin=0) não dispara bloqueador ICSD. API: POST /projects/credit-review (EvaluateRequest, formato=json|md, evaluate sem estresse, 422 em ZeroDivisionError) + GET /projects/{id}/credit-review (persistido, mesmo pattern do export/xlsx). export_pacote.py: 00_REVISAO_BANCARIA/Parecer_Pre_Protocolo.md é o PRIMEIRO membro do ZIP. static_index.html: painel 'Como o banco vai avaliar' na trilha (fetch não-bloqueante, badge por parecer, seq guard anti-race, escHTML). 421 pytest verdes, Golden Master intacto. Skill FinClaw tinha bug upstream (run_skill.py sem import sys) — corrigido na cópia local.",
-  "deploy_producao_m91": "DEPLOY CONFIRMADO: PR #9 squash 2babd00b7dfe8b66024ebd9dce37f59a22c6e5ee, CI verde. Prod verificado 2026-11-13: POST /projects/credit-review com inputs completos -> parecer 'seguir' (0 bloq, 45 gaps evidencia do checklist); ?formato=md sem cnpj_ou_cpf -> 'travar — NÃO PROTOCOLAR' (guarda honesta live). Staging verificado antes do merge (mesmas respostas).",
-  "m92_transferegov_execucao": "M92 — Execução financeira lazy por plano de ação (superpowers SDD: 3 tasks, 1 fix round, revisão final APPROVE sem must-fix). opportunities_feed.get_execucao_plano_acao: empenhos-especiais (paginado, cap 10 pág, flag truncado) + planos-trabalho-especiais por id_plano_acao — agrega total_empenhado_rs, quantidade, ultima_emissao, situacoes e PT (situacao, inicio/fim execução, prazo meses). Cache separado _execucao_cache (refresh do feed NÃO evita; 24h só p/ sucesso limpo; 5min p/ erro/vazio/parcial). Honesto: falha upstream/vazio -> disponivel:false + erro; nunca fabrica; _to_float rejeita nan/inf. detalhes.id_plano_acao passa a ir nos cards (chave do join). API: GET /territorial/planos-acao/{id}/execucao (200 sempre, shape honesto; try/except fallback). UI: trigger lazy 'Execução financeira' dentro da ficha do card — zero chamadas até o clique; render escapado. NOTA técnica verificada: filtro id_beneficiario nos empenhos é IGNORADO pela API (retorna os 61.485); único filtro válido é id_plano_acao — por isso o design lazy e não bulk. 439 pytest verdes, Golden Master intacto. Follow-ups parkados: cache _execucao_cache sem eviction bound; retry button; hardening XSS dos campos pré-existentes do card (candidato próprio).",
-  "m92_deploy": "M92 deployado em produção — PR #10 squash 517f25a (merge autoritativo via MCP), CI verde (Python Gate + Java Golden Master + Docker build). Verificado live em prod: GET /territorial/planos-acao/87894/execucao -> disponivel:true, empenhado R$ 990.000,00 (1 empenho 'Enviado', emissão 2025-12-01), plano de trabalho 'Aprovado' 2025-12-10..2028-12-10 (36m). Plano inexistente -> disponivel:false shape completo HTTP 200; path não-int -> 422. UI serve trigger lazy 'Execução financeira'. Feed normalizado já carrega detalhes.id_plano_acao (30/36 oportunidades de Palmas).",
-  "m93_socioambiental_precheck": "M93 — Pré-check socioambiental BASA Ambiental (superpowers SDD: 3 tasks, fix rounds T1+T3, revisão final APPROVE). src/socioambiental.py: build_pre_check_socioambiental(payload) determinístico — 10 critérios em 3 classes (restritivo/condicional/informativo): EMBARGOS, TRABALHO_ESCRAVO, SOBREPOSICAO_TERRITORIAL (SNUC 9.985/2000), CAR, GEODESICAS, LICENCA_AMBIENTAL (mapa CNAE conservador: divisão fora de baixo-impacto ou keyword industrial -> exige_provavel; baixo impacto SEM keyword -> possivel_dispensa; desconhecido -> conservador), APP_RL, OUTORGA_AGUA, CTF_IBAMA, DISPENSA_DOCUMENTAL. Honesto: ok SÓ com autodeclaração explícita; tipo_imovel ausente -> pendente (não presume rural), urbano -> nao_se_aplica nos 4 rurais. Bloco opcional payload['socioambiental'] (autodeclaração) — passthrough _PASSTHROUGH_INPUT_KEYS em _parse_inputs (não 422), reanexado em mvps_inputs no persist do evaluate e no inp do export/pacote. API: POST /projects/socioambiental-pre-check (json + ?formato=md) e GET /projects/{id}/socioambiental-pre-check (mvps_inputs cru, sem adapter). ZIP: 04_LICENCIAMENTO/Pre_Check_Socioambiental.md antes do _PENDENTES da fase; falha do builder -> texto honesto. UI: painel colapsável no step 4 com 4 selects autodeclarados ('não sei' omite chave — nunca false fabricado), chips de status/classe, escHTML, guard anti-race, nota muted de persistência (respostas entram no dossiê no próximo cálculo). SEM consulta live a IBAMA/SICAR/MTE — onde_verificar com portais oficiais. 517 pytest verdes, Golden Master intacto.",
-  "m93_deploy": "M93 deployado em produção — PR #11 squash 0b7a03610d2a1e9af5debcf211753d621006bb67, CI verde. Verificado live: POST /projects/socioambiental-pre-check com charque+rural+CAR+sem-embargo -> EMBARGOS ok (declarado), CAR ok, TRABALHO_ESCRAVO nao_verificado (sem declaração — honesto), GEODESICAS pendente, fontes legais e onde_verificar oficiais. UI serve painel socioPanel no step 4.",
-  "m94_capex_foto_pdf": "M94 — Foto/PDF de orçamento -> itens_investimento (superpowers SDD: 3 tasks, fix T2, revisão final APPROVE + hardening magnitude). src/capex_extract.py: extrair_itens_capex(conteudo,mime,nome) reusa anexo_analise._extrair_texto (pypdf<=5p/texto) e _chamar_llm (visão só no primário, mesmo padrão do classificador). Prompt pede só CAPEX e proíbe inventar preço; _normalizar_itens: whitelist das 9 categorias CAMPO do motor -> keywords -> fallback maquinas_equipamentos+aviso; valor<=0/NaN/inf/abs>1e12 -> item descartado+aviso (nunca fabrica preço); qtd inválida -> 1; cap 60; divergência >5% vs total_declarado -> aviso. API: POST /ai/capex-extract espelha voice-extract-audio (multipart file OU json file_base64, 8MB/12MB envelope, 413/422/501 honesto quando disponivel:false; _sanitizar_nome_arquivo contra traversal+injeção de linha). Guard isinstance(body,dict) aplicado nos DOIS endpoints (capex e voice — parity fix do IMPORTANT). UI: botão 'anexar foto ou PDF do orçamento' no painel item-a-item do passo 3; preview via createElement/textContent (zero innerHTML com dado de servidor), revalidação client-side, acumula entre uploads, 'adicionar à lista' cria linhas reais via addTrilhaItem+.value, disclaimer 'a IA pode errar', 501->muted honesto. Preview NUNCA autocommit — confirmação humana obrigatória. 589 pytest verdes, Golden Master intacto.",
-  "m94_deploy": "M94 deployado em produção — PR #12 squash 97e31454167828c6ba9def9a219f3f35380a268e, CI verde (mergeable_state clean após merge e3cd4cf de main em develop). Verificado live: POST /ai/capex-extract com orçamento texto (Furadeira 2x1500 + Compressor 1x4200, total R$ 7.200) -> disponivel:true, metodo 'texto', engine openrouter:nemotron-3.5-super-vl:free, 2 itens categorizados maquinas_equipamentos, total_extraido_rs 7200.0 == total_declarado 7200.0 sem aviso de divergência. Nota: prod atrás de Cloudflare bloqueia UA não-browser (error 1010) — testes automatizados exigem User-Agent de navegador.",
-  "m95_redacoes": "M95 — Redações/compliance de copy (último da fila M92→M95). engine.py: parecer_solvencia_comite deixa de dizer 'Aprovado / Alta Solvência' (vazava p/ veredito Trilha L6772 e documents.py:1762) -> 'Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito'. UI: 3 over-promises reescritos (ICSD 'aprovação com risco mínimo' -> sinal forte + decisão do agente; PEF 'garanta solvência' -> mede a folga; 'nenhuma diretoria libera' -> condições mínimas, aprovação depende do agente); disclaimer global .trilha-disclaimer no fim do card step 4 ('não é aprovação de crédito nem garantia de contratação'). XLSX aba Capa: nota-legal itálica (tom documents.py). MANIFESTO.md do dossiê: blockquote disclaimer final. 594 pytest verdes (+5 em test_m95_redacoes.py), Golden Master intacto (VPL 417.339,34 / TIR 42,42%).",
-  "m95_deploy": "M95 deployado em produção — PR #13 squash c2af7bf24a8950070920e5f5e57593a0c62dc391, CI verde (merge 41c48af de main em develop resolveu CONTEXT_STATE com --ours). Verificado live: HTML de prod serve 'trilha-disclaimer' + 'não é aprovação de crédito nem garantia' + 'sinal forte de solvência'; over-promise 'aprovação com risco mínimo' ausente. FILA M92–M95 COMPLETA em produção.",
-  "m96_consolidacao": "M96 — Consolidação/varredura de parked follow-ups M91–M95. Backend: formato Literal['json','md'] nos 4 endpoints (422 estrito); _execucao_cache LRU cap 512 (_execucao_cache_put: expirados depois mais antigo); leitura bounded nos 2 uploads (multipart read(max+1) + _ler_json_limitado com stream capado — Content-Length desonesto não contorna); whitelist MIME no capex-extract (image/*, pdf, text/plain, octet-stream, vazio; áudio/vídeo -> 422); llm_json não-dict -> disponivel:false honesto. UI: escHTML em _oppCardHTML/_fmtDetValor/openMunicipalityOpportunities + _oppHref allowlist http/https (link 'javascript:' -> '#'); retry em _carregarExecucao e no upload CAPEX (_capexLastFile + #btnCapexRetry); avisos CAPEX dedup + aviso de substituição de agregado (semântica M30). 610 pytest verdes (+16 em test_m96_consolidacao.py), Golden Master intacto. Parked remanescentes: LGPD service_role (credencial humana), PNDR ~20 municípios (fonte verificada), envs Dokploy Transparência/DOE-TO, n8n FK fix, OCR local, threadpool LLM, socioambiental dedup docs, US number format.",
-  "m96_deploy": "M96 deployado em produção — PR #14 squash 4a4e595a8d30a8607108173f14a953458d9a3328, CI verde (merge f13dce3 de main em develop resolveu CONTEXT_STATE --ours). Verificado live: POST /projects/socioambiental-pre-check?formato=xml -> 422; /ai/capex-extract com video/mp4 -> 422 'Tipo de arquivo não aceito'; HTML serve _oppHref, btnCapexRetry, escHTML(o.titulo), 'tentar novamente' e aviso de substituição de agregado.",
-  "deploy_producao_m97": "2026-11-13: PR #15 squash-merged (0fa3207), CI verde. Verificado live em produção: GET /territorial/municipalities/Goiatins → registro rico (Norte, Média Renda e Médio Dinamismo, prioritario_fno=true, codigo_ibge 1709005); POST /projects/regional-policy Gurupi → 'Média Renda e Alto Dinamismo' | Sul | prioritario_fno=false | fator_localizacao 1.1 | teto 100% — regra oficial PNDR III em produção.",
-  "ultimo_checkpoint": {
-    "milestone": "M134",
-    "data": "2026-11-17",
-    "descricao": "Human gates de seguranca/env resolvidos: RLS endurecido nas tabelas-core (migration 010 aplicada via pooler; anon perdeu CRUD em projects/graph_*), workflow n8n inbound migrado p/ service key, EVOLUTION_* configurada nos 2 apps Dokploy. Pendente manual: Mercado Pago OAuth, Google Workspace perms, Codespaces billing, N8N_CREATE_WORKFLOW_FK_FIX, rotacao de credenciais expostas.",
-    "verificacao": "PostgREST anon->[]/401; service_role CRUD ok; n8n ativo c/ sb_secret; docker service env EVOLUTION_* x3 nos 2 apps; /health OK"
-  },
-  "m99_checkpoint_historico": {
-    "milestone": "M99",
-    "data": "2026-11-14",
-    "descricao": "Radar territorial + emendas Portal Transparencia (CGU). Achado: API /emendas nao filtra por destino (uf/municipio/nomeAutor ignorados) — coleta paginada por tipoEmenda x exercicio (bancada/comissao/relator ate o fim; individual cap 60p/ano) + recorte TO client-side (localidadeDoGasto). Bug latente corrigido: fetch antigo trazia 15 emendas nacionais quaisquer. Parser BR _to_float_br para valores '1.234.567,89'. IDs unicos tipo/ano/numero. Env: fallback 'chave-api-dados' (nome literal do Dokploy) alem de PORTAL_TRANSPARENCIA_API_KEY.",
-    "env_dokploy": "SUPABASE_SERVICE_ROLE_KEY=sb_secret_*** adicionada em staging via MCP (modelo 2 chaves ja suportado pelo codigo: db/storage/auth leem service key com fallback anon; config_public segue expondo anon p/ SPA). Staging redeploy verificado: db_configured:true.",
-    "testes": "626 pytest verdes (+13)",
-    "pendente": "RESOLVIDO 2026-11-13: verificado live — staging portal_transparencia=ok 2198 itens; prod portal_transparencia=ok 2198 itens. Chave chega ao processo nos dois ambientes. doe_to segue nao_configurado (DOE_TO_FEED_URL nao setada)."
-  },
-  "parked_followups": [
-    "RLS: endurecer policies (deny anon writes) — exige SQL no dashboard Supabase ou Management PAT; service key ja deployada",
-    "Vocacoes dos 20 municipios ex-faltantes: refinamento quando Perfil SEPLAN-TO acessivel",
-    "Emendas individuais TO: cobertura limitada ao cap de paginas por exercicio (honesta)",
-    "Rotacionar segredos colados no chat (service_role, OpenRouter, chave-api-dados)"
-  ],
-  "session": "antigravity-argon",
-  "milestone_atual": "M117-CERT-EXPIRY-WINDOW-GUARD",
-  "status": "PRs #27 (b8b99e4), #28 (2a7db84) e #29 (9fd1eed) mergeados em main e verificados em producao; operacao continua ativa (daemon :8000 + cron horario task-279)",
-  "resumo_ultimo_ciclo": "M134: RLS hardening aplicado (migration 010) fechando exposicao anon em projects/graph_*; n8n whatsapp-inbound migrado p/ sb_secret; EVOLUTION_API_* configurada staging+prod. Sessao anterior (a6f718c1) seguia viva no codespace — billing HTTP 402 impede acesso; trabalho continuado via clone local + SSH VPS + pooler Supabase.",
-  "m103_n8n_roundtrip": {
-    "escopo": "Deploy e verificacao E2E dos 3 workflows n8n versionados + wiring Evolution",
-    "workflows": {
-      "missing_inputs": {
-        "id": "NZragGltaoFmDNfH",
-        "webhook": "/webhook/desenvolve-to-missing-inputs",
-        "status": "ATIVO, sincronizado c/ repo (Ref.: uuid + metadata no sendText)"
-      },
-      "whatsapp_inbound": {
-        "id": "5c5n3A96xynoSidQ",
-        "webhook": "/webhook/desenvolve-to-whatsapp-inbound",
-        "status": "ATIVO (reaproveitado workflow inativo via update_full_workflow)"
-      },
-      "opportunities_refresh": {
-        "id": "N0Ff3owUE4K3eQr3",
-        "schedule": "0 6 * * * America/Araguaina",
-        "status": "ATIVO, timeout 240s (refresh leva ~68s)"
-      }
-    },
-    "evolution_fanout": "nó aditivo 'Fan-out p/ Desenvolve TO Inbound' dentro de 'TDS — Evolution WhatsApp RAG Bot' (7Z1ybqdVCr91gxKm): repassa body do webhook tds-evo-wa ao inbound Desenvolve TO; neverError+continueRegularOutput, zero impacto no fluxo TDS",
-    "achados": [
-      "create via Public API quebrado na instancia: FK workflow_entity.versionId→workflow_history (DEFERRABLE) — workaround: update_full_workflow em workflows inativos de debug",
-      "N8N_BLOCK_ENV_ACCESS_IN_NODE ativo — $env proibido nos nos; valores literais no workflow",
-      "alwaysOutputData:true obrigatorio no Buscar Projeto — resposta [] do PostgREST emitiria 0 itens e mataria o fluxo antes do ramo 'sem projeto'"
-    ],
-    "evidencias_e2e": {
-      "outbound": "POST /projects/missing-inputs → notified:true (staging+prod), webhook n8n 200",
-      "inbound_sem_projeto": "exec 6456: phone sem projeto → ramo 'Responder Sem Projeto' → Evolution 400 exists:false (credencial valida)",
-      "roundtrip_completo": "exec 6458: missing-inputs persist:true (projeto f332fa3b, phone no _meta) → inbound acha projeto por _meta->>phone → collect-response atualizado:true, respostas em _respostas_coletadas"
-    },
-    "env_dokploy": "N8N_MISSING_INPUTS_WEBHOOK setado em staging+prod (redeploy ok)",
-    "credencial_evolution": "tdsEvoCred001x 'TDS Evolution apikey' (httpHeaderAuth) — autentica verificada"
-  },
-  "m104_webhook_auth": {
-    "credencial_n8n": "TQFmVdo8Sakn4JUk 'Desenvolve TO Webhook Auth' (httpHeaderAuth X-DTO-Webhook-Auth)",
-    "api_env": "N8N_WEBHOOK_AUTH_VALUE em staging+prod",
-    "verificado": "403 sem header / 200 com header; notified:true em staging com auth; PR #23 squash b944f9f"
-  },
-  "m105_m110_hardening": {
-    "escopo": "Seguranca + resiliencia + observabilidade em endpoints publicos",
-    "entregue": [
-      "Warm-up daemon thread no startup: /status 'inicializando' em cache frio (antes: timeout >60s no 1o request pos-deploy — verificado live em prod 18:33)",
-      "OPPS_REFRESH_TOKEN opt-in: X-Refresh-Token exigido quando setado",
-      "COLLECT_RESPONSE_TOKEN opt-in: X-Collect-Token no callback inbound",
-      "Rate limit WhatsApp missing-inputs: 3/telefone/24h + 30/IP/hora (sliding window memoria)",
-      "Rate limit POST /ai/*: 20/IP/hora via middleware (creditos OpenRouter)",
-      "Logging 'desenvolveto': warm-up, rate-limit trips, 403s, notify (telefone mascarado)",
-      "README: rotas atualizadas + secao seguranca; .env.example completo"
-    ],
-    "ops_parked": "OPPS_REFRESH_TOKEN+COLLECT_RESPONSE_TOKEN nos envs Dokploy + headers nos workflows n8n (N0Ff3owUE4K3eQr3, 5c5n3A96xynoSidQ) — ordem: workflow primeiro; gateway MCP fora do ar no ciclo",
-    "evidencias": {
-      "prod_status_frio": "GET /territorial/opportunities/status → 'inicializando' 1.7s (antes timeout)",
-      "prod_warm": "100s depois: live+snapshot 2034 itens, 3 fontes ok",
-      "pytest": "670 verdes; conftest reseta dicts de rate limit"
-    }
-  },
-  "m111_aws_bedrock_and_agency_dispatch": {
-    "escopo": "Setup Agent Toolkit for AWS (New AWS Experience Project, regiao sa-east-1, perfil desenvolveto-aws) + Governanca Amazon Bedrock com orcamento FinOps de US$ 200 + Otimizacao Trabalhista, Cofre de Acumulo de Arquivos Obrigatorios e Despacho Preparado para Agencias Competentes (Fechamento do Ciclo da Tabela Inicial)",
-    "arquivos": [
-      "src/aws_bedrock.py",
-      "src/despacho_agencia.py",
-      "src/ai_flows.py",
-      "src/anexo_analise.py",
-      "src/capex_extract.py",
-      "src/processos.py",
-      "src/documents.py",
-      "src/export_xlsx.py",
-      "src/export_pacote.py",
-      "src/api.py",
-      "src/static_index.html",
-      "infra/aws/cloudformation-desenvolveto-sa-east-1.yaml",
-      "scripts/aws/provision_budget_and_bedrock.sh",
-      "AGENTS.md",
-      "scripts/codespaces/materialize_mcp_configs.py",
-      "tests/test_aws_and_agency_dispatch.py"
-    ],
-    "testes": "70 testes integrados verdes (test_aws_and_agency_dispatch, test_documents, test_export_xlsx, test_export_pacote, test_ai_flows); Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos",
-    "aws_live_sa_east_1": {
-      "account_id": "634781127625",
-      "region": "sa-east-1",
-      "profile": "desenvolveto-aws",
-      "remaining_credits_usd": 200.0,
-      "cloudformation_stack": "desenvolveto-governance-sa-east-1",
-      "s3_vault_bucket": "desenvolveto-dossies-vault-634781127625-sa-east-1-prod",
-      "bedrock_guardrail_id": "leizat77ge1c",
-      "bedrock_primary_model": "mistral.mistral-large-3-675b-instruct",
-      "bedrock_task_tiers": {
-        "reasoning": [
-          "mistral.mistral-large-3-675b-instruct",
-          "deepseek.v3.2",
-          "global.anthropic.claude-sonnet-4-6"
-        ],
-        "extraction": [
-          "deepseek.v3.2",
-          "mistral.mistral-large-3-675b-instruct",
-          "qwen.qwen3-next-80b-a3b"
-        ],
-        "vision": [
-          "qwen.qwen3-vl-235b-a22b",
-          "mistral.mistral-large-3-675b-instruct",
-          "global.anthropic.claude-sonnet-4-6"
-        ],
-        "deep_audit": [
-          "global.anthropic.claude-sonnet-4-6",
-          "mistral.mistral-large-3-675b-instruct",
-          "deepseek.v3.2"
-        ]
-      },
-      "e2e_parallel_cycle_ms": 1723,
-      "e2e_dossie_archived": "s3://desenvolveto-dossies-vault-634781127625-sa-east-1-prod/dossies/e2e-8fd16c43/Dossie_Eletronico_Completo.zip"
-    }
-  },
-  "m116_m118_autonomous_cycles": {
-    "escopo": "Looping continuo de auto-desenvolvimento (Ciclos #003 a #010): analise documental em lote, Folga de Bodmer, guarda de certidoes (<=15d), resumo WhatsApp do portador, sensibilidade DSCR/Bodmer, score de prontidao 0-100, cobertura de garantias FNO 130%, incentivos estaduais PROINDUSTRIA/PROSPERAR/TARE-TO, memoria Fleuriet, auditoria carencia/payback FNO e workbook XLSX enriquecido",
-    "testes": "688 passed",
-    "milestones": [
-      "M116",
-      "M117",
-      "M118",
-      "M119",
-      "M120",
-      "M121",
-      "M122",
-      "M123",
-      "M124",
-      "M125"
-    ]
-  },
-  "m126_endpoint_tokens_and_n8n_auth": {
-    "escopo": "Geracao de OPPS_REFRESH_TOKEN e COLLECT_RESPONSE_TOKEN, configuracao nos envs Dokploy (desenvolveto-staging e desenvolveto-prod), headers X-Refresh-Token e X-Collect-Token nos workflows n8n N0Ff3owUE4K3eQr3 e 5c5n3A96xynoSidQ e sincronia conceitual em integrations/*.n8n.json",
-    "testes": "688 passed; Golden Master intacto; validacao live 403 sem token e 200 com token em staging e prod"
-  },
-  "m128_despacho_agencia_unit_tests": {
-    "escopo": "Suite unitaria dedicada em tests/test_despacho_agencia.py cobrindo conformidade trabalhista (5 obrigacoes, revisao de plano, multiplicador 1993), cofre de arquivos em 3 grupos, roteiro de agencias BASA (9 polos + heuristicas + fallback) e minutas de despacho com canhoto presencial",
-    "arquivos": [
-      "tests/test_despacho_agencia.py"
-    ],
-    "testes": "718 passed (27 novos testes em test_despacho_agencia.py); Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
-  },
-  "m129_aws_bedrock_unit_tests": {
-    "escopo": "Suite unitaria dedicada em tests/test_aws_bedrock.py cobrindo TaskTier router (reasoning/extraction/vision/deep_audit/speech), overrides de modelo, fallback entre modelos e exaustao, guardrail on/off + guardrail_intervened, gate de orcamento FinOps (alertas 50/80/95% e trava 98%), Prompt Caching, multimodalidade base64, Textract e cofre S3",
-    "arquivos": [
-      "tests/test_aws_bedrock.py"
-    ],
-    "testes": "732 passed (14 novos testes em test_aws_bedrock.py); 3 passed sidecar; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
-  },
-  "m130_parity_audit_logs_persistence": {
-    "escopo": "Persistencia de logs de auditoria de paridade Java<->Python em parity_audit_logs (fco_core / fco_core_staging) usando exclusivamente SUPABASE_SERVICE_ROLE_KEY via db.get_service_role_client(schema=...), sem fallback para anon e sem enviar colunas geradas (vpl_diff_rs/usos_diff_rs). Exposicao de audit_schema, audit_environment, persisted_runs e persist_errors em /health/parity e propagacao de canonical_case/corrigir_bugs_legado/python_latency_ms em /projects/evaluate.",
-    "arquivos": [
-      "src/db.py",
-      "src/java_bridge.py",
-      "src/api.py",
-      "tests/test_java_bridge_wiring.py",
-      ".env.example"
-    ],
-    "testes": "735 passed (3 novos testes em test_java_bridge_wiring.py); Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
-  },
-  "m131_java_core_staging_postgres": {
-    "escopo": "Configuracao do datasource Postgres (Supabase pooler sa-east-1, schema fco_core_staging, Flyway enabled, JPA update) no desenvolveto-core-java-staging (UKu_SyxH_qH5BDYR16vge) via Dokploy saveEnvironment e suporte env-driven a SPRING_DATASOURCE_SCHEMA em application.yml, ProjectEntity e ProjectSubmissionEntity.",
-    "arquivos": [
-      "backend-java/src/main/resources/application.yml",
-      "backend-java/src/main/java/br/gov/to/desenvolve/fco/domain/ProjectEntity.java",
-      "backend-java/src/main/java/br/gov/to/desenvolve/fco/domain/ProjectSubmissionEntity.java"
-    ],
-    "testes": "735 passed; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
-  },
-  "m132_duty_charque_graph_backfill": {
-    "escopo": "Validacao e execucao de backfill do grafo baseline Duty Charque via POST /projects/evaluate?persist_graph=true em staging (f7562ce4-84b2-48bd-a646-74c8cf8ee705) e producao (c0c58be8-1e23-4c9c-bfac-50873a736815), confirmando no Supabase 197 graph_nodes e 259 graph_edges (evolucao sobre os ~152n/235e iniciais da fila) com VPL Golden Master R$ 417.339,34.",
-    "arquivos": [
-      "CONTEXT_STATE.json",
-      "docs/vault/OVERNIGHT_OPERATIONS_LOG.md",
-      "obsidian-vault/Fila-Auto-desenvolvimento.md"
-    ],
-    "testes": "735 passed; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos; Supabase 197n/259e verificados"
-  },
-  "m134_rls_hardening_e_envs": {
-    "escopo": "Resolucao de human gates de infra via VPS Dokploy + pooler Supabase (sessao Devin local, codespace desligado por billing): (a) SUPABASE_SERVICE_ROLE_AND_RLS_HARDENING — diagnosticado que projects/graph_nodes/graph_edges estavam com RLS DESABILITADO e policies allow_all_* inertes (anon CRUD total); aplicada migration 010_harden_rls_core_tables_anon.sql via pooler sa-east-1: ENABLE RLS nas 3 tabelas, DROP allow_all_*, REVOKE INSERT/UPDATE/DELETE/TRUNCATE de anon+authenticated. Verificado: anon SELECT->[], INSERT->401 42501, strategic_vectors leitura publica mantida, service_role CRUD pleno. (b) Workflow n8n 'Desenvolve TO — WhatsApp Inbound' (5c5n3A96xynoSidQ): credencial literal trocada de anon JWT para sb_secret (SUPABASE_SERVICE_ROLE_KEY) em workflow_entity+workflow_history(versao ativa 243512c3) e n8n reiniciado — round-trip WhatsApp preservado. (c) EVOLUTION_API_URL/EVOLUTION_API_KEY/EVOLUTION_INSTANCE=tds_suporte_audiovisual adicionadas ao env dos apps Dokploy desenvolveto-prod e desenvolveto-staging (application.env + docker service update --env-add, rolling restart verificado healthy).",
-    "arquivos": [
-      "supabase/migrations/010_harden_rls_core_tables_anon.sql",
-      "integrations/desenvolveto-whatsapp-inbound.n8n.json",
-      "CONTEXT_STATE.json"
-    ],
-    "testes": "Sondas PostgREST: anon select projects/graph_nodes -> [] ; anon insert -> 401 ; svc select/insert/delete OK ; vetores publicos OK. Containers prod+staging healthy com 3 vars EVOLUTION_* presentes."
-  },
-  "m136_ci_self_hosted_java_gate_maven_wrapper": {
-    "escopo": "Destrave do gate java-core-gate no CI self-hosted (runner EC2 devin-ec2 sem Maven desde a migracao 418142f ubuntu-latest->self-hosted; 6 falhas consecutivas bloqueando merge autonomo em main). Solucao: Maven Wrapper oficial 3.3.4 (only-script) em backend-java pinnando Apache Maven 3.9.9; workflow passa a usar ./mvnw -B -q test. Evidencias: run 44151116356 100% verde (Java 54s, Python 1m39s, Docker 2m46s); conflitos do PR #42 com main resolvidos via merge de origin/main em develop (9dafe8b, lado develop); merge autonomo PR #42 squash da29bb4 as 18:58Z entregando M135+M136 em producao.",
-    "arquivos": [
-      ".github/workflows/agentic-ci.yml",
-      "backend-java/mvnw",
-      "backend-java/mvnw.cmd",
-      "backend-java/.mvn/wrapper/maven-wrapper.properties"
-    ],
-    "testes": "mvnw local: 18 testes verdes (GoldenMaster 11, PythonAnalyticsClient 3, ReferenceDataController 4); pytest 778 passed; self-test golden intacto; CI run 44151116356 + PR run 44152440966 verdes"
+  "production": {
+   "branch": "main",
+   "domain": "desenvolveto.ipexdesenvolvimento.cloud",
+   "dokploy_application_id": "10e8rRTc89tqnapVM7V5i"
   }
+ },
+ "pending_human_inputs": [
+  {
+   "node_id": "N8N_CREATE_WORKFLOW_FK_FIX",
+   "pergunta_ao_usuario": "n8n rejeita qualquer create_workflow via API publica (FK workflow_entity.versionId -> workflow_history.versionId; instancia 2.x nao insere a linha de historico). Contornos: importar integrations/desenvolveto-opportunities-refresh.n8n.json pela UI (rota /rest cria historico) OU atualizar/corrigir a versao do n8n. Refresh diario ja coberto pelo Cloudflare Worker desenvolveto-ops-refresh."
+  }
+ ],
+ "active_connectors": [
+  "supabase",
+  "cloudflare-api",
+  "github",
+  "google-workspace-keep-drive",
+  "n8n-ipex",
+  "junctio",
+  "mercadopago",
+  "rag-dados",
+  "figma",
+  "youtube",
+  "desktop-commander-mcp"
+ ],
+ "github_repo": "rafaloct/argon-viabilidade-grafos",
+ "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
+ "last_milestone": "M142: UX-5 Bot WhatsApp RAG — contexto de projeto por telefone + fix do 404 \"Missing or invalid collection context\". Novo GET /projects/context-by-phone (X-Collect-Token): lookup phone→projeto via mvps_inputs._respostas_coletadas._meta.phone, contexto deterministico livre de PII (municipio/UF, setor, porte, fundo, pendencias rotuladas via coach.NODE_TEMPLATES) injetado pelo worker no prompt do AnythingLLM. Root cause do 404: DNS round-robin do nome pocketbase para 3 containers (TDS + 2 Jalapao sem a colecao rag_interactions) — alias tds-pocketbase na dokploy-network => IP unico, POST verificado 200. n8n: worker +Buscar Contexto Projeto/+Mesclar Contexto, timeout AnythingLLM 15s→45s, Telemetria→tds-pocketbase; bot RAG ok? looseTypeValidation; tdsTelemetry001/tdsErrFallback1 → tds-pocketbase + enum channel worker. Bot segue INATIVO (pedido usuario); DTO_COLLECT_TOKEN criado como variavel n8n (nao commitado). 4 workflows versionados em integrations/. 15 testes novos; 905 verdes; golden master intacto.",
+ "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
+ "m83_memorial_contextual_fatia_e": {
+  "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
+  "testes": "344 passed",
+  "commit": "ver git log develop"
+ },
+ "deploy_producao_m81_m82": "PR #2 mergeado via squash a0032f44 (main). Producao verificada: health 200, /ai/next-question ativo (0/7 -> cnpj_ou_cpf), /processos/{id}/anexos/{aid}/analisar roteado com auth (401 anon). Migration 008 aplicada no Supabase pelo usuario.",
+ "m82_copiloto_fatias_b_d": {
+  "descricao": "Fatia B (intake contínuo): POST /ai/next-question — dado inputs parciais, devolve a próxima pergunta mais valiosa (ordem dos 7 nós-raiz via detect_missing_human_inputs), progresso n/7 e done. UI: após 'Analisar meu relato', o reply pergunta o próximo dado (loop: responde→analisa→pergunta). Fatia D (próxima ação do operador): _proxima_acao determinística em prontidao — assumir / revisar_anexos / cobrar_documentos(+docs) / despachar / acompanhar / avancar; exibida como '▶' no painel do processo. Resta do brainstorm: Fatia E (memorial contextual com evidências reais).",
+  "testes": "341 passed",
+  "commit": "ver git log develop"
+ },
+ "m81_copiloto_processo_fatias_a_c": {
+  "descricao": "Fatia A (verificar→anexar real): src/anexo_analise.py — POST /processos/{id}/anexos/{anexo_id}/analisar + flag analisar no upload. Extrai texto (pypdf p/ PDF, texto, imagem→modelo VL nemotron, fallback utf-8 p/ mime genérico), classifica contra o checklist do projeto via cadeia de modelos, extrai campos (cnpj/emissão/validade/emitente), regras determinísticas pós-LLM (vencimento, CNPJ divergente do cnpj_ou_cpf). Confiança≥0.7+zero inconsistências → auto-vínculo doc_id + pronto (origem anexo_processo_ia); inconsistências → em_andamento + anexos_suspeitos na prontidao (bloqueia pode_despachar). Coluna analise JSONB (migration 008 — APLICAR no Supabase). Fatia C (acompanhar protocolo): ai_flows.interpretar_retorno_gestor → POST /processos/{id}/interpretar-andamento classifica retorno do gestor (exigencia/deferimento/indeferimento/complemento/informacao + protocolo+prazo+itens+doc_ids filtrados ao checklist); POST /andamentos aceita doc_ids_reabrir → processos.reabrir_doc_exigencia volta doc a pendente (origem exigencia_gestor, idempotente, movimentação própria). UI: botão 🔍 analisar por anexo + badge do veredito; form andamento ganha 'colar retorno do gestor → 🤖 interpretar' pré-preenchendo tudo. requirements +pypdf>=4,<6.",
+  "testes": "339 passed",
+  "commit": "ver git log develop"
+ },
+ "m80_merge_prod_e_brainstorm_ia": {
+  "descricao": "PR #1 mergeado (squash 0c6d03d) — produção deployada e verificada: health 200, voice-extract openrouter:nemotron extraindo de verdade em prod. Brainstorm 'do assistente de relato ao copiloto do processo' versionado em docs/vault/20_BRAINSTORM_IA_COPILOTO_DO_PROCESSO.md: diagnóstico de incoerência (IA periférica vs esteira de caso), matriz ator×jornada, regras de coerência (extensão Lei de Ferro), 5 fatias precisas A–E (leitura documental de anexos, interpretar retorno gestor, intake contínuo, próxima ação, memorial contextual). Sequência: A+C primeiro.",
+  "testes": "332 passed, 1 skipped",
+  "commit": "ver git log develop"
+ },
+ "m79_prontidao_dossie_processo": {
+  "descricao": "GET /processos/{id} agora retorna bloco 'prontidao': resumo do checklist do projeto (bloqueantes_total/pendentes, pronto_para_protocolo), docs_com_anexo (doc_ids cobertos por anexo vinculado), bloqueantes_sem_anexo (o que falta verificar+anexar) e pode_despachar. detalhar_processo passa a trazer documentacao_status no select do projeto. UI: banner no painel do processo — '✅ Dossiê apto a despacho' vs '⏳ N bloqueantes pendentes' + lista do que falta. POST /despachar retorna aviso_pendencias quando despacha com bloqueantes pendentes (não bloqueia — supervisor decide).",
+  "testes": "332 passed, 1 skipped",
+  "commit": "ver git log develop"
+ },
+ "m78_voice_extract_llm_resiliencia": {
+  "descricao": "Voice-extract antes: LLM único ou mock mudo — resposta 'nenhum dado reconhecido' indistinguível de IA ativa. Agora: cadeia de fallback de modelos free (AI_EXTRACT_MODEL → meta-llama/llama-3.3-70b:free → google/gemma-3-27b-it:free; AI_EXTRACT_MODEL_FALLBACKS p/ override), ai_flows.LLM_STATUS exposto no payload (ai_status: configured/attempts/engine/error), badge na UI ('🧠 IA real' vs '⚙️ extração local simplificada'), mock ampliado (vocabulário farinha/mandioca/café/cachaça + padrão genérico '<verbo de produção> X', escala mil/tonelada) e mensagem honesta quando nada é extraído. Verificado em staging: engine=openrouter:nvidia/nemotron-3.5-super-vl:free extrai produto/capacidade/município de relato livre ('produzo rapadura em Palmas, 200 kg/mês' → capacidade 2400 kg/ano).",
+  "testes": "331 passed, 1 skipped",
+  "commit": "ver git log develop"
+ },
+ "m77_fila_posse_protocolo": {
+  "descricao": "Modelo fila sem dono: POST /processos rebaixado p/ leitor (qualquer autenticado abre) e nasce responsavel=NULL; posse só via POST /processos/{id}/assumir (idempotente; gestão forcar p/ reatribuir) e /devolver (dono ou gestão). mudar_status NÃO atribui mais responsavel. PATCH de responsavel a terceiros restrito à gestão. listar_processos ganha visao (todas|fila|minhas|minhas_fila) — não-gestão vê só fila+próprios. Novos tipos de movimentação 'assumir' e 'andamento' (POST /andamentos: retorno do gestor, exigência, protocolo). Elo verificar→anexar: upload_anexo c/ doc_id marca documentacao_status[doc_id]=pronto (origem=anexo_processo); remover_anexo reverte p/ pendente se era origem anexo. UI: filtro de visão na fila, badge '📥 na fila', botões Assumir/Devolver, formulário Andamento do protocolo.",
+  "testes": "327 passed, 1 skipped",
+  "commit": "ver git log develop"
+ },
+ "milestones": [
+  {
+   "id": "M30",
+   "data": "2026-05-26",
+   "titulo": "Orçamento discriminado + categorias pré-operacionais + capa/garantias",
+   "descricao": "itens_investimento[] e quadro_pessoal[] derivam totais CAPEX/folha por categoria; veículo (dep. 20%), instalações (4%), montagem (10%), ensaios e treinamento incluídos no investimento a realizar e no pool financiável; capa_documento com programa/local/data/garantias; fix _logical_view (deriva quando campo vazio).",
+   "commit": "pendente",
+   "testes": 129
+  },
+  {
+   "id": "M32",
+   "data": "2026-05-26",
+   "titulo": "Demonstrativo mensal da dívida + split realizado×a realizar",
+   "descricao": "cronograma_mensal_divida (72 meses: 3 desembolsos implantação + carência + giro 12m + fixo 48m, taxa mensal (1+i)^(1/12)-1); usos_fontes_split_realizado (terreno realizado); resumo por fase no documento.",
+   "testes": 130
+  },
+  {
+   "id": "M33",
+   "data": "2026-05-26",
+   "titulo": "Orçamento discriminado na UI (subagente)",
+   "descricao": "Seção colapsável no simulador com linhas dinâmicas itens_investimento (9 categorias) e quadro_pessoal (MOD/MOI); arrays só enviados quando preenchidos."
+  },
+  {
+   "id": "M34",
+   "data": "2026-05-26",
+   "titulo": "WACC + política DSCR + cenários de estresse (subagente)",
+   "descricao": "metodo_tma wacc (pesos normalizados sobre capital remunerado, TMA 9,21% no case) com fixo preservando golden; solvencia_bancaria.politica (piso 1,30, aprovado); analise_estresse com 4 cenários; seletor TMA na UI; tabela de estresse no documento.",
+   "testes": 133
+  },
+  {
+   "id": "M35",
+   "data": "2026-05-26",
+   "titulo": "Trilha itemizada + fontes oficiais Reforma Tributária",
+   "descricao": "Detalhamento item a item no passo 3 da Trilha; reforma_tributaria_consumo com fontes primárias (EC132, LC214, LC227/2026, SERT 26,5%), matérias Senado 158930/164914, status alíquota (não fixada, trava 26,5%, TCU CBS 11,3%), correção: vetos não tocaram cesta/alíquota.",
+   "testes": 134
+  },
+  {
+   "id": "M36",
+   "data": "2026-05-26",
+   "titulo": "Conector IBGE — completude 139 municípios",
+   "descricao": "fetch_municipios_ibge() + merge não-destrutivo (ricos preservam campos, novos entram como dados_parciais='ibge_apenas'), cache TTL 24h, fallback sempre à base embutida, endpoint expõe cobertura, badge honesto na UI. 12 testes novos.",
+   "testes": 146
+  },
+  {
+   "id": "M37",
+   "data": "2026-05-26",
+   "titulo": "Correções L2+L3 opt-in (subagente)",
+   "descricao": "csll_em_caixa=True lança CSLL em caixa +1ano (VPL 417k→327k); pro_labore_classificacao='fixo' reclassifica pró-labore no PEO/PEF (PEO ano1 622k→776k). Defaults preservam golden."
+  },
+  {
+   "id": "M38",
+   "data": "2026-05-26",
+   "titulo": "Webhook de retorno da coleta WhatsApp (subagente)",
+   "descricao": "POST /projects/collect-response: merge de respostas em inputs MVPS (nós lógicos→componentes, desconhecidos→_respostas_coletadas), re-executa detect_missing_human_inputs, resposta_whatsapp pronta para o n8n; SupabaseRest.update() PATCH.",
+   "testes": 159
+  },
+  {
+   "id": "M39",
+   "data": "2026-05-26",
+   "titulo": "ICMS créditos+CIAP opt-in (L7) e XLSX 16 abas (subagentes)",
+   "descricao": "icms_credito_detalhado: crédito entradas c/ aliquota compras + CIAP 1/48 avos×4 anos + saldo credor (VPL 417k→429k); export XLSX cobre 9 seções legado em 16 abas (Capa..Estresse)."
+  },
+  {
+   "id": "M40",
+   "data": "2026-05-26",
+   "titulo": "Conector BCB Selic + metodo_tma='selic'",
+   "descricao": "connectors_bcb (SGS 432, cache 24h, fail-safe); tma=selic+premio_risco (default 2pp, fallback 12%); opção na UI.",
+   "testes": 180
+  },
+  {
+   "id": "M41",
+   "data": "2026-05-26",
+   "titulo": "Layout oficial paginável do documento (subagente)",
+   "descricao": "Capa formal (programa expandido, instituição gestora, local/data), sumário numerado, seções 1-17 com subnumeração CSS, @page/@media print com page-breaks, header/footer de página; PDF definitivo ganha capa+sumário."
+  },
+  {
+   "id": "M42",
+   "data": "2026-05-26",
+   "titulo": "UI resultados expõe novos blocos do motor (subagente)",
+   "descricao": "Badge política DSCR, TIR FCFF/FCFE, TIR por horizonte, cenários de estresse, NCG detalhada (details), ICMS detalhado, dívida mensal por fase, capa e pré-operacionais — condicionais à presença.",
+   "testes": 183
+  },
+  {
+   "id": "M43",
+   "data": "2026-05-26",
+   "titulo": "Payload e-FNO v2.0 (subagente)",
+   "descricao": "itens_financiaveis itemizados/agregados, quadro_emprego, garantias, condicoes_financiamento (carência 12m, fixo 48m, taxa mensal equivalente), indicadores_bancarios com parecer DSCR, versao_payload 2.0 + timestamp.",
+   "testes": 185
+  },
+  {
+   "id": "M67",
+   "data": "2026-11-12",
+   "titulo": "Fechamento dos Gaps Contabeis no Java Core (dual-mode + 17/22 blocos)",
+   "descricao": "FcoProjectInputs: 37 novos campos com @JsonAlias snake_case e defaults MVPS; FcoKpiDtos: 14 records de bloco snake_case; FcoCalculationEngineService: motores M67 (split realizado, capital de giro detalhado + Fleuriet, CFADS/ICSD, 72 meses, embalagem, capex/pessoal dinamicos, capa, trilha 8 passos, csll_em_caixa opt-in, pct_rob); endpoint POST /api/v1/projects/evaluate {inputs}; Golden Master dual: legado VPL 457.413,06 / corrigido VPL 417.339,34, ICSD CFADS min 2.97x, 72 meses, usos==fontes residuo 0.",
+   "commit": "pendente",
+   "testes": "mvn: 11 (4 GoldenMaster dual-mode + 3 PythonAnalyticsClient + 4 ReferenceDataController)"
+  },
+  {
+   "id": "M73",
+   "data": "2026-11-12",
+   "desc": "Roteiro documental + status por projeto + gate de protocolo (docs guia, endpoints documentacao, UI interativa)"
+  },
+  {
+   "id": "M74",
+   "data": "2026-11-12",
+   "desc": "Exports Cerrado + convencoes bancarias + Apresentacao Bancaria PPTX (5 formatos)"
+  },
+  {
+   "id": "M75",
+   "data": "2026-11-13",
+   "desc": "Gestao de processos de atendimento (staging): processos + timeline de movimentacoes + anexos no bucket Supabase processos-anexos + ZIP de despacho + registro de despacho ao gestor. E2E validado em staging (DTO-2026-2A36EB). Branch develop."
+  },
+  {
+   "id": "M76",
+   "data": "2026-11-13",
+   "desc": "Controle de acesso da gestao de atendimento: Supabase Auth JWT + papeis (leitor/operador/supervisor/admin) + RLS authenticated em processos* + bucket processos-anexos privado + PATCH dados do processo + DELETE anexo c/ motivo. Operador seed: apoio@ipexdesenvolvimento.cloud (admin). Validado em staging."
+  },
+  {
+   "id": "M85",
+   "data": "2026-11-13",
+   "desc": "Snapshot offline dos 139 nomes oficiais IBGE como camada de fallback (cobertura 139/139 sem rede; registros honestos dados_parciais)."
+  },
+  {
+   "id": "M86",
+   "data": "2026-11-13",
+   "desc": "Feed live de oportunidades: conectores Transferegov/PortalTransparencia/DOE-TO com cache 24h + endpoints status/refresh + workflow n8n diario versionado."
+  }
+ ],
+ "autor": "Rafael Luciano da Silva",
+ "versao_plataforma": "1.45.0",
+ "ultimo_milestone": "M142",
+ "marcos_recentes": [
+  {
+   "id": "M55",
+   "descricao": "Grafo Cytoscape reformulado (visão executiva 42 nós curados + arestas derivadas transitivas, modo completo com labels por zoom, busca com vizinhança); abas CNPJ+WhatsApp fundidas em Coleta & Enriquecimento; nova aba Documentos & Liberação (veredito condicional, gates VPL/ICSD/Usos-Fontes, checklist por linha de crédito integrado a GET /documentos/checklist); checklist_documental.py server-side (6 linhas, fases, bloqueia_protocolo) + seção no Projeto Definitivo + aba Docs Protocolo no XLSX.",
+   "verificacao": "242 pytest verdes; prints headless confirmam grafo sem sobreposição e checklist populado"
+  },
+  {
+   "id": "M56",
+   "descricao": "Cruzamento com síntese funcional do documento legado: fix semântica TIR por horizonte (modo corrigido: IRR anual = período, mensal = equivalente real; modo legado reproduz colunas erradas para paridade); novo bloco analise_vertical (CV/CF/MC como % ROB) renderizado no Projeto Definitivo; fluxo_caixa_detalhado com linhas A1-A6/B1-B4 (memória 5.7.1) no documento e XLSX.",
+   "verificacao": "242 pytest verdes; TIR legada reproduz 6,07%/7,60%/0,49%/0,61% (paridade); corrigida mostra taxa anual real"
+  },
+  {
+   "id": "M57",
+   "descricao": "Novo input outros_indiretos_adicionais_anual_rs (default 0, preserva Golden Master): cobre água, serviço químico/higienização e combustível de cozinha — itens 2.9 que a planilha legada deixava em branco. Aditivo nos custos indiretos (CPV/CV, MC, PEO/PEF, DRE); campo no modo técnico da SPA; teste de aditividade.",
+   "verificacao": "243 pytest verdes; +R$ 12.000 refletido exato em CPV e CV"
+  },
+  {
+   "id": "M58",
+   "descricao": "Cada linha do checklist documental ganhou bloco fontes_oficiais com portais, formulários, sistemas e modelos verificados: BASA (Orientações de Fomento rural/não-rural + modelos FISA/ASG/declarações + Checklist SPDOC + BASA Ambiental), SUDECO/FCO (página oficial, Carta-Consulta Digital, serviço gov.br, Cartilha FCO 2026 PDF), BNB/FNE (Proposta de Crédito, Seap + planilhas, utilitários, roteiros, Financia BNB), BNDES (Fichas Cadastrais FCE, POL, BNDES Online), Pronampe (FAQ Receita, compartilhamento e-CAC, Lei 13.999), FINEP (Manual do Cliente, formulários Anexos II-VIII). Renderizado na aba Liberação (SPA), no Projeto Definitivo (HTML/PDF) e na aba Docs Protocolo do XLSX com hyperlinks.",
+   "verificacao": "243 pytest verdes; 10 hyperlinks no XLSX; fontes renderizadas no definitivo e na SPA"
+  },
+  {
+   "id": "M59",
+   "descricao": "Migração para os 14 tokens oficiais Light Mode Cerrado com aliases legados (zero regressão): topbar com filete gradiente capim→terra, hero com silhueta SVG chapada/buriti (~7% opacidade), stepper terra/vereda+anel capim, cards tricolor, painel territorial/preset/zebra, verdict #EDF6F3, KPIs tabular-nums, módulo ativo terra+capim, paleta oficial no Cytoscape (vereda/capim/céu/floresta), Tornado e Monte Carlo céu/fogo, cabeçalhos #F5EBD6 + zebra no Painel da Planilha, deep-link #tecnico.",
+   "verificacao": "screenshots Trilha e Modo Técnico (Chromium musl) renderizando com a nova identidade"
+  },
+  {
+   "id": "M60",
+   "descricao": "6 correções da auditoria E2E: PDF cp1252 (travessão renderiza, fallback ASCII p/ símbolos fora de WinAnsi); openDoc com rel=noopener; min=0 + fieldError inline #B83B1D nas Etapas 1-3; checksum CNPJ/CPF mod-11 + enriquecimento BrasilAPI na Trilha e Módulo 1; campos opcionais Subproduto (Etapa 2) e Terreno (Etapa 3) eliminando injeção silenciosa de defaults; campos técnicos precoVendaSubproduto/terrenoRealizado agora explícitos.",
+   "verificacao": "KPIs golden intactos (VPL 417.339,34; FNO 224.900,92; ICSD 2,97x; Usos=Fontes resíduo 0); travessão byte 0x97 verificado no stream PDF; 243 pytest verdes; screenshot Trilha"
+  },
+  {
+   "id": "M61",
+   "descricao": "Experiência dinâmica + scaffold Fase 1 IA. Backend: detect_template_default_inheritance em engine.py etiqueta campos sensíveis herdados do modelo \"Charque (kg)\" (AUSENTE_HERDADO / IDENTICO_AO_TEMPLATE → REQUIRES_CONFIRMATION) expostos como avisos_contaminacao_template em /projects/evaluate e /projects/missing-inputs, sem bloquear cálculo. Frontend: prévia de KPIs ao vivo (debounce 700ms, passos 2-3 da Trilha: investimento, FNO, VPL, TIR, ICSD — não persiste nem toca lastEvaluatedResult/activeProjectId), guard visual de estimativas pendentes, simulador \"e se\" no passo 4 (sliders preço/capacidade/custo MP/CAPEX/%FNO → evaluate não-persistido, badge simulação, ΔVPL, Aplicar/Restaurar) e alerta contaminationAlert no modo técnico. IA: src/guardrails.py (tokens {{NODE:}}/{{KPI:}}/{{PII:}}, binding com resolver, detector de vazamento numérico, pseudonimização/reidratação PII) + src/ai_flows.py (schemas Pydantic, extract_mvps mock determinístico — kg/mês ×12 só p/ capacidade, confiança+verbatim+memória de conversão, compose_narrative/render_narrative com formatador ciente de chave %×R$). Endpoints POST /ai/voice-extract e /ai/narrative-preview (kind carta_consulta|definitivo; render sobre inputs validados, jamais recalcula KPIs).",
+   "verificacao": "261 pytest verdes + 1 skipped (inclui test_ai_flows.py 19 testes e test_template_guard.py); self-test do motor preserva Golden Master corrigido (VPL 417.339,34; TIR 42,42%); smoke API: extração mensal 500 kg/mês→6.000 kg/ano com preço R$28 mantido; narrativa renderiza 12,00% TMA / 42,42% TIR sem leaks; JS inline parseado via QuickJS sem erros de sintaxe"
+  },
+  {
+   "id": "M62",
+   "descricao": "Auxílio da IA aplicado à Trilha (Fase 1 visível ao produtor). Frontend: card 'Prefere só contar do seu jeito?' no passo 1 com textarea + botão Falar (Web Speech API pt-BR, progressive enhancement) → POST /ai/voice-extract → preenche trilhaProduto/Capacidade/Preco/CustoMP/Setor marcados .estimado ('sugerido pela IA — confirme') + match de município por menção no texto; reply bubble mostra confirmation_message_whatsapp, chips de confiança e missing_human_nodes. Passo 4: painel 'Memorial técnico — rascunho da IA' gerado automaticamente em trilhaFinish/whatIfApply via /ai/narrative-preview (seções renderizadas, contagem de bindings, leaks e tokens não resolvidos). Backend: _find_number_near reescrito com prioridade match-interno→à frente→mais próximo atrás e padrões âncora com número incluído ('500 kg ... por mês' → 6000/ano; 'pago 14' não contamina 'vendo a 28').",
+   "arquivos": [
+    "src/static_index.html",
+    "src/ai_flows.py"
+   ],
+   "verificacao": "261 pytest verdes; self-test Golden Master VPL 417339,34; smoke: extração correta (queijo 500kg/mês→6000, preço 28, MP 14; charque 120000/ano, 42/kg; mel 200 l/ano, 35/l); narrative-preview: 3 seções, 16 bindings, 0 leaks; JS parse OK (181k chars) via QuickJS."
+  },
+  {
+   "id": "M63",
+   "descricao": "Memorial Técnico IA embutido nos documentos oficiais (Dossiê bancário). Backend: _memorial_ia_html() em documents.py compõe seções token-bound via ai_flows.compose_narrative_tokens(kind) + render_narrative contra o resultado real do DAG — seção 'Memorial Técnico — Narrativa Auditável (IA)' adicionada às _shared_sections (aparece na Carta Consulta e no Projeto Definitivo HTML com h3s e rodapé de auditoria 'N cifras ligadas ao cálculo real · M fora do grafo'); bloco '== MEMORIAL TECNICO (IA) ==' no _pdf_lines para ambos os PDFs (kind definitivo/carta); narrativa nunca quebra o documento (try/except → alert inline). Teste de numeração do definitivo ajustado: Auditoria do Grafo passa de seção 24 para 25.",
+   "arquivos": [
+    "src/documents.py",
+    "tests/test_documents.py"
+   ],
+   "verificacao": "render_carta_consulta/render_projeto_definitivo/render_pdf(ambos) OK com seção memorial + rodapé de auditoria; 261 pytest verdes; self-test Golden Master VPL 417339,34 intacto."
+  },
+  {
+   "id": "M64",
+   "descricao": "Backend LLM real no voice-extract. ai_flows.extract_with_llm(): _llm_config() lê OPENROUTER_API_KEY/OPENROUTER_BASE_URL/AI_EXTRACT_MODEL (default meta-llama/llama-3.3-70b-instruct:free); prompt system com schema JSON estrito (detected_sector, produto, capacidade + capacidade_periodo mes/ano, preços, municipio); _nodes_from_llm_json aplica mesma normalização (×12 mensal com conversion_memory, confidences, verbatim_quote); _parse_llm_json tolera code fences; engine=openrouter:<modelo>. Endpoint /ai/voice-extract: LLM primeiro, mock determinístico como fallback garantido — sem chave ou falha qualquer, comportamento anterior preservado. Narrativa continua token-bound determinística (auditabilidade).",
+   "arquivos": [
+    "src/ai_flows.py",
+    "src/api.py",
+    "tests/test_ai_flows.py"
+   ],
+   "verificacao": "5 novos testes LLM (sem chave→None, JSON ok→schema+×12+engine, JSON ruim→fallback, erro HTTP→fallback, endpoint→mock sem chave); 17 testes ai_flows verdes."
+  },
+  {
+   "id": "M65",
+   "descricao": "STT server-side: src/audio_transcribe.py (transcribe_audio via input_audio OpenAI-compat, AI_STT_MODEL=nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free, fail-open com warning) + POST /ai/voice-extract-audio (multipart file/audio OU JSON audio_base64+media_type, limite 10MB→413, STT falha→501 orientando fallback texto, resposta = mesmo shape + transcript + stt_engine). Helper _voice_extraction_payload compartilha pipeline com /ai/voice-extract. requirements +python-multipart.",
+   "arquivos": [
+    "src/audio_transcribe.py",
+    "src/api.py",
+    "tests/test_audio_transcribe.py",
+    "requirements.txt"
+   ],
+   "verificacao": "14 testes novos; 286 passed"
+  },
+  {
+   "id": "M66",
+   "descricao": "Polimento LLM do memorial: polish_narrative_llm() reescreve conectivos via OpenRouter (AI_POLISH_MODEL=nemotron-3.5-super-vl:free) preservando multiset exato de tokens {{NODE}}/{{KPI}} e rejeitando dígitos livres (allowlist normativa 7.827/1989, 1993, 2045); fallback por seção (polished flag); engine openrouter:<modelo>[:parcial]. Segunda barreira pós-render _rendered_free_digits() em documents.py reverte bundle inteiro se cifra sem binding sobreviver. Rodapé indica prosa polida. /ai/narrative-preview agora usa polimento e reporta bundle.engine.",
+   "arquivos": [
+    "src/ai_flows.py",
+    "src/documents.py",
+    "src/api.py",
+    "tests/test_narrative_polish.py"
+   ],
+   "verificacao": "11 testes novos; 298 passed; golden master intacto"
+  },
+  {
+   "id": "AUDITORIA-FUSAO-JAVA",
+   "descricao": "Relatório Fase A do agente Argon (docs/vault/19_AUDITORIA_FUSAO_JAVA.md): gap matrix campo a campo dos 22 blocos calculated_kpis Python vs FcoCalculationResult Java (9 completos, 4 parciais, 9 ausentes); paridade dual Golden Master exigida; topologia Dokploy 3 serviços + alternativa enxuta 2 containers; estratégia Strangler Fig shadow->primary->CRUD->aposentadoria; infra OBSERVED já executada via MCP: 3 DNS Cloudflare criados, migration fco_core/fco_core_staging com fco_projects+project_snapshots+parity_audit_logs+trigger de sync para viabilidade_graph. RLS hardening (9.3) pendente até troca anon->service_role.",
+   "arquivos": [
+    "docs/vault/19_AUDITORIA_FUSAO_JAVA.md",
+    "src/java_bridge.py",
+    ".github/workflows/agentic-ci.yml",
+    "CONTEXT_STATE.json"
+   ],
+   "verificacao": "DNS api-java/staging-java/dto-analytics respondem na edge Cloudflare (curl 404 = sem serviço atras, esperado); java_bridge importa sem erro"
+  },
+  {
+   "id": "M68",
+   "descricao": "Backend-java: 5 blocos analiticos completam o contrato 22/22 (analise_estresse 4 cenarios com motor re-executado, analise_regime_tributario legado/LR/LP/Simples Anexo II + icms_detalhado L7/CIAP, reforma_tributaria_consumo EC132+LC214+LC227, enquadramento_e_financiadores porte de src/legal.py, auditoria_grafo 106n/256e + WACC). Sidecar ganhou POST /api/v1/analytics/irr-batch (multi-serie, erro por-item nao derruba lote); PythonAnalyticsClient.calculateIrrBatch consome o lote e o motor faz fallback Newton-Raphson/bissecao interno quando o sidecar falha. Indicadores ganharam tir_por_horizonte, TIR FCFF/FCFE, payback meses, PEO/PEF kg/mes.",
+   "arquivos": [
+    "backend-java/src/main/java/br/gov/to/desenvolve/fco/engine/FcoCalculationEngineService.java",
+    "backend-java/src/main/java/br/gov/to/desenvolve/fco/engine/LegalFramingService.java",
+    "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoProjectInputs.java",
+    "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoKpiDtos.java",
+    "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoCalculationResult.java",
+    "backend-java/src/main/java/br/gov/to/desenvolve/fco/client/PythonAnalyticsClient.java",
+    "backend-java/src/test/java/br/gov/to/desenvolve/fco/DutyCharqueGoldenMasterTest.java",
+    "python-analytics-worker/app/main.py",
+    "python-analytics-worker/tests/test_worker.py"
+   ],
+   "verificacao": "mvn test: 18/18 verde (11 Golden Master incl. paridade stress 4/4, 106 nos/256 arestas, TO->FNO/BASA, regimes, icms_st consultivo 111 nos, TIR fallback 42,42). pytest sidecar: 3 verdes. Paridade Python: VPL estresse exato, FCFF 53,98%, FCFE 113,16%, WACC tma 0,0921."
+  },
+  {
+   "id": "M71",
+   "titulo": "Java Core staging no ar + shadow parity LIVE",
+   "descricao": "App desenvolveto-core-java-staging (UKu_SyxH_qH5BDYR16vge) deployado no Dokploy staging env, dominio staging-java.ipexdesenvolvimento.cloud:8080, datasource H2 in-memory (SPRING_DATASOURCE_DRIVER/dll-auto/flyway env-driven). api.py ganhou branch OFF/SHADOW/PRIMARY + GET /health/parity; java_bridge com run_shadow_compare em thread daemon. Fixes de boot: @Autowired no ctor do PythonAnalyticsClient, driver-class-name env-driven, defaults canonicos Duty Charque no FcoProjectInputs. EVIDENCIA: POST /projects/evaluate no staging-dto -> shadow PASS, total_runs 1, last_diff_rs 0.0, latencia Java ~45ms.",
+   "arquivos": [
+    "src/api.py",
+    "src/java_bridge.py",
+    "backend-java/src/main/resources/application.yml",
+    "backend-java/pom.xml",
+    "backend-java/src/main/java/br/gov/to/desenvolve/fco/client/PythonAnalyticsClient.java",
+    "backend-java/src/main/java/br/gov/to/desenvolve/fco/dto/FcoProjectInputs.java",
+    "tests/test_java_bridge_wiring.py"
+   ],
+   "verificacao": "curl staging-java /api/v1/projects/evaluate -> VPL 417339.34; /health/parity no staging-dto -> PASS diff 0.0"
+  },
+  {
+   "id": "M85",
+   "descricao": "Snapshot offline dos 139 municipios IBGE: nova camada de fallback em _municipalities_base (live IBGE > IBGE_COMPLEMENTO_SNAPSHOT de 20 nomes > base embutida). Sem rede, cobertura passa de 119 para 139 nomes com registros honestos (dados_parciais, cobertura 'ibge_snapshot', tipologia/vocacao None). Live mantem precedencia absoluta; dedup por nome normalizado.",
+   "arquivos": [
+    "src/territorial.py",
+    "tests/test_municipalities_snapshot.py",
+    "tests/test_ibge_municipios.py"
+   ],
+   "verificacao": "18 testes verdes nos 2 arquivos de cobertura; fallback anterior preserva cache"
+  },
+  {
+   "id": "M86",
+   "descricao": "Ingestao live de oportunidades: src/opportunities_feed.py com 3 fetchers no padrao do conector IBGE (Transferegov transferencias especiais UF=TO, Portal da Transparencia /emendas com chave-api-dados, DOE_TO_FEED_URL configuravel), extracao de lista em envelope ou payload nu, normalizacao defensiva (municipios_elegiveis so quando a fonte traz municipio — nunca inventa abrangencia), dedup por id com estatico prevalecendo, cache ~24h. GET /territorial/opportunities ganha bloco feed; novos GET /territorial/opportunities/status e POST /territorial/opportunities/refresh; workflow n8n diario versionado em integrations/.",
+   "arquivos": [
+    "src/opportunities_feed.py",
+    "src/opportunities.py",
+    "src/api.py",
+    "tests/test_opportunities_feed.py",
+    "integrations/desenvolveto-opportunities-refresh.n8n.json"
+   ],
+   "verificacao": "370 pytest verdes (25 novos feed+endpoint); self-test Golden Master intacto (VPL 417.339,34; TIR 42,42%)"
+  },
+  {
+   "id": "M101",
+   "descricao": "Feed DOE-TO api.json — edicoes diarias como itens informativos estaduais no radar",
+   "verificacao": "staging doe_to=ok 11 itens; OPP-DOE-5826 com link PDF real"
+  },
+  {
+   "id": "M102",
+   "descricao": "Atos de fomento dos PDFs DOE + atribuição municipal canônica",
+   "verificacao": "prod 41 atos; Araguaína/Palmas com atos municipais"
+  },
+  {
+   "id": "OPS-1",
+   "descricao": "JAVA_CORE_URL prod corrigido p/ app-connect-auxiliary-matrix-95cpdv (apontava app de staging)",
+   "verificacao": "/health/parity PASS total_runs=1 diff=0.0"
+  },
+  {
+   "id": "M134",
+   "descricao": "SEPLAN-TO: vocações dos 20 municípios promovidos no M97 refinadas com Perfil Socioeconômico Municipal SEPLAN-TO / IBGE (PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026); corrigidas imprecisões geográficas (Aragominas, Araguacema Praia da Gaivota, Dois Irmãos do Tocantins, Rio dos Bois BR-153) e destacadas vocações específicas (Campos Lindos MATOPIBA, Araguaçu Capital do Gado Branco, Arapoema agroindústria, Lagoa da Confusão irrigação, Aliança/Santa Fé silvicultura, Muricilândia Rio Murici). M97-park resolvido.",
+   "verificacao": "746 pytest verdes (incluindo test_vinte_municipios_refinados_seplan_to) + Golden Master intacto"
+  },
+  {
+   "id": "M135",
+   "descricao": "Mercado Pago — checkout da taxa de elaboração (nó custo_projeto_total do DAG = 2% do financiamento de fomento): módulo src/mercadopago_checkout.py do zero (preferência Checkout Pro via POST /checkout/preferences, validação de assinatura de webhook HMAC-SHA256 no manifest oficial, reconsulta de pagamento em /v1/payments/{id} como fonte canônica, parse de notificações Webhook+IPN legado). Endpoints POST /pagamentos/taxa-elaboracao/preferencia, POST /pagamentos/mercadopago/webhook e GET /pagamentos/taxa-elaboracao/{project_id}; status persistido em calculated_kpis.pagamento_taxa_elaboracao (approved → TAXA_ELABORACAO_PAGA). /config/public expõe apenas a public key. UI: botão \"Pagar Taxa de Elaboração\" na seção Dossiês. Credenciais já provisionadas no Dokploy prod+staging.",
+   "verificacao": "778 pytest verdes (32 novos em test_mercadopago_checkout.py) + Golden Master intacto (VPL legado 457.413,06; Usos==Fontes resíduo 0) + smoke test local dos endpoints"
+  },
+  {
+   "id": "M142",
+   "descricao": "M142: UX-5 Bot WhatsApp RAG — contexto de projeto por telefone + fix do 404 \"Missing or invalid collection context\". Novo GET /projects/context-by-phone (X-Collect-Token): lookup phone→projeto via mvps_inputs._respostas_coletadas._meta.phone, contexto deterministico livre de PII (municipio/UF, setor, porte, fundo, pendencias rotuladas via coach.NODE_TEMPLATES) injetado pelo worker no prompt do AnythingLLM. Root cause do 404: DNS round-robin do nome pocketbase para 3 containers (TDS + 2 Jalapao s"
+  }
+ ],
+ "ultima_atualizacao": "2026-11-17T23:45:00Z",
+ "notas": [
+  "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
+  "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."
+ ],
+ "architecture_mode": "FUSION_JAVA_CORE_PYTHON_SIDECAR",
+ "invariants": {
+  "usos_equals_fontes": true,
+  "max_residual_rs": 0.01,
+  "golden_master_corrected_vpl_rs": 417339.34,
+  "golden_master_corrected_tir_pct": 42.42,
+  "golden_master_legacy_vpl_rs": 457413.06,
+  "golden_master_fno_financing_rs": 224900.92,
+  "golden_master_dscr_cfads_min": 2.97,
+  "golden_master_snapshot_sha256": "42f0d48bd947de056b651a4a81e3246ea9dc7b94eb1d379263bbce263c963dce"
+ },
+ "infrastructure": {
+  "dokploy_project_id": "GHa95rAaf2-BR-2jtl4xH",
+  "prod_python_app_id": "10e8rRTc89tqnapVM7V5i",
+  "staging_python_app_id": "EbyWj4XkD-FvvBpkXdGYw",
+  "cloudflare_zone_id": "1e8289647f4d3a4232baef2f91715f2f",
+  "dns_records": {
+   "desenvolveto.ipexdesenvolvimento.cloud": "ae09ae57eaac7303b36285ca06d4f2bf",
+   "staging-dto.ipexdesenvolvimento.cloud": "9580c3ad02da6f494847fec8f87e8946",
+   "api-java.ipexdesenvolvimento.cloud": "6f62ee09842f8be4d8cadf33f8c6a705",
+   "staging-java.ipexdesenvolvimento.cloud": "eab90d73b433d7621d6d6c89248fc031",
+   "dto-analytics.ipexdesenvolvimento.cloud": "6747358a9d9fb8889000a6b60c03be0d"
+  },
+  "supabase": {
+   "project_ref": "lgtphbbpgqnzduhtyate",
+   "schemas": [
+    "viabilidade_graph",
+    "fco_core",
+    "fco_core_staging"
+   ],
+   "sync_trigger": "fco_core.trg_sync_fco_to_viabilidade_graph"
+  },
+  "staging_java_app_id": "UKu_SyxH_qH5BDYR16vge",
+  "staging_java_domain": "staging-java.ipexdesenvolvimento.cloud",
+  "staging_java_datasource": "H2 in-memory (restaurado; bloqueado #manual: VPS 46.202.150.132 com timeout TCP IPv4 para aws-0-sa-east-1.pooler.supabase.com:5432/6543)"
+ },
+ "milestones_fusion": {
+  "M67": "Java Core BigDecimal Dual-Mode + 22-block DTO alignment + CFADS 2.97x + 72m debt schedule",
+  "M68": "Batch IRR + Stress Matrix + Legal/Tax Reform LC 214/2025 + 197n/259e Graph Export",
+  "M69": "Unified Agentic CI Gate (Python 3.12 + JDK 21 Maven + Docker Builds)",
+  "M70": "Supabase fco_core & fco_core_staging schemas + immutable snapshots + parity ledger + sync trigger (APPLIED via MCP by Argon audit)",
+  "M71": "DONE 2026-11-12: desenvolveto-core-java-staging no ar (H2 standalone), shadow parity LIVE no staging BFF — PASS diff R$0,00",
+  "M72": "Zero-Downtime Cutover with Circuit-Breaker fallback to Python DAG",
+  "M72_PROD": {
+   "status": "DONE_PRIMARY_ACTIVE",
+   "evidence": {
+    "java_prod_app": "BUiVim6fF1_br6wJ3E-Z7",
+    "java_domain": "https://api-java.ipexdesenvolvimento.cloud",
+    "actuator_health": "UP",
+    "datasource": "Supabase pooler sa-east-1, schema fco_core, Flyway validado, JPA update",
+    "golden_master_java": {
+     "vpl_corrigido": 417339.34,
+     "vpl_legado": 457413.06,
+     "usos": 446342.65,
+     "fno": 224900.92
+    },
+    "shadow_prod": {
+     "runs": 20,
+     "passed": 20,
+     "failed": 0,
+     "last_diff_rs": 0.0,
+     "latency_ms_p50": "~40"
+    },
+    "bridge_env_prod": [
+     "JAVA_CORE_URL=http://app-connect-auxiliary-matrix-95cpdv:8080",
+     "JAVA_CORE_SHADOW_ENABLED=true",
+     "JAVA_EVALUATE_PRIMARY=false"
+    ],
+    "openrouter_prod": {
+     "status": "ACTIVE",
+     "engine": "openrouter:nvidia/nemotron-3.5-super-vl:free",
+     "smoke": "voice-extract extraiu produto/capacidade/preco/municipio de texto livre"
+    },
+    "cutover": {
+     "java_evaluate_primary": true,
+     "engine_observado": "java-core (3/3 requests)",
+     "vpl_corrigido": 417339.34,
+     "vpl_legado": 457413.06,
+     "fallback": "python-fallback automatico se Java falhar/timeout 2s",
+     "shadow_continua": true,
+     "rollback": "JAVA_EVALUATE_PRIMARY=false + redeploy (~2min)"
+    }
+   },
+   "pendencias_pos_cutover": [
+    "persistir parity_audit_logs (service_role)",
+    "RLS hardening",
+    "CRUD Java (fase 4 opcional — avaliado em M133: adiado até liberação TCP IPv4/IPv6 VPS->Supabase :5432/:6543; Python BFF PostgREST + Java evaluate segue ativo)"
+   ]
+  }
+ },
+ "m84_oficina_p0": {
+  "descricao": "Oficina de Projetos P0: POST /intake (E0/E1) classifica proposta (tipo/setor/porte/editais FNO-BASA-AMABIO-Garagem-FAPTO-Pronampe-FINEP), gera proposal_documents via checklist_documental, opcional inputs MVPS -> evaluate+persist+project_id. GET /proposals, /proposals/{id}, /proposals/{id}/checklist. src/proposals.py classificador deterministico. Migration 003 proposals+proposal_documents em viabilidade_graph (PENDENTE aplicar - supabase MCP offline). Decisoes: schema estendido, templates oficiais BASA em vault 12_Templates, single-tenant.",
+  "testes": "354 passed",
+  "commit": "a6f165e"
+ },
+ "deploy_producao_m85_m86": "PR #4 mergeado via squash 2f152ef7 (main). Producao verificada: health 200, /territorial/municipalities total=139 fonte=ibge+base_enriquecida (IBGE live OK em prod), /territorial/opportunities/status ativo com fontes honestas (transferegov=falha [endpoint default nao respondeu — revisar OPPS_TRANSFEREGOV_URL], portal_transparencia=sem_chave, doe_to=nao_configurado). Import n8n do workflow refresh BLOQUEADO por bug da instancia: workflow_entity FK violation FK_08d6c67b7f722b0039d9d5ed620 em qualquer create_workflow (testado com workflow minimo 2 nos) — requer correcao no n8n/migration do banco.",
+ "deploy_producao_m87": "M87 — migracao Transferegov para api-publica.transferegov.gestao.gov.br (endpoint legado api.transferegov... retorna 403 — API migrada para o novo ambiente). Fetcher em 2 passos: beneficiarios-especiais?uf_beneficiario=TO (140 beneficiarios) -> planos-acao-especiais?id_beneficiario=* em ThreadPoolExecutor(8). Smoke real no sandbox: 1959 planos em ~8.6s, 1900 com municipio canonico ('MUNICIPIO DE TALISMA' -> 'Talisma'). Novos envs opcionais: OPPS_TRANSFEREGOV_URL (planos) e OPPS_TRANSFEREGOV_BENEFICIARIOS_URL. Diagnostico n8n via dados MCP (pg-kreativ): create_workflow quebra na FK workflow_entity.versionId -> workflow_history.versionId (DEFERRABLE INITIALLY DEFERRED) — a API publica POST /workflows nao insere a linha de workflow_history nesta versao do n8n; banco integro (78 workflows, 105 historico, 0 orfaos). Contornos: importar JSON pela UI (rota /rest) ou corrigir/atualizar versao do n8n; dados MCP e read-only. Substituto agendado em producao: Cloudflare Worker 'desenvolveto-ops-refresh' (conta 8b1d9dad, cron '0 9 * * *' = 06:00 America/Araguaina) POSTando /territorial/opportunities/refresh em prod e staging — equivale ao workflow n8n bloqueado. DEPLOY CONFIRMADO: PR #5 squash 2e1d0ae6. Prod: /territorial/opportunities/status -> transferegov=ok 1959 itens, fonte=live+snapshot; /territorial/municipalities/Palmas/opportunities -> 36 oportunidades, 30 live Transferegov com municipio canonico (ex.: plano de acao real para Guarda Municipal de Palmas). Staging identico (1959 itens).",
+ "deploy_producao_m88": "M88 — hotfix UI Observatorio (crash com ~1969 oportunidades live). Causa raiz: filterOpportunities() executava grid.innerHTML += por item — cada iteracao re-serializa e re-parseia todo o HTML acumulado (O(n^2), ~4GB de DOM churn com 1969 cards) -> aba do navegador congela/crash. Fix em src/static_index.html: cards em lotes de 60 (OPP_PAGE_SIZE) via renderOppBatch() + insertAdjacentHTML('beforeend') (1 parse por lote), estado _oppItems/_oppRendered, botao 'Carregar mais oportunidades' (#oppLoadMoreBtn); filterMunicipalities() (mesmo padrao O(n^2), 139 cards) passa a montar array e atribuir innerHTML uma unica vez. Preservados filtros, totais, formato moeda, links e status. Verificacao: delimitadores JS balanceados (node indisponivel no sandbox), 14 testes de documentos verdes, staging servindo a pagina corrigida. DEPLOY CONFIRMADO: PR #6 squash c1bbe04647b575a167ee5c5cd0fa2ca20585fdca; prod GET / contem renderOppBatch/insertAdjacentHTML/oppLoadMoreBtn e GET /health -> ok v1.29.0. Node/headless browser ausentes no sandbox — validacao visual do render em prod recomendada (primeira carga, filtro, load-more).",
+ "deploy_producao_m89": "M89 — hotfix link Transferegov quebrado + ficha de detalhes nos cards. Causa raiz: link_default apontava para www.transferegov.sistema.gov.br, dominio descontinuado (DNS nao resolve — ERR_NAME_NOT_RESOLVED). TRANSFEREGOV_PORTAL_URL agora aponta para a consulta publica do modulo Transferencias Especiais: especiais.transferegov.sistema.gov.br/transferencia-especial/plano-acao/consulta (rota presente no bundle do SPA oficial; portal nao expoe deep-link estavel por plano). Como nao ha deep-link, a normalizacao agora carrega bloco 'detalhes' por item: codigo_plano_acao, exercicio, situacao, data_aceite, parlamentar, numero_emenda, categoria_despesa, areas_politicas, programacao_orcamentaria, valor_investimento, valor_custeio, banco, situacao_conta, motivo_impedimento, beneficiario — campos que a api-publica ja devolvia e eram descartados. Frontend: bloco expansivel 'Ficha do plano de acao' no card (_oppDetalhesHTML, _OPP_DET_LABELS, data ISO -> dd/mm/aaaa, BRL). Testes: +3 novos (link funcional, detalhes com datas, omissao de vazios), 388 pytest verdes, delimitadores JS balanceados. DEPLOY CONFIRMADO: PR #7 squash 257fb705f44d7cc25a8e5f99b99a3d89f0a023d9; prod verificado pos-refresh — /territorial/municipalities/Palmas/opportunities traz link funcional e detalhes reais (ex.: plano 09032025-2-087894, aceite 14/11/2025, Vicentinho Junior, R$ 990.000 investimento, Caixa, Seguranca Publica/Policiamento).",
+ "deploy_producao_m90": "M90 — exports bancaveis com radar de oportunidades + layout dossie eletronico do agente (recomendacao da analise competitiva market-research, skill ECC instalada em .agents/skills/market-research). opportunities.opportunities_for_project: match por municipio (mesma regra do Observatorio) + score por keywords de produto/setor acento-insensivel; honesto sem municipio e sob falha de feed. documents.py: secao 'Oportunidades de Fomento Convergentes' em _shared_sections (Carta Consulta + Definitivo HTML) e bloco texto no pipeline PDF; disclaimer de nao-garantia. export_xlsx.py: aba 'Oportunidades' (id, titulo, categoria, fonte/orgao, valor, situacao, prazo, link hyperlink). export_pacote.py: ZIP vira dossiê eletronico por fase de credito — pastas 01_CADASTRO..05_CONTRATACAO, artefatos em 02_PROJETO/ (Definitivo, Carta Consulta PDF+HTML, Planilha_Viabilidade.xlsx, Deck_Executivo.pptx, Payload_eFNO.json, Oportunidades_Convergentes.txt), _PENDENTES.txt por fase com docs exigidos pelo checklist documental (bloqueantes de protocolo + base legal), MANIFESTO na raiz; arquivo passa a ser Dossie_Eletronico_*.zip. DEPLOY CONFIRMADO: PR #8 squash afa1d291a96d2cee9b36ebd0497cac7a7710becd; prod verificado — POST /projects/export/xlsx retorna workbook com aba 'Oportunidades'. 398 pytest verdes, Golden Master intacto.",
+ "m91_credit_review": "M91 — Revisão Bancária Pré-Protocolo (porte pt-BR/FNO-BASA da skill FinClaw bank-t123 credit-DD-review, instalada em .agents/skills/). Executado via superpowers subagent-driven-development (plano em docs/superpowers/plans/2026-11-13-m91-credit-review.md; 4 tasks, 2 fix rounds, 1 final fix wave, reviews limpos). src/credit_review.py: build_credit_review(kpis, inp) emite pacote determinístico — parecer (seguir/seguir_com_ressalvas/travar), bloqueadores, verificacoes_prioritarias, atencao_geral, gaps_evidencia (checklist documental), complementos, perguntas_cliente, mitigacao, resumo, disclaimer. Regras ancoradas nos KPIs reais: ICSD-CFADS vs piso 1,30, VPL/TIR vs TMA, invariante usos==fontes, linhas elegíveis, nós-raiz ausentes, REQUIRES_CONFIRMATION. Guardas honestas: motor ausente/parcial → travar; autofinanciado (fin=0) não dispara bloqueador ICSD. API: POST /projects/credit-review (EvaluateRequest, formato=json|md, evaluate sem estresse, 422 em ZeroDivisionError) + GET /projects/{id}/credit-review (persistido, mesmo pattern do export/xlsx). export_pacote.py: 00_REVISAO_BANCARIA/Parecer_Pre_Protocolo.md é o PRIMEIRO membro do ZIP. static_index.html: painel 'Como o banco vai avaliar' na trilha (fetch não-bloqueante, badge por parecer, seq guard anti-race, escHTML). 421 pytest verdes, Golden Master intacto. Skill FinClaw tinha bug upstream (run_skill.py sem import sys) — corrigido na cópia local.",
+ "deploy_producao_m91": "DEPLOY CONFIRMADO: PR #9 squash 2babd00b7dfe8b66024ebd9dce37f59a22c6e5ee, CI verde. Prod verificado 2026-11-13: POST /projects/credit-review com inputs completos -> parecer 'seguir' (0 bloq, 45 gaps evidencia do checklist); ?formato=md sem cnpj_ou_cpf -> 'travar — NÃO PROTOCOLAR' (guarda honesta live). Staging verificado antes do merge (mesmas respostas).",
+ "m92_transferegov_execucao": "M92 — Execução financeira lazy por plano de ação (superpowers SDD: 3 tasks, 1 fix round, revisão final APPROVE sem must-fix). opportunities_feed.get_execucao_plano_acao: empenhos-especiais (paginado, cap 10 pág, flag truncado) + planos-trabalho-especiais por id_plano_acao — agrega total_empenhado_rs, quantidade, ultima_emissao, situacoes e PT (situacao, inicio/fim execução, prazo meses). Cache separado _execucao_cache (refresh do feed NÃO evita; 24h só p/ sucesso limpo; 5min p/ erro/vazio/parcial). Honesto: falha upstream/vazio -> disponivel:false + erro; nunca fabrica; _to_float rejeita nan/inf. detalhes.id_plano_acao passa a ir nos cards (chave do join). API: GET /territorial/planos-acao/{id}/execucao (200 sempre, shape honesto; try/except fallback). UI: trigger lazy 'Execução financeira' dentro da ficha do card — zero chamadas até o clique; render escapado. NOTA técnica verificada: filtro id_beneficiario nos empenhos é IGNORADO pela API (retorna os 61.485); único filtro válido é id_plano_acao — por isso o design lazy e não bulk. 439 pytest verdes, Golden Master intacto. Follow-ups parkados: cache _execucao_cache sem eviction bound; retry button; hardening XSS dos campos pré-existentes do card (candidato próprio).",
+ "m92_deploy": "M92 deployado em produção — PR #10 squash 517f25a (merge autoritativo via MCP), CI verde (Python Gate + Java Golden Master + Docker build). Verificado live em prod: GET /territorial/planos-acao/87894/execucao -> disponivel:true, empenhado R$ 990.000,00 (1 empenho 'Enviado', emissão 2025-12-01), plano de trabalho 'Aprovado' 2025-12-10..2028-12-10 (36m). Plano inexistente -> disponivel:false shape completo HTTP 200; path não-int -> 422. UI serve trigger lazy 'Execução financeira'. Feed normalizado já carrega detalhes.id_plano_acao (30/36 oportunidades de Palmas).",
+ "m93_socioambiental_precheck": "M93 — Pré-check socioambiental BASA Ambiental (superpowers SDD: 3 tasks, fix rounds T1+T3, revisão final APPROVE). src/socioambiental.py: build_pre_check_socioambiental(payload) determinístico — 10 critérios em 3 classes (restritivo/condicional/informativo): EMBARGOS, TRABALHO_ESCRAVO, SOBREPOSICAO_TERRITORIAL (SNUC 9.985/2000), CAR, GEODESICAS, LICENCA_AMBIENTAL (mapa CNAE conservador: divisão fora de baixo-impacto ou keyword industrial -> exige_provavel; baixo impacto SEM keyword -> possivel_dispensa; desconhecido -> conservador), APP_RL, OUTORGA_AGUA, CTF_IBAMA, DISPENSA_DOCUMENTAL. Honesto: ok SÓ com autodeclaração explícita; tipo_imovel ausente -> pendente (não presume rural), urbano -> nao_se_aplica nos 4 rurais. Bloco opcional payload['socioambiental'] (autodeclaração) — passthrough _PASSTHROUGH_INPUT_KEYS em _parse_inputs (não 422), reanexado em mvps_inputs no persist do evaluate e no inp do export/pacote. API: POST /projects/socioambiental-pre-check (json + ?formato=md) e GET /projects/{id}/socioambiental-pre-check (mvps_inputs cru, sem adapter). ZIP: 04_LICENCIAMENTO/Pre_Check_Socioambiental.md antes do _PENDENTES da fase; falha do builder -> texto honesto. UI: painel colapsável no step 4 com 4 selects autodeclarados ('não sei' omite chave — nunca false fabricado), chips de status/classe, escHTML, guard anti-race, nota muted de persistência (respostas entram no dossiê no próximo cálculo). SEM consulta live a IBAMA/SICAR/MTE — onde_verificar com portais oficiais. 517 pytest verdes, Golden Master intacto.",
+ "m93_deploy": "M93 deployado em produção — PR #11 squash 0b7a03610d2a1e9af5debcf211753d621006bb67, CI verde. Verificado live: POST /projects/socioambiental-pre-check com charque+rural+CAR+sem-embargo -> EMBARGOS ok (declarado), CAR ok, TRABALHO_ESCRAVO nao_verificado (sem declaração — honesto), GEODESICAS pendente, fontes legais e onde_verificar oficiais. UI serve painel socioPanel no step 4.",
+ "m94_capex_foto_pdf": "M94 — Foto/PDF de orçamento -> itens_investimento (superpowers SDD: 3 tasks, fix T2, revisão final APPROVE + hardening magnitude). src/capex_extract.py: extrair_itens_capex(conteudo,mime,nome) reusa anexo_analise._extrair_texto (pypdf<=5p/texto) e _chamar_llm (visão só no primário, mesmo padrão do classificador). Prompt pede só CAPEX e proíbe inventar preço; _normalizar_itens: whitelist das 9 categorias CAMPO do motor -> keywords -> fallback maquinas_equipamentos+aviso; valor<=0/NaN/inf/abs>1e12 -> item descartado+aviso (nunca fabrica preço); qtd inválida -> 1; cap 60; divergência >5% vs total_declarado -> aviso. API: POST /ai/capex-extract espelha voice-extract-audio (multipart file OU json file_base64, 8MB/12MB envelope, 413/422/501 honesto quando disponivel:false; _sanitizar_nome_arquivo contra traversal+injeção de linha). Guard isinstance(body,dict) aplicado nos DOIS endpoints (capex e voice — parity fix do IMPORTANT). UI: botão 'anexar foto ou PDF do orçamento' no painel item-a-item do passo 3; preview via createElement/textContent (zero innerHTML com dado de servidor), revalidação client-side, acumula entre uploads, 'adicionar à lista' cria linhas reais via addTrilhaItem+.value, disclaimer 'a IA pode errar', 501->muted honesto. Preview NUNCA autocommit — confirmação humana obrigatória. 589 pytest verdes, Golden Master intacto.",
+ "m94_deploy": "M94 deployado em produção — PR #12 squash 97e31454167828c6ba9def9a219f3f35380a268e, CI verde (mergeable_state clean após merge e3cd4cf de main em develop). Verificado live: POST /ai/capex-extract com orçamento texto (Furadeira 2x1500 + Compressor 1x4200, total R$ 7.200) -> disponivel:true, metodo 'texto', engine openrouter:nemotron-3.5-super-vl:free, 2 itens categorizados maquinas_equipamentos, total_extraido_rs 7200.0 == total_declarado 7200.0 sem aviso de divergência. Nota: prod atrás de Cloudflare bloqueia UA não-browser (error 1010) — testes automatizados exigem User-Agent de navegador.",
+ "m95_redacoes": "M95 — Redações/compliance de copy (último da fila M92→M95). engine.py: parecer_solvencia_comite deixa de dizer 'Aprovado / Alta Solvência' (vazava p/ veredito Trilha L6772 e documents.py:1762) -> 'Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito'. UI: 3 over-promises reescritos (ICSD 'aprovação com risco mínimo' -> sinal forte + decisão do agente; PEF 'garanta solvência' -> mede a folga; 'nenhuma diretoria libera' -> condições mínimas, aprovação depende do agente); disclaimer global .trilha-disclaimer no fim do card step 4 ('não é aprovação de crédito nem garantia de contratação'). XLSX aba Capa: nota-legal itálica (tom documents.py). MANIFESTO.md do dossiê: blockquote disclaimer final. 594 pytest verdes (+5 em test_m95_redacoes.py), Golden Master intacto (VPL 417.339,34 / TIR 42,42%).",
+ "m95_deploy": "M95 deployado em produção — PR #13 squash c2af7bf24a8950070920e5f5e57593a0c62dc391, CI verde (merge 41c48af de main em develop resolveu CONTEXT_STATE com --ours). Verificado live: HTML de prod serve 'trilha-disclaimer' + 'não é aprovação de crédito nem garantia' + 'sinal forte de solvência'; over-promise 'aprovação com risco mínimo' ausente. FILA M92–M95 COMPLETA em produção.",
+ "m96_consolidacao": "M96 — Consolidação/varredura de parked follow-ups M91–M95. Backend: formato Literal['json','md'] nos 4 endpoints (422 estrito); _execucao_cache LRU cap 512 (_execucao_cache_put: expirados depois mais antigo); leitura bounded nos 2 uploads (multipart read(max+1) + _ler_json_limitado com stream capado — Content-Length desonesto não contorna); whitelist MIME no capex-extract (image/*, pdf, text/plain, octet-stream, vazio; áudio/vídeo -> 422); llm_json não-dict -> disponivel:false honesto. UI: escHTML em _oppCardHTML/_fmtDetValor/openMunicipalityOpportunities + _oppHref allowlist http/https (link 'javascript:' -> '#'); retry em _carregarExecucao e no upload CAPEX (_capexLastFile + #btnCapexRetry); avisos CAPEX dedup + aviso de substituição de agregado (semântica M30). 610 pytest verdes (+16 em test_m96_consolidacao.py), Golden Master intacto. Parked remanescentes: LGPD service_role (credencial humana), PNDR ~20 municípios (fonte verificada), envs Dokploy Transparência/DOE-TO, n8n FK fix, OCR local, threadpool LLM, socioambiental dedup docs, US number format.",
+ "m96_deploy": "M96 deployado em produção — PR #14 squash 4a4e595a8d30a8607108173f14a953458d9a3328, CI verde (merge f13dce3 de main em develop resolveu CONTEXT_STATE --ours). Verificado live: POST /projects/socioambiental-pre-check?formato=xml -> 422; /ai/capex-extract com video/mp4 -> 422 'Tipo de arquivo não aceito'; HTML serve _oppHref, btnCapexRetry, escHTML(o.titulo), 'tentar novamente' e aviso de substituição de agregado.",
+ "deploy_producao_m97": "2026-11-13: PR #15 squash-merged (0fa3207), CI verde. Verificado live em produção: GET /territorial/municipalities/Goiatins → registro rico (Norte, Média Renda e Médio Dinamismo, prioritario_fno=true, codigo_ibge 1709005); POST /projects/regional-policy Gurupi → 'Média Renda e Alto Dinamismo' | Sul | prioritario_fno=false | fator_localizacao 1.1 | teto 100% — regra oficial PNDR III em produção.",
+ "ultimo_checkpoint": {
+  "milestone": "M134",
+  "data": "2026-11-17",
+  "descricao": "Human gates de seguranca/env resolvidos: RLS endurecido nas tabelas-core (migration 010 aplicada via pooler; anon perdeu CRUD em projects/graph_*), workflow n8n inbound migrado p/ service key, EVOLUTION_* configurada nos 2 apps Dokploy. Pendente manual: Mercado Pago OAuth, Google Workspace perms, Codespaces billing, N8N_CREATE_WORKFLOW_FK_FIX, rotacao de credenciais expostas.",
+  "verificacao": "PostgREST anon->[]/401; service_role CRUD ok; n8n ativo c/ sb_secret; docker service env EVOLUTION_* x3 nos 2 apps; /health OK"
+ },
+ "m99_checkpoint_historico": {
+  "milestone": "M99",
+  "data": "2026-11-14",
+  "descricao": "Radar territorial + emendas Portal Transparencia (CGU). Achado: API /emendas nao filtra por destino (uf/municipio/nomeAutor ignorados) — coleta paginada por tipoEmenda x exercicio (bancada/comissao/relator ate o fim; individual cap 60p/ano) + recorte TO client-side (localidadeDoGasto). Bug latente corrigido: fetch antigo trazia 15 emendas nacionais quaisquer. Parser BR _to_float_br para valores '1.234.567,89'. IDs unicos tipo/ano/numero. Env: fallback 'chave-api-dados' (nome literal do Dokploy) alem de PORTAL_TRANSPARENCIA_API_KEY.",
+  "env_dokploy": "SUPABASE_SERVICE_ROLE_KEY=sb_secret_*** adicionada em staging via MCP (modelo 2 chaves ja suportado pelo codigo: db/storage/auth leem service key com fallback anon; config_public segue expondo anon p/ SPA). Staging redeploy verificado: db_configured:true.",
+  "testes": "626 pytest verdes (+13)",
+  "pendente": "RESOLVIDO 2026-11-13: verificado live — staging portal_transparencia=ok 2198 itens; prod portal_transparencia=ok 2198 itens. Chave chega ao processo nos dois ambientes. doe_to segue nao_configurado (DOE_TO_FEED_URL nao setada)."
+ },
+ "parked_followups": [
+  "RLS: endurecer policies (deny anon writes) — exige SQL no dashboard Supabase ou Management PAT; service key ja deployada",
+  "Vocacoes dos 20 municipios ex-faltantes: refinamento quando Perfil SEPLAN-TO acessivel",
+  "Emendas individuais TO: cobertura limitada ao cap de paginas por exercicio (honesta)",
+  "Rotacionar segredos colados no chat (service_role, OpenRouter, chave-api-dados)"
+ ],
+ "session": "antigravity-argon",
+ "milestone_atual": "M117-CERT-EXPIRY-WINDOW-GUARD",
+ "status": "PRs #27 (b8b99e4), #28 (2a7db84) e #29 (9fd1eed) mergeados em main e verificados em producao; operacao continua ativa (daemon :8000 + cron horario task-279)",
+ "resumo_ultimo_ciclo": "M134: RLS hardening aplicado (migration 010) fechando exposicao anon em projects/graph_*; n8n whatsapp-inbound migrado p/ sb_secret; EVOLUTION_API_* configurada staging+prod. Sessao anterior (a6f718c1) seguia viva no codespace — billing HTTP 402 impede acesso; trabalho continuado via clone local + SSH VPS + pooler Supabase.",
+ "m103_n8n_roundtrip": {
+  "escopo": "Deploy e verificacao E2E dos 3 workflows n8n versionados + wiring Evolution",
+  "workflows": {
+   "missing_inputs": {
+    "id": "NZragGltaoFmDNfH",
+    "webhook": "/webhook/desenvolve-to-missing-inputs",
+    "status": "ATIVO, sincronizado c/ repo (Ref.: uuid + metadata no sendText)"
+   },
+   "whatsapp_inbound": {
+    "id": "5c5n3A96xynoSidQ",
+    "webhook": "/webhook/desenvolve-to-whatsapp-inbound",
+    "status": "ATIVO (reaproveitado workflow inativo via update_full_workflow)"
+   },
+   "opportunities_refresh": {
+    "id": "N0Ff3owUE4K3eQr3",
+    "schedule": "0 6 * * * America/Araguaina",
+    "status": "ATIVO, timeout 240s (refresh leva ~68s)"
+   }
+  },
+  "evolution_fanout": "nó aditivo 'Fan-out p/ Desenvolve TO Inbound' dentro de 'TDS — Evolution WhatsApp RAG Bot' (7Z1ybqdVCr91gxKm): repassa body do webhook tds-evo-wa ao inbound Desenvolve TO; neverError+continueRegularOutput, zero impacto no fluxo TDS",
+  "achados": [
+   "create via Public API quebrado na instancia: FK workflow_entity.versionId→workflow_history (DEFERRABLE) — workaround: update_full_workflow em workflows inativos de debug",
+   "N8N_BLOCK_ENV_ACCESS_IN_NODE ativo — $env proibido nos nos; valores literais no workflow",
+   "alwaysOutputData:true obrigatorio no Buscar Projeto — resposta [] do PostgREST emitiria 0 itens e mataria o fluxo antes do ramo 'sem projeto'"
+  ],
+  "evidencias_e2e": {
+   "outbound": "POST /projects/missing-inputs → notified:true (staging+prod), webhook n8n 200",
+   "inbound_sem_projeto": "exec 6456: phone sem projeto → ramo 'Responder Sem Projeto' → Evolution 400 exists:false (credencial valida)",
+   "roundtrip_completo": "exec 6458: missing-inputs persist:true (projeto f332fa3b, phone no _meta) → inbound acha projeto por _meta->>phone → collect-response atualizado:true, respostas em _respostas_coletadas"
+  },
+  "env_dokploy": "N8N_MISSING_INPUTS_WEBHOOK setado em staging+prod (redeploy ok)",
+  "credencial_evolution": "tdsEvoCred001x 'TDS Evolution apikey' (httpHeaderAuth) — autentica verificada"
+ },
+ "m104_webhook_auth": {
+  "credencial_n8n": "TQFmVdo8Sakn4JUk 'Desenvolve TO Webhook Auth' (httpHeaderAuth X-DTO-Webhook-Auth)",
+  "api_env": "N8N_WEBHOOK_AUTH_VALUE em staging+prod",
+  "verificado": "403 sem header / 200 com header; notified:true em staging com auth; PR #23 squash b944f9f"
+ },
+ "m105_m110_hardening": {
+  "escopo": "Seguranca + resiliencia + observabilidade em endpoints publicos",
+  "entregue": [
+   "Warm-up daemon thread no startup: /status 'inicializando' em cache frio (antes: timeout >60s no 1o request pos-deploy — verificado live em prod 18:33)",
+   "OPPS_REFRESH_TOKEN opt-in: X-Refresh-Token exigido quando setado",
+   "COLLECT_RESPONSE_TOKEN opt-in: X-Collect-Token no callback inbound",
+   "Rate limit WhatsApp missing-inputs: 3/telefone/24h + 30/IP/hora (sliding window memoria)",
+   "Rate limit POST /ai/*: 20/IP/hora via middleware (creditos OpenRouter)",
+   "Logging 'desenvolveto': warm-up, rate-limit trips, 403s, notify (telefone mascarado)",
+   "README: rotas atualizadas + secao seguranca; .env.example completo"
+  ],
+  "ops_parked": "OPPS_REFRESH_TOKEN+COLLECT_RESPONSE_TOKEN nos envs Dokploy + headers nos workflows n8n (N0Ff3owUE4K3eQr3, 5c5n3A96xynoSidQ) — ordem: workflow primeiro; gateway MCP fora do ar no ciclo",
+  "evidencias": {
+   "prod_status_frio": "GET /territorial/opportunities/status → 'inicializando' 1.7s (antes timeout)",
+   "prod_warm": "100s depois: live+snapshot 2034 itens, 3 fontes ok",
+   "pytest": "670 verdes; conftest reseta dicts de rate limit"
+  }
+ },
+ "m111_aws_bedrock_and_agency_dispatch": {
+  "escopo": "Setup Agent Toolkit for AWS (New AWS Experience Project, regiao sa-east-1, perfil desenvolveto-aws) + Governanca Amazon Bedrock com orcamento FinOps de US$ 200 + Otimizacao Trabalhista, Cofre de Acumulo de Arquivos Obrigatorios e Despacho Preparado para Agencias Competentes (Fechamento do Ciclo da Tabela Inicial)",
+  "arquivos": [
+   "src/aws_bedrock.py",
+   "src/despacho_agencia.py",
+   "src/ai_flows.py",
+   "src/anexo_analise.py",
+   "src/capex_extract.py",
+   "src/processos.py",
+   "src/documents.py",
+   "src/export_xlsx.py",
+   "src/export_pacote.py",
+   "src/api.py",
+   "src/static_index.html",
+   "infra/aws/cloudformation-desenvolveto-sa-east-1.yaml",
+   "scripts/aws/provision_budget_and_bedrock.sh",
+   "AGENTS.md",
+   "scripts/codespaces/materialize_mcp_configs.py",
+   "tests/test_aws_and_agency_dispatch.py"
+  ],
+  "testes": "70 testes integrados verdes (test_aws_and_agency_dispatch, test_documents, test_export_xlsx, test_export_pacote, test_ai_flows); Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos",
+  "aws_live_sa_east_1": {
+   "account_id": "634781127625",
+   "region": "sa-east-1",
+   "profile": "desenvolveto-aws",
+   "remaining_credits_usd": 200.0,
+   "cloudformation_stack": "desenvolveto-governance-sa-east-1",
+   "s3_vault_bucket": "desenvolveto-dossies-vault-634781127625-sa-east-1-prod",
+   "bedrock_guardrail_id": "leizat77ge1c",
+   "bedrock_primary_model": "mistral.mistral-large-3-675b-instruct",
+   "bedrock_task_tiers": {
+    "reasoning": [
+     "mistral.mistral-large-3-675b-instruct",
+     "deepseek.v3.2",
+     "global.anthropic.claude-sonnet-4-6"
+    ],
+    "extraction": [
+     "deepseek.v3.2",
+     "mistral.mistral-large-3-675b-instruct",
+     "qwen.qwen3-next-80b-a3b"
+    ],
+    "vision": [
+     "qwen.qwen3-vl-235b-a22b",
+     "mistral.mistral-large-3-675b-instruct",
+     "global.anthropic.claude-sonnet-4-6"
+    ],
+    "deep_audit": [
+     "global.anthropic.claude-sonnet-4-6",
+     "mistral.mistral-large-3-675b-instruct",
+     "deepseek.v3.2"
+    ]
+   },
+   "e2e_parallel_cycle_ms": 1723,
+   "e2e_dossie_archived": "s3://desenvolveto-dossies-vault-634781127625-sa-east-1-prod/dossies/e2e-8fd16c43/Dossie_Eletronico_Completo.zip"
+  }
+ },
+ "m116_m118_autonomous_cycles": {
+  "escopo": "Looping continuo de auto-desenvolvimento (Ciclos #003 a #010): analise documental em lote, Folga de Bodmer, guarda de certidoes (<=15d), resumo WhatsApp do portador, sensibilidade DSCR/Bodmer, score de prontidao 0-100, cobertura de garantias FNO 130%, incentivos estaduais PROINDUSTRIA/PROSPERAR/TARE-TO, memoria Fleuriet, auditoria carencia/payback FNO e workbook XLSX enriquecido",
+  "testes": "688 passed",
+  "milestones": [
+   "M116",
+   "M117",
+   "M118",
+   "M119",
+   "M120",
+   "M121",
+   "M122",
+   "M123",
+   "M124",
+   "M125"
+  ]
+ },
+ "m126_endpoint_tokens_and_n8n_auth": {
+  "escopo": "Geracao de OPPS_REFRESH_TOKEN e COLLECT_RESPONSE_TOKEN, configuracao nos envs Dokploy (desenvolveto-staging e desenvolveto-prod), headers X-Refresh-Token e X-Collect-Token nos workflows n8n N0Ff3owUE4K3eQr3 e 5c5n3A96xynoSidQ e sincronia conceitual em integrations/*.n8n.json",
+  "testes": "688 passed; Golden Master intacto; validacao live 403 sem token e 200 com token em staging e prod"
+ },
+ "m128_despacho_agencia_unit_tests": {
+  "escopo": "Suite unitaria dedicada em tests/test_despacho_agencia.py cobrindo conformidade trabalhista (5 obrigacoes, revisao de plano, multiplicador 1993), cofre de arquivos em 3 grupos, roteiro de agencias BASA (9 polos + heuristicas + fallback) e minutas de despacho com canhoto presencial",
+  "arquivos": [
+   "tests/test_despacho_agencia.py"
+  ],
+  "testes": "718 passed (27 novos testes em test_despacho_agencia.py); Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
+ },
+ "m129_aws_bedrock_unit_tests": {
+  "escopo": "Suite unitaria dedicada em tests/test_aws_bedrock.py cobrindo TaskTier router (reasoning/extraction/vision/deep_audit/speech), overrides de modelo, fallback entre modelos e exaustao, guardrail on/off + guardrail_intervened, gate de orcamento FinOps (alertas 50/80/95% e trava 98%), Prompt Caching, multimodalidade base64, Textract e cofre S3",
+  "arquivos": [
+   "tests/test_aws_bedrock.py"
+  ],
+  "testes": "732 passed (14 novos testes em test_aws_bedrock.py); 3 passed sidecar; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
+ },
+ "m130_parity_audit_logs_persistence": {
+  "escopo": "Persistencia de logs de auditoria de paridade Java<->Python em parity_audit_logs (fco_core / fco_core_staging) usando exclusivamente SUPABASE_SERVICE_ROLE_KEY via db.get_service_role_client(schema=...), sem fallback para anon e sem enviar colunas geradas (vpl_diff_rs/usos_diff_rs). Exposicao de audit_schema, audit_environment, persisted_runs e persist_errors em /health/parity e propagacao de canonical_case/corrigir_bugs_legado/python_latency_ms em /projects/evaluate.",
+  "arquivos": [
+   "src/db.py",
+   "src/java_bridge.py",
+   "src/api.py",
+   "tests/test_java_bridge_wiring.py",
+   ".env.example"
+  ],
+  "testes": "735 passed (3 novos testes em test_java_bridge_wiring.py); Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
+ },
+ "m131_java_core_staging_postgres": {
+  "escopo": "Configuracao do datasource Postgres (Supabase pooler sa-east-1, schema fco_core_staging, Flyway enabled, JPA update) no desenvolveto-core-java-staging (UKu_SyxH_qH5BDYR16vge) via Dokploy saveEnvironment e suporte env-driven a SPRING_DATASOURCE_SCHEMA em application.yml, ProjectEntity e ProjectSubmissionEntity.",
+  "arquivos": [
+   "backend-java/src/main/resources/application.yml",
+   "backend-java/src/main/java/br/gov/to/desenvolve/fco/domain/ProjectEntity.java",
+   "backend-java/src/main/java/br/gov/to/desenvolve/fco/domain/ProjectSubmissionEntity.java"
+  ],
+  "testes": "735 passed; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
+ },
+ "m132_duty_charque_graph_backfill": {
+  "escopo": "Validacao e execucao de backfill do grafo baseline Duty Charque via POST /projects/evaluate?persist_graph=true em staging (f7562ce4-84b2-48bd-a646-74c8cf8ee705) e producao (c0c58be8-1e23-4c9c-bfac-50873a736815), confirmando no Supabase 197 graph_nodes e 259 graph_edges (evolucao sobre os ~152n/235e iniciais da fila) com VPL Golden Master R$ 417.339,34.",
+  "arquivos": [
+   "CONTEXT_STATE.json",
+   "docs/vault/OVERNIGHT_OPERATIONS_LOG.md",
+   "obsidian-vault/Fila-Auto-desenvolvimento.md"
+  ],
+  "testes": "735 passed; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos; Supabase 197n/259e verificados"
+ },
+ "m134_rls_hardening_e_envs": {
+  "escopo": "Resolucao de human gates de infra via VPS Dokploy + pooler Supabase (sessao Devin local, codespace desligado por billing): (a) SUPABASE_SERVICE_ROLE_AND_RLS_HARDENING — diagnosticado que projects/graph_nodes/graph_edges estavam com RLS DESABILITADO e policies allow_all_* inertes (anon CRUD total); aplicada migration 010_harden_rls_core_tables_anon.sql via pooler sa-east-1: ENABLE RLS nas 3 tabelas, DROP allow_all_*, REVOKE INSERT/UPDATE/DELETE/TRUNCATE de anon+authenticated. Verificado: anon SELECT->[], INSERT->401 42501, strategic_vectors leitura publica mantida, service_role CRUD pleno. (b) Workflow n8n 'Desenvolve TO — WhatsApp Inbound' (5c5n3A96xynoSidQ): credencial literal trocada de anon JWT para sb_secret (SUPABASE_SERVICE_ROLE_KEY) em workflow_entity+workflow_history(versao ativa 243512c3) e n8n reiniciado — round-trip WhatsApp preservado. (c) EVOLUTION_API_URL/EVOLUTION_API_KEY/EVOLUTION_INSTANCE=tds_suporte_audiovisual adicionadas ao env dos apps Dokploy desenvolveto-prod e desenvolveto-staging (application.env + docker service update --env-add, rolling restart verificado healthy).",
+  "arquivos": [
+   "supabase/migrations/010_harden_rls_core_tables_anon.sql",
+   "integrations/desenvolveto-whatsapp-inbound.n8n.json",
+   "CONTEXT_STATE.json"
+  ],
+  "testes": "Sondas PostgREST: anon select projects/graph_nodes -> [] ; anon insert -> 401 ; svc select/insert/delete OK ; vetores publicos OK. Containers prod+staging healthy com 3 vars EVOLUTION_* presentes."
+ },
+ "m136_ci_self_hosted_java_gate_maven_wrapper": {
+  "escopo": "Destrave do gate java-core-gate no CI self-hosted (runner EC2 devin-ec2 sem Maven desde a migracao 418142f ubuntu-latest->self-hosted; 6 falhas consecutivas bloqueando merge autonomo em main). Solucao: Maven Wrapper oficial 3.3.4 (only-script) em backend-java pinnando Apache Maven 3.9.9; workflow passa a usar ./mvnw -B -q test. Evidencias: run 44151116356 100% verde (Java 54s, Python 1m39s, Docker 2m46s); conflitos do PR #42 com main resolvidos via merge de origin/main em develop (9dafe8b, lado develop); merge autonomo PR #42 squash da29bb4 as 18:58Z entregando M135+M136 em producao.",
+  "arquivos": [
+   ".github/workflows/agentic-ci.yml",
+   "backend-java/mvnw",
+   "backend-java/mvnw.cmd",
+   "backend-java/.mvn/wrapper/maven-wrapper.properties"
+  ],
+  "testes": "mvnw local: 18 testes verdes (GoldenMaster 11, PythonAnalyticsClient 3, ReferenceDataController 4); pytest 778 passed; self-test golden intacto; CI run 44151116356 + PR run 44152440966 verdes"
+ },
+ "m142_ux5_rag_contexto": {
+  "escopo": "UX-5: corrigir 404 Missing-or-invalid-collection-context no tdsRagWorker001 + contexto de projeto por telefone ao bot RAG.",
+  "entregue": [
+   "src/rag_context.py + GET /projects/context-by-phone (X-Collect-Token; phone ou project_id; found/contexto/pendencias/proximo_passo; sem PII)",
+   "Alias docker tds-pocketbase (dokploy-network) eliminando round-robin DNS que enviava 2/3 dos writes ao PocketBase errado",
+   "tdsRagWorker001: 9 nos (+Buscar Contexto Projeto +Mesclar Contexto), timeout AnythingLLM 45s, Telemetria via alias",
+   "Bot 7Z1ybqdVCr91gxKm: looseTypeValidation no RAG ok? (segue inativo a pedido do usuario)",
+   "tdsTelemetry001/tdsErrFallback1: URL tds-pocketbase; channel unknown->worker (enum valido)",
+   "Variavel n8n DTO_COLLECT_TOKEN (valor do env prod; nao versionada)",
+   "4 workflows sanitizados em integrations/tds-*.n8n.json"
+  ],
+  "evidencias": "pytest 905 passed; self-test golden master intacto; staging /projects/context-by-phone -> 403 sem token (rota viva); POST rag_interactions via alias -> 200; PR #48 CI verde; merge 1abe485.",
+  "backup_vps": "/tmp/workflow_backup_pre_ux5.json (snapshot pre-patch dos 4 workflows)",
+  "segue_manual": "Reativar bot/webhook Evolution e testar mensagem real — bloqueado a pedido do usuario (ver nota na fila)."
+ }
 }

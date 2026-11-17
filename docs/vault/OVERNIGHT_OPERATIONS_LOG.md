@@ -420,3 +420,28 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Produção verificada** (`desenvolveto.ipexdesenvolvimento.cloud`): `health` 200 (uptime 214s pós-deploy), `/coach/templates` 200, `/coach/insights` 7 insights, evaluate com `missing_human_nodes` e **VPL R$ 417.339,34 intacto**.
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`) — ciclo sem chamadas Bedrock/Textract/S3.
 - **Próxima frente candidata**: UX-5 Bot WhatsApp (AnythingLLM 404 + contexto por telefone) — marcada `#ssh`; depende de carga do VPS, avaliar antes de executar.
+
+---
+
+## Ciclo #031 — UX-5 Bot WhatsApp RAG: contexto de projeto por telefone + fix do 404 "Missing or invalid collection context" (`M142`) (`2026-11-17T23:45:00Z`)
+- **Frente Escolhida (Fila UX-5 — P1, #ssh)**: Camada B do Agente Companheiro (`docs/vault/22` §4) — o bot precisa saber "em que pé está o projeto" do remetente e parar de morrer no 404 do PocketBase.
+- **Diagnóstico (via SSH + Postgres n8n — MCP n8n fora do ar)**: três falhas independentes no caminho:
+  1. **404 `Missing or invalid collection context`** = erro do **PocketBase**, não do AnythingLLM: o nome `pocketbase` resolvia **3 IPs** na `dokploy-network` (10.0.1.28 TDS + 10.0.1.30/46 Jalapão staging/prod, sem a coleção `rag_interactions`) — round-robin descartava ~2/3 dos writes.
+  2. **`timeout of 15000ms exceeded`** no `Consultar AnythingLLM` sob carga do VPS (ollama ~227% CPU).
+  3. **`RAG ok?` lançava** `Wrong type: '' is a string but was expecting a boolean` (typeValidation estrita do n8n 2.x sobre `{{$json.ok}}`) — matava o fluxo antes do fallback; e telemetria `tdsTelemetry001` usava `channel 'unknown'`, fora do enum do select.
+- **Implementação**:
+  - `src/rag_context.py` (novo, padrão `coach.py`): `normalizar_telefone`, `params_busca_por_telefone` (PostgREST `mvps_inputs->_respostas_coletadas->_meta->>phone` eq, `created_at.desc`, limit 1, recusa <8 dígitos) e `build_project_context` — contexto ≤600 chars **livre de PII** (sem CNPJ/CPF/razão social/valores): município/UF, setor, porte, fundo competente, pendências rotuladas via `coach.NODE_TEMPLATES` e `proximo_passo`.
+  - `src/api.py`: `GET /projects/context-by-phone` (`phone` ou `project_id`; `X-Collect-Token` quando `COLLECT_RESPONSE_TOKEN` configurado; 503 sem persistência, 502 em falha Supabase, 422 telefone inválido, `found:false` sem match).
+  - **n8n (VPS, `workflow_entity`)** — backup pré-patch em `/tmp/workflow_backup_pre_ux5.json`:
+    - `tdsRagWorker001` (7→9 nós): `Buscar Contexto Projeto` (GET prod, header `X-Collect-Token` = `{{$vars.DTO_COLLECT_TOKEN}}`, `neverError`) + `Mesclar Contexto` (bloco `[CONTEXTO DO PROJETO]` prefixado à msg sanitizada; fallback silencioso para `found:false`) entre Sanitizar PII e Hash Sessao; AnythingLLM timeout 15s→45s; Telemetria→`tds-pocketbase`; Normalizar carrega `project_id`/`project_found`.
+    - Alias Docker `tds-pocketbase` na `dokploy-network` (disconnect+connect; IP único 10.0.1.71) — **fim do round-robin**; POST real em `rag_interactions` → 200 (registro diag removido).
+    - Bot `7Z1ybqdVCr91gxKm`: `RAG ok?` com `looseTypeValidation:true`. **Permanece inativo** (pedido do usuário — sem teste de mensagem real).
+    - `tdsTelemetry001`/`tdsErrFallback1`: URLs → `tds-pocketbase`; `channel 'unknown'`→`'worker'` (enum válido).
+    - Variável n8n `DTO_COLLECT_TOKEN` criada com o valor do `COLLECT_RESPONSE_TOKEN` do prod (não versionada).
+  - `integrations/`: 4 workflows sanitizados versionados (`tds-rag-worker`, `tds-whatsapp-rag-bot`, `tds-telemetry`, `tds-error-fallback`) — sem segredos (token via `$vars`).
+- **Testes e Validação**: `tests/test_rag_context.py` (novo, 15 testes: normalização, JSONB path, contexto sem PII, pendências, 503/422/403/502, found/not-found, project_id); `pytest -q` → **905 passed**; `src.cli --self-test` → golden master intacto (VPL corrigido **R$ 417.339,34** / TIR 42,42% / Usos==Fontes). Smoke local: 403/503/200+contexto. **Staging verificado**: rota viva → `403 X-Collect-Token` (gate ativo).
+- **Entrega**: commit `dd7949a` em develop → push → staging autodeploy verificado → **PR #48** → checks verdes (Python 2 runs, Java 2 runs, Docker 2 runs, manutenção) → **merge `1abe485` em main** às 23:40Z.
+- **Produção**: worker n8n já opera o novo fluxo (workflow ativo); o `Buscar Contexto` degradava para `found:false` até o deploy de main — com o merge, o endpoint passa a responder em produção no próximo rollout.
+- **Pendência humana (registrada, não bloqueante)**: reativar webhook/bot e testar mensagem real permanece bloqueado pela nota da fila ("bot desligado a pedido do usuário"); alias `tds-pocketbase` precisa ser refeito se o container `pocketbase` for redeployado (recria a conexão de rede sem o alias).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`) — ciclo sem chamadas Bedrock/Textract/S3.
+- **Próxima frente candidata**: UX-6 migração Bedrock/RAG (avaliar orçamento) ou próxima linha P1 da fila.
