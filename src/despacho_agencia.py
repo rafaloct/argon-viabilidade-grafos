@@ -32,7 +32,10 @@ import dataclasses
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from src import checklist_documental, territorial
+from src import checklist_documental, regional_policies, territorial
+
+_PISO_COBERTURA_GARANTIAS_FNO_PCT = 130.0
+_TETO_COBERTURA_FUNDO_GARANTIDOR_PCT = 80.0
 
 # Polos de agências do Banco da Amazônia (BASA) no Tocantins para atendimento
 # presencial de FNO (Empresarial e Rural) — mapeados por proximidade regional.
@@ -492,6 +495,345 @@ def simular_otimizacao_trabalhista(inp: Any, kpis: Dict[str, Any]) -> Dict[str, 
     }
 
 
+def _coerce_mvps_inputs(inp: Any) -> Any:
+    """Converte dict ou dataclass em MinimumViableProjectInputs para chamadas tipadas."""
+    from .engine import MinimumViableProjectInputs
+
+    if isinstance(inp, MinimumViableProjectInputs):
+        return inp
+    d_raw = _as_dict(inp)
+    campos_validos = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
+    filtrados = {
+        k: v
+        for k, v in d_raw.items()
+        if k in campos_validos and k not in ("itens_investimento", "quadro_pessoal")
+    }
+    try:
+        return MinimumViableProjectInputs(**filtrados)
+    except Exception:
+        return MinimumViableProjectInputs()
+
+
+def avaliar_enquadramento_incentivos_estaduais_to(
+    inp: Any,
+    kpis: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Integra `regional_policies.evaluate_regional_policy_benefits(inp, kpis)` ao
+    pacote de Despacho de Agências, detalhando elegibilidade ao PROINDÚSTRIA
+    (Lei Estadual nº 1.385/2003), PROSPERAR (Lei Estadual nº 1.355/2002),
+    tipologia PNDR do município, TARE SEFAZ/SICS-TO e benefício fiscal estimado."""
+    d = _as_dict(inp)
+    uf = str(d.get("uf") or "TO").strip().upper()
+    setor = str(d.get("setor") or "INDUSTRIA").strip().upper()
+    mvps_inp = _coerce_mvps_inputs(inp)
+
+    reg = regional_policies.evaluate_regional_policy_benefits(mvps_inp, kpis)
+    inc_to = reg.get("incentivos_estaduais_to") or {}
+    programas = list(inc_to.get("programas_elegiveis") or ["PROSPERAR"])
+    if setor in ("INDUSTRIA", "AGROPECUARIA") and "PROINDÚSTRIA" not in programas:
+        programas.append("PROINDÚSTRIA")
+
+    elegivel_estadual = uf == "TO" and len(programas) > 0
+    elegivel_proindustria = uf == "TO" and (
+        "PROINDÚSTRIA" in programas or setor in ("INDUSTRIA", "AGROPECUARIA")
+    )
+    elegivel_prosperar = uf == "TO" and "PROSPERAR" in programas
+
+    aliq_nominal_pct = float(inc_to.get("aliquota_icms_nominal_pct") or 18.0)
+    aliq_prosperar_pct = float(inc_to.get("aliquota_efetiva_com_prosperar_pct") or (aliq_nominal_pct * 0.25))
+    aliq_proindustria_pct = float(inc_to.get("aliquota_efetiva_com_proindustria_pct") or 2.0)
+    aliq_efetiva_recomendada_pct = (
+        aliq_proindustria_pct if elegivel_proindustria else aliq_prosperar_pct
+    )
+
+    proj_anual = kpis.get("projecao_anual") or {}
+    receitas_rob = proj_anual.get("rob_rs") or []
+    if receitas_rob and isinstance(receitas_rob, list):
+        receita_anual_base_rs = float(receitas_rob[0] or 0.0)
+    else:
+        receita_anual_base_rs = (
+            float(getattr(mvps_inp, "capacidade_instalada_anual_kg", 0.0) or 0.0)
+            * float(getattr(mvps_inp, "preco_venda_principal_kg", 0.0) or 0.0)
+        )
+
+    redutor_icms_pct = max(0.0, aliq_nominal_pct - aliq_efetiva_recomendada_pct) / 100.0
+    economia_icms_anual_estimada_rs = (
+        round(receita_anual_base_rs * redutor_icms_pct, 2) if elegivel_estadual else 0.0
+    )
+
+    programa_recomendado = (
+        "PROINDÚSTRIA (Lei Estadual nº 1.385/2003)"
+        if elegivel_proindustria
+        else "PROSPERAR (Lei Estadual nº 1.355/2002)"
+    )
+
+    return {
+        "municipio": reg.get("municipio") or d.get("municipio") or "Palmas",
+        "uf": uf,
+        "microrregiao": reg.get("microrregiao") or "Central",
+        "tipologia_pndr": reg.get("tipologia_pndr") or "Média Renda",
+        "vocacao_predominante": reg.get("vocacao_predominante") or "Agropecuária e Indústria",
+        "elegivel_incentivo_estadual": elegivel_estadual,
+        "elegivel_proindustria": elegivel_proindustria,
+        "base_legal_proindustria": "Lei Estadual nº 1.385/2003 (PROINDÚSTRIA — Crédito Presumido / Carga Líquida ~2% ICMS)",
+        "elegivel_prosperar": elegivel_prosperar,
+        "base_legal_prosperar": "Lei Estadual nº 1.355/2002 (PROSPERAR — Incentivo de até 75% do ICMS apurado)",
+        "instrumento_contratual": "TARE-TO — Termo de Acordo de Regime Especial (SICS-TO / CDE-TO / SEFAZ-TO)",
+        "programa_recomendado": programa_recomendado,
+        "programas_elegiveis": programas,
+        "aliquota_icms_nominal_pct": aliq_nominal_pct,
+        "aliquota_efetiva_com_prosperar_pct": aliq_prosperar_pct,
+        "aliquota_efetiva_com_proindustria_pct": aliq_proindustria_pct,
+        "aliquota_efetiva_recomendada_pct": round(aliq_efetiva_recomendada_pct, 2),
+        "economia_icms_anual_estimada_rs": economia_icms_anual_estimada_rs,
+        "beneficio_estimado": inc_to.get(
+            "beneficio_estimado",
+            "Redução de até 75% no desembolso de ICMS corrente via Fundo PROSPERAR",
+        ),
+        "diretrizes_fno_basa": reg.get("diretrizes_fno_basa") or {},
+        "score_tocantins_2045": reg.get("score_tocantins_2045") or {},
+        "parecer_socioeconomico_formal": reg.get("parecer_socioeconomico_formal") or "",
+    }
+
+
+def avaliar_cobertura_garantias_bancarias(
+    inp: Any,
+    kpis: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Calcula deterministicamente o Índice de Cobertura de Garantias Reais
+    frente ao financiamento pleiteado (piso normativo de 130% no FNO/BASA) e
+    dimensiona a necessidade de aval complementar via Fundo Garantidor
+    (FGO Pronampe, FGI BNDES ou FAMPE Sebrae até 80%)."""
+    d = _as_dict(inp)
+    usos = kpis.get("usos_e_fontes") or {}
+    res_inv = kpis.get("resumo_investimento") or {}
+    enq = kpis.get("enquadramento_e_financiadores") or {}
+    proj_anual = kpis.get("projecao_anual") or {}
+
+    itens_inv = d.get("itens_investimento") or []
+    totais_itens: Dict[str, float] = {}
+    if isinstance(itens_inv, list) and itens_inv:
+        mapa_cat = {
+            "terreno": "terreno_realizado_rs",
+            "obras_civis": "obras_civis_total_rs",
+            "instalacoes": "instalacoes_total_rs",
+            "maquinas_equipamentos": "maquinas_equipamentos_total_rs",
+            "veiculo": "veiculo_total_rs",
+            "moveis_utensilios": "moveis_utensilios_total_rs",
+        }
+        for it in itens_inv:
+            if not isinstance(it, dict):
+                continue
+            campo = mapa_cat.get(str(it.get("categoria") or "").strip().lower())
+            if campo:
+                qtd = float(it.get("quantidade") or 0.0)
+                v_unit = float(it.get("valor_unitario") or 0.0)
+                totais_itens[campo] = totais_itens.get(campo, 0.0) + (qtd * v_unit)
+
+    def _val_capex(campo: str) -> float:
+        if campo in totais_itens:
+            return float(totais_itens[campo])
+        return float(d.get(campo) or 0.0)
+
+    terreno_rs = round(_val_capex("terreno_realizado_rs"), 2)
+    obras_civis_rs = round(_val_capex("obras_civis_total_rs"), 2)
+    instalacoes_rs = round(_val_capex("instalacoes_total_rs"), 2)
+    maquinas_equipamentos_rs = round(_val_capex("maquinas_equipamentos_total_rs"), 2)
+    veiculos_rs = round(_val_capex("veiculo_total_rs"), 2)
+    moveis_utensilios_rs = round(_val_capex("moveis_utensilios_total_rs"), 2)
+
+    imovel_terreno_obras_rs = round(terreno_rs + obras_civis_rs + instalacoes_rs, 2)
+    alienacao_maquinas_veiculos_rs = round(maquinas_equipamentos_rs + veiculos_rs, 2)
+    garantias_reais_totais_rs = round(
+        imovel_terreno_obras_rs + alienacao_maquinas_veiculos_rs, 2
+    )
+
+    financiamento_rs = round(
+        float(
+            usos.get("financiamento_fomento_rs")
+            if usos.get("financiamento_fomento_rs") is not None
+            else (res_inv.get("financiamento_fomento_rs") or 0.0)
+        ),
+        2,
+    )
+
+    piso_normativo_pct = _PISO_COBERTURA_GARANTIAS_FNO_PCT
+    garantia_minima_exigida_130pct_rs = round(
+        financiamento_rs * (piso_normativo_pct / 100.0), 2
+    )
+
+    if financiamento_rs > 0.0:
+        indice_cobertura_garantias_pct = round(
+            (garantias_reais_totais_rs / financiamento_rs) * 100.0, 2
+        )
+        indice_cobertura_garantias_x = round(
+            garantias_reais_totais_rs / financiamento_rs, 2
+        )
+        atende_piso_130pct = indice_cobertura_garantias_pct >= piso_normativo_pct
+    else:
+        indice_cobertura_garantias_pct = 0.0
+        indice_cobertura_garantias_x = 0.0
+        atende_piso_130pct = True
+
+    hiato_garantia_real_rs = round(
+        max(0.0, garantia_minima_exigida_130pct_rs - garantias_reais_totais_rs), 2
+    )
+    excedente_garantia_real_rs = round(
+        max(0.0, garantias_reais_totais_rs - garantia_minima_exigida_130pct_rs), 2
+    )
+    exige_aval_fundo_garantidor = bool(financiamento_rs > 0.0 and not atende_piso_130pct)
+
+    rob_serie = proj_anual.get("rob_rs") or []
+    rob_ano1 = float(rob_serie[0]) if rob_serie else 0.0
+    mpe_elegivel = rob_ano1 <= 4_800_000.0
+
+    teto_fundo_garantidor_pct = _TETO_COBERTURA_FUNDO_GARANTIDOR_PCT
+    teto_aval_fundo_garantidor_rs = round(
+        financiamento_rs * (teto_fundo_garantidor_pct / 100.0), 2
+    )
+    aval_complementar_recomendado_rs = (
+        round(min(hiato_garantia_real_rs, teto_aval_fundo_garantidor_rs), 2)
+        if exige_aval_fundo_garantidor
+        else 0.0
+    )
+    garantias_combinadas_rs = round(
+        garantias_reais_totais_rs + aval_complementar_recomendado_rs, 2
+    )
+    indice_cobertura_combinada_pct = (
+        round((garantias_combinadas_rs / financiamento_rs) * 100.0, 2)
+        if financiamento_rs > 0.0
+        else 0.0
+    )
+
+    fundos_garantidores_opcoes: List[Dict[str, Any]] = [
+        {
+            "codigo": "FGI_BNDES",
+            "nome": "FGI BNDES (Fundo Garantidor para Investimentos — BNDES/Agentes)",
+            "cobertura_maxima_pct": 80.0,
+            "teto_cobertura_estimado_rs": teto_aval_fundo_garantidor_rs,
+            "elegivel_porte": True,
+            "base_legal": "Lei nº 12.087/2009 e Normas Operacionais FGI/BNDES",
+            "aplicacao_recomendada": (
+                "Aval complementar sobre a parcela de capital de giro associado e "
+                "equipamentos até 80% do valor financiado."
+            ),
+        },
+        {
+            "codigo": "FAMPE_SEBRAE",
+            "nome": "FAMPE Sebrae (Fundo de Aval às Micro e Pequenas Empresas)",
+            "cobertura_maxima_pct": 80.0,
+            "teto_cobertura_estimado_rs": teto_aval_fundo_garantidor_rs if mpe_elegivel else 0.0,
+            "elegivel_porte": mpe_elegivel,
+            "base_legal": "Convênio Sebrae / Instituições Financeiras Credenciadas (LC 123/2006)",
+            "aplicacao_recomendada": (
+                "Garantia complementar de até 80% para MEI, Microempresas (ME) e EPPs "
+                "(ROB <= R$ 4,8 milhões)."
+            ),
+        },
+        {
+            "codigo": "FGO_PRONAMPE",
+            "nome": "FGO Pronampe (Fundo Garantidor de Operações — Lei nº 13.999/2020)",
+            "cobertura_maxima_pct": 80.0,
+            "teto_cobertura_estimado_rs": teto_aval_fundo_garantidor_rs if mpe_elegivel else 0.0,
+            "elegivel_porte": mpe_elegivel,
+            "base_legal": "Lei nº 13.999/2020 e Lei nº 12.087/2009 (BB / BASA / Agentes)",
+            "aplicacao_recomendada": (
+                "Cobertura de garantia para operações enquadradas em MPE (ME e EPP) "
+                "dispensando hipoteca adicional de bens particulares dos sócios."
+            ),
+        },
+    ]
+
+    fundos_elegiveis_nomes = [
+        f["nome"] for f in fundos_garantidores_opcoes if f["elegivel_porte"]
+    ]
+    fundo_preferencial = (
+        "FAMPE Sebrae / FGO Pronampe / FGI BNDES (até 80%)"
+        if mpe_elegivel
+        else "FGI BNDES (até 80%)"
+    )
+
+    if financiamento_rs <= 0.0:
+        status_cobertura = "DISPENSADO_SEM_FINANCIAMENTO"
+        parecer_comite = (
+            "Empreendimento estruturado com 100% de recursos próprios (financiamento R$ 0,00); "
+            "não há exigência de constituição de garantias reais ou aval bancário."
+        )
+    elif atende_piso_130pct:
+        status_cobertura = "SUFICIENTE_GARANTIA_REAL_130PCT"
+        parecer_comite = (
+            f"Cobertura por garantias reais físicas de {indice_cobertura_garantias_pct:.2f}% "
+            f"({_fmt_brl(garantias_reais_totais_rs)} frente ao financiamento de {_fmt_brl(financiamento_rs)}), "
+            f"superando o piso normativo de {piso_normativo_pct:.0f}% do FNO/BASA em {_fmt_brl(excedente_garantia_real_rs)}. "
+            "Garantias reais do próprio projeto (alienação fiduciária de máquinas/equipamentos + hipoteca/alienação "
+            "do imóvel/obras civis) + aval societário bastam para o comitê."
+        )
+    else:
+        status_cobertura = "EXIGE_AVAL_COMPLEMENTAR_FUNDO_GARANTIDOR"
+        parecer_comite = (
+            f"Garantias reais físicas do projeto somam {_fmt_brl(garantias_reais_totais_rs)} "
+            f"({indice_cobertura_garantias_pct:.2f}% do financiamento de {_fmt_brl(financiamento_rs)}), "
+            f"abaixo do piso normativo de {piso_normativo_pct:.0f}% ({_fmt_brl(garantia_minima_exigida_130pct_rs)}) "
+            f"exigido pelo FNO/BASA (hiato de {_fmt_brl(hiato_garantia_real_rs)}, decorrente do giro associado e "
+            f"despesas pré-operacionais financiadas). Recomenda-se enquadrar aval complementar via "
+            f"{fundo_preferencial} no montante mínimo de {_fmt_brl(aval_complementar_recomendado_rs)} "
+            f"(teto disponível de {_fmt_brl(teto_aval_fundo_garantidor_rs)}), elevando a cobertura combinada para "
+            f"{indice_cobertura_combinada_pct:.2f}%."
+        )
+
+    garantias_declaradas = list(
+        d.get("garantias_oferecidas")
+        or ["Aval dos sócios", "Alienação fiduciária dos bens financiados"]
+    )
+
+    return {
+        "financiamento_pleiteado_rs": financiamento_rs,
+        "financiamento_pleiteado_fmt": _fmt_brl(financiamento_rs),
+        "piso_normativo_fno_basa_pct": piso_normativo_pct,
+        "garantia_minima_exigida_130pct_rs": garantia_minima_exigida_130pct_rs,
+        "garantia_minima_exigida_130pct_fmt": _fmt_brl(garantia_minima_exigida_130pct_rs),
+        "composicao_garantias_reais": {
+            "terreno_realizado_rs": terreno_rs,
+            "obras_civis_rs": obras_civis_rs,
+            "instalacoes_rs": instalacoes_rs,
+            "imovel_terreno_obras_total_rs": imovel_terreno_obras_rs,
+            "imovel_terreno_obras_total_fmt": _fmt_brl(imovel_terreno_obras_rs),
+            "maquinas_equipamentos_rs": maquinas_equipamentos_rs,
+            "veiculos_rs": veiculos_rs,
+            "alienacao_maquinas_equipamentos_total_rs": alienacao_maquinas_veiculos_rs,
+            "alienacao_maquinas_equipamentos_total_fmt": _fmt_brl(alienacao_maquinas_veiculos_rs),
+            "moveis_utensilios_informativo_rs": moveis_utensilios_rs,
+        },
+        "garantias_reais_totais_rs": garantias_reais_totais_rs,
+        "garantias_reais_totais_fmt": _fmt_brl(garantias_reais_totais_rs),
+        "indice_cobertura_garantias_pct": indice_cobertura_garantias_pct,
+        "indice_cobertura_garantias_x": indice_cobertura_garantias_x,
+        "atende_piso_130pct": atende_piso_130pct,
+        "hiato_garantia_real_rs": hiato_garantia_real_rs,
+        "hiato_garantia_real_fmt": _fmt_brl(hiato_garantia_real_rs),
+        "excedente_garantia_real_rs": excedente_garantia_real_rs,
+        "exige_aval_fundo_garantidor": exige_aval_fundo_garantidor,
+        "fundo_garantidor_complementar": {
+            "exigido": exige_aval_fundo_garantidor,
+            "cobertura_maxima_normativa_pct": teto_fundo_garantidor_pct,
+            "teto_aval_fundo_garantidor_rs": teto_aval_fundo_garantidor_rs,
+            "teto_aval_fundo_garantidor_fmt": _fmt_brl(teto_aval_fundo_garantidor_rs),
+            "aval_complementar_recomendado_rs": aval_complementar_recomendado_rs,
+            "aval_complementar_recomendado_fmt": _fmt_brl(aval_complementar_recomendado_rs),
+            "garantias_combinadas_real_mais_fundo_rs": garantias_combinadas_rs,
+            "garantias_combinadas_real_mais_fundo_fmt": _fmt_brl(garantias_combinadas_rs),
+            "indice_cobertura_combinada_pct": indice_cobertura_combinada_pct,
+            "fundo_preferencial_sugerido": fundo_preferencial,
+            "fundos_elegiveis_nomes": fundos_elegiveis_nomes,
+            "opcoes_fundos_garantidores": fundos_garantidores_opcoes,
+        },
+        "garantias_declaradas_proponente": garantias_declaradas,
+        "porte_referencia": enq.get("enquadramento_societario_tributario") or "EPP",
+        "status_cobertura": status_cobertura,
+        "parecer_comite_garantias": parecer_comite,
+    }
+
+
 def gerar_despachos_por_entidade(pacote: Dict[str, Any]) -> List[Dict[str, str]]:
     """Gera as 4 minutas formais de despacho/requerimento preparadas para as
     pessoas reais levarem às entidades competentes (incluindo o Termo Tripartite
@@ -501,25 +843,55 @@ def gerar_despachos_por_entidade(pacote: Dict[str, Any]) -> List[Dict[str, str]]
     cofre = pacote["cofre_acumulo_arquivos_obrigatorios"]
     ciclo = pacote["fechamento_ciclo_tabela_inicial"]
     agencias = pacote["roteiro_agencias_competentes"]
+    inc_est = pacote.get("enquadramento_incentivos_estaduais_to") or {}
     data_str = pacote["gerado_em"][:10]
     ref = pacote.get("numero_processo") or pacote.get("project_id") or "PRE-PROTOCOLO"
 
     ag_banco = agencias[-1]["entidade_competente"] if agencias else proj["fundo_competente"]
 
+    if inc_est.get("elegivel_incentivo_estadual"):
+        progs_str = ", ".join(inc_est.get("programas_elegiveis") or ["PROSPERAR"])
+        bloco_incentivo_estadual = (
+            "4) Protocolo de Carta Consulta de Enquadramento Fiscal Estadual junto à SICS-TO / CDE-TO e celebração de "
+            f"TARE-TO (Termo de Acordo de Regime Especial) na SEFAZ-TO para fruição de {progs_str} "
+            "(PROINDÚSTRIA — Lei Estadual nº 1.385/2003 e PROSPERAR — Lei Estadual nº 1.355/2002; "
+            f"Tipologia PNDR: {inc_est.get('tipologia_pndr')}; Alíquota ICMS nominal de "
+            f"{inc_est.get('aliquota_icms_nominal_pct', 18.0):.1f}% para carga efetiva estimada de "
+            f"{inc_est.get('aliquota_efetiva_recomendada_pct', 2.0):.1f}% — benefício estimado: "
+            f"{inc_est.get('beneficio_estimado')}).\n\n"
+        )
+        destinatario_01 = (
+            f"Sala do Empreendedor / Prefeitura Municipal de {proj['municipio']}-{proj['uf']} · "
+            "JUCETINS · SICS-TO / SEFAZ-TO"
+        )
+        finalidade_01 = (
+            "Requerimento Unificado de Regularidade Cadastral, Alvará, Certidões Fiscais/Trabalhistas "
+            "e Enquadramento Fiscal Estadual PROINDÚSTRIA / PROSPERAR / TARE-TO (Pasta 01_CADASTRO)"
+        )
+    else:
+        bloco_incentivo_estadual = "\n"
+        destinatario_01 = (
+            f"Sala do Empreendedor / Prefeitura Municipal de {proj['municipio']}-{proj['uf']} · JUCETINS · SEFAZ-TO"
+        )
+        finalidade_01 = (
+            "Requerimento Unificado de Regularidade Cadastral, Alvará e Certidões Fiscais/Trabalhistas (Pasta 01_CADASTRO)"
+        )
+
     return [
         {
             "id": "DESPACHO_01_MUNICIPAL_FISCAL_TRABALHISTA",
-            "destinatario": f"Sala do Empreendedor / Prefeitura Municipal de {proj['municipio']}-{proj['uf']} · JUCETINS · SEFAZ-TO",
-            "finalidade": "Requerimento Unificado de Regularidade Cadastral, Alvará e Certidões Fiscais/Trabalhistas (Pasta 01_CADASTRO)",
+            "destinatario": destinatario_01,
+            "finalidade": finalidade_01,
             "minuta_texto": (
                 f"REQUERIMENTO DE REGULARIZAÇÃO CADASTRAL E CERTIDÕES (REF. {ref})\n"
-                f"Ao Balcão da Sala do Empreendedor / Prefeitura de {proj['municipio']}-{proj['uf']} e Agências JUCETINS / SEFAZ-TO.\n\n"
+                f"Ao Balcão da Sala do Empreendedor / Prefeitura de {proj['municipio']}-{proj['uf']} e Agências JUCETINS / SICS-TO / SEFAZ-TO.\n\n"
                 f"O proponente {proj['razao_social']} (CNPJ/CPF {proj['cnpj_ou_cpf']}), em fase de instrução de dossiê de financiamento "
                 f"produtivo junto ao {proj['fundo_competente']} para o projeto de {proj['produto_principal']} (Investimento: {proj['usos_total_fmt']}; "
                 f"Geração de {trab['empregos_diretos_formais']} empregos diretos formais), requer a emissão/validação prioritária de:\n"
                 "1) Alvará de Localização e Funcionamento / Certidão de Uso e Ocupação do Solo;\n"
                 "2) Certidão Negativa de Débitos Municipais e Estaduais (SEFAZ-TO);\n"
-                "3) Conferência de Certidão Simplificada JUCETINS e validação das certidões trabalhistas federais (CNDT/TST, CRF-FGTS e CND RFB/INSS).\n\n"
+                "3) Conferência de Certidão Simplificada JUCETINS e validação das certidões trabalhistas federais (CNDT/TST, CRF-FGTS e CND RFB/INSS);\n"
+                f"{bloco_incentivo_estadual}"
                 f"{proj['municipio']}/{proj['uf']}, {data_str} — Assinatura do Proponente: _______________________________"
             ),
         },
@@ -983,6 +1355,37 @@ def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
             f"- **Diagnóstico de Resiliência**: {sens['diagnostico_comite']}",
         ]
 
+    gar = pacote.get("cobertura_garantias_bancarias") or {}
+    if gar:
+        comp_gar = gar.get("composicao_garantias_reais") or {}
+        fg = gar.get("fundo_garantidor_complementar") or {}
+        linhas += [
+            "",
+            "### 2.4 Cobertura de Garantias Reais e Fundo Garantidor (Piso Normativo 130% FNO/BASA)",
+            "",
+            f"- **Garantias Reais Físicas Estimadas**: {gar['garantias_reais_totais_fmt']} "
+            f"(Imóvel/Terreno/Obras Civis: {comp_gar.get('imovel_terreno_obras_total_fmt', 'R$ 0,00')} + "
+            f"Alienação Fiduciária de Máquinas/Equipamentos: {comp_gar.get('alienacao_maquinas_equipamentos_total_fmt', 'R$ 0,00')})",
+            f"- **Índice de Cobertura por Garantias Reais**: **{gar['indice_cobertura_garantias_pct']:.2f}%** "
+            f"frente ao financiamento de {gar['financiamento_pleiteado_fmt']} "
+            f"(Piso normativo FNO/BASA: {gar['piso_normativo_fno_basa_pct']:.0f}% = {gar['garantia_minima_exigida_130pct_fmt']})",
+            f"- **Aval Complementar de Fundo Garantidor (`FGO Pronampe` / `FGI BNDES` / `FAMPE Sebrae` até 80%)**: "
+            f"**{'EXIGIDO' if gar['exige_aval_fundo_garantidor'] else 'DISPENSADO (COBERTURA REAL >= 130%)'}** "
+            f"— Complemento sugerido: {fg.get('aval_complementar_recomendado_fmt', 'R$ 0,00')} "
+            f"(Cobertura combinada: {fg.get('indice_cobertura_combinada_pct', 0.0):.2f}%)",
+            f"- **Parecer de Garantias**: {gar['parecer_comite_garantias']}",
+        ]
+
+    inc_est = pacote.get("enquadramento_incentivos_estaduais_to") or {}
+    if inc_est.get("elegivel_incentivo_estadual"):
+        linhas += [
+            "",
+            "### 2.5 Enquadramento Fiscal Estadual (PROINDÚSTRIA / PROSPERAR / TARE-TO)",
+            "",
+            f"- **Programa Recomendado**: {inc_est.get('programa_recomendado')} (Tipologia PNDR: {inc_est.get('tipologia_pndr')})",
+            f"- **Redução Tributária Estimada**: ICMS nominal de {inc_est.get('aliquota_icms_nominal_pct', 18.0):.1f}% para carga efetiva de {inc_est.get('aliquota_efetiva_recomendada_pct', 2.0):.1f}% ({_fmt_brl(inc_est.get('economia_icms_anual_estimada_rs', 0.0))}/ano no Ano 1)",
+        ]
+
     linhas += [
         "",
         "## 3. INVENTÁRIO DE ACÚMULO DE ARQUIVOS OBRIGATÓRIOS NO DOSSIÊ",
@@ -1195,8 +1598,12 @@ def build_agency_dispatch_package(
     agencias = _roteiro_agencias_competentes(inp, kpis, cofre)
     ciclo = _fechamento_ciclo_tabela_inicial(inp, kpis, trabalhista, cofre, proc=proc)
     prontidao_score = calcular_score_prontidao_protocolo(kpis, trabalhista, cofre)
+    cobertura_garantias = avaliar_cobertura_garantias_bancarias(inp, kpis)
+    incentivos_estaduais = avaliar_enquadramento_incentivos_estaduais_to(inp, kpis)
     resumo_projeto["score_prontidao_protocolo_0_100"] = prontidao_score["score_0_100"]
     resumo_projeto["faixa_prontidao_protocolo"] = prontidao_score["faixa_prontidao"]
+    resumo_projeto["indice_cobertura_garantias_pct"] = cobertura_garantias["indice_cobertura_garantias_pct"]
+    resumo_projeto["exige_aval_fundo_garantidor"] = cobertura_garantias["exige_aval_fundo_garantidor"]
 
     pacote: Dict[str, Any] = {
         "gerado_em": datetime.now(timezone.utc).isoformat(),
@@ -1205,6 +1612,8 @@ def build_agency_dispatch_package(
         "numero_processo": (proc or {}).get("numero"),
         "resumo_projeto": resumo_projeto,
         "score_prontidao_protocolo": prontidao_score,
+        "cobertura_garantias_bancarias": cobertura_garantias,
+        "enquadramento_incentivos_estaduais_to": incentivos_estaduais,
         "revisao_plano_e_processos_trabalhistas": trabalhista,
         "cofre_acumulo_arquivos_obrigatorios": cofre,
         "roteiro_agencias_competentes": agencias,

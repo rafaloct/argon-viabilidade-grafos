@@ -5357,6 +5357,14 @@
       const sensHtml = sens.diagnostico_comite
         ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>🛡️ Estresse de Solvência (Comitê):</b> ${escHTML(sens.diagnostico_comite)}</div>`
         : '';
+      const gar = d.cobertura_garantias_bancarias || {};
+      const garHtml = gar.parecer_comite_garantias
+        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>🏦 Garantias Reais (${(gar.indice_cobertura_garantias_pct || 0).toFixed(1)}% vs. piso 130%):</b> ${escHTML(gar.parecer_comite_garantias)}</div>`
+        : '';
+      const incEst = d.enquadramento_incentivos_estaduais_to || {};
+      const incHtml = incEst.elegivel_incentivo_estadual
+        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>🏛️ Incentivos Fiscais TO (${escHTML((incEst.programas_elegiveis || []).join(' / '))}):</b> Tipologia PNDR <i>${escHTML(incEst.tipologia_pndr || '')}</i> · ICMS nominal ${(incEst.aliquota_icms_nominal_pct || 18).toFixed(1)}% → carga efetiva ${(incEst.aliquota_efetiva_recomendada_pct || 2).toFixed(1)}% (${fmtBRL(incEst.economia_icms_anual_estimada_rs || 0)}/ano).</div>`
+        : '';
       const agsHtml = ags.map(a =>
         `<div class="memorial-secao" style="margin-top:0.5rem;">
           <h4>Passo ${a.ordem} — ${escHTML(a.entidade_competente)}</h4>
@@ -5376,6 +5384,8 @@
           <h4 style="margin-top:0.5rem;">🔍 Revisão Preventiva do Plano</h4>
           <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${revHtml}</ul>
           ${sensHtml}
+          ${garHtml}
+          ${incHtml}
         </div>
         ${agsHtml}
         ${d.resumo_whatsapp_portador ? `<details style="margin-top:0.65rem;"><summary style="cursor:pointer; font-size:0.84rem; font-weight:600;">📲 Resumo Mobile p/ WhatsApp do Portador</summary><pre style="white-space:pre-wrap; font-size:0.79rem; background:rgba(43,36,24,0.04); padding:0.65rem; border-radius:6px; margin-top:0.4rem;">${escHTML(d.resumo_whatsapp_portador)}</pre></details>` : ''}

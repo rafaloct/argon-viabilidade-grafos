@@ -85,7 +85,20 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
   - Implementação de `calcular_score_prontidao_protocolo` em `src/despacho_agencia.py` + renderização na UI (`src/static_index.html`), decompondo o índice de prontidão em 4 pilares de 25 pontos (`fechamento_contabil_e_vpl_25`, `solvencia_dscr_bodmer_25`, `conformidade_trabalhista_25`, `cofre_arquivos_obrigatorios_25`).
 - **Testes**:
   - `683 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Entrega**:
+  - [PR #32](https://github.com/rafaloct/argon-viabilidade-grafos/pull/32) mergeado em `main` (`9adea8731912e78c9852ab880e4318a97afe01a0`).
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+---
+
+## Ciclo #008 (Orquestração Paralela de Subagentes) — Cobertura de Garantias FNO/BASA 130% (`M121`) + Enquadramento PROINDÚSTRIA / PROSPERAR / TARE-TO (`M123`) (`2026-11-17T02:22:00Z`)
+- **Frentes Escolhidas em Paralelo**:
+  1. **M121 (Cobertura de Garantias Reais e Fundo Garantidor)**: `avaliar_cobertura_garantias_bancarias` em `src/despacho_agencia.py`, confrontando garantias reais físicas (imóvel/terreno/obras + alienação de máquinas/veículos) contra o piso normativo de `130%` do FNO/BASA (`102,64%` no Golden Master, hiato `R$ 61.525,84`) e dimensionando o aval complementar via `FGO Pronampe`, `FGI BNDES` ou `FAMPE Sebrae` (até 80%).
+  2. **M123 (Incentivos Estaduais TO & TARE-TO)**: `avaliar_enquadramento_incentivos_estaduais_to` em `src/despacho_agencia.py`, integrando `regional_policies.evaluate_regional_policy_benefits` (tipologia PNDR, PROINDÚSTRIA Lei 1.385/2003, PROSPERAR Lei 1.355/2002 e redução estimada de ICMS) ao pacote de despacho e ao `DESPACHO_01_MUNICIPAL_FISCAL_TRABALHISTA` (SICS-TO / SEFAZ-TO).
+- **Testes**:
+  - `685 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
 
 
 
