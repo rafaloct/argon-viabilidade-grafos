@@ -2563,6 +2563,7 @@ def projects_run_e2e_cycle(body: E2ECycleRequest) -> dict:
         "roteiro_agencias_competentes": agency_pkg["roteiro_agencias_competentes"],
         "despachos_por_entidade": agency_pkg["despachos_por_entidade"],
         "fechamento_ciclo_tabela_inicial": agency_pkg["fechamento_ciclo_tabela_inicial"],
+        "resumo_whatsapp_portador": agency_pkg["resumo_whatsapp_portador"],
         "memorial_ia": mem_res,
     }
 
@@ -2570,7 +2571,7 @@ def projects_run_e2e_cycle(body: E2ECycleRequest) -> dict:
 @app.post("/projects/agency-dispatch")
 def projects_agency_dispatch_direct(
     body: EvaluateRequest,
-    formato: Literal["json", "md"] = Query("json"),
+    formato: Literal["json", "md", "whatsapp"] = Query("json"),
 ):
     """Gera o pacote de Revisão do Plano e Conformidade Trabalhista + Cofre de
     Acúmulo de Arquivos Obrigatórios + Roteiro de Agências Competentes +
@@ -2591,13 +2592,18 @@ def projects_agency_dispatch_direct(
             pkg["minuta_despacho_agencia_md"],
             media_type="text/markdown; charset=utf-8",
         )
+    if formato == "whatsapp":
+        return PlainTextResponse(
+            pkg["resumo_whatsapp_portador"],
+            media_type="text/plain; charset=utf-8",
+        )
     return pkg
 
 
 @app.get("/projects/{project_id}/agency-dispatch")
 def project_agency_dispatch(
     project_id: str,
-    formato: Literal["json", "md"] = Query("json"),
+    formato: Literal["json", "md", "whatsapp"] = Query("json"),
 ):
     """Despacho preparado para agência competente + revisão trabalhista e cofre
     documental a partir de projeto persistido."""
@@ -2627,13 +2633,18 @@ def project_agency_dispatch(
             pkg["minuta_despacho_agencia_md"],
             media_type="text/markdown; charset=utf-8",
         )
+    if formato == "whatsapp":
+        return PlainTextResponse(
+            pkg["resumo_whatsapp_portador"],
+            media_type="text/plain; charset=utf-8",
+        )
     return pkg
 
 
 @app.get("/processos/{processo_id}/despacho-preparado")
 def processo_despacho_preparado(
     processo_id: str,
-    formato: Literal["json", "md"] = Query("json"),
+    formato: Literal["json", "md", "whatsapp"] = Query("json"),
     ctx: auth.AuthCtx = Depends(auth.require_role("leitor")),
 ):
     """Despacho preparado para agência competente enriquecido com os anexos
@@ -2663,6 +2674,11 @@ def processo_despacho_preparado(
         return PlainTextResponse(
             pkg["minuta_despacho_agencia_md"],
             media_type="text/markdown; charset=utf-8",
+        )
+    if formato == "whatsapp":
+        return PlainTextResponse(
+            pkg["resumo_whatsapp_portador"],
+            media_type="text/plain; charset=utf-8",
         )
     return pkg
 

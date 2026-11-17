@@ -575,7 +575,7 @@
   ],
   "session": "antigravity-argon",
   "milestone_atual": "M117-CERT-EXPIRY-WINDOW-GUARD",
-  "status": "PRs #27 e #28 mergeados em main e verificados em producao; Ciclo #004 (M117: Guarda preventiva de janela de validade de certidoes <= 15d) entregue",
+  "status": "PRs #27 (b8b99e4), #28 (2a7db84) e #29 (9fd1eed) mergeados em main e verificados em producao; operacao continua ativa (daemon :8000 + cron horario task-279)",
   "resumo_ultimo_ciclo": "M105 warm-up feed startup + /status 'inicializando' (verificado live prod); M106 refresh token opt-in; M107 rate limit WhatsApp 3/tel/24h+30/IP/h; M108 rate limit /ai 20/IP/h; M109 token collect-response opt-in; M110 logging observabilidade",
   "m103_n8n_roundtrip": {
     "escopo": "Deploy e verificacao E2E dos 3 workflows n8n versionados + wiring Evolution",
@@ -672,5 +672,10 @@
       "e2e_parallel_cycle_ms": 1723,
       "e2e_dossie_archived": "s3://desenvolveto-dossies-vault-634781127625-sa-east-1-prod/dossies/e2e-8fd16c43/Dossie_Eletronico_Completo.zip"
     }
+  },
+  "m116_m118_autonomous_cycles": {
+    "escopo": "Looping continuo de auto-desenvolvimento (Ciclos #003, #004 e #005): analise documental em lote paralela, Folga de Caixa Toleravel de Bodmer (Vault Doc 15 §5), guarda preventiva de validade de certidoes (<=15 dias) e resumo mobile-ready WhatsApp do Roteiro do Portador para agencias competentes",
+    "testes": "682 passed",
+    "milestones": ["M116", "M117", "M118"]
   }
 }

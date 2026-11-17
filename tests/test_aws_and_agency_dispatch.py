@@ -271,4 +271,16 @@ def test_expiry_window_guard_15_days_non_blocking():
     assert "7 dia(s)" in analise["avisos_renovacao"][0]
 
 
+def test_agency_dispatch_whatsapp_summary_format():
+    resp = client.post("/projects/agency-dispatch?formato=whatsapp", json={"inputs": {}})
+    assert resp.status_code == 200
+    assert "text/plain" in resp.headers.get("content-type", "")
+    txt = resp.text
+    assert "ROTEIRO DO PORTADOR — DESENVOLVE TO" in txt
+    assert "Usos ≡ Fontes" in txt
+    assert "PASSO A PASSO NAS AGÊNCIAS COMPETENTES" in txt
+    assert "Folga Bodmer: 66.3%" in txt
+
+
+
 
