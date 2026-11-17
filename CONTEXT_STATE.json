@@ -61,7 +61,8 @@
     "M86_OPPORTUNITIES_LIVE_INGESTION_FEED",
     "M138_PLAIN_LANGUAGE_UX1_GLOSSARY_AND_LABELS",
     "M139_UX2_WIZARD_PROGRESSIVO_6_ETAPAS",
-    "M140_UX3_AJUDA_CONTEXTUAL_CARDS_E_EXERCICIOS"
+    "M140_UX3_AJUDA_CONTEXTUAL_CARDS_E_EXERCICIOS",
+    "M141_UX4_COACH_CONTEXTUAL_DETERMINISTICO_DAG"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -98,7 +99,7 @@
   ],
   "github_repo": "rafaloct/argon-viabilidade-grafos",
   "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
-  "last_milestone": "M140: UX-3 Ajuda contextual — src/contextual_help.py (mapa auditavel: 4 cards 'por que pedimos isso' dos campos sensiveis FATURAMENTO/DIVIDAS/GARANTIAS/SOCIOS com por_que + onde_encontrar + exemplo; 6 exercicios de pensamento, um por etapa do wizard), GET /contextual-help, cards inline .why-card nos paineis (socios->terreno/contrapartida et.3, dividas->financiamento et.4, faturamento->vendas et.4, garantias->documentos et.5) e caixas .wiz-exercise 'Pense com calma' nas 6 etapas (ex.: 'some racao+frete+embalagem por saco' em Custos, 'qual mes a conta aperta mais' em Financeiro). Sem JS novo nem mudanca de ids — motor/golden master intocados. Contrato estatico em tests/test_ux3_contextual_help.py (19 testes). 866 testes verdes, golden master intacto.",
+  "last_milestone": "M141: UX-4 Coach contextual determinístico (Camada A, vault doc 22) — src/coach.py: 7 templates auditáveis por nó-raiz pendente (detect_missing_human_inputs) com titulo/etapa/por_que/o_que_fazer/documento/exemplo; FIELD_COACH mapeia os 18 campos REQUIRES_CONFIRMATION p/ etapa+rótulo; build_insights consolida insights (nós pendentes) + alertas_integridade + insights_kpi (DSCR abaixo do piso, VPL<0, resíduo usos×fontes, estresse receita −10% — lidos do resultado, zero cálculo novo) + progresso n/7 + proxima_acao. API: POST /coach/insights {inputs,result?} e GET /coach/templates; /projects/evaluate passa a expor missing_human_nodes. SPA: #coachPanel no #wizChrome filtra por etapa (modo completo e Revisão exibem tudo), cards 📌/⚠️/📊 com documento+exemplo, debounce 700ms em etapa/modo/digitação + disparo pós-evaluate, best-effort (nunca trava o formulário). SEM LLM na v1 (Code for America start small). 24 testes em tests/test_ux4_coach.py; 890 verdes; golden master intacto.",
   "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
   "m83_memorial_contextual_fatia_e": {
     "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -266,7 +267,7 @@
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.45.0",
-  "ultimo_milestone": "M140",
+  "ultimo_milestone": "M141",
   "marcos_recentes": [
     {
       "id": "M55",
