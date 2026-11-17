@@ -15,11 +15,11 @@ spring:
     open-in-view: false
     properties:
       hibernate:
-        default_schema: fco_core
+        default_schema: ${SPRING_DATASOURCE_SCHEMA:fco_core}
         format_sql: false
   flyway:
     enabled: ${FLYWAY_ENABLED:true}
-    schemas: fco_core
+    schemas: ${SPRING_DATASOURCE_SCHEMA:fco_core}
     baseline-on-migrate: true
 
 services:
