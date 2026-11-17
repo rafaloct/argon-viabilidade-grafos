@@ -902,6 +902,60 @@
     .trilha-fontes.open { display: block; }
     .trilha-fontes b { color: var(--ocre); }
 
+    /* ===== UX-2 — Wizard progressivo do formulário técnico (6 etapas) ===== */
+    #wizChrome { margin-bottom: 1.1rem; }
+    .wiz-topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; flex-wrap: wrap; }
+    .wiz-rail { display: flex; align-items: flex-start; flex: 1; min-width: 0; }
+    .wiz-dot-wrap { flex: 1; text-align: center; position: relative; cursor: pointer; min-width: 0; }
+    .wiz-dot-wrap::before {
+      content: ''; position: absolute; top: 13px; right: 50%; width: 100%; height: 2px;
+      background: var(--card-border); z-index: 0;
+    }
+    .wiz-dot-wrap:first-child::before { display: none; }
+    .wiz-dot {
+      width: 26px; height: 26px; border-radius: 50%; background: var(--card-inner);
+      border: 2px solid var(--card-border); color: var(--text-muted);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 800; position: relative; z-index: 1; transition: all 0.2s;
+    }
+    .wiz-dot-wrap.done .wiz-dot { background: var(--accent-vereda-verde); border-color: var(--accent-vereda-verde); color: #fff; }
+    .wiz-dot-wrap.done::before { background: var(--accent-vereda-verde); }
+    .wiz-dot-wrap.active .wiz-dot { background: var(--ocre); border-color: var(--ocre); color: #fff; box-shadow: 0 0 0 3px rgba(138, 92, 14, 0.15); }
+    .wiz-dot-label { font-size: 0.68rem; font-weight: 700; color: var(--text-muted); margin-top: 0.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wiz-dot-wrap.active .wiz-dot-label { color: var(--ocre); }
+    .wiz-mode-toggle { display: flex; gap: 0.3rem; flex-shrink: 0; }
+    .wiz-mode-toggle button {
+      font-size: 0.72rem; font-weight: 700; padding: 0.35rem 0.7rem; border-radius: 6px;
+      border: 1px solid var(--card-border); background: var(--card-inner); color: var(--text-muted); cursor: pointer;
+    }
+    .wiz-mode-toggle button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .wiz-progress { height: 7px; background: #e8dfc4; border-radius: 6px; overflow: hidden; margin-top: 0.8rem; }
+    #wizProgressFill { height: 100%; width: 16.66%; background: linear-gradient(90deg, var(--accent-capim-dourado), var(--ocre)); transition: width 0.3s ease; border-radius: 6px; }
+    #wizStageHead { margin-top: 0.7rem; padding: 0.6rem 0.9rem; background: var(--bg-territorial); border: 1px solid var(--border-papel); border-radius: 8px; font-size: 0.85rem; }
+    #wizStageHead b { color: var(--primary); }
+    #wizStageHead span { color: var(--text-muted); margin-left: 0.5rem; }
+    .wiz-nav { display: flex; justify-content: space-between; gap: 0.75rem; margin-top: 0.4rem; flex-wrap: wrap; }
+    #viabilityForm.wiz-guided [data-wstage] { display: none; }
+    #viabilityForm.wiz-guided [data-wstage].wiz-on { display: block; }
+    #expertZone.wiz-guided .stepper-bar { display: none; }
+    .wiz-cond-off { display: none !important; }
+    .wiz-cond-hint { display: none; margin-top: 0.75rem; padding: 0.6rem 0.85rem; border-radius: 8px; background: #fdf3e4; border: 1px dashed var(--ocre); font-size: 0.8rem; color: #5C4E42; }
+    .wiz-cond-hint.on { display: block; }
+    .wiz-porte-box { margin-bottom: 0.9rem; padding: 0.7rem 0.9rem; background: #eef4ee; border: 1px solid rgba(46, 111, 64, 0.3); border-radius: 8px; font-size: 0.84rem; color: #2E6F40; }
+    .wiz-porte-box .wiz-porte-val { font-weight: 800; }
+    .wiz-rev-group { margin-bottom: 1rem; }
+    .wiz-rev-head { display: flex; justify-content: space-between; align-items: center; margin: 0 0 0.4rem 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ocre); }
+    .wiz-rev-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    .wiz-rev-table td { padding: 0.35rem 0.5rem; border-bottom: 1px dashed var(--card-border); vertical-align: top; }
+    .wiz-rev-table td:first-child { color: var(--text-muted); width: 46%; }
+    .wiz-rev-table td:last-child { font-weight: 600; color: var(--text); }
+    .wiz-rev-edit { font-size: 0.72rem; font-weight: 700; color: var(--primary); cursor: pointer; white-space: nowrap; background: none; border: none; padding: 0; text-transform: none; letter-spacing: normal; }
+    .wiz-rev-edit:hover { text-decoration: underline; }
+    .wiz-warn-box { margin-bottom: 0.9rem; padding: 0.7rem 0.9rem; border-radius: 8px; background: #fdf3e4; border: 1px solid rgba(138, 92, 14, 0.45); font-size: 0.82rem; color: #5C4E42; }
+    .wiz-kpi-strip { display: flex; gap: 1.2rem; flex-wrap: wrap; padding: 0.65rem 0.9rem; background: #eef4ee; border: 1px solid rgba(46, 111, 64, 0.3); border-radius: 8px; font-size: 0.82rem; color: #2E6F40; }
+    .wiz-nav .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+    @media (max-width: 640px) { .wiz-dot-label { display: none; } }
+
     .mun-info-card {
       display: none; background: var(--bg-territorial); border: 1px solid var(--border-papel);
       border-left: 4px solid var(--accent-vereda-verde); border-radius: 8px;
@@ -1593,9 +1647,29 @@
           </select>
         </div>
 
-        <form id="viabilityForm" onsubmit="event.preventDefault(); evaluateProject();">
-          <!-- MÓDULO 1: IDENTIFICAÇÃO & PROCESSO -->
-          <div id="sec-modulo-1" class="module-panel">
+        <!-- ===== UX-2: CHROME DO WIZARD PROGRESSIVO (6 ETAPAS) ===== -->
+        <div id="wizChrome">
+          <div class="wiz-topbar">
+            <div class="wiz-rail" id="wizRail">
+              <div class="wiz-dot-wrap active" onclick="wizGoTo(1)" title="Etapa 1 — Identificação"><div class="wiz-dot">1</div><div class="wiz-dot-label">Identificação</div></div>
+              <div class="wiz-dot-wrap" onclick="wizGoTo(2)" title="Etapa 2 — Enquadramento"><div class="wiz-dot">2</div><div class="wiz-dot-label">Enquadramento</div></div>
+              <div class="wiz-dot-wrap" onclick="wizGoTo(3)" title="Etapa 3 — Custos"><div class="wiz-dot">3</div><div class="wiz-dot-label">Custos</div></div>
+              <div class="wiz-dot-wrap" onclick="wizGoTo(4)" title="Etapa 4 — Financeiro"><div class="wiz-dot">4</div><div class="wiz-dot-label">Financeiro</div></div>
+              <div class="wiz-dot-wrap" onclick="wizGoTo(5)" title="Etapa 5 — Documentos"><div class="wiz-dot">5</div><div class="wiz-dot-label">Documentos</div></div>
+              <div class="wiz-dot-wrap" onclick="wizGoTo(6)" title="Etapa 6 — Revisão"><div class="wiz-dot">6</div><div class="wiz-dot-label">Revisão</div></div>
+            </div>
+            <div class="wiz-mode-toggle">
+              <button type="button" id="wizModeGuided" class="active" onclick="wizSetMode('guided')" title="Preencher uma etapa por vez — recomendado">Guiado</button>
+              <button type="button" id="wizModeFull" onclick="wizSetMode('full')" title="Ver todos os módulos de uma vez (modo clássico)">Formulário completo</button>
+            </div>
+          </div>
+          <div class="wiz-progress" title="Progresso do preenchimento"><div id="wizProgressFill"></div></div>
+          <div id="wizStageHead"><b id="wizStageTitle">Etapa 1 de 6 — Identificação</b><span id="wizStageSub">Quem é a empresa, onde fica e o que ela produz.</span></div>
+        </div>
+
+        <form id="viabilityForm" class="wiz-guided" onsubmit="event.preventDefault(); evaluateProject();">
+          <!-- MÓDULO 1: IDENTIFICAÇÃO & PROCESSO (Etapa 1 do wizard) -->
+          <div id="sec-modulo-1" class="module-panel wiz-on" data-wstage="1">
             <div class="module-header">
               <div class="module-title">
                 <span class="mod-num">Módulo 1</span>
@@ -1631,11 +1705,11 @@
                 <label>Produto principal (unidade)</label>
                 <input type="text" id="produtoPrincipal" value="Charque (kg)">
               </div>
-              <div class="form-group">
+              <div class="form-group" data-cond="subproduto">
                 <label>Subproduto (unidade)</label>
                 <input type="text" id="subprodutoNome" value="Ossos (kg)">
               </div>
-              <div class="form-group">
+              <div class="form-group" data-cond="subproduto">
                 <label>Preço do Subproduto (R$/un)</label>
                 <input type="number" min="0" step="0.01" id="precoVendaSubproduto" value="0.05">
               </div>
@@ -1675,11 +1749,115 @@
                   <option value="TO1993_DESCENTRALIZACAO_REGIONAL">Interiorização, Cidades Médias e Equilíbrio Regional</option>
                 </select>
               </div>
+              <div class="wiz-cond-hint" id="wizMunHint" style="grid-column: 1 / -1; margin-top: 0;"></div>
             </div>
           </div>
 
-          <!-- MÓDULO 2: CAPEX & BENS DO IMOBILIZADO -->
-          <div id="sec-modulo-2" class="module-panel">
+          <!-- ETAPA 2 DO WIZARD: ENQUADRAMENTO FISCAL & PROGRAMA DE FOMENTO -->
+          <div id="sec-wiz-enquadramento" class="module-panel" data-wstage="2">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Etapa 2</span>
+                <span><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> Enquadramento Fiscal, Regime Tributário &amp; Programa de Fomento</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-wiz-enq')" title="O que é enquadramento e por que ele vem antes dos custos?">!</button>
+              </div>
+              <span class="badge badge-purple">Lei nº 7.827/1989 &bull; LC 123/2006 &bull; PNDR</span>
+            </div>
+
+            <div id="exp-wiz-enq" class="explain-panel">
+              <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
+              <p>É o "marco legal" do projeto: qual programa de crédito pode financiar (FNO, FCO, FNE ou Pronampe), como a empresa vai pagar imposto (Simples, Presumido ou Real) e sob qual regra o motor faz as contas. Isso muda a taxa, o teto financiado e até quais campos aparecem nas próximas etapas.</p>
+              <div class="explain-section">
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <p>O <strong>programa de fomento</strong> define a instituição gestora na capa do documento; o <strong>regime tributário</strong> seleciona o modo efetivo de cálculo de IRPJ/CSLL (M27/M28); o <strong>regime de consumo</strong> alterna entre ICMS+PIS/COFINS e o IVA dual pós-Reforma; a <strong>TMA</strong> escolhe o custo de capital (fixo 12%, WACC ou Selic BCB).</p>
+              </div>
+              <div class="explain-section">
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que o Comitê de Crédito avalia:</span>
+                <p>Se o enquadramento escolhido é o mais vantajoso legalmente e se a empresa tem porte compatível com a linha (Pronampe só para micro e pequenas empresas; projetos grandes apontam para BNDES/Finame).</p>
+              </div>
+            </div>
+
+            <div class="wiz-porte-box" id="wizPorteBox" title="Estimativa ao vivo — o porte oficial é calculado pelo motor na Revisão">
+              Porte estimado pela receita do Ano 1 (50% da capacidade × preço de venda):
+              <span class="wiz-porte-val" id="wizPorteEstimado">—</span>
+              <span id="wizPorteHint"></span>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Programa de Fomento (Capa do Documento)</label>
+                <select id="programaFomento" title="Fundo constitucional ou programa que financia o projeto — define a instituição gestora na capa">
+                  <option value="FNO" selected>FNO — Banco da Amazônia (Norte/TO)</option>
+                  <option value="FCO">FCO — Banco do Brasil (Centro-Oeste)</option>
+                  <option value="FNE">FNE — Banco do Nordeste (Nordeste)</option>
+                  <option value="PRONAMPE">Pronampe — Lei nº 13.999/2020</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Regime Tributário (IRPJ/CSLL)</label>
+                <select id="regimeTributario" title="Modo efetivo de cálculo do imposto de renda e contribuição social">
+                  <option value="legado" selected>Legado (convenção planilha)</option>
+                  <option value="lucro_real">Lucro Real</option>
+                  <option value="lucro_presumido">Lucro Presumido</option>
+                  <option value="simples_anexo_ii">Simples Nacional — Anexo II</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Regime de Consumo</label>
+                <select id="regimeConsumo" title="Sistema atual (ICMS+PIS/COFINS) ou IVA dual pós-Reforma (2033)">
+                  <option value="legado" selected>Atual — ICMS + PIS/COFINS</option>
+                  <option value="iva_dual">Reforma — IBS + CBS (cenário 2033)</option>
+                </select>
+              </div>
+              <div class="form-group" data-cond="cesta">
+                <label>Cesta Básica Nacional</label>
+                <select id="produtoCestaBasica" title="Anexo I LC 214/2025 — alíquota zero de IBS/CBS; 'Automático' infere pelo nome do produto">
+                  <option value="auto" selected>Automático (pelo produto)</option>
+                  <option value="sim">Sim — alíquota zero</option>
+                  <option value="nao">Não — IVA referência</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Custo de Capital (TMA)</label>
+                <select id="metodoTma" title="Fixo 12% a.a. (legado) ou WACC ponderado pelas fontes">
+                  <option value="fixo" selected>TMA fixa — 12% a.a.</option>
+                  <option value="wacc">WACC — custo médio ponderado</option>
+                  <option value="selic">Selic BCB + prêmio de risco</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Classificação do Pró-labore (L3)</label>
+                <select id="proLaboreClassificacao" title="'Variável' reproduz a planilha legada (pró-labore na margem de contribuição); 'Fixo' o trata como custo fixo no PEO/PEF">
+                  <option value="variavel" selected>Variável (legado — na margem de contribuição)</option>
+                  <option value="fixo">Fixo (custo fixo — ponto de equilíbrio)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>CSLL Desembolsada em Caixa (L2)</label>
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #5C4E42; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, a CSLL sai de caixa no ano seguinte à competência (mesma convenção temporal do IRPJ)" onclick="document.getElementById('csllEmCaixa').click()">
+                  <input type="checkbox" id="csllEmCaixa" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
+                  CSLL paga no ano seguinte (competência → caixa +1)
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Apuração Detalhada do ICMS (L7)</label>
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #5C4E42; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, aplica crédito de entradas à alíquota de compras, CIAP do ativo imobilizado (1/48 avos) e piso zero com saldo credor" onclick="document.getElementById('icmsCreditoDetalhado').click()">
+                  <input type="checkbox" id="icmsCreditoDetalhado" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
+                  Crédito real de entradas + CIAP + saldo credor
+                </div>
+              </div>
+              <div class="form-group">
+                <label>CNAE Principal</label>
+                <input type="text" id="cnaePrincipal" placeholder="ex.: 10.11-2-01" title="Embasa a lista de mercadorias sujeitas a ST (conector Receita/CNPJ)">
+              </div>
+            </div>
+            <div class="wiz-cond-hint" data-cond-hint="nofno">O Tocantins é área de atuação do <b>FNO</b> (Banco da Amazônia). FCO/FNE são fundos de outras regiões — confira a jurisdição antes de protocolar.</div>
+            <div class="wiz-cond-hint" data-cond-hint="pronampe"><b>Pronampe</b> atende micro e pequenas empresas (receita até R$ 4,8 mi/ano). Porte maior aponta para FNO/BNDES.</div>
+            <div class="wiz-cond-hint" data-cond-hint="inovacao">Setor de <b>Inovação &amp; C&amp;T</b>: além do FNO, avalie a linha FINEP Inovacred e editais da FAPTO — o enquadramento muda os limites.</div>
+          </div>
+
+          <!-- MÓDULO 2: CAPEX & BENS DO IMOBILIZADO (Etapa 3 do wizard) -->
+          <div id="sec-modulo-2" class="module-panel" data-wstage="3">
             <div class="module-header">
               <div class="module-title">
                 <span class="mod-num">Módulo 2</span>
@@ -1762,7 +1940,7 @@
           </div>
 
           <!-- MÓDULO 3: FINANCIAMENTO FCO/FNO, FONTES & GARANTIAS -->
-          <div id="sec-modulo-3" class="module-panel">
+          <div id="sec-modulo-3" class="module-panel" data-wstage="4">
             <div class="module-header">
               <div class="module-title">
                 <span class="mod-num">Módulo 3</span>
@@ -1799,31 +1977,15 @@
                 <input type="number" step="1" id="pctGiroAssociado" value="30" title="Até 30% dos itens fixos financiados pelo fundo">
               </div>
               <div class="form-group">
-                <label>Programa de Fomento (Capa do Documento)</label>
-                <select id="programaFomento" title="Fundo constitucional ou programa que financia o projeto — define a instituição gestora na capa">
-                  <option value="FNO" selected>FNO — Banco da Amazônia (Norte/TO)</option>
-                  <option value="FCO">FCO — Banco do Brasil (Centro-Oeste)</option>
-                  <option value="FNE">FNE — Banco do Nordeste (Nordeste)</option>
-                  <option value="PRONAMPE">Pronampe — Lei nº 13.999/2020</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>Data do Documento (Capa)</label>
-                <input type="date" id="dataDocumento" title="Data de emissão impressa na capa da Carta Consulta / Projeto Definitivo — vazio usa a data do dia">
-              </div>
-              <div class="form-group">
                 <label>Cronograma de Amortização (Meses)</label>
                 <input type="text" id="cronogramaAmortizacao" value="72 Meses (24 Carência + 48 Amort.)" disabled style="color: #6f6654; background: #f5efe0;">
               </div>
-              <div class="form-group" style="grid-column: 1 / -1;">
-                <label>Garantias Oferecidas ao Banco (separar por ponto-e-vírgula)</label>
-                <input type="text" id="garantiasBancarias" placeholder="Aval dos sócios; Alienação fiduciária dos bens financiados" title="Lista de garantias da seção 4.6 do documento legado — vazio usa o padrão (aval dos sócios + alienação fiduciária)">
-              </div>
+              <div class="wiz-cond-hint" data-cond-hint="teto" style="grid-column: 1 / -1; margin-top: 0;"></div>
             </div>
           </div>
 
-          <!-- MÓDULO 4: CAPACIDADE PRODUTIVA, BOM & MATÉRIA-PRIMA -->
-          <div id="sec-modulo-4" class="module-panel">
+          <!-- MÓDULO 4: CAPACIDADE PRODUTIVA, BOM & MATÉRIA-PRIMA (Etapa 3 do wizard) -->
+          <div id="sec-modulo-4" class="module-panel" data-wstage="3">
             <div class="module-header">
               <div class="module-title">
                 <span class="mod-num">Módulo 4</span>
@@ -1855,15 +2017,16 @@
                 <label>Preço Unitário Matéria-Prima (R$/un ou kg)</label>
                 <input type="number" step="0.01" id="precoMP" value="1.00">
               </div>
-              <div class="form-group">
+              <div class="form-group" data-cond="bom">
                 <label>Coeficiente Técnico (kg MP / kg Produto)</label>
                 <input type="number" step="0.01" id="coefMP" value="1.54">
               </div>
+              <div class="wiz-cond-hint" data-cond-hint="semBom" style="grid-column: 1 / -1; margin-top: 0;">Comércio e serviços não transformam matéria-prima — o coeficiente técnico não se aplica e foi ocultado.</div>
             </div>
           </div>
 
-          <!-- MÓDULO 5: VENDAS PROJETADAS, PREÇOS & DEDUÇÕES FISCAIS -->
-          <div id="sec-modulo-5" class="module-panel">
+          <!-- MÓDULO 5: VENDAS PROJETADAS, PREÇOS & DEDUÇÕES FISCAIS (Etapa 4 do wizard) -->
+          <div id="sec-modulo-5" class="module-panel" data-wstage="4">
             <div class="module-header">
               <div class="module-title">
                 <span class="mod-num">Módulo 5</span>
@@ -1900,84 +2063,27 @@
                 <input type="number" step="0.01" id="aliquotaPIS" value="2.65" title="Tributação federal sobre faturamento">
               </div>
               <div class="form-group">
-                <label>Regime Tributário (IRPJ/CSLL)</label>
-                <select id="regimeTributario" title="Modo efetivo de cálculo do imposto de renda e contribuição social">
-                  <option value="legado" selected>Legado (convenção planilha)</option>
-                  <option value="lucro_real">Lucro Real</option>
-                  <option value="lucro_presumido">Lucro Presumido</option>
-                  <option value="simples_anexo_ii">Simples Nacional — Anexo II</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>Regime de Consumo</label>
-                <select id="regimeConsumo" title="Sistema atual (ICMS+PIS/COFINS) ou IVA dual pós-Reforma (2033)">
-                  <option value="legado" selected>Atual — ICMS + PIS/COFINS</option>
-                  <option value="iva_dual">Reforma — IBS + CBS (cenário 2033)</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>Cesta Básica Nacional</label>
-                <select id="produtoCestaBasica" title="Anexo I LC 214/2025 — alíquota zero de IBS/CBS; 'Automático' infere pelo nome do produto">
-                  <option value="auto" selected>Automático (pelo produto)</option>
-                  <option value="sim">Sim — alíquota zero</option>
-                  <option value="nao">Não — IVA referência</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>Custo de Capital (TMA)</label>
-                <select id="metodoTma" title="Fixo 12% a.a. (legado) ou WACC ponderado pelas fontes">
-                  <option value="fixo" selected>TMA fixa — 12% a.a.</option>
-                  <option value="wacc">WACC — custo médio ponderado</option>
-                  <option value="selic">Selic BCB + prêmio de risco</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>Classificação do Pró-labore (L3)</label>
-                <select id="proLaboreClassificacao" title="'Variável' reproduz a planilha legada (pró-labore na margem de contribuição); 'Fixo' o trata como custo fixo no PEO/PEF">
-                  <option value="variavel" selected>Variável (legado — na margem de contribuição)</option>
-                  <option value="fixo">Fixo (custo fixo — ponto de equilíbrio)</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>CSLL Desembolsada em Caixa (L2)</label>
-                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #5C4E42; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, a CSLL sai de caixa no ano seguinte à competência (mesma convenção temporal do IRPJ)" onclick="document.getElementById('csllEmCaixa').click()">
-                  <input type="checkbox" id="csllEmCaixa" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
-                  CSLL paga no ano seguinte (competência → caixa +1)
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Apuração Detalhada do ICMS (L7)</label>
-                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #5C4E42; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, aplica crédito de entradas à alíquota de compras, CIAP do ativo imobilizado (1/48 avos) e piso zero com saldo credor" onclick="document.getElementById('icmsCreditoDetalhado').click()">
-                  <input type="checkbox" id="icmsCreditoDetalhado" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
-                  Crédito real de entradas + CIAP + saldo credor
-                </div>
-              </div>
-              <div class="form-group">
                 <label>ICMS Substituição Tributária (Consultivo)</label>
                 <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #5C4E42; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fdf8ea; cursor: pointer;" title="Quando marcado, apura o ICMS-ST devido nas vendas para outros UFs (base PVPA = receita interestadual x (1 + MVA)). Bloco estritamente consultivo — não altera deduções de vendas, DRE nem fluxo de caixa" onclick="document.getElementById('aplicarIcmsSt').click()">
                   <input type="checkbox" id="aplicarIcmsSt" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
                   Apurar ICMS-ST nas vendas interestaduais
                 </div>
               </div>
-              <div class="form-group">
+              <div class="form-group" data-cond="st">
                 <label>Vendas Interestaduais (% da ROB)</label>
                 <input type="number" step="0.1" min="0" max="100" id="pctVendasInterestaduais" value="30.0" title="Fração da receita bruta destinada a outros UFs — base de incidência da substituição tributária">
               </div>
-              <div class="form-group">
+              <div class="form-group" data-cond="st">
                 <label>MVA/IVA Ajustada (%)</label>
                 <input type="number" step="0.1" id="mvaAjustadaPct" placeholder="40.0 (padrão)" title="Margem de Valor Agregado do convênio/protocolo ajustada para a operação interestadual. Vazio = padrão documental de 40%">
               </div>
-              <div class="form-group">
+              <div class="form-group" data-cond="st">
                 <label>Alíquota ICMS Interna Destino (%)</label>
                 <input type="number" step="0.1" id="aliquotaIcmsInternaDestino" placeholder="= alíquota de vendas" title="Alíquota interna do ICMS no UF de destino. Vazio = mesma alíquota efetiva das vendas">
               </div>
-              <div class="form-group">
+              <div class="form-group" data-cond="st">
                 <label>Alíquota ICMS Interestadual (%)</label>
                 <input type="number" step="0.1" id="aliquotaIcmsInterestadual" value="4.0" title="4% nas operações Sul/Sudeste → Norte/Nordeste/Centro-Oeste/ES (Res. SF nº 13/2012); 7% nas demais rotas internas; 12% para mercadoria importada">
-              </div>
-              <div class="form-group">
-                <label>CNAE Principal</label>
-                <input type="text" id="cnaePrincipal" placeholder="ex.: 10.11-2-01" title="Embasa a lista de mercadorias sujeitas a ST (conector Receita/CNPJ)">
               </div>
               <div class="form-group">
                 <label>Utilidades Adicionais (R$/ano)</label>
@@ -1986,13 +2092,85 @@
             </div>
           </div>
 
-          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; margin-bottom: 1.25rem;">
-            <button type="submit" class="btn btn-accent" id="btnSubmit" style="font-size: 1rem; padding: 0.75rem 1.4rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Recalcular Grafo DAG (Módulos 1 a 9)</button>
-            <button type="button" class="btn btn-primary" onclick="exportXLSXFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h16M8 16v-6m4 6V8m4 8v-4"/></svg> Exportar Planilha Excel (.xlsx)</button>
-            <button type="button" class="btn btn-secondary" onclick="exportEFNOFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Exportar e-FNO (BASA)</button>
-            <button type="button" class="btn btn-secondary" onclick="viewInCytoscape()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3v4m0 10v4M3 12h4m10 0h4M5.5 5.5l2.8 2.8m7.4 7.4l2.8 2.8m0-13l-2.8 2.8M8.3 15.7l-2.8 2.8"/></svg> Ver Grafo Interativo</button>
-            <button type="button" class="btn btn-secondary" onclick="viewTornadoFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M6 10h12M8 14h8M10 18h4"/></svg> Ver Tornado</button>
-            <button type="button" class="btn btn-secondary" onclick="viewMonteCarloFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M8.5 15.5h.01M15.5 15.5h.01M12 12h.01"/></svg> Ver Monte Carlo</button>
+          <!-- ETAPA 5 DO WIZARD: DOCUMENTOS, CAPA & DOSSIÊS DE EXPORTAÇÃO -->
+          <div id="sec-wiz-documentos" class="module-panel" data-wstage="5">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Etapa 5</span>
+                <span><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"/></svg> Documentos, Garantias &amp; Dossiês de Exportação</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-wiz-docs')" title="O que sai desta etapa?">!</button>
+              </div>
+              <span class="badge badge-primary">Carta Consulta &bull; Projeto Definitivo &bull; e-FNO</span>
+            </div>
+
+            <div id="exp-wiz-docs" class="explain-panel">
+              <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
+              <p>São os papéis que o banco efetivamente lê: a capa (programa, data e garantias) e os dossiês exportáveis (Carta Consulta, Projeto Definitivo, planilha auditada, payload e-FNO, deck e Google Doc). O checklist completo de certidões exigidas por linha de crédito fica na aba <b>Documentos &amp; Liberação</b>.</p>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Data do Documento (Capa)</label>
+                <input type="date" id="dataDocumento" title="Data de emissão impressa na capa da Carta Consulta / Projeto Definitivo — vazio usa a data do dia">
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1;">
+                <label>Garantias Oferecidas ao Banco (separar por ponto-e-vírgula)</label>
+                <input type="text" id="garantiasBancarias" placeholder="Aval dos sócios; Alienação fiduciária dos bens financiados" title="Lista de garantias da seção 4.6 do documento legado — vazio usa o padrão (aval dos sócios + alienação fiduciária)">
+              </div>
+            </div>
+
+            <div class="doc-actions" style="margin-top: 1rem;">
+              <span style="font-size: 0.88rem; font-weight: 700; color: var(--text);">Dossiês e Relatórios Oficiais para o Banco e Ministérios:</span>
+              <button type="button" class="btn btn-accent" onclick="exportXLSXFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13M9 7h6"/></svg> Planilha Bancária Auditada (.xlsx)</button>
+              <button type="button" class="btn btn-primary" onclick="openDoc('carta_consulta', 'html')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"/></svg> Carta Consulta (HTML)</button>
+              <button type="button" class="btn btn-secondary" onclick="openDoc('carta_consulta', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 12h6"/></svg> Carta Consulta (PDF)</button>
+              <button type="button" class="btn btn-primary" onclick="openDoc('definitivo', 'html')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13"/></svg> Projeto Definitivo (HTML)</button>
+              <button type="button" class="btn btn-secondary" onclick="openDoc('definitivo', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 7h6M9 11h6"/></svg> Projeto Definitivo (PDF)</button>
+              <button type="button" class="btn btn-accent" onclick="openDoc('apresentacao', 'pptx')"><svg class="ico" viewBox="0 0 24 24"><path d="M2 4h20v12H2zM8 20h8M12 16v4M7 11l3-3 3 3 4-4"/></svg> Apresentação Bancária (PPTX)</button>
+              <button type="button" class="btn btn-primary" onclick="exportPacote()" title="ZIP com workbook + deck + PDFs + Carta Consulta + payload e-FNO + manifesto (pipeline projeto → vault)"><svg class="ico" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg> Pacote Completo de Export (.zip)</button>
+              <button type="button" class="btn btn-accent" id="btnGoogleDoc" onclick="exportGoogleDoc('definitivo')" title="Gera o Projeto Definitivo como Google Doc editável com link compartilhável (qualquer pessoa com o link pode editar)"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13l3 3 4-4"/></svg> Google Doc Editável (Definitivo)</button>
+              <button type="button" class="btn btn-secondary" onclick="exportGoogleDoc('carta_consulta')" title="Gera a Carta Consulta como Google Doc editável com link compartilhável"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6"/></svg> Google Doc Editável (Carta)</button>
+              <span id="googleDocStatus" style="font-size: 0.8rem; color: var(--muted);"></span>
+            </div>
+            <div class="doc-actions" style="margin-top: 0.75rem; align-items: center;">
+              <button type="button" class="btn btn-accent" id="btnCheckoutTaxa" onclick="checkoutTaxaElaboracao()" title="Checkout Mercado Pago da taxa de elaboração (2% do financiamento — nó custo_projeto_total do DAG)"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M9 21v-6h6v6"/></svg> Pagar Taxa de Elaboração (Mercado Pago)</button>
+              <span id="checkoutTaxaStatus" style="font-size: 0.8rem; color: var(--muted);"></span>
+            </div>
+          </div>
+
+          <!-- ETAPA 6 DO WIZARD: REVISÃO FINAL & CÁLCULO -->
+          <div id="sec-wiz-revisao" class="module-panel" data-wstage="6">
+            <div class="module-header">
+              <div class="module-title">
+                <span class="mod-num">Etapa 6</span>
+                <span><svg class="ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M12 3l7 3v6c0 4.4-3 8.4-7 9-4-0.6-7-4.6-7-9V6z"/></svg> Revisão Final &amp; Cálculo do Grafo DAG</span>
+                <button type="button" class="help-btn" onclick="toggleExplain('exp-wiz-rev')" title="O que conferir antes de recalcular?">!</button>
+              </div>
+              <span class="badge badge-warn">Confira antes de enviar ao banco</span>
+            </div>
+
+            <div id="exp-wiz-rev" class="explain-panel">
+              <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
+              <p>É a conferência final: resumo de tudo o que foi preenchido nas 5 etapas, com os pontos que ainda faltam ou parecem estranhos. Toque em <b>editar</b> para voltar direto na etapa correspondente. Quando estiver tudo certo, <b>Recalcular Grafo DAG</b> gera os resultados logo abaixo.</p>
+            </div>
+
+            <div id="wizReviewWarn"></div>
+            <div id="wizReviewBody"></div>
+            <div id="wizKpiStrip" style="margin-top: 0.75rem;"></div>
+
+            <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; margin-bottom: 0.25rem;">
+              <button type="submit" class="btn btn-accent" id="btnSubmit" style="font-size: 1rem; padding: 0.75rem 1.4rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Recalcular Grafo DAG (Módulos 1 a 9)</button>
+              <button type="button" class="btn btn-primary" onclick="exportXLSXFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h16M8 16v-6m4 6V8m4 8v-4"/></svg> Exportar Planilha Excel (.xlsx)</button>
+              <button type="button" class="btn btn-secondary" onclick="exportEFNOFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Exportar e-FNO (BASA)</button>
+              <button type="button" class="btn btn-secondary" onclick="viewInCytoscape()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3v4m0 10v4M3 12h4m10 0h4M5.5 5.5l2.8 2.8m7.4 7.4l2.8 2.8m0-13l-2.8 2.8M8.3 15.7l-2.8 2.8"/></svg> Ver Grafo Interativo</button>
+              <button type="button" class="btn btn-secondary" onclick="viewTornadoFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M6 10h12M8 14h8M10 18h4"/></svg> Ver Tornado</button>
+              <button type="button" class="btn btn-secondary" onclick="viewMonteCarloFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M8.5 15.5h.01M15.5 15.5h.01M12 12h.01"/></svg> Ver Monte Carlo</button>
+            </div>
+          </div>
+
+          <div class="wiz-nav" id="wizNav">
+            <button type="button" class="btn btn-secondary" id="wizBtnPrev" onclick="wizPrev()">← Voltar</button>
+            <button type="button" class="btn btn-primary" id="wizBtnNext" onclick="wizNext()">Continuar →</button>
           </div>
         </form>
 
@@ -2286,23 +2464,10 @@
             <div id="statementViewReforma" style="margin-top: 0.75rem;"></div>
           </div>
 
-          <!-- DOSSIÊS E RELATÓRIOS OFICIAIS EXPORTÁVEIS -->
-          <div class="doc-actions" style="margin-top: 1.5rem;">
-            <span style="font-size: 0.88rem; font-weight: 700; color: var(--text);">Dossiês e Relatórios Oficiais para o Banco e Ministérios:</span>
-            <button class="btn btn-accent" onclick="exportXLSXFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13M9 7h6"/></svg> Planilha Bancária Auditada (.xlsx)</button>
-            <button class="btn btn-primary" onclick="openDoc('carta_consulta', 'html')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"/></svg> Carta Consulta (HTML)</button>
-            <button class="btn btn-secondary" onclick="openDoc('carta_consulta', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 12h6"/></svg> Carta Consulta (PDF)</button>
-            <button class="btn btn-primary" onclick="openDoc('definitivo', 'html')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13"/></svg> Projeto Definitivo (HTML)</button>
-            <button class="btn btn-secondary" onclick="openDoc('definitivo', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13M9 7h6M9 11h6"/></svg> Projeto Definitivo (PDF)</button>
-            <button class="btn btn-accent" onclick="openDoc('apresentacao', 'pptx')"><svg class="ico" viewBox="0 0 24 24"><path d="M2 4h20v12H2zM8 20h8M12 16v4M7 11l3-3 3 3 4-4"/></svg> Apresentação Bancária (PPTX)</button>
-            <button class="btn btn-primary" onclick="exportPacote()" title="ZIP com workbook + deck + PDFs + Carta Consulta + payload e-FNO + manifesto (pipeline projeto → vault)"><svg class="ico" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg> Pacote Completo de Export (.zip)</button>
-            <button class="btn btn-accent" id="btnGoogleDoc" onclick="exportGoogleDoc('definitivo')" title="Gera o Projeto Definitivo como Google Doc editável com link compartilhável (qualquer pessoa com o link pode editar)"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13l3 3 4-4"/></svg> Google Doc Editável (Definitivo)</button>
-            <button class="btn btn-secondary" onclick="exportGoogleDoc('carta_consulta')" title="Gera a Carta Consulta como Google Doc editável com link compartilhável"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6"/></svg> Google Doc Editável (Carta)</button>
-            <span id="googleDocStatus" style="font-size: 0.8rem; color: var(--muted);"></span>
-          </div>
-          <div class="doc-actions" style="margin-top: 0.75rem; align-items: center;">
-            <button class="btn btn-accent" id="btnCheckoutTaxa" onclick="checkoutTaxaElaboracao()" title="Checkout Mercado Pago da taxa de elaboração (2% do financiamento — nó custo_projeto_total do DAG)"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M9 21v-6h6v6"/></svg> Pagar Taxa de Elaboração (Mercado Pago)</button>
-            <span id="checkoutTaxaStatus" style="font-size: 0.8rem; color: var(--muted);"></span>
+          <!-- DOSSIÊS E RELATÓRIOS OFICIAIS EXPORTÁVEIS (movidos para a etapa Documentos do wizard) -->
+          <div class="doc-actions" style="margin-top: 1.5rem; align-items: center;">
+            <span style="font-size: 0.85rem; color: var(--muted);">Os dossiês de exportação (Carta Consulta, Projeto Definitivo, planilha auditada, pacote .zip e Google Doc) estão na etapa <b>5 — Documentos</b> do assistente acima.</span>
+            <button type="button" class="btn btn-secondary" onclick="wizSetMode('guided'); wizGoTo(5);"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"/></svg> Ir para Documentos</button>
           </div>
         </div>
       </div>
@@ -2879,6 +3044,20 @@
     }
 
     function goToModule(modIndex) {
+      // Módulos de entrada (1-5) vivem no wizard: abre a etapa correspondente.
+      // Módulos de resultado (6-10) ficam fora do formulário — comportamento de rolagem original.
+      if (WIZ_MODULE_STAGE[modIndex]) {
+        toggleExpertMode(true);
+        wizGoTo(WIZ_MODULE_STAGE[modIndex]);
+        const el = document.getElementById('sec-modulo-' + modIndex);
+        if (el) {
+          el.classList.remove('highlight-module');
+          void el.offsetWidth;
+          el.classList.add('highlight-module');
+          setTimeout(() => el.classList.remove('highlight-module'), 2200);
+        }
+        return;
+      }
       const steps = document.querySelectorAll('.stepper-bar .step-item');
       steps.forEach((st, idx) => {
         st.classList.toggle('active', idx === (modIndex - 1));
@@ -2894,6 +3073,263 @@
         el.classList.add('highlight-module');
         setTimeout(() => el.classList.remove('highlight-module'), 2200);
       }
+    }
+
+    // ==========================================
+    // UX-2 — WIZARD PROGRESSIVO DO FORMULÁRIO TÉCNICO
+    // 6 etapas: Identificação → Enquadramento → Custos → Financeiro →
+    // Documentos → Revisão. "Formulário completo" restaura a visão única.
+    // ==========================================
+    const WIZ_STAGES = [
+      { n: 1, slug: 'Identificação', sub: 'Quem é a empresa, onde fica e o que ela produz.' },
+      { n: 2, slug: 'Enquadramento', sub: 'Programa de fomento, regime tributário e regras de cálculo.' },
+      { n: 3, slug: 'Custos', sub: 'Investimento (CAPEX), capacidade produtiva e matéria-prima.' },
+      { n: 4, slug: 'Financeiro', sub: 'Financiamento, juros, vendas e tributos sobre a receita.' },
+      { n: 5, slug: 'Documentos', sub: 'Capa, garantias e dossiês de exportação para o banco.' },
+      { n: 6, slug: 'Revisão', sub: 'Conferência final antes de recalcular o grafo.' }
+    ];
+    const WIZ_MODULE_STAGE = { 1: 1, 2: 3, 3: 4, 4: 3, 5: 4 };
+    let wizStage = 1;
+    let wizMode = 'guided';
+
+    function wizEl(id) { return document.getElementById(id); }
+
+    function wizSetMode(mode) {
+      wizMode = (mode === 'full') ? 'full' : 'guided';
+      const guided = wizMode === 'guided';
+      const form = wizEl('viabilityForm');
+      const zone = wizEl('expertZone');
+      if (form) form.classList.toggle('wiz-guided', guided);
+      if (zone) zone.classList.toggle('wiz-guided', guided);
+      const g = wizEl('wizModeGuided'), f = wizEl('wizModeFull');
+      if (g) g.classList.toggle('active', guided);
+      if (f) f.classList.toggle('active', !guided);
+      try { localStorage.setItem('dto_wiz_mode', wizMode); } catch (e) {}
+      if (guided) wizShowStage(wizStage);
+    }
+
+    function wizShowStage(n) {
+      wizStage = Math.min(Math.max(n, 1), 6);
+      document.querySelectorAll('#viabilityForm [data-wstage]').forEach(p => {
+        p.classList.toggle('wiz-on', parseInt(p.getAttribute('data-wstage'), 10) === wizStage);
+      });
+      document.querySelectorAll('#wizRail .wiz-dot-wrap').forEach((w, i) => {
+        w.classList.toggle('active', (i + 1) === wizStage);
+        w.classList.toggle('done', (i + 1) < wizStage);
+      });
+      const fill = wizEl('wizProgressFill');
+      if (fill) fill.style.width = ((wizStage - 1) / 5 * 100) + '%';
+      const st = WIZ_STAGES[wizStage - 1];
+      const tt = wizEl('wizStageTitle'), sb = wizEl('wizStageSub');
+      if (tt) tt.textContent = 'Etapa ' + st.n + ' de 6 — ' + st.slug;
+      if (sb) sb.textContent = st.sub;
+      const prev = wizEl('wizBtnPrev'), next = wizEl('wizBtnNext');
+      if (prev) prev.disabled = (wizStage === 1);
+      if (next) next.innerHTML = (wizStage === 6) ? 'Voltar ao início ↺' : 'Continuar →';
+      if (wizStage === 6) wizRenderReview();
+      if (wizStage === 2) wizUpdatePorte();
+    }
+
+    function wizGoTo(n) {
+      if (wizMode !== 'guided') wizSetMode('guided');
+      wizShowStage(n);
+      const chrome = wizEl('wizChrome');
+      if (chrome) chrome.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function wizNext() { wizGoTo(wizStage === 6 ? 1 : wizStage + 1); }
+    function wizPrev() { if (wizStage > 1) wizGoTo(wizStage - 1); }
+
+    // -------- perguntas condicionais (porte / setor / município / programa) --------
+    function wizCondVisible(cond) {
+      const setor = (wizEl('setor') || {}).value || 'INDUSTRIA';
+      const consumo = (wizEl('regimeConsumo') || {}).value || 'legado';
+      const st = wizEl('aplicarIcmsSt');
+      switch (cond) {
+        case 'subproduto': return ['INDUSTRIA', 'AGROPECUARIA'].includes(setor);
+        case 'bom':        return ['INDUSTRIA', 'AGROPECUARIA'].includes(setor);
+        case 'st':         return !!(st && st.checked);
+        case 'cesta':      return consumo === 'iva_dual';
+        default:           return true;
+      }
+    }
+
+    function wizHint(key, on) {
+      document.querySelectorAll('[data-cond-hint="' + key + '"]').forEach(h => {
+        h.style.display = on ? 'block' : 'none';
+      });
+    }
+
+    function wizReceitaAno1() {
+      const cap = parseFloat((wizEl('capacidade') || {}).value) || 0;
+      const preco = parseFloat((wizEl('precoVenda') || {}).value) || 0;
+      return cap * 0.5 * preco; // ano 1 = 50% da capacidade (convenção do motor)
+    }
+
+    function wizPorteFaixa() {
+      const r = wizReceitaAno1();
+      if (r <= 0) return null;
+      if (r <= 360000) return 'ME';
+      if (r <= 4800000) return 'EPP';
+      if (r <= 300000000) return 'Média empresa';
+      return 'Grande empresa';
+    }
+
+    function wizUpdatePorte() {
+      const box = wizEl('wizPorteEstimado'), hint = wizEl('wizPorteHint');
+      if (!box) return;
+      const faixa = wizPorteFaixa();
+      if (!faixa) {
+        box.textContent = '—';
+        if (hint) hint.textContent = 'preencha capacidade e preço na etapa Custos';
+        return;
+      }
+      box.textContent = faixa + ' · ' + fmtBRL(wizReceitaAno1()) + '/ano';
+      const programa = (wizEl('programaFomento') || {}).value || 'FNO';
+      if (hint) {
+        hint.textContent = (programa === 'PRONAMPE' && !(faixa === 'ME' || faixa === 'EPP'))
+          ? '⚠ acima do teto Pronampe' : '';
+      }
+    }
+
+    const wizMunCache = {};
+    async function wizMunicipioHint() {
+      const sel = wizEl('municipio'), box = wizEl('wizMunHint');
+      if (!sel || !box) return;
+      const nome = sel.value;
+      if (!nome) { box.style.display = 'none'; return; }
+      let m = wizMunCache[nome] ||
+        ((typeof trilhaMunProfile !== 'undefined' && trilhaMunProfile && trilhaMunProfile.nome === nome)
+          ? trilhaMunProfile : null);
+      if (!m) {
+        try {
+          const resp = await fetch('/territorial/municipalities/' + encodeURIComponent(nome) + '/opportunities');
+          if (!resp.ok) { box.style.display = 'none'; return; }
+          m = (await parseJsonResponse(resp)).municipio;
+          if (m) wizMunCache[nome] = m;
+        } catch (e) { box.style.display = 'none'; return; }
+      }
+      if (!m) { box.style.display = 'none'; return; }
+      const teto = m.prioritario_fno ? 'até <strong>100%</strong>' : 'até <strong>80%</strong>';
+      box.innerHTML = '<strong>' + escHTML(m.nome) + '</strong> · ' + escHTML(m.regiao || 'TO') +
+        ' · PNDR <strong>' + escHTML(m.tipologia_pndr || 'não mapeado') + '</strong>' +
+        ' · vocação: ' + escHTML(m.vocacao_principal || '—') +
+        ' · FNO financia ' + teto + ' dos itens fixos.';
+      box.style.display = 'block';
+      const tetoHint = document.querySelector('[data-cond-hint="teto"]');
+      if (tetoHint) {
+        tetoHint.innerHTML = escHTML(m.nome) + ': tipologia PNDR <b>' + escHTML(m.tipologia_pndr || 'n/d') +
+          '</b> — teto FNO ' + (m.prioritario_fno ? '100%' : '80%') +
+          ' dos itens financiáveis; o restante é contrapartida.';
+        tetoHint.style.display = 'block';
+      }
+    }
+
+    function wizApplyConditionals() {
+      document.querySelectorAll('#viabilityForm [data-cond]').forEach(el => {
+        el.classList.toggle('wiz-cond-off', !wizCondVisible(el.getAttribute('data-cond')));
+      });
+      const setor = (wizEl('setor') || {}).value || 'INDUSTRIA';
+      const programa = (wizEl('programaFomento') || {}).value || 'FNO';
+      const faixa = wizPorteFaixa();
+      wizHint('semBom', !wizCondVisible('bom'));
+      wizHint('nofno', programa === 'FCO' || programa === 'FNE');
+      wizHint('pronampe', programa === 'PRONAMPE' && !(faixa === 'ME' || faixa === 'EPP'));
+      wizHint('inovacao', setor === 'INOVACAO_CTI');
+      wizUpdatePorte();
+      wizMunicipioHint();
+    }
+
+    // -------- tela de revisão --------
+    function wizRenderReview() {
+      const body = wizEl('wizReviewBody'), warn = wizEl('wizReviewWarn'), kpi = wizEl('wizKpiStrip');
+      if (!body) return;
+      const v = id => { const e = wizEl(id); return e ? (e.value || '').toString().trim() : ''; };
+      const selTxt = id => {
+        const s = wizEl(id);
+        return (s && s.selectedOptions && s.selectedOptions[0]) ? s.selectedOptions[0].textContent.trim() : v(id);
+      };
+      const num = id => parseFloat(v(id)) || 0;
+      const capex = num('maquinas') + num('obras') + num('moveis') + num('terrenoRealizado');
+      const stOn = !!(wizEl('aplicarIcmsSt') && wizEl('aplicarIcmsSt').checked);
+      const temSub = wizCondVisible('subproduto') && v('subprodutoNome');
+      const groups = [
+        { st: 1, title: '1 · Identificação', rows: [
+          ['Empresa', v('razaoSocial')], ['CNPJ/CPF', v('cnpjCpf')],
+          ['Produto', v('produtoPrincipal') + (temSub ? ' + ' + v('subprodutoNome') : '')],
+          ['Município', v('municipio')], ['Setor', selTxt('setor')], ['Vetor', selTxt('vetor2045')]
+        ]},
+        { st: 2, title: '2 · Enquadramento', rows: [
+          ['Programa', selTxt('programaFomento')], ['Regime tributário', selTxt('regimeTributario')],
+          ['Regime de consumo', selTxt('regimeConsumo')], ['TMA', selTxt('metodoTma')],
+          ['Porte estimado', (wizPorteFaixa() || '—') + ' (' + fmtBRL(wizReceitaAno1()) + '/ano)']
+        ]},
+        { st: 3, title: '3 · Custos', rows: [
+          ['CAPEX total', fmtBRL(capex)],
+          ['Máquinas', fmtBRL(num('maquinas'))], ['Obras civis', fmtBRL(num('obras'))],
+          ['Móveis/utensílios', fmtBRL(num('moveis'))], ['Terreno (contrapartida)', fmtBRL(num('terrenoRealizado'))],
+          ['Capacidade instalada', v('capacidade') + ' kg/ano'],
+          ['Matéria-prima', fmtBRL(num('precoMP')) + '/kg' + (wizCondVisible('bom') ? ' · coef. ' + v('coefMP') : ' · coef. n/a (setor sem transformação)')]
+        ]},
+        { st: 4, title: '4 · Financeiro', rows: [
+          ['% financiado (FNO)', v('pctFinanciamento') + '%'], ['Taxa de juros', v('taxaJuros') + '% a.a.'],
+          ['% giro associado', v('pctGiroAssociado') + '%'], ['Cronograma', v('cronogramaAmortizacao')],
+          ['Preço de venda', fmtBRL(num('precoVenda')) + '/kg'],
+          ['ICMS', v('aliquotaICMS') + '%'], ['PIS/COFINS/FINSOCIAL', v('aliquotaPIS') + '%'],
+          ['ICMS-ST', stOn ? 'apurado (' + v('pctVendasInterestaduais') + '% interestadual)' : 'desligado']
+        ]},
+        { st: 5, title: '5 · Documentos', rows: [
+          ['Data da capa', v('dataDocumento') || 'hoje (automático)'],
+          ['Garantias', v('garantiasBancarias') || 'padrão: aval dos sócios + alienação fiduciária']
+        ]}
+      ];
+      body.innerHTML = groups.map(g =>
+        '<div class="wiz-rev-group">' +
+          '<div class="wiz-rev-head"><b>' + g.title + '</b>' +
+          '<button type="button" class="wiz-rev-edit" onclick="wizGoTo(' + g.st + ')">editar</button></div>' +
+          '<table class="wiz-rev-table">' +
+            g.rows.map(r => '<tr><td>' + escHTML(r[0]) + '</td><td>' + escHTML(r[1] || '—') + '</td></tr>').join('') +
+          '</table></div>'
+      ).join('');
+
+      const warns = [];
+      if (!v('razaoSocial')) warns.push('Razão social vazia.');
+      if (!v('cnpjCpf') || v('cnpjCpf') === '00000000000191') warns.push('CNPJ/CPF ainda é o do modelo — troque pelo documento real da empresa.');
+      if (capex <= 0) warns.push('CAPEX zerado — o banco exige itens de investimento.');
+      if (num('capacidade') <= 0) warns.push('Capacidade produtiva zerada.');
+      if (num('precoVenda') <= 0) warns.push('Preço de venda zerado.');
+      const prio = (typeof trilhaMunProfile !== 'undefined' && trilhaMunProfile && trilhaMunProfile.prioritario_fno);
+      if (num('pctFinanciamento') > 80 && !prio) warns.push('% financiado acima de 80% — só permitido em município PNDR prioritário.');
+      if (warn) {
+        warn.innerHTML = warns.length
+          ? '<div class="wiz-warn-box"><b>Antes de recalcular:</b><ul style="margin: 0.3rem 0 0 1.1rem; padding: 0;">' +
+            warns.map(w => '<li>' + escHTML(w) + '</li>').join('') + '</ul></div>'
+          : '';
+      }
+
+      if (kpi) {
+        const ind = (typeof lastEvaluatedResult !== 'undefined' && lastEvaluatedResult)
+          ? lastEvaluatedResult.indicadores_viabilidade : null;
+        kpi.innerHTML = ind
+          ? '<div class="wiz-kpi-strip">' +
+            '<span>Último cálculo: VPL <b>' + escHTML(wizEl('kpiVPL') ? wizEl('kpiVPL').innerText : '—') + '</b></span>' +
+            '<span>TIR <b>' + escHTML(wizEl('kpiTIR') ? wizEl('kpiTIR').innerText : '—') + '</b></span>' +
+            '<span>Payback <b>' + escHTML(wizEl('kpiPayback') ? wizEl('kpiPayback').innerText : '—') + '</b></span>' +
+            '</div>'
+          : '';
+      }
+    }
+
+    function wizInit() {
+      let saved = 'guided';
+      try { saved = localStorage.getItem('dto_wiz_mode') || 'guided'; } catch (e) {}
+      wizSetMode(saved);
+      const form = wizEl('viabilityForm');
+      if (form && !form.dataset.wizBound) {
+        form.dataset.wizBound = '1';
+        form.addEventListener('change', () => wizApplyConditionals());
+        form.addEventListener('input', () => { wizUpdatePorte(); });
+      }
+      wizApplyConditionals();
     }
 
     async function loadSheetSections() {
@@ -3968,6 +4404,7 @@
       if (p.coefMP !== undefined && document.getElementById('coefMP')) document.getElementById('coefMP').value = p.coefMP;
       if (p.icms !== undefined && document.getElementById('aliquotaICMS')) document.getElementById('aliquotaICMS').value = p.icms;
       if (p.pis !== undefined && document.getElementById('aliquotaPIS')) document.getElementById('aliquotaPIS').value = p.pis;
+      wizApplyConditionals();
       evaluateProject();
     }
 
@@ -7060,6 +7497,7 @@
       document.getElementById('precoVenda').value = parseFloat(document.getElementById('trilhaPreco').value) || 0;
       document.getElementById('precoMP').value = parseFloat(document.getElementById('trilhaCustoMP').value) || 0;
       document.getElementById('coefMP').value = parseFloat(document.getElementById('trilhaCoef').value) || 1;
+      wizApplyConditionals();
     }
 
     async function trilhaFinish() {
@@ -7756,7 +8194,7 @@
       document.getElementById('trilhaZone').style.display = show ? 'none' : 'block';
       const bar = document.getElementById('trilhaLive');
       if (bar && show) bar.classList.remove('open');
-      if (show) { switchTab('simulador'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      if (show) { wizInit(); switchTab('simulador'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     }
 
     // Inicialização automática: avalia o projeto pré-calibrado para que todos os 9 módulos apareçam preenchidos
@@ -7764,6 +8202,7 @@
       initTrilhaMunicipios();
       initTrilhaPresets();
       aiMicInit();
+      wizInit();
       evaluateProject();
       if (['#tecnico', '#expert', '#simulador'].includes(location.hash)) toggleExpertMode(true);
     });
