@@ -82,8 +82,7 @@
     {
       "node_id": "N8N_CREATE_WORKFLOW_FK_FIX",
       "pergunta_ao_usuario": "n8n rejeita qualquer create_workflow via API publica (FK workflow_entity.versionId -> workflow_history.versionId; instancia 2.x nao insere a linha de historico). Contornos: importar integrations/desenvolveto-opportunities-refresh.n8n.json pela UI (rota /rest cria historico) OU atualizar/corrigir a versao do n8n. Refresh diario ja coberto pelo Cloudflare Worker desenvolveto-ops-refresh."
-    },
-    "M97-park: vocacoes dos 20 municipios novos sao conservadoras — refinar com Perfil Socioeconomico Municipal SEPLAN-TO (site to.gov.br inacessivel do Codespaces; fontes oficiais usadas: PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026)."
+    }
   ],
   "active_connectors": [
     "supabase",
@@ -267,8 +266,8 @@
     }
   ],
   "autor": "Rafael Luciano da Silva",
-  "versao_plataforma": "1.43.0",
-  "ultimo_milestone": "M133",
+  "versao_plataforma": "1.44.0",
+  "ultimo_milestone": "M134",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -433,9 +432,14 @@
       "id": "OPS-1",
       "descricao": "JAVA_CORE_URL prod corrigido p/ app-connect-auxiliary-matrix-95cpdv (apontava app de staging)",
       "verificacao": "/health/parity PASS total_runs=1 diff=0.0"
+    },
+    {
+      "id": "M134",
+      "descricao": "SEPLAN-TO: vocações dos 20 municípios promovidos no M97 refinadas com Perfil Socioeconômico Municipal SEPLAN-TO / IBGE (PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026); corrigidas imprecisões geográficas (Aragominas, Araguacema Praia da Gaivota, Dois Irmãos do Tocantins, Rio dos Bois BR-153) e destacadas vocações específicas (Campos Lindos MATOPIBA, Araguaçu Capital do Gado Branco, Arapoema agroindústria, Lagoa da Confusão irrigação, Aliança/Santa Fé silvicultura, Muricilândia Rio Murici). M97-park resolvido.",
+      "verificacao": "746 pytest verdes (incluindo test_vinte_municipios_refinados_seplan_to) + Golden Master intacto"
     }
   ],
-  "ultima_atualizacao": "2026-11-17T11:16:00Z",
+  "ultima_atualizacao": "2026-11-17T12:55:00Z",
   "notas": [
     "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
     "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."

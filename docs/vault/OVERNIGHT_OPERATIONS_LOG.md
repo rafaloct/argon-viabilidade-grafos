@@ -257,3 +257,15 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
     3. Adicionalmente, o catálogo de tools do servidor `google` MCP não expõe operação para alterar permissões/compartilhamento de arquivo (`anyone`/link compartilhável), apenas `google-drive__get_file_permissions` (leitura) e `google-drive__create_file`.
   - **Ação tomada**: tarefa movida para `Bloqueadas — exigem humano (#manual)` em `obsidian-vault/Fila-Auto-desenvolvimento.md`, aguardando autorização OAuth/escopos no gateway `mcp.ipexdesenvolvimento.cloud/mcp/google` e configuração de `MCP_GOOGLE_TOKEN` no Codespace/Dokploy.
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+
+---
+
+## Ciclo #021 — SEPLAN-TO: Refinamento das vocações dos 20 municípios (`M134`) (`2026-11-17T12:55:00Z`)
+- **Frente Escolhida (Fila P3 — SEPLAN-TO)**:
+  - Refinadas em `src/territorial.py` (`MUNICIPALITIES_DATA`, 139 municípios) as `vocacao_principal` dos 20 municípios promovidos no M97 (`Aliança do Tocantins`, `Aragominas`, `Araguacema`, `Araguaçu`, `Arapoema`, `Barra do Ouro`, `Campos Lindos`, `Dois Irmãos do Tocantins`, `Goiatins`, `Itapiratins`, `Lagoa da Confusão`, `Monte Santo do Tocantins`, `Muricilândia`, `Novo Jardim`, `Palmeirópolis`, `Pindorama do Tocantins`, `Rio dos Bois`, `Santa Fé do Araguaia`, `São Bento do Tocantins`, `Tabocão`) com base em pesquisa web do Perfil Socioeconômico Municipal SEPLAN-TO / IBGE, mantendo alinhamento com PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026 (74 prioritários / 65 demais).
+  - Corrigidas imprecisões geográficas herdadas das descrições conservadoras (ex.: `Aragominas` fora da BR-153, `Araguacema` com Praia da Gaivota no Rio Araguaia, `Dois Irmãos do Tocantins` no Vale do Araguaia, `Rio dos Bois` na Região Central/BR-153) e destacadas vocações específicas (ex.: `Campos Lindos` grãos/MATOPIBA, `Araguaçu` Capital do Gado Branco, `Arapoema` agroindústria, `Aliança do Tocantins` e `Santa Fé do Araguaia` silvicultura, `Muricilândia` Rio Murici).
+  - Adicionado `test_vinte_municipios_refinados_seplan_to` em `tests/test_municipalities_snapshot.py` e removido `M97-park` de `pending_human_inputs` em `CONTEXT_STATE.json`.
+- **Testes e Validação**:
+  - `746 passed` (`python3 -m pytest -q`) + Golden Master intacto (`python3 -m src.cli --self-test`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
