@@ -474,7 +474,7 @@
     },
     "staging_java_app_id": "UKu_SyxH_qH5BDYR16vge",
     "staging_java_domain": "staging-java.ipexdesenvolvimento.cloud",
-    "staging_java_datasource": "Supabase pooler sa-east-1, schema fco_core_staging, Flyway enabled, JPA update"
+    "staging_java_datasource": "H2 in-memory (restaurado; bloqueado #manual: VPS 46.202.150.132 com timeout TCP IPv4 para aws-0-sa-east-1.pooler.supabase.com:5432/6543)"
   },
   "milestones_fusion": {
     "M67": "Java Core BigDecimal Dual-Mode + 22-block DTO alignment + CFADS 2.97x + 72m debt schedule",

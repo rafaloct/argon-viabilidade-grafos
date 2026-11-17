@@ -41,7 +41,6 @@ Cada tarefa é uma linha neste padrão:
 ### P2 — Persistência e integrações
 
 - [x] parity_audit_logs — Persistir logs de auditoria de paridade Java↔Python usando `service_role` (ler valor do env do container via §4.3; pendência pós-cutover M72) #argon #P2 #ssh → commit dbe097d
-- [x] Java Core staging — Configurar credencial Postgres `fco_core_staging` no `desenvolveto-core-java-staging` (hoje H2 in-memory); verificar via MCP `dados` ou env do container #argon #P2 #ssh → commit 960fb1b
 - [ ] Backfill — Persistir o grafo baseline do projeto Duty Charque via `POST /projects/evaluate?persist_graph=true` e conferir contagens (~152n/235e) no Supabase #argon #P2
 - [ ] M96 follow-ups — Deduplicação de documentos no pré-check socioambiental, formato numérico US e avaliação do CRUD Java fase 4 (opcional) #argon #P2
 - [ ] Export — Gerar Carta Consulta/Projeto Definitivo como Google Doc editável via conector `google` MCP (link compartilhável) #argon #P2
@@ -53,6 +52,8 @@ Cada tarefa é uma linha neste padrão:
 - [ ] Mercado Pago — Fluxo de cobrança da taxa de elaboração (2% do financiamento) integrado ao checkout existente #argon #P3
 
 ## Bloqueadas — exigem humano (#manual)
+
+- [ ] Java Core staging — Configurar credencial Postgres `fco_core_staging` no `desenvolveto-core-java-staging` (hoje H2 in-memory) — BLOQUEADO: VPS `46.202.150.132` com timeout TCP IPv4 para `aws-0-sa-east-1.pooler.supabase.com:5432/6543` (e containers Docker sem IPv6 para `db.*.supabase.co:5432`); inclusive `desenvolveto-core-java` prod está em crash-loop pelo mesmo motivo. Exige liberar saída IPv4 :5432/:6543 ou habilitar IPv6 no Docker/Supabase #manual #P2 #ssh
 
 - [ ] RLS — Endurecer policies para deny anon writes em `projects`/`graph_nodes`/`graph_edges` (dashboard Supabase ou Management PAT) #manual #P0
 - [ ] Rotação de segredos — `SUPABASE_SERVICE_ROLE_KEY`, OpenRouter e `chave-api-dados` expostos em chat: gerar novos, atualizar env Dokploy (via §4.3) + Codespaces/GitHub secrets (fora do alcance do agente — `gh` ausente) #manual #P0
