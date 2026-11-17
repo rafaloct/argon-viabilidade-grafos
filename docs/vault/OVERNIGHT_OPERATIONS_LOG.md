@@ -244,3 +244,16 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes e Validação**:
   - `745 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+
+---
+
+## Ciclo #020 — Export Google Doc via conector `google` MCP (`Bloqueado #manual`) (`2026-11-17T12:49:00Z`)
+- **Frente Escolhida (Fila P2 — Export Google Doc)**:
+  - Avaliado o conector `google` MCP para geração de Carta Consulta / Projeto Definitivo como Google Doc editável com link compartilhável.
+  - **Motivo do bloqueio (`#manual`)**:
+    1. Chamadas ao conector `google` MCP (`google-drive__list_recent_files`, `google-drive__search_files`) retornam `Encountered error in tool execution: The caller does not have permission`.
+    2. A variável `MCP_GOOGLE_TOKEN` não está definida no ambiente (`os.getenv("MCP_GOOGLE_TOKEN")` ausente) nem provisionada no `.env.example` / runtime do backend.
+    3. Adicionalmente, o catálogo de tools do servidor `google` MCP não expõe operação para alterar permissões/compartilhamento de arquivo (`anyone`/link compartilhável), apenas `google-drive__get_file_permissions` (leitura) e `google-drive__create_file`.
+  - **Ação tomada**: tarefa movida para `Bloqueadas — exigem humano (#manual)` em `obsidian-vault/Fila-Auto-desenvolvimento.md`, aguardando autorização OAuth/escopos no gateway `mcp.ipexdesenvolvimento.cloud/mcp/google` e configuração de `MCP_GOOGLE_TOKEN` no Codespace/Dokploy.
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).

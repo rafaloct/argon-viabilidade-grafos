@@ -43,7 +43,6 @@ Cada tarefa é uma linha neste padrão:
 - [x] parity_audit_logs — Persistir logs de auditoria de paridade Java↔Python usando `service_role` (ler valor do env do container via §4.3; pendência pós-cutover M72) #argon #P2 #ssh → commit dbe097d
 - [x] Backfill — Persistir o grafo baseline do projeto Duty Charque via `POST /projects/evaluate?persist_graph=true` e conferir contagens (~152n/235e) no Supabase #argon #P2 → commit 947fbb1
 - [x] M96 follow-ups — Deduplicação de documentos no pré-check socioambiental, formato numérico US e avaliação do CRUD Java fase 4 (opcional) #argon #P2 → commit 14ac90b
-- [ ] Export — Gerar Carta Consulta/Projeto Definitivo como Google Doc editável via conector `google` MCP (link compartilhável) #argon #P2
 
 ### P3 — Produto e dados
 
@@ -53,6 +52,7 @@ Cada tarefa é uma linha neste padrão:
 
 ## Bloqueadas — exigem humano (#manual)
 
+- [ ] Export — Gerar Carta Consulta/Projeto Definitivo como Google Doc editável via conector `google` MCP (link compartilhável) — BLOQUEADO: conector `google` MCP retorna `The caller does not have permission` (ex. `google-drive__list_recent_files`, `google-drive__search_files`), `MCP_GOOGLE_TOKEN` está ausente no ambiente e o MCP `google` não expõe tool para alterar permissões/compartilhamento público (`link compartilhável`). Requer autorização OAuth/escopos no gateway `mcp.ipexdesenvolvimento.cloud/mcp/google` e injeção de `MCP_GOOGLE_TOKEN` no Codespace/Dokploy #manual #P2
 - [ ] Java Core staging — Configurar credencial Postgres `fco_core_staging` no `desenvolveto-core-java-staging` (hoje H2 in-memory) — BLOQUEADO: VPS `46.202.150.132` com timeout TCP IPv4 para `aws-0-sa-east-1.pooler.supabase.com:5432/6543` (e containers Docker sem IPv6 para `db.*.supabase.co:5432`); inclusive `desenvolveto-core-java` prod está em crash-loop pelo mesmo motivo. Exige liberar saída IPv4 :5432/:6543 ou habilitar IPv6 no Docker/Supabase #manual #P2 #ssh
 
 - [ ] RLS — Endurecer policies para deny anon writes em `projects`/`graph_nodes`/`graph_edges` (dashboard Supabase ou Management PAT) #manual #P0
