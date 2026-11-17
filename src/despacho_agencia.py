@@ -902,6 +902,74 @@ def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
     return "\n".join(linhas)
 
 
+def render_resumo_whatsapp_portador(pacote: Dict[str, Any]) -> str:
+    """Gera o resumo compacto e mobile-ready (WhatsApp) para o portador real
+    (produtor rural, industrial, extensionista Unitins/UFT ou agente da Sala do
+    Empreendedor) levar no celular ao comparecer nas agências competentes."""
+    proj = pacote["resumo_projeto"]
+    trab = pacote["revisao_plano_e_processos_trabalhistas"]
+    cofre = pacote["cofre_acumulo_arquivos_obrigatorios"]
+    agencias = pacote["roteiro_agencias_competentes"]
+    ciclo = pacote["fechamento_ciclo_tabela_inicial"]
+    ref = pacote.get("numero_processo") or pacote.get("project_id") or "PRE-PROTOCOLO"
+
+    linhas: List[str] = [
+        f"📲 *ROTEIRO DO PORTADOR — DESENVOLVE TO (REF. {ref})*",
+        f"🏢 *{proj['razao_social']}* ({proj['municipio']}/{proj['uf']})",
+        f"🎯 *Projeto:* {proj['produto_principal']} · {proj['fundo_competente']}",
+        (
+            f"💰 *Investimento (Usos ≡ Fontes):* {proj['usos_total_fmt']} "
+            f"(Financiamento: {proj['financiamento_fmt']}) · "
+            f"VPL: {proj['vpl_fmt']} · TIR: {proj['tir_pct']:.1f}% a.a. · "
+            f"DSCR mín.: {proj['icsd_min']:.2f}x (Folga Bodmer: {proj['folga_caixa_toleravel_bodmer_pct']:.1f}%)"
+        ),
+        (
+            f"👷 *Empregos e Conformidade Trabalhista:* "
+            f"{trab['empregos_diretos_formais']} diretos + "
+            f"{trab['empregos_indiretos_estimados_to1993']} indiretos (Matriz 1993) · "
+            f"Status: *{'REGULAR' if trab.get('pronto_conformidade_trabalhista') else 'PENDENTE CERTIDÕES'}*"
+        ),
+        (
+            f"📁 *Cofre Documental:* {cofre['total_ja_acumulados']}/"
+            f"{cofre['total_documentos_mapeados']} arquivos acumulados ({cofre['indice_acumulo_pct']}%)"
+        ),
+    ]
+
+    avisos_renov = trab.get("avisos_renovacao_certidoes") or []
+    if avisos_renov:
+        linhas.append("")
+        linhas.append("⚠️ *ALERTA DE RENOVAÇÃO DE CERTIDÕES (<= 15 DIAS):*")
+        for av in avisos_renov:
+            linhas.append(
+                f"• *{av['codigo']}*: vence em {av['dias_ate_vencimento']} dia(s) ({av['validade_ate']}) — reemitir: {av['url_emissao']}"
+            )
+
+    if cofre.get("emissao_imediata_digital"):
+        linhas.append("")
+        linhas.append("🌐 *1. EMITIR NO CELULAR/COMPUTADOR ANTES DE SAIR:*")
+        for doc in cofre["emissao_imediata_digital"][:6]:
+            linhas.append(f"• {doc['documento']} → {doc['url_emissao_direta']}")
+
+    linhas.append("")
+    linhas.append("🏛️ *2. PASSO A PASSO NAS AGÊNCIAS COMPETENTES:*")
+    for ag in agencias:
+        linhas.append(
+            f"*{ag['ordem']}. {ag['entidade_competente']}*\n"
+            f"   📍 *Onde:* {ag['onde_ir']}\n"
+            f"   👤 *Procurar:* {ag['quem_procurar']}\n"
+            f"   📋 *Levar:* {'; '.join(ag['arquivos_para_levar'][:3])}\n"
+            f"   ✅ *Trazer:* {ag['comprovante_saida']}"
+        )
+
+    linhas.append("")
+    linhas.append(
+        f"🔄 *Ciclo Tabela Inicial (1993 → 2026 → 2045):* "
+        f"{ciclo['etapas_concluidas']}/{ciclo['total_etapas']} etapas concluídas · "
+        f"Próximo passo: _{ciclo['proxima_etapa_humana']}_"
+    )
+    return "\n".join(linhas)
+
+
 def build_agency_dispatch_package(
     kpis: Dict[str, Any],
     inp: Any,
@@ -965,4 +1033,5 @@ def build_agency_dispatch_package(
     }
     pacote["despachos_por_entidade"] = gerar_despachos_por_entidade(pacote)
     pacote["minuta_despacho_agencia_md"] = render_minuta_despacho_agencia_md(pacote)
+    pacote["resumo_whatsapp_portador"] = render_resumo_whatsapp_portador(pacote)
     return pacote

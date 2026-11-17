@@ -56,6 +56,16 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
   - [PR #29](https://github.com/rafaloct/argon-viabilidade-grafos/pull/29) validado pelo CI e **mergeado em `main` (`9fd1eed601360dedfc54a36e83f440538319833e`)**.
   - Consumo AWS acumulado: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
 
+---
+
+## Ciclo #005 — Resumo Mobile-Ready / WhatsApp do Roteiro do Portador para Agências Competentes (`M118`) (`2026-11-17T01:15:00Z`)
+- **Frente Escolhida (M118)**:
+  - `render_resumo_whatsapp_portador` em `src/despacho_agencia.py` + `formato="whatsapp"` (`text/plain`) em `POST /projects/agency-dispatch`, `GET /projects/{id}/agency-dispatch` e `GET /processos/{id}/despacho-preparado` + botão `📲 Copiar Roteiro p/ WhatsApp` e preview colapsável em `src/static_index.html`, permitindo ao produtor rural, industrial ou extensionista (Unitins/UFT/Sala do Empreendedor) levar no celular o passo a passo de comparecimento às agências, links diretos de emissão de certidões (`CNDT`, `CRF-FGTS`, `CND RFB/INSS`) e comprovantes exigidos no retorno.
+- **Testes**:
+  - `682 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+
 
 
 

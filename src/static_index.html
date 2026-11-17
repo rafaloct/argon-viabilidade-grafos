@@ -1466,6 +1466,7 @@
                 <button class="btn btn-accent" id="btnRunFullE2E" onclick="runFullE2ECycle()">⚡ Executar Ciclo Completo Ponta a Ponta (Bedrock Frontier + S3 Vault)</button>
                 <button class="btn btn-primary" id="btnAgencyDispatch" onclick="requestAgencyDispatch()">Gerar Revisão Trabalhista e Roteiro de Agências</button>
                 <button class="btn btn-secondary" onclick="downloadAgencyDispatchMd()">📄 Baixar Minuta de Despacho c/ Canhoto (.md)</button>
+                <button class="btn btn-secondary" id="btnCopyWhatsAppDispatch" onclick="copyAgencyDispatchWhatsApp()">📲 Copiar Roteiro p/ WhatsApp</button>
               </div>
               <div id="agencyDispatchResult" style="margin-top: 0.75rem;"></div>
             </details>
@@ -5369,6 +5370,7 @@
           <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${revHtml}</ul>
         </div>
         ${agsHtml}
+        ${d.resumo_whatsapp_portador ? `<details style="margin-top:0.65rem;"><summary style="cursor:pointer; font-size:0.84rem; font-weight:600;">📲 Resumo Mobile p/ WhatsApp do Portador</summary><pre style="white-space:pre-wrap; font-size:0.79rem; background:rgba(43,36,24,0.04); padding:0.65rem; border-radius:6px; margin-top:0.4rem;">${escHTML(d.resumo_whatsapp_portador)}</pre></details>` : ''}
       `;
     }
 
@@ -5444,6 +5446,30 @@
         a.remove();
       } catch (e) {
         alert('Erro ao baixar minuta: ' + e.message);
+      }
+    }
+
+    async function copyAgencyDispatchWhatsApp() {
+      const btn = document.getElementById('btnCopyWhatsAppDispatch');
+      try {
+        const inputs = typeof collectTrilhaInputs === 'function' ? collectTrilhaInputs() : {};
+        const r = await fetch('/projects/agency-dispatch?formato=whatsapp', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({inputs}),
+        });
+        if (!r.ok) { alert('Preencha os dados básicos do projeto antes de copiar o roteiro.'); return; }
+        const txt = await r.text();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(txt);
+        }
+        if (btn) {
+          const orig = btn.innerText;
+          btn.innerText = '✅ Roteiro copiado p/ WhatsApp!';
+          setTimeout(() => { btn.innerText = orig; }, 2500);
+        }
+      } catch (e) {
+        alert('Erro ao copiar roteiro WhatsApp: ' + e.message);
       }
     }
 
