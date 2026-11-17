@@ -323,3 +323,16 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Entrega**: commits `e20c09f` (feat) + `a5a1725` (fila) em develop → push → **PR #42** (develop→main) aberto.
 - **Merge em main — NÃO realizado (guardrail CI verde)**: Python Engine & Sidecar Gate **verde** (suite 778 + golden master + docker build); Java Core Gate **vermelho pré-existente** — `mvn: command not found` no runner self-hosted desde `418142f` (migração ubuntu-latest → EC2 `devin-ec2`); falha idêntica nos 5 pushes anteriores (docs-only). Diff deste ciclo é 100% Python/HTML — o gate Java não é exercido. Bloqueio de infra registrado na fila como **#P0**; merge do PR #42 fica pendente até o runner ganhar Maven (ou decisão humana de merge manual).
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`) — ciclo sem chamadas Bedrock/Textract.
+
+---
+
+## Ciclo #025 — CI self-hosted: Java gate destravado via Maven Wrapper (`M136`) (`2026-11-17T18:58:00Z`)
+- **Frente Escolhida (Fila P0 — CI self-hosted java-gate)**:
+  - Diagnóstico: `mvn: command not found` no runner EC2 `devin-ec2` em todos os runs desde `418142f` (migração `ubuntu-latest` → `self-hosted`) — 6 falhas consecutivas, incluindo pushes docs-only. Bloqueava merge autônomo em main (PR #42 parado com checks vermelhos).
+  - **Implementação** (`27c7d4c`): Maven Wrapper oficial 3.3.4 (`distributionType=only-script`) gerado em `backend-java` via `mvn -N wrapper:wrapper -Dmaven=3.9.9` — `mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties` (pin `apache-maven-3.9.9-bin.zip` do repo.maven.apache.org). Workflow `java-core-gate` passa de `mvn -B -q test` para `./mvnw -B -q test`. Solução self-contained: independe do estado do runner e fixa a versão do Maven (reprodutibilidade do Golden Master Java). Alternativas descartadas: `apt maven` (requer sudo, versão flutuante 3.8.x) e action de terceiros.
+  - **Verificação local**: `./mvnw -B -q test` → 18 testes verdes (DutyCharqueGoldenMaster 11, PythonAnalyticsClient 3, ReferenceDataController 4); pytest 778 passed; self-test golden intacto.
+  - **Verificação CI** (run `44151116356`): Java gate **54s verde** (mvnw baixou Maven 3.9.9 no runner e rodou a suíte), Python gate 1m39s, Docker builds 2m46s — primeiro run 100% verde desde `418142f`.
+- **Merge em main — REALIZADO**:
+  - PR #42 estava `CONFLICTING` com main (drift de bookkeeping pós-squash: `.env.example`, `CONTEXT_STATE.json`, `OVERNIGHT_OPERATIONS_LOG.md`, `Fila-Auto-desenvolvimento.md`). Resolvido com merge de `origin/main` em develop (`9dafe8b`, resolutions = lado develop, tree resultante idêntica — main era subconjunto semântico de develop).
+  - Checks do PR re-rodaram verdes no novo HEAD (`44152440966`) + staging `health` 200 → merge autônomo **squash `da29bb4`** às 18:58Z. Entrega conjunta: checkout Mercado Pago (M135) + fix CI (M136).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`) — ciclo sem chamadas Bedrock/Textract/S3.
