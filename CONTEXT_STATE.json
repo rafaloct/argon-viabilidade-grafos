@@ -677,5 +677,9 @@
     "escopo": "Looping continuo de auto-desenvolvimento (Ciclos #003 a #010): analise documental em lote, Folga de Bodmer, guarda de certidoes (<=15d), resumo WhatsApp do portador, sensibilidade DSCR/Bodmer, score de prontidao 0-100, cobertura de garantias FNO 130%, incentivos estaduais PROINDUSTRIA/PROSPERAR/TARE-TO, memoria Fleuriet, auditoria carencia/payback FNO e workbook XLSX enriquecido",
     "testes": "688 passed",
     "milestones": ["M116", "M117", "M118", "M119", "M120", "M121", "M122", "M123", "M124", "M125"]
+  },
+  "m126_endpoint_tokens_and_n8n_auth": {
+    "escopo": "Geracao de OPPS_REFRESH_TOKEN e COLLECT_RESPONSE_TOKEN, configuracao nos envs Dokploy (desenvolveto-staging e desenvolveto-prod), headers X-Refresh-Token e X-Collect-Token nos workflows n8n N0Ff3owUE4K3eQr3 e 5c5n3A96xynoSidQ e sincronia conceitual em integrations/*.n8n.json",
+    "testes": "688 passed; Golden Master intacto; validacao live 403 sem token e 200 com token em staging e prod"
   }
 }
