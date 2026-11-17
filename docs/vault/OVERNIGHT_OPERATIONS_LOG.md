@@ -37,9 +37,22 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 
 ---
 
-## Ciclo #003 — Análise Documental em Lote Paralela (`M116`) + Folga de Caixa Tolerável de Bodmer (`2026-11-17T00:42:00Z`)
+## Ciclo #003 — Análise Documental em Lote Paralela (`M116`) + Folga de Caixa Tolerável de Bodmer (`2026-11-17T00:50:00Z`)
 - **Frente Escolhida (M116)**:
   1. `analisar_lote_anexos` em `src/anexo_analise.py` + endpoint `POST /processos/{id}/analisar-lote` em `src/api.py` + botão `⚡ Analisar anexos em lote` em `src/static_index.html`, permitindo ao operador classificar e validar todos os anexos pendentes de um processo em paralelo via `ThreadPoolExecutor(4)` e `TaskTier` router.
   2. Implementação da métrica didática **Folga de Caixa Tolerável de Bodmer (`folga_caixa_toleravel_bodmer_pct`)** prevista no Vault Doc 15 §5 ($\max(0, (\text{DSCR}_{\min} - 1)/\text{DSCR}_{\min}) \times 100 = 66,33\%$ no Golden Master) em `src/credit_review.py`, `src/despacho_agencia.py` e `src/static_index.html`.
+- **Testes e Entrega**:
+  - `680 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`).
+  - [PR #28](https://github.com/rafaloct/argon-viabilidade-grafos/pull/28) validado pelo CI e **mergeado em `main` (`2a7db84cea3c2996eaf20fb948fa73d94370bbfd`)**.
+  - Consumo AWS acumulado: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+---
+
+## Ciclo #004 — Guarda Preventiva de Janela de Validade de Certidões para Contratação (`M117`) (`2026-11-17T00:54:00Z`)
+- **Frente Escolhida (M117)**:
+  - Cálculo determinístico de `dias_ate_vencimento` e emissão de `avisos_renovacao` (não-bloqueante para o protocolo imediato, mas sinalizado no Cofre Documental de `despacho_agencia`) quando uma certidão válida vence em $\le 15$ dias, prevenindo devolução bancária durante o trâmite de comitê e contratação no BASA/SUDECO/BNDES.
+- **Testes**: `681 passed` (`python3 -m pytest -q`) + Golden Master intacto.
+
+
 
 

@@ -485,9 +485,18 @@ def acumular_arquivos_obrigatorios(
     proj_docs = ((proc or {}).get("projeto") or {}).get("documentacao_status") or {}
     anexos_proc = (proc or {}).get("anexos") or []
     anexos_por_doc: Dict[str, Dict[str, Any]] = {}
+    avisos_renovacao_certidoes: List[Dict[str, Any]] = []
     for a in anexos_proc:
         if a.get("doc_id"):
             anexos_por_doc[str(a["doc_id"])] = a
+        an_info = a.get("analise") or {}
+        for av in an_info.get("avisos_renovacao") or []:
+            avisos_renovacao_certidoes.append({
+                "nome_arquivo": a.get("nome_arquivo"),
+                "doc_id": a.get("doc_id"),
+                "dias_ate_vencimento": an_info.get("dias_ate_vencimento"),
+                "aviso": av,
+            })
 
     ja_acumulados: List[Dict[str, Any]] = [
         {
@@ -587,6 +596,7 @@ def acumular_arquivos_obrigatorios(
         "ja_acumulados": ja_acumulados,
         "emissao_imediata_digital": emissao_imediata_digital,
         "coleta_presencial_ou_tecnica": coleta_presencial_ou_tecnica,
+        "avisos_renovacao_certidoes": avisos_renovacao_certidoes,
     }
 
 
