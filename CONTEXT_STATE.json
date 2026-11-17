@@ -76,10 +76,6 @@
   },
   "pending_human_inputs": [
     {
-      "node_id": "SUPABASE_SERVICE_ROLE_AND_RLS_HARDENING",
-      "pergunta_ao_usuario": "Service_role ja deployada (M99). Falta: endurecer policies RLS (deny anon writes) — SQL no dashboard Supabase ou Management PAT."
-    },
-    {
       "node_id": "N8N_CREATE_WORKFLOW_FK_FIX",
       "pergunta_ao_usuario": "n8n rejeita qualquer create_workflow via API publica (FK workflow_entity.versionId -> workflow_history.versionId; instancia 2.x nao insere a linha de historico). Contornos: importar integrations/desenvolveto-opportunities-refresh.n8n.json pela UI (rota /rest cria historico) OU atualizar/corrigir a versao do n8n. Refresh diario ja coberto pelo Cloudflare Worker desenvolveto-ops-refresh."
     }
@@ -439,7 +435,7 @@
       "verificacao": "746 pytest verdes (incluindo test_vinte_municipios_refinados_seplan_to) + Golden Master intacto"
     }
   ],
-  "ultima_atualizacao": "2026-11-17T12:55:00Z",
+  "ultima_atualizacao": "2026-11-17T18:30:00Z",
   "notas": [
     "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
     "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."
@@ -558,10 +554,10 @@
   "m96_deploy": "M96 deployado em produção — PR #14 squash 4a4e595a8d30a8607108173f14a953458d9a3328, CI verde (merge f13dce3 de main em develop resolveu CONTEXT_STATE --ours). Verificado live: POST /projects/socioambiental-pre-check?formato=xml -> 422; /ai/capex-extract com video/mp4 -> 422 'Tipo de arquivo não aceito'; HTML serve _oppHref, btnCapexRetry, escHTML(o.titulo), 'tentar novamente' e aviso de substituição de agregado.",
   "deploy_producao_m97": "2026-11-13: PR #15 squash-merged (0fa3207), CI verde. Verificado live em produção: GET /territorial/municipalities/Goiatins → registro rico (Norte, Média Renda e Médio Dinamismo, prioritario_fno=true, codigo_ibge 1709005); POST /projects/regional-policy Gurupi → 'Média Renda e Alto Dinamismo' | Sul | prioritario_fno=false | fator_localizacao 1.1 | teto 100% — regra oficial PNDR III em produção.",
   "ultimo_checkpoint": {
-    "milestone": "M101",
-    "data": "2026-11-14",
-    "descricao": "DOE-TO feed live: DOE_TO_FEED_URL=https://diariooficial.to.gov.br/api.json aplicada em staging+prod via Dokploy MCP. Verificado staging: doe_to=ok, 11 edicoes (OPP-DOE-5826 Ed.7182 13/11/2026 89pag), links doe.to.gov.br reais. 3 testes novos; feed 58 verdes.",
-    "verificacao": "staging /territorial/opportunities/status doe_to=ok itens=11; radar OPP-DOE-5826 normalizado"
+    "milestone": "M134",
+    "data": "2026-11-17",
+    "descricao": "Human gates de seguranca/env resolvidos: RLS endurecido nas tabelas-core (migration 010 aplicada via pooler; anon perdeu CRUD em projects/graph_*), workflow n8n inbound migrado p/ service key, EVOLUTION_* configurada nos 2 apps Dokploy. Pendente manual: Mercado Pago OAuth, Google Workspace perms, Codespaces billing, N8N_CREATE_WORKFLOW_FK_FIX, rotacao de credenciais expostas.",
+    "verificacao": "PostgREST anon->[]/401; service_role CRUD ok; n8n ativo c/ sb_secret; docker service env EVOLUTION_* x3 nos 2 apps; /health OK"
   },
   "m99_checkpoint_historico": {
     "milestone": "M99",
@@ -580,7 +576,7 @@
   "session": "antigravity-argon",
   "milestone_atual": "M117-CERT-EXPIRY-WINDOW-GUARD",
   "status": "PRs #27 (b8b99e4), #28 (2a7db84) e #29 (9fd1eed) mergeados em main e verificados em producao; operacao continua ativa (daemon :8000 + cron horario task-279)",
-  "resumo_ultimo_ciclo": "M105 warm-up feed startup + /status 'inicializando' (verificado live prod); M106 refresh token opt-in; M107 rate limit WhatsApp 3/tel/24h+30/IP/h; M108 rate limit /ai 20/IP/h; M109 token collect-response opt-in; M110 logging observabilidade",
+  "resumo_ultimo_ciclo": "M134: RLS hardening aplicado (migration 010) fechando exposicao anon em projects/graph_*; n8n whatsapp-inbound migrado p/ sb_secret; EVOLUTION_API_* configurada staging+prod. Sessao anterior (a6f718c1) seguia viva no codespace — billing HTTP 402 impede acesso; trabalho continuado via clone local + SSH VPS + pooler Supabase.",
   "m103_n8n_roundtrip": {
     "escopo": "Deploy e verificacao E2E dos 3 workflows n8n versionados + wiring Evolution",
     "workflows": {
@@ -668,10 +664,26 @@
       "bedrock_guardrail_id": "leizat77ge1c",
       "bedrock_primary_model": "mistral.mistral-large-3-675b-instruct",
       "bedrock_task_tiers": {
-        "reasoning": ["mistral.mistral-large-3-675b-instruct", "deepseek.v3.2", "global.anthropic.claude-sonnet-4-6"],
-        "extraction": ["deepseek.v3.2", "mistral.mistral-large-3-675b-instruct", "qwen.qwen3-next-80b-a3b"],
-        "vision": ["qwen.qwen3-vl-235b-a22b", "mistral.mistral-large-3-675b-instruct", "global.anthropic.claude-sonnet-4-6"],
-        "deep_audit": ["global.anthropic.claude-sonnet-4-6", "mistral.mistral-large-3-675b-instruct", "deepseek.v3.2"]
+        "reasoning": [
+          "mistral.mistral-large-3-675b-instruct",
+          "deepseek.v3.2",
+          "global.anthropic.claude-sonnet-4-6"
+        ],
+        "extraction": [
+          "deepseek.v3.2",
+          "mistral.mistral-large-3-675b-instruct",
+          "qwen.qwen3-next-80b-a3b"
+        ],
+        "vision": [
+          "qwen.qwen3-vl-235b-a22b",
+          "mistral.mistral-large-3-675b-instruct",
+          "global.anthropic.claude-sonnet-4-6"
+        ],
+        "deep_audit": [
+          "global.anthropic.claude-sonnet-4-6",
+          "mistral.mistral-large-3-675b-instruct",
+          "deepseek.v3.2"
+        ]
       },
       "e2e_parallel_cycle_ms": 1723,
       "e2e_dossie_archived": "s3://desenvolveto-dossies-vault-634781127625-sa-east-1-prod/dossies/e2e-8fd16c43/Dossie_Eletronico_Completo.zip"
@@ -680,7 +692,18 @@
   "m116_m118_autonomous_cycles": {
     "escopo": "Looping continuo de auto-desenvolvimento (Ciclos #003 a #010): analise documental em lote, Folga de Bodmer, guarda de certidoes (<=15d), resumo WhatsApp do portador, sensibilidade DSCR/Bodmer, score de prontidao 0-100, cobertura de garantias FNO 130%, incentivos estaduais PROINDUSTRIA/PROSPERAR/TARE-TO, memoria Fleuriet, auditoria carencia/payback FNO e workbook XLSX enriquecido",
     "testes": "688 passed",
-    "milestones": ["M116", "M117", "M118", "M119", "M120", "M121", "M122", "M123", "M124", "M125"]
+    "milestones": [
+      "M116",
+      "M117",
+      "M118",
+      "M119",
+      "M120",
+      "M121",
+      "M122",
+      "M123",
+      "M124",
+      "M125"
+    ]
   },
   "m126_endpoint_tokens_and_n8n_auth": {
     "escopo": "Geracao de OPPS_REFRESH_TOKEN e COLLECT_RESPONSE_TOKEN, configuracao nos envs Dokploy (desenvolveto-staging e desenvolveto-prod), headers X-Refresh-Token e X-Collect-Token nos workflows n8n N0Ff3owUE4K3eQr3 e 5c5n3A96xynoSidQ e sincronia conceitual em integrations/*.n8n.json",
@@ -728,5 +751,14 @@
       "obsidian-vault/Fila-Auto-desenvolvimento.md"
     ],
     "testes": "735 passed; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos; Supabase 197n/259e verificados"
+  },
+  "m134_rls_hardening_e_envs": {
+    "escopo": "Resolucao de human gates de infra via VPS Dokploy + pooler Supabase (sessao Devin local, codespace desligado por billing): (a) SUPABASE_SERVICE_ROLE_AND_RLS_HARDENING — diagnosticado que projects/graph_nodes/graph_edges estavam com RLS DESABILITADO e policies allow_all_* inertes (anon CRUD total); aplicada migration 010_harden_rls_core_tables_anon.sql via pooler sa-east-1: ENABLE RLS nas 3 tabelas, DROP allow_all_*, REVOKE INSERT/UPDATE/DELETE/TRUNCATE de anon+authenticated. Verificado: anon SELECT->[], INSERT->401 42501, strategic_vectors leitura publica mantida, service_role CRUD pleno. (b) Workflow n8n 'Desenvolve TO — WhatsApp Inbound' (5c5n3A96xynoSidQ): credencial literal trocada de anon JWT para sb_secret (SUPABASE_SERVICE_ROLE_KEY) em workflow_entity+workflow_history(versao ativa 243512c3) e n8n reiniciado — round-trip WhatsApp preservado. (c) EVOLUTION_API_URL/EVOLUTION_API_KEY/EVOLUTION_INSTANCE=tds_suporte_audiovisual adicionadas ao env dos apps Dokploy desenvolveto-prod e desenvolveto-staging (application.env + docker service update --env-add, rolling restart verificado healthy).",
+    "arquivos": [
+      "supabase/migrations/010_harden_rls_core_tables_anon.sql",
+      "integrations/desenvolveto-whatsapp-inbound.n8n.json",
+      "CONTEXT_STATE.json"
+    ],
+    "testes": "Sondas PostgREST: anon select projects/graph_nodes -> [] ; anon insert -> 401 ; svc select/insert/delete OK ; vetores publicos OK. Containers prod+staging healthy com 3 vars EVOLUTION_* presentes."
   }
 }

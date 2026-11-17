@@ -43,11 +43,11 @@
           "parameters": [
             {
               "name": "apikey",
-              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxndHBoYmJwZ3FuemR1aHR5YXRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxOTIyNzEsImV4cCI6MjEwNTc2ODI3MX0.Z0dmQ2iv7qnv70TWKvueYwyY9GeBGteoDD2mIp5PLKI"
+              "value": "<SUPABASE_SERVICE_ROLE_KEY — literal sb_secret_* mantido fora do repo; ver nota M134 no workflow>"
             },
             {
               "name": "Authorization",
-              "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxndHBoYmJwZ3FuemR1aHR5YXRlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAxOTIyNzEsImV4cCI6MjEwNTc2ODI3MX0.Z0dmQ2iv7qnv70TWKvueYwyY9GeBGteoDD2mIp5PLKI"
+              "value": "Bearer <SUPABASE_SERVICE_ROLE_KEY>"
             },
             {
               "name": "Accept-Profile",
@@ -225,7 +225,7 @@
     },
     {
       "parameters": {
-        "content": "## Inbound — fecha o round trip human-in-the-loop\n\n**Entrada:** Evolution API dispara `MESSAGES_UPSERT` → `Webhook WhatsApp Inbound` (`POST /webhook/desenvolve-to-whatsapp-inbound`).\n\n**Roteamento do project_id:**\n1. `Ref.: <uuid>` na mensagem citada/digitada → `id=eq.<uuid>` no Supabase.\n2. Sem Ref. → lookup `projects.mvps_inputs->_respostas_coletadas->_meta->>phone = <telefone>` (gravado pela API em `/projects/missing-inputs` com `persist: true` ou `project_id`).\n\n**Callback:** `POST $DESENVOLVETO_API_URL/projects/collect-response` com `{ project_id, respostas, phone, origem: 'whatsapp-evolution' }`. A API mescla as respostas nos inputs MVPS, recalcula `missing_restante` e devolve `resposta_whatsapp`, que é reenviada ao produtor.\n\n**Env vars (n8n):** `SUPABASE_URL`, `SUPABASE_KEY`, `DESENVOLVETO_API_URL`.\n**Credencial Evolution:** `TDS Evolution apikey` (instância `tds_suporte_audiovisual`).\n\n**Parse de respostas:** `chave: valor`/`chave=valor` por linha; `1. valor` mapeia ao n-ésimo nó pendente; texto livre → `_respostas_coletadas` para revisão.\n\n**NOTA DEPLOY (M103):** a instancia n8n tem N8N_BLOCK_ENV_ACCESS_IN_NODE — $env foi removido, valores literais. Buscar Projeto usa alwaysOutputData:true (Supabase [] emitiria 0 itens e mataria o fluxo). O evento Evolution chega via fan-out aditivo no workflow 'TDS — Evolution WhatsApp RAG Bot' (tds-evo-wa → repassa body p/ este webhook). Deploy realizado via update_full_workflow reaproveitando registros (create via Public API quebrado: FK workflow_entity.versionId→workflow_history).",
+        "content": "## Inbound — fecha o round trip human-in-the-loop\n\n**Entrada:** Evolution API dispara `MESSAGES_UPSERT` → `Webhook WhatsApp Inbound` (`POST /webhook/desenvolve-to-whatsapp-inbound`).\n\n**Roteamento do project_id:**\n1. `Ref.: <uuid>` na mensagem citada/digitada → `id=eq.<uuid>` no Supabase.\n2. Sem Ref. → lookup `projects.mvps_inputs->_respostas_coletadas->_meta->>phone = <telefone>` (gravado pela API em `/projects/missing-inputs` com `persist: true` ou `project_id`).\n\n**Callback:** `POST $DESENVOLVETO_API_URL/projects/collect-response` com `{ project_id, respostas, phone, origem: 'whatsapp-evolution' }`. A API mescla as respostas nos inputs MVPS, recalcula `missing_restante` e devolve `resposta_whatsapp`, que é reenviada ao produtor.\n\n**Env vars (n8n):** `SUPABASE_URL`, `SUPABASE_KEY`, `DESENVOLVETO_API_URL`.\n\n**M134 (2026-11-17):** apos o hardening RLS (migration 010 — anon sem acesso a projects/graph_*), a credencial literal do no `Buscar Projeto (Supabase)` foi trocada de anon JWT para a service key `sb_secret_*` (SUPABASE_SERVICE_ROLE_KEY dos apps Dokploy). O valor NAO e versionado — `<SUPABASE_SERVICE_ROLE_KEY>` acima e placeholder; no deploy real colar o sb_secret literal do Dokploy.\n**Credencial Evolution:** `TDS Evolution apikey` (instância `tds_suporte_audiovisual`).\n\n**Parse de respostas:** `chave: valor`/`chave=valor` por linha; `1. valor` mapeia ao n-ésimo nó pendente; texto livre → `_respostas_coletadas` para revisão.\n\n**NOTA DEPLOY (M103):** a instancia n8n tem N8N_BLOCK_ENV_ACCESS_IN_NODE — $env foi removido, valores literais. Buscar Projeto usa alwaysOutputData:true (Supabase [] emitiria 0 itens e mataria o fluxo). O evento Evolution chega via fan-out aditivo no workflow 'TDS — Evolution WhatsApp RAG Bot' (tds-evo-wa → repassa body p/ este webhook). Deploy realizado via update_full_workflow reaproveitando registros (create via Public API quebrado: FK workflow_entity.versionId→workflow_history).",
         "height": 460,
         "width": 560
       },
