@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, opportunities, regional_policies
+from src import checklist_documental, despacho_agencia, opportunities, regional_policies
 
 
 
@@ -572,6 +572,49 @@ def _auditoria_html(result: Dict[str, Any]) -> str:
         passos = "".join(f"<li>{_esc(p)}</li>" for p in trilha)
         tabela += f"<h3>Trilha de Auditoria</h3><ul>{passos}</ul>"
     return tabela
+
+
+def _despacho_agencia_html(result: Dict[str, Any], inp: Any) -> str:
+    """Seção 27 do Projeto Definitivo: Revisão Trabalhista, Cofre de Arquivos
+    Obrigatórios, Roteiro de Agências Competentes e Termo Tripartite TO-2045."""
+    try:
+        pkg = despacho_agencia.build_agency_dispatch_package(result, inp)
+    except Exception:
+        return "<p>Roteiro de despacho indisponível no momento da geração.</p>"
+    trab = pkg.get("revisao_plano_e_processos_trabalhistas") or {}
+    otim = trab.get("simulacao_otimizacao_trabalhista") or {}
+    cofre = pkg.get("cofre_acumulo_arquivos_obrigatorios") or {}
+    ags = pkg.get("roteiro_agencias_competentes") or []
+    desps = pkg.get("despachos_por_entidade") or []
+
+    rows_trab = [
+        ["Empregos Diretos Formais (MOD + MOI)", f"{trab.get('empregos_diretos_formais', 0)} posto(s)"],
+        ["Empregos Indiretos Estimados (Matriz 1993 +70%)", f"{trab.get('empregos_indiretos_estimados_to1993', 0)} posto(s)"],
+        ["Folha Anual Consolidada", _brl(trab.get("folha_anual_total_rs", 0.0))],
+        ["Alíquota Recomendada de Encargos Sociais", f"{(otim.get('decomposicao_provisoes_clt') or {}).get('aliquota_tecnica_recomendada_pct', 0.0):.2f}%"],
+        ["Progresso no Cofre de Arquivos Obrigatórios", f"{cofre.get('indice_acumulo_pct', 0.0):.1f}% ({cofre.get('total_ja_acumulados', 0)}/{cofre.get('total_documentos_mapeados', 0)})"],
+    ]
+    rows_ag = [
+        [str(a.get("ordem")), a.get("entidade_competente"), a.get("onde_ir"), a.get("demanda_a_resolver"), a.get("comprovante_saida")]
+        for a in ags
+    ]
+    rows_desp = [
+        [d.get("id"), d.get("destinatario"), d.get("finalidade")]
+        for d in desps
+    ]
+    return (
+        _narrativa(
+            "Consolida a revisão preventiva de obrigações trabalhistas e previdenciárias (CNDT/TST, CRF-FGTS, CND RFB/INSS, eSocial e NR-31), "
+            "o acúmulo progressivo de arquivos obrigatórios por fase e o roteiro presencial para protocolo nas agências competentes, "
+            "fechando o ciclo proposto na Tabela Inicial (Plano Estratégico 1993 ASPLAN → Diagnóstico 2026 → Tocantins 2045)."
+        )
+        + "<h3>Indicadores Trabalhistas e Cofre Documental</h3>"
+        + _table(["Indicador", "Valor / Situação"], rows_trab)
+        + "<h3>Roteiro Presencial nas Agências Competentes</h3>"
+        + _table(["Passo", "Entidade Competente", "Local", "Demanda", "Comprovante Exigido"], rows_ag)
+        + "<h3>Minutas de Despacho Emitidas por Entidade</h3>"
+        + _table(["Código", "Destinatário", "Finalidade"], rows_desp)
+    )
 
 
 def _page(title: str, inp: Any, body_sections: List[str], subtitle: str) -> str:
@@ -1449,6 +1492,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         ("Análise de Estresse (Cenários Adversos)", _estresse_html(result)),
         ("Garantias do Projeto", _garantias_html(result)),
         ("Auditoria do Grafo", _auditoria_html(result)),
+        ("Revisão Trabalhista, Cofre de Arquivos e Despacho para Agências", _despacho_agencia_html(result, inp)),
     ]
     return _page_definitivo(
         "Projeto Definitivo — Análise de Viabilidade Econômico-Financeira",

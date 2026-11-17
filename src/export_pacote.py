@@ -26,12 +26,14 @@ import io
 import json
 import re
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from src import (
     checklist_documental,
     credit_review,
+    despacho_agencia,
     documents,
     export_xlsx,
     opportunities,
@@ -231,61 +233,65 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
     meta = meta or {}
     gerados: Dict[str, bytes] = {}
     falhas: Dict[str, str] = {}
+    n_opps = 0
 
-    # Parecer pré-protocolo (revisão bancária simulada) abre o dossiê — é a
-    # primeira leitura do gestor antes dos artefatos do projeto.
-    try:
-        gerados[_PARECER_PATH] = (
-            credit_review.render_parecer_markdown(
-                credit_review.build_credit_review(kpis, inp), inp
-            ).encode("utf-8"))
-    except Exception as exc:  # noqa: BLE001 — artefato independente
-        falhas["Parecer_Pre_Protocolo.md"] = str(exc)
+    def _build_parecer() -> bytes:
+        return credit_review.render_parecer_markdown(
+            credit_review.build_credit_review(kpis, inp), inp
+        ).encode("utf-8")
 
-    try:
-        gerados[f"{_PASTA_PROJETO}/Planilha_Viabilidade.xlsx"] = (
-            export_xlsx.generate_viability_xlsx(kpis, inp).getvalue())
-    except Exception as exc:  # noqa: BLE001 — artefato independente
-        falhas["Planilha_Viabilidade.xlsx"] = str(exc)
+    def _build_despacho() -> bytes:
+        return despacho_agencia.build_agency_dispatch_package(
+            kpis, inp, project_id=meta.get("project_id")
+        )["minuta_despacho_agencia_md"].encode("utf-8")
 
-    try:
-        gerados[f"{_PASTA_PROJETO}/Deck_Executivo.pptx"] = (
-            presentations.generate_presentation_pptx(kpis, inp))
-    except Exception as exc:  # noqa: BLE001
-        falhas["Deck_Executivo.pptx"] = str(exc)
+    def _build_xlsx() -> bytes:
+        return export_xlsx.generate_viability_xlsx(kpis, inp).getvalue()
 
-    try:
-        gerados[f"{_PASTA_PROJETO}/Projeto_Definitivo.pdf"] = (
-            documents.render_pdf(kpis, inp, definitivo=True))
-    except Exception as exc:  # noqa: BLE001
-        falhas["Projeto_Definitivo.pdf"] = str(exc)
+    def _build_pptx() -> bytes:
+        return presentations.generate_presentation_pptx(kpis, inp)
 
-    try:
-        gerados[f"{_PASTA_PROJETO}/Carta_Consulta.pdf"] = (
-            documents.render_pdf(kpis, inp, definitivo=False))
-    except Exception as exc:  # noqa: BLE001
-        falhas["Carta_Consulta.pdf"] = str(exc)
+    def _build_definitivo_pdf() -> bytes:
+        return documents.render_pdf(kpis, inp, definitivo=True)
 
-    try:
-        gerados[f"{_PASTA_PROJETO}/Carta_Consulta.html"] = (
-            documents.render_carta_consulta(kpis, inp).encode("utf-8"))
-    except Exception as exc:  # noqa: BLE001
-        falhas["Carta_Consulta.html"] = str(exc)
+    def _build_carta_pdf() -> bytes:
+        return documents.render_pdf(kpis, inp, definitivo=False)
 
-    try:
-        gerados[f"{_PASTA_PROJETO}/Payload_eFNO.json"] = json.dumps(
+    def _build_carta_html() -> bytes:
+        return documents.render_carta_consulta(kpis, inp).encode("utf-8")
+
+    def _build_efno() -> bytes:
+        return json.dumps(
             documents.generate_efno_payload(kpis, inp),
-            ensure_ascii=False, indent=2).encode("utf-8")
-    except Exception as exc:  # noqa: BLE001
-        falhas["Payload_eFNO.json"] = str(exc)
+            ensure_ascii=False, indent=2,
+        ).encode("utf-8")
 
-    try:
-        opps_txt, n_opps = _oportunidades_txt(inp)
-        gerados[f"{_PASTA_PROJETO}/Oportunidades_Convergentes.txt"] = (
-            opps_txt.encode("utf-8"))
-    except Exception as exc:  # noqa: BLE001
-        n_opps = 0
-        falhas["Oportunidades_Convergentes.txt"] = str(exc)
+    tasks: List[Tuple[str, str, Callable[[], bytes]]] = [
+        (_PARECER_PATH, "Parecer_Pre_Protocolo.md", _build_parecer),
+        ("00_REVISAO_BANCARIA/Despacho_Preparado_Agencia_Competente.md", "Despacho_Preparado_Agencia_Competente.md", _build_despacho),
+        (f"{_PASTA_PROJETO}/Planilha_Viabilidade.xlsx", "Planilha_Viabilidade.xlsx", _build_xlsx),
+        (f"{_PASTA_PROJETO}/Deck_Executivo.pptx", "Deck_Executivo.pptx", _build_pptx),
+        (f"{_PASTA_PROJETO}/Projeto_Definitivo.pdf", "Projeto_Definitivo.pdf", _build_definitivo_pdf),
+        (f"{_PASTA_PROJETO}/Carta_Consulta.pdf", "Carta_Consulta.pdf", _build_carta_pdf),
+        (f"{_PASTA_PROJETO}/Carta_Consulta.html", "Carta_Consulta.html", _build_carta_html),
+        (f"{_PASTA_PROJETO}/Payload_eFNO.json", "Payload_eFNO.json", _build_efno),
+    ]
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futs = [(zip_path, label, pool.submit(fn)) for zip_path, label, fn in tasks]
+        fut_opps = pool.submit(_oportunidades_txt, inp)
+        for zip_path, label, fut in futs:
+            try:
+                gerados[zip_path] = fut.result()
+            except Exception as exc:  # noqa: BLE001 — artefato independente
+                falhas[label] = str(exc)
+        try:
+            opps_txt, n_opps = fut_opps.result()
+            gerados[f"{_PASTA_PROJETO}/Oportunidades_Convergentes.txt"] = (
+                opps_txt.encode("utf-8"))
+        except Exception as exc:  # noqa: BLE001
+            n_opps = 0
+            falhas["Oportunidades_Convergentes.txt"] = str(exc)
 
     # Pré-check socioambiental (M93 — BASA Ambiental, CMN 4.327/2014):
     # orienta o que anexar na fase de licenciamento, por isso é escrito

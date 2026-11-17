@@ -21,7 +21,7 @@ from typing import Any, Callable, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from src import guardrails
+from src import aws_bedrock, guardrails
 
 BACKEND_ID = "mock_deterministic"
 
@@ -363,47 +363,72 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
     """
     LLM_STATUS.update({"configured": False, "attempts": [],
                        "engine": None, "error": None})
+    if not (transcript or "").strip():
+        LLM_STATUS["error"] = "transcript vazio"
+        return None
     cfgs = _llm_models()
-    if not cfgs or not (transcript or "").strip():
-        LLM_STATUS["error"] = "OPENROUTER_API_KEY não configurada" if not cfgs \
-            else "transcript vazio"
+    has_bedrock = aws_bedrock.bedrock_configured()
+    if not cfgs and not has_bedrock:
+        LLM_STATUS["error"] = "OPENROUTER_API_KEY e AWS Bedrock não configurados"
         return None
     LLM_STATUS["configured"] = True
-    import httpx
-    for url, key, model in cfgs:
-        try:
-            resp = httpx.post(
-                url,
-                headers={"Authorization": f"Bearer {key}"},
-                json={
-                    "model": model,
-                    "temperature": 0,
-                    "response_format": {"type": "json_object"},
-                    "messages": [
-                        {"role": "system", "content": _LLM_PROMPT},
-                        {"role": "user", "content": transcript},
-                    ],
-                },
-                timeout=20.0,
-            )
-            resp.raise_for_status()
-            content = resp.json()["choices"][0]["message"]["content"]
-            data = _parse_llm_json(content)
-        except Exception as exc:
-            import logging
+    data: Optional[Dict[str, Any]] = None
+    engine_used = ""
+    if has_bedrock:
+        txt_b, eng_b = aws_bedrock.invoke_bedrock_messages([
+            {"role": "system", "content": _LLM_PROMPT},
+            {"role": "user", "content": transcript},
+        ], temperature=0.0, task_tier="extraction")
+        if txt_b:
+            try:
+                data = _parse_llm_json(txt_b)
+                engine_used = eng_b
+                LLM_STATUS["attempts"].append({"model": eng_b, "ok": True})
+                LLM_STATUS["engine"] = eng_b
+            except Exception as exc:
+                LLM_STATUS["attempts"].append(
+                    {"model": eng_b, "ok": False, "error": f"{type(exc).__name__}: {exc}"})
+        else:
             LLM_STATUS["attempts"].append(
-                {"model": model, "ok": False,
-                 "error": f"{type(exc).__name__}: {exc}"})
-            logging.getLogger(__name__).warning(
-                "voice-extract: LLM %s falhou (%s: %s) — próximo modelo/mock",
-                model, type(exc).__name__, exc,
-            )
-            continue
-        LLM_STATUS["attempts"].append({"model": model, "ok": True})
-        LLM_STATUS["engine"] = f"openrouter:{model}"
-        break
-    else:
-        return None
+                {"model": "bedrock", "ok": False,
+                 "error": aws_bedrock.BEDROCK_GOVERNANCE_STATE.get("last_error") or "sem resposta"})
+    import httpx
+    if data is None:
+        for url, key, model in cfgs:
+            try:
+                resp = httpx.post(
+                    url,
+                    headers={"Authorization": f"Bearer {key}"},
+                    json={
+                        "model": model,
+                        "temperature": 0,
+                        "response_format": {"type": "json_object"},
+                        "messages": [
+                            {"role": "system", "content": _LLM_PROMPT},
+                            {"role": "user", "content": transcript},
+                        ],
+                    },
+                    timeout=20.0,
+                )
+                resp.raise_for_status()
+                content = resp.json()["choices"][0]["message"]["content"]
+                data = _parse_llm_json(content)
+            except Exception as exc:
+                import logging
+                LLM_STATUS["attempts"].append(
+                    {"model": model, "ok": False,
+                     "error": f"{type(exc).__name__}: {exc}"})
+                logging.getLogger(__name__).warning(
+                    "voice-extract: LLM %s falhou (%s: %s) — próximo modelo/mock",
+                    model, type(exc).__name__, exc,
+                )
+                continue
+            LLM_STATUS["attempts"].append({"model": model, "ok": True})
+            engine_used = f"openrouter:{model}"
+            LLM_STATUS["engine"] = engine_used
+            break
+        else:
+            return None
 
     sector = str(data.get("detected_sector") or "").upper()
     if sector not in ("INDUSTRIA", "AGROPECUARIA", "COMERCIO", "SERVICOS", "TURISMO"):
@@ -431,7 +456,7 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
         extracted_nodes=nodes,
         contaminated_defaults_to_clear=defaults_to_clear,
         confirmation_message_whatsapp=confirmacao,
-        engine=f"openrouter:{model}",
+        engine=engine_used,
     )
 
 
@@ -482,10 +507,13 @@ def interpretar_retorno_gestor(texto: str,
     """
     LLM_STATUS.update({"configured": False, "attempts": [],
                        "engine": None, "error": None})
+    if not (texto or "").strip():
+        LLM_STATUS["error"] = "texto vazio"
+        return None
     cfgs = _llm_models()
-    if not cfgs or not (texto or "").strip():
-        LLM_STATUS["error"] = "OPENROUTER_API_KEY não configurada" if not cfgs \
-            else "texto vazio"
+    has_bedrock = aws_bedrock.bedrock_configured()
+    if not cfgs and not has_bedrock:
+        LLM_STATUS["error"] = "OPENROUTER_API_KEY e AWS Bedrock não configurados"
         return None
     LLM_STATUS["configured"] = True
     lista_docs = "\n".join(f"- {d['doc_id']} :: {d.get('nome', d['doc_id'])}"
@@ -493,6 +521,37 @@ def interpretar_retorno_gestor(texto: str,
     user = (f"DOCUMENTOS EXIGIDOS DO PROCESSO:\n{lista_docs}\n\n"
             f"RETORNO DO GESTOR:\n\"\"\"\n{texto.strip()[:6000]}\n\"\"\"\n\n"
             "Responda APENAS o JSON de classificação.")
+    if has_bedrock:
+        txt_b, eng_b = aws_bedrock.invoke_bedrock_messages([
+            {"role": "system", "content": _PROMPT_ANDAMENTO},
+            {"role": "user", "content": user},
+        ], temperature=0.0, task_tier="reasoning")
+        if txt_b:
+            try:
+                data_b = _parse_llm_json(txt_b)
+                LLM_STATUS["attempts"].append({"model": eng_b, "ok": True})
+                LLM_STATUS["engine"] = eng_b
+                tipo = str(data_b.get("tipo") or "informacao").lower()
+                if tipo not in ("exigencia", "deferimento", "indeferimento",
+                                "complemento", "informacao"):
+                    tipo = "informacao"
+                ids_validos = {d["doc_id"] for d in (docs or [])}
+                return {
+                    "tipo": tipo,
+                    "resumo": str(data_b.get("resumo") or "")[:500],
+                    "protocolo": data_b.get("protocolo"),
+                    "prazo_dias": data_b.get("prazo_dias"),
+                    "itens_exigidos": [str(i)[:300] for i in
+                                       (data_b.get("itens_exigidos") or [])][:10],
+                    "doc_ids_relacionados": [
+                        d for d in (data_b.get("doc_ids_relacionados") or [])
+                        if d in ids_validos],
+                    "status_sugerido": data_b.get("status_sugerido"),
+                    "engine": eng_b,
+                }
+            except Exception as exc:
+                LLM_STATUS["attempts"].append(
+                    {"model": eng_b, "ok": False, "error": f"{type(exc).__name__}: {exc}"})
     import httpx
     for url, key, model in cfgs:
         try:
@@ -881,26 +940,43 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
       passou na validação — os callers seguem com o bundle original.
     """
     cfg = _polish_llm_config()
-    if cfg is None or bundle is None or not bundle.secoes:
+    has_bedrock = aws_bedrock.bedrock_configured()
+    if (cfg is None and not has_bedrock) or bundle is None or not bundle.secoes:
         return None
-    url, key, model = cfg
+    if cfg is not None:
+        url, key, model = cfg
+        provider_prefix = "openrouter"
+    else:
+        url, key, model = "", "", aws_bedrock.bedrock_models()[0][1]
+        provider_prefix = "bedrock"
 
     import logging
     log = logging.getLogger(__name__)
 
     def _polish_section(s: NarrativeSection) -> Optional[str]:
-        ck = hashlib.sha256(f"{model}\x00{s.texto_tokens}".encode()).hexdigest()
+        ck = hashlib.sha256(f"{provider_prefix}:{model}\x00{s.texto_tokens}".encode()).hexdigest()
         with _POLISH_CACHE_LOCK:
             hit = _POLISH_CACHE.get(ck)
         if hit is not None:
             return hit
-        try:
-            candidate = _polish_text_llm(url, key, model, s.texto_tokens)
-        except Exception as exc:
-            log.warning(
-                "narrative-polish: LLM %s falhou na seção %s (%s: %s) — texto determinístico",
-                model, s.secao_id, type(exc).__name__, exc,
-            )
+        candidate: Optional[str] = None
+        if has_bedrock:
+            txt_b, _eng_b = aws_bedrock.invoke_bedrock_messages([
+                {"role": "system", "content": _POLISH_PROMPT},
+                {"role": "user", "content": s.texto_tokens},
+            ], temperature=0.3, task_tier="reasoning")
+            if txt_b:
+                candidate = txt_b.strip()
+        if candidate is None and cfg is not None:
+            try:
+                candidate = _polish_text_llm(url, key, model, s.texto_tokens)
+            except Exception as exc:
+                log.warning(
+                    "narrative-polish: LLM %s falhou na seção %s (%s: %s) — texto determinístico",
+                    model, s.secao_id, type(exc).__name__, exc,
+                )
+                return None
+        if not candidate:
             return None
         if _token_multiset(candidate) != _token_multiset(s.texto_tokens):
             log.warning(
@@ -939,9 +1015,9 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
         return None
 
     engine = (
-        f"openrouter:{model}"
+        f"{provider_prefix}:{model}"
         if polished_count == len(secoes_out)
-        else f"openrouter:{model}:parcial"
+        else f"{provider_prefix}:{model}:parcial"
     )
     out = NarrativeBundle(kind=bundle.kind, secoes=secoes_out, engine=engine)
     out.leaks = [

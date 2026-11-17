@@ -1,0 +1,34 @@
+# Diário de Operação Autônoma Overnight — Desenvolve TO (Tocantins 2045)
+
+Este arquivo registra automaticamente cada ciclo de verificação, auditoria FinOps AWS (`sa-east-1`, teto de US$ 200,00), paridade matemática do motor DAG e status dos serviços (`desenvolveto-prod`, `desenvolveto-core-java`, `obsidian-livesync` e Cofre S3).
+
+---
+
+## Ciclo #001 — Inicialização Overnight (`2026-11-16T23:52:00Z`)
+- **Status Geral**: `OPERACIONAL_ATIVO`
+- **Projeto AWS (`sa-east-1`)**: `634781127625` (`desenvolveto-aws`)
+- **Stack CloudFormation**: `desenvolveto-governance-sa-east-1` (`CREATE_COMPLETE`)
+- **Roteador Amazon Bedrock Frontier (`TaskTier`)**:
+  - `reasoning`: `mistral.mistral-large-3-675b-instruct` (219 ms) -> `deepseek.v3.2` (236 ms) -> `global.anthropic.claude-sonnet-4-6` (957 ms)
+  - `extraction`: `deepseek.v3.2` (236 ms) -> `mistral.mistral-large-3-675b-instruct` (219 ms) -> `qwen.qwen3-next-80b-a3b` (205 ms)
+  - `vision`: `qwen.qwen3-vl-235b-a22b` (331 ms) -> `mistral.mistral-large-3-675b-instruct` (219 ms)
+- **Guardrail Ativo**: `leizat77ge1c` (`desenvolveto-lgpd-dag-guardrail-prod`)
+- **Cofre S3 Ativo**: `s3://desenvolveto-dossies-vault-634781127625-sa-east-1-prod`
+  - Dossiês verificados no cofre:
+    - `dossies/e2e-aws-sa-east-1/Dossie_Eletronico_Completo.zip` (`137.497 bytes`)
+    - `dossies/e2e-ce7c1b04/Dossie_Eletronico_Completo.zip` (`138.724 bytes`)
+    - `dossies/e2e-8fd16c43/Dossie_Eletronico_Completo.zip` (`137.193 bytes`, ciclo paralelo concluído em `1.723 ms`)
+- **Consumo Acumulado de Créditos AWS**: `< US$ 0,02` de `US$ 200,00` (`99,99%` disponível)
+- **Suíte de Testes e Paridade Golden Master**: `72 passed` | `VPL Corrigido = R$ 417.339,34` | `VPL Legado = R$ 457.413,06` | `Usos == Fontes (resíduo R$ 0,00)`
+
+---
+
+## Ciclo #002 — Auto-Ancoragem Proporcional nos Casos-Base TO (`PRESETS_TO`) + Orquestrador E2E Paralelo (`2026-11-17T00:10:00Z`)
+- **Fase 1 (OBSERVAR)**:
+  - Verificado `/health` (`status: ok`, `uptime_s: 1104`) e `/aws/governance-status` (`remaining_usd: 199.9916 USD`, `primary_model: mistral.mistral-large-3-675b-instruct`).
+  - Inspecionados os projetos persistidos no Supabase e o comportamento do `POST /projects/run-e2e-cycle`: constatado que relatos livres por voz/texto de micro e pequenos produtores (ex.: 500 kg/mês de queijo ou 800 kg/mês de charque artesanal) herdavam sem escala o CAPEX e a folha de 2.000 t/ano do caso industrial Duty Charque, distorcendo o VPL para negativo.
+  - Protegido `.gitignore` contra inclusão acidental de `obsidian-vault/Segredos e acessos.md`.
+- **Fase 2 e 3 (DIAGNOSTICAR & PRIORIZAR)**:
+  - **Frente Escolhida (M115)**: Implementar `match_and_scale_preset_to_inputs` em `src/presets_to.py` integrado ao `POST /projects/run-e2e-cycle`, ancorando automaticamente o relato do produtor ao caso-base setorial do Tocantins (`queijo_coalho`, `polpa_frutas`, `farinha_mandioca`, `mel_abelhas`, `piscicultura_tilapia`, `ceramica_tijolo`, `capim_dourado_artesanato`, `bovinocultura_corte`, `energia_solar_rural`, `charque_bovino`) com escalonamento econômico de CAPEX/folha ($\text{escala} = \text{razão\_ROB}^{0,75} \in [0,10; 2,50]$) quando o produtor ainda não informou orçamento discriminado, preservando intacto o Golden Master.
+  - Documentado ADR durável em `obsidian-vault/Desenvolve TO/Decisões/ADR-004 Roteador Multi-Modelo Bedrock sa-east-1 e Despacho Multi-Agencia.md`.
+

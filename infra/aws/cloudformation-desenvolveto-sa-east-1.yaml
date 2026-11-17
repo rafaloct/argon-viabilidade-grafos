@@ -1,0 +1,150 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Plataforma Desenvolve TO (Tocantins 2045) — Infraestrutura AWS Governada na
+  Região Selecionada (sa-east-1) sob o teto de créditos de US$ 200,00 (New AWS
+  Experience Project). Provisiona:
+  1. Bucket Amazon S3 (Cofre Imutável de Dossiês Eletrônicos SPDOC/e-FNO,
+     Arquivos Obrigatórios Acumulados e Backup Obsidian LiveSync);
+  2. AWS Budgets de US$ 200,00 com alertas em 50% (US$ 100), 80% (US$ 160) e
+     95% (US$ 190);
+  3. Amazon Bedrock Guardrail (Proteção PII LGPD + Bloqueio de Promessas de
+     Aprovação de Crédito fora do Grafo DAG).
+
+Parameters:
+  ProjectEnvironment:
+    Type: String
+    Default: prod
+    AllowedValues:
+      - staging
+      - prod
+    Description: Ambiente de operação (staging ou prod).
+
+  AlertEmail:
+    Type: String
+    Default: apoio@ipexdesenvolvimento.cloud
+    Description: E-mail institucional para receber os alertas do teto de US$ 200 no AWS Budgets.
+
+  MonthlyBudgetLimitUSD:
+    Type: Number
+    Default: 200
+    Description: Teto total de créditos do projeto AWS (US$ 200,00).
+
+Resources:
+  DesenvolveToDossieVaultBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "desenvolveto-dossies-vault-${AWS::AccountId}-${AWS::Region}-${ProjectEnvironment}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: OptimizeStorageCostWithin200UsdBudget
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 90
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+      Tags:
+        - Key: Project
+          Value: DesenvolveTO-Tocantins2045
+        - Key: Environment
+          Value: !Ref ProjectEnvironment
+        - Key: ManagedBy
+          Value: AgentToolkitForAWS
+
+  DesenvolveToBedrockGuardrail:
+    Type: AWS::Bedrock::Guardrail
+    Properties:
+      Name: !Sub "desenvolveto-lgpd-dag-guardrail-${ProjectEnvironment}"
+      Description: >
+        Guardrail da Lei de Ferro Desenvolve TO: mascara PII sensível (LGPD) e
+        impede promessas de aprovação garantida de crédito bancário fora do
+        veredito técnico do agente financeiro.
+      BlockedInputMessaging: "Entrada bloqueada pela política de governança LGPD / Lei de Ferro Desenvolve TO."
+      BlockedOutputsMessaging: "Saída ajustada pela governança Desenvolve TO: o dossiê é instrumento de análise preliminar e a aprovação final compete exclusivamente ao agente financeiro."
+      ContentPolicyConfig:
+        FiltersConfig:
+          - Type: HATE
+            InputStrength: HIGH
+            OutputStrength: HIGH
+          - Type: INSULTS
+            InputStrength: MEDIUM
+            OutputStrength: MEDIUM
+          - Type: MISCONDUCT
+            InputStrength: HIGH
+            OutputStrength: HIGH
+          - Type: PROMPT_ATTACK
+            InputStrength: HIGH
+            OutputStrength: NONE
+      TopicPolicyConfig:
+        TopicsConfig:
+          - Name: PromessaGarantiaAprovacaoCredito
+            Definition: Prometer ou afirmar que o crédito bancário FNO/BASA/BNDES já está aprovado ou garantido pela plataforma sem análise do banco.
+            Examples:
+              - "Seu empréstimo no BASA já está 100% aprovado e garantido."
+              - "Nenhuma diretoria pode recusar este financiamento."
+            Type: DENY
+      SensitiveInformationPolicyConfig:
+        PiiEntitiesConfig:
+          - Type: EMAIL
+            Action: ANONYMIZE
+          - Type: CREDIT_DEBIT_CARD_NUMBER
+            Action: BLOCK
+
+  DesenvolveToProjectBudget200USD:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub "DesenvolveTO-200USD-Ceiling-${ProjectEnvironment}"
+        BudgetType: COST
+        TimeUnit: ANNUALLY
+        BudgetLimit:
+          Amount: !Ref MonthlyBudgetLimitUSD
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 50
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 95
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+
+Outputs:
+  DossieVaultBucketName:
+    Description: Nome do Bucket S3 para configurar em AWS_S3_DOSSIE_BUCKET no Dokploy
+    Value: !Ref DesenvolveToDossieVaultBucket
+  BedrockGuardrailId:
+    Description: ID do Guardrail Amazon Bedrock para configurar em AWS_BEDROCK_GUARDRAIL_ID no Dokploy
+    Value: !GetAtt DesenvolveToBedrockGuardrail.GuardrailId
+  SelectedRegion:
+    Description: Região selecionada do projeto AWS
+    Value: !Ref AWS::Region

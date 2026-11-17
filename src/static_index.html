@@ -1454,6 +1454,23 @@
             </details>
           </div>
 
+          <div class="cred-review socio-panel" id="agencyDispatchPanel" style="margin-top: 0.85rem;">
+            <details id="agencyDispatchDetails">
+              <summary>🏛️ Revisão Trabalhista, Acúmulo de Arquivos Obrigatórios e Despacho para Agências Competentes (Ciclo Tabela Inicial)</summary>
+              <p class="trilha-sub" style="margin: 0.55rem 0 0;">
+                Prepara a revisão preventiva dos processos trabalhistas (CNDT/TST, CRF-FGTS, INSS, quadro de pessoal e encargos),
+                organiza o cofre de arquivos obrigatórios por canal de emissão e gera a <b>Minuta de Despacho Formal com Canhoto de Protocolo</b>
+                para levar presencialmente à agência competente no seu município.
+              </p>
+              <div class="trilha-nav" style="margin-top: 0.7rem; gap: 0.5rem; flex-wrap: wrap;">
+                <button class="btn btn-accent" id="btnRunFullE2E" onclick="runFullE2ECycle()">⚡ Executar Ciclo Completo Ponta a Ponta (Bedrock Frontier + S3 Vault)</button>
+                <button class="btn btn-primary" id="btnAgencyDispatch" onclick="requestAgencyDispatch()">Gerar Revisão Trabalhista e Roteiro de Agências</button>
+                <button class="btn btn-secondary" onclick="downloadAgencyDispatchMd()">📄 Baixar Minuta de Despacho c/ Canhoto (.md)</button>
+              </div>
+              <div id="agencyDispatchResult" style="margin-top: 0.75rem;"></div>
+            </details>
+          </div>
+
           <h3 style="margin-top: 1.25rem;">Seus documentos para o banco</h3>
           <p class="trilha-sub">Prontos para protocolo no Banco da Amazônia (e-FNO), BNDES ou editais de fomento.</p>
           <div class="trilha-doc-row">
@@ -5014,6 +5031,7 @@
         `<button class="btn btn-secondary" onclick="procMudarStatus('${p.id}','${s}')">→ ${_PROC_STATUS[s] || s}</button>`).join('') : '';
       const zipBtn = `<button class="btn btn-secondary" onclick="procBaixarZip('${p.id}')">📦 ZIP do dossiê</button>`;
       const memBtn = `<button class="btn btn-secondary" onclick="procMemorial('${p.id}')">📄 Memorial contextual</button>`;
+      const despPrepBtn = `<button class="btn btn-secondary" onclick="procDespachoPreparado('${p.id}')">🏛️ Despacho p/ Agência & Trabalhista</button>`;
       const posseBtn = !p.responsavel
         ? `<button class="btn btn-secondary" onclick="procAssumir('${p.id}')">✋ Assumir processo</button>`
         : `<button class="btn btn-secondary" onclick="procDevolver('${p.id}')">↩ Devolver à fila</button>`;
@@ -5096,7 +5114,7 @@
           ${p.orgao_destino ? `<span class="proc-kv">→ ${p.orgao_destino}</span>` : ''}
           ${p.despacho_protocolo ? `<span class="badge badge-accent">protocolo ${p.despacho_protocolo}</span>` : ''}
         </div>
-        <div class="proc-transitions">${transBotoes}${zipBtn}${memBtn}${posseBtn}</div>
+        <div class="proc-transitions">${transBotoes}${zipBtn}${memBtn}${despPrepBtn}${posseBtn}</div>
         ${prontidaoHtml}
         ${acaoHtml}
         <div id="proc-memorial"></div>
@@ -5296,6 +5314,129 @@
           <span class="proc-kv">evidências reais do dossiê + KPIs do grafo</span></div>${secs}${aviso}${unres}`;
       } catch (e) {
         box.innerHTML = `<div class="error-msg">Erro ao gerar memorial: ${e.message}</div>`;
+      }
+    }
+
+    async function procDespachoPreparado(procId) {
+      const box = document.getElementById('proc-memorial');
+      if (!box) return;
+      box.innerHTML = '<div class="proc-kv">🏛️ preparando revisão trabalhista, cofre documental e despacho para agência competente…</div>';
+      try {
+        const r = await authFetch(`/processos/${procId}/despacho-preparado`);
+        const d = await r.json();
+        if (!r.ok) { box.innerHTML = `<div class="error-msg">${escHTML(d.detail || 'falha')}</div>`; return; }
+        box.innerHTML = _renderAgencyDispatchHTML(d);
+      } catch (e) {
+        box.innerHTML = `<div class="error-msg">Erro ao preparar despacho: ${escHTML(e.message)}</div>`;
+      }
+    }
+
+    function _renderAgencyDispatchHTML(d) {
+      const trab = d.revisao_plano_e_processos_trabalhistas || {};
+      const cofre = d.cofre_acumulo_arquivos_obrigatorios || {};
+      const ags = d.roteiro_agencias_competentes || [];
+      const ciclo = d.fechamento_ciclo_tabela_inicial || {};
+      const obsHtml = (trab.obrigacoes_trabalhistas || []).map(o =>
+        `<li><b>${escHTML(o.codigo)}</b> — ${escHTML(o.titulo)} <span class="badge">${escHTML(o.status)}</span> · <a href="${_oppHref(o.url_emissao)}" target="_blank" rel="noopener">Emitir / Conferir</a></li>`
+      ).join('');
+      const revHtml = (trab.pontos_revisao_plano || []).map(pt =>
+        `<li><b>${escHTML(pt.eixo)}</b>: ${escHTML(pt.diagnostico)} → <i>${escHTML(pt.acao_recomendada)}</i></li>`
+      ).join('');
+      const agsHtml = ags.map(a =>
+        `<div class="memorial-secao" style="margin-top:0.5rem;">
+          <h4>Passo ${a.ordem} — ${escHTML(a.entidade_competente)}</h4>
+          <p class="proc-kv"><b>Onde ir:</b> ${escHTML(a.onde_ir)} · <b>Quem procurar:</b> ${escHTML(a.quem_procurar)}</p>
+          <p style="font-size:0.84rem;"><b>Demanda:</b> ${escHTML(a.demanda_a_resolver)}</p>
+          <p class="proc-kv"><b>Saída exigida:</b> ${escHTML(a.comprovante_saida)}</p>
+        </div>`
+      ).join('');
+      return `
+        <div class="doc-item">
+          <strong>🏛️ Despacho Preparado para Agências Competentes & Revisão Trabalhista</strong>
+          <span class="proc-kv">Ciclo Tabela Inicial: ${ciclo.etapas_concluidas || 0}/${ciclo.total_etapas || 5} etapas · Acúmulo documental: ${cofre.indice_acumulo_pct || 0}% (${cofre.total_ja_acumulados || 0}/${cofre.total_documentos_mapeados || 0})</span>
+        </div>
+        <div class="memorial-secao">
+          <h4>👷 Conformidade Trabalhista e Geração de Empregos (${trab.empregos_diretos_formais || 0} diretos + ${trab.empregos_indiretos_estimados_to1993 || 0} indiretos Matriz 1993)</h4>
+          <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${obsHtml}</ul>
+          <h4 style="margin-top:0.5rem;">🔍 Revisão Preventiva do Plano</h4>
+          <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${revHtml}</ul>
+        </div>
+        ${agsHtml}
+      `;
+    }
+
+    async function requestAgencyDispatch() {
+      const box = document.getElementById('agencyDispatchResult');
+      if (!box) return;
+      box.innerHTML = '<div class="proc-kv">🏛️ Calculando revisão trabalhista, cofre de arquivos e roteiro de agências…</div>';
+      try {
+        const inputs = typeof collectTrilhaInputs === 'function' ? collectTrilhaInputs() : {};
+        const r = await fetch('/projects/agency-dispatch', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({inputs}),
+        });
+        const d = await r.json();
+        if (!r.ok) {
+          box.innerHTML = `<div class="error-msg">${escHTML(d.detail || 'Não foi possível gerar o despacho.')}</div>`;
+          return;
+        }
+        box.innerHTML = _renderAgencyDispatchHTML(d);
+      } catch (e) {
+        box.innerHTML = `<div class="error-msg">Falha de conexão ao gerar roteiro: ${escHTML(e.message)}</div>`;
+      }
+    }
+
+    async function runFullE2ECycle() {
+      const box = document.getElementById('agencyDispatchResult');
+      if (!box) return;
+      box.innerHTML = '<div class="proc-kv">⚡ Executando ciclo completo ponta a ponta em paralelo (Amazon Bedrock Frontier 675B/671B + Grafo DAG + 4 Despachos + Cofre S3 sa-east-1)…</div>';
+      try {
+        const inputs = typeof collectTrilhaInputs === 'function' ? collectTrilhaInputs() : {};
+        const r = await fetch('/projects/run-e2e-cycle', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({inputs, archive_s3: true}),
+        });
+        const d = await r.json();
+        if (!r.ok) {
+          box.innerHTML = `<div class="error-msg">${escHTML(d.detail || 'Falha no ciclo ponta a ponta.')}</div>`;
+          return;
+        }
+        const tm = d.timings_ms || {};
+        const md = d.models_used || {};
+        const headerE2E = `
+          <div class="doc-item" style="background:var(--verdict-bg,#EDF6F3); padding:0.65rem 0.9rem; border-radius:8px; margin-bottom:0.6rem;">
+            <strong>⚡ Ciclo Ponta a Ponta Concluído em ${tm.total_wall_clock_ms || 0} ms</strong>
+            <div class="proc-kv">Motor IA: <b>${escHTML(md.narrative_reasoning || 'Bedrock Frontier')}</b> · DAG: ${tm['2_dag_engine_ms'] || 0} ms · ZIP Paralelo (${((d.dossie_zip_size_bytes || 0)/1024).toFixed(1)} KB): ${tm['6_dossie_zip_parallel_ms'] || 0} ms</div>
+            ${d.s3_vault_uri ? `<div class="proc-kv">🔒 Arquivado no Cofre S3 sa-east-1: <code>${escHTML(d.s3_vault_uri)}</code> (${tm['7_s3_vault_archive_ms'] || 0} ms)</div>` : ''}
+          </div>
+        `;
+        box.innerHTML = headerE2E + _renderAgencyDispatchHTML(d);
+      } catch (e) {
+        box.innerHTML = `<div class="error-msg">Erro ao executar ciclo ponta a ponta: ${escHTML(e.message)}</div>`;
+      }
+    }
+
+    async function downloadAgencyDispatchMd() {
+      try {
+        const inputs = typeof collectTrilhaInputs === 'function' ? collectTrilhaInputs() : {};
+        const r = await fetch('/projects/agency-dispatch?formato=md', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({inputs}),
+        });
+        if (!r.ok) { alert('Preencha os dados básicos do projeto antes de baixar a minuta.'); return; }
+        const md = await r.text();
+        const blob = new Blob([md], {type: 'text/markdown;charset=utf-8'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Despacho_Preparado_Agencia_Competente.md';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } catch (e) {
+        alert('Erro ao baixar minuta: ' + e.message);
       }
     }
 
