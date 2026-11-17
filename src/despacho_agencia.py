@@ -834,6 +834,88 @@ def avaliar_cobertura_garantias_bancarias(
     }
 
 
+def avaliar_ciclo_financeiro_capital_giro(
+    inp: Any,
+    kpis: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Memória Analítica de Capital de Giro e Ciclo Financeiro (Modelo Fleuriet):
+    compara NCG no Ano 1 (ramp-up) vs. maturidade (último ano), calcula o ciclo
+    financeiro líquido em dias (PMRE + PMRV - PMPC), cobertura em dias de
+    faturamento e adequação do capital de giro associado (FNO/BASA)."""
+    d = _as_dict(inp)
+    proj = kpis.get("projecao_anual") or {}
+    cg = kpis.get("capital_giro_detalhado") or {}
+
+    ncg_serie = proj.get("necessidade_giro_rs") or []
+    rob_serie = proj.get("rob_rs") or []
+    ncg_ano1 = float(ncg_serie[0]) if ncg_serie else 0.0
+    ncg_maturidade = float(ncg_serie[-1]) if ncg_serie else ncg_ano1
+    rob_ano1 = float(rob_serie[0]) if rob_serie else 0.0
+    rob_maturidade = float(rob_serie[-1]) if rob_serie else rob_ano1
+
+    caixa_min_ano1 = float((cg.get("caixa_minimo_rs") or [0.0])[0] or 0.0)
+    giro_assoc_ano1 = float((cg.get("fco_capital_giro_associado_rs") or [0.0])[0] or 0.0)
+    cap_giro_proprio_ano1 = float((cg.get("capital_giro_proprio_rs") or [0.0])[0] or 0.0)
+    cred_fornec_ano1 = float((cg.get("credito_fornecedores_rs") or [0.0])[0] or 0.0)
+    desc_dup_ano1 = float((cg.get("desconto_duplicatas_rs") or [0.0])[0] or 0.0)
+
+    pmre_dias = (
+        float(d.get("prazo_estoque_mp_dias") or 0.0)
+        + float(d.get("prazo_estoque_ms_dias") or 0.0)
+        + float(d.get("prazo_estoque_pa_dias") or 0.0)
+    )
+    pmrv_dias = float(d.get("prazo_medio_vendas_dias") or 0.0)
+    pmpc_dias = float(d.get("prazo_fornecedores_dias") or 0.0)
+    ciclo_operacional_dias = round(pmre_dias + pmrv_dias, 1)
+    ciclo_financeiro_dias = round(ciclo_operacional_dias - pmpc_dias, 1)
+
+    dias_faturamento_cobertos_ano1 = (
+        round((ncg_ano1 / (rob_ano1 / 360.0)), 1) if rob_ano1 > 0 else 0.0
+    )
+    cobertura_giro_assoc_pct = (
+        round((giro_assoc_ano1 / ncg_ano1) * 100.0, 2) if ncg_ano1 > 0 else 0.0
+    )
+    expansao_ncg_rampup_maturidade_rs = round(max(0.0, ncg_maturidade - ncg_ano1), 2)
+    descasamento_rampup = ciclo_financeiro_dias > 30.0 or cap_giro_proprio_ano1 > giro_assoc_ano1
+
+    recomendacoes: List[str] = []
+    if descasamento_rampup:
+        recomendacoes.append(
+            f"Ciclo financeiro de {ciclo_financeiro_dias:.1f} dias exige reserva própria de "
+            f"{_fmt_brl(cap_giro_proprio_ano1)} no Ano 1 além do giro associado ({_fmt_brl(giro_assoc_ano1)})."
+        )
+    if expansao_ncg_rampup_maturidade_rs > 0:
+        recomendacoes.append(
+            f"Prever retenção gradual de lucros de {_fmt_brl(expansao_ncg_rampup_maturidade_rs)} "
+            f"entre o Ano 1 e a maturidade para suportar o crescimento da NCG sem pressionar o caixa."
+        )
+    if not recomendacoes:
+        recomendacoes.append(
+            "Ciclo financeiro equilibrado (PMPC compensa estoques e recebíveis); giro associado cobre a operação inicial."
+        )
+
+    return {
+        "modelo": "Fleuriet (IOG / NCG vs. Fontes Cíclicas)",
+        "ncg_ano1_rs": round(ncg_ano1, 2),
+        "ncg_ano1_fmt": _fmt_brl(ncg_ano1),
+        "ncg_maturidade_rs": round(ncg_maturidade, 2),
+        "ncg_maturidade_fmt": _fmt_brl(ncg_maturidade),
+        "expansao_ncg_rampup_maturidade_rs": expansao_ncg_rampup_maturidade_rs,
+        "caixa_minimo_ano1_rs": round(caixa_min_ano1, 2),
+        "financiamento_giro_associado_rs": round(giro_assoc_ano1, 2),
+        "financiamento_giro_associado_fmt": _fmt_brl(giro_assoc_ano1),
+        "capital_giro_proprio_ano1_rs": round(cap_giro_proprio_ano1, 2),
+        "credito_fornecedores_ano1_rs": round(cred_fornec_ano1, 2),
+        "desconto_duplicatas_ano1_rs": round(desc_dup_ano1, 2),
+        "cobertura_giro_associado_pct": cobertura_giro_assoc_pct,
+        "dias_faturamento_cobertos_ano1": dias_faturamento_cobertos_ano1,
+        "ciclo_operacional_dias": ciclo_operacional_dias,
+        "ciclo_financeiro_dias": ciclo_financeiro_dias,
+        "descasamento_caixa_rampup": descasamento_rampup,
+        "recomendacoes_comite": recomendacoes,
+    }
+
+
 def gerar_despachos_por_entidade(pacote: Dict[str, Any]) -> List[Dict[str, str]]:
     """Gera as 4 minutas formais de despacho/requerimento preparadas para as
     pessoas reais levarem às entidades competentes (incluindo o Termo Tripartite
@@ -1386,6 +1468,16 @@ def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
             f"- **Redução Tributária Estimada**: ICMS nominal de {inc_est.get('aliquota_icms_nominal_pct', 18.0):.1f}% para carga efetiva de {inc_est.get('aliquota_efetiva_recomendada_pct', 2.0):.1f}% ({_fmt_brl(inc_est.get('economia_icms_anual_estimada_rs', 0.0))}/ano no Ano 1)",
         ]
 
+    cg_fleuriet = pacote.get("ciclo_financeiro_capital_giro") or {}
+    if cg_fleuriet:
+        linhas += [
+            "",
+            "### 2.6 Memória Analítica de Capital de Giro e Ciclo Financeiro (Modelo Fleuriet)",
+            "",
+            f"- **NCG Ano 1 → Maturidade**: {cg_fleuriet.get('ncg_ano1_fmt')} → {cg_fleuriet.get('ncg_maturidade_fmt')} (Cobertura de {cg_fleuriet.get('dias_faturamento_cobertos_ano1', 0.0):.1f} dias de faturamento no Ano 1)",
+            f"- **Ciclo Operacional / Financeiro**: {cg_fleuriet.get('ciclo_operacional_dias', 0.0):.1f} dias / **{cg_fleuriet.get('ciclo_financeiro_dias', 0.0):.1f} dias** (Giro associado FNO: {cg_fleuriet.get('financiamento_giro_associado_fmt')})",
+        ]
+
     linhas += [
         "",
         "## 3. INVENTÁRIO DE ACÚMULO DE ARQUIVOS OBRIGATÓRIOS NO DOSSIÊ",
@@ -1600,6 +1692,7 @@ def build_agency_dispatch_package(
     prontidao_score = calcular_score_prontidao_protocolo(kpis, trabalhista, cofre)
     cobertura_garantias = avaliar_cobertura_garantias_bancarias(inp, kpis)
     incentivos_estaduais = avaliar_enquadramento_incentivos_estaduais_to(inp, kpis)
+    ciclo_giro = avaliar_ciclo_financeiro_capital_giro(inp, kpis)
     resumo_projeto["score_prontidao_protocolo_0_100"] = prontidao_score["score_0_100"]
     resumo_projeto["faixa_prontidao_protocolo"] = prontidao_score["faixa_prontidao"]
     resumo_projeto["indice_cobertura_garantias_pct"] = cobertura_garantias["indice_cobertura_garantias_pct"]
@@ -1614,6 +1707,7 @@ def build_agency_dispatch_package(
         "score_prontidao_protocolo": prontidao_score,
         "cobertura_garantias_bancarias": cobertura_garantias,
         "enquadramento_incentivos_estaduais_to": incentivos_estaduais,
+        "ciclo_financeiro_capital_giro": ciclo_giro,
         "revisao_plano_e_processos_trabalhistas": trabalhista,
         "cofre_acumulo_arquivos_obrigatorios": cofre,
         "roteiro_agencias_competentes": agencias,

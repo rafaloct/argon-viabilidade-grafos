@@ -38,7 +38,8 @@
 | M118 | Resumo Mobile-Ready / WhatsApp do Roteiro do Portador (`render_resumo_whatsapp_portador` + `formato=whatsapp` nas rotas de despacho + botão `📲 Copiar Roteiro p/ WhatsApp` na UI) | pytest 682 verdes | ✅ PR #30 `282498d` |
 | M119 | Simulador de Sensibilidade de Solvência sob Estresse (`simular_sensibilidade_solvencia_estresse`: `DSCR-CFADS` e Folga de Bodmer sob `-10%` receita e `+10%` matéria-prima) integrado à Revisão Preventiva do Plano | pytest 683 verdes | ✅ PR #31 `b26b98c` |
 | M120 | Score de Prontidão para Protocolo Bancário (`calcular_score_prontidao_protocolo`: 0–100 nos 4 pilares contábil, solvência, trabalhista e cofre documental) | pytest 683 verdes | ✅ PR #32 `9adea87` |
-| M121+M123 | Orquestração paralela: Cobertura de Garantias Reais (`130%` FNO/BASA + `FGO`/`FGI`/`FAMPE`) e Enquadramento Fiscal Estadual TO (`PROINDÚSTRIA`/`PROSPERAR`/`TARE-TO` em `DESPACHO_01`) | pytest 685 verdes | ✅ PR #33 |
+| M121+M123 | Orquestração paralela: Cobertura de Garantias Reais (`130%` FNO/BASA + `FGO`/`FGI`/`FAMPE`) e Enquadramento Fiscal Estadual TO (`PROINDÚSTRIA`/`PROSPERAR`/`TARE-TO` em `DESPACHO_01`) | pytest 685 verdes | ✅ PR #33 `3d8b66a` |
+| M122 | Memória Analítica de Capital de Giro e Ciclo Financeiro Fleuriet (`avaliar_ciclo_financeiro_capital_giro`: NCG Ano 1→Maturidade, dias cobertos, giro associado FNO) | pytest 686 verdes | ✅ PR #34 |
 
 ## Integrações operacionais (verificadas live)
 

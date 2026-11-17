@@ -398,6 +398,21 @@ def test_state_tax_incentives_prosperar_proindustria_in_agency_dispatch():
     assert inc["tipologia_pndr"] in desp_01["minuta_texto"]
 
 
+def test_fleuriet_working_capital_cycle_in_agency_dispatch():
+    resp = client.post("/projects/agency-dispatch", json={"inputs": {}})
+    assert resp.status_code == 200
+    data = resp.json()
+    cg = data["ciclo_financeiro_capital_giro"]
+    assert cg["modelo"].startswith("Fleuriet")
+    assert cg["ncg_ano1_rs"] > 0
+    assert cg["ncg_maturidade_rs"] >= cg["ncg_ano1_rs"]
+    assert cg["financiamento_giro_associado_rs"] > 0
+    assert cg["dias_faturamento_cobertos_ano1"] > 0
+    assert len(cg["recomendacoes_comite"]) >= 1
+    assert "Modelo Fleuriet" in data["minuta_despacho_agencia_md"]
+
+
+
 
 
 
