@@ -385,6 +385,7 @@ def projects_evaluate(
 ) -> dict:
     inp = _parse_inputs(body.inputs)
     dag = FinancialViabilityDAG(inp)
+    _py_t0 = time.perf_counter()
     try:
         result = dag.evaluate()
     except ZeroDivisionError as exc:
@@ -392,6 +393,7 @@ def projects_evaluate(
             status_code=422,
             detail=f"Divisão por zero durante a avaliação do DAG: {exc}",
         )
+    py_latency_ms = round((time.perf_counter() - _py_t0) * 1000.0, 2)
 
     inputs_payload = body.inputs if isinstance(body.inputs, dict) else dataclasses.asdict(inp)
     if java_bridge.is_java_primary():
@@ -404,6 +406,11 @@ def projects_evaluate(
         threading.Thread(
             target=java_bridge.run_shadow_compare,
             args=(inputs_payload, result),
+            kwargs={
+                "canonical_case": inp.razao_social,
+                "corrigir_bugs_legado": inp.corrigir_bugs_planilha_legada,
+                "python_latency_ms": py_latency_ms,
+            },
             daemon=True,
         ).start()
 

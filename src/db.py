@@ -93,3 +93,17 @@ def get_client() -> Optional[SupabaseRest]:
         return None
     url = os.environ.get("SUPABASE_URL", DEFAULT_SUPABASE_URL).strip() or DEFAULT_SUPABASE_URL
     return SupabaseRest(url=url, key=key)
+
+
+def get_service_role_client(schema: str = DEFAULT_SCHEMA) -> Optional[SupabaseRest]:
+    """Retorna cliente PostgREST autenticado estritamente com ``SUPABASE_SERVICE_ROLE_KEY``.
+
+    Não faz fallback para ``SUPABASE_KEY`` (anon), garantindo que tabelas com RLS
+    restrita a ``service_role`` (ex.: ``fco_core.parity_audit_logs``) só gravem
+    quando a credencial privilegiada estiver configurada no ambiente.
+    """
+    key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    if not key:
+        return None
+    url = os.environ.get("SUPABASE_URL", DEFAULT_SUPABASE_URL).strip() or DEFAULT_SUPABASE_URL
+    return SupabaseRest(url=url, key=key, schema=schema)

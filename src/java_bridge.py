@@ -18,6 +18,8 @@ from typing import Any
 
 import httpx
 
+from src import db
+
 _log = logging.getLogger(__name__)
 
 TOLERANCE_RS = 0.01
@@ -50,9 +52,28 @@ _PARITY_STATS: dict[str, Any] = {
     "total_runs": 0,
     "passed_runs": 0,
     "failed_runs": 0,
+    "persisted_runs": 0,
+    "persist_errors": 0,
     "last_diff_rs": 0.0,
     "last_status": "IDLE",
 }
+
+
+def get_parity_audit_schema() -> str:
+    explicit = os.getenv("PARITY_AUDIT_SCHEMA", "").strip()
+    if explicit:
+        return explicit
+    env_name = (os.getenv("PARITY_ENVIRONMENT") or os.getenv("APP_ENV") or os.getenv("ENVIRONMENT") or "").strip().lower()
+    if env_name == "staging":
+        return "fco_core_staging"
+    return "fco_core"
+
+
+def get_parity_environment() -> str:
+    explicit = (os.getenv("PARITY_ENVIRONMENT") or os.getenv("APP_ENV") or os.getenv("ENVIRONMENT") or "").strip().lower()
+    if explicit:
+        return explicit[:20]
+    return "staging" if get_parity_audit_schema() == "fco_core_staging" else "production"
 
 
 def get_java_core_url() -> str:
@@ -150,9 +171,71 @@ def record_parity_run(report: dict[str, Any], latency_ms: float | None = None) -
         _log.warning("java_bridge parity FAIL: %s", report.get("discrepancies"))
 
 
-def run_shadow_compare(inputs_dict: dict[str, Any], py_res: dict[str, Any]) -> None:
+def persist_parity_audit_log(
+    report: dict[str, Any],
+    *,
+    java_latency_ms: float | None = None,
+    python_latency_ms: float | None = None,
+    canonical_case: str | None = None,
+    corrigir_bugs_legado: bool = True,
+    project_id: str | None = None,
+) -> bool:
+    """Persiste um evento de paridade no ledger ``parity_audit_logs`` via ``service_role``.
+
+    Colunas ``vpl_diff_rs`` e ``usos_diff_rs`` são geradas no Postgres e não
+    devem ser enviadas no payload de inserção.
+    """
+    schema = get_parity_audit_schema()
+    client = db.get_service_role_client(schema=schema)
+    if client is None:
+        return False
+
+    row: dict[str, Any] = {
+        "environment": get_parity_environment(),
+        "canonical_case": (canonical_case or "SHADOW_EVALUATE")[:120],
+        "corrigir_bugs_legado": bool(corrigir_bugs_legado),
+        "python_vpl_rs": float(report.get("python_vpl_rs") or 0.0),
+        "java_vpl_rs": float(report.get("java_vpl_rs") or 0.0),
+        "python_usos_rs": float(report.get("python_usos_rs") or 0.0),
+        "java_usos_rs": float(report.get("java_usos_rs") or 0.0),
+        "python_fno_rs": float(report.get("python_fno_rs") or 0.0),
+        "java_fno_rs": float(report.get("java_fno_rs") or 0.0),
+        "shared_keys_checked": int(report.get("shared_keys_checked") or 0),
+        "shared_keys_matched": int(report.get("shared_keys_matched") or 0),
+        "parity_passed": bool(report.get("parity_passed")),
+        "discrepancies": report.get("discrepancies") or [],
+    }
+    if project_id:
+        row["project_id"] = project_id
+    if java_latency_ms is not None:
+        row["java_latency_ms"] = round(float(java_latency_ms), 2)
+    if python_latency_ms is not None:
+        row["python_latency_ms"] = round(float(python_latency_ms), 2)
+
+    try:
+        client.insert("parity_audit_logs", row)
+        _PARITY_STATS["persisted_runs"] += 1
+        _PARITY_STATS["last_persisted_at"] = datetime.now(timezone.utc).isoformat()
+        return True
+    except Exception as exc:
+        _PARITY_STATS["persist_errors"] += 1
+        _log.warning("java_bridge parity_audit_logs insert failed (%s): %s", schema, exc)
+        return False
+    finally:
+        client.close()
+
+
+def run_shadow_compare(
+    inputs_dict: dict[str, Any],
+    py_res: dict[str, Any],
+    *,
+    canonical_case: str | None = None,
+    corrigir_bugs_legado: bool = True,
+    python_latency_ms: float | None = None,
+    project_id: str | None = None,
+) -> None:
     """Executa em thread daemon após a resposta Python: chama o Core Java,
-    compara os blocos compartilhados (<=R$0,01) e registra no placar de paridade."""
+    compara os blocos compartilhados (<=R$0,01), atualiza o placar e persiste em ``parity_audit_logs``."""
     java_res, latency_ms = call_java_evaluate(inputs_dict)
     if java_res is None:
         _PARITY_STATS["total_runs"] += 1
@@ -162,7 +245,16 @@ def run_shadow_compare(inputs_dict: dict[str, Any], py_res: dict[str, Any]) -> N
         _PARITY_STATS["last_run_at"] = datetime.now(timezone.utc).isoformat()
         _log.warning("java_bridge shadow: Java Core inalcançável (%sms)", latency_ms)
         return
-    record_parity_run(compare_evaluation_payloads(py_res, java_res), latency_ms)
+    report = compare_evaluation_payloads(py_res, java_res)
+    record_parity_run(report, latency_ms)
+    persist_parity_audit_log(
+        report,
+        java_latency_ms=latency_ms,
+        python_latency_ms=python_latency_ms,
+        canonical_case=canonical_case or str(inputs_dict.get("razao_social") or "SHADOW_EVALUATE"),
+        corrigir_bugs_legado=corrigir_bugs_legado,
+        project_id=project_id,
+    )
 
 
 def get_parity_health() -> dict[str, Any]:
@@ -170,5 +262,7 @@ def get_parity_health() -> dict[str, Any]:
         "java_core_url": get_java_core_url() or None,
         "shadow_enabled": is_shadow_enabled(),
         "java_primary": is_java_primary(),
+        "audit_schema": get_parity_audit_schema(),
+        "audit_environment": get_parity_environment(),
         **_PARITY_STATS,
     }

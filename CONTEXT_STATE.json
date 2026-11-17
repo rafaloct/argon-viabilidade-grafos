@@ -695,5 +695,16 @@
       "tests/test_aws_bedrock.py"
     ],
     "testes": "732 passed (14 novos testes em test_aws_bedrock.py); 3 passed sidecar; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
+  },
+  "m130_parity_audit_logs_persistence": {
+    "escopo": "Persistencia de logs de auditoria de paridade Java<->Python em parity_audit_logs (fco_core / fco_core_staging) usando exclusivamente SUPABASE_SERVICE_ROLE_KEY via db.get_service_role_client(schema=...), sem fallback para anon e sem enviar colunas geradas (vpl_diff_rs/usos_diff_rs). Exposicao de audit_schema, audit_environment, persisted_runs e persist_errors em /health/parity e propagacao de canonical_case/corrigir_bugs_legado/python_latency_ms em /projects/evaluate.",
+    "arquivos": [
+      "src/db.py",
+      "src/java_bridge.py",
+      "src/api.py",
+      "tests/test_java_bridge_wiring.py",
+      ".env.example"
+    ],
+    "testes": "735 passed (3 novos testes em test_java_bridge_wiring.py); Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
   }
 }
