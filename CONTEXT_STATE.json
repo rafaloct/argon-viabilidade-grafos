@@ -681,5 +681,12 @@
   "m126_endpoint_tokens_and_n8n_auth": {
     "escopo": "Geracao de OPPS_REFRESH_TOKEN e COLLECT_RESPONSE_TOKEN, configuracao nos envs Dokploy (desenvolveto-staging e desenvolveto-prod), headers X-Refresh-Token e X-Collect-Token nos workflows n8n N0Ff3owUE4K3eQr3 e 5c5n3A96xynoSidQ e sincronia conceitual em integrations/*.n8n.json",
     "testes": "688 passed; Golden Master intacto; validacao live 403 sem token e 200 com token em staging e prod"
+  },
+  "m128_despacho_agencia_unit_tests": {
+    "escopo": "Suite unitaria dedicada em tests/test_despacho_agencia.py cobrindo conformidade trabalhista (5 obrigacoes, revisao de plano, multiplicador 1993), cofre de arquivos em 3 grupos, roteiro de agencias BASA (9 polos + heuristicas + fallback) e minutas de despacho com canhoto presencial",
+    "arquivos": [
+      "tests/test_despacho_agencia.py"
+    ],
+    "testes": "718 passed (27 novos testes em test_despacho_agencia.py); Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
   }
 }

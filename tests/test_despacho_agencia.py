@@ -90,7 +90,7 @@ def test_conformidade_trabalhista_verificada_via_proc_e_socioambiental(baseline)
     assert by_code["CND_RFB_INSS"]["status"] == "verificado"
     assert by_code["QUADRO_PESSOAL_ENCARGOS"]["status"] == "verificado"
     assert by_code["SST_E_TRABALHO_DIGNO"]["status"] == "verificado"
-    assert trab["pronto_conformidade_trabalhistista"] is True
+    assert trab["pronto_conformidade_trabalhista"] is True
 
     # 6 diretos + round(6 * 0.70) = 4 indiretos (Matriz 1993 para INDUSTRIA)
     assert trab["empregos_diretos_formais"] == 6
