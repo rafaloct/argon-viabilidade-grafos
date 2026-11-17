@@ -66,6 +66,20 @@ Cada tarefa é uma linha neste padrão:
 - [x] SSH codespace — Instalar chave `tutor_tds_vps` em `~/.ssh/` do codespace para destravar as tarefas `#ssh` → feito: chave copiada, `~/.ssh/config` criado, `ssh tutor-tds-vps` testado OK (hostname srv1533541, containers desenvolveto visíveis) #manual #P0
 
 
+## Bot WhatsApp DESATIVADO A PEDIDO DO USUARIO (2026-11-17) — NAO REATIVAR
+
+Usuario esta usando outra aplicacao (Chatwoot, instancia whatsapp_chatwoot) com
+o mesmo numero. NAO reativar nada abaixo sem pedido explicito do usuario:
+
+- Webhook Evolution tds-evo-wa em tds_suporte_audiovisual -> enabled=false
+- n8n NZragGltaoFmDNfH (Missing Inputs -> WhatsApp) -> active=false
+- n8n 5c5n3A96xynoSidQ (Inbound -> collect-response) -> active=false
+- n8n 7Z1ybqdVCr91gxKm (TDS Evolution RAG Bot) -> active=false
+- Obs: ao reativar webhook, restaurar events: MESSAGES_UPSERT, MESSAGES_UPDATE, SEND_MESSAGE, CONNECTION_UPDATE, QRCODE_UPDATED (a API zerou a lista no disable)
+
+Tarefas UX-5/UX-6 (bot WhatsApp): implementar codigo e OK, mas NAO testar com
+mensagens reais nem reativar webhook/workflows enquanto esta nota existir.
+
 ## UX Rework + Agente Companheiro (ver docs/vault/22_UX_REWORK_E_AGENTE_COMPANHEIRO.md)
 
 - [ ] UX-1 Plain language — Criar `src/plain_language.py` (mapa jargão→linguagem do produtor, auditável) e aplicar labels traduzidos nas seções críticas do `src/static_index.html` (NCG→'dinheiro parado no giro', ICSD→'folga de caixa p/ banco', TIR→'rentabilidade'); todo termo técnico com tooltip de 1 frase #argon #P1
