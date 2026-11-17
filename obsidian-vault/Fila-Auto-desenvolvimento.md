@@ -47,7 +47,7 @@ Cada tarefa é uma linha neste padrão:
 ### P3 — Produto e dados
 
 - [x] SEPLAN-TO — Refinar vocações dos 20 municípios do snapshot IBGE com Perfil Socioeconômico Municipal (pesquisa web; fontes: PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026) #argon #P3 → commit c5f4190
-- [ ] Observatório — Validação visual/funcional do render em produção (primeira carga, filtros, "Carregar mais oportunidades") via curl/browser disponível #argon #P3
+- [x] Observatório — Validação visual/funcional do render em produção (primeira carga, filtros, "Carregar mais oportunidades") via curl/browser disponível #argon #P3 → commit e2696da
 - [ ] Mercado Pago — Fluxo de cobrança da taxa de elaboração (2% do financiamento) integrado ao checkout existente #argon #P3
 
 ## Bloqueadas — exigem humano (#manual)
