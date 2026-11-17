@@ -396,4 +396,7 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
   - `src/api.py`: `GET /contextual-help` expõe cards + exercícios (version 1.0.0).
   - `tests/test_ux3_contextual_help.py` (novo, 19 testes): integridade do mapa, exercícios canônicos, endpoint, cobertura literal na SPA e posicionamento do card na etapa certa (recorte `data-wstage` ciente de etapas multi-painel).
 - **Testes e Validação**: `pytest -q` → **866 passed**; `src.cli --self-test` → exit 0 (invariantes legado: inv. R$ 351.712,47, financiamento R$ 224.900,92, VP fluxos R$ 809.125,53, VPL R$ 457.413,06; corrigido VPL R$ 417.339,34).
+- **Entrega**: commits `053b58b` (feat) + `8bc72f2` (fila) + merge `origin/main` (`613de80`, conflitos de bookkeeping resolvidos lado develop). **PR #46** → checks verdes nos 2 runs (Python 2m29s/1m34s, Java 42s/50s, Docker 2m20s/9s, manutenção 10s) → **merge squash `1b8f3be` em main** às 21:57Z.
+- **Staging verificado** (`staging-dto.ipexdesenvolvimento.cloud`): `GET /contextual-help` 200 (4 cards + 6 exercícios); SPA serve 19 marcadores `.why-card`/`.wiz-exercise`.
+- **Produção verificada** (`desenvolveto.ipexdesenvolvimento.cloud`): `health` 200 (uptime 221s pós-deploy) + `GET /contextual-help` 200 com cards/exercícios completos.
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`) — ciclo sem chamadas Bedrock/Textract/S3.

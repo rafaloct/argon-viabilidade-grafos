@@ -31,6 +31,7 @@ from src import (
     aws_bedrock,
     capex_extract,
     checklist_documental,
+    coach,
     contextual_help,
     credit_review,
     db,
@@ -499,6 +500,12 @@ def projects_evaluate(
     contaminacao = detect_template_default_inheritance(body.inputs)
     if contaminacao["campos_suspeitos"]:
         result = {**result, "avisos_contaminacao_template": contaminacao}
+    # Nós-raiz pendentes — o coach contextual (UX-4) e os canais de coleta
+    # leem o estado do DAG direto da resposta de evaluate, sem chamada extra.
+    result = {
+        **result,
+        "missing_human_nodes": detect_missing_human_inputs(inputs_payload),
+    }
     return result
 
 
@@ -2886,6 +2893,37 @@ def get_contextual_help() -> dict:
     auditada pela suíte de testes.
     """
     return contextual_help.payload()
+
+
+class CoachInsightsRequest(BaseModel):
+    inputs: Dict[str, Any] = Field(default_factory=dict)
+    result: Optional[Dict[str, Any]] = None
+
+
+@app.post("/coach/insights")
+def coach_insights(body: CoachInsightsRequest) -> dict:
+    """Coach contextual determinístico — UX-4 (Camada A do Agente Companheiro).
+
+    Recebe o mesmo ``inputs`` de ``/projects/evaluate`` (mais, opcionalmente,
+    o último ``result`` avaliado para insights de KPI) e devolve, sem LLM:
+
+    - ``insights``: template por nó-raiz pendente do DAG (o que fazer, por
+      que, qual documento ajuda e em que etapa do wizard se resolve);
+    - ``alertas_integridade``: campos ``REQUIRES_CONFIRMATION`` herdados do
+      caso-base (o mesmo guard de ``avisos_contaminacao_template``) com a
+      etapa e o rótulo amigável de cada um;
+    - ``insights_kpi``: alertas determinísticos lidos do resultado do motor
+      (política DSCR, VPL, invariante usos×fontes e estresse de receita);
+    - ``progresso`` / ``proxima_acao`` / ``resumo``.
+    """
+    return coach.build_insights(body.inputs, body.result)
+
+
+@app.get("/coach/templates")
+def coach_templates() -> dict:
+    """Mapa estático auditável dos templates do coach (UX-4): 7 nós-raiz,
+    etapas do wizard e o mapa campo→etapa dos alertas de integridade."""
+    return coach.templates_payload()
 
 
 @app.get("/territorial/opportunities")

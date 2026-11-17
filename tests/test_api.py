@@ -46,7 +46,16 @@ def test_evaluate_defaults_match_engine(client):
     res = client.post("/projects/evaluate", json={})
     assert res.status_code == 200
     expected = FinancialViabilityDAG(MinimumViableProjectInputs()).evaluate()
-    assert res.json() == expected
+    body = res.json()
+    # UX-4: campo aditivo — o estado do DAG (nós-raiz pendentes) viaja na
+    # resposta do evaluate para o coach contextual e canais de coleta.
+    missing = body.pop("missing_human_nodes")
+    assert body == expected
+    assert {m["node_id"] for m in missing} == {
+        "cnpj_ou_cpf", "produto_principal", "capacidade_instalada_anual_kg",
+        "preco_venda_principal_kg", "coeficientes_insumos", "orcamento_capex",
+        "quadro_pessoal",
+    }
 
 
 def test_evaluate_go_fco(client):
