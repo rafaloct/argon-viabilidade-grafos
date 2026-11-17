@@ -41,7 +41,7 @@ Cada tarefa é uma linha neste padrão:
 ### P2 — Persistência e integrações
 
 - [x] parity_audit_logs — Persistir logs de auditoria de paridade Java↔Python usando `service_role` (ler valor do env do container via §4.3; pendência pós-cutover M72) #argon #P2 #ssh → commit dbe097d
-- [ ] Java Core staging — Configurar credencial Postgres `fco_core_staging` no `desenvolveto-core-java-staging` (hoje H2 in-memory); verificar via MCP `dados` ou env do container #argon #P2 #ssh
+- [x] Java Core staging — Configurar credencial Postgres `fco_core_staging` no `desenvolveto-core-java-staging` (hoje H2 in-memory); verificar via MCP `dados` ou env do container #argon #P2 #ssh → commit 960fb1b
 - [ ] Backfill — Persistir o grafo baseline do projeto Duty Charque via `POST /projects/evaluate?persist_graph=true` e conferir contagens (~152n/235e) no Supabase #argon #P2
 - [ ] M96 follow-ups — Deduplicação de documentos no pré-check socioambiental, formato numérico US e avaliação do CRUD Java fase 4 (opcional) #argon #P2
 - [ ] Export — Gerar Carta Consulta/Projeto Definitivo como Google Doc editável via conector `google` MCP (link compartilhável) #argon #P2
