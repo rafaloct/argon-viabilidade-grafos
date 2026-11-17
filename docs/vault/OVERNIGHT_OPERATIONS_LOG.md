@@ -283,3 +283,17 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes e Validação**:
   - `746 passed` (`python3 -m pytest -q`) + Golden Master intacto (`python3 -m src.cli --self-test`).
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+---
+
+## Ciclo #023 — Mercado Pago: Cobrança da taxa de elaboração (2% do financiamento) (`Bloqueado #manual`) (`2026-11-17T13:11:00Z`)
+- **Frente Escolhida (Fila P3 — Mercado Pago)**:
+  - Avaliada a integração do fluxo de cobrança da taxa de elaboração (`2%` do financiamento, `taxa_elaboracao_projeto_pct_fin = 0.02` / `custo_projeto_total` em `src/engine.py`) com o Mercado Pago e "checkout existente".
+  - **Motivo do bloqueio (`#manual`)**:
+    1. Credenciais ausentes: não há `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_PUBLIC_KEY` nem `MERCADOPAGO_WEBHOOK_SECRET` configurados no ambiente do Codespace, em `.env.example` ou em `Segredos e acessos.md`.
+    2. Falha OAuth no conector MCP: `mercadopago__application_list` lista o `AppID 7302012936068082` (`App-Checkout-Transparente-20261107-c63786dc72`), porém `mercadopago__get_credentials(application_id="7302012936068082")` retorna `OAuth ownership validation failed` (`The access token does not belong to an OAuth application. Only OAuth apps are allowed to use this tool`).
+    3. Não há checkout pré-existente neste repositório (`src/` não possui módulo, rota ou UI de checkout de pagamento).
+  - **Ação tomada**: tarefa movida para `Bloqueadas — exigem humano (#manual)` em `obsidian-vault/Fila-Auto-desenvolvimento.md`, aguardando disponibilização das credenciais do Mercado Pago (ou reautenticação OAuth do MCP) e definição do checkout alvo.
+- **Testes e Validação**:
+  - `746 passed` (`python3 -m pytest -q`) + Golden Master intacto (`python3 -m src.cli --self-test`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).

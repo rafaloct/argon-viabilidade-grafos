@@ -48,9 +48,10 @@ Cada tarefa é uma linha neste padrão:
 
 - [x] SEPLAN-TO — Refinar vocações dos 20 municípios do snapshot IBGE com Perfil Socioeconômico Municipal (pesquisa web; fontes: PNDR III MIDR + Portaria SEPLAN 91/2024 + LC 172/2026) #argon #P3 → commit c5f4190
 - [x] Observatório — Validação visual/funcional do render em produção (primeira carga, filtros, "Carregar mais oportunidades") via curl/browser disponível #argon #P3 → commit e2696da
-- [ ] Mercado Pago — Fluxo de cobrança da taxa de elaboração (2% do financiamento) integrado ao checkout existente #argon #P3
 
 ## Bloqueadas — exigem humano (#manual)
+
+- [ ] Mercado Pago — Fluxo de cobrança da taxa de elaboração (2% do financiamento) integrado ao checkout existente — BLOQUEADO: credenciais `MERCADOPAGO_ACCESS_TOKEN`/`MERCADOPAGO_PUBLIC_KEY` ausentes no ambiente/Dokploy/Segredos; `mercadopago__get_credentials` para `AppID 7302012936068082` (`App-Checkout-Transparente-20261107-c63786dc72`) retorna `OAuth ownership validation failed` ("The access token does not belong to an OAuth application"); e não há checkout pré-existente neste repositório. Requer credenciais via painel Mercado Pago Developers ou reautenticação OAuth do MCP e definição do checkout alvo #manual #P3
 
 - [ ] Export — Gerar Carta Consulta/Projeto Definitivo como Google Doc editável via conector `google` MCP (link compartilhável) — BLOQUEADO: conector `google` MCP retorna `The caller does not have permission` (ex. `google-drive__list_recent_files`, `google-drive__search_files`), `MCP_GOOGLE_TOKEN` está ausente no ambiente e o MCP `google` não expõe tool para alterar permissões/compartilhamento público (`link compartilhável`). Requer autorização OAuth/escopos no gateway `mcp.ipexdesenvolvimento.cloud/mcp/google` e injeção de `MCP_GOOGLE_TOKEN` no Codespace/Dokploy #manual #P2
 - [ ] Java Core staging — Configurar credencial Postgres `fco_core_staging` no `desenvolveto-core-java-staging` (hoje H2 in-memory) — BLOQUEADO: VPS `46.202.150.132` com timeout TCP IPv4 para `aws-0-sa-east-1.pooler.supabase.com:5432/6543` (e containers Docker sem IPv6 para `db.*.supabase.co:5432`); inclusive `desenvolveto-core-java` prod está em crash-loop pelo mesmo motivo. Exige liberar saída IPv4 :5432/:6543 ou habilitar IPv6 no Docker/Supabase #manual #P2 #ssh
