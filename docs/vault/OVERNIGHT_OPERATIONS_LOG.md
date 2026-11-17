@@ -123,13 +123,23 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
   - `688 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
 
+---
 
+## Ciclo #011 — Tokens de Endpoint (`OPPS_REFRESH_TOKEN` e `COLLECT_RESPONSE_TOKEN`) + Headers n8n (`M126`) (`2026-11-17T09:50:00Z`)
+- **Frente Escolhida (M126)**:
+  - Gerados `OPPS_REFRESH_TOKEN` e `COLLECT_RESPONSE_TOKEN` (`openssl rand -hex 32`), gravados nos envs do Dokploy (`desenvolveto-staging` e `desenvolveto-prod`, protocolo §4.3) com redeploy de ambos os serviços.
+  - Adicionados os headers `X-Refresh-Token` no workflow n8n `N0Ff3owUE4K3eQr3` (`Refresh Produção` e `Refresh Staging`) e `X-Collect-Token` no workflow n8n `5c5n3A96xynoSidQ` (`Callback collect-response`), mantendo sincronia conceitual (sem segredos) em `integrations/desenvolveto-opportunities-refresh.n8n.json` e `integrations/desenvolveto-whatsapp-inbound.n8n.json`.
+- **Testes e Validação**:
+  - `688 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+  - Validação live em staging e produção: `403` sem token e `200` com token.
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
 
+---
 
-
-
-
-
-
-
-
+## Ciclo #012 — ADR-005 Versionamento do `obsidian-vault/` e Livesync pendente (`2026-11-17T09:59:00Z`)
+- **Frente Escolhida (Fila P1 — item ADR-004)**:
+  - Criado `obsidian-vault/Desenvolve TO/Decisões/ADR-005 Versionamento do obsidian-vault e Livesync pendente.md` (renumerado para `ADR-005` porque `ADR-004` já estava ocupado por `ADR-004 Roteador Multi-Modelo Bedrock sa-east-1 e Despacho Multi-Agencia.md`).
+  - Documentado o versionamento seletivo do vault no Git, a exclusão obrigatória de `obsidian-vault/Segredos e acessos.md`, `obsidian-vault/*Segredos*` e `obsidian-vault/.obsidian/` via `.gitignore`, e a pendência `#manual #P0` de configuração do plugin Self-hosted Livesync (`obsidian-livesync`).
+- **Testes e Validação**:
+  - `python3 -m pytest -q` + `python -m src.cli --self-test` executados e verdes.
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
