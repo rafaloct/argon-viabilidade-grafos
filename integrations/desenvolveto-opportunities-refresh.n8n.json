@@ -25,6 +25,16 @@
       "parameters": {
         "method": "POST",
         "url": "https://desenvolveto.ipexdesenvolvimento.cloud/territorial/opportunities/refresh",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Refresh-Token",
+              "value": "={{ $env.OPPS_REFRESH_TOKEN }}"
+            }
+          ]
+        },
         "options": {
           "timeout": 240000
         }
@@ -43,6 +53,16 @@
       "parameters": {
         "method": "POST",
         "url": "https://staging-dto.ipexdesenvolvimento.cloud/territorial/opportunities/refresh",
+        "sendHeaders": true,
+        "specifyHeaders": "keypair",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Refresh-Token",
+              "value": "={{ $env.OPPS_REFRESH_TOKEN }}"
+            }
+          ]
+        },
         "options": {
           "timeout": 240000
         }
