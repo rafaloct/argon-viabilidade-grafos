@@ -385,3 +385,15 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
   - `python3 -m pytest -q` → **847 passed** (34 novos). `python -m src.cli --self-test` → exit 0; **VPL corrigido R$ 417.339,34** e legado R$ 457.413,06 intactos (mudança é 100% de apresentação — `getSimulatorInputs` e ids inalterados).
   - Smoke local uvicorn :8901: `/health` 200 (v1.29.0), `/aws/governance-status` ok, `/` serve 27 marcadores do wizard, `/territorial/municipalities/Palmas/opportunities` devolve perfil PNDR usado pelo hint. `node --check` no JS extraído OK; parser HTML sem desbalanceamento.
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`) — ciclo sem chamadas Bedrock/Textract/S3.
+
+---
+
+## Ciclo #029 — UX-3 Ajuda contextual: cards "por que pedimos isso" + exercícios de pensamento (`M140`) (`2026-11-17T21:35:00Z`)
+- **Frente Escolhida (Fila UX-3 — P2)**: Cards inline "por que pedimos isso" nos campos sensíveis (faturamento, dívidas, garantias, sócios) + exercícios de pensamento por etapa do wizard — Pilar P3 do `docs/vault/22_UX_REWORK_E_AGENTE_COMPANHEIRO.md` (Code for America: explicar **por que** cada dado sensível é pedido).
+- **Implementação**:
+  - `src/contextual_help.py` (novo, padrão `plain_language.py`): `SENSITIVE_FIELD_CARDS` com os 4 campos (FATURAMENTO, DIVIDAS, GARANTIAS, SOCIOS) cada um com `titulo`/`por_que`/`onde_encontrar`/`exemplo`/`critico`; `STAGE_EXERCISES` com 1 exercício por etapa 1–6 (canônicos da fila preservados: "ração + frete + embalagem por saco" em Custos, "qual mês a conta aperta mais" em Financeiro).
+  - `src/static_index.html`: CSS `.why-card` (filete capim-dourado, dl por_que/onde/exemplo) e `.wiz-exercise` (caixa verde pontilhada "Pense com calma"); 4 cards posicionados — SÓCIOS no `sec-modulo-2` junto a `terrenoRealizado` (contrapartida), DÍVIDAS no `sec-modulo-3` (financiamento), FATURAMENTO no `sec-modulo-5` (vendas), GARANTIAS no `sec-wiz-documentos`; 6 caixas `.wiz-exercise`, uma por painel de etapa. Zero JS novo, ids inalterados.
+  - `src/api.py`: `GET /contextual-help` expõe cards + exercícios (version 1.0.0).
+  - `tests/test_ux3_contextual_help.py` (novo, 19 testes): integridade do mapa, exercícios canônicos, endpoint, cobertura literal na SPA e posicionamento do card na etapa certa (recorte `data-wstage` ciente de etapas multi-painel).
+- **Testes e Validação**: `pytest -q` → **866 passed**; `src.cli --self-test` → exit 0 (invariantes legado: inv. R$ 351.712,47, financiamento R$ 224.900,92, VP fluxos R$ 809.125,53, VPL R$ 457.413,06; corrigido VPL R$ 417.339,34).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`) — ciclo sem chamadas Bedrock/Textract/S3.

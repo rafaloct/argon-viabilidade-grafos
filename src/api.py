@@ -31,6 +31,7 @@ from src import (
     aws_bedrock,
     capex_extract,
     checklist_documental,
+    contextual_help,
     credit_review,
     db,
     despacho_agencia,
@@ -2871,6 +2872,20 @@ def get_plain_language_glossary() -> dict:
         "total": len(items),
         "glossary": items,
     }
+
+
+@app.get("/contextual-help")
+def get_contextual_help() -> dict:
+    """Ajuda contextual inline — UX-3.
+
+    ``cards``: blocos "por que pedimos isso" dos campos sensíveis
+    (faturamento, dívidas, garantias, sócios) com ``por_que``,
+    ``onde_encontrar`` e ``exemplo``. ``exercises``: exercício de
+    pensamento de cada uma das 6 etapas do wizard. Entradas
+    ``critico=True`` têm cobertura obrigatória em ``static_index.html``,
+    auditada pela suíte de testes.
+    """
+    return contextual_help.payload()
 
 
 @app.get("/territorial/opportunities")
