@@ -474,7 +474,7 @@
     },
     "staging_java_app_id": "UKu_SyxH_qH5BDYR16vge",
     "staging_java_domain": "staging-java.ipexdesenvolvimento.cloud",
-    "staging_java_datasource": "H2 in-memory (standalone) — fco_core_staging Postgres pendente de credencial DB"
+    "staging_java_datasource": "Supabase pooler sa-east-1, schema fco_core_staging, Flyway enabled, JPA update"
   },
   "milestones_fusion": {
     "M67": "Java Core BigDecimal Dual-Mode + 22-block DTO alignment + CFADS 2.97x + 72m debt schedule",
@@ -706,5 +706,14 @@
       ".env.example"
     ],
     "testes": "735 passed (3 novos testes em test_java_bridge_wiring.py); Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
+  },
+  "m131_java_core_staging_postgres": {
+    "escopo": "Configuracao do datasource Postgres (Supabase pooler sa-east-1, schema fco_core_staging, Flyway enabled, JPA update) no desenvolveto-core-java-staging (UKu_SyxH_qH5BDYR16vge) via Dokploy saveEnvironment e suporte env-driven a SPRING_DATASOURCE_SCHEMA em application.yml, ProjectEntity e ProjectSubmissionEntity.",
+    "arquivos": [
+      "backend-java/src/main/resources/application.yml",
+      "backend-java/src/main/java/br/gov/to/desenvolve/fco/domain/ProjectEntity.java",
+      "backend-java/src/main/java/br/gov/to/desenvolve/fco/domain/ProjectSubmissionEntity.java"
+    ],
+    "testes": "735 passed; Golden Master VPL R$ 417.339,34 / Legado R$ 457.413,06 intactos"
   }
 }
