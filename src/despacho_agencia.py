@@ -772,7 +772,7 @@ def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
         f"- **Vetor da Tabela Inicial (`strategic_vectors`)**: `{ciclo['vetor_tabela_inicial']['code']}` — {ciclo['vetor_tabela_inicial']['title']}",
         f"- **Fundo Constitucional / Linha Competente**: {proj['fundo_competente']}",
         f"- **Investimento Total (Usos ≡ Fontes)**: {proj['usos_total_fmt']} (Financiamento pleiteado: {proj['financiamento_fmt']})",
-        f"- **Indicadores Auditados no Grafo DAG**: VPL {proj['vpl_fmt']} | TIR {proj['tir_pct']:.2f}% a.a. | ICSD Mínimo {proj['icsd_min']:.2f}x",
+        f"- **Indicadores Auditados no Grafo DAG**: VPL {proj['vpl_fmt']} | TIR {proj['tir_pct']:.2f}% a.a. | ICSD Mínimo {proj['icsd_min']:.2f}x (Folga de Caixa Tolerável Bodmer: {proj.get('folga_caixa_toleravel_bodmer_pct', 0.0):.2f}%)",
         "",
         "## 2. REVISÃO DO PLANO E CONFORMIDADE TRABALHISTA / PREVIDENCIÁRIA",
         "",
@@ -912,6 +912,11 @@ def build_agency_dispatch_package(
         or solv.get("icsd_minimo_operacional")
         or 0.0
     )
+    folga_bodmer_pct = (
+        round(max(0.0, (icsd_min - 1.0) / icsd_min) * 100.0, 2)
+        if icsd_min > 1.0
+        else 0.0
+    )
 
     resumo_projeto = {
         "razao_social": d.get("razao_social") or "Empreendimento Proponente",
@@ -929,6 +934,7 @@ def build_agency_dispatch_package(
         "vpl_fmt": _fmt_brl(ind.get("vpl_liquido_12aa_rs") or 0.0),
         "tir_pct": float(ind.get("tir_interna_6_anos_pct") or 0.0),
         "icsd_min": icsd_min,
+        "folga_caixa_toleravel_bodmer_pct": folga_bodmer_pct,
     }
 
     trabalhista = avaliar_conformidade_trabalhista_e_plano(inp, kpis, proc=proc)
