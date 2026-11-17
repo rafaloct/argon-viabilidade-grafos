@@ -74,7 +74,19 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
   - Implementação de `simular_sensibilidade_solvencia_estresse` em `src/despacho_agencia.py`, recalculando o Grafo DAG sob choques padronizados de comitê de crédito (`receita_-10pct` e `mp_+10pct`) para confrontar o `DSCR-CFADS mínimo` e a `Folga de Caixa Tolerável de Bodmer` contra o piso da política bancária (`1,30x`) e sinalizar automaticamente na Revisão Preventiva do Plano e na Minuta de Despacho quando um choque de margem comprime a cobertura da dívida.
 - **Testes**:
   - `683 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Entrega**:
+  - [PR #31](https://github.com/rafaloct/argon-viabilidade-grafos/pull/31) mergeado em `main` (`b26b98c6706534703959b958c1666a1870882336`).
 - **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
+---
+
+## Ciclo #007 — Score de Prontidão para Protocolo Bancário (`0–100` nos 4 Pilares dos 5 Cs do Crédito) (`M120`) (`2026-11-17T02:06:00Z`)
+- **Frente Escolhida (M120)**:
+  - Implementação de `calcular_score_prontidao_protocolo` em `src/despacho_agencia.py` + renderização na UI (`src/static_index.html`), decompondo o índice de prontidão em 4 pilares de 25 pontos (`fechamento_contabil_e_vpl_25`, `solvencia_dscr_bodmer_25`, `conformidade_trabalhista_25`, `cofre_arquivos_obrigatorios_25`).
+- **Testes**:
+  - `683 passed` (`python3 -m pytest -q`) + Golden Master intacto (`VPL Corrigido = R$ 417.339,34`, `Legado = R$ 457.413,06`, `Usos == Fontes`).
+- **Consumo AWS acumulado**: `US$ 0,0084` (`US$ 199,9916` disponíveis de `US$ 200,00`).
+
 
 
 

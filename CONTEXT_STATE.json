@@ -674,8 +674,8 @@
     }
   },
   "m116_m118_autonomous_cycles": {
-    "escopo": "Looping continuo de auto-desenvolvimento (Ciclos #003 a #006): analise documental em lote paralela, Folga de Caixa Toleravel de Bodmer (Vault Doc 15 §5), guarda preventiva de validade de certidoes (<=15 dias), resumo mobile-ready WhatsApp do Roteiro do Portador e simulador de sensibilidade de solvencia (DSCR/Bodmer sob estresse -10% receita / +10% MP)",
+    "escopo": "Looping continuo de auto-desenvolvimento (Ciclos #003 a #007): analise documental em lote paralela, Folga de Caixa Toleravel de Bodmer (Vault Doc 15 §5), guarda preventiva de validade de certidoes (<=15 dias), resumo mobile-ready WhatsApp do Roteiro do Portador, simulador de sensibilidade de solvencia (DSCR/Bodmer sob estresse -10% receita / +10% MP) e score de prontidao bancaria 0-100",
     "testes": "683 passed",
-    "milestones": ["M116", "M117", "M118", "M119"]
+    "milestones": ["M116", "M117", "M118", "M119", "M120"]
   }
 }

@@ -300,6 +300,16 @@ def test_solvency_stress_sensitivity_in_agency_dispatch():
     assert "DSCR" in sens["diagnostico_comite"]
     eixos = [p["eixo"] for p in data["revisao_plano_e_processos_trabalhistas"]["pontos_revisao_plano"]]
     assert any("Estresse de Solvência" in e for e in eixos)
+    # Score de prontidão para protocolo bancário (M120):
+    sc = data["score_prontidao_protocolo"]
+    assert sc["pilares"]["fechamento_contabil_e_vpl_25"] == 25.0
+    assert sc["pilares"]["solvencia_dscr_bodmer_25"] == 25.0
+    assert sc["score_0_100"] >= 60.0
+    assert sc["faixa_prontidao"] in (
+        "APTO_COM_EMISSAO_DIGITAL_DE_CERTIDOES",
+        "PRONTO_PARA_PROTOCOLO_IMEDIATO",
+    )
+
 
 
 

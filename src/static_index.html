@@ -5344,6 +5344,9 @@
       const bodmerTxt = typeof rproj.folga_caixa_toleravel_bodmer_pct === 'number'
         ? ` · Folga de Caixa Tolerável (Bodmer): ${rproj.folga_caixa_toleravel_bodmer_pct.toFixed(1)}%`
         : '';
+      const scoreTxt = typeof rproj.score_prontidao_protocolo_0_100 === 'number'
+        ? ` · Score Prontidão Bancária: <b>${rproj.score_prontidao_protocolo_0_100.toFixed(1)}/100</b>`
+        : '';
       const obsHtml = (trab.obrigacoes_trabalhistas || []).map(o =>
         `<li><b>${escHTML(o.codigo)}</b> — ${escHTML(o.titulo)} <span class="badge">${escHTML(o.status)}</span> · <a href="${_oppHref(o.url_emissao)}" target="_blank" rel="noopener">Emitir / Conferir</a></li>`
       ).join('');
@@ -5365,7 +5368,7 @@
       return `
         <div class="doc-item">
           <strong>🏛️ Despacho Preparado para Agências Competentes & Revisão Trabalhista</strong>
-          <span class="proc-kv">Ciclo Tabela Inicial: ${ciclo.etapas_concluidas || 0}/${ciclo.total_etapas || 5} etapas · Acúmulo documental: ${cofre.indice_acumulo_pct || 0}% (${cofre.total_ja_acumulados || 0}/${cofre.total_documentos_mapeados || 0})${bodmerTxt}</span>
+          <span class="proc-kv">Ciclo Tabela Inicial: ${ciclo.etapas_concluidas || 0}/${ciclo.total_etapas || 5} etapas · Acúmulo documental: ${cofre.indice_acumulo_pct || 0}% (${cofre.total_ja_acumulados || 0}/${cofre.total_documentos_mapeados || 0})${bodmerTxt}${scoreTxt}</span>
         </div>
         <div class="memorial-secao">
           <h4>👷 Conformidade Trabalhista e Geração de Empregos (${trab.empregos_diretos_formais || 0} diretos + ${trab.empregos_indiretos_estimados_to1993 || 0} indiretos Matriz 1993)</h4>

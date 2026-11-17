@@ -856,6 +856,69 @@ def _fechamento_ciclo_tabela_inicial(
     }
 
 
+def calcular_score_prontidao_protocolo(
+    kpis: Dict[str, Any],
+    trabalhista: Dict[str, Any],
+    cofre: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Calcula o Score de Prontidão para Protocolo Bancário (0 a 100 pontos),
+    decomposto em 4 pilares auditáveis pelos 5 Cs do Crédito:
+      1) Fechamento Contábil e Viabilidade DAG (`Usos == Fontes` e `VPL > 0`): 25 pts
+      2) Solvência e Cobertura da Dívida (`ICSD-CFADS >= 1,30x` + Folga Bodmer): 25 pts
+      3) Conformidade Trabalhista e Previdenciária (Quadro + CNDT/FGTS/RFB): 25 pts
+      4) Acúmulo de Arquivos Obrigatórios no Cofre Documental: 25 pts
+    """
+    usos = kpis.get("usos_e_fontes") or {}
+    ind = kpis.get("indicadores_viabilidade") or {}
+    solv = kpis.get("solvencia_bancaria") or {}
+
+    usos_tot = float(usos.get("usos_total_rs") or 0.0)
+    fontes_tot = float(usos.get("fontes_total_rs") or usos_tot)
+    vpl = float(ind.get("vpl_liquido_12aa_rs") or 0.0)
+    fechamento_ok = usos_tot > 0 and abs(usos_tot - fontes_tot) < 0.05
+
+    pts_contabil = (15.0 if fechamento_ok else 0.0) + (10.0 if vpl > 0 else 0.0)
+
+    icsd_min = float(
+        (solv.get("politica") or {}).get("dscr_minimo_observado")
+        or solv.get("icsd_minimo_operacional")
+        or 0.0
+    )
+    piso_dscr = float((solv.get("politica") or {}).get("piso_dscr_aplicado") or 1.30)
+    if icsd_min >= piso_dscr:
+        pts_solvencia = 25.0
+    elif icsd_min >= 1.0:
+        pts_solvencia = 12.5
+    else:
+        pts_solvencia = 0.0
+
+    obs = trabalhista.get("obrigacoes_trabalhistas") or []
+    verificadas = sum(1 for o in obs[:3] if o.get("status") == "verificado")
+    pts_trabalhista = 10.0 + (verificadas / 3.0) * 15.0  # 10 pts pela modelagem CLT/encargos + 5 pts por certidão federal
+
+    indice_acumulo = float(cofre.get("indice_acumulo_pct") or 0.0)
+    pts_cofre = round(min(25.0, (indice_acumulo / 100.0) * 25.0), 2)
+
+    score_total = round(pts_contabil + pts_solvencia + pts_trabalhista + pts_cofre, 1)
+    if score_total >= 85.0:
+        faixa = "PRONTO_PARA_PROTOCOLO_IMEDIATO"
+    elif score_total >= 60.0:
+        faixa = "APTO_COM_EMISSAO_DIGITAL_DE_CERTIDOES"
+    else:
+        faixa = "EM_PREPARACAO_DOCUMENTAL_OU_ESTRUTURAL"
+
+    return {
+        "score_0_100": score_total,
+        "faixa_prontidao": faixa,
+        "pilares": {
+            "fechamento_contabil_e_vpl_25": round(pts_contabil, 1),
+            "solvencia_dscr_bodmer_25": round(pts_solvencia, 1),
+            "conformidade_trabalhista_25": round(pts_trabalhista, 1),
+            "cofre_arquivos_obrigatorios_25": round(pts_cofre, 1),
+        },
+    }
+
+
 def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
     """Renderiza a Minuta de Despacho Formal + Guia de Comparecimento às
     Agências Competentes + Canhoto de Protocolo Presencial em Markdown/A4."""
@@ -1131,6 +1194,9 @@ def build_agency_dispatch_package(
     cofre = acumular_arquivos_obrigatorios(inp, kpis, proc=proc)
     agencias = _roteiro_agencias_competentes(inp, kpis, cofre)
     ciclo = _fechamento_ciclo_tabela_inicial(inp, kpis, trabalhista, cofre, proc=proc)
+    prontidao_score = calcular_score_prontidao_protocolo(kpis, trabalhista, cofre)
+    resumo_projeto["score_prontidao_protocolo_0_100"] = prontidao_score["score_0_100"]
+    resumo_projeto["faixa_prontidao_protocolo"] = prontidao_score["faixa_prontidao"]
 
     pacote: Dict[str, Any] = {
         "gerado_em": datetime.now(timezone.utc).isoformat(),
@@ -1138,6 +1204,7 @@ def build_agency_dispatch_package(
         "processo_id": (proc or {}).get("id"),
         "numero_processo": (proc or {}).get("numero"),
         "resumo_projeto": resumo_projeto,
+        "score_prontidao_protocolo": prontidao_score,
         "revisao_plano_e_processos_trabalhistas": trabalhista,
         "cofre_acumulo_arquivos_obrigatorios": cofre,
         "roteiro_agencias_competentes": agencias,
