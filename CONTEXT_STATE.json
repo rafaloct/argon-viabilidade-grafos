@@ -73,7 +73,8 @@
   "M149_UXF4_COPY_MODO_TECNICO_VIABILIDADE_E_BARRA_SEM_OVERFLOW",
   "M150_UXF5_DOBRA_INICIAL_GAVETA_IA_ENTRADA_UNICA_MODO_ANALISTA",
   "M151_UXF6_VERSAO_UNICA_PLACEHOLDER_APP_VERSION_SRC_INIT",
-  "M154_UXF9_EFNO_CNPJ_GATE_CONFIRMACAO_EXPRESSA"
+  "M154_UXF9_EFNO_CNPJ_GATE_CONFIRMACAO_EXPRESSA",
+  "M155_UXF10_ROTULO_NEUTRO_MOTOR_IA"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -110,7 +111,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M154: UXF-9 Gate cadastral no e-FNO — CNPJ real ou confirmação expressa (auditoria UX docs/vault/24, P1 — o exportador/protocolador carregava silenciosamente o CNPJ de exemplo 00000000000191, matematicamente válido mas de terceiros, quando o documento estava vazio: risco de protocolo inválido no BASA). documents.py: efno_pendencias_documento() (ausente/placeholder/DV inválido CNPJ+CPF mod-11/comprimento), EFNOPendenciaCadastral e gate em generate_efno_payload(confirmar_pendencia_cnpj=) — payload sai sempre com validacao_cadastral {apto_protocolo, tipo_documento, pendencias, confirmacao_expressa}. api.py: POST e GET /projects/export/e-fno devolvem 422 EFNO_CNPJ_PENDENTE estruturado; ?confirmar_sem_cnpj=true libera marcado. ZIPs (processo e pacote) embutem o payload marcado, nunca silencioso nem ausente. static_index.html: generateEFNOPayloadGate() com pré-checagem local espelhando o backend + confirm() 'RISCO DE PROTOCOLO INVÁLIDO'; downloadEFNOJSON sempre regera pelo gate; blur/trilha sinalizam o placeholder; prefills 00000000000191 removidos de #cnpjCpf e #cnpjSearchInput. tests/test_uxf9_efno_cnpj_gate.py: 24 contratos (pendências, gate lib/endpoint, ZIP marcado, contrato HTML); test_efno.py usa CNPJ fictício com DV válido. 1084 passed; node --check OK; golden master intacto (self-test exit 0). Staging e produção verificados ao vivo (422→200 marcado→200 apto). PR #60 squash bd68e92. Consumo AWS US$ 0.",
+ "last_milestone": "M155: UXF-10 Rótulo neutro do motor de IA (auditoria UX docs/vault/24, P1 — o memorial técnico da Etapa 4 exibia o identificador interno openrouter:nvidia/nemotron-3.5-super-vl:free ao produtor, e o mesmo vazamento ocorria no badge do voice-extract, no header/botão do ciclo E2E ('Bedrock Frontier'), no alerta de análise de anexo e nos rodapés 'prosa polida por <engine>' dos documentos bancários HTML/PDF). static_index.html: helper _rotuloMotorIA(engine) mapeia qualquer engine a 'assistente de análise' (LLM ativo) ou 'redação automática' (determinístico) nos 4 pontos de exibição; botão E2E perde o jargão de infra. documents.py: rodapés de auditoria do memorial (HTML e PDF) passam a 'prosa polida pelo assistente de análise'. Campos engine da API (payloads/debug) inalterados — correção só na camada de exibição. tests/test_uxf10_rotulo_neutro_ia.py: 3 contratos (helper presente, zero interpolação crua de engine na UI, 4 pontos com rótulo); test_narrative_polish.py assere o rótulo neutro e a ausência de 'openrouter'/'vendor' no HTML e no PDF. 1087 passed; golden master intacto (self-test exit 0). Consumo AWS US$ 0.",
 
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
@@ -279,7 +280,7 @@
  ],
  "autor": "Rafael Luciano da Silva",
  "versao_plataforma": "1.29.0",
- "ultimo_milestone": "M154",
+ "ultimo_milestone": "M155",
  "marcos_recentes": [
   {
    "id": "M55",
@@ -465,7 +466,7 @@
    "verificacao": "pytest 944 passed (39 novos em test_bot_brain.py); self-test golden master intacto; smoke local :8944 — /bot/reply FNO (extrativo c/ fonte), handoff pedido_humano, baixa_confianca, PII mascarada, governance spend US$ 0"
   }
  ],
- "ultima_atualizacao": "2026-11-18T15:55:00Z",
+ "ultima_atualizacao": "2026-11-18T17:20:00Z",
  "notas": [
   "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
   "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."
