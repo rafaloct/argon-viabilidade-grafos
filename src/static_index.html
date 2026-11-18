@@ -1044,11 +1044,6 @@
       background: #f0ecda; border: 1px solid rgba(27, 77, 79, 0.3); font-size: 0.85rem; color: #231B15;
     }
     .trilha-status.open { display: block; }
-    .expert-callout {
-      text-align: center; margin: 2rem auto 0 auto; max-width: 780px;
-      padding: 1rem; border-top: 1px solid var(--card-border);
-    }
-    .expert-callout a { color: var(--agua); font-weight: 700; cursor: pointer; text-decoration: underline; }
     /* ---- Experiência dinâmica: prévia ao vivo, guard anti-template e "e se" ---- */
     .trilha-live {
       display: none; position: fixed; bottom: 1rem; right: 1rem; z-index: 60;
@@ -1100,6 +1095,26 @@
       background: #fff; border: 1px solid rgba(27, 77, 79, 0.2); font-size: 0.85rem; line-height: 1.5;
     }
     .ai-assist-reply.open { display: block; }
+    /* ---- UXF-5 — dobra inicial: assistente recolhido em gaveta sob demanda ---- */
+    .ai-gaveta { margin: 0 0 0.9rem 0; }
+    .ai-gaveta > summary {
+      cursor: pointer; list-style: none; display: flex; align-items: center;
+      gap: 0.45rem; font-size: 0.84rem; font-weight: 700; color: var(--agua);
+      padding: 0.3rem 0;
+    }
+    .ai-gaveta > summary::-webkit-details-marker { display: none; }
+    .ai-gaveta > summary .disc-caret { transition: transform 0.15s ease; }
+    .ai-gaveta[open] > summary .disc-caret { transform: rotate(90deg); }
+    .ai-gaveta .ai-assist { margin: 0.55rem 0 0 0; }
+    /* entrada única do Modo Analista (cabeçalho) */
+    .header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .mode-link {
+      font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--agua);
+      background: none; border: 1px solid rgba(27, 77, 79, 0.28); border-radius: 999px;
+      padding: 0.5rem 0.95rem; cursor: pointer; white-space: nowrap;
+      flex-shrink: 0; align-self: center;
+    }
+    .mode-link:hover { background: rgba(27, 77, 79, 0.08); }
     .ai-msg { margin-bottom: 0.45rem; }
     .ai-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.4rem 0; }
     .ai-chip {
@@ -1192,8 +1207,13 @@
 
   <div class="container">
     <header style="margin-bottom: 1.5rem; border-bottom: none; padding-bottom: 0.25rem;">
-      <h1 style="font-size: 1.6rem; margin: 0;">Desenvolve TO <span style="color: var(--text-muted); font-weight: 600;">— Argon Viabilidade</span></h1>
-      <p class="lead" style="font-size: 0.92rem;">Viabilidade econômico-financeira de projetos para o Tocantins — FNO / Banco da Amazônia, BNDES, Pronampe e Plano Tocantins 2045.</p>
+      <div class="header-row">
+        <div>
+          <h1 style="font-size: 1.6rem; margin: 0;">Desenvolve TO <span style="color: var(--text-muted); font-weight: 600;">— Argon Viabilidade</span></h1>
+          <p class="lead" style="font-size: 0.92rem;">Viabilidade econômico-financeira de projetos para o Tocantins — FNO / Banco da Amazônia, BNDES, Pronampe e Plano Tocantins 2045.</p>
+        </div>
+        <button type="button" class="mode-link" id="analistaLink" onclick="toggleAnalista()">Visão do Analista →</button>
+      </div>
       <div class="motif-divider" aria-hidden="true"></div>
     </header>
 
@@ -1254,9 +1274,15 @@
         <div class="trilha-card">
           <h3>Quem é você e onde fica o projeto?</h3>
           <p class="trilha-sub">Só precisamos saber quem você é e onde o projeto vai ficar — o resto a plataforma descobre sozinha.</p>
+          <details class="ai-gaveta" id="aiGaveta">
+            <summary>
+              <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+              <span>Prefere contar por áudio ou texto?</span>
+              <span class="disc-hint">a assistente preenche os campos por você</span>
+            </summary>
           <div class="ai-assist" id="aiAssistBox">
             <div class="ai-assist-head">
-              <b>Prefere só contar do seu jeito?</b>
+              <b>Conte do seu jeito — a IA organiza os números</b>
               <span class="ai-badge">assistente IA</span>
             </div>
             <p class="trilha-sub" style="margin: 0.3rem 0 0;">Escreva ou fale sobre o seu projeto — o que produz, quanto por mês, por quanto vende e em que cidade. A IA entende, preenche os campos e você só confere.</p>
@@ -1267,6 +1293,7 @@
             </div>
             <div class="ai-assist-reply" id="aiAssistReply" aria-live="polite"></div>
           </div>
+          </details>
           <div class="form-grid">
             <div class="form-group">
               <label>Como se chama o projeto ou a empresa? *</label>
@@ -1294,8 +1321,7 @@
             </div>
           </div>
           <div class="mun-info-card" id="trilhaMunInfo"></div>
-          <div class="trilha-nav">
-            <a class="expert-link" style="font-size: 0.82rem; color: var(--agua); cursor: pointer;" onclick="toggleExpertMode(true)">Sou técnico / analista → abrir plataforma completa</a>
+          <div class="trilha-nav" style="justify-content: flex-end;">
             <button class="btn btn-primary" onclick="trilhaNext(1)">Continuar →</button>
           </div>
         </div>
@@ -1651,10 +1677,6 @@
         </div>
       </div>
 
-      <div class="expert-callout">
-        Ferramentas avançadas (mapa de dependências, simulação de risco, observatório territorial, demonstrativos da planilha):
-        <a onclick="toggleExpertMode(true)">abrir modo técnico</a>
-      </div>
     </div>
 
     <!-- ============ MODO TÉCNICO / ESPECIALISTA (divulgação progressiva) ============ -->
@@ -8910,7 +8932,15 @@
       document.getElementById('trilhaZone').style.display = show ? 'none' : 'block';
       const bar = document.getElementById('trilhaLive');
       if (bar && show) bar.classList.remove('open');
+      // UXF-5 — entrada única no cabeçalho funciona nos dois sentidos
+      const al = document.getElementById('analistaLink');
+      if (al) al.textContent = show ? '← Visão do Produtor' : 'Visão do Analista →';
       if (show) { wizInit(); switchTab('simulador'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    }
+
+    // UXF-5 — acionador único do cabeçalho: alterna Trilha do Produtor ↔ Visão do Analista
+    function toggleAnalista() {
+      toggleExpertMode(document.getElementById('expertZone').style.display !== 'block');
     }
 
     // Inicialização automática: avalia o projeto pré-calibrado para que todos os 9 módulos apareçam preenchidos
