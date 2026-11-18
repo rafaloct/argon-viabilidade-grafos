@@ -72,7 +72,8 @@
   "M148_UXF3_PRODUTO_VS_INFRA_DOCS_GATE_FAIL_CLOSED",
   "M149_UXF4_COPY_MODO_TECNICO_VIABILIDADE_E_BARRA_SEM_OVERFLOW",
   "M150_UXF5_DOBRA_INICIAL_GAVETA_IA_ENTRADA_UNICA_MODO_ANALISTA",
-  "M151_UXF6_VERSAO_UNICA_PLACEHOLDER_APP_VERSION_SRC_INIT"
+  "M151_UXF6_VERSAO_UNICA_PLACEHOLDER_APP_VERSION_SRC_INIT",
+  "M154_UXF9_EFNO_CNPJ_GATE_CONFIRMACAO_EXPRESSA"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -109,7 +110,8 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M153: UXF-8 Prévia ao vivo nunca cobre a navegação (auditoria UX docs/vault/24, P0 — o card #trilhaLive 'PREVIA AO VIVO DO SEU PROJETO' era position:fixed bottom/right e cobria parcialmente o botão primário 'Ver meu resultado →' e o quadro FNO #trilhaFinInfo na Etapa 3). static_index.html: .trilha-live deixa de ser fixed e vira position:sticky bottom:1rem ancorado em fluxo — updateTrilhaLiveVisibility docka o elemento via insertBefore dentro do .trilha-card da etapa ativa (2 ou 3), imediatamente antes de .trilha-nav: em fluxo é impossível sobrepor a navegação ou o quadro FNO (está acima de ambos no DOM); o sticky só o mantém flutuando no rodapé da viewport enquanto o produtor digita no meio da etapa. Recolher/expandir: botão .live-toggle (trilhaLiveToggleMini) alterna o estado .mini — esconde .live-kpis/.live-note e exibe o resumo de uma linha .live-mini (FNO · VPL · TIR), com aria-expanded sincronizado. tests/test_uxf8_previa_dock.py: 9 testes de contrato (sem position:fixed, sticky+bottom, dock antes de .trilha-nav, ordem #trilhaFinInfo→nav, toggle/.mini/.live-mini, home servindo). 1060 passed; node --check OK; golden master intacto (self-test exit 0). Consumo AWS US$ 0.",
+ "last_milestone": "M154: UXF-9 Gate cadastral no e-FNO — CNPJ real ou confirmação expressa (auditoria UX docs/vault/24, P1 — o exportador/protocolador carregava silenciosamente o CNPJ de exemplo 00000000000191, matematicamente válido mas de terceiros, quando o documento estava vazio: risco de protocolo inválido no BASA). documents.py: efno_pendencias_documento() (ausente/placeholder/DV inválido CNPJ+CPF mod-11/comprimento), EFNOPendenciaCadastral e gate em generate_efno_payload(confirmar_pendencia_cnpj=) — payload sai sempre com validacao_cadastral {apto_protocolo, tipo_documento, pendencias, confirmacao_expressa}. api.py: POST e GET /projects/export/e-fno devolvem 422 EFNO_CNPJ_PENDENTE estruturado; ?confirmar_sem_cnpj=true libera marcado. ZIPs (processo e pacote) embutem o payload marcado, nunca silencioso nem ausente. static_index.html: generateEFNOPayloadGate() com pré-checagem local espelhando o backend + confirm() 'RISCO DE PROTOCOLO INVÁLIDO'; downloadEFNOJSON sempre regera pelo gate; blur/trilha sinalizam o placeholder; prefills 00000000000191 removidos de #cnpjCpf e #cnpjSearchInput. tests/test_uxf9_efno_cnpj_gate.py: 24 contratos (pendências, gate lib/endpoint, ZIP marcado, contrato HTML); test_efno.py usa CNPJ fictício com DV válido. 1084 passed; node --check OK; golden master intacto (self-test exit 0). Staging e produção verificados ao vivo (422→200 marcado→200 apto). PR #60 squash bd68e92. Consumo AWS US$ 0.",
+
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -277,7 +279,7 @@
  ],
  "autor": "Rafael Luciano da Silva",
  "versao_plataforma": "1.29.0",
- "ultimo_milestone": "M153",
+ "ultimo_milestone": "M154",
  "marcos_recentes": [
   {
    "id": "M55",
