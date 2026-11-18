@@ -5,9 +5,12 @@ from src.api import app
 from src.documents import generate_efno_payload
 from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
 
+# CNPJ fictício com dígitos verificadores válidos (gate cadastral UXF-9).
+CNPJ_VALIDO = "11222333000181"
+
 
 def test_generate_efno_payload_structure():
-    inputs = MinimumViableProjectInputs()
+    inputs = MinimumViableProjectInputs(cnpj_ou_cpf=CNPJ_VALIDO)
     dag = FinancialViabilityDAG(inputs)
     res = dag.evaluate()
     efno = generate_efno_payload(res, inputs)
@@ -34,7 +37,7 @@ def test_generate_efno_payload_v20_blocos_portal():
     """Blocos aditivos v2.0 exigidos/aceitos pelo portal e-FNO (BASA):
     itens financiáveis, quadro de emprego, garantias, condições de
     financiamento e indicadores bancários (DSCR)."""
-    inputs = MinimumViableProjectInputs()
+    inputs = MinimumViableProjectInputs(cnpj_ou_cpf=CNPJ_VALIDO)
     res = FinancialViabilityDAG(inputs).evaluate()
     efno = generate_efno_payload(res, inputs)
 
@@ -80,6 +83,7 @@ def test_generate_efno_payload_itens_itemizados():
     """Com orçamento discriminado (itens_investimento), a aba Itens
     Financiáveis reproduz o item a item com fonte='itemizado'."""
     inputs = MinimumViableProjectInputs(
+        cnpj_ou_cpf=CNPJ_VALIDO,
         itens_investimento=[
             {"categoria": "maquinas_equipamentos", "descricao": "Câmara fria 10t",
              "quantidade": 2, "valor_unitario": 50_000.0},
@@ -110,7 +114,10 @@ def test_generate_efno_payload_itens_itemizados():
 
 def test_efno_direct_endpoint():
     client = TestClient(app)
-    resp = client.post("/projects/export/e-fno", json={"inputs": {}})
+    resp = client.post(
+        "/projects/export/e-fno",
+        json={"inputs": {"cnpj_ou_cpf": CNPJ_VALIDO}},
+    )
     assert resp.status_code == 200
     data = resp.json()
     assert "cabecalho_sistema" in data

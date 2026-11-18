@@ -1847,7 +1847,7 @@
               </div>
               <div class="form-group">
                 <label>CNPJ / CPF</label>
-                <input type="text" id="cnpjCpf" value="00000000000191" onblur="onCnpjTecnicoBlur()">
+                <input type="text" id="cnpjCpf" placeholder="Ex.: 00123456000199" onblur="onCnpjTecnicoBlur()">
               </div>
               <div class="form-group">
                 <label>Produto principal (unidade)</label>
@@ -3041,7 +3041,7 @@
         <h2 class="panel-title"> Consulta e Enriquecimento Automático via BrasilAPI</h2>
         <p class="panel-subtitle">Consulte o CNPJ da empresa para derivar automaticamente a Razão Social, Município, CNAE Fiscal e o Setor Econômico:</p>
         <div class="form-group" style="flex-direction: row; gap: 0.5rem; align-items: center;">
-          <input type="text" id="cnpjSearchInput" placeholder="Digite o CNPJ (14 dígitos)" value="00000000000191" style="max-width: 300px;">
+          <input type="text" id="cnpjSearchInput" placeholder="Digite o CNPJ (14 dígitos)" style="max-width: 300px;">
           <button class="btn btn-primary" onclick="searchCNPJ()">Buscar Dados</button>
         </div>
         <div id="cnpjApplyBar" style="display: none; margin-top: 1rem;">
@@ -3514,8 +3514,8 @@
       // detect_missing_human_inputs/coach) — alimenta o progresso "N de 7"
       // e as pendências destacadas por seção.
       const essenciais = [
-        { st: 1, ok: !!v('cnpjCpf') && v('cnpjCpf') !== '00000000000191',
-          msg: 'CNPJ/CPF ainda é o do modelo — troque pelo documento real da empresa.' },
+        { st: 1, ok: !!v('cnpjCpf') && v('cnpjCpf').replace(/\D/g, '') !== EFNO_CNPJ_PLACEHOLDER,
+          msg: 'CNPJ/CPF não informado (ou ainda é o do modelo) — informe o documento real da empresa.' },
         { st: 1, ok: !!v('produtoPrincipal'), msg: 'Produto principal vazio.' },
         { st: 3, ok: num('capacidade') > 0, msg: 'Capacidade produtiva zerada.' },
         { st: 4, ok: num('precoVenda') > 0, msg: 'Preço de venda zerado.' },
@@ -6922,21 +6922,74 @@
     // ==========================================
     let lastEFNOPayload = null;
 
+    // CNPJ de exemplo do caso-base (Duty Charque): matematicamente válido,
+    // mas de terceiros — nunca pode virar protocolo. Mesma constante do
+    // backend (documents.CNPJ_PLACEHOLDER_MODELO). UXF-9.
+    const EFNO_CNPJ_PLACEHOLDER = '00000000000191';
+
+    // Espelho client-side de documents.efno_pendencias_documento — aviso
+    // antes mesmo do POST; o servidor segue como autoridade final (422).
+    function _efnoPendenciasLocais(digits) {
+      const v = validaDocumento(digits);
+      if (v.tipo === 'vazio') {
+        return ['O CNPJ/CPF do proponente não foi informado — o portal e-FNO exige o documento real para abrir o protocolo.'];
+      }
+      if (digits === EFNO_CNPJ_PLACEHOLDER) {
+        return ['O documento é o CNPJ de exemplo do modelo de referência (00.000.000/0001-91), não o da empresa — substitua pelo CNPJ/CPF real.'];
+      }
+      if (!v.ok) {
+        return [v.tipo === 'incompleto'
+          ? 'Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14.'
+          : `${v.tipo} inválido — confira os dígitos verificadores.`];
+      }
+      return [];
+    }
+
+    function _efnoConfirmarPendencias(pendencias) {
+      return confirm(
+        '⚠️ CNPJ/CPF PENDENTE — RISCO DE PROTOCOLO INVÁLIDO\n\n' +
+        pendencias.map(p => '• ' + p).join('\n') +
+        '\n\nUm payload e-FNO sem o documento real do proponente é recusado pelo Banco da Amazônia.\n\n' +
+        'Gerar mesmo assim, só para conferência? O arquivo sairá marcado como NÃO apto a protocolo.'
+      );
+    }
+
+    function _postEFNO(confirmar) {
+      return fetch('/projects/export/e-fno' + (confirmar ? '?confirmar_sem_cnpj=true' : ''), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inputs: getSimulatorInputs() })
+      });
+    }
+
+    // Gate UXF-9: nenhum payload e-FNO sai sem documento válido OU sem a
+    // confirmação expressa do usuário. Retorna o payload ou null (recusou).
+    async function generateEFNOPayloadGate() {
+      const digits = (getSimulatorInputs().cnpj_ou_cpf || '').replace(/\D/g, '');
+      const pendencias = _efnoPendenciasLocais(digits);
+      if (pendencias.length && !_efnoConfirmarPendencias(pendencias)) return null;
+      let resp = await _postEFNO(pendencias.length > 0);
+      if (resp.status === 422) {
+        const det = (await resp.json().catch(() => ({}))).detail || {};
+        if (det.code === 'EFNO_CNPJ_PENDENTE') {
+          if (!_efnoConfirmarPendencias(det.pendencias || pendencias)) return null;
+          resp = await _postEFNO(true);
+        }
+      }
+      const data = await parseJsonResponse(resp);
+      lastEFNOPayload = data;
+      return data;
+    }
+
     async function generateEFNOPreview() {
       const out = document.getElementById('efnoOutput');
       out.style.display = 'block';
       out.innerText = 'Gerando proposta digital e-FNO...';
-
-      const payload = { inputs: getSimulatorInputs() };
       try {
-        const resp = await fetch('/projects/export/e-fno', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await parseJsonResponse(resp);
-        lastEFNOPayload = data;
-        out.innerText = JSON.stringify(data, null, 2);
+        const data = await generateEFNOPayloadGate();
+        out.innerText = data === null
+          ? 'Geração cancelada — informe o CNPJ/CPF real no Módulo 1 (Identificação) para emitir o payload oficial.'
+          : JSON.stringify(data, null, 2);
       } catch (e) {
         out.innerText = 'Erro: ' + e.message;
       }
@@ -6981,18 +7034,25 @@
       }
     }
 
-    function downloadEFNOJSON() {
-      if (!lastEFNOPayload) {
-        alert('Gere o payload primeiro.');
-        return;
+    async function downloadEFNOJSON() {
+      try {
+        // Sempre regera pelo gate — um payload cacheado pode ter sido
+        // gerado antes da correção do CNPJ ou estar desatualizado.
+        const data = await generateEFNOPayloadGate();
+        if (!data) {
+          alert('Arquivo e-FNO não gerado — informe o CNPJ/CPF real do proponente (ou confirme a geração marcada).');
+          return;
+        }
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2));
+        const a = document.createElement('a');
+        a.setAttribute("href", dataStr);
+        a.setAttribute("download", `proposta_e_fno_${getSimulatorInputs().municipio}.json`);
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } catch (e) {
+        alert('Erro ao gerar o payload e-FNO: ' + e.message);
       }
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(lastEFNOPayload, null, 2));
-      const a = document.createElement('a');
-      a.setAttribute("href", dataStr);
-      a.setAttribute("download", `proposta_e_fno_${getSimulatorInputs().municipio}.json`);
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
     }
 
     // ==========================================
@@ -7489,6 +7549,11 @@
       const v = validaDocumento(document.getElementById('trilhaDoc').value);
       fieldStatus('trilhaDoc', null);
       if (v.tipo === 'vazio') { fieldError('trilhaDoc', null); return; }
+      if (v.digits === EFNO_CNPJ_PLACEHOLDER) {
+        fieldStatus('trilhaDoc', null);
+        fieldError('trilhaDoc', 'Este é o CNPJ de exemplo do modelo — digite o documento real da sua empresa.');
+        return;
+      }
       if (!v.ok) {
         fieldError('trilhaDoc',
           v.tipo === 'incompleto'
@@ -7533,6 +7598,11 @@
     function onCnpjTecnicoBlur() {
       const v = validaDocumento(document.getElementById('cnpjCpf').value);
       if (v.tipo === 'vazio') { fieldError('cnpjCpf', null); fieldStatus('cnpjCpf', null); return; }
+      if (v.digits === EFNO_CNPJ_PLACEHOLDER) {
+        fieldStatus('cnpjCpf', null);
+        fieldError('cnpjCpf', 'CNPJ de exemplo do modelo (00.000.000/0001-91) — substitua pelo documento real da empresa antes de exportar o e-FNO.');
+        return;
+      }
       if (!v.ok) {
         fieldStatus('cnpjCpf', null);
         fieldError('cnpjCpf',
@@ -7565,10 +7635,13 @@
         ok = fieldError('trilhaMunicipio',
           document.getElementById('trilhaMunicipio').value ? null : 'Escolha o município onde o projeto vai ficar.') && ok;
         const doc = validaDocumento(document.getElementById('trilhaDoc').value);
-        ok = fieldError('trilhaDoc', doc.ok ? null :
-          (doc.tipo === 'incompleto'
-            ? 'Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14.'
-            : `${doc.tipo} inválido — confira os dígitos verificadores.`)) && ok;
+        ok = fieldError('trilhaDoc',
+          doc.digits === EFNO_CNPJ_PLACEHOLDER
+            ? 'Este é o CNPJ de exemplo do modelo — digite o documento real da sua empresa.'
+            : (doc.ok ? null :
+              (doc.tipo === 'incompleto'
+                ? 'Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14.'
+                : `${doc.tipo} inválido — confira os dígitos verificadores.`))) && ok;
         if (!ok) return;
       }
       if (from === 2) {
