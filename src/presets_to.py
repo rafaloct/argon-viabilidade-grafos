@@ -23,6 +23,8 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
+from src.rtc_fonte import PRESET_NCM
+
 BIBLIOTECA_VERSAO = "biblioteca_de_casos_base_v1"
 
 _CURVA_PADRAO = [0.50, 0.60, 0.70, 0.80, 0.90, 0.90]
@@ -721,6 +723,15 @@ PRESETS_TO: List[Dict[str, Any]] = [
     },
 ]
 
+# Curadoria TRIB-3 (fatia F4 do plano RTC — mapa preset → NCM): cada caso-base
+# declara o NCM do produto principal, ancorando a classificação tributária à
+# tabela oficial do Fisco (ver src/rtc_fonte.PRESET_NCM — fonte única).
+for _p in PRESETS_TO:
+    _ncm_ref = PRESET_NCM.get(_p["id"])
+    if _ncm_ref:
+        _p["inputs"]["ncm_produto"] = _ncm_ref["ncm"]
+        _p["ncm_observacao"] = _ncm_ref["observacao"]
+
 _PRESET_KEYWORDS = (
     ("queijo_coalho", ("queijo", "laticin", "leite", "requij", "mussarela")),
     ("polpa_frutas", ("polpa", "fruta", "acai", "caju", "manga", "maracuja", "suco")),
@@ -778,6 +789,7 @@ def match_and_scale_preset_to_inputs(
     # 1. Coeficientes técnicos e parâmetros operacionais do setor (sem sobrescrever usuário)
     for k_tech in (
         "regime_tributario",
+        "ncm_produto",
         "coef_materia_prima_por_kg",
         "preco_materia_prima_kg",
         "coef_mat_secundario_por_kg",

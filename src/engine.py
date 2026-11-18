@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 from src import legal
+from src import rtc_fonte as _rtc_fonte
 
 
 # ==============================================================================
@@ -169,6 +170,7 @@ class MinimumViableProjectInputs:
     # Reforma Tributária do Consumo (EC 132/2023 + LC 214/2025) — parâmetros consultivos
     produto_cesta_basica: Optional[bool] = None  # None → inferência pelo nome do produto (Anexo I LC 214/2025)
     aliquota_referencia_iva: float = 0.265  # Alíquota de referência estimada IVA dual (IBS+CBS)
+    ncm_produto: Optional[str] = None  # NCM 8 dígitos do produto principal (override consultivo; casos-base TO trazem NCM curado — lastro Portaria Cotec 342/2026, não altera cálculo)
 
     # Modos de cálculo efetivos (M28) — "legado" preserva o Golden Master certificado
     regime_tributario: str = "legado"  # legado | lucro_real | lucro_presumido | simples_anexo_ii
@@ -1167,6 +1169,11 @@ class FinancialViabilityDAG:
                 "de créditos acumulados — favorece indústria exportadora e de alimentos."
             ),
             "imposto_seletivo": "Não incide sobre alimentos básicos; incide sobre fumo, bebidas, veículos e minérios (art. 409 LC 214/2025).",
+            # TRIB-3 (fatia F4 do plano RTC): lastro oficial do Fisco —
+            # calculadoras RTC publicadas pela Portaria Cotec nº 342/2026 com
+            # os códigos de verificação (SHA-512/SHA-1) transcritos do DOU,
+            # mais o NCM do produto quando informado. Estritamente consultivo.
+            "rtc_fonte": _rtc_fonte.build_rtc_fonte(inp.ncm_produto),
         }
 
         cronograma_divida = []

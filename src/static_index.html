@@ -4833,6 +4833,24 @@
             fontes.map(f => `<li><a href="${f.url || '#'}" target="_blank" rel="noopener" style="color: var(--primary);">${f.nome || f.url}</a>${f.orgao ? ` <span style="color: var(--text-muted);">— ${f.orgao}</span>` : ''}</li>`).join('') +
             `</ul></details>`;
           }
+          // TRIB-3 — lastro oficial: calculadora RTC + hashes da Portaria Cotec 342/2026
+          const rtcFonte = ref.rtc_fonte || {};
+          const rtcComps = Array.isArray(rtcFonte.componentes) ? rtcFonte.componentes : [];
+          const rtcPortaria = rtcFonte.portaria || {};
+          if (rtcComps.length) {
+            hF += `<details class="disc-panel" style="margin-top: 0.5rem;">
+            <summary>
+              <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+              <span>Motor de referência do Fisco — ${rtcPortaria.titulo || 'Portaria Cotec nº 342/2026'}</span>
+              <span class="disc-hint">${rtcComps.length} repositórios oficiais (MIT) com hash de verificação</span>
+            </summary>
+            <ul style="margin: 0.5rem 0 0 1.1rem; font-size: 0.82rem; color: var(--text-muted); line-height: 1.7;">` +
+            rtcComps.map(c => `<li><a href="${c.url || '#'}" target="_blank" rel="noopener" style="color: var(--primary);">${c.repositorio || c.nome}</a> <span style="color: var(--text-muted);">v${c.versao || '—'} · commit ${c.sha1_commit || '—'}${c.em_escopo === false ? ' · fora de escopo' : ''}</span></li>`).join('') +
+            `</ul>
+            <p class="disc-note" style="margin-top: 0.4rem;"><strong>Verificação:</strong> ${rtcFonte.verificacao || ''}</p>` +
+            (rtcFonte.ncm_produto ? `<p class="disc-note"><strong>NCM do produto:</strong> ${rtcFonte.ncm_produto} — ${rtcFonte.ncm_produto_observacao || ''}</p>` : '') +
+            `</details>`;
+          }
         }
         refView.innerHTML = hF;
       }
