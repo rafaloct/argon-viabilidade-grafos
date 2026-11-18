@@ -699,6 +699,11 @@
       border-radius: 10px;
       border: 1px solid var(--card-border);
       margin: 1rem 0;
+      /* UXF-11 — labels de faixa (ex.: "-R$ 11.220.800,44") têm largura
+         intrínseca alta; em viewport estreito o histograma rola na
+         horizontal em vez de estourar a página (scrollWidth=1006 medido). */
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .hist-col {
       flex: 1;
@@ -1201,6 +1206,26 @@
     .socio-crit li { margin-bottom: 0.5rem; }
     .socio-crit .socio-restritivo { border-left: 3px solid #D94E1F; padding-left: 0.55rem; }
     .socio-where { font-size: 0.76rem; color: var(--agua); margin-top: 0.12rem; }
+
+    /* ===== UXF-11 — Auditoria mobile 375px: nada estoura o viewport =====
+       Medido em navegador real (Chromium 375×812): tabela de itens da
+       Etapa 3 (scrollWidth=378), tornado com dados (471), histograma do
+       Monte Carlo (1006). Regra: conteúdo largo rola DENTRO do componente,
+       nunca a página. */
+    @media (max-width: 560px) {
+      /* Tabelas de itens (Etapa 3 "detalhar item a item", orçamento
+         discriminado e quadro de pessoal do modo técnico): o select de
+         categoria tem largura intrínseca do texto da opção e força o
+         table box a ~312 px > ~287 px úteis. display:block transforma o
+         elemento em caixa rolável — o grid interno rola na horizontal. */
+      .disc-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      /* Tornado: label (260 px) + valor (120 px) + barra ≈ 392 px sem wrap
+         estouravam o painel. No mobile o rótulo vira linha própria e a
+         barra divide a segunda linha com o valor. */
+      .tornado-bar-container { flex-wrap: wrap; }
+      .tornado-label { flex: 1 1 100%; margin-bottom: 0.2rem; }
+      .tornado-val { flex: 0 0 auto; }
+    }
   </style>
 </head>
 <body>

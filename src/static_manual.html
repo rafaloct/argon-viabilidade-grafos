@@ -20,6 +20,13 @@
   .topo { border-top: 6px solid var(--ocre); padding: 1rem 0 0; }
   hr.sep { display: none; }
   .voltar { display: inline-block; margin-bottom: 1.5rem; font-size: .9rem; }
+  /* UXF-11 — mobile 375px: tabelas do manual (casos-base, indicadores)
+     tinham conteúdo mínimo maior que o viewport (scrollWidth=418 medido).
+     No mobile a tabela vira caixa rolável: o grid interno rola na
+     horizontal e a página segue em 375. */
+  @media (max-width: 560px) {
+    table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  }
 </style>
 </head>
 <body><main>
