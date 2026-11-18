@@ -18,6 +18,7 @@
   code { background: #efe5c8; padding: .1rem .35rem; border-radius: 3px; font-size: .9em; }
   blockquote { border-left: 4px solid var(--ouro); margin: 1rem 0; padding: .3rem 1rem; background: #faf5e6; }
   .topo { border-top: 6px solid var(--ocre); padding: 1rem 0 0; }
+  hr.sep { display: none; }
   .voltar { display: inline-block; margin-bottom: 1.5rem; font-size: .9rem; }
 </style>
 </head>
@@ -28,13 +29,11 @@
 <h2>Manual do produto em linguagem direta</h2>
 <p><strong>Para quem é este guia:</strong> para você que produz, empreende ou trabalha numa associação ou prefeitura do Tocantins — e também para o analista de crédito, consultor ou técnico de agência de fomento que vai ler os números depois de você.</p>
 <p><strong>Versão:</strong> 1.27 · Plataforma Desenvolve TO (Tocantins 2045) · Motor Argon Viability Graph</p>
-<p>---</p>
-<h2>1. O que é a plataforma</h2>
+<hr class="sep"><h2>1. O que é a plataforma</h2>
 <p>O <strong>Desenvolve TO</strong> transforma o diagnóstico territorial do Tocantins — as vocações econômicas dos 139 municípios, os vetores estratégicos do plano Tocantins 2045 e as regras oficiais de financiamento — em um <strong>projeto empresarial pronto para o banco</strong>. Você responde a poucas perguntas sobre o seu negócio; a plataforma calcula toda a contabilidade, os impostos, o fluxo de caixa de 6 anos e gera os documentos no formato que o comitê de crédito espera receber.</p>
 <p>O contexto: o Tocantins pertence à Amazônia Legal e é atendido pelo <strong>Fundo Constitucional de Financiamento do Norte (FNO)</strong>, operado pelo <strong>Banco da Amazônia (BASA)</strong> nos termos da Lei nº 7.827/1989 — dinheiro público com juros menores, carência e prazos longos, feito para viabilizar empreendimentos como o seu. O problema é que, historicamente, a maioria das planilhas entregues aos bancos voltava com exigências ou era recusada por erros de cálculo. O motor do Desenvolve TO nasceu da engenharia reversa da planilha oficial de apoio a projetos empresariais: 1.193 fórmulas, 1.384 nós e 2.084 arestas auditadas, com 7 erros matemáticos do arquivo original corrigidos — e o que antes exigia preencher 197 células soltas agora são <strong>22 dados essenciais</strong>.</p>
-<p>Todo o conhecimento por trás dos números (auditoria matemática, histórico territorial, regras de fomento, o que o banqueiro avalia) está documentado no <a href="./vault/INDEX_VAULT.md">Vault de Conhecimento</a>.</p>
-<p>---</p>
-<h2>2. A Trilha do Produtor — os 4 passos</h2>
+<p>Todo o conhecimento por trás dos números (auditoria matemática, histórico territorial, regras de fomento, o que o banqueiro avalia) está documentado no Vault de Conhecimento do projeto.</p>
+<hr class="sep"><h2>2. A Trilha do Produtor — os 4 passos</h2>
 <p>A entrada principal da plataforma é a <strong>Trilha do Produtor</strong>, uma jornada guiada em 4 passos. Você fala a sua língua; a plataforma traduz para a língua do banco.</p>
 <h3>Passo 1 — Você e seu município</h3>
 <p>O que você responde:</p>
@@ -52,15 +51,13 @@
 <p>A plataforma mostra o <strong>resumo executivo</strong> do seu projeto — quanto custa, quanto o banco financia, quanto entra do seu bolso, se ele se paga — e libera os <strong>documentos prontos para protocolo</strong>: Carta Consulta, Projeto Definitivo, planilha do banco e arquivo e-FNO. Se faltar algum dado ou você quiser revisão técnica, o acompanhamento continua pelo WhatsApp.</p>
 <p><strong>Regra de ouro da plataforma:</strong> ela nunca pergunta o que consegue descobrir sozinha. Alíquotas de impostos, tabelas de depreciação, encargos sociais sobre a folha, o fundo constitucional certo para o seu estado, o porte da empresa, os limites de financiamento do FNO e as garantias aceitas — tudo isso já vem preenchido e auditado.</p>
 <p><strong>Uma proteção escondida nos bastidores:</strong> a plataforma nunca assume que você vende 100% da capacidade logo no primeiro ano. A produção sobe em rampa — por exemplo, 50% no ano 1, crescendo até 90% em regime, ao longo de 6 a 10 anos projetados. Parece detalhe, mas é uma das maiores causas de recusa bancária: planilha que finge produção plena desde o primeiro mês levanta suspeita imediata no comitê. Aqui, a cautela já vem de fábrica.</p>
-<p>---</p>
-<h2>3. Biblioteca de casos-base — comece de um modelo, não de uma tela em branco</h2>
+<hr class="sep"><h2>3. Biblioteca de casos-base — comece de um modelo, não de uma tela em branco</h2>
 <p>Ninguém precisa começar do zero. A plataforma traz <strong>modelos pré-calibrados</strong> por vocação regional — parâmetros reais já auditados que você carrega com um clique e ajusta à sua realidade:</p>
 <table><thead><tr><th>Caso-base</th><th>Região de referência</th><th>Porte aproximado</th><th>Linha típica</th></tr></thead><tbody><tr><td><strong>Frigorífico e charque bovina</strong> — Duty Charque Ltda</td><td>Palmas/TO</td><td>R$ 377 mil</td><td>FNO / Banco da Amazônia</td></tr><tr><td><strong>Agroindústria de beneficiamento de grãos</strong> — Porto Grãos S/A</td><td>Porto Nacional/TO</td><td>R$ 850 mil</td><td>FNO + BNDES</td></tr><tr><td><strong>Usina solar fotovoltaica e geração distribuída</strong> — Araguaína Sol Ltda</td><td>Araguaína/TO</td><td>R$ 600 mil</td><td>Pronampe + FNO</td></tr><tr><td><strong>Piscicultura e frigorífico de tambaqui</strong> — Gurupi Pescados Sustentáveis</td><td>Gurupi/TO</td><td>R$ 450 mil</td><td>FNO Amazônia</td></tr></tbody></table>
 <h3>Como ajustar à sua realidade</h3>
 <ol><li>Carregue o caso-base mais parecido com a sua ideia.</li><li>Troque o <strong>município</strong> pelo seu — a plataforma recalcula vocação, tipologia PNDR e tetos do FNO.</li><li>Ajuste <strong>preços, capacidade, custos e investimentos</strong> aos seus orçamentos e à sua região.</li><li>Refaça a simulação quantas vezes quiser — é grátis e instantânea.</li></ol>
 <p>Os casos-base são <strong>pontos de partida honestos</strong>, não respostas prontas. O número final só vale se os dados forem seus.</p>
-<p>---</p>
-<h2>4. O que sai no final — e para quem vai cada documento</h2>
+<hr class="sep"><h2>4. O que sai no final — e para quem vai cada documento</h2>
 <p>Quando você termina a trilha, a plataforma entrega quatro saídas, cada uma com um destinatário:</p>
 <h3>Carta Consulta (HTML ou PDF)</h3>
 <p>O resumo de viabilidade e fomento: quem é o empreendimento, quanto custa o projeto, quanto o fundo financia, quais os indicadores principais. <strong>É o documento da primeira conversa</strong> com o gerente do banco ou com o técnico da agência de fomento — leve ele primeiro.</p>
@@ -70,8 +67,7 @@
 <p>O dossiê de viabilidade em Excel com <strong>15 abas auditáveis</strong>: Capa, Resumo Executivo, Usos e Fontes, DRE de 6 anos, Fluxo de Caixa, Cronograma da Dívida, Solvência Bancária (ICSD), Orçamento de CAPEX, Quadro de Pessoal, Capital de Giro, Embalagem, Dívida Mensal, TIR por Horizonte, Estresse e Tributos e Auditoria — com bloco consultivo de ICMS-ST embutido na aba Capital de Giro quando aplicável. <strong>Vai para o analista de crédito</strong>, que confere a memória de cálculo linha por linha.</p>
 <h3>Arquivo e-FNO (JSON)</h3>
 <p>O payload digital (versão 2.0) no padrão do portal <strong>e-FNO do Banco da Amazônia</strong>: dados cadastrais, itens financiáveis, quadro de emprego, garantias, condições de financiamento (carência, prazos de giro e fixo) e indicadores bancários com parecer de solvência. <strong>Vai para o protocolo digital</strong> da operação.</p>
-<p>---</p>
-<h2>5. Glossário sem economês</h2>
+<hr class="sep"><h2>5. Glossário sem economês</h2>
 <p>Os termos que aparecem no seu resultado, explicados como se conversa na beira do balcão:</p>
 <p><strong>VPL (Valor Presente Líquido).</strong> É a máquina do tempo do dinheiro: R$ 100 mil daqui a cinco anos valem menos que R$ 100 mil hoje. O VPL traz todo o lucro futuro do projeto para "reais de hoje" e desconta o investimento. <strong>Se der positivo, o projeto paga tudo, remunera seu dinheiro melhor que a alternativa segura e ainda sobra.</strong></p>
 <p><strong>TIR (Taxa Interna de Retorno).</strong> É a "rentabilidade intrínseca" do negócio, como a taxa de juros que o projeto rende por ano. Se a TIR é 42% e o financiamento custa 8%, é como plantar numa terra que rende muito mais do que custa o arrendamento — o empréstimo joga a seu favor.</p>
@@ -80,8 +76,7 @@
 <p><strong>NCG — Capital de Giro (método Fleuriet).</strong> É o fôlego de dinheiro vivo para manter as portas abertas enquanto o cliente ainda não pagou. Uma empresa pode ter lucro no papel e quebrar porque paga o fornecedor em 10 dias e recebe do supermercado em 60. A NCG mede exatamente esse buraco — e o FNO financia parte dele como "giro associado".</p>
 <p><strong>ICSD / DSCR (Índice de Cobertura do Serviço da Dívida).</strong> Responde à pergunta do banqueiro: "se o mercado oscilar, o caixa ainda paga a parcela?" Um ICSD de 1,30 significa que para cada R$ 1,00 de dívida no ano, o projeto gera R$ 1,30 de caixa disponível. Abaixo de 1,0 é sinal vermelho; a política de crédito padrão exige piso de 1,30.</p>
 <p><strong>Payback descontado.</strong> Em quanto tempo o projeto devolve o investimento, já descontando a desvalorização do dinheiro no tempo. Payback de 2,9 anos quer dizer que antes do terceiro aniversário da empresa, o que ela gerou já pagou tudo que foi investido.</p>
-<p>---</p>
-<h2>6. Modo técnico — para analistas e consultores</h2>
+<hr class="sep"><h2>6. Modo técnico — para analistas e consultores</h2>
 <p>Além da trilha simplificada, o botão <strong>"Ver análise completa"</strong> abre o modo técnico, com o simulador em <strong>9 módulos</strong> (Identificação, CAPEX e Bens, Financiamento, Produção e BOM, Vendas e ICMS, DRE e Lucro, Giro/NCG, Fluxo de Caixa, Retorno e VPL), o grafo de cálculo navegável (DAG em Cytoscape), o painel da planilha legada em 14 seções e o Observatório dos 139 municípios.</p>
 <h3>Regimes tributários efetivos</h3>
 <p>O campo <code>regime_tributario</code> seleciona o regime que efetivamente apura IRPJ e CSLL no fluxo de caixa: <strong>legado</strong> (convenção da planilha original, Golden Master), <strong>lucro_real</strong>, <strong>lucro_presumido</strong> ou <strong>simples_anexo_ii</strong> (DAS). O bloco <code>analise_regime_tributario</code> sempre traz o comparativo consultivo dos regimes ano a ano.</p>
@@ -93,21 +88,18 @@
 <ul><li><strong>Análise de estresse:</strong> 4 cenários determinísticos — receita −10%, CAPEX +15%, matéria-prima +10% e ramp-up atrasado em 1 ano — com VPL, TIR, payback e veredito de viabilidade em cada um.</li><li><strong>Diagrama de Tornado (<code>POST /projects/sensitivity</code>):</strong> varia cada parâmetro crítico (preço de venda, preço da matéria-prima, capacidade, taxa de juros, máquinas, obras civis) em −20% a +20% e ranqueia a elasticidade do VPL — mostra qual variável mais pode derrubar o projeto.</li><li><strong>Monte Carlo (<code>POST /projects/monte-carlo</code>):</strong> 300 a 2.000 iterações com distribuições triangulares e choque de mercado correlacionado; devolve probabilidade de VPL positivo, percentis (P5 a P95) e VaR 95%.</li></ul>
 <h3>Flags de especialista</h3>
 <p><code>metodo_tma</code> (fixo | wacc | selic), <code>dscr_minimo_politica</code>, <code>icms_credito_detalhado</code> (créditos de entradas + CIAP em 48 avos + saldo credor), <code>csll_em_caixa</code> e <code>pro_labore_classificacao</code> — todas opt-in: os valores padrão preservam o Golden Master certificado.</p>
-<p>---</p>
-<h2>7. Coleta assistida via WhatsApp — como funciona</h2>
+<hr class="sep"><h2>7. Coleta assistida via WhatsApp — como funciona</h2>
 <p>Se faltar dado para fechar a análise, você não precisa voltar ao computador nem preencher planilha:</p>
 <ol><li><strong>A plataforma detecta o que falta.</strong> A função <code>detect_missing_human_inputs</code> varre os dados e separa apenas o que nenhuma fonte pública consegue inferir — em geral, até 7 perguntas: CNPJ/CPF, produto, capacidade anual, preço de venda, ficha técnica de insumos, orçamento de investimentos e quadro de pessoal.</li><li><strong>Você recebe um bloco único de perguntas no WhatsApp.</strong> A mensagem sai pela integração n8n/Evolution com a referência do seu projeto (<code>Ref.: &lt;id&gt;</code>). Uma mensagem só, sem interrogatório.</li><li><strong>Você responde citando a mensagem.</strong> O sistema identifica de qual projeto é a resposta e encaixa cada valor no lugar certo — respostas que não couberem vão para revisão da equipe, nada se perde.</li><li><strong>A plataforma confirma e diz o que ainda falta.</strong> "Recebido: produto, capacidade. Ainda faltam: orçamento de investimentos." Quando completa, o projeto segue para a análise.</li></ol>
 <p>Na prática, a conversa é assim:</p>
 <blockquote><p><strong>Plataforma:</strong> Desenvolve TO — dados pendentes para análise do seu projeto: 1. Lista de máquinas, veículos, móveis e área de obras civis a realizar 2. Quantidade de funcionários diretos/indiretos e salários mensais previstos Ref.: 8f3a1b2c-…  <strong>Você (citando a mensagem):</strong> galpão 300 m² a R$ 90 mil, uma desidratadora de R$ 45 mil, caminhonete usada R$ 60 mil; 4 funcionários na produção a 1.800 e 1 ajudante de escritório a 1.500  <strong>Plataforma:</strong> Recebido: orçamento de investimentos, quadro de pessoal. Obrigado! Recebemos todos os dados necessários para seguir com a análise do seu projeto.</p></blockquote>
 <p>O fluxo existe para o produtor que está no campo, na feira ou no barracão — a única coisa que ele precisa é o celular que já usa todo dia.</p>
-<p>---</p>
-<h2>8. Caso real — Duty Charque, Palmas/TO</h2>
+<hr class="sep"><h2>8. Caso real — Duty Charque, Palmas/TO</h2>
 <p>O projeto de referência da plataforma é uma indústria de charque em Palmas — a materialização da diretriz de verticalização pecuária do Plano Estratégico do Tocantins de 1993. Os dados: capacidade de 2.000.000 kg/ano, preço de venda de R$ 2,20/kg, 1,54 kg de ponta de agulha a R$ 1,00/kg por quilo de charque, ocupação de 50% no primeiro ano chegando a 90% em regime, 80% de financiamento FNO a 8% ao ano.</p>
 <p>Os números certificados (modo corrigido, TMA de 12% a.a.):</p>
 <table><thead><tr><th>Indicador</th><th>Valor</th><th>O que significa</th></tr></thead><tbody><tr><td>Investimento total</td><td><strong>R$ 351.712,47</strong></td><td>Tudo que o empreendimento precisa: obras, máquinas, móveis, giro e custo do projeto</td></tr><tr><td>Financiamento FNO</td><td><strong>R$ 224.900,92</strong></td><td>O banco entra com 80% dos itens financiáveis + giro associado</td></tr><tr><td>VPL</td><td><strong>R$ 417.339,34</strong></td><td>Mesmo cobrando 12% a.a. de exigência, o projeto cria quase R$ 417 mil de riqueza líquida</td></tr><tr><td>TIR</td><td><strong>42,42% a.a.</strong></td><td>O negócio rende mais de 5 vezes o custo do financiamento — alavancagem a favor do empreendedor</td></tr><tr><td>Payback descontado</td><td><strong>2,92 anos</strong></td><td>Antes de completar 3 anos, o caixa gerado já pagou todo o investimento</td></tr></tbody></table>
 <p>Leitura honesta: esses números saem de uma ficha técnica coerente e de preços reais de mercado à época. <strong>Não são promessa</strong> — são o que a matemática devolve quando os dados de entrada são bons. O modo legado da planilha original marcava VPL de R$ 457.413,06 com os 7 erros; a diferença é o preço de contar certo.</p>
-<p>---</p>
-<h2>9. Perguntas frequentes</h2>
+<hr class="sep"><h2>9. Perguntas frequentes</h2>
 <p><strong>"Não sei meus custos, e agora?"</strong> Comece por um caso-base parecido com o seu e ajuste aos poucos. Para custos que você não domina (frete, energia, salários regionais), estime com honestidade e refine depois — a plataforma também pergunta pelo WhatsApp só o que for indispensável. Estimativa honesta vale mais que número inventado bonito.</p>
 <p><strong>"O número é garantia de aprovação?"</strong> Não. A plataforma entrega um projeto <strong>tecnicamente impecável</strong> — o que elimina a causa de recusa de mais de 80% das planilhas (erros de cálculo e desenquadramento). A decisão final é do comitê de crédito, que ainda avalia garantias, certidões e histórico do proponente.</p>
 <p><strong>"Posso simular sem CNPJ?"</strong> Sim. Informe CPF ou até prossiga sem documento — só perde o preenchimento automático de razão social e CNAE (que vem da consulta de CNPJ). Pessoa física, produtor rural e associação informal são bem-vindos na trilha.</p>
@@ -120,11 +112,9 @@
 <p><strong>"O ICMS-ST ou a reforma tributária mudam meu projeto?"</strong> São blocos consultivos: mostram o impacto estimado sem alterar os números certificados do fluxo de caixa. Para operações interestaduais sujeitas a ST e para o horizonte pós-2033 do IVA dual, eles ajudam o seu contador e o analista a conversarem com dados na mão.</p>
 <p><strong>"Posso levar o projeto a outro banco que não o Banco da Amazônia?"</strong> Pode. A Carta Consulta, o Projeto Definitivo e a planilha Excel servem para qualquer instituição — BNDES, Banco do Brasil (FCO), Banco do Nordeste (FNE), Pronampe ou editais de fomento. Só o arquivo e-FNO é específico do protocolo digital do BASA.</p>
 <p><strong>"Sou gestor de prefeitura ou de agência. O que a plataforma me entrega?"</strong> Além de orientar os empreendedores do seu município, você ganha o Observatório Territorial: vocação econômica, tipologia PNDR e radar de oportunidades (emendas, convênios, portarias e FNO 2026) dos 139 municípios — insumo direto para captação de recursos e planejamento local.</p>
-<p>---</p>
-<h2>10. Onde ir a seguir</h2>
-<ul><li><strong>Plataforma em produção:</strong> <a href="https://desenvolveto.ipexdesenvolvimento.cloud">https://desenvolveto.ipexdesenvolvimento.cloud</a> — abra no navegador do celular ou do computador e comece pela Trilha do Produtor.</li><li><strong>Acompanhamento:</strong> dentro da plataforma, o botão <strong>"Receber acompanhamento no WhatsApp"</strong> conecta você ao fluxo de suporte e revisão técnica.</li><li><strong>Documentação técnica e API:</strong> no próprio endereço de produção, <code>/docs</code> (Swagger) e <code>/redoc</code>. O código-fonte e as auditorias completas estão no repositório <code>rafaloct/argon-viabilidade-grafos</code> e no <a href="./vault/INDEX_VAULT.md">Vault de Conhecimento</a>.</li><li><strong>Gestores públicos e agências:</strong> o Observatório Territorial (139 municípios, vocações e radar de oportunidades FNO/editais) e o radar de incentivos estaduais estão disponíveis no modo técnico da mesma plataforma.</li></ul>
+<hr class="sep"><h2>10. Onde ir a seguir</h2>
+<ul><li><strong>Plataforma em produção:</strong> <a href="https://desenvolveto.ipexdesenvolvimento.cloud">https://desenvolveto.ipexdesenvolvimento.cloud</a> — abra no navegador do celular ou do computador e comece pela Trilha do Produtor.</li><li><strong>Acompanhamento:</strong> dentro da plataforma, o botão <strong>"Receber acompanhamento no WhatsApp"</strong> conecta você ao fluxo de suporte e revisão técnica.</li><li><strong>Documentação técnica e API:</strong> no próprio endereço de produção, <code>/docs</code> (Swagger) e <code>/redoc</code>. O código-fonte e as auditorias completas estão no repositório <code>rafaloct/argon-viabilidade-grafos</code> e no Vault de Conhecimento do projeto.</li><li><strong>Gestores públicos e agências:</strong> o Observatório Territorial (139 municípios, vocações e radar de oportunidades FNO/editais) e o radar de incentivos estaduais estão disponíveis no modo técnico da mesma plataforma.</li></ul>
 <p>O Desenvolve TO não substitui o analista, o contador ou o técnico da sua agência — ele prepara você para chegar a todos eles com um projeto que já nasceu de pé.</p>
-<p>---</p>
-<p><em>Plataforma Desenvolve TO — Tocantins 2045 · Consórcio SICS · Unitins · UFT · FAPTO · Motor Argon Viability Graph</em></p>
+<hr class="sep"><p><em>Plataforma Desenvolve TO — Tocantins 2045 · Consórcio SICS · Unitins · UFT · FAPTO · Motor Argon Viability Graph</em></p>
 <p><em>Autor e mantenedor: Rafael Luciano da Silva</em></p>
 </main></body></html>
