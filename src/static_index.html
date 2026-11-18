@@ -559,11 +559,11 @@
 
     .nav-tabs {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.35rem;
       border-bottom: 1px solid var(--card-border);
       margin-top: 1.5rem;
       margin-bottom: 1.5rem;
-      overflow-x: auto;
       padding-bottom: 0.25rem;
     }
     .tab-btn {
@@ -1270,7 +1270,7 @@
           <div class="form-grid">
             <div class="form-group">
               <label>Como se chama o projeto ou a empresa? *</label>
-              <input type="text" id="trilhaNome" placeholder="Ex.: Queijaria Capim Dourado — Associação de Mateiros">
+              <input type="text" id="trilhaNome" placeholder="Ex.: Queijaria Capim Dourado">
               <span class="trilha-why"><b>Por que perguntamos:</b> é o nome que vai na capa dos documentos para o banco.</span>
             </div>
             <div class="form-group">
@@ -1504,7 +1504,7 @@
       <div class="trilha-step" id="trilhaStep4">
         <div class="trilha-card">
           <h3>Seu projeto, em linguagem simples</h3>
-          <p class="trilha-sub" id="trilhaResultSub">Resumo executivo calculado pelo motor de viabilidade (grafo DAG, paridade centavo a centavo com a planilha bancária).</p>
+          <p class="trilha-sub" id="trilhaResultSub">Resumo executivo calculado pelo motor de viabilidade (cálculo auditado, paridade centavo a centavo com a planilha bancária).</p>
           <div id="trilhaVerdict"></div>
           <div class="kpi-grid" id="trilhaKpis" style="margin: 0.5rem 0 1rem 0;"></div>
 
@@ -1652,7 +1652,7 @@
       </div>
 
       <div class="expert-callout">
-        Ferramentas avançadas (grafo de cálculo, simulação de risco, observatório territorial, 14 seções da planilha):
+        Ferramentas avançadas (mapa de dependências, simulação de risco, observatório territorial, demonstrativos da planilha):
         <a onclick="toggleExpertMode(true)">abrir modo técnico</a>
       </div>
     </div>
@@ -1704,16 +1704,16 @@
     </div>
 
     <div class="nav-tabs">
-      <button class="tab-btn active" onclick="switchTab('simulador')"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Simulador &amp; Docs</button>
-      <button class="tab-btn" onclick="switchTab('planilha')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 12h6"/></svg> Painel da Planilha (14 Abas K-Dense)</button>
-      <button class="tab-btn" onclick="switchTab('grafo')"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3v4m0 10v4M3 12h4m10 0h4M5.5 5.5l2.8 2.8m7.4 7.4l2.8 2.8m0-13l-2.8 2.8M8.3 15.7l-2.8 2.8"/></svg> Grafo DAG (Cytoscape)</button>
-      <button class="tab-btn" onclick="switchTab('tornado')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M6 10h12M8 14h8M10 18h4"/></svg> Sensibilidade &amp; Tornado</button>
-      <button class="tab-btn" onclick="switchTab('montecarlo')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M8.5 15.5h.01M15.5 15.5h.01M12 12h.01"/></svg> Risco Monte Carlo</button>
-      <button class="tab-btn" onclick="switchTab('efno')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"/></svg> e-FNO Digital (BASA)</button>
-      <button class="tab-btn" onclick="switchTab('cidades')"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11zM12 10m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg> 139 Cidades (Observatório)</button>
+      <button class="tab-btn active" onclick="switchTab('simulador')" title="Simulador de viabilidade e documentos do projeto"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Simulador</button>
+      <button class="tab-btn" onclick="switchTab('planilha')" title="Planilha bancária oficial decomposta em 14 seções auditáveis"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 12h6"/></svg> Demonstrativos</button>
+      <button class="tab-btn" onclick="switchTab('grafo')" title="Mapa de dependências do cálculo — rastreabilidade de cada número"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3v4m0 10v4M3 12h4m10 0h4M5.5 5.5l2.8 2.8m7.4 7.4l2.8 2.8m0-13l-2.8 2.8M8.3 15.7l-2.8 2.8"/></svg> Dependências</button>
+      <button class="tab-btn" onclick="switchTab('tornado')" title="Análise de sensibilidade — quais dados mais pesam no resultado"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M6 10h12M8 14h8M10 18h4"/></svg> Sensibilidade</button>
+      <button class="tab-btn" onclick="switchTab('montecarlo')" title="Simulação de risco — probabilidade de cenários adversos"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M8.5 15.5h.01M15.5 15.5h.01M12 12h.01"/></svg> Risco</button>
+      <button class="tab-btn" onclick="switchTab('efno')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"/></svg> e-FNO (BASA)</button>
+      <button class="tab-btn" onclick="switchTab('cidades')" title="Observatório territorial dos 139 municípios do Tocantins"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11zM12 10m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg> 139 Municípios</button>
       <button class="tab-btn" onclick="switchTab('liberacao')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M12 3l7 3v6c0 4.4-3 8.4-7 9-4-0.6-7-4.6-7-9V6z"/></svg> Documentos &amp; Liberação</button>
       <button class="tab-btn" onclick="switchTab('processos')"><svg class="ico" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg> Gestão de Atendimento</button>
-      <button class="tab-btn" onclick="switchTab('coleta')"><svg class="ico" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"/></svg> Coleta &amp; Enriquecimento</button>
+      <button class="tab-btn" onclick="switchTab('coleta')" title="Consulta de CNPJ e coleta de dados faltantes via WhatsApp"><svg class="ico" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"/></svg> Coleta de Dados</button>
       <button class="tab-btn" onclick="switchTab('didatico')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Guia &amp; Curiosidades</button>
     </div>
     <!-- TAB 1: SIMULADOR DE VIABILIDADE DOS 9 MÓDULOS -->
@@ -1722,7 +1722,7 @@
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.25rem;">
           <div>
             <h2 class="panel-title">Plataforma Dinâmica de Viabilidade Econômico-Financeira (9 Módulos FCO/FNO)</h2>
-            <p class="panel-subtitle">Engenharia reversa e reestruturação algorítmica da planilha bancária oficial em 9 módulos integrados com recálculo determinístico em grafo DAG (&lt; 30ms).</p>
+            <p class="panel-subtitle">A planilha bancária oficial do FCO/FNO reorganizada em 9 módulos integrados: ao mudar qualquer dado, todos os demonstrativos são recalculados automaticamente, com trilha de auditoria de cada número.</p>
           </div>
           <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
             <span class="badge badge-primary">Homologado BASA / FNO 2026</span>
@@ -1789,7 +1789,7 @@
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>São as informações jurídicas, fiscais e territoriais da sua empresa. Elas definem se você tem direito a linhas de crédito favorecidas pelo governo e qual fundo constitucional tem a obrigação legal de financiar sua fábrica.</p>
               <div class="explain-section">
-                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
                 <p>Ao selecionar a UF <strong>Tocantins (TO)</strong>, o motor aciona compulsoriamente a <strong>Lei Federal nº 7.827/1989</strong>, enquadrando automaticamente a proposta no <strong>FNO (Fundo Constitucional do Norte)</strong> operado pelo <strong>Banco da Amazônia (BASA)</strong>. A seleção do Vetor Estratégico (Tocantins 2045) alimenta a matriz de prioridade de desenvolvimento regional.</p>
               </div>
               <div class="explain-section">
@@ -1879,7 +1879,7 @@
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>É o "marco legal" do projeto: qual programa de crédito pode financiar (FNO, FCO, FNE ou Pronampe), como a empresa vai pagar imposto (Simples, Presumido ou Real) e sob qual regra o motor faz as contas. Isso muda a taxa, o teto financiado e até quais campos aparecem nas próximas etapas.</p>
               <div class="explain-section">
-                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
                 <p>O <strong>programa de fomento</strong> define a instituição gestora na capa do documento; o <strong>regime tributário</strong> seleciona o modo efetivo de cálculo de IRPJ/CSLL (M27/M28); o <strong>regime de consumo</strong> alterna entre ICMS+PIS/COFINS e o IVA dual pós-Reforma; a <strong>TMA</strong> escolhe o custo de capital (fixo 12%, WACC ou Selic BCB).</p>
               </div>
               <div class="explain-section">
@@ -1987,8 +1987,8 @@
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>É o catálogo físico de bens duráveis que precisam ser comprados ou construídos para colocar a indústria de pé (galpão industrial, maquinário pesado e móveis de escritório). Sem eles, não existe fábrica.</p>
               <div class="explain-section">
-                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
-                <p>Representa a soma de 3 nós do grafo: <strong>Obras Civis</strong> (célula F13 = R$ 134.221,86) + <strong>Máquinas e Equipamentos</strong> (célula F14 = R$ 78.623,50) + <strong>Móveis e Utensílios</strong> (célula F15 = R$ 8.064,00), totalizando <strong>R$ 220.909,36</strong> em bens fixos novos. O terreno já integralizado pelos sócios (R$ 18.000,00) entra como investimento realizado no balanço de capital próprio.</p>
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
+                <p>Representa a soma de 3 itens do cálculo: <strong>Obras Civis</strong> (célula F13 = R$ 134.221,86) + <strong>Máquinas e Equipamentos</strong> (célula F14 = R$ 78.623,50) + <strong>Móveis e Utensílios</strong> (célula F15 = R$ 8.064,00), totalizando <strong>R$ 220.909,36</strong> em bens fixos novos. O terreno já integralizado pelos sócios (R$ 18.000,00) entra como investimento realizado no balanço de capital próprio.</p>
               </div>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que o Comitê de Crédito avalia:</span>
@@ -2083,7 +2083,7 @@
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>É o contrato do empréstimo: quanto o banco empresta, quanto o empresário banca do próprio bolso, o prazo de carência (tempo sem pagar parcela até a fábrica faturar) e a taxa de juros subsidiada.</p>
               <div class="explain-section">
-                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
                 <p>O FNO financia <strong>80% dos itens fixos</strong> (R$ 176.727,49). Conforme a Resolução do FNO, acrescenta-se <strong>30% de capital de giro associado</strong> (R$ 53.018,25) e <strong>2% para custo de elaboração do projeto</strong> (R$ 4.498,02). O valor total financiado no contrato é a célula <strong>T7 da planilha: R$ 224.900,92</strong>, com taxa de 8,0% a.a. (6,8% com bônus de pontualidade).</p>
               </div>
               <div class="explain-section">
@@ -2141,7 +2141,7 @@
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>É a receita de bolo industrial da fábrica: o volume máximo que as máquinas conseguem processar e quanto de carne crua e sal são gastos para produzir cada quilo de charque final.</p>
               <div class="explain-section">
-                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
                 <p>Capacidade instalada de <strong>2.000.000 kg/ano</strong>. O coeficiente técnico (BOM) estabelece que para produzir <strong>1,00 kg de charque acabado</strong> são consumidos <strong>1,54 kg de ponta de agulha bovina in natura</strong> a R$ 1,00/kg (célula F23), mais R$ 0,024 de sal grosso e insumos secundários, definindo o Custo Direto da produção.</p>
               </div>
               <div class="explain-section">
@@ -2182,7 +2182,7 @@
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>É o faturamento bruto esperado (preço de venda x quilos vendidos a cada ano) e a fatia que vai direto para os cofres do governo estadual (ICMS) e federal (PIS/COFINS).</p>
               <div class="explain-section">
-                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
                 <p>Preço de venda de <strong>R$ 2,20/kg</strong> multiplicado pelo volume de vendas da curva de ocupação (50% no Ano 1 = 1.000.000 kg &rarr; R$ 2.200.000,00 de ROB principal + R$ 27.000 de subprodutos/ossos = <strong>ROB Total R$ 2.227.000,00</strong>). As deduções tributárias aplicam o ICMS estadual e tributos federais sobre as saídas.</p>
               </div>
               <div class="explain-section">
@@ -2296,7 +2296,7 @@
               <span id="googleDocStatus" style="font-size: 0.8rem; color: var(--muted);"></span>
             </div>
             <div class="doc-actions" style="margin-top: 0.75rem; align-items: center;">
-              <button type="button" class="btn btn-accent" id="btnCheckoutTaxa" onclick="checkoutTaxaElaboracao()" title="Checkout Mercado Pago da taxa de elaboração (2% do financiamento — nó custo_projeto_total do DAG)"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M9 21v-6h6v6"/></svg> Pagar Taxa de Elaboração (Mercado Pago)</button>
+              <button type="button" class="btn btn-accent" id="btnCheckoutTaxa" onclick="checkoutTaxaElaboracao()" title="Checkout Mercado Pago da taxa de elaboração (2% do financiamento — item custo_projeto_total do cálculo)"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M9 21v-6h6v6"/></svg> Pagar Taxa de Elaboração (Mercado Pago)</button>
               <span id="checkoutTaxaStatus" style="font-size: 0.8rem; color: var(--muted);"></span>
             </div>
           </div>
@@ -2306,7 +2306,7 @@
             <div class="module-header">
               <div class="module-title">
                 <span class="mod-num">Etapa 6</span>
-                <span><svg class="ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M12 3l7 3v6c0 4.4-3 8.4-7 9-4-0.6-7-4.6-7-9V6z"/></svg> Revisão Final &amp; Cálculo do Grafo DAG</span>
+                <span><svg class="ico" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4M12 3l7 3v6c0 4.4-3 8.4-7 9-4-0.6-7-4.6-7-9V6z"/></svg> Revisão Final &amp; Cálculo da Viabilidade</span>
                 <button type="button" class="help-btn" onclick="toggleExplain('exp-wiz-rev')" title="O que conferir antes de recalcular?">!</button>
               </div>
               <span class="badge badge-warn">Confira antes de enviar ao banco</span>
@@ -2314,7 +2314,7 @@
 
             <div id="exp-wiz-rev" class="explain-panel">
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
-              <p>É a conferência final: resumo de tudo o que foi preenchido nas 5 etapas, com os pontos que ainda faltam ou parecem estranhos. Toque em <b>editar</b> para voltar direto na etapa correspondente. Quando estiver tudo certo, <b>Recalcular Grafo DAG</b> gera os resultados logo abaixo.</p>
+              <p>É a conferência final: resumo de tudo o que foi preenchido nas 5 etapas, com os pontos que ainda faltam ou parecem estranhos. Toque em <b>editar</b> para voltar direto na etapa correspondente. Quando estiver tudo certo, <b>Recalcular Viabilidade</b> gera os resultados logo abaixo.</p>
             </div>
 
             <div class="wiz-exercise">
@@ -2328,12 +2328,12 @@
             <div id="wizNextSteps"></div>
 
             <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; margin-bottom: 0.25rem;">
-              <button type="submit" class="btn btn-accent" id="btnSubmit" style="font-size: 1rem; padding: 0.75rem 1.4rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Recalcular Grafo DAG (Módulos 1 a 9)</button>
+              <button type="submit" class="btn btn-accent" id="btnSubmit" style="font-size: 1rem; padding: 0.75rem 1.4rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Recalcular Viabilidade (Módulos 1 a 9)</button>
               <button type="button" class="btn btn-primary" onclick="exportXLSXFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h16M8 16v-6m4 6V8m4 8v-4"/></svg> Exportar Planilha Excel (.xlsx)</button>
               <button type="button" class="btn btn-secondary" onclick="exportEFNOFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Exportar e-FNO (BASA)</button>
-              <button type="button" class="btn btn-secondary" onclick="viewInCytoscape()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3v4m0 10v4M3 12h4m10 0h4M5.5 5.5l2.8 2.8m7.4 7.4l2.8 2.8m0-13l-2.8 2.8M8.3 15.7l-2.8 2.8"/></svg> Ver Grafo Interativo</button>
-              <button type="button" class="btn btn-secondary" onclick="viewTornadoFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M6 10h12M8 14h8M10 18h4"/></svg> Ver Tornado</button>
-              <button type="button" class="btn btn-secondary" onclick="viewMonteCarloFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M8.5 15.5h.01M15.5 15.5h.01M12 12h.01"/></svg> Ver Monte Carlo</button>
+              <button type="button" class="btn btn-secondary" onclick="viewInCytoscape()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3v4m0 10v4M3 12h4m10 0h4M5.5 5.5l2.8 2.8m7.4 7.4l2.8 2.8m0-13l-2.8 2.8M8.3 15.7l-2.8 2.8"/></svg> Ver Dependências</button>
+              <button type="button" class="btn btn-secondary" onclick="viewTornadoFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M6 10h12M8 14h8M10 18h4"/></svg> Ver Sensibilidade</button>
+              <button type="button" class="btn btn-secondary" onclick="viewMonteCarloFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M8.5 15.5h.01M15.5 15.5h.01M12 12h.01"/></svg> Ver Simulação de Risco</button>
             </div>
           </div>
 
@@ -2347,12 +2347,12 @@
         <div id="auditLogBox" style="background: #342916; border: 1px solid #d9cdaa; border-radius: 8px; padding: 1rem; margin-top: 1rem; margin-bottom: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
             <div style="font-size: 0.82rem; font-weight: 700; color: #e9c568; text-transform: uppercase;">
-              <svg class="ico" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5zM9 12l2 2 4-4"/></svg> Trilha de Execução e Auditoria do Grafo DAG (Execution &amp; Compliance Log)
+              <svg class="ico" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5zM9 12l2 2 4-4"/></svg> Trilha de Execução e Auditoria do Cálculo
             </div>
             <span class="badge" style="background: rgba(169, 191, 132, 0.15); color: #a9bf84; margin: 0; font-size: 0.72rem;">100% Determinístico &bull; Centavo a Centavo</span>
           </div>
           <div id="auditLogLines" style="font-family: var(--font-mono); font-size: 0.82rem; color: #cdc3a3; line-height: 1.6; max-height: 160px; overflow-y: auto;">
-            <div style="color: #8fc3c7;">[Sistema Inicializado] Aguardando acionamento do motor DAG...</div>
+            <div style="color: #8fc3c7;">[Sistema Inicializado] Aguardando acionamento do motor de viabilidade...</div>
           </div>
         </div>
 
@@ -2390,7 +2390,7 @@
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>É o espelho contábil oficial que comprova se a fábrica realmente dá lucro ou prejuízo ano a ano. Não olha se o dinheiro já caiu na conta, mas sim se a produção vendeu mais do que custou para ser feita.</p>
               <div class="explain-section">
-                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
                 <p>Estrutura dedutiva em cascata: <strong>Receita Operacional Bruta (ROB)</strong> (-) Deduções Tributárias (ICMS/PIS/COFINS) (=) <strong>Receita Líquida (ROL)</strong> (-) <strong>Custo dos Produtos Vendidos (CPV)</strong> (=) <strong>Lucro Bruto</strong> (-) Despesas Operacionais e Comerciais (=) <strong>EBITDA / LAJIDA</strong> (-) Depreciação Fiscal dos Ativos (IN RFB 1.700) (-) Despesas Financeiras (Juros FNO) (-) CSLL e IRPJ (=) <strong>Lucro Líquido Final do Exercício</strong>.</p>
               </div>
               <div class="explain-section">
@@ -2403,7 +2403,7 @@
               <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">Projeção contábil e fiscal de 6 anos com apuração de Receita Líquida, CPV, EBITDA, Depreciação Fiscal (IN RFB 1.700) e Lucro Líquido:</p>
             </div>
             <div id="statementViewDRE" style="overflow-x: auto;">
-              <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">Clique em 'Recalcular Grafo DAG' para gerar a demonstração.</div>
+              <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">Clique em 'Recalcular Viabilidade' para gerar a demonstração.</div>
             </div>
             <div id="statementViewICMS" style="margin-top: 0.75rem;"></div>
           </div>
@@ -2423,7 +2423,7 @@
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>É o fôlego de dinheiro vivo necessário para manter as portas abertas. Uma fábrica pode ser muito lucrativa no papel, mas falir se tiver que pagar o fornecedor de gado à vista em 10 dias enquanto seus clientes pagam o charque em 30 ou 60 dias.</p>
               <div class="explain-section">
-                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
                 <p>Calculado pelo modelo dinâmico Fleuriet: <strong>PME (Estoque = 15 dias)</strong> + <strong>PMR (Vendas a Prazo = 20 dias)</strong> (-) <strong>PMP (Fornecedores = 10 dias)</strong>. No quadro de <strong>Usos e Fontes</strong>, o Total dos Usos (R$ 351.712,47) é coberto centavo a centavo pelas Fontes (FNO R$ 224.900,92 + Capital Próprio R$ 111.411,55 + Fornecedores R$ 15.400,00), com <strong>resíduo exato de R$ 0,00</strong>.</p>
               </div>
               <div class="explain-section">
@@ -2457,7 +2457,7 @@
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>É o extrato bancário de dinheiro de verdade que entra e sai do cofre da empresa a cada ano. E o <strong>PEF (Ponto de Equilíbrio Financeiro)</strong> é o faturamento mínimo obrigatório para pagar todas as contas e não atrasar a parcela do empréstimo bancário.</p>
               <div class="explain-section">
-                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
                 <p>O <strong>Saldo de Caixa Livre</strong> é a diferença entre recebimentos totais de clientes e todos os desembolsos de custos, impostos e serviço da dívida FNO. O <strong>PEO</strong> cobre custos operacionais fixos. O <strong>PEF</strong> adiciona a parcela de amortização bancária anual: <code>PEF = (Custos Fixos + Amortização FNO) / Margem de Contribuição</code>. O faturamento projetado supera o PEF em todos os anos com folga superior a 60%.</p>
               </div>
               <div class="explain-section">
@@ -2489,7 +2489,7 @@
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>São as 4 perguntas de ouro que todo investidor e gerente de banco fazem: (1) O projeto cria riqueza real acima da poupança/Selic? (VPL); (2) Qual é a taxa de rentabilidade anual? (TIR); (3) Em quantos anos o dinheiro volta para o bolso? (Payback); e (4) A empresa gera caixa suficiente para honrar o financiamento com folga? (ICSD).</p>
               <div class="explain-section">
-                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
                 <p>O <strong>VPL</strong> desconta os fluxos livres de caixa a 12% a.a. e subtrai o investimento total inicial. A <strong>TIR</strong> calcula numericamente (Newton-Raphson) a taxa intrínseca de retorno. O <strong>Payback</strong> interpola o momento de recuperação do investimento. O <strong>ICSD</strong> mede a razão entre EBITDA e o serviço da dívida (amortização + juros).</p>
               </div>
               <div class="explain-section">
@@ -2620,7 +2620,7 @@
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
               <p>É a vitrine comparativa dos impostos: mostra lado a lado quanto a empresa pagaria no Simples Nacional, no Lucro Presumido e no Lucro Real, e como a Reforma Tributária do Consumo (IBS + CBS) muda a carga sobre as vendas até 2033.</p>
               <div class="explain-section">
-                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+                <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
                 <p>O bloco <code>analise_regime_tributario</code> recalcula IRPJ+CSLL sob cada regime estatutário sobre a mesma projeção, e <code>reforma_tributaria_consumo</code> confronta a carga atual (ICMS + PIS/COFINS sobre a ROB) com a alíquota de referência do IVA dual — incluindo a regra de alíquota zero da Cesta Básica Nacional (Anexo I da LC 214/2025).</p>
               </div>
               <div class="explain-section">
@@ -2648,19 +2648,19 @@
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem;">
           <div>
             <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <h2 class="panel-title" style="margin-bottom: 0;"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 12h6"/></svg> Mega-Painel Vertical da Folha 1 (Padrão K-Dense AI)</h2>
-              <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-kdense')" title="Como funciona o padrão K-Dense e as 14 seções?">!</button>
+              <h2 class="panel-title" style="margin-bottom: 0;"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 12h6"/></svg> Demonstrativos da Planilha Bancária — 14 Seções</h2>
+              <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-kdense')" title="Como a planilha foi organizada em 14 seções?">!</button>
             </div>
             <p class="panel-subtitle" style="margin-top: 0.35rem;">A planilha legada foi construída como um painel contínuo na Folha 1. Cada bloco opera como uma <strong>aba virtual modular</strong> conectada por células-âncora fundamentais.</p>
           </div>
-          <span class="badge badge-purple">K-Dense AI Architecture</span>
+          <span class="badge badge-purple">14 seções auditadas</span>
         </div>
 
         <div id="exp-tab-kdense" class="explain-panel">
           <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
           <p>A planilha física original possuía 983 linhas e 249 colunas empilhadas em uma folha única sem abas separadas. O padrão <strong>K-Dense AI</strong> divide essa imensidão em 14 seções verticais conceituais, organizando cada fase do negócio como se fosse uma aba virtual.</p>
           <div class="explain-section">
-            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
             <p>Mapeamos as 4 células-âncora principais (<code>D3</code> no Cabeçalho, <code>GV9</code> no Financiamento, <code>FC14</code> no DRE e <code>HU12</code> no Fluxo de Caixa) que amarram os blocos verticais, garantindo que qualquer alteração de custo ou capacidade reflita automaticamente nas demonstrações finais.</p>
           </div>
           <div class="explain-section">
@@ -2693,16 +2693,16 @@
     <div id="tab-grafo" class="tab-content">
       <div class="panel">
         <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <h2 class="panel-title" style="margin-bottom: 0;"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3v4m0 10v4M3 12h4m10 0h4M5.5 5.5l2.8 2.8m7.4 7.4l2.8 2.8m0-13l-2.8 2.8M8.3 15.7l-2.8 2.8"/></svg> Visualizador Interativo do Grafo DAG (Cytoscape.js)</h2>
-          <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-grafo')" title="O que é o Grafo DAG e como interpretá-lo?">!</button>
+          <h2 class="panel-title" style="margin-bottom: 0;"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3v4m0 10v4M3 12h4m10 0h4M5.5 5.5l2.8 2.8m7.4 7.4l2.8 2.8m0-13l-2.8 2.8M8.3 15.7l-2.8 2.8"/></svg> Mapa de Dependências do Cálculo</h2>
+          <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-grafo')" title="O que este mapa de dependências mostra?">!</button>
         </div>
-        <p class="panel-subtitle" style="margin-top: 0.35rem;" id="grafoSubtitle">Auditoria visual da cadeia de dependências matemáticas e regras legais. A <strong>Visão Executiva</strong> mostra a espinha dorsal da decisão (entradas-chave, enquadramentos e KPIs); o <strong>Grafo Completo</strong> expõe todos os nós para auditoria detalhada.</p>
+        <p class="panel-subtitle" style="margin-top: 0.35rem;" id="grafoSubtitle">Auditoria visual da cadeia de dependências do cálculo e das regras legais. A <strong>Visão Executiva</strong> mostra a espinha dorsal da decisão (entradas-chave, enquadramentos e indicadores); o <strong>Mapa Completo</strong> expõe todos os pontos para auditoria detalhada.</p>
 
         <div id="exp-tab-grafo" class="explain-panel">
           <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
           <p>O Grafo Acíclico Dirigido (DAG) substitui as planilhas cheias de fórmulas confusas por uma árvore de cálculo determinística, onde cada nó sabe exatamente quem o alimenta e a quem ele deve alimentar.</p>
           <div class="explain-section">
-            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
             <p>O grafo separa <strong>22 nós de entrada manual</strong> (azul), <strong>nós intermediários de cálculo</strong> (amarelo), <strong>nós de regras e limites legais</strong> (roxo) e <strong>KPIs finais</strong> (verde). Nenhuma fórmula circular pode existir por definição matemática.</p>
           </div>
           <div class="explain-section">
@@ -2713,21 +2713,21 @@
         
         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.5rem;">
           <button class="btn btn-accent" id="btnGraphExecutive" onclick="renderGraphView('executive')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg> Visão Executiva</button>
-          <button class="btn btn-secondary" id="btnGraphFull" onclick="renderGraphView('full')"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg> Grafo Completo</button>
-          <input type="text" id="graphFilterInput" placeholder="Buscar nó (ex: rob, vpl, pef, obras)..." style="max-width: 250px;" oninput="filterGraphNodes()">
+          <button class="btn btn-secondary" id="btnGraphFull" onclick="renderGraphView('full')"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg> Mapa Completo</button>
+          <input type="text" id="graphFilterInput" placeholder="Buscar (ex.: vpl, obras)" style="max-width: 250px;" oninput="filterGraphNodes()">
           <span style="font-size: 0.8rem; color: var(--text-muted);">
             Legenda:
             <span style="color: #1B4D4F; font-weight: bold;">● Entrada</span> |
             <span style="color: #8a5c0e; font-weight: bold;">● Cálculo</span> |
             <span style="color: #1D4E89; font-weight: bold;">● Regra Legal</span> |
             <span style="color: #2E6F40; font-weight: bold;">● KPI Final</span> |
-            <span style="color: #6f6654;">┄ via nós intermediários</span>
+            <span style="color: #6f6654;">┄ via pontos intermediários</span>
           </span>
         </div>
 
         <div id="cy"></div>
         <div id="nodeDetailsBox" class="info-box" style="display: none;">
-          <strong>Detalhes do Nó Selecionado:</strong>
+          <strong>Detalhes do item selecionado:</strong>
           <div id="nodeDetailsContent" style="margin-top: 0.4rem; font-family: monospace;"></div>
         </div>
       </div>
@@ -2746,7 +2746,7 @@
           <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
           <p>O Diagrama de Tornado é um teste de estresse que revela qual variável do seu negócio é a mais perigosa. Se os custos subirem ou o preço de venda cair, quanto do seu lucro desaparece?</p>
           <div class="explain-section">
-            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
             <p>Perturbamos cada premissa individualmente em faixas de -20%, -10%, +10% e +20%, recalculando todo o fluxo de caixa e o VPL. A barra horizontal mais larga no topo do gráfico representa a variável de maior impacto (maior elasticidade).</p>
           </div>
           <div class="explain-section">
@@ -2782,7 +2782,7 @@
     <div id="tab-montecarlo" class="tab-content">
       <div class="panel">
         <div style="display: flex; align-items: center; gap: 0.5rem;">
-          <h2 class="panel-title" style="margin-bottom: 0;"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M8.5 15.5h.01M15.5 15.5h.01M12 12h.01"/></svg> Simulação Estocástica de Risco de Crédito (Monte Carlo)</h2>
+          <h2 class="panel-title" style="margin-bottom: 0;"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M8.5 15.5h.01M15.5 15.5h.01M12 12h.01"/></svg> Simulação de Risco de Crédito (Monte Carlo)</h2>
           <button type="button" class="help-btn" onclick="toggleExplain('exp-tab-mc')" title="Como funciona a simulação de Monte Carlo?">!</button>
         </div>
         <p class="panel-subtitle" style="margin-top: 0.35rem;">Amostragem estocástica com perturbações simultâneas em preço, insumos e ramp-up (Distribuição Triangular / Basileia III):</p>
@@ -2791,7 +2791,7 @@
           <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
           <p>Diferente de um cenário único que imagina um futuro perfeito, a simulação de Monte Carlo roda centenas de futuros possíveis simultâneos, sorteando oscilações realistas na economia para descobrir a probabilidade real de sucesso do negócio.</p>
           <div class="explain-section">
-            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
             <p>Usamos a <strong>Distribuição Triangular</strong> com limites otimista, mais provável e pessimista sobre o preço de venda, custos de matéria-prima e taxa de ocupação da fábrica. O resultado gera um histograma com a média de retorno e o desvio padrão.</p>
           </div>
           <div class="explain-section">
@@ -2850,7 +2850,7 @@
           <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
           <p>É o arquivo padronizado que o Banco da Amazônia (BASA) exige para abrir o processo formal de concessão de financiamento via FNO, contendo cronograma de desembolso, garantias e demonstrativos de solvência.</p>
           <div class="explain-section">
-            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
             <p>Convertemos os 9 módulos do simulador no formato JSON oficial do portal e-FNO, mapeando dados cadastrais, itens de CAPEX, cálculo de carência de até 48 meses e cronograma de amortização de 72 meses.</p>
           </div>
           <div class="explain-section">
@@ -2886,7 +2886,7 @@
           <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> O que significa em linguagem simples?</div>
           <p>O Observatório conecta as vocações naturais de cada um dos 139 municípios do Tocantins aos recursos financeiros reais disponíveis no Governo Federal e Estadual (emendas do Congresso Nacional, convênios de infraestrutura do Transferegov e crédito FNO do Banco da Amazônia).</p>
           <div class="explain-section">
-            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (Rastreabilidade DAG):</span>
+            <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
             <p>Cruzamos os 6 vetores do <strong>Plano Tocantins 2045</strong> com as prioridades da <strong>Política Nacional de Desenvolvimento Regional (PNDR)</strong>, as publicações no <strong>Diário Oficial do Estado (DOE-TO)</strong> dos incentivos PROSPERAR/PROINDÚSTRIA e as emendas parlamentares ativas no <strong>Siga Brasil (Senado Federal)</strong>.</p>
           </div>
           <div class="explain-section">
@@ -3547,7 +3547,7 @@
         if (pendencias.length) {
           itens.push('Resolva as <b>' + pendencias.length + ' pendência(s)</b> marcadas acima — toque em "editar" na seção ou no link da etapa.');
         }
-        itens.push('Toque em <b>Recalcular Grafo DAG</b> — os resultados completos (DRE, fluxo de caixa, indicadores) aparecem logo abaixo.');
+        itens.push('Toque em <b>Recalcular Viabilidade</b> — os resultados completos (DRE, fluxo de caixa, indicadores) aparecem logo abaixo.');
         itens.push('Confira os números-chave: <b>dinheiro que sobra (VPL)</b> positivo e <b>folga de caixa para o banco (ICSD)</b> acima do piso do comitê.');
         itens.push('Exporte a <b>Carta Consulta</b> e a <b>Planilha Excel</b> — ambos já saem com a folha "como usar no banco".');
         itens.push('Leve os documentos à agência do <b>' + escHTML(inst) + '</b> mais próxima, junto com RG, CPF, comprovante de residência e documentos da empresa — o gestor confere e pode pedir complementos antes da análise.');
@@ -3779,7 +3779,7 @@
             <div style="margin-top: 0.4rem; font-size: 0.85rem;">
               ${sec.inputs_humanos_mvps.length > 0 
                 ? sec.inputs_humanos_mvps.map(i => `<span class="badge" style="background: rgba(27,77,79,0.1); color: #1B4D4F; font-family: monospace;">${i}</span>`).join(' ')
-                : '<span style="color: var(--text-muted); font-size: 0.8rem;">Nenhum (100% derivado via DAG)</span>'}
+                : '<span style="color: var(--text-muted); font-size: 0.8rem;">Nenhum (100% derivado do cálculo)</span>'}
             </div>
           </div>
           <div style="background: #f1e9d2; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
@@ -3793,7 +3793,7 @@
         ${anomaliaHtml}
 
         <div class="info-box" style="margin-top: 1rem;">
-          <strong><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Card Explicativo K-Dense:</strong> ${sec.explicacao_didatica}
+          <strong><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> O que esta seção mostra:</strong> ${sec.explicacao_didatica}
         </div>
       `;
     }
@@ -3806,7 +3806,7 @@
       lines.innerHTML = '';
 
       const now = new Date().toLocaleTimeString('pt-BR');
-      lines.innerHTML += `<div style="color: #8fc3c7; margin-bottom: 0.25rem;">[${now}] <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Iniciando motor de viabilidade e travessia do Grafo DAG...</div>`;
+      lines.innerHTML += `<div style="color: #8fc3c7; margin-bottom: 0.25rem;">[${now}] <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Iniciando motor de viabilidade e travessia da cadeia de cálculo...</div>`;
 
       (trilha || []).forEach(passo => {
         lines.innerHTML += `<div>[${now}] <span style="color: #a9bf84;">&#10003;</span> ${passo}</div>`;
@@ -4238,7 +4238,7 @@
           .concat(Object.keys(est).filter(k => ordemEst.indexOf(k) < 0));
         if (estKeys.length) {
           hA += `
-            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 1rem 0 0.4rem 0;">Cenários de Estresse (choques determinísticos sobre o DAG completo)</div>
+            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 1rem 0 0.4rem 0;">Cenários de Estresse (choques determinísticos sobre o cálculo completo)</div>
             <div style="overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
               <thead>
@@ -5269,7 +5269,7 @@
     async function evaluateProject() {
       const btn = document.getElementById('btnSubmit');
       btn.disabled = true;
-      btn.innerText = 'Calculando DAG e Persistindo...';
+      btn.innerText = 'Calculando e Persistindo...';
 
       graphDataCache = null; // invalida o grafo cacheado — inputs mudaram
       const payload = { inputs: getSimulatorInputs() };
@@ -5357,7 +5357,7 @@
         alert('Erro ao calcular projeto: ' + e.message);
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Recalcular Grafo DAG (Módulos 1 a 9)';
+        btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Recalcular Viabilidade (Módulos 1 a 9)';
       }
     }
 
@@ -6291,7 +6291,7 @@
     async function runFullE2ECycle() {
       const box = document.getElementById('agencyDispatchResult');
       if (!box) return;
-      box.innerHTML = '<div class="proc-kv">⚡ Executando ciclo completo ponta a ponta em paralelo (Amazon Bedrock Frontier 675B/671B + Grafo DAG + 4 Despachos + Cofre S3 sa-east-1)…</div>';
+      box.innerHTML = '<div class="proc-kv">⚡ Executando ciclo completo ponta a ponta em paralelo (IA de auditoria + motor de viabilidade + 4 despachos + cofre S3 sa-east-1)…</div>';
       try {
         const inputs = typeof collectTrilhaInputs === 'function' ? collectTrilhaInputs() : {};
         const r = await fetch('/projects/run-e2e-cycle', {
@@ -6309,7 +6309,7 @@
         const headerE2E = `
           <div class="doc-item" style="background:var(--verdict-bg,#EDF6F3); padding:0.65rem 0.9rem; border-radius:8px; margin-bottom:0.6rem;">
             <strong>⚡ Ciclo Ponta a Ponta Concluído em ${tm.total_wall_clock_ms || 0} ms</strong>
-            <div class="proc-kv">Motor IA: <b>${escHTML(md.narrative_reasoning || 'Bedrock Frontier')}</b> · DAG: ${tm['2_dag_engine_ms'] || 0} ms · ZIP Paralelo (${((d.dossie_zip_size_bytes || 0)/1024).toFixed(1)} KB): ${tm['6_dossie_zip_parallel_ms'] || 0} ms</div>
+            <div class="proc-kv">Motor IA: <b>${escHTML(md.narrative_reasoning || 'Bedrock Frontier')}</b> · cálculo: ${tm['2_dag_engine_ms'] || 0} ms · ZIP Paralelo (${((d.dossie_zip_size_bytes || 0)/1024).toFixed(1)} KB): ${tm['6_dossie_zip_parallel_ms'] || 0} ms</div>
             ${d.s3_vault_uri ? `<div class="proc-kv">🔒 Arquivado no Cofre S3 sa-east-1: <code>${escHTML(d.s3_vault_uri)}</code> (${tm['7_s3_vault_archive_ms'] || 0} ms)</div>` : ''}
           </div>
         `;
@@ -6652,7 +6652,7 @@
     async function renderGraphView(mode) {
       graphViewMode = mode;
       const cyContainer = document.getElementById('cy');
-      cyContainer.innerHTML = '<div style="padding: 2rem; color: #1B4D4F; text-align: center;">Carregando Grafo DAG...</div>';
+      cyContainer.innerHTML = '<div style="padding: 2rem; color: #1B4D4F; text-align: center;">Carregando mapa de dependências...</div>';
       document.getElementById('btnGraphExecutive').classList.toggle('btn-accent', mode === 'executive');
       document.getElementById('btnGraphExecutive').classList.toggle('btn-secondary', mode !== 'executive');
       document.getElementById('btnGraphFull').classList.toggle('btn-accent', mode === 'full');
@@ -6664,8 +6664,8 @@
         const total = data.summary ? data.summary.total_nodes : data.graph.nodes.length;
         const totalEdges = data.summary ? data.summary.total_edges : data.graph.edges.length;
         document.getElementById('grafoSubtitle').innerHTML = mode === 'executive'
-          ? `<strong>Visão Executiva</strong> — espinha dorsal da decisão: ${visibleCount} nós-chave de ${total} (arestas tracejadas condensam cadeias de cálculo intermediárias).`
-          : `<strong>Grafo Completo</strong> — ${total} nós e ${totalEdges} arestas para auditoria detalhada (use a busca e o zoom; rótulos aparecem ao aproximar).`;
+          ? `<strong>Visão Executiva</strong> — espinha dorsal da decisão: ${visibleCount} pontos-chave de ${total} (conexões tracejadas condensam cadeias de cálculo intermediárias).`
+          : `<strong>Mapa Completo</strong> — ${total} pontos e ${totalEdges} conexões para auditoria detalhada (use a busca e o zoom; rótulos aparecem ao aproximar).`;
 
         const isFull = mode === 'full';
         cyContainer.innerHTML = '';
@@ -7915,7 +7915,7 @@
       if (sub) {
         sub.innerHTML = simulated
           ? 'Cenário simulado pelo modo "e se" — <b>não aplicado</b> ao seu projeto ainda.<span class="sim-badge">simulação</span>'
-          : 'Resumo executivo calculado pelo motor de viabilidade (grafo DAG, paridade centavo a centavo com a planilha bancária).';
+          : 'Resumo executivo calculado pelo motor de viabilidade (cálculo auditado, paridade centavo a centavo com a planilha bancária).';
       }
       const ind = data.indicadores_viabilidade || {};
       const uf = data.usos_e_fontes || {};
