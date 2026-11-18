@@ -91,6 +91,12 @@ Fonte: inspecao manual de https://desenvolveto.ipexdesenvolvimento.cloud (home, 
 - [x] UXF-5 Dobra inicial — recolher bloco do assistente IA ("Prefere so contar do seu jeito?") para acionador discreto; remover link duplicado p/ modo tecnico (manter so "Visao do Analista" no cabecalho) #argon #P1 → commit 151b6f3
 - [x] UXF-6 Versao unica — sincronizar numero entre UI (`v1.9.0` barra), manual (`1.27`) e API (`1.29.0` Swagger): fonte unica de verdade (ex.: version.py ou build stamp) #argon #P2 → commit 81c50cf
 
+- [ ] UXF-7 Vazamento de parametros do caso-base — ao trocar o produto na Etapa 2 (ex.: Queijo coalho), a avaliacao bancaria da Etapa 4 herda coeficientes do caso-base Charque bovino (`subproduto_nome`, `coef_materia_prima_por_kg`, marcados REQUIRES_CONFIRMATION): isolar estado inicial do projeto para que novo produto nao misture coeficientes de outra cadeia produtiva #argon #P0
+- [ ] UXF-8 Card flutuante sobrepoe avancar — `PREVIA AO VIVO DO SEU PROJETO` (canto inferior direito) cobre parcialmente o botao primario e o quadro informativo do FNO na Etapa 3: reposicionar/recolher para nunca sobrepor navegacao #argon #P0
+- [ ] UXF-9 CNPJ fallback silencioso no e-FNO — exportador injeta `00000000000191` quando CNPJ vazio: exigir CNPJ real OU aviso explicito e confirmacao antes de gerar o payload e-FNO (risco de protocolo invalido) #argon #P1
+- [ ] UXF-10 Modelo de IA exposto — memorial tecnico da Etapa 4 exibe identificador interno `openrouter:nvidia/nemotron-3.5-super-vl:free`: substituir por rotulo neutro (ex.: assistente de analise) ou omitir #argon #P1
+- [ ] UXF-11 Auditoria mobile 375px — revisar Trilha do Produtor em viewport mobile (Etapa 1-4, Modo Tecnico, manual): prioridade ao card PREVIA AO VIVO, barra de abas e campos truncados #argon #P2 #audit
+
 ## UX Rework + Agente Companheiro (ver docs/vault/22_UX_REWORK_E_AGENTE_COMPANHEIRO.md)
 
 - [x] UX-1 Plain language — Criar `src/plain_language.py` (mapa jargão→linguagem do produtor, auditável) e aplicar labels traduzidos nas seções críticas do `src/static_index.html` (NCG→'dinheiro parado no giro', ICSD→'folga de caixa p/ banco', TIR→'rentabilidade'); todo termo técnico com tooltip de 1 frase #argon #P1 → commit d3c01f3
