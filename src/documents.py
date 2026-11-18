@@ -1316,7 +1316,9 @@ def _memorial_ia_html(result: Dict[str, Any], inp: Any, kind: str = "carta_consu
         parts.append(_narrativa(_esc(s["texto"])))
     rodape = f"{len(bindings)} cifras ligadas ao cálculo real"
     if polished is not None:
-        rodape = f"prosa polida por {_esc(used.engine)} — " + rodape
+        # UXF-10: rótulo neutro — o documento bancário nunca expõe o
+        # identificador interno do provedor/modelo (openrouter:...).
+        rodape = "prosa polida pelo assistente de análise — " + rodape
     if leaks:
         rodape += f" · {len(leaks)} cifra(s) fora do grafo"
     if unresolved:
@@ -2035,7 +2037,8 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             unres = rendered.get("unresolved") or []
             rodape = f"Auditoria: {len(bindings)} cifras ligadas ao calculo real"
             if polished is not None:
-                rodape = f"prosa polida por {used.engine} | " + rodape
+                # UXF-10: mesmo rótulo neutro do HTML — sem ID interno do modelo
+                rodape = "prosa polida pelo assistente de analise | " + rodape
             if leaks:
                 rodape += f" | {len(leaks)} cifra(s) fora do grafo"
             if unres:
