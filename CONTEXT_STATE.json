@@ -64,7 +64,8 @@
   "M140_UX3_AJUDA_CONTEXTUAL_CARDS_E_EXERCICIOS",
   "M141_UX4_COACH_CONTEXTUAL_DETERMINISTICO_DAG",
   "M142_UX5_BOT_RAG_CONTEXTO_TELEFONE_FIX_ANYTHINGLLM_POCKETBASE",
-  "M143_UX6_BOT_BRAIN_BEDROCK_RAG_PROPRIO_FONTE_CITADA_HANDOFF_LGPD"
+  "M143_UX6_BOT_BRAIN_BEDROCK_RAG_PROPRIO_FONTE_CITADA_HANDOFF_LGPD",
+  "M144_UX7_ENTRADA_MULTIMODAL_VOZ_FOTO_PREENCHIMENTO_REVISAVEL_POR_SECAO"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -101,7 +102,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M143: UX-6 Bot WhatsApp camada Bedrock — cerebro do bot migrado de AnythingLLM para src/bot_brain.py + RAG proprio no backend. Corpus auditavel (chunks curados de normas com fontes reais do legal.py + glossario plain_language + cards contextual_help + templates coach), retrieval deterministico lexical+idf (zero rede), geracao ancorada via aws_bedrock.invoke_bedrock_messages tier=reasoning (guardrail leizat77ge1c via env), ground_reply poda sentencas com cifras ausentes das fontes (Lei de Ferro no chat), fallback extrativo honesto sem LLM, escalonamento humano por gatilhos deterministicos (pedido_humano/tema_sensivel/dados_pessoais_lgpd/emergencia/baixa_confianca) e sanitize_pii server-side (defesa em profundidade). Novo POST /bot/reply (X-Collect-Token; contexto por telefone/project_id best-effort via rag_context — Supabase down nao derruba a resposta). integrations/tds-rag-worker.n8n.json: no 'Consultar AnythingLLM' -> 'Consultar Bot Brain' (POST /bot/reply, header DTO_COLLECT_TOKEN) + Normalizar/Telemetria no novo contrato (route bedrock, outcome handoff_*). Bot segue INATIVO a pedido do usuario — sem teste de mensagem real. 39 testes novos; 944 verdes; golden master intacto; consumo AWS do ciclo US$ 0.",
+ "last_milestone": "M144: UX-7 Entrada multimodal — fluxo de voz e foto→OCR expostos na Trilha como preenchimento revisavel por secao. Botao 'falar em vez de digitar' nas etapas 2 e 3 abre painel compartilhado #falarPanel (movido para o slot da etapa): MediaRecorder → POST /ai/voice-extract-audio (audio_transcribe.py, STT omni OpenRouter) → transcricao cai em caixa EDITAVEL — so aplica no toque em 'Preencher campos'; 501 do STT → fallback Web Speech API; sem as duas → relato digitado. Mic da etapa 1 ganhou modo servidor (_aiMicServerMode) quando o navegador nao tem SpeechRecognition (Firefox/Safari). aiAssistAnalyze refatorado: aiVoiceApply() compartilhado marca cada campo 'sugerido pela IA — confirme' (.estimado, nunca autocommit) e agrupa o resumo por etapa (AI_STEP_LABEL) para revisao secao a secao; no 'municipio' do extrator casa com opcoes oficiais do select (_aiApplyMunicipio). Foto→OCR ganhou botao direto na etapa 3 (fotoOrcamentoAbrir → abre detalhe + capexUploadPick; fluxo /ai/capex-extract com previa revisavel preservado). 15 testes novos (tests/test_ux7_multimodal.py); 959 verdes; golden master intacto; consumo AWS do ciclo US$ 0.",
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -268,8 +269,8 @@
   }
  ],
  "autor": "Rafael Luciano da Silva",
- "versao_plataforma": "1.46.0",
- "ultimo_milestone": "M143",
+ "versao_plataforma": "1.47.0",
+ "ultimo_milestone": "M144",
  "marcos_recentes": [
   {
    "id": "M55",
@@ -816,5 +817,18 @@
   ],
   "evidencias": "pytest 944 passed; self-test exit 0 (VPL corrigido R$ 417.339,34); smoke local 4 cenarios ok",
   "segue_manual": "Reativar bot/webhook permanece bloqueado pela nota da fila (bot desligado a pedido do usuario); ao reativar, reimportar tds-rag-worker no n8n — AnythingLLM/kreativ-rag deixa de ser dependencia do caminho"
+ },
+ "m144_ux7_multimodal": {
+  "escopo": "UX-7: expor na UI o fluxo de audio (audio_transcribe.py + extract_mvps_from_transcript) e foto→OCR (ocr_local.py/capex_extract.py) como pre-preenchimento revisavel por secao (doc 22, P4).",
+  "entregue": [
+   "Painel compartilhado #falarPanel (voz→revisao) aberto por botao 'falar em vez de digitar' nas etapas 2 e 3 da Trilha — movido para o slot da etapa (falarSlot2/3)",
+   "MediaRecorder → POST /ai/voice-extract-audio (STT server-side) → transcricao em caixa editavel; 'Preencher campos' aplica so depois da revisao; texto editado reconsulta /ai/voice-extract",
+   "Fallbacks honestos: 501 do STT → _falarSttDown + Web Speech API; sem MediaRecorder nem SR → relato digitado na caixa",
+   "Mic da etapa 1 com _aiMicServerMode (MediaRecorder→STT) quando o navegador nao tem SpeechRecognition",
+   "aiVoiceApply() compartilhado (ex-aiAssistAnalyze): campos marcados 'sugerido pela IA — confirme' (.estimado) + resumo agrupado por etapa (AI_STEP_LABEL); _aiApplyMunicipio casa no do extrator ao select oficial",
+   "Botao 'foto do orcamento' direto na etapa 3 → fotoOrcamentoAbrir() (abre <details> + capexUploadPick; previa revisavel /ai/capex-extract preservada)"
+  ],
+  "evidencias": "15 testes novos (tests/test_ux7_multimodal.py — contrato estatico do painel/botoes/upload/fallbacks + contrato do payload do endpoint); pytest 959 passed; self-test exit 0 (VPL corrigido R$ 417.339,34); smoke local /health 200, /ai/voice-extract extrai 3 nos, /ai/voice-extract-audio 501 honesto sem key; node --check no script embutido OK",
+  "consumo_aws": "US$ 0 (sem Bedrock/Textract; STT so via OPENROUTER_API_KEY quando configurada)"
  }
 }

@@ -1096,6 +1096,11 @@
       color: var(--agua); border-radius: 999px; padding: 0.2rem 0.6rem;
     }
     .ai-miss { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.4rem; }
+    /* ===== UX-7 — Entrada multimodal por seção ===== */
+    .trilha-multi { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 0.9rem 0; }
+    .trilha-multi .btn { font-size: 0.8rem; padding: 0.45rem 0.85rem; }
+    .falar-slot { margin-bottom: 0.4rem; }
+    .falar-slot .ai-assist { margin-bottom: 0.9rem; }
     .ai-memorial {
       margin-top: 1.25rem; border: 1px solid var(--card-border); border-radius: 0.75rem;
       padding: 1rem 1.1rem; background: #f7f9f7; border-top: 3px solid var(--agua);
@@ -1212,6 +1217,27 @@
       <!-- PRÉVIA AO VIVO (KPIs recalculados enquanto o produtor digita) -->
       <div id="trilhaLive" class="trilha-live" aria-live="polite"></div>
 
+      <!-- UX-7 — painel compartilhado de entrada por voz: aberto pelo botão
+           "falar em vez de digitar" de cada etapa; o JS move este bloco para o
+           slot da etapa ativa (falarSlotN). Transcrição sempre revisável antes
+           de preencher. -->
+      <div class="ai-assist" id="falarPanel" hidden>
+        <div class="ai-assist-head">
+          <b>Falar em vez de digitar</b>
+          <span class="ai-badge">voz → revisão</span>
+        </div>
+        <p class="trilha-sub" id="falarHint" style="margin: 0.3rem 0 0;"></p>
+        <textarea id="falarTexto" rows="3" placeholder="Toque no microfone e fale — o texto aparece aqui para você conferir. Ou escreva direto."></textarea>
+        <div class="ai-assist-actions">
+          <button type="button" class="btn btn-secondary ai-mic" id="falarRecBtn" onclick="falarToggleRec()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg> Falar</button>
+          <button type="button" class="btn btn-primary" onclick="falarAplicar()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.7 4.6L18 9l-4.3 1.4L12 15l-1.7-4.6L6 9l4.3-1.4zM19 15l.9 2.4L22 18l-2.1.6L19 21l-.9-2.4L16 18l2.1-.6zM5 16l.7 1.8L7.5 18.5l-1.8.7L5 21l-.7-1.8L2.5 18.5l1.8-.7z"/></svg> Preencher campos</button>
+          <button type="button" class="btn btn-secondary" onclick="falarFechar()">Fechar</button>
+        </div>
+        <div class="ai-miss" id="falarAlt" style="margin-top: 0.45rem;"></div>
+        <div class="ai-miss" id="falarStatus"></div>
+        <div class="ai-assist-reply" id="falarReply" aria-live="polite"></div>
+      </div>
+
       <!-- PASSO 1: IDENTIFICAÇÃO -->
       <div class="trilha-step active" id="trilhaStep1">
         <div class="trilha-card">
@@ -1244,7 +1270,7 @@
             </div>
             <div class="form-group">
               <label>Em que município fica? *</label>
-              <select id="trilhaMunicipio" onchange="onTrilhaMunicipioChange()">
+              <select id="trilhaMunicipio" onchange="onTrilhaMunicipioChange(); clearEst(this)">
                 <option value="Palmas" selected>Palmas</option>
               </select>
               <span class="trilha-why"><b>Por que perguntamos:</b> cada município tem uma vocação produtiva e um teto de financiamento diferente pelo FNO — de Palmas ao Jalapão.</span>
@@ -1269,6 +1295,11 @@
         <div class="trilha-card">
           <h3>O que você produz e quanto consegue vender?</h3>
           <p class="trilha-sub">Conte do seu jeito. Se não souber um número, toque em "usar valor de referência" — dá para ajustar depois.</p>
+
+          <div class="trilha-multi">
+            <button type="button" class="btn btn-secondary" onclick="falarAbrir(2)"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg> falar em vez de digitar</button>
+          </div>
+          <div class="falar-slot" id="falarSlot2"></div>
 
           <div class="trilha-preset-box">
             <label for="trilhaPreset" style="font-weight: 700; font-size: 0.88rem;">Quer começar de um modelo pronto do Tocantins?</label>
@@ -1355,6 +1386,13 @@
         <div class="trilha-card">
           <h3>Quanto vai custar para montar o empreendimento?</h3>
           <p class="trilha-sub">Uma estimativa honesta já serve — o banco só pede orçamentos formais depois. O FNO pode financiar até 80% desses itens (ou 100% em município prioritário).</p>
+
+          <div class="trilha-multi">
+            <button type="button" class="btn btn-secondary" onclick="falarAbrir(3)"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg> falar em vez de digitar</button>
+            <button type="button" class="btn btn-secondary" onclick="fotoOrcamentoAbrir()"><svg class="ico" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> foto do orçamento — a IA lê os itens</button>
+          </div>
+          <div class="falar-slot" id="falarSlot3"></div>
+
           <div class="form-grid">
             <div class="form-group">
               <label>Quanto vai custar a construção / galpão? (R$)</label>
@@ -8234,6 +8272,21 @@
       capacidade_instalada_anual_kg: 'quantidade por ano',
       preco_venda_principal_kg: 'preço de venda',
       preco_materia_prima_kg: 'custo da matéria-prima',
+      municipio: 'município',
+    };
+    // UX-7 — agrupamento do pré-preenchimento por seção da Trilha: o resumo
+    // do que a IA reconheceu sai separado por etapa para revisão seção a seção.
+    const AI_NODE_STEP = {
+      municipio: 1,
+      produto_principal: 2,
+      capacidade_instalada_anual_kg: 2,
+      preco_venda_principal_kg: 2,
+      preco_materia_prima_kg: 2,
+    };
+    const AI_STEP_LABEL = {
+      1: 'Etapa 1 · Você & seu município',
+      2: 'Etapa 2 · Sua produção',
+      3: 'Etapa 3 · Seu investimento',
     };
 
     function trilhaInputsParcial(base) {
@@ -8265,43 +8318,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ transcript: txt }),
         });
-        const ex = data.extraction || {};
-        const nodes = ex.extracted_nodes || [];
-        const chips = [];
-        for (const n of nodes) {
-          const fid = AI_FIELD_MAP[n.node_key];
-          if (!fid) continue;
-          const el = document.getElementById(fid);
-          if (!el) continue;
-          el.value = n.extracted_value;
-          markEst(fid, 'sugerido pela IA — confirme');
-          el.dispatchEvent(new Event('input', { bubbles: true }));
-          const conv = n.conversion_memory && n.conversion_memory.includes('×') ? ` (${n.conversion_memory})` : '';
-          chips.push(`<span class="ai-chip">${AI_NODE_LABELS[n.node_key] || n.node_key}${conv} · ${Math.round((n.confidence || 0) * 100)}%</span>`);
-        }
-        if (ex.detected_sector) {
-          const s = document.getElementById('trilhaSetor');
-          if (s && [...s.options].some(o => o.value === ex.detected_sector)) {
-            s.value = ex.detected_sector;
-            markEst('trilhaSetor', 'sugerido pela IA — confirme');
-            s.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-        }
-        const sel = document.getElementById('trilhaMunicipio');
-        const low = txt.toLowerCase();
-        const hit = sel && [...sel.options].find(o => o.value && o.value.length > 3 && low.includes(o.value.toLowerCase()));
-        if (hit) { sel.value = hit.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
-        const faltam = (data.missing_human_nodes || []).map(m => (m.node_id || '').replace(/_/g, ' ')).filter(Boolean);
-        const engine = ex.engine || '';
-        const llmOn = engine.startsWith('openrouter');
-        const engineBadge = llmOn
-          ? `<div class="ai-miss" style="color:var(--verde-folha,#2E7D32);">🧠 IA real (${engine.replace('openrouter:', '')})</div>`
-          : `<div class="ai-miss">⚙️ Extração local simplificada — a IA está indisponível neste ambiente${(data.ai_status || {}).error ? ` (${data.ai_status.error})` : ''}. Se algum dado ficou de fora, preencha nos campos.</div>`;
-        reply.innerHTML =
-          `<div class="ai-msg">${ex.confirmation_message_whatsapp || 'Analisei seu relato e preenchi o que reconheci.'}</div>` +
-          engineBadge +
-          (chips.length ? `<div class="ai-chips">${chips.join('')}</div>` : '') +
-          (faltam.length ? `<div class="ai-miss">Nos próximos passos ainda vou precisar de: <b>${faltam.join(', ')}</b>.</div>` : '');
+        aiVoiceApply(data, txt, reply);
         // Fatia B — intake contínuo: pergunta a próxima coisa mais valiosa
         try {
           const nq = await fetchJsonWithRetry('/ai/next-question', {
@@ -8321,31 +8338,352 @@
       }
     }
 
+    // Aplica um município reconhecido pela IA no select da Trilha: casa pelo
+    // nome oficial da opção (substring, case-insensitive) e marca o campo
+    // como sugestão a conferir. Retorna true quando conseguiu casar.
+    function _aiApplyMunicipio(nome) {
+      const sel = document.getElementById('trilhaMunicipio');
+      const alvo = (nome || '').trim().toLowerCase();
+      if (!sel || alvo.length < 3) return false;
+      const hit = [...sel.options].find(o => {
+        const v = (o.value || '').toLowerCase();
+        return v.length > 3 && (v === alvo || v.includes(alvo) || alvo.includes(v));
+      });
+      if (!hit) return false;
+      sel.value = hit.value;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      markEst('trilhaMunicipio', 'sugerido pela IA — confirme');
+      return true;
+    }
+
+    // UX-7 — aplicação compartilhada do resultado de /ai/voice-extract(-audio):
+    // preenche os campos da Trilha com o badge "sugerido pela IA — confirme"
+    // (.estimado — sempre revisável, nunca autocommit) e resume no reply o que
+    // foi reconhecido agrupado por seção, para revisão seção a seção.
+    function aiVoiceApply(data, sourceText, reply) {
+      const ex = data.extraction || {};
+      const nodes = ex.extracted_nodes || [];
+      const porStep = {};
+      const addChip = (step, html) => { (porStep[step] = porStep[step] || []).push(html); };
+      let municipioOk = false;
+      for (const n of nodes) {
+        const conv = n.conversion_memory && n.conversion_memory.includes('×') ? ` (${n.conversion_memory})` : '';
+        const conf = Math.round((n.confidence || 0) * 100);
+        if (n.node_key === 'municipio') {
+          if (_aiApplyMunicipio(String(n.extracted_value || ''))) {
+            municipioOk = true;
+            addChip(1, `<span class="ai-chip">município · ${conf}%</span>`);
+          }
+          continue;
+        }
+        const fid = AI_FIELD_MAP[n.node_key];
+        if (!fid) continue;
+        const el = document.getElementById(fid);
+        if (!el) continue;
+        el.value = n.extracted_value;
+        markEst(fid, 'sugerido pela IA — confirme');
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        addChip(AI_NODE_STEP[n.node_key] || 2,
+          `<span class="ai-chip">${AI_NODE_LABELS[n.node_key] || n.node_key}${conv} · ${conf}%</span>`);
+      }
+      if (ex.detected_sector) {
+        const s = document.getElementById('trilhaSetor');
+        if (s && [...s.options].some(o => o.value === ex.detected_sector)) {
+          s.value = ex.detected_sector;
+          s.dispatchEvent(new Event('change', { bubbles: true }));
+          markEst('trilhaSetor', 'sugerido pela IA — confirme');
+        }
+      }
+      if (!municipioOk) {
+        // fallback: procura o nome do município no próprio texto do relato
+        const sel = document.getElementById('trilhaMunicipio');
+        const low = (sourceText || '').toLowerCase();
+        const hit = sel && [...sel.options].find(o => o.value && o.value.length > 3 && low.includes(o.value.toLowerCase()));
+        if (hit) {
+          sel.value = hit.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          markEst('trilhaMunicipio', 'sugerido pela IA — confirme');
+          addChip(1, '<span class="ai-chip">município</span>');
+        }
+      }
+      const faltam = (data.missing_human_nodes || []).map(m => (m.node_id || '').replace(/_/g, ' ')).filter(Boolean);
+      const engine = ex.engine || '';
+      const llmOn = engine.startsWith('openrouter');
+      const engineBadge = llmOn
+        ? `<div class="ai-miss" style="color:var(--verde-folha,#2E7D32);">🧠 IA real (${engine.replace('openrouter:', '')})</div>`
+        : `<div class="ai-miss">⚙️ Extração local simplificada — a IA está indisponível neste ambiente${(data.ai_status || {}).error ? ` (${data.ai_status.error})` : ''}. Se algum dado ficou de fora, preencha nos campos.</div>`;
+      const steps = Object.keys(porStep).sort();
+      const chipsHtml = steps.length
+        ? steps.map(s =>
+            `<div class="ai-miss" style="margin-top:0.15rem;"><b>${AI_STEP_LABEL[s] || ('Etapa ' + s)}</b> — confira os campos marcados</div>` +
+            `<div class="ai-chips">${porStep[s].join('')}</div>`).join('')
+        : '';
+      reply.innerHTML =
+        `<div class="ai-msg">${ex.confirmation_message_whatsapp || 'Analisei seu relato e preenchi o que reconheci.'}</div>` +
+        engineBadge +
+        chipsHtml +
+        (faltam.length ? `<div class="ai-miss">Nos próximos passos ainda vou precisar de: <b>${faltam.join(', ')}</b>.</div>` : '');
+    }
+
+    // ---- UX-7: entrada por voz por seção ------------------------------------
+    // Botão "falar em vez de digitar" nas etapas 2 e 3 da Trilha. O áudio vai
+    // para POST /ai/voice-extract-audio (STT server-side em audio_transcribe.py);
+    // a transcrição cai numa caixa editável — o produtor confere/corrige o texto
+    // e só então toca em "Preencher campos". Sem MediaRecorder ou quando o STT
+    // do servidor está indisponível (501), cai para a Web Speech API do
+    // navegador; sem as duas, a caixa aceita o relato digitado.
+    const FALAR_STEP_HINT = {
+      2: 'Conte o que você produz, quanto consegue fazer por mês ou por ano, por quanto vende e quanto custa a matéria-prima.',
+      3: 'Conte o que precisa comprar ou construir — máquinas, obras, terreno. Tem orçamento em papel? A foto do orçamento logo abaixo lê os itens pra você.',
+    };
+    let _falarStep = 0;
+    let _falarRecorder = null;
+    let _falarChunks = [];
+    let _falarStream = null;
+    let _falarRecording = false;
+    let _falarSttDown = false;      // /ai/voice-extract-audio respondeu 501 — não insiste
+    let _falarPayload = null;       // resposta do servidor para o áudio enviado
+    let _falarSR = null;            // SpeechRecognition (fallback do navegador)
+    let _falarSrOn = false;
+
+    function falarTemMic() {
+      return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    }
+    function falarTemSR() {
+      return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    }
+    function _mimeGravacao() {
+      if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+      return ['audio/webm', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    }
+    async function _enviarAudio(blob) {
+      const t = (blob && blob.type) || '';
+      const ext = t.includes('mp4') ? 'mp4' : (t.includes('ogg') ? 'ogg' : 'webm');
+      const fd = new FormData();
+      fd.append('file', blob, 'relato.' + ext);
+      return fetchJsonWithRetry('/ai/voice-extract-audio', { method: 'POST', body: fd });
+    }
+    function _falarStatus(txt) {
+      const el = document.getElementById('falarStatus');
+      if (el) el.innerText = txt;
+    }
+    function _falarRecUI(on) {
+      const btn = document.getElementById('falarRecBtn');
+      if (!btn) return;
+      btn.classList.toggle('rec', !!on);
+      btn.innerHTML = on
+        ? 'Parar'
+        : '<svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg> Falar';
+    }
+    function _falarStopStream() {
+      if (_falarStream) {
+        _falarStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+        _falarStream = null;
+      }
+    }
+    function falarStopAll() {
+      try { if (_falarRecorder && _falarRecording) _falarRecorder.stop(); } catch (e) {}
+      try { if (_falarSR && _falarSrOn) _falarSR.stop(); } catch (e) {}
+      _falarStopStream();
+    }
+
+    function falarAbrir(step) {
+      const panel = document.getElementById('falarPanel');
+      const slot = document.getElementById('falarSlot' + step);
+      if (!panel || !slot) return;
+      falarStopAll();
+      _falarStep = step;
+      slot.appendChild(panel);
+      panel.hidden = false;
+      const hint = document.getElementById('falarHint');
+      if (hint) hint.innerText = FALAR_STEP_HINT[step] || '';
+      const btn = document.getElementById('falarRecBtn');
+      const rec = falarTemMic(), sr = falarTemSR();
+      if (btn) btn.style.display = (rec || sr) ? '' : 'none';
+      const alt = document.getElementById('falarAlt');
+      if (alt) {
+        alt.innerText = rec
+          ? 'Toque no microfone, fale com calma e toque em "Parar" — o texto aparece aqui para você conferir antes de preencher.'
+          : (sr
+              ? 'Toque no microfone e fale — o texto aparece aqui para você conferir.'
+              : 'Este navegador não grava áudio — escreva o relato na caixa e toque em "Preencher campos".');
+      }
+      _falarStatus('');
+      const reply = document.getElementById('falarReply');
+      if (reply) { reply.classList.remove('open'); reply.innerHTML = ''; }
+    }
+
+    function falarFechar() {
+      falarStopAll();
+      const panel = document.getElementById('falarPanel');
+      if (panel) panel.hidden = true;
+    }
+
+    function falarToggleRec() {
+      if (_falarRecording || _falarSrOn) { falarStopAll(); return; }
+      if (falarTemMic() && !_falarSttDown) { _falarStartMediaRec(); return; }
+      if (falarTemSR()) { _falarStartSR(); return; }
+      _falarStatus('Este navegador não grava áudio — escreva o relato na caixa e toque em "Preencher campos".');
+    }
+
+    async function _falarStartMediaRec() {
+      try {
+        _falarStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        if (falarTemSR()) { _falarStartSR(); return; }
+        _falarStatus('Não consegui acessar o microfone — escreva o relato na caixa e toque em "Preencher campos".');
+        return;
+      }
+      const mime = _mimeGravacao();
+      try {
+        _falarRecorder = mime ? new MediaRecorder(_falarStream, { mimeType: mime }) : new MediaRecorder(_falarStream);
+      } catch (e) {
+        _falarStopStream();
+        if (falarTemSR()) { _falarStartSR(); return; }
+        _falarStatus('A gravação não iniciou neste navegador — escreva o relato na caixa.');
+        return;
+      }
+      _falarChunks = [];
+      _falarRecorder.ondataavailable = ev => { if (ev.data && ev.data.size) _falarChunks.push(ev.data); };
+      _falarRecorder.onstop = () => {
+        const blob = new Blob(_falarChunks, { type: _falarRecorder.mimeType || 'audio/webm' });
+        _falarRecorder = null;
+        _falarStopStream();
+        _falarRecording = false;
+        _falarRecUI(false);
+        _falarUpload(blob);
+      };
+      _falarRecorder.start();
+      _falarRecording = true;
+      _falarRecUI(true);
+      _falarStatus('Ouvindo… toque em "Parar" quando terminar de falar.');
+    }
+
+    async function _falarUpload(blob) {
+      _falarStatus('Transcrevendo o que você falou…');
+      try {
+        const data = await _enviarAudio(blob);
+        _falarPayload = data;
+        const ta = document.getElementById('falarTexto');
+        if (ta) ta.value = data.transcript || '';
+        _falarStatus('Ouvi o texto abaixo — confira, corrija se preciso e toque em "Preencher campos".');
+      } catch (e) {
+        _falarPayload = null;
+        const msg = (e && e.message) || '';
+        if (/indispon|transcri/i.test(msg)) {
+          _falarSttDown = true;
+          _falarStatus(falarTemSR()
+            ? 'A transcrição do servidor não está disponível — tento ouvir pelo navegador: toque no microfone de novo.'
+            : 'A transcrição do servidor não está disponível agora — escreva o relato na caixa e toque em "Preencher campos".');
+        } else {
+          _falarStatus('Não consegui transcrever o áudio (' + msg + ') — escreva o relato ou tente de novo.');
+        }
+      }
+    }
+
+    function _falarStartSR() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const ta = document.getElementById('falarTexto');
+      if (!SR || !ta) return;
+      _falarSR = new SR();
+      _falarSR.lang = 'pt-BR';
+      _falarSR.interimResults = true;
+      _falarSR.continuous = false;
+      _falarSR.onresult = e => {
+        let t = '';
+        for (const r of e.results) t += r[0].transcript;
+        ta.value = t;
+        _falarPayload = null; // texto mudou — aplicação reconsulta /ai/voice-extract
+      };
+      _falarSR.onend = () => {
+        _falarSrOn = false;
+        _falarRecUI(false);
+        if (ta.value.trim()) _falarStatus('Ouvi o texto abaixo — confira e toque em "Preencher campos".');
+      };
+      _falarSR.onerror = _falarSR.onend;
+      try {
+        _falarSR.start();
+        _falarSrOn = true;
+        _falarRecUI(true);
+        _falarStatus('Ouvindo… toque em "Parar" quando terminar de falar.');
+      } catch (e) { _falarSrOn = false; }
+    }
+
+    async function falarAplicar() {
+      const ta = document.getElementById('falarTexto');
+      const reply = document.getElementById('falarReply');
+      const txt = ((ta && ta.value) || '').trim();
+      reply.classList.add('open');
+      if (txt.length < 10) {
+        reply.innerHTML = 'Me conta um pouco mais — o que você produz, quanto por mês ou por ano, por quanto vende e em que cidade fica.';
+        return;
+      }
+      reply.innerHTML = '<i>Analisando seu relato…</i>';
+      try {
+        // Reutiliza o payload do áudio quando o texto não foi editado;
+        // relato corrigido ou digitado passa pelo mesmo /ai/voice-extract.
+        let data = _falarPayload;
+        if (!data || String(data.transcript || '') !== txt) {
+          data = await fetchJsonWithRetry('/ai/voice-extract', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ transcript: txt }),
+          });
+        }
+        aiVoiceApply(data, txt, reply);
+        updateTemplateGuard();
+        scheduleTrilhaLive();
+      } catch (e) {
+        reply.innerHTML = 'Não consegui analisar agora (' + e.message + '). Pode preencher os campos manualmente — funciona igual.';
+      }
+    }
+
+    // Atalho da etapa 3: abre o painel de itens e dispara a escolha do arquivo
+    // — a leitura segue o fluxo revisável existente (prévia → adicionar à lista).
+    function fotoOrcamentoAbrir() {
+      const det = document.getElementById('trilhaDetalheItens');
+      if (det) det.open = true;
+      capexUploadPick();
+    }
+
     let _aiRec = null, _aiRecOn = false;
+    let _aiMicServerMode = false;  // sem SpeechRecognition → grava e transcreve no servidor
+    let _aiMicRec = null, _aiMicChunks = [], _aiMicStream = null, _aiMicRecording = false;
+    const _AI_MIC_LABEL = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg> Falar';
     function aiMicInit() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       const btn = document.getElementById('aiMicBtn');
-      if (!SR || !btn) return;
-      btn.style.display = '';
-      _aiRec = new SR();
-      _aiRec.lang = 'pt-BR';
-      _aiRec.interimResults = true;
-      _aiRec.continuous = false;
-      _aiRec.onresult = (e) => {
-        let t = '';
-        for (const r of e.results) t += r[0].transcript;
-        document.getElementById('aiTranscript').value = t;
-      };
-      _aiRec.onend = () => {
-        _aiRecOn = false;
-        btn.classList.remove('rec');
-        btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3zM19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></svg> Falar';
-      };
-      _aiRec.onerror = _aiRec.onend;
+      if (!btn) return;
+      if (SR) {
+        btn.style.display = '';
+        _aiRec = new SR();
+        _aiRec.lang = 'pt-BR';
+        _aiRec.interimResults = true;
+        _aiRec.continuous = false;
+        _aiRec.onresult = (e) => {
+          let t = '';
+          for (const r of e.results) t += r[0].transcript;
+          document.getElementById('aiTranscript').value = t;
+        };
+        _aiRec.onend = () => {
+          _aiRecOn = false;
+          btn.classList.remove('rec');
+          btn.innerHTML = _AI_MIC_LABEL;
+        };
+        _aiRec.onerror = _aiRec.onend;
+      } else if (falarTemMic()) {
+        // UX-7 — navegador sem Web Speech API (Firefox/Safari antigo): grava o
+        // áudio e transcreve no servidor via POST /ai/voice-extract-audio; a
+        // transcrição cai editável na caixa do relato antes de "Analisar".
+        btn.style.display = '';
+        _aiMicServerMode = true;
+      }
     }
     function aiMicToggle() {
       const btn = document.getElementById('aiMicBtn');
-      if (!_aiRec || !btn) return;
+      if (!btn) return;
+      if (_aiMicServerMode) { _aiMicToggleServer(); return; }
+      if (!_aiRec) return;
       if (_aiRecOn) { _aiRec.stop(); return; }
       try {
         _aiRec.start();
@@ -8353,6 +8691,52 @@
         btn.classList.add('rec');
         btn.innerHTML = 'Ouvindo… toque para parar';
       } catch (e) { /* já está ouvindo ou permissão negada */ }
+    }
+    async function _aiMicToggleServer() {
+      const btn = document.getElementById('aiMicBtn');
+      if (_aiMicRecording) {
+        try { _aiMicRec.stop(); } catch (e) {}
+        return;
+      }
+      try {
+        _aiMicStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        btn.innerHTML = 'Sem acesso ao microfone';
+        setTimeout(() => { btn.innerHTML = _AI_MIC_LABEL; }, 2500);
+        return;
+      }
+      const mime = _mimeGravacao();
+      try {
+        _aiMicRec = mime ? new MediaRecorder(_aiMicStream, { mimeType: mime }) : new MediaRecorder(_aiMicStream);
+      } catch (e) {
+        _aiMicStream.getTracks().forEach(t => { try { t.stop(); } catch (e2) {} });
+        _aiMicStream = null;
+        btn.innerHTML = 'Gravação indisponível';
+        setTimeout(() => { btn.innerHTML = _AI_MIC_LABEL; }, 2500);
+        return;
+      }
+      _aiMicChunks = [];
+      _aiMicRec.ondataavailable = e => { if (e.data && e.data.size) _aiMicChunks.push(e.data); };
+      _aiMicRec.onstop = async () => {
+        _aiMicRecording = false;
+        if (_aiMicStream) { _aiMicStream.getTracks().forEach(t => { try { t.stop(); } catch (e2) {} }); _aiMicStream = null; }
+        btn.classList.remove('rec');
+        btn.innerHTML = 'Transcrevendo…';
+        const blob = new Blob(_aiMicChunks, { type: _aiMicRec.mimeType || 'audio/webm' });
+        _aiMicRec = null;
+        try {
+          const data = await _enviarAudio(blob);
+          document.getElementById('aiTranscript').value = data.transcript || '';
+          btn.innerHTML = 'Ouvi — confira e toque em Analisar';
+        } catch (e) {
+          btn.innerHTML = 'Sem transcrição — escreva acima';
+        }
+        setTimeout(() => { btn.innerHTML = _AI_MIC_LABEL; }, 4000);
+      };
+      _aiMicRec.start();
+      _aiMicRecording = true;
+      btn.classList.add('rec');
+      btn.innerHTML = 'Ouvindo… toque para parar';
     }
 
     // ---- Memorial técnico IA (Fase 1): narrativa auditável ligada ao DAG ----
