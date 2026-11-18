@@ -75,7 +75,8 @@
   "M151_UXF6_VERSAO_UNICA_PLACEHOLDER_APP_VERSION_SRC_INIT",
   "M154_UXF9_EFNO_CNPJ_GATE_CONFIRMACAO_EXPRESSA",
   "M155_UXF10_ROTULO_NEUTRO_MOTOR_IA",
-  "M156_UXF11_MOBILE_375PX_AUDIT_AND_OVERFLOW_FIXES"
+  "M156_UXF11_MOBILE_375PX_AUDIT_AND_OVERFLOW_FIXES",
+  "M157_TRIB1_AUDITORIA_TRIBUTARIA_PLANO_RTC_OPCAO_C"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -112,7 +113,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M156: UXF-11 Auditoria mobile 375px (fila P2 #audit) — revisão da Trilha do Produtor (Etapas 1–4), Modo Técnico (11 abas) e /manual em navegador real (Playwright Chromium, viewport 375×812) medindo document.scrollingElement.scrollWidth por tela. Resultado: Trilha e Modo Técnico já limpos a 375px (card PREVIA AO VIVO sticky em fluxo não sobrepõe .trilha-nav — live_bottom=356 < nav_top=372; barra de abas flex-wrap sem corte; zero campos truncados nos 4 passos). 4 defeitos reais corrigidos com CSS mínimo: (a) #tblTrilhaItens da Etapa 3 estourava 3px (scrollWidth=378) — .disc-table vira display:block+overflow-x:auto ≤560px (cobre também orçamento discriminado/quadro de pessoal do modo técnico); (b) tornado com dados estourava (471) — .tornado-bar-container flex-wrap:wrap + label 100% + valor flexível; (c) histograma Monte Carlo estourava (1006) — .hist-container overflow-x:auto; (d) /manual estourava (418) — table display:block+overflow-x:auto ≤560px em static_manual.html. Re-verificação em navegador real: scrollWidth=375 em TODAS as telas (incl. tornado/Monte Carlo com dados e manual). tests/test_uxf11_mobile375.py: 11 contratos (regras mobile das 4 superfícies + regressão sticky/flex-wrap + servidas pela API). 1098 passed; golden master intacto (self-test exit 0). Consumo AWS US$ 0.",
+ "last_milestone": "M157: TRIB-1 Auditoria tributária OBSERVED + plano RTC (fila P0 #audit, docs-only — zero código de produção). Mapa completo dos 5 pontos de contato impostos→caixa em src/engine.py: deducoes_vendas→ROL/DRE e custos_variaveis→PEO/PEF, tributo_giro_base→impostos_giro→NCG (15/360), ir_pago/csll_pago diferidos→pagamentos_fc→CFADS/ICSD (piso 1,30), aliquota_irpj_efetiva→WACC. Lacunas G1–G8 documentadas — destaques: aliquota_icms_vendas=0.17 estática e defasada (TO interna=20% desde 04/2023, Lei 4.141/2023), IVA dual binário sem transição 2026→2033 e sem créditos, cesta básica por keywords sem NCM/cClassTrib, município sem codigo_ibge. Avaliação dos repos oficiais RFB (MIT, Java 21+Spring Boot 3.5.16+SQLite/Flyway, Portaria Cotec 342/2026 c/ SHA-512+SHA-1 oficiais): regime-regular v1.6.1 tem endpoints dados-abertos/aliquota-{uniao,uf,municipio} mas alíquotas cadastradas só p/ 2026 (≥2027 exige aliquotasNominais= cenário nosso — achado decisivo); simples-nacional v0.0.6 não calcula DAS efetivo (PGDAS-D/Receita Integra só na R16) → baixa utilidade. DECISÃO: Opção C híbrida — F1 ETL tabelas dados-abertos→JSON versionado pinado no commit hasheado; F2 modo iva_dual_transicao opt-in ano a ano (arts. 343-348 LC 214) + jurisdição UF/IBGE + créditos IVA; F5 sidecar Docker por gatilho. Plano em docs/vault/26_PLANO_RTC.md; INDEX_VAULT indexa docs 21–26; tests/test_plano_rtc.py 7 contratos de integridade do entregável. 1105 passed; golden master intacto (self-test exit 0). Consumo AWS US$ 0.",
 
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
