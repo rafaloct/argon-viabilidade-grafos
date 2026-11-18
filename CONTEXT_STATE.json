@@ -109,7 +109,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M151: UXF-6 Versão única (auditoria UX docs/vault/23 — três superfícies divergentes: barra da UI v1.9.0, manual 1.27, Swagger/health 1.29.0). src/__init__.py (__version__) consolidado como fonte única de verdade — já alimentava FastAPI version= e /health; static_index.html e static_manual.html passam a usar o placeholder {{APP_VERSION}}, substituído em runtime por api._render_version() ao servir / e /manual. Bump em um único arquivo sincroniza barra, manual, Swagger e /health; versão servida no servidor (sem depender de JS/round-trip). tests/test_uxf6_versao_unica.py: 7 testes de contrato (semver, openapi/health, barra v{__version__}, manual, zero placeholder residual, guard anti-hardcode nos estáticos). 1037 passed; golden master intacto (self-test exit 0). Conflito de merge em docs/state resolvido mantendo lado develop (a636a91); PR #57 squash-merged em main (54cb5fa) com CI 100% verde nos 2 runs de main + 3 de develop; staging e produção verificados (barra v1.29.0, manual 1.29.0, /health 1.29.0, zero resíduo). Consumo AWS do ciclo US$ 0.",
+ "last_milestone": "M153: UXF-8 Prévia ao vivo nunca cobre a navegação (auditoria UX docs/vault/24, P0 — o card #trilhaLive 'PREVIA AO VIVO DO SEU PROJETO' era position:fixed bottom/right e cobria parcialmente o botão primário 'Ver meu resultado →' e o quadro FNO #trilhaFinInfo na Etapa 3). static_index.html: .trilha-live deixa de ser fixed e vira position:sticky bottom:1rem ancorado em fluxo — updateTrilhaLiveVisibility docka o elemento via insertBefore dentro do .trilha-card da etapa ativa (2 ou 3), imediatamente antes de .trilha-nav: em fluxo é impossível sobrepor a navegação ou o quadro FNO (está acima de ambos no DOM); o sticky só o mantém flutuando no rodapé da viewport enquanto o produtor digita no meio da etapa. Recolher/expandir: botão .live-toggle (trilhaLiveToggleMini) alterna o estado .mini — esconde .live-kpis/.live-note e exibe o resumo de uma linha .live-mini (FNO · VPL · TIR), com aria-expanded sincronizado. tests/test_uxf8_previa_dock.py: 9 testes de contrato (sem position:fixed, sticky+bottom, dock antes de .trilha-nav, ordem #trilhaFinInfo→nav, toggle/.mini/.live-mini, home servindo). 1060 passed; node --check OK; golden master intacto (self-test exit 0). Consumo AWS US$ 0.",
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -277,7 +277,7 @@
  ],
  "autor": "Rafael Luciano da Silva",
  "versao_plataforma": "1.29.0",
- "ultimo_milestone": "M151",
+ "ultimo_milestone": "M153",
  "marcos_recentes": [
   {
    "id": "M55",
@@ -463,7 +463,7 @@
    "verificacao": "pytest 944 passed (39 novos em test_bot_brain.py); self-test golden master intacto; smoke local :8944 — /bot/reply FNO (extrativo c/ fonte), handoff pedido_humano, baixa_confianca, PII mascarada, governance spend US$ 0"
   }
  ],
- "ultima_atualizacao": "2026-11-17T23:50:00Z",
+ "ultima_atualizacao": "2026-11-18T15:55:00Z",
  "notas": [
   "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
   "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."

@@ -1045,11 +1045,17 @@
     }
     .trilha-status.open { display: block; }
     /* ---- Experiência dinâmica: prévia ao vivo, guard anti-template e "e se" ---- */
+    /* UXF-8 — a prévia NÃO é mais fixa na viewport: fica ancorada via sticky
+       dentro do card da etapa ativa, logo acima dos botões Voltar/Continuar.
+       Em fluxo ela jamais cobre a navegação nem o quadro do FNO; o sticky só a
+       "puxa para cima" para flutuar no rodapé da tela enquanto o produtor
+       digita no meio da etapa. O botão .live-toggle recolhe o card. */
     .trilha-live {
-      display: none; position: fixed; bottom: 1rem; right: 1rem; z-index: 60;
+      display: none; position: -webkit-sticky; position: sticky; bottom: 1rem; z-index: 60;
       background: #fffdf6; border: 1px solid var(--dourado); border-top: 3px solid var(--dourado);
       border-radius: 0.75rem; box-shadow: 0 8px 28px rgba(92, 78, 66, 0.18);
-      padding: 0.75rem 1rem; max-width: 360px; width: calc(100% - 2rem);
+      padding: 0.75rem 1rem; max-width: 360px; width: 100%;
+      margin: 1rem 0 1rem auto;
     }
     .trilha-live.open { display: block; }
     .trilha-live .live-title {
@@ -1057,6 +1063,15 @@
       letter-spacing: 0.05em; color: var(--ocre-darkest);
       display: flex; align-items: center; gap: 0.4rem;
     }
+    .trilha-live .live-toggle {
+      margin-left: auto; border: none; background: none; cursor: pointer;
+      color: var(--ocre-darkest); font-size: 0.8rem; line-height: 1;
+      padding: 0.15rem 0.3rem; font-family: inherit;
+    }
+    .trilha-live .live-toggle:hover { color: var(--primary); }
+    .trilha-live .live-mini { display: none; font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem; }
+    .trilha-live.mini .live-mini { display: block; }
+    .trilha-live.mini .live-kpis, .trilha-live.mini .live-note { display: none; }
     .trilha-live .live-dot {
       width: 8px; height: 8px; border-radius: 50%; background: var(--agua);
       animation: livePulse 1.2s ease-in-out infinite;
@@ -8339,12 +8354,43 @@
       return 0;
     }
 
+    // UXF-8 — o card é docked (não fixed): o JS o move para dentro do card da
+    // etapa ativa, imediatamente antes de .trilha-nav. Por estar em fluxo ele
+    // nunca sobrepõe os botões Voltar/Continuar nem o quadro do FNO; o
+    // position:sticky só o mantém flutuando no rodapé da viewport enquanto o
+    // produtor digita nas seções do meio da etapa.
+    let trilhaLiveMini = false;
+
+    function _trilhaLiveDockTarget(step) {
+      const stepEl = document.getElementById('trilhaStep' + step);
+      return stepEl ? stepEl.querySelector(':scope > .trilha-card > .trilha-nav') : null;
+    }
+
     function updateTrilhaLiveVisibility() {
       const bar = document.getElementById('trilhaLive');
       if (!bar) return;
       const step = _activeTrilhaStep();
-      if (step !== 2 && step !== 3) bar.classList.remove('open');
+      const nav = (step === 2 || step === 3) ? _trilhaLiveDockTarget(step) : null;
+      if (nav && bar.nextElementSibling !== nav) nav.parentNode.insertBefore(bar, nav);
+      if (!nav) bar.classList.remove('open');
       else if (bar.innerHTML.trim()) bar.classList.add('open');
+    }
+
+    function trilhaLiveToggleMini() {
+      trilhaLiveMini = !trilhaLiveMini;
+      _trilhaLiveApplyState();
+    }
+
+    function _trilhaLiveApplyState() {
+      const bar = document.getElementById('trilhaLive');
+      if (!bar) return;
+      bar.classList.toggle('mini', trilhaLiveMini);
+      const btn = bar.querySelector('.live-toggle');
+      if (btn) {
+        btn.setAttribute('aria-expanded', String(!trilhaLiveMini));
+        btn.textContent = trilhaLiveMini ? '▴' : '▾';
+        btn.title = trilhaLiveMini ? 'expandir prévia' : 'recolher prévia';
+      }
     }
 
     function scheduleTrilhaLive() {
@@ -8363,8 +8409,10 @@
         return;
       }
       const seq = ++_trilhaLiveSeq;
-      bar.innerHTML = '<div class="live-title"><span class="live-dot"></span> Calculando prévia…</div>';
+      bar.innerHTML = '<div class="live-title"><span class="live-dot"></span> Calculando prévia…' +
+        '<button type="button" class="live-toggle" onclick="trilhaLiveToggleMini()">▾</button></div>';
       bar.classList.add('open');
+      _trilhaLiveApplyState();
       try {
         const data = await fetchJsonWithRetry('/projects/evaluate', {
           method: 'POST',
@@ -8378,7 +8426,9 @@
         const icsd = solv.media_icsd || 0;
         const vpl = ind.vpl_liquido_12aa_rs || 0;
         bar.innerHTML = `
-          <div class="live-title"><span class="live-dot"></span> Prévia ao vivo do seu projeto</div>
+          <div class="live-title"><span class="live-dot"></span> Prévia ao vivo do seu projeto
+            <button type="button" class="live-toggle" onclick="trilhaLiveToggleMini()">▾</button></div>
+          <div class="live-mini">FNO <b>${fmtBRL(uf.financiamento_fomento_rs)}</b> · VPL <b>${fmtBRL(vpl)}</b> · TIR <b>${(ind.tir_interna_6_anos_pct || 0).toFixed(1)}%</b></div>
           <div class="live-kpis">
             <div class="lk">Investimento total <b>${fmtBRL(uf.usos_total_rs)}</b></div>
             <div class="lk">FNO estimado <b>${fmtBRL(uf.financiamento_fomento_rs)}</b></div>
@@ -8386,6 +8436,7 @@
             <div class="lk">Retorno ao ano (TIR) <b>${(ind.tir_interna_6_anos_pct || 0).toFixed(1)}%</b></div>
           </div>
           <div class="live-note">Folga p/ banco (ICSD): <b>${icsd ? icsd.toFixed(2) + 'x' : '—'}</b> · mínimo 1,30x. Valores mudam conforme você digita — confirme no passo 4.</div>`;
+        _trilhaLiveApplyState();
         updateTemplateGuard();
       } catch (e) {
         if (seq !== _trilhaLiveSeq) return;
