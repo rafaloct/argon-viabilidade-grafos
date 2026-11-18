@@ -2467,7 +2467,83 @@ def _efno_indicadores_bancarios(result: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def generate_efno_payload(result: Dict[str, Any], inp: Any) -> Dict[str, Any]:
+# Documento de exemplo do caso-base (planilha legada — Duty Charque). É um
+# CNPJ matematicamente válido (passa no dígito verificador) mas pertence a
+# terceiros — carregá-lo num payload e-FNO gera protocolo inválido no BASA.
+# (UXF-9 — auditoria UX de produção v2, docs/vault/24.)
+CNPJ_PLACEHOLDER_MODELO = "00000000000191"
+
+
+class EFNOPendenciaCadastral(ValueError):
+    """Payload e-FNO bloqueado: documento do proponente ausente/inválido.
+
+    Carrega ``pendencias`` — lista legível dos motivos — para a API devolver
+    um 422 estruturado e a UI exibir o aviso antes da confirmação expressa.
+    """
+
+    def __init__(self, pendencias: List[str]) -> None:
+        self.pendencias = list(pendencias)
+        super().__init__(" ".join(self.pendencias))
+
+
+def _dv_mod11(digits: str, pesos: List[int]) -> int:
+    soma = sum(int(d) * p for d, p in zip(digits, pesos))
+    resto = soma % 11
+    return 0 if resto < 2 else 11 - resto
+
+
+def _cnpj_dv_ok(digits: str) -> bool:
+    if len(digits) != 14 or len(set(digits)) == 1:
+        return False
+    base = digits[:12]
+    d1 = _dv_mod11(base, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
+    d2 = _dv_mod11(base + str(d1), [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
+    return digits == f"{base}{d1}{d2}"
+
+
+def _cpf_dv_ok(digits: str) -> bool:
+    if len(digits) != 11 or len(set(digits)) == 1:
+        return False
+    base = digits[:9]
+    d1 = _dv_mod11(base, [10, 9, 8, 7, 6, 5, 4, 3, 2])
+    d2 = _dv_mod11(base + str(d1), [11, 10, 9, 8, 7, 6, 5, 4, 3, 2])
+    return digits == f"{base}{d1}{d2}"
+
+
+def efno_pendencias_documento(cnpj_ou_cpf: Any) -> List[str]:
+    """Pendências do documento do proponente que invalidam o protocolo e-FNO.
+
+    Lista vazia = documento apto a protocolo. Regras (espelhadas no front em
+    ``_efnoPendenciasLocais``): ausente, placeholder do modelo, dígito
+    verificador inválido (CNPJ 14 / CPF 11) ou comprimento incompatível.
+    """
+    digits = re.sub(r"\D", "", str(cnpj_ou_cpf or ""))
+    if not digits:
+        return [
+            "CNPJ/CPF do proponente não informado — o portal e-FNO exige "
+            "o documento real para abrir o protocolo."
+        ]
+    if digits == CNPJ_PLACEHOLDER_MODELO:
+        return [
+            "Documento é o CNPJ de exemplo do modelo de referência "
+            "(00.000.000/0001-91), não o do proponente — substitua pelo "
+            "CNPJ/CPF real da empresa."
+        ]
+    if len(digits) == 14 and not _cnpj_dv_ok(digits):
+        return ["CNPJ com dígitos verificadores inválidos — confira o número informado."]
+    if len(digits) == 11 and not _cpf_dv_ok(digits):
+        return ["CPF com dígitos verificadores inválidos — confira o número informado."]
+    if len(digits) not in (11, 14):
+        return ["Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14."]
+    return []
+
+
+def generate_efno_payload(
+    result: Dict[str, Any],
+    inp: Any,
+    *,
+    confirmar_pendencia_cnpj: bool = False,
+) -> Dict[str, Any]:
     """
     Gera o espelho estruturado para protocolo e preenchimento digital no
     portal e-FNO do Banco da Amazônia (BASA) (Milestone M14).
@@ -2475,7 +2551,23 @@ def generate_efno_payload(result: Dict[str, Any], inp: Any) -> Dict[str, Any]:
     Versão 2.0 — aditiva: inclui itens financiáveis discriminados, quadro de
     emprego, garantias, condições de financiamento (carência/parcelas/taxa
     mensal equivalente) e indicadores bancários de solvência (DSCR).
+
+    Gate cadastral (UXF-9): com pendência no documento do proponente
+    (ausente, placeholder do modelo ou dígito inválido) a geração exige
+    ``confirmar_pendencia_cnpj=True`` — confirmação expressa — e o payload
+    sai marcado em ``validacao_cadastral.apto_protocolo=False``. Sem
+    confirmação, levanta ``EFNOPendenciaCadastral``.
     """
+    pendencias_doc = efno_pendencias_documento(getattr(inp, "cnpj_ou_cpf", ""))
+    if pendencias_doc and not confirmar_pendencia_cnpj:
+        raise EFNOPendenciaCadastral(pendencias_doc)
+    _doc_digits = re.sub(r"\D", "", str(getattr(inp, "cnpj_ou_cpf", "") or ""))
+    _tipo_doc = (
+        "nao_informado" if not _doc_digits
+        else "CNPJ" if len(_doc_digits) == 14
+        else "CPF" if len(_doc_digits) == 11
+        else "incompleto"
+    )
     enq = result.get("enquadramento_e_financiadores", {})
     ind = result.get("indicadores_viabilidade", {})
     uf = result.get("usos_e_fontes", {})
@@ -2559,6 +2651,16 @@ def generate_efno_payload(result: Dict[str, Any], inp: Any) -> Dict[str, Any]:
         "usos_fontes_split_realizado": result.get("usos_fontes_split_realizado", {}),
         "embalagem_detalhada": result.get("embalagem_detalhada", {}),
         "parecer_politica_regional": regional_policies.evaluate_regional_policy_benefits(inp, result),
+        # Gate cadastral UXF-9 — sempre presente (esquema aditivo): o
+        # consumidor do JSON sabe se o documento sustenta protocolo real.
+        "validacao_cadastral": {
+            "documento_informado": bool(_doc_digits),
+            "tipo_documento": _tipo_doc,
+            "documento_valido": not pendencias_doc,
+            "apto_protocolo": not pendencias_doc,
+            "confirmacao_expressa": bool(confirmar_pendencia_cnpj and pendencias_doc),
+            "pendencias": pendencias_doc,
+        },
     }
 
 

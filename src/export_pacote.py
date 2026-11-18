@@ -262,8 +262,10 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
         return documents.render_carta_consulta(kpis, inp).encode("utf-8")
 
     def _build_efno() -> bytes:
+        # Dossiê nunca perde o artefato: pendência cadastral embute o
+        # payload marcado (validacao_cadastral.apto_protocolo=false).
         return json.dumps(
-            documents.generate_efno_payload(kpis, inp),
+            documents.generate_efno_payload(kpis, inp, confirmar_pendencia_cnpj=True),
             ensure_ascii=False, indent=2,
         ).encode("utf-8")
 

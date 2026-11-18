@@ -1246,8 +1246,10 @@ def processo_zip(processo_id: str,
         gerados["workbook_bancario.xlsx"] = export_xlsx.generate_viability_xlsx(
             kpis, inp).getvalue()
         gerados["deck_executivo.pptx"] = presentations.generate_presentation_pptx(kpis, inp)
+        # Dossiê nunca perde o artefato: com pendência cadastral o payload
+        # embutido sai marcado (validacao_cadastral.apto_protocolo=false).
         gerados["efno_payload.json"] = json.dumps(
-            documents.generate_efno_payload(kpis, inp),
+            documents.generate_efno_payload(kpis, inp, confirmar_pendencia_cnpj=True),
             ensure_ascii=False, indent=2).encode("utf-8")
         gerados["despacho_agencia_competente.md"] = (
             despacho_agencia.build_agency_dispatch_package(
@@ -2339,8 +2341,25 @@ def projects_monte_carlo(body: MonteCarloRequest) -> dict:
     return dag.monte_carlo_simulation(iterations=body.iterations, seed=body.seed)
 
 
+def _efno_422(exc: documents.EFNOPendenciaCadastral) -> HTTPException:
+    """422 estruturado do gate cadastral (UXF-9): a UI exibe as pendências
+    e reenvia com ``?confirmar_sem_cnpj=true`` após confirmação expressa."""
+    return HTTPException(status_code=422, detail={
+        "code": "EFNO_CNPJ_PENDENTE",
+        "mensagem": (
+            "Documento do proponente ausente ou inválido — um payload e-FNO "
+            "assim é recusado pelo Banco da Amazônia no protocolo."
+        ),
+        "pendencias": exc.pendencias,
+        "como_gerar_mesmo_assim": (
+            "Reenvie com ?confirmar_sem_cnpj=true — o payload sairá marcado "
+            "em validacao_cadastral.apto_protocolo=false (uso p/ conferência)."
+        ),
+    })
+
+
 @app.get("/projects/{project_id}/export/e-fno")
-def project_export_efno(project_id: str) -> dict:
+def project_export_efno(project_id: str, confirmar_sem_cnpj: bool = False) -> dict:
     """Exportador oficial compatível com e-FNO do Banco da Amazônia para projeto persistido (Milestone M14)."""
     client = db.get_client()
     if client is None:
@@ -2360,16 +2379,24 @@ def project_export_efno(project_id: str) -> dict:
             status_code=500,
             detail=f"mvps_inputs armazenado é inválido: {exc}",
         )
-    return documents.generate_efno_payload(kpis, inp)
+    try:
+        return documents.generate_efno_payload(
+            kpis, inp, confirmar_pendencia_cnpj=confirmar_sem_cnpj)
+    except documents.EFNOPendenciaCadastral as exc:
+        raise _efno_422(exc)
 
 
 @app.post("/projects/export/e-fno")
-def projects_export_efno_direct(body: EvaluateRequest) -> dict:
+def projects_export_efno_direct(body: EvaluateRequest, confirmar_sem_cnpj: bool = False) -> dict:
     """Exportador oficial compatível com e-FNO do Banco da Amazônia a partir de inputs diretos (Milestone M14)."""
     inp = _parse_inputs(body.inputs)
     dag = FinancialViabilityDAG(inp)
     result = dag.evaluate()
-    return documents.generate_efno_payload(result, inp)
+    try:
+        return documents.generate_efno_payload(
+            result, inp, confirmar_pendencia_cnpj=confirmar_sem_cnpj)
+    except documents.EFNOPendenciaCadastral as exc:
+        raise _efno_422(exc)
 
 
 @app.get("/projects/{project_id}/export/xlsx")
