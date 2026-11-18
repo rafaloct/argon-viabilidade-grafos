@@ -16,7 +16,7 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from src import checklist_documental, despacho_agencia, opportunities
+from src import checklist_documental, despacho_agencia, guia_banco, opportunities
 
 # Cores institucionais bancárias
 COLOR_HEADER_BG = "0D3B2E"  # Verde Petróleo escuro (FNO / Gov TO)
@@ -223,6 +223,61 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     ws_capa.row_dimensions[row_idx].height = 30
 
     _auto_fit_columns(ws_capa)
+
+    # 0.1 ABA COMO USAR NO BANCO (UX-8 — folha de orientação do proponente,
+    # mesmo payload determinístico do HTML/PDF: passos + números-chave)
+    ws_guia = wb.create_sheet(title="Como Usar no Banco")
+    ws_guia.views.sheetView[0].showGridLines = False
+
+    guia = guia_banco.build_guia_banco(result, inputs, "planilha")
+    ws_guia.merge_cells("A1:E1")
+    _apply_header_style(
+        ws_guia["A1"], "COMO USAR ESTE DOCUMENTO NO BANCO",
+        bg_color=COLOR_HEADER_BG, font_size=13,
+    )
+    ws_guia.row_dimensions[1].height = 28
+    ws_guia.merge_cells("A2:E2")
+    _apply_header_style(
+        ws_guia["A2"], f"Folha de orientação do proponente — {guia['instituicao']}",
+        bg_color=COLOR_SUBHEADER_BG, font_size=10, bold=False,
+    )
+    ws_guia.row_dimensions[2].height = 20
+
+    row_g = 4
+    for idx, (titulo, texto) in enumerate(guia["passos"], start=1):
+        _apply_text_cell(ws_guia.cell(row=row_g, column=1), f"{idx}. {titulo}", bold=True, color=COLOR_SUBHEADER_BG)
+        ws_guia.merge_cells(f"B{row_g}:E{row_g}")
+        c_txt = ws_guia.cell(row=row_g, column=2)
+        _apply_text_cell(c_txt, texto)
+        c_txt.alignment = Alignment(wrap_text=True, vertical="top")
+        ws_guia.row_dimensions[row_g].height = 52
+        row_g += 1
+
+    row_g += 1
+    ws_guia.merge_cells(f"A{row_g}:E{row_g}")
+    _apply_header_style(
+        ws_guia.cell(row=row_g, column=1),
+        "CONHEÇA SEUS NÚMEROS — O QUE O GESTOR VAI PERGUNTAR",
+        bg_color=COLOR_SUBHEADER_BG, font_size=10,
+    )
+    row_g += 1
+    for rotulo, valor in guia["numeros"]:
+        _apply_text_cell(ws_guia.cell(row=row_g, column=1), rotulo, bold=True)
+        ws_guia.merge_cells(f"B{row_g}:E{row_g}")
+        _apply_text_cell(ws_guia.cell(row=row_g, column=2), valor)
+        row_g += 1
+
+    row_g += 1
+    ws_guia.merge_cells(f"A{row_g}:E{row_g}")
+    c_aviso = ws_guia.cell(row=row_g, column=1)
+    c_aviso.value = guia["aviso"]
+    c_aviso.font = Font(name=FONT_NAME, size=9, italic=True)
+    c_aviso.alignment = Alignment(wrap_text=True)
+    ws_guia.row_dimensions[row_g].height = 30
+
+    _add_thin_borders(ws_guia, 4, row_g - 2, 1, 5)
+    _auto_fit_columns(ws_guia)
+    ws_guia.column_dimensions["B"].width = 80
 
     # 1. ABA RESUMO EXECUTIVO
     ws_resumo = wb.create_sheet(title="1. Resumo Executivo")

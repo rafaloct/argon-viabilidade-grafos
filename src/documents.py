@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, despacho_agencia, opportunities, regional_policies
+from src import checklist_documental, despacho_agencia, guia_banco, opportunities, regional_policies
 
 
 
@@ -111,6 +111,16 @@ td.neg { color: #C9783B; font-weight: 600; }
 .assinaturas .ass-linha { border-top: 1px solid #231B15; padding-top: 5px;
   font-size: 11.5px; color: #231B15; font-weight: 600; }
 .assinaturas .ass-cargo { font-size: 10.5px; color: #6f6654; margin-top: 2px; }
+/* ===== Guia "como usar no banco" (UX-8 — folha de orientação do proponente) ===== */
+.guia-banco { max-width: 880px; margin: 26px auto; background: #FFFFFF;
+  border: 1px solid #E6DEC8; border-top: 4px solid #D49B2A; border-radius: 8px;
+  padding: 20px 26px 14px; }
+.guia-banco h2 { margin-top: 0; }
+.guia-passo { margin: 0 0 10px; }
+.guia-passo-t { font-weight: 700; font-size: 12.5px; color: #1B4D4F; }
+.guia-passo p { margin: 2px 0 0; font-size: 12.5px; color: #5C4E42; }
+.guia-aviso { margin-top: 12px; font-size: 10.5px; color: #6f6654; font-style: italic;
+  border-top: 1px dashed #E6DEC8; padding-top: 8px; }
 .nota-legal { max-width: 880px; margin: 22px auto 0; padding: 10px 28px;
   font-size: 10px; color: #6f6654; line-height: 1.5; }
 footer.doc-end { max-width: 880px; margin: 18px auto; padding: 12px 28px;
@@ -177,6 +187,7 @@ footer.page-footer { display: none; }
   body.doc-formal { background: #ffffff; }
   .capa { page-break-after: always; break-after: page; margin: 0 auto; }
   .sumario { page-break-after: always; break-after: page; margin: 0 auto; border: none; border-radius: 0; padding: 0; }
+  .guia-banco { page-break-after: always; break-after: page; margin: 0 auto; border: none; border-radius: 0; padding: 0; }
   .doc-body { max-width: none; margin: 0; padding: 0; }
   section.doc-section { page-break-before: always; break-before: page; }
   footer.doc-end { display: none; }
@@ -1427,7 +1438,36 @@ def _assinaturas_html(inp: Any) -> str:
 </div>"""
 
 
-def _page_definitivo(title: str, inp: Any, capa: str, sumario: str, sections_html: str) -> str:
+def _guia_banco_html(result: Dict[str, Any], inp: Any, doc_kind: str) -> str:
+    """Folha de orientação "Como usar este documento no banco" (UX-8).
+
+    Bloco em linguagem simples que abre toda exportação bancária: o que o
+    documento é, para onde levar, o que levar junto, os números que o
+    proponente precisa saber e o que acontece depois do protocolo.
+    """
+    g = guia_banco.build_guia_banco(result, inp, doc_kind)
+    passos = "".join(
+        '<div class="guia-passo">'
+        f'<div class="guia-passo-t">{i}. {_esc(t)}</div>'
+        f"<p>{_esc(txt)}</p></div>"
+        for i, (t, txt) in enumerate(g["passos"], start=1)
+    )
+    numeros = "".join(
+        f'<div class="fi"><dt>{_esc(r)}</dt><dd>{_esc(v)}</dd></div>'
+        for r, v in g["numeros"]
+    )
+    return (
+        '<section class="guia-banco">'
+        f'<h2 class="guia-titulo">{_esc(g["titulo"])}</h2>'
+        f"{passos}"
+        "<h3>Conheça seus números — o que o gestor vai perguntar</h3>"
+        f'<dl class="ficha guia-numeros">{numeros}</dl>'
+        f'<div class="guia-aviso">{_esc(g["aviso"])}</div>'
+        "</section>"
+    )
+
+
+def _page_definitivo(title: str, inp: Any, capa: str, sumario: str, sections_html: str, guia: str = "") -> str:
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1440,6 +1480,7 @@ def _page_definitivo(title: str, inp: Any, capa: str, sumario: str, sections_htm
 <div class="doc-running">{_esc(inp.razao_social)} — {_esc(title)}</div>
 {capa}
 {sumario}
+{guia}
 <main class="doc-body">
 {sections_html}
 {_assinaturas_html(inp)}
@@ -1453,7 +1494,10 @@ def _page_definitivo(title: str, inp: Any, capa: str, sumario: str, sections_htm
 
 def render_carta_consulta(result: Dict[str, Any], inp: Any) -> str:
     """HTML autocontido da Carta Consulta (resumo de viabilidade + fomento)."""
-    sections = [f"<h2>{_esc(t)}</h2>{b}" for t, b in _shared_sections(result, inp)]
+    # UX-8: a Carta Consulta não tem capa formal — a folha "como usar no
+    # banco" abre o documento orientando o proponente antes das seções.
+    sections = [_guia_banco_html(result, inp, "Carta Consulta")]
+    sections += [f"<h2>{_esc(t)}</h2>{b}" for t, b in _shared_sections(result, inp)]
     return _page(
         "Carta Consulta — Projeto de Investimento",
         inp,
@@ -1500,6 +1544,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         _capa_html(result, inp),
         _sumario_html([t for t, _ in pairs]),
         "\n".join(_numbered_sections(pairs)),
+        _guia_banco_html(result, inp, "Projeto Definitivo"),
     )
 
 
@@ -1573,6 +1618,15 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     ind = result.get("indicadores_viabilidade", {})
     enq = result.get("enquadramento_e_financiadores", {})
     lines: List[str] = []
+    # UX-8: capa "como usar no banco" abre o PDF (listada no sumário do
+    # definitivo como primeira seção; na Carta é a folha de orientação).
+    lines.append("== COMO USAR ESTE DOCUMENTO NO BANCO ==")
+    lines += guia_banco.guia_banco_linhas(
+        guia_banco.build_guia_banco(
+            result, inp, "Projeto Definitivo" if definitivo else "Carta Consulta"
+        )
+    )
+    lines.append("")
     lines.append("== IDENTIFICACAO ==")
     lines.append(f"Razao social: {inp.razao_social}")
     lines.append(f"Municipio/UF: {inp.municipio}/{inp.uf} | Setor: {inp.setor}")
