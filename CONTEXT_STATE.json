@@ -70,7 +70,8 @@
   "M146_UXF1_ABAS_VAZIAS_MODO_TECNICO_GRAFO_AUTO_RENDER_ESTADOS_VISIVEIS",
   "M147_UXF2_MANUAL_LINK_QUEBRADO_VAULT_E_SEPARADORES_MD_LITERAIS",
   "M148_UXF3_PRODUTO_VS_INFRA_DOCS_GATE_FAIL_CLOSED",
-  "M149_UXF4_COPY_MODO_TECNICO_VIABILIDADE_E_BARRA_SEM_OVERFLOW"
+  "M149_UXF4_COPY_MODO_TECNICO_VIABILIDADE_E_BARRA_SEM_OVERFLOW",
+  "M150_UXF5_DOBRA_INICIAL_GAVETA_IA_ENTRADA_UNICA_MODO_ANALISTA"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -107,7 +108,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M149: UXF-4 Copy + responsividade do Modo Técnico (atritos 1, 3 e 4 da auditoria UX, docs/vault/23). Abas renomeadas p/ termos de análise de viabilidade (Simulador, Demonstrativos, Dependências, Sensibilidade, Risco — nomenclatura Modo Analista do doc 23) com title explicativo; jargão de engenharia fora do cromo de navegação (14 Abas K-Dense, Grafo DAG (Cytoscape), Engenharia reversa, Recalcular Grafo DAG, Ver Grafo Interativo/Tornado/Monte Carlo, nós/arestas, Bedrock Frontier 675B no log E2E); painéis didáticos '!' mantêm as definições técnicas de propósito. Placeholders encurtados p/ caber no input (trilhaNome 'Queijaria Capim Dourado', graphFilterInput 'Buscar (ex.: vpl, obras)'). .nav-tabs: overflow-x:auto → flex-wrap:wrap — 11 abas quebram linha em vez de cortar rótulo em desktop. tests/test_uxf4_copy_responsividade.py: 11 testes de contrato. 1020 passed; golden master intacto (self-test exit 0); staging e produção verificados (home serve a nova copy, zero jargão residual, /health ok). PR #55 squash-merged em main (2e6f77d) com CI 100% verde nos 2 runs após merge resolution de docs/state em develop. Consumo AWS do ciclo US$ 0.",
+ "last_milestone": "M150: UXF-5 Dobra inicial leve (atrito 'primeira dobra pesada' + proposta 'acionador discreto abrindo gaveta sob demanda', docs/vault/23). Assistente IA #aiAssistBox recolhido em <details class='ai-gaveta'> fechada por padrão, aberta pelo acionador 'Prefere contar por áudio ou texto?' — formulário da Etapa 1 volta à primeira dobra, funcionalidade intacta (aiTranscript, Analisar, mic, reply). Links duplicados p/ modo técnico removidos ('Sou técnico/analista' na Etapa 1 + callout 'abrir modo técnico' no fim da Trilha + CSS morto .expert-callout); entrada única persistente no cabeçalho 'Visão do Analista →' bidirecional ('← Visão do Produtor' via toggleAnalista/toggleExpertMode). CTA contextual 'Ver análise completa (modo técnico)' da Etapa 4 mantido (ação pós-resultado, não navegação). tests/test_uxf5_dobra_inicial.py: 10 testes de contrato. 1030 passed; golden master intacto (self-test exit 0). Conflito de merge em docs/state+HTML resolvido mantendo lado develop (f48e435); PR #56 squash-merged em main (ebdbde0) com CI 100% verde nos 2 runs; staging e produção verificados (gaveta fechada servida, entrada única ativa, zero resíduo de links antigos, /health ok). Consumo AWS do ciclo US$ 0.",
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -275,7 +276,7 @@
  ],
  "autor": "Rafael Luciano da Silva",
  "versao_plataforma": "1.47.0",
- "ultimo_milestone": "M145",
+ "ultimo_milestone": "M150",
  "marcos_recentes": [
   {
    "id": "M55",

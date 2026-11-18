@@ -169,6 +169,11 @@ _INDEX_HTML = """<!DOCTYPE html>
 """
 
 
+def _render_version(html_text: str) -> str:
+    """Injeta a versão canônica (``src.__version__``) nos estáticos servidos."""
+    return html_text.replace("{{APP_VERSION}}", __version__)
+
+
 _STATIC_INDEX_FILE = os.path.join(os.path.dirname(__file__), "static_index.html")
 
 
@@ -177,7 +182,7 @@ def index() -> HTMLResponse:
     if os.path.isfile(_STATIC_INDEX_FILE):
         try:
             with open(_STATIC_INDEX_FILE, "r", encoding="utf-8") as f:
-                return HTMLResponse(content=f.read())
+                return HTMLResponse(content=_render_version(f.read()))
         except Exception:
             pass
     return HTMLResponse(content=_INDEX_HTML)
@@ -191,7 +196,7 @@ def manual() -> HTMLResponse:
     if os.path.isfile(_STATIC_MANUAL_FILE):
         try:
             with open(_STATIC_MANUAL_FILE, "r", encoding="utf-8") as f:
-                return HTMLResponse(content=f.read())
+                return HTMLResponse(content=_render_version(f.read()))
         except Exception:
             pass
     return HTMLResponse(content="<p>Manual indisponível.</p>")
