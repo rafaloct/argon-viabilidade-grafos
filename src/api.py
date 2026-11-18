@@ -29,6 +29,7 @@ from src import (
     audio_transcribe,
     auth,
     aws_bedrock,
+    bot_brain,
     capex_extract,
     checklist_documental,
     coach,
@@ -201,6 +202,23 @@ class CollectResponseRequest(BaseModel):
     respostas: Dict[str, Any] = Field(default_factory=dict)
     phone: Optional[str] = None
     origem: Optional[str] = None
+
+
+class BotReplyRequest(BaseModel):
+    """Mensagem inbound do bot WhatsApp para o cérebro Bedrock+RAG (UX-6).
+
+    ``text`` chega já sanitizado pelo worker n8n (que reaplica ``sanitize_pii``
+    server-side por defesa em profundidade). ``contexto`` pode vir pronto do
+    worker; se vier só ``phone``/``project_id``, o endpoint tenta resolver o
+    contexto de projeto via ``rag_context`` (best-effort — falha não derruba
+    a resposta).
+    """
+    text: str = Field(min_length=1, max_length=4000)
+    phone: Optional[str] = None
+    contexto: Optional[str] = None
+    project_id: Optional[str] = None
+    channel: str = "whatsapp"
+    session_id: Optional[str] = None
 
 
 class ProcessoCreate(BaseModel):
@@ -2187,6 +2205,72 @@ def projects_context_by_phone(
         return {"found": False, "version": rag_context.RAG_CONTEXT_VERSION}
     ctx = rag_context.build_project_context(rows[0])
     return {"found": True, **ctx}
+
+
+def _bot_contexto_lookup(phone: str, project_id: str) -> str:
+    """Best-effort do contexto de projeto para o bot — nunca derruba a resposta.
+
+    Reusa ``rag_context`` (lookup por ``_meta.phone`` ou ``project_id``) quando
+    há Supabase; em qualquer falha devolve ``""`` e o bot segue sem contexto.
+    """
+    client = db.get_client()
+    if client is None:
+        return ""
+    if project_id:
+        params: Optional[Dict[str, str]] = {
+            "id": f"eq.{project_id}",
+            "select": "id,municipio,uf,setor,porte_enquadrado,fundo_competente,status,missing_human_nodes",
+            "limit": "1",
+        }
+    else:
+        params = rag_context.params_busca_por_telefone(phone)
+        if params is None:
+            return ""
+    try:
+        rows = client.select("projects", params)
+    except Exception as exc:
+        logger.warning("bot/reply: lookup de contexto falhou (%s)", type(exc).__name__)
+        return ""
+    if not rows:
+        return ""
+    return str(rag_context.build_project_context(rows[0]).get("contexto") or "")
+
+
+@app.post("/bot/reply")
+def bot_reply(body: BotReplyRequest, request: Request) -> dict:
+    """Cérebro do bot WhatsApp — UX-6 (Camada B): RAG próprio + Bedrock.
+
+    Substitui a chamada ao AnythingLLM no worker ``tds-rag-worker``: respostas
+    ancoradas nas fontes da plataforma (normas de fomento, glossário, ajuda
+    contextual e coach), com fonte citada, grounding numérico (cifra só se
+    constar na fonte), escalonamento humano por gatilhos determinísticos e
+    sanitização LGPD em camadas.
+
+    Quando ``COLLECT_RESPONSE_TOKEN`` está configurado, exige o header
+    ``X-Collect-Token`` (mesma credencial interna do collect-response — sem
+    ela, o endpoint seria um LLM pago aberto a qualquer cliente).
+    """
+    token = os.environ.get("COLLECT_RESPONSE_TOKEN", "").strip()
+    if token and request.headers.get("X-Collect-Token", "") != token:
+        raise HTTPException(status_code=403, detail="X-Collect-Token inválido ou ausente")
+
+    contexto = (body.contexto or "").strip()
+    if not contexto and (body.phone or body.project_id):
+        contexto = _bot_contexto_lookup(body.phone or "", body.project_id or "")
+
+    result = bot_brain.responder(
+        body.text,
+        contexto=contexto,
+        channel=body.channel,
+        session_id=body.session_id or "",
+    )
+    result["project_context_used"] = bool(contexto)
+    logger.info(
+        "bot/reply ok=%s engine=%s escalate=%s pii=%s chars_in=%d",
+        result.get("ok"), result.get("engine"), result.get("escalate"),
+        ",".join(result.get("pii_detected") or []) or "none", len(body.text),
+    )
+    return result
 
 
 @app.post("/projects/graph")
