@@ -71,12 +71,16 @@ jobs:
               find "$w/_tool" -mindepth 2 -maxdepth 2 -type d -mtime +0 \
                 -exec rm -rf {} + 2>/dev/null || true
             fi
-            # checkouts de runs concluídos: dir sem arquivo tocado em >24h
+            # checkouts de runs concluídos: dir sem arquivo tocado em >24h.
+            # Proteções: dirs `_<nome>` são infra do runner (_tool/_temp/_diag/
+            # _actions/_PipelineMapping) e GITHUB_WORKSPACE pode ser o workdir
+            # do PRÓPRIO job — apagá-lo mata o passo seguinte (cwd inexistente).
             for d in "$w"/*/ ; do
               [ -d "$d" ] || continue
-              [ "$d" = "$w/_tool/" ] && continue
-              if [ -z "$(sudo -n find "$d" -maxdepth 1 -type f -mtime -1 -print -quit 2>/dev/null || \
-                        find "$d" -maxdepth 1 -type f -mtime -1 -print -quit 2>/dev/null)" ]; then
+              case "$(basename "$d")" in _*) continue;; esac
+              case "$GITHUB_WORKSPACE" in "$d"*) echo "skip workdir ativo: $d"; continue;; esac
+              if [ -z "$(sudo -n find "$d" -maxdepth 3 -type f -mtime -1 -print -quit 2>/dev/null || \
+                        find "$d" -maxdepth 3 -type f -mtime -1 -print -quit 2>/dev/null)" ]; then
                 echo "removendo _work antigo: $d"
                 sudo -n rm -rf "$d" 2>/dev/null || rm -rf "$d" 2>/dev/null || true
               fi
