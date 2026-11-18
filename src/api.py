@@ -121,6 +121,33 @@ async def _ai_rate_limit_middleware(request: Request, call_next):
             )
     return await call_next(request)
 
+
+# --- Gate dos endpoints de documentação OpenAPI ------------------------------
+# Swagger/ReDoc expõem o catálogo completo de rotas operacionais (webhooks,
+# exports, coleta WhatsApp) — superfície de reconhecimento em produção
+# (auditoria UX docs/vault/23, bug crítico 4). Fail-closed por padrão: sem
+# ``EXPOSE_API_DOCS`` truthy no ambiente, /docs, /redoc e /openapi.json
+# respondem 404 como se a rota não existisse. Staging liga a flag no env
+# Dokploy; dev local via .env. ``/health`` NÃO entra no gate — é usado pelo
+# HEALTHCHECK do Docker e pela verificação de deploy do protocolo.
+_DOCS_GATE_PATHS = frozenset({"/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"})
+
+
+def _api_docs_enabled() -> bool:
+    return os.environ.get("EXPOSE_API_DOCS", "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+@app.middleware("http")
+async def _api_docs_gate_middleware(request: Request, call_next):
+    if request.url.path in _DOCS_GATE_PATHS and not _api_docs_enabled():
+        return JSONResponse(status_code=404, content={"detail": "Not Found"})
+    return await call_next(request)
+
 _INPUTS_ADAPTER = TypeAdapter(MinimumViableProjectInputs)
 _INPUT_FIELDS = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
 
