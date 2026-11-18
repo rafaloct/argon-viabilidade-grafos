@@ -490,3 +490,18 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Entrega**: commit em develop → push → CI → staging autodeploy → PR develop→main; merge somente com CI verde + staging ok (protocolo).
 - **Consumo AWS do ciclo**: `US$ 0,00` — 100% determinístico, sem Bedrock/Textract/S3. Acumulado do projeto: `US$ 0,0084` de `US$ 200,00`.
 - **Próxima frente candidata**: fila UX esgotada (UX-1..UX-8 entregues) — próxima linha não-`#manual` da `Fila-Auto-desenvolvimento.md` (novas demandas P0–P3 ou auditoria + teste de gap real, mínimo do protocolo).
+
+---
+
+## Ciclo #035 — UXF-1 Abas vazias do Modo Técnico: grafo auto-render + estados visíveis (`M146`) (`2026-11-18T10:45:00Z`)
+- **Frente Escolhida (Fila UXF-1 — P0)**: bug crítico 1 da auditoria UX de produção (`docs/vault/23_AUDITORIA_UX_PRODUCAO.md`) — abas `Painel da Planilha (14 Abas K-Dense)` e `Grafo DAG (Cytoscape)` renderizavam só cabeçalho/filtros com canvas em branco. Regra da tarefa: "implementar conteúdo OU ocultar até ter dados; nunca deixar aba vazia visível".
+- **Diagnóstico**: endpoints `/sheet-sections` (200, 14 seções + 6 âncoras) e `POST /projects/graph` (200, 197n/259e) verificados saudáveis em produção via curl — defeito 100% client-side. Causas: (a) `switchTab('grafo')` nunca disparava o renderer — o `#cy` (560px) só era desenhado se o usuário adivinhasse o botão "Visão Executiva"; (b) `loadSheetSections` engolia qualquer falha de fetch/render em `console.error` — grids K-Dense vazios para sempre, sem retry.
+- **Implementação (só `src/static_index.html`)**:
+  - `switchTab` ganha ramo `grafo` → `ensureGraphTabRendered()`: renderiza na 1ª abertura (`cyInstance` null) ou quando inputs mudaram (`graphDataCache` zerado em `evaluateProject`); guarda `_graphRendering` contra `POST /projects/graph` duplicado em cliques rápidos; revisita sem mudança = 0 fetch.
+  - `viewInCytoscape` delega ao mesmo fluxo (elimina o antigo `loadCytoscapeGraph` que forçaria POST duplicado); re-render do cache quando o grafo já está carregado em outra visão.
+  - Catch do `renderGraphView`: botão "Tentar novamente" visível + `cyInstance`/`graphDataCache` = null para o retry refazer o fetch em vez de reutilizar dados ruins.
+  - Aba planilha: novo `#sheetTabStatus` (`role=status`, `aria-live`) com carregando, erro visível com retry (`loadSheetSections(true)` ignora cache) e estado vazio honesto quando a API volta sem seções.
+- **Testes e Validação**: `tests/test_uxf1_abas_tecnicas.py` (novo, **11 testes**: auto-render via switchTab, guardas de cache/concorrência, viewInCytoscape sem fetch duplo, retry+invalidação no catch, elemento de status com role, carregando/erro/vazio na planilha, markup das duas abas, contrato dos endpoints); `pytest -q` → **979 passed**; `src.cli --self-test` → exit 0 (golden master intacto: legado VPL R$ 457.413,06 / corrigido R$ 417.339,34, Usos==Fontes resíduo 0); `node --check` do script embutido OK. Smoke local :8931 → `/` 200, `/sheet-sections` 200, `/projects/graph` 200.
+- **Entrega**: commit `a53709f` em develop → push → CI → staging autodeploy → PR develop→main; merge somente com CI verde + staging ok (protocolo).
+- **Consumo AWS do ciclo**: `US$ 0,00` — 100% client-side/determinístico, sem Bedrock/Textract/S3. Acumulado do projeto: `US$ 0,0084` de `US$ 200,00`.
+- **Próxima frente candidata**: UXF-2 (link quebrado `/vault/INDEX_VAULT.md` + `---` literais no `/manual`) — próxima linha P0 da fila.

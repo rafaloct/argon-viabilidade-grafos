@@ -80,6 +80,17 @@ o mesmo numero. NAO reativar nada abaixo sem pedido explicito do usuario:
 Tarefas UX-5/UX-6 (bot WhatsApp): implementar codigo e OK, mas NAO testar com
 mensagens reais nem reativar webhook/workflows enquanto esta nota existir.
 
+## Auditoria UX producao (input do usuario, 2026-11-18)
+
+Fonte: inspecao manual de https://desenvolveto.ipexdesenvolvimento.cloud (home, Modo Tecnico c/ Duty Charque, /manual, /docs) + proposta de design ergonomico. Spec completa: docs/vault/23_AUDITORIA_UX_PRODUCAO.md
+
+- [x] UXF-1 Abas vazias Modo Tecnico — `Painel da Planilha (14 Abas K-Dense)` e `Grafo DAG (Cytoscape)` renderizam so cabecalho/filtros, canvas em branco: implementar conteudo OU ocultar ate ter dados; nunca deixar aba vazia visivel #argon #P0 → commit a53709f
+- [ ] UXF-2 Link quebrado + artefatos no manual — `/vault/INDEX_VAULT.md` retorna JSON {"detail":"Not Found"} (remover link ou servir arquivo); `/manual` exibe `---` literais acima dos <hr> #argon #P0
+- [ ] UXF-3 Separar produto de infra — remover botoes Swagger/ReDoc/Health da barra do Modo Tecnico; restringir `/docs` e `/redoc` em producao (env flag, auth ou 404 fora de staging) #argon #P0
+- [ ] UXF-4 Copy + responsividade Modo Tecnico — trocar jargao de engenharia ("14 Abas K-Dense", "Grafo DAG (Cytoscape)", "Engenharia reversa e reestruturacao algoritmica") por termos de analise de viabilidade; encurtar placeholders truncados ("Ex.: Queijaria Capim Dourado — Associação de M...", "Buscar nó (ex: rob, vpl, pef, obra"); corrigir overflow horizontal da barra de abas em desktop #argon #P1
+- [ ] UXF-5 Dobra inicial — recolher bloco do assistente IA ("Prefere so contar do seu jeito?") para acionador discreto; remover link duplicado p/ modo tecnico (manter so "Visao do Analista" no cabecalho) #argon #P1
+- [ ] UXF-6 Versao unica — sincronizar numero entre UI (`v1.9.0` barra), manual (`1.27`) e API (`1.29.0` Swagger): fonte unica de verdade (ex.: version.py ou build stamp) #argon #P2
+
 ## UX Rework + Agente Companheiro (ver docs/vault/22_UX_REWORK_E_AGENTE_COMPANHEIRO.md)
 
 - [x] UX-1 Plain language — Criar `src/plain_language.py` (mapa jargão→linguagem do produtor, auditável) e aplicar labels traduzidos nas seções críticas do `src/static_index.html` (NCG→'dinheiro parado no giro', ICSD→'folga de caixa p/ banco', TIR→'rentabilidade'); todo termo técnico com tooltip de 1 frase #argon #P1 → commit d3c01f3
