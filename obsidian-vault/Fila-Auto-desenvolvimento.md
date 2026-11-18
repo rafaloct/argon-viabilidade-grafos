@@ -95,7 +95,7 @@ Fonte: inspecao manual de https://desenvolveto.ipexdesenvolvimento.cloud (home, 
 - [x] UXF-8 Card flutuante sobrepoe avancar — `PREVIA AO VIVO DO SEU PROJETO` (canto inferior direito) cobre parcialmente o botao primario e o quadro informativo do FNO na Etapa 3: reposicionar/recolher para nunca sobrepor navegacao #argon #P0 → commit ff46173
 - [x] UXF-9 CNPJ fallback silencioso no e-FNO — exportador injeta `00000000000191` quando CNPJ vazio: exigir CNPJ real OU aviso explicito e confirmacao antes de gerar o payload e-FNO (risco de protocolo invalido) #argon #P1 → commit ff63b65
 - [x] UXF-10 Modelo de IA exposto — memorial tecnico da Etapa 4 exibe identificador interno `openrouter:nvidia/nemotron-3.5-super-vl:free`: substituir por rotulo neutro (ex.: assistente de analise) ou omitir #argon #P1 → commit 02903d5
-- [ ] UXF-11 Auditoria mobile 375px — revisar Trilha do Produtor em viewport mobile (Etapa 1-4, Modo Tecnico, manual): prioridade ao card PREVIA AO VIVO, barra de abas e campos truncados #argon #P2 #audit
+- [x] UXF-11 Auditoria mobile 375px — revisar Trilha do Produtor em viewport mobile (Etapa 1-4, Modo Tecnico, manual): prioridade ao card PREVIA AO VIVO, barra de abas e campos truncados #argon #P2 #audit → commit 3230614
 
 ## Integracao Receita RTC + CNPJ publico (input do usuario, 2026-11-18; spec docs/vault/25_CALCULADORA_RTC_E_BASE_CNPJ.md)
 
