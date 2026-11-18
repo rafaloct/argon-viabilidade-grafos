@@ -1350,7 +1350,7 @@
           <div class="form-grid">
             <div class="form-group" style="grid-column: 1 / -1;">
               <label>O que você produz (ou quer produzir)? *</label>
-              <input type="text" id="trilhaProduto" placeholder="Ex.: queijo coalho, carne de charque, artesanato de capim dourado, polpa de mangaba">
+              <input type="text" id="trilhaProduto" placeholder="Ex.: queijo coalho, carne de charque, artesanato de capim dourado, polpa de mangaba" onchange="trilhaProdutoChainChange()">
               <span class="trilha-why"><b>Por que perguntamos:</b> o produto define impostos, cadeia produtiva e as linhas de crédito que cabem no seu caso.</span>
             </div>
             <div class="form-group">
@@ -1384,7 +1384,7 @@
             </div>
             <div class="form-group">
               <label>Quantos quilos de matéria-prima viram 1 kg de produto?</label>
-              <input type="number" min="0" step="0.01" id="trilhaCoef" placeholder="Ex.: 1.54" value="1.54" oninput="clearEst(this)">
+              <input type="number" min="0" step="0.01" id="trilhaCoef" placeholder="Ex.: 1.54" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> mede o aproveitamento — ex.: 1,54 kg de carne in natura viram 1 kg de charque.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaCoef')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
@@ -7693,6 +7693,9 @@
         obras: num('obras_civis_total_rs', 'obras', 'obras_civis', 'obras_civis_rs', 'investimento_obras'),
         maquinas: num('maquinas_equipamentos_total_rs', 'maquinas', 'maquinas_equipamentos', 'maquinas_equipamentos_rs', 'investimento_maquinas'),
         moveis: num('moveis_utensilios_total_rs', 'moveis', 'moveis_utensilios', 'moveis_utensilios_rs', 'investimento_moveis'),
+        subproduto: str('subproduto_nome', 'subproduto'),
+        precoSubproduto: num('preco_venda_subproduto_kg', 'precoSubproduto', 'preco_subproduto', 'preco_subproduto_rs'),
+        terreno: num('terreno_realizado_rs', 'terreno', 'terreno_rs', 'terreno_realizado'),
         fontes: Array.isArray(raw.fontes) ? raw.fontes : []
       };
     }
@@ -7760,9 +7763,13 @@
       set('trilhaMunicipio', p.municipio);
       set('trilhaSetor', p.setor);
       set('trilhaProduto', p.produto);
-      // Campos numéricos preenchidos pelo modelo ficam marcados como estimativa
+      // Campos preenchidos pelo modelo ficam marcados como estimativa E
+      // ancorados à cadeia do preset — se o produto mudar para outra cadeia,
+      // trilhaProdutoChainChange() os remove (UXF-7: estimativa só vale dentro
+      // da cadeia produtiva que a gerou).
+      const presetChain = trilhaChainOfPreset(p);
       const flag = 'valor do modelo — ajuste à sua realidade';
-      const fillEst = (id, v) => { if (v !== null && v !== undefined) { set(id, v); markEst(id, flag); } };
+      const fillEst = (id, v) => { if (v !== null && v !== undefined) { set(id, v); markEst(id, flag, 'preset', presetChain); } };
       fillEst('trilhaCapacidade', p.capacidade);
       fillEst('trilhaPreco', p.precoVenda);
       fillEst('trilhaCustoMP', p.precoMP);
@@ -7770,7 +7777,7 @@
       fillEst('trilhaObras', p.obras);
       fillEst('trilhaMaquinas', p.maquinas);
       fillEst('trilhaMoveis', p.moveis);
-      if (p.subproduto) set('trilhaSubproduto', p.subproduto);
+      if (p.subproduto) fillEst('trilhaSubproduto', p.subproduto);
       if (p.precoSubproduto !== null && p.precoSubproduto !== undefined) fillEst('trilhaPrecoSubproduto', p.precoSubproduto);
       if (p.terreno !== null && p.terreno !== undefined) fillEst('trilhaTerreno', p.terreno);
       // Vetor Tocantins 2045 do modelo vai direto para o campo técnico (se existir)
@@ -7799,6 +7806,67 @@
       }
     }
 
+    // ==========================================
+    // ISOLAMENTO POR CADEIA PRODUTIVA (UXF-7)
+    // Espelha _PRESET_KEYWORDS de src/presets_to.py: cada produto declarado
+    // resolve para uma cadeia; valores estimados carregam a cadeia que os
+    // gerou (dataset.estChain) e são removidos quando o produto muda para
+    // outra cadeia — um projeto novo nunca mistura coeficientes de outra
+    // cadeia (ex.: queijo coalho com coeficientes de charque).
+    // ==========================================
+    const TRILHA_CHAIN_TEMPLATE = 'charque_bovino';
+    const TRILHA_CHAIN_KEYWORDS = {
+      queijo_coalho: ['queijo', 'laticin', 'leite', 'requij', 'mussarela'],
+      polpa_frutas: ['polpa', 'fruta', 'acai', 'caju', 'manga', 'maracuja', 'suco'],
+      farinha_mandioca: ['farinha', 'mandioca', 'polvilho', 'tapioca', 'fecula'],
+      mel_abelhas: ['mel', 'abelha', 'apicult', 'propolis'],
+      piscicultura_tilapia: ['tilapia', 'tambaqui', 'peixe', 'piscicult', 'pintado'],
+      ceramica_tijolo: ['tijolo', 'ceramica', 'telha', 'olaria'],
+      capim_dourado_artesanato: ['capim dourado', 'artesanato', 'jalapao', 'biojoia', 'buriti'],
+      bovinocultura_corte: ['boi gordo', 'bovino', 'bezerro', 'gado de corte', 'arroba'],
+      energia_solar_rural: ['solar', 'fotovolta', 'kwp', 'painel solar', 'usina solar'],
+      charque_bovino: ['charque', 'carne seca', 'carne de sol', 'jerked'],
+    };
+
+    function _normChain(s) {
+      return (s || '').toLowerCase().normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    // Cadeia do produto pelo keyword de maior comprimento (desempata
+    // "carne de charque bovina" → charque, não bovinocultura).
+    function trilhaChainId(produtoTxt) {
+      const p = _normChain(produtoTxt);
+      if (!p) return null;
+      let best = null, bestLen = 0;
+      for (const cid of Object.keys(TRILHA_CHAIN_KEYWORDS)) {
+        for (const kw of TRILHA_CHAIN_KEYWORDS[cid]) {
+          const k = _normChain(kw);
+          if (k && p.includes(k) && k.length > bestLen) { best = cid; bestLen = k.length; }
+        }
+      }
+      return best;
+    }
+
+    // Cadeia que gerou os valores de um preset: o próprio id quando é uma
+    // cadeia conhecida (presets da API); senão a cadeia do nome do produto;
+    // senão 'raw:<nome normalizado>' para comparação literal por palavra.
+    function trilhaChainOfPreset(p) {
+      if (!p) return TRILHA_CHAIN_TEMPLATE;
+      if (TRILHA_CHAIN_KEYWORDS[p.id]) return p.id;
+      return trilhaChainId(p.produto) || ('raw:' + _normChain(p.produto));
+    }
+
+    function trilhaSameChain(estChain, produto) {
+      if (!estChain) return false;
+      if (estChain.startsWith('raw:')) {
+        const raw = estChain.slice(4);
+        return _normChain(produto).split(' ')
+          .some(w => w.length >= 4 && raw.includes(w));
+      }
+      return trilhaChainId(produto) === estChain;
+    }
+
     // Auxílio "Não sei — usar valor de referência": preenche e marca como estimativa
     const TRILHA_REF_KEYS = {
       trilhaCapacidade: 'capacidade',
@@ -7824,18 +7892,33 @@
       const el = document.getElementById(id);
       if (!el) return;
       const key = TRILHA_REF_KEYS[id];
+      // UXF-7 — sem preset da cadeia ativo, a única referência genérica que
+      // temos é o estudo de charque: para produto já declarado de OUTRA
+      // cadeia conhecida, injetar números de charque seria o mesmo vazamento.
+      // Orienta a informar o valor real (ou escolher um modelo da cadeia).
+      if (!trilhaPresetSel) {
+        const chain = trilhaChainId(document.getElementById('trilhaProduto').value);
+        if (chain && chain !== TRILHA_CHAIN_TEMPLATE) {
+          markEst(id, 'sem referência genérica para este produto — informe o valor real da sua cadeia', 'ref', chain);
+          return;
+        }
+      }
       const v = (trilhaPresetSel && trilhaPresetSel[key] !== null && trilhaPresetSel[key] !== undefined)
         ? trilhaPresetSel[key]
         : TRILHA_REF[id];
       if (v === null || v === undefined) return;
       el.value = v;
-      markEst(id, 'estimativa — revise depois');
+      markEst(id, 'estimativa — revise depois',
+        trilhaPresetSel ? 'preset' : 'ref',
+        trilhaPresetSel ? trilhaChainOfPreset(trilhaPresetSel) : TRILHA_CHAIN_TEMPLATE);
     }
 
-    function markEst(id, text) {
+    function markEst(id, text, source, chain) {
       const el = document.getElementById(id);
       if (!el) return;
       el.classList.add('estimado');
+      el.dataset.estSource = source || '';
+      el.dataset.estChain = chain || '';
       const g = el.closest('.form-group');
       if (!g) return;
       let flag = g.querySelector('.est-flag');
@@ -7849,9 +7932,51 @@
 
     function clearEst(el) {
       el.classList.remove('estimado');
+      delete el.dataset.estSource;
+      delete el.dataset.estChain;
       const g = el.closest('.form-group');
       const f = g && g.querySelector('.est-flag');
       if (f) f.remove();
+    }
+
+    // UXF-7 — trocou o produto de cadeia? Remove do formulário os valores que
+    // vieram de modelo/referência de OUTRA cadeia (dataset.estChain) e
+    // desancora o preset: o projeto passa a ter estado inicial limpo, só com
+    // o que o produtor digitou ou a IA extraiu do próprio relato.
+    function trilhaProdutoChainChange() {
+      const produto = (document.getElementById('trilhaProduto').value || '').trim();
+      if (!produto) return;
+      const cleared = [];
+      for (const id of Object.keys(TRILHA_EST_LABELS)) {
+        const el = document.getElementById(id);
+        if (!el || !el.classList.contains('estimado')) continue;
+        if ((el.dataset.estSource || '') === 'ia') continue;
+        const estChain = el.dataset.estChain || TRILHA_CHAIN_TEMPLATE;
+        if (!trilhaSameChain(estChain, produto)) {
+          el.value = '';
+          clearEst(el);
+          cleared.push(TRILHA_EST_LABELS[id]);
+        }
+      }
+      if (trilhaPresetSel && !trilhaSameChain(trilhaChainOfPreset(trilhaPresetSel), produto)) {
+        trilhaPresetSel = null;
+        const sel = document.getElementById('trilhaPreset');
+        if (sel) sel.value = '';
+        const fontes = document.getElementById('trilhaPresetFontes');
+        if (fontes) fontes.classList.remove('open');
+      }
+      updateTemplateGuard();
+      if (cleared.length) {
+        const box = document.getElementById('trilhaTemplateGuard');
+        if (box) {
+          box.innerHTML = `<b>Mudou de cadeia produtiva:</b> removemos
+            ${cleared.length} valor(es) de referência que não se aplicam a
+            <b>${produto}</b> (${cleared.join(', ')}). Preencha com os números
+            da sua produção — ou escolha um modelo da mesma cadeia acima.`;
+          box.classList.add('open');
+        }
+        scheduleTrilhaLive();
+      }
     }
 
     function trilhaSyncToEngine() {
@@ -8268,14 +8393,17 @@
       }
     }
 
-    // Guard anti-contaminação de template (lado da UI): quando o produto não é
-    // charque e ainda há campos marcados como estimativa (.estimado), lista-os
-    // para confirmação explícita — o equivalente visual do REQUIRES_CONFIRMATION.
+    // Guard anti-contaminação de template (lado da UI): quando o produto sai
+    // da cadeia que gerou as estimativas (.estimado com dataset.estChain
+    // divergente), lista-as para confirmação explícita — o equivalente visual
+    // do REQUIRES_CONFIRMATION. Estimativas da própria cadeia (preset do mesmo
+    // produto) e dados extraídos do relato (fonte 'ia') não disparam o aviso.
     const TRILHA_EST_LABELS = {
       trilhaCapacidade: 'quantidade vendida por ano',
       trilhaPreco: 'preço de venda',
       trilhaCustoMP: 'custo da matéria-prima',
       trilhaCoef: 'coeficiente técnico (kg de MP por kg de produto)',
+      trilhaSubproduto: 'nome do subproduto',
       trilhaPrecoSubproduto: 'preço do subproduto',
       trilhaObras: 'custo das obras',
       trilhaMaquinas: 'custo das máquinas',
@@ -8288,9 +8416,15 @@
       if (!box) return;
       const produto = (document.getElementById('trilhaProduto').value || '').trim();
       const estimados = Object.keys(TRILHA_EST_LABELS)
-        .filter(id => { const el = document.getElementById(id); return el && el.classList.contains('estimado'); })
+        .filter(id => {
+          const el = document.getElementById(id);
+          if (!el || !el.classList.contains('estimado')) return false;
+          if ((el.dataset.estSource || '') === 'ia') return false;
+          const estChain = el.dataset.estChain || TRILHA_CHAIN_TEMPLATE;
+          return !trilhaSameChain(estChain, produto);
+        })
         .map(id => TRILHA_EST_LABELS[id]);
-      if (produto && !/charque/i.test(produto) && estimados.length) {
+      if (produto && estimados.length) {
         box.innerHTML = `<b>Confirme antes de protocolar:</b> seu produto é
           <b>${produto}</b>, mas ${estimados.length} valor(es) ainda vêm do modelo de
           referência: <b>${estimados.join(', ')}</b>. Toque em cada campo e ajuste à
@@ -8389,7 +8523,7 @@
         return;
       }
       const i = whatIfLastInputs;
-      const set = (id, v) => { const el = document.getElementById(id); if (el) { el.value = v; el.classList.remove('estimado'); const f = el.closest('.form-group') && el.closest('.form-group').querySelector('.est-flag'); if (f) f.remove(); } };
+      const set = (id, v) => { const el = document.getElementById(id); if (el) { el.value = v; clearEst(el); } };
       set('trilhaPreco', i.preco_venda_principal_kg);
       set('trilhaCapacidade', i.capacidade_instalada_anual_kg);
       set('trilhaCustoMP', i.preco_materia_prima_kg);
@@ -8507,7 +8641,7 @@
       if (!hit) return false;
       sel.value = hit.value;
       sel.dispatchEvent(new Event('change', { bubbles: true }));
-      markEst('trilhaMunicipio', 'sugerido pela IA — confirme');
+      markEst('trilhaMunicipio', 'sugerido pela IA — confirme', 'ia', '');
       return true;
     }
 
@@ -8536,7 +8670,7 @@
         const el = document.getElementById(fid);
         if (!el) continue;
         el.value = n.extracted_value;
-        markEst(fid, 'sugerido pela IA — confirme');
+        markEst(fid, 'sugerido pela IA — confirme', 'ia', '');
         el.dispatchEvent(new Event('input', { bubbles: true }));
         addChip(AI_NODE_STEP[n.node_key] || 2,
           `<span class="ai-chip">${AI_NODE_LABELS[n.node_key] || n.node_key}${conv} · ${conf}%</span>`);
@@ -8546,7 +8680,7 @@
         if (s && [...s.options].some(o => o.value === ex.detected_sector)) {
           s.value = ex.detected_sector;
           s.dispatchEvent(new Event('change', { bubbles: true }));
-          markEst('trilhaSetor', 'sugerido pela IA — confirme');
+          markEst('trilhaSetor', 'sugerido pela IA — confirme', 'ia', '');
         }
       }
       if (!municipioOk) {
@@ -8557,7 +8691,7 @@
         if (hit) {
           sel.value = hit.value;
           sel.dispatchEvent(new Event('change', { bubbles: true }));
-          markEst('trilhaMunicipio', 'sugerido pela IA — confirme');
+          markEst('trilhaMunicipio', 'sugerido pela IA — confirme', 'ia', '');
           addChip(1, '<span class="ai-chip">município</span>');
         }
       }
