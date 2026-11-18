@@ -93,7 +93,7 @@ Fonte: inspecao manual de https://desenvolveto.ipexdesenvolvimento.cloud (home, 
 
 - [x] UXF-7 Vazamento de parametros do caso-base — ao trocar o produto na Etapa 2 (ex.: Queijo coalho), a avaliacao bancaria da Etapa 4 herda coeficientes do caso-base Charque bovino (`subproduto_nome`, `coef_materia_prima_por_kg`, marcados REQUIRES_CONFIRMATION): isolar estado inicial do projeto para que novo produto nao misture coeficientes de outra cadeia produtiva #argon #P0 → commit 836fcc4
 - [x] UXF-8 Card flutuante sobrepoe avancar — `PREVIA AO VIVO DO SEU PROJETO` (canto inferior direito) cobre parcialmente o botao primario e o quadro informativo do FNO na Etapa 3: reposicionar/recolher para nunca sobrepor navegacao #argon #P0 → commit ff46173
-- [ ] UXF-9 CNPJ fallback silencioso no e-FNO — exportador injeta `00000000000191` quando CNPJ vazio: exigir CNPJ real OU aviso explicito e confirmacao antes de gerar o payload e-FNO (risco de protocolo invalido) #argon #P1
+- [x] UXF-9 CNPJ fallback silencioso no e-FNO — exportador injeta `00000000000191` quando CNPJ vazio: exigir CNPJ real OU aviso explicito e confirmacao antes de gerar o payload e-FNO (risco de protocolo invalido) #argon #P1 → commit ff63b65
 - [ ] UXF-10 Modelo de IA exposto — memorial tecnico da Etapa 4 exibe identificador interno `openrouter:nvidia/nemotron-3.5-super-vl:free`: substituir por rotulo neutro (ex.: assistente de analise) ou omitir #argon #P1
 - [ ] UXF-11 Auditoria mobile 375px — revisar Trilha do Produtor em viewport mobile (Etapa 1-4, Modo Tecnico, manual): prioridade ao card PREVIA AO VIVO, barra de abas e campos truncados #argon #P2 #audit
 
