@@ -74,7 +74,8 @@
   "M150_UXF5_DOBRA_INICIAL_GAVETA_IA_ENTRADA_UNICA_MODO_ANALISTA",
   "M151_UXF6_VERSAO_UNICA_PLACEHOLDER_APP_VERSION_SRC_INIT",
   "M154_UXF9_EFNO_CNPJ_GATE_CONFIRMACAO_EXPRESSA",
-  "M155_UXF10_ROTULO_NEUTRO_MOTOR_IA"
+  "M155_UXF10_ROTULO_NEUTRO_MOTOR_IA",
+  "M156_UXF11_MOBILE_375PX_AUDIT_AND_OVERFLOW_FIXES"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -111,7 +112,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M155: UXF-10 Rótulo neutro do motor de IA (auditoria UX docs/vault/24, P1 — o memorial técnico da Etapa 4 exibia o identificador interno openrouter:nvidia/nemotron-3.5-super-vl:free ao produtor, e o mesmo vazamento ocorria no badge do voice-extract, no header/botão do ciclo E2E ('Bedrock Frontier'), no alerta de análise de anexo e nos rodapés 'prosa polida por <engine>' dos documentos bancários HTML/PDF). static_index.html: helper _rotuloMotorIA(engine) mapeia qualquer engine a 'assistente de análise' (LLM ativo) ou 'redação automática' (determinístico) nos 4 pontos de exibição; botão E2E perde o jargão de infra. documents.py: rodapés de auditoria do memorial (HTML e PDF) passam a 'prosa polida pelo assistente de análise'. Campos engine da API (payloads/debug) inalterados — correção só na camada de exibição. tests/test_uxf10_rotulo_neutro_ia.py: 3 contratos (helper presente, zero interpolação crua de engine na UI, 4 pontos com rótulo); test_narrative_polish.py assere o rótulo neutro e a ausência de 'openrouter'/'vendor' no HTML e no PDF. 1087 passed; golden master intacto (self-test exit 0). Consumo AWS US$ 0.",
+ "last_milestone": "M156: UXF-11 Auditoria mobile 375px (fila P2 #audit) — revisão da Trilha do Produtor (Etapas 1–4), Modo Técnico (11 abas) e /manual em navegador real (Playwright Chromium, viewport 375×812) medindo document.scrollingElement.scrollWidth por tela. Resultado: Trilha e Modo Técnico já limpos a 375px (card PREVIA AO VIVO sticky em fluxo não sobrepõe .trilha-nav — live_bottom=356 < nav_top=372; barra de abas flex-wrap sem corte; zero campos truncados nos 4 passos). 4 defeitos reais corrigidos com CSS mínimo: (a) #tblTrilhaItens da Etapa 3 estourava 3px (scrollWidth=378) — .disc-table vira display:block+overflow-x:auto ≤560px (cobre também orçamento discriminado/quadro de pessoal do modo técnico); (b) tornado com dados estourava (471) — .tornado-bar-container flex-wrap:wrap + label 100% + valor flexível; (c) histograma Monte Carlo estourava (1006) — .hist-container overflow-x:auto; (d) /manual estourava (418) — table display:block+overflow-x:auto ≤560px em static_manual.html. Re-verificação em navegador real: scrollWidth=375 em TODAS as telas (incl. tornado/Monte Carlo com dados e manual). tests/test_uxf11_mobile375.py: 11 contratos (regras mobile das 4 superfícies + regressão sticky/flex-wrap + servidas pela API). 1098 passed; golden master intacto (self-test exit 0). Consumo AWS US$ 0.",
 
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
@@ -280,7 +281,7 @@
  ],
  "autor": "Rafael Luciano da Silva",
  "versao_plataforma": "1.29.0",
- "ultimo_milestone": "M155",
+ "ultimo_milestone": "M156",
  "marcos_recentes": [
   {
    "id": "M55",
