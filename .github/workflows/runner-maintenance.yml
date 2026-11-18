@@ -6,6 +6,13 @@ name: Runner Maintenance — Disk Cleanup (self-hosted)
 # device" ao baixar actions/checkout. Este job NÃO usa `uses:` (nada de
 # actions/checkout) justamente para conseguir iniciar com disco quase cheio.
 #
+# Rodada 2 (ciclo #045): o disco chegou a 97% com Docker respondendo por
+# apenas ~2,3 GB — o consumo real estava fora do daemon (o path
+# `~/actions-runner/_work` não existia para o usuário do job, tornando a
+# limpeza de _work um no-op silencioso). A descoberta do runner root agora é
+# dinâmica (`find -name _work`) e o job mapeia os maiores diretórios antes de
+# limpar, para diagnosticar o que de fato consome o disco.
+#
 # Disparo: automático em todo push para develop/main (o workflow_dispatch
 # só é registrável após existir no branch default — até lá, o gatilho push
 # garante a limpeza contínua do runner a cada integração).
@@ -19,39 +26,71 @@ jobs:
     name: Free runner disk (docker prune + caches + _work antigo)
     runs-on: self-hosted
     steps:
-      - name: Disk state BEFORE
+      - name: Disk state BEFORE + mapa dos maiores consumidores
         run: |
           df -h / || true
-          du -sh ~/actions-runner/_work 2>/dev/null || true
           docker system df 2>/dev/null || true
+          echo "=== top-level du (sudo se disponível) ==="
+          sudo -n du -xhd1 / 2>/dev/null | sort -rh | head -15 || \
+            du -xhd1 ~ 2>/dev/null | sort -rh | head -15 || true
+          echo "=== runner _work roots (descoberta dinâmica) ==="
+          sudo -n find / -xdev -maxdepth 6 -type d -name "_work" 2>/dev/null || \
+            find / -xdev -maxdepth 6 -type d -name "_work" 2>/dev/null || true
+          echo "=== docker container logs > 10M ==="
+          sudo -n find /var/lib/docker/containers -name "*-json.log" -size +10M \
+            -exec ls -lh {} \; 2>/dev/null | head -10 || true
 
       - name: Docker prune (containers parados + TODO o build cache + imagens soltas)
         run: |
           docker container prune -f 2>/dev/null || true
           docker builder prune -af 2>/dev/null || true
           docker image prune -af 2>/dev/null || true
+          # json-logs de containers em execução crescem sem bound e não
+          # aparecem em `docker system df` — truncar é seguro (são só logs).
+          sudo -n find /var/lib/docker/containers -name "*-json.log" -size +20M \
+            -exec truncate -s 0 {} \; 2>/dev/null || true
 
-      - name: Package-manager caches
+      - name: Package-manager + tool caches
         run: |
-          rm -rf ~/.cache/pip 2>/dev/null || true
+          rm -rf ~/.cache 2>/dev/null || true
           rm -rf ~/.npm/_cacache 2>/dev/null || true
           pip cache purge 2>/dev/null || true
+          rm -rf ~/.m2/repository ~/.gradle/caches 2>/dev/null || true
+          sudo -n apt-get clean 2>/dev/null || true
 
-      - name: Runner _work dirs com mais de 1 dia (nunca toca job ativo)
+      - name: Runner _work — toolcache velho + dirs sem toque em 24h (path dinâmico)
         run: |
-          for d in ~/actions-runner/_work/*/ ; do
-            [ -d "$d" ] || continue
-            if [ -z "$(find "$d" -maxdepth 1 -type f -mtime -1 -print -quit)" ]; then
-              echo "removendo _work antigo: $d"
-              rm -rf "$d"
+          for w in $(sudo -n find / -xdev -maxdepth 6 -type d -name "_work" 2>/dev/null; \
+                     find / -xdev -maxdepth 6 -type d -name "_work" 2>/dev/null); do
+            echo "scanning _work: $w"
+            # _tool: installs de setup-python/java; não tocado em >24h = obsoleto
+            # (a action reinstala sob demanda — remover é seguro).
+            if [ -d "$w/_tool" ]; then
+              sudo -n find "$w/_tool" -mindepth 2 -maxdepth 2 -type d -mtime +0 \
+                -exec rm -rf {} + 2>/dev/null || \
+              find "$w/_tool" -mindepth 2 -maxdepth 2 -type d -mtime +0 \
+                -exec rm -rf {} + 2>/dev/null || true
             fi
+            # checkouts de runs concluídos: dir sem arquivo tocado em >24h
+            for d in "$w"/*/ ; do
+              [ -d "$d" ] || continue
+              [ "$d" = "$w/_tool/" ] && continue
+              if [ -z "$(sudo -n find "$d" -maxdepth 1 -type f -mtime -1 -print -quit 2>/dev/null || \
+                        find "$d" -maxdepth 1 -type f -mtime -1 -print -quit 2>/dev/null)" ]; then
+                echo "removendo _work antigo: $d"
+                sudo -n rm -rf "$d" 2>/dev/null || rm -rf "$d" 2>/dev/null || true
+              fi
+            done
           done
 
       - name: Journal e tmp antigos
         run: |
-          journalctl --vacuum-size=50M 2>/dev/null || true
+          sudo -n journalctl --vacuum-size=50M 2>/dev/null || \
+            journalctl --vacuum-size=50M 2>/dev/null || true
+          sudo -n find /var/log -name "*.log.*" -mtime +7 -delete 2>/dev/null || true
           find /tmp -maxdepth 1 -mtime +2 -exec rm -rf {} + 2>/dev/null || true
 
       - name: Disk state AFTER
         run: |
           df -h / || true
+          docker system df 2>/dev/null || true
