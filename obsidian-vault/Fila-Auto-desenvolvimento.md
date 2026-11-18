@@ -94,8 +94,14 @@ Fonte: inspecao manual de https://desenvolveto.ipexdesenvolvimento.cloud (home, 
 - [x] UXF-7 Vazamento de parametros do caso-base — ao trocar o produto na Etapa 2 (ex.: Queijo coalho), a avaliacao bancaria da Etapa 4 herda coeficientes do caso-base Charque bovino (`subproduto_nome`, `coef_materia_prima_por_kg`, marcados REQUIRES_CONFIRMATION): isolar estado inicial do projeto para que novo produto nao misture coeficientes de outra cadeia produtiva #argon #P0 → commit 836fcc4
 - [x] UXF-8 Card flutuante sobrepoe avancar — `PREVIA AO VIVO DO SEU PROJETO` (canto inferior direito) cobre parcialmente o botao primario e o quadro informativo do FNO na Etapa 3: reposicionar/recolher para nunca sobrepor navegacao #argon #P0 → commit ff46173
 - [x] UXF-9 CNPJ fallback silencioso no e-FNO — exportador injeta `00000000000191` quando CNPJ vazio: exigir CNPJ real OU aviso explicito e confirmacao antes de gerar o payload e-FNO (risco de protocolo invalido) #argon #P1 → commit ff63b65
-- [ ] UXF-10 Modelo de IA exposto — memorial tecnico da Etapa 4 exibe identificador interno `openrouter:nvidia/nemotron-3.5-super-vl:free`: substituir por rotulo neutro (ex.: assistente de analise) ou omitir #argon #P1
+- [x] UXF-10 Modelo de IA exposto — memorial tecnico da Etapa 4 exibe identificador interno `openrouter:nvidia/nemotron-3.5-super-vl:free`: substituir por rotulo neutro (ex.: assistente de analise) ou omitir #argon #P1 → commit 02903d5
 - [ ] UXF-11 Auditoria mobile 375px — revisar Trilha do Produtor em viewport mobile (Etapa 1-4, Modo Tecnico, manual): prioridade ao card PREVIA AO VIVO, barra de abas e campos truncados #argon #P2 #audit
+
+## Integracao Receita RTC + CNPJ publico (input do usuario, 2026-11-18; spec docs/vault/25_CALCULADORA_RTC_E_BASE_CNPJ.md)
+
+- [ ] TRIB-1 Auditoria tributaria OBSERVED — mapear onde aliquotas/impostos entram hoje no fluxo de caixa (ICSD/VPL/TIR) e avaliar `ReceitaFederal/calculadora-rtc-regime-regular` + `calculadora-rtc-simples-nacional` (MIT, Java 21, LC 214/2025): decidir sidecar API vs port das tabelas `/dados-abertos/aliquota-*` p/ projeção CBS/IBS/IS por UF/municipio; plano em docs/vault/26_PLANO_RTC.md sem implementar ainda #argon #P0 #audit
+- [ ] TRIB-2 CNPJ autofill inteligente — estender `searchCNPJ` da Etapa 1 com base publica CNPJ (ETL `aphonsoar/Receita_Federal_do_Brasil_-_Dados_Publicos_CNPJ` ou API equivalente): razao social, municipio, CNAE e flag Simples Nacional → auto-selecionar regime tributario e sugerir cadeia produtiva na Etapa 2; elimina fallback generico e reduz atrito #argon #P1 #backend
+- [ ] TRIB-3 Lastro oficial no memorial — apos TRIB-1, referenciar calculadora RTC e codigos de verificacao da Portaria Cotec 342/2026 no memorial tecnico/exportacoes (credibilidade na analise BASA) #argon #P2
 
 ## UX Rework + Agente Companheiro (ver docs/vault/22_UX_REWORK_E_AGENTE_COMPANHEIRO.md)
 

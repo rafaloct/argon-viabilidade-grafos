@@ -1658,7 +1658,7 @@
                 para levar presencialmente à agência competente no seu município.
               </p>
               <div class="trilha-nav" style="margin-top: 0.7rem; gap: 0.5rem; flex-wrap: wrap;">
-                <button class="btn btn-accent" id="btnRunFullE2E" onclick="runFullE2ECycle()">⚡ Executar Ciclo Completo Ponta a Ponta (Bedrock Frontier + S3 Vault)</button>
+                <button class="btn btn-accent" id="btnRunFullE2E" onclick="runFullE2ECycle()">⚡ Executar Ciclo Completo Ponta a Ponta (assistente de análise + cofre de arquivos)</button>
                 <button class="btn btn-primary" id="btnAgencyDispatch" onclick="requestAgencyDispatch()">Gerar Revisão Trabalhista e Roteiro de Agências</button>
                 <button class="btn btn-secondary" onclick="downloadAgencyDispatchMd()">📄 Baixar Minuta de Despacho c/ Canhoto (.md)</button>
                 <button class="btn btn-secondary" id="btnCopyWhatsAppDispatch" onclick="copyAgencyDispatchWhatsApp()">📲 Copiar Roteiro p/ WhatsApp</button>
@@ -6346,7 +6346,7 @@
         const headerE2E = `
           <div class="doc-item" style="background:var(--verdict-bg,#EDF6F3); padding:0.65rem 0.9rem; border-radius:8px; margin-bottom:0.6rem;">
             <strong>⚡ Ciclo Ponta a Ponta Concluído em ${tm.total_wall_clock_ms || 0} ms</strong>
-            <div class="proc-kv">Motor IA: <b>${escHTML(md.narrative_reasoning || 'Bedrock Frontier')}</b> · cálculo: ${tm['2_dag_engine_ms'] || 0} ms · ZIP Paralelo (${((d.dossie_zip_size_bytes || 0)/1024).toFixed(1)} KB): ${tm['6_dossie_zip_parallel_ms'] || 0} ms</div>
+            <div class="proc-kv">Motor IA: <b>${escHTML(_rotuloMotorIA(md.narrative_reasoning))}</b> · cálculo: ${tm['2_dag_engine_ms'] || 0} ms · ZIP Paralelo (${((d.dossie_zip_size_bytes || 0)/1024).toFixed(1)} KB): ${tm['6_dossie_zip_parallel_ms'] || 0} ms</div>
             ${d.s3_vault_uri ? `<div class="proc-kv">🔒 Arquivado no Cofre S3 sa-east-1: <code>${escHTML(d.s3_vault_uri)}</code> (${tm['7_s3_vault_archive_ms'] || 0} ms)</div>` : ''}
           </div>
         `;
@@ -6414,7 +6414,7 @@
       const an = await resp.json();
       const inc = (an.inconsistencias || []);
       alert(
-        `Análise do documento (${an.engine || 'IA'}):\n` +
+        `Análise do documento (${_rotuloMotorIA(an.engine)}):\n` +
         `Tipo: ${an.tipo_documento || 'não identificado'}\n` +
         `Sugestão: ${an.doc_id_sugerido || '—'} (${Math.round((an.confianca || 0) * 100)}%)\n` +
         (an.vinculo_automatico ? `Vinculado automaticamente a: ${an.vinculo_automatico}\n` : '') +
@@ -8221,6 +8221,15 @@
         .replace(/\x22/g, '&quot;').replace(/\x27/g, '&#39;');
     }
 
+    // UXF-10 — o identificador interno do modelo (openrouter:..., bedrock,
+    // mock_*) nunca vai para a tela: vira um rótulo neutro que o produtor e
+    // o banco entendem. Backend espelha o mesmo rótulo nos documentos.
+    function _rotuloMotorIA(engine) {
+      const e = String(engine || '').toLowerCase();
+      if (!e || e.startsWith('mock')) return 'redação automática';
+      return 'assistente de análise';
+    }
+
     let _credReviewSeq = 0;
 
     function requestCredReview(inputs) {
@@ -8823,7 +8832,7 @@
       const engine = ex.engine || '';
       const llmOn = engine.startsWith('openrouter');
       const engineBadge = llmOn
-        ? `<div class="ai-miss" style="color:var(--verde-folha,#2E7D32);">🧠 IA real (${engine.replace('openrouter:', '')})</div>`
+        ? `<div class="ai-miss" style="color:var(--verde-folha,#2E7D32);">🧠 IA real (${_rotuloMotorIA(engine)})</div>`
         : `<div class="ai-miss">⚙️ Extração local simplificada — a IA está indisponível neste ambiente${(data.ai_status || {}).error ? ` (${data.ai_status.error})` : ''}. Se algum dado ficou de fora, preencha nos campos.</div>`;
       const steps = Object.keys(porStep).sort();
       const chipsHtml = steps.length
@@ -9169,7 +9178,7 @@
         const leaks = data.leaks || [];
         const unres = data.unresolved || [];
         body.innerHTML = secs.map(s => `<div class="ai-mem-sec"><h5>${s.titulo}</h5><p>${s.texto}</p></div>`).join('') +
-          `<div class="ai-mem-foot">${(data.bindings || []).length} cifras ligadas ao cálculo real · ${leaks.length} cifra(s) fora do grafo${leaks.length ? ' ⚠' : ''} · motor ${data.engine || 'mock'}</div>` +
+          `<div class="ai-mem-foot">${(data.bindings || []).length} cifras ligadas ao cálculo real · ${leaks.length} cifra(s) fora do grafo${leaks.length ? ' ⚠' : ''} · ${_rotuloMotorIA(data.engine)}</div>` +
           (unres.length ? `<div class="ai-miss">Tokens não resolvidos: ${unres.join(', ')}</div>` : '');
       } catch (e) {
         body.innerHTML = '<div class="ai-mem-status">Não consegui gerar a prévia agora (' + e.message + ') — os documentos oficiais continuam disponíveis abaixo.</div>';

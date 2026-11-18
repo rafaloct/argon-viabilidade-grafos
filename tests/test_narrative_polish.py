@@ -180,7 +180,10 @@ def test_memorial_html_marks_polished_prose(monkeypatch):
     monkeypatch.setattr("httpx.post", _polish_ok)
     result, inp = _result_and_inputs()
     html = documents._memorial_ia_html(result, inp)
-    assert "prosa polida por openrouter:vendor/polish:free" in html
+    # UXF-10: rótulo neutro — o identificador interno do modelo não vaza
+    assert "prosa polida pelo assistente de análise" in html
+    assert "openrouter" not in html
+    assert "vendor/polish" not in html
     assert "cifras ligadas ao cálculo real" in html
     # cifras continuam vindo do DAG (golden master VPL)
     assert "417.339,34" in html
@@ -197,7 +200,8 @@ def test_pdf_lines_memorial_polished_and_fallback(monkeypatch):
     monkeypatch.setattr("httpx.post", _polish_ok)
     corpo = "\n".join(documents._pdf_lines(result, inp, definitivo=True))
     assert "MEMORIAL TECNICO (IA)" in corpo
-    assert "prosa polida por openrouter:" in corpo
+    assert "prosa polida pelo assistente de analise" in corpo
+    assert "openrouter" not in corpo
 
 
 def test_memorial_html_full_render_still_ok():
