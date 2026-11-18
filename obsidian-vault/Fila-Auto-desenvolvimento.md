@@ -89,4 +89,4 @@ mensagens reais nem reativar webhook/workflows enquanto esta nota existir.
 - [x] UX-5 Bot WhatsApp — Corrigir AnythingLLM 404 'Missing or invalid collection context' no workflow `tdsRagWorker001` e dar contexto de projeto por telefone ao bot RAG #argon #P1 #ssh → commit dd7949a
 - [x] UX-6 Bot WhatsApp camada Bedrock — Avaliar/migrar cérebro do bot p/ `src/aws_bedrock.py` + RAG próprio; respostas com fonte citada, escalonamento humano, guardrails LGPD #argon #P2 → commit 4f67fb8
 - [x] UX-7 Entrada multimodal — Expor na UI o fluxo áudio (`audio_transcribe.py`+`extract_mvps_from_transcript`) e foto→OCR (`ocr_local.py`/`capex_extract.py`) como pré-preenchimento revisável por seção #argon #P2 → commit 6669fcb
-- [ ] UX-8 Tela de revisão estilo WIC — Resumo por seção, pendências destacadas, estimativa de próximos passos e capa 'como usar no banco' nas exportações #argon #P2
+- [x] UX-8 Tela de revisão estilo WIC — Resumo por seção, pendências destacadas, estimativa de próximos passos e capa 'como usar no banco' nas exportações #argon #P2 → commit 3ef9092

@@ -985,6 +985,17 @@
     .wiz-rev-edit { font-size: 0.72rem; font-weight: 700; color: var(--primary); cursor: pointer; white-space: nowrap; background: none; border: none; padding: 0; text-transform: none; letter-spacing: normal; }
     .wiz-rev-edit:hover { text-decoration: underline; }
     .wiz-warn-box { margin-bottom: 0.9rem; padding: 0.7rem 0.9rem; border-radius: 8px; background: #fdf3e4; border: 1px solid rgba(138, 92, 14, 0.45); font-size: 0.82rem; color: #5C4E42; }
+    .wiz-ok-box { margin-bottom: 0.9rem; padding: 0.7rem 0.9rem; border-radius: 8px; background: #eef4ee; border: 1px solid rgba(46, 111, 64, 0.35); font-size: 0.82rem; color: #2E6F40; }
+    /* ---- UX-8: revisão estilo WIC — status por seção, pendências destacadas ---- */
+    .wiz-rev-status { display: inline-block; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 999px; padding: 0.1rem 0.55rem; margin-left: 0.45rem; vertical-align: middle; }
+    .wiz-rev-status.ok { color: #2E6F40; background: rgba(46, 111, 64, 0.12); border: 1px solid rgba(46, 111, 64, 0.35); }
+    .wiz-rev-status.warn { color: #8a5c0e; background: #fdf3e4; border: 1px solid rgba(138, 92, 14, 0.45); }
+    .wiz-rev-pend { margin: 0.3rem 0 0; padding: 0.45rem 0.7rem 0.45rem 1.3rem; border-left: 3px solid #D94E1F; background: #fdf3e4; font-size: 0.78rem; color: #5C4E42; border-radius: 0 6px 6px 0; }
+    .wiz-rev-pend li { margin-bottom: 0.15rem; }
+    .wiz-steps { margin: 0.8rem 0 0; padding: 0.75rem 1rem; border: 1px solid rgba(29, 78, 137, 0.3); background: #eef4fb; border-radius: 8px; font-size: 0.84rem; color: #2c4a6b; }
+    .wiz-steps ol { margin: 0.45rem 0 0 1.15rem; padding: 0; }
+    .wiz-steps li { margin-bottom: 0.35rem; }
+    .wiz-steps .wiz-steps-prog { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; }
     .wiz-kpi-strip { display: flex; gap: 1.2rem; flex-wrap: wrap; padding: 0.65rem 0.9rem; background: #eef4ee; border: 1px solid rgba(46, 111, 64, 0.3); border-radius: 8px; font-size: 0.82rem; color: #2E6F40; }
     .wiz-nav .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
 
@@ -2317,6 +2328,7 @@
             <div id="wizReviewWarn"></div>
             <div id="wizReviewBody"></div>
             <div id="wizKpiStrip" style="margin-top: 0.75rem;"></div>
+            <div id="wizNextSteps"></div>
 
             <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; margin-bottom: 0.25rem;">
               <button type="submit" class="btn btn-accent" id="btnSubmit" style="font-size: 1rem; padding: 0.75rem 1.4rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Recalcular Grafo DAG (Módulos 1 a 9)</button>
@@ -3401,9 +3413,22 @@
       wizMunicipioHint();
     }
 
-    // -------- tela de revisão --------
+    // -------- tela de revisão estilo WIC (UX-8) --------
+    // Resumo por seção + pendências destacadas por etapa + estimativa de
+    // próximos passos ("seu plano fica pronto para protocolo quando X").
+    function wizRevRowsValidas(sel, descSel, valSel) {
+      let ok = false;
+      document.querySelectorAll(sel).forEach(tr => {
+        const vv = parseFloat((tr.querySelector(valSel) || {}).value) || 0;
+        const dd = ((tr.querySelector(descSel) || {}).value || '').trim();
+        if (vv > 0 || dd) ok = true;
+      });
+      return ok;
+    }
+
     function wizRenderReview() {
-      const body = wizEl('wizReviewBody'), warn = wizEl('wizReviewWarn'), kpi = wizEl('wizKpiStrip');
+      const body = wizEl('wizReviewBody'), warn = wizEl('wizReviewWarn'),
+            kpi = wizEl('wizKpiStrip'), steps = wizEl('wizNextSteps');
       if (!body) return;
       const v = id => { const e = wizEl(id); return e ? (e.value || '').toString().trim() : ''; };
       const selTxt = id => {
@@ -3444,28 +3469,90 @@
           ['Garantias', v('garantiasBancarias') || 'padrão: aval dos sócios + alienação fiduciária']
         ]}
       ];
-      body.innerHTML = groups.map(g =>
-        '<div class="wiz-rev-group">' +
-          '<div class="wiz-rev-head"><b>' + g.title + '</b>' +
+      // Espelho client-side dos 7 nós-raiz essenciais do DAG (os mesmos de
+      // detect_missing_human_inputs/coach) — alimenta o progresso "N de 7"
+      // e as pendências destacadas por seção.
+      const essenciais = [
+        { st: 1, ok: !!v('cnpjCpf') && v('cnpjCpf') !== '00000000000191',
+          msg: 'CNPJ/CPF ainda é o do modelo — troque pelo documento real da empresa.' },
+        { st: 1, ok: !!v('produtoPrincipal'), msg: 'Produto principal vazio.' },
+        { st: 3, ok: num('capacidade') > 0, msg: 'Capacidade produtiva zerada.' },
+        { st: 4, ok: num('precoVenda') > 0, msg: 'Preço de venda zerado.' },
+        { st: 3, ok: !wizCondVisible('bom') || (num('coefMP') > 0 && num('precoMP') > 0),
+          msg: 'Ficha técnica: confira coeficiente e preço da matéria-prima.' },
+        { st: 3, ok: capex > 0 || wizRevRowsValidas('#tbodyItensInvestimento tr, #tbodyTrilhaItens tr', '.item-descricao', '.item-valor'),
+          msg: 'Orçamento de investimento zerado — o banco exige itens de CAPEX.' },
+        { st: 3, ok: wizRevRowsValidas('#tbodyQuadroPessoal tr', '.pessoal-funcao', '.pessoal-salario'),
+          msg: 'Quadro de pessoal vazio — liste as funções e salários previstos.' },
+      ];
+      const pendencias = essenciais.filter(e => !e.ok).map(e => ({ st: e.st, msg: e.msg }));
+      if (!v('razaoSocial')) pendencias.push({ st: 1, msg: 'Razão social vazia.' });
+      if (!v('municipio')) pendencias.push({ st: 1, msg: 'Município não escolhido.' });
+      const faixaRev = wizPorteFaixa();
+      if (v('programaFomento') === 'PRONAMPE' && !(faixaRev === 'ME' || faixaRev === 'EPP')) {
+        pendencias.push({ st: 2, msg: 'Pronampe cobre só ME/EPP — a receita estimada passa do teto; reveja o programa na etapa Enquadramento.' });
+      }
+      const prio = (typeof trilhaMunProfile !== 'undefined' && trilhaMunProfile && trilhaMunProfile.prioritario_fno);
+      if (num('pctFinanciamento') > 80 && !prio) {
+        pendencias.push({ st: 4, msg: '% financiado acima de 80% — só permitido em município PNDR prioritário.' });
+      }
+      // Confirmações de valores herdados do modelo (coach já respondeu) —
+      // mesmas pendências do painel contextual, destacadas por seção.
+      const coachResp = (typeof window !== 'undefined' && window._lastCoachResp) || null;
+      if (coachResp && Array.isArray(coachResp.alertas_integridade)) {
+        coachResp.alertas_integridade.forEach(a => {
+          pendencias.push({
+            st: a.etapa || 6,
+            msg: 'Confirmar ' + (a.rotulo || a.campo) + ' — valor herdado do modelo de referência.',
+          });
+        });
+      }
+
+      body.innerHTML = groups.map(g => {
+        const pend = pendencias.filter(p => p.st === g.st);
+        const status = pend.length
+          ? '<span class="wiz-rev-status warn">⚠ ' + pend.length + ' pendência' + (pend.length > 1 ? 's' : '') + '</span>'
+          : '<span class="wiz-rev-status ok">✔ completo</span>';
+        const pendHtml = pend.length
+          ? '<ul class="wiz-rev-pend">' + pend.map(p => '<li>' + escHTML(p.msg) + '</li>').join('') + '</ul>'
+          : '';
+        return '<div class="wiz-rev-group">' +
+          '<div class="wiz-rev-head"><span><b>' + g.title + '</b>' + status + '</span>' +
           '<button type="button" class="wiz-rev-edit" onclick="wizGoTo(' + g.st + ')">editar</button></div>' +
           '<table class="wiz-rev-table">' +
             g.rows.map(r => '<tr><td>' + escHTML(r[0]) + '</td><td>' + escHTML(r[1] || '—') + '</td></tr>').join('') +
-          '</table></div>'
-      ).join('');
+          '</table>' + pendHtml + '</div>';
+      }).join('');
 
-      const warns = [];
-      if (!v('razaoSocial')) warns.push('Razão social vazia.');
-      if (!v('cnpjCpf') || v('cnpjCpf') === '00000000000191') warns.push('CNPJ/CPF ainda é o do modelo — troque pelo documento real da empresa.');
-      if (capex <= 0) warns.push('CAPEX zerado — o banco exige itens de investimento.');
-      if (num('capacidade') <= 0) warns.push('Capacidade produtiva zerada.');
-      if (num('precoVenda') <= 0) warns.push('Preço de venda zerado.');
-      const prio = (typeof trilhaMunProfile !== 'undefined' && trilhaMunProfile && trilhaMunProfile.prioritario_fno);
-      if (num('pctFinanciamento') > 80 && !prio) warns.push('% financiado acima de 80% — só permitido em município PNDR prioritário.');
+      const nEssOk = essenciais.filter(e => e.ok).length;
       if (warn) {
-        warn.innerHTML = warns.length
-          ? '<div class="wiz-warn-box"><b>Antes de recalcular:</b><ul style="margin: 0.3rem 0 0 1.1rem; padding: 0;">' +
-            warns.map(w => '<li>' + escHTML(w) + '</li>').join('') + '</ul></div>'
-          : '';
+        warn.innerHTML = pendencias.length
+          ? '<div class="wiz-warn-box"><b>' + pendencias.length + ' pendência(s) antes de recalcular:</b>' +
+            '<ul style="margin: 0.3rem 0 0 1.1rem; padding: 0;">' +
+            pendencias.map(p => '<li>' + escHTML(p.msg) + ' <a href="#" onclick="wizGoTo(' + p.st + '); return false;" style="color: var(--primary); font-weight: 700;">→ etapa ' + p.st + '</a></li>').join('') +
+            '</ul></div>'
+          : '<div class="wiz-ok-box">✔ Resumo conferido — todos os pontos obrigatórios preenchidos. Pode recalcular o grafo.</div>';
+      }
+
+      // Estimativa de próximos passos (WIC): o que falta + o caminho até a
+      // mesa do gestor, com a instituição gestora do fundo escolhido.
+      if (steps) {
+        const prog = v('programaFomento') || 'FNO';
+        const inst = { FNO: 'Banco da Amazônia', FCO: 'Banco do Brasil', FNE: 'Banco do Nordeste' }[prog] || 'o banco escolhido';
+        const itens = [];
+        if (pendencias.length) {
+          itens.push('Resolva as <b>' + pendencias.length + ' pendência(s)</b> marcadas acima — toque em "editar" na seção ou no link da etapa.');
+        }
+        itens.push('Toque em <b>Recalcular Grafo DAG</b> — os resultados completos (DRE, fluxo de caixa, indicadores) aparecem logo abaixo.');
+        itens.push('Confira os números-chave: <b>dinheiro que sobra (VPL)</b> positivo e <b>folga de caixa para o banco (ICSD)</b> acima do piso do comitê.');
+        itens.push('Exporte a <b>Carta Consulta</b> e a <b>Planilha Excel</b> — ambos já saem com a folha "como usar no banco".');
+        itens.push('Leve os documentos à agência do <b>' + escHTML(inst) + '</b> mais próxima, junto com RG, CPF, comprovante de residência e documentos da empresa — o gestor confere e pode pedir complementos antes da análise.');
+        steps.innerHTML = '<div class="wiz-steps"><b>O que acontece depois — seus próximos passos:</b>' +
+          '<div class="wiz-steps-prog">' + nEssOk + ' de 7 dados essenciais informados' +
+          (pendencias.length
+            ? ' — seu plano fica pronto para protocolo quando as pendências acima estiverem resolvidas.'
+            : ' — seu plano está pronto para calcular e levar ao banco.') + '</div>' +
+          '<ol>' + itens.map(i => '<li>' + i + '</li>').join('') + '</ol></div>';
       }
 
       if (kpi) {
@@ -3563,6 +3650,10 @@
           ? itens.join('')
           : '<div class="coach-item ok"><div class="ci-t">✅ Nada pendente nesta etapa</div><div>' + escHTML(resp.resumo || '') + '</div></div>';
         panel.style.display = 'block';
+        // UX-8: a revisão WIC consome os alertas do coach (valores herdados
+        // do modelo aguardando confirmação) — re-renderiza na etapa 6.
+        window._lastCoachResp = resp;
+        if (wizMode === 'guided' && wizStage === 6) wizRenderReview();
       } catch (e) {
         panel.style.display = 'none'; // best-effort — o coach nunca trava o formulário
       }

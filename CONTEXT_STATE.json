@@ -65,7 +65,8 @@
   "M141_UX4_COACH_CONTEXTUAL_DETERMINISTICO_DAG",
   "M142_UX5_BOT_RAG_CONTEXTO_TELEFONE_FIX_ANYTHINGLLM_POCKETBASE",
   "M143_UX6_BOT_BRAIN_BEDROCK_RAG_PROPRIO_FONTE_CITADA_HANDOFF_LGPD",
-  "M144_UX7_ENTRADA_MULTIMODAL_VOZ_FOTO_PREENCHIMENTO_REVISAVEL_POR_SECAO"
+   "M144_UX7_ENTRADA_MULTIMODAL_VOZ_FOTO_PREENCHIMENTO_REVISAVEL_POR_SECAO",
+  "M145_UX8_TELA_REVISAO_WIC_PENDENCIAS_PROXIMOS_PASSOS_E_CAPA_COMO_USAR_NO_BANCO"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -102,7 +103,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M144: UX-7 Entrada multimodal — fluxo de voz e foto→OCR expostos na Trilha como preenchimento revisavel por secao. Botao 'falar em vez de digitar' nas etapas 2 e 3 abre painel compartilhado #falarPanel (movido para o slot da etapa): MediaRecorder → POST /ai/voice-extract-audio (audio_transcribe.py, STT omni OpenRouter) → transcricao cai em caixa EDITAVEL — so aplica no toque em 'Preencher campos'; 501 do STT → fallback Web Speech API; sem as duas → relato digitado. Mic da etapa 1 ganhou modo servidor (_aiMicServerMode) quando o navegador nao tem SpeechRecognition (Firefox/Safari). aiAssistAnalyze refatorado: aiVoiceApply() compartilhado marca cada campo 'sugerido pela IA — confirme' (.estimado, nunca autocommit) e agrupa o resumo por etapa (AI_STEP_LABEL) para revisao secao a secao; no 'municipio' do extrator casa com opcoes oficiais do select (_aiApplyMunicipio). Foto→OCR ganhou botao direto na etapa 3 (fotoOrcamentoAbrir → abre detalhe + capexUploadPick; fluxo /ai/capex-extract com previa revisavel preservado). 15 testes novos (tests/test_ux7_multimodal.py); 959 verdes; golden master intacto; consumo AWS do ciclo US$ 0.",
+ "last_milestone": "M145: UX-8 Revisao estilo WIC + capa 'como usar no banco'. Etapa 6 da Trilha reescrita: resumo por secao agora traz status por grupo (✔ completo / ⚠ N pendencias), pendencias destacadas por etapa com link de volta (espelho client-side dos 7 nos-raiz de detect_missing_human_inputs + alertas_integridade do coach via window._lastCoachResp) e painel 'O que acontece depois' — progresso N de 7 dados essenciais, 'pronto para protocolo quando X' e instituicao gestora do fundo escolhido (FNO→BASA/FCO→BB/FNE→BNB). Novo src/guia_banco.py (builder deterministico unico) alimenta a folha 'Como usar este documento no banco' em TODAS as exportacoes: Carta Consulta HTML (abre o doc — sem capa formal), Projeto Definitivo HTML (entre sumario e secoes, sem reordenar numeracao legada; propria pagina no print), PDFs carta+definitivo (primeira secao == COMO USAR... ==, entra no sumario) e nova aba 'Como Usar no Banco' no XLSX logo apos Capa. 9 testes novos (tests/test_ux8_revisao_wic.py); 968 verdes; golden master intacto; consumo AWS do ciclo US$ 0. Registro anterior: M144: UX-7 Entrada multimodal — fluxo de voz e foto→OCR expostos na Trilha como preenchimento revisavel por secao. Botao 'falar em vez de digitar' nas etapas 2 e 3 abre painel compartilhado #falarPanel (movido para o slot da etapa): MediaRecorder → POST /ai/voice-extract-audio (audio_transcribe.py, STT omni OpenRouter) → transcricao cai em caixa EDITAVEL — so aplica no toque em 'Preencher campos'; 501 do STT → fallback Web Speech API; sem as duas → relato digitado. Mic da etapa 1 ganhou modo servidor (_aiMicServerMode) quando o navegador nao tem SpeechRecognition (Firefox/Safari). aiAssistAnalyze refatorado: aiVoiceApply() compartilhado marca cada campo 'sugerido pela IA — confirme' (.estimado, nunca autocommit) e agrupa o resumo por etapa (AI_STEP_LABEL) para revisao secao a secao; no 'municipio' do extrator casa com opcoes oficiais do select (_aiApplyMunicipio). Foto→OCR ganhou botao direto na etapa 3 (fotoOrcamentoAbrir → abre detalhe + capexUploadPick; fluxo /ai/capex-extract com previa revisavel preservado). 15 testes novos (tests/test_ux7_multimodal.py); 959 verdes; golden master intacto; consumo AWS do ciclo US$ 0.",
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -270,7 +271,7 @@
  ],
  "autor": "Rafael Luciano da Silva",
  "versao_plataforma": "1.47.0",
- "ultimo_milestone": "M144",
+ "ultimo_milestone": "M145",
  "marcos_recentes": [
   {
    "id": "M55",
