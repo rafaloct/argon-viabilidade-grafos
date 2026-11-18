@@ -1170,6 +1170,53 @@ def _reforma_tributaria_html(result: Dict[str, Any]) -> str:
     nota = " ".join(x for x in [f"Base legal: {base}" if base else "", rt.get("nao_cumulatividade_plena")] if x)
     if nota:
         tabela += f'<div class="alert">{_esc(nota)}</div>'
+    tabela += _rtc_fonte_html(rt)
+    return tabela
+
+
+def _rtc_fonte_html(rt: Dict[str, Any]) -> str:
+    """Lastro oficial (TRIB-3): calculadoras RTC da Receita Federal +
+    códigos de verificação da Portaria Cotec nº 342/2026 — credibilidade
+    documental na análise bancária (BASA)."""
+    fonte = rt.get("rtc_fonte") or {}
+    componentes = fonte.get("componentes") or []
+    portaria = fonte.get("portaria") or {}
+    if not fonte:
+        return ""
+    rows = []
+    for c in componentes:
+        papel = c.get("papel_na_plataforma") or ""
+        if not c.get("em_escopo"):
+            papel = f"Fora de escopo — {papel}" if not papel.startswith("Fora de escopo") else papel
+        rows.append([
+            f"{c.get('nome')} ({c.get('repositorio')})",
+            c.get("versao"),
+            c.get("sha1_commit"),
+            papel,
+        ])
+    tabela = _narrativa(
+        "Para dar lastro oficial às referências tributárias deste memorial, a "
+        "plataforma registra a fonte de cálculo de referência do Fisco — as "
+        "calculadoras RTC da Receita Federal publicadas sob licença MIT — com "
+        "os códigos de verificação das versões iniciais constantes da Portaria "
+        "Cotec nº 342/2026 (DOU de 13/11/2026):"
+    ) + _table(
+        ["Componente oficial (repositório)", "Versão", "Commit verificado (SHA-1)", "Papel na plataforma"],
+        rows,
+    )
+    ncm_linha = ""
+    if fonte.get("ncm_produto"):
+        ncm_linha = f" NCM do produto principal: {_esc(fonte.get('ncm_produto'))} — {_esc(fonte.get('ncm_produto_observacao') or '')}"
+    elif fonte.get("ncm_produto_observacao"):
+        ncm_linha = f" {_esc(fonte.get('ncm_produto_observacao'))}"
+    nota = (
+        f"{_esc(portaria.get('titulo', 'Portaria Cotec nº 342/2026'))} — "
+        f"{_esc(portaria.get('publicacao_dou', ''))}. "
+        f"{_esc(fonte.get('papel_no_documento', ''))} "
+        f"{_esc(fonte.get('verificacao', ''))} "
+        f"{_esc(portaria.get('disclaimer_art6', ''))}{ncm_linha}"
+    )
+    tabela += f'<div class="alert">{nota}</div>'
     return tabela
 
 
@@ -1954,6 +2001,28 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 lines.append(
                     f"- {c.get('periodo')}: CBS {c.get('cbs')} | IBS {c.get('ibs')} | ICMS/ISS {c.get('icms_iss')}"
                 )
+            fonte = rt.get("rtc_fonte") or {}
+            if fonte:
+                portaria = fonte.get("portaria") or {}
+                lines.append("")
+                lines.append(
+                    f"Lastro oficial ({portaria.get('titulo', 'Portaria Cotec n. 342/2026')} — "
+                    f"{portaria.get('publicacao_dou', '')}):"
+                )
+                for c in fonte.get("componentes") or []:
+                    escopo = "em escopo" if c.get("em_escopo") else "fora de escopo"
+                    lines.append(
+                        f"- {c.get('nome')} v{c.get('versao')} ({escopo}) | repo {c.get('repositorio')} | "
+                        f"commit SHA-1 {c.get('sha1_commit')}"
+                    )
+                    lines.append(f"  SHA-512 do pacote {c.get('pacote_zip')}: {c.get('sha512_zip')}")
+                if fonte.get("ncm_produto"):
+                    lines.append(
+                        f"NCM do produto principal: {fonte.get('ncm_produto')} — "
+                        f"{fonte.get('ncm_produto_observacao')}"
+                    )
+                elif fonte.get("ncm_produto_observacao"):
+                    lines.append(str(fonte.get("ncm_produto_observacao")))
         est = result.get("analise_estresse") or {}
         if est:
             lines.append("")

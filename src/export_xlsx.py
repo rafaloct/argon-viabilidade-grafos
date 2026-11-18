@@ -131,6 +131,58 @@ def _write_matrix_sheet(
     return ws, curr_row
 
 
+def _write_rtc_fonte_block(ws, row_ta: int, reforma_trib: Dict[str, Any]) -> int:
+    """Lastro oficial TRIB-3: calculadoras RTC da Receita Federal + códigos de
+    verificação da Portaria Cotec nº 342/2026 (credibilidade na análise BASA)."""
+    fonte = (reforma_trib or {}).get("rtc_fonte") or {}
+    componentes = fonte.get("componentes") or []
+    if not fonte or not componentes:
+        return row_ta
+    portaria = fonte.get("portaria") or {}
+    ws.merge_cells(f"A{row_ta}:G{row_ta}")
+    _apply_header_style(
+        ws.cell(row=row_ta, column=1),
+        "FONTE OFICIAL — CALCULADORA RTC DA RECEITA FEDERAL (PORTARIA COTEC Nº 342/2026)",
+        bg_color=COLOR_SUBHEADER_BG, font_size=10,
+    )
+    row_ta += 1
+    start_rf = row_ta
+    _apply_text_cell(ws.cell(row=row_ta, column=1), "Componente oficial (repositório)", bold=True)
+    _apply_text_cell(ws.cell(row=row_ta, column=2), "Versão", bold=True)
+    ws.merge_cells(f"C{row_ta}:E{row_ta}")
+    _apply_text_cell(ws.cell(row=row_ta, column=3), "Commit verificado (SHA-1, art. 2º §1º)", bold=True)
+    row_ta += 1
+    for c in componentes:
+        escopo = "" if c.get("em_escopo") else " (fora de escopo)"
+        _apply_text_cell(ws.cell(row=row_ta, column=1), f"{c.get('repositorio')}{escopo}")
+        _apply_text_cell(ws.cell(row=row_ta, column=2), str(c.get("versao") or "-"))
+        ws.merge_cells(f"C{row_ta}:E{row_ta}")
+        _apply_text_cell(ws.cell(row=row_ta, column=3), str(c.get("sha1_commit") or "-"))
+        row_ta += 1
+    _add_thin_borders(ws, start_rf, row_ta - 1, 1, 5)
+    notas = [
+        f"{portaria.get('titulo', 'Portaria Cotec nº 342/2026')} — {portaria.get('publicacao_dou', '')} — licença MIT.",
+        str(fonte.get("verificacao") or ""),
+        str(portaria.get("disclaimer_art6") or ""),
+    ]
+    if fonte.get("ncm_produto"):
+        notas.append(
+            f"NCM do produto principal: {fonte.get('ncm_produto')} — {fonte.get('ncm_produto_observacao')}"
+        )
+    elif fonte.get("ncm_produto_observacao"):
+        notas.append(str(fonte.get("ncm_produto_observacao")))
+    for nota in notas:
+        if not nota or nota == "None":
+            continue
+        ws.merge_cells(f"A{row_ta}:G{row_ta}")
+        cell_n = ws.cell(row=row_ta, column=1)
+        cell_n.value = nota
+        cell_n.font = Font(name=FONT_NAME, size=9, italic=True)
+        cell_n.alignment = Alignment(wrap_text=True)
+        row_ta += 1
+    return row_ta + 1
+
+
 def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     """Gera um arquivo XLSX com memória de cálculo bancária auditável completa."""
     wb = openpyxl.Workbook()
@@ -1149,6 +1201,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
                 cell_nota.value = nota_crono
                 cell_nota.font = Font(name=FONT_NAME, size=9, italic=True)
                 row_ta += 2
+            row_ta = _write_rtc_fonte_block(ws_ta, row_ta, reforma_trib)
 
         if auditoria:
             ws_ta.merge_cells(f"A{row_ta}:G{row_ta}")
