@@ -100,7 +100,7 @@ Fonte: inspecao manual de https://desenvolveto.ipexdesenvolvimento.cloud (home, 
 ## Integracao Receita RTC + CNPJ publico (input do usuario, 2026-11-18; spec docs/vault/25_CALCULADORA_RTC_E_BASE_CNPJ.md)
 
 - [x] TRIB-1 Auditoria tributaria OBSERVED — mapear onde aliquotas/impostos entram hoje no fluxo de caixa (ICSD/VPL/TIR) e avaliar `ReceitaFederal/calculadora-rtc-regime-regular` + `calculadora-rtc-simples-nacional` (MIT, Java 21, LC 214/2025): decidir sidecar API vs port das tabelas `/dados-abertos/aliquota-*` p/ projeção CBS/IBS/IS por UF/municipio; plano em docs/vault/26_PLANO_RTC.md sem implementar ainda #argon #P0 #audit → commit 40705a0
-- [ ] TRIB-2 CNPJ autofill inteligente — estender `searchCNPJ` da Etapa 1 com base publica CNPJ (ETL `aphonsoar/Receita_Federal_do_Brasil_-_Dados_Publicos_CNPJ` ou API equivalente): razao social, municipio, CNAE e flag Simples Nacional → auto-selecionar regime tributario e sugerir cadeia produtiva na Etapa 2; elimina fallback generico e reduz atrito #argon #P1 #backend
+- [x] TRIB-2 CNPJ autofill inteligente — estender `searchCNPJ` da Etapa 1 com base publica CNPJ (ETL `aphonsoar/Receita_Federal_do_Brasil_-_Dados_Publicos_CNPJ` ou API equivalente): razao social, municipio, CNAE e flag Simples Nacional → auto-selecionar regime tributario e sugerir cadeia produtiva na Etapa 2; elimina fallback generico e reduz atrito #argon #P1 #backend → commit 9bf452c
 - [ ] TRIB-3 Lastro oficial no memorial — apos TRIB-1, referenciar calculadora RTC e codigos de verificacao da Portaria Cotec 342/2026 no memorial tecnico/exportacoes (credibilidade na analise BASA) #argon #P2
 
 ## UX Rework + Agente Companheiro (ver docs/vault/22_UX_REWORK_E_AGENTE_COMPANHEIRO.md)
