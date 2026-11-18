@@ -1878,6 +1878,20 @@ def detect_missing_human_inputs(payload: Dict[str, Any]) -> List[Dict[str, str]]
 
 _TEMPLATE_PRODUTO = "Charque (kg)"
 
+# Cadeia produtiva do caso-base: o produto declarado pertence à mesma cadeia
+# do template quando contém um destes sinônimos (espelha o grupo
+# ``charque_bovino`` de ``presets_to._PRESET_KEYWORDS``). "Carne de charque
+# bovina" ou "carne de sol" herdam os defaults legitimamente — são a mesma
+# cadeia; "queijo coalho" ou "tilápia" já pertencem a outra.
+_TEMPLATE_CADEIA_KEYWORDS = ("charque", "carne seca", "carne de sol", "jerked")
+
+
+def _produto_e_cadeia_template(produto: str) -> bool:
+    """True quando o produto informado pertence à cadeia do caso-base."""
+    txt = (produto or "").casefold()
+    return any(kw in txt for kw in _TEMPLATE_CADEIA_KEYWORDS)
+
+
 # Campos técnicos sensíveis ao produto/processo (não inclui alíquotas, prazos,
 # depreciação nem parâmetros normativos — esses são resolvidos por conectores).
 _TEMPLATE_SENSITIVE_FIELDS = (
@@ -1920,9 +1934,12 @@ def detect_template_default_inheritance(payload: Dict[str, Any]) -> Dict[str, An
 
     Regras (determinísticas, fail-visible — nunca bloqueiam):
 
-    - ``produto_principal`` informado e diferente do caso-base → cada campo
+    - ``produto_principal`` informado e de outra cadeia produtiva → cada campo
       sensível ausente no payload (``AUSENTE_HERDADO``) ou presente com valor
       idêntico ao default (``IDENTICO_AO_MODELO``) vira REQUIRES_CONFIRMATION.
+      Campo enviado explicitamente vazio (``""``) conta como declarado pelo
+      usuário/canal — não é herança; campo ausente ou ``null`` é que herda o
+      default do caso-base.
     - ``produto_principal`` ausente e o payload já traz algum campo de negócio
       → o próprio produto é sinalizado (herdou "Charque (kg)" por esquecimento).
     - Caso-base puro (produto == Charque) → nenhum suspeito.
@@ -1966,10 +1983,10 @@ def detect_template_default_inheritance(payload: Dict[str, Any]) -> Dict[str, An
             ) if suspeitos else None,
         }
 
-    if produto.casefold() != _TEMPLATE_PRODUTO.casefold():
+    if not _produto_e_cadeia_template(produto):
         for campo in _TEMPLATE_SENSITIVE_FIELDS:
             default = getattr(base, campo)
-            if campo not in payload or payload.get(campo) in (None, ""):
+            if campo not in payload or payload.get(campo) is None:
                 suspeitos.append(_suspeito(campo, default, "AUSENTE_HERDADO"))
                 continue
             valor = payload.get(campo)

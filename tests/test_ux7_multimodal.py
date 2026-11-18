@@ -157,8 +157,10 @@ def test_fluxo_capex_revisavel_preservado(html):
 def test_apply_marca_campos_para_revisao(html):
     """Todo campo preenchido recebe o badge 'sugerido pela IA — confirme'."""
     assert "function aiVoiceApply(data, sourceText, reply)" in html
-    assert "markEst(fid, 'sugerido pela IA — confirme')" in html
-    assert "markEst('trilhaMunicipio', 'sugerido pela IA — confirme')" in html
+    # UXF-7: markEst ganhou rastreio de fonte/cadeia — o badge continua
+    # marcando para revisão, agora com origem 'ia' (nunca limpa a cadeia).
+    assert "markEst(fid, 'sugerido pela IA — confirme', 'ia'" in html
+    assert "markEst('trilhaMunicipio', 'sugerido pela IA — confirme', 'ia'" in html
 
 
 def test_resumo_agrupado_por_secao(html):
