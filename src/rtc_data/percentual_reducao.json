@@ -1,0 +1,3969 @@
+{
+  "_meta": {
+    "commit": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+    "fonte": "Receita Federal do Brasil — Calculadora de Tributos (Regime Regular), tabelas oficiais servidas em /dados-abertos (CST/cClassTrib, NCM/NBS, alíquotas de referência União/UF/município, fundamentações legais)",
+    "gerado_em": "2026-11-19T10:41:00+00:00",
+    "licenca": "MIT",
+    "linhas": 492,
+    "portaria": "Portaria Cotec nº 342/2026 — DOU 13/11/2026, Seção 1, Edição Extra B",
+    "repo": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+    "sha512_zip": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143",
+    "tabela": "PERCENTUAL_REDUCAO",
+    "verificacao": {
+      "commit_sha1_conferido": true,
+      "commit_sha1_esperado_dou": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+      "metodo_extracao": "git clone pinado + replay SQLite dos scripts flyway/sql (criacao/beforeMigrate → B0001 → V0002..V0059 → afterMigrate; transação por migração quando defer_foreign_keys) + PRAGMA foreign_key_check",
+      "nota_zip": "SHA-512 refere-se ao pacote calculadora-rtc-regime-regular-1.6.1.zip distribuído na Plataforma CBS (não ao zip gerado pelo GitHub /archive). Reexecutar com --zip <pacote-oficial> para conferência binária completa. O conteúdo-fonte já está autenticado pelo SHA-1 do commit (Portaria art. 2º, §2º).",
+      "sha512_zip_conferido": null,
+      "sha512_zip_esperado_dou": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143"
+    },
+    "versao_base_dado": "V0059",
+    "versao_produto": "1.6.1"
+  },
+  "colunas": [
+    "PERE_ID",
+    "PERE_CLTR_ID",
+    "PERE_TBTO_ID",
+    "PERE_VALOR",
+    "PERE_INICIO_VIGENCIA",
+    "PERE_FIM_VIGENCIA"
+  ],
+  "dados": [
+    {
+      "PERE_CLTR_ID": 1,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 1,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 1,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 2,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 1,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 3,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 2,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 4,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 2,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 5,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 2,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 6,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 3,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 7,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 3,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 8,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 3,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 9,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 4,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 10,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 4,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 11,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 4,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 12,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 5,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 13,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 5,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 14,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 5,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 15,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 6,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 16,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 6,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 17,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 6,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 18,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 7,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 19,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 7,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 20,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 7,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 21,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 8,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 22,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 8,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 23,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 8,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 24,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 9,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 25,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 9,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 26,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 9,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 27,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 10,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 28,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 10,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 29,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 10,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 30,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 11,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 31,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 30.0
+    },
+    {
+      "PERE_CLTR_ID": 11,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 32,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 30.0
+    },
+    {
+      "PERE_CLTR_ID": 11,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 33,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 30.0
+    },
+    {
+      "PERE_CLTR_ID": 12,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 34,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 12,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 35,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 12,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 36,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 13,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 37,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 13,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 38,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 13,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 39,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 14,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 40,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 14,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 41,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 14,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 42,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 15,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 43,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 15,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 44,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 15,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 45,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 16,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 46,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 16,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 47,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 16,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 48,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 17,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 49,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 17,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 50,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 17,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 51,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 18,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 52,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 18,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 53,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 18,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 54,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 19,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 55,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 19,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 56,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 19,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 57,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 20,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 58,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 20,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 59,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 20,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 60,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 21,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 61,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 21,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 62,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 21,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 63,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 22,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 64,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 22,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 65,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 22,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 66,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 23,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 67,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 23,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 68,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 23,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 69,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 24,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 70,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 24,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 71,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 24,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 72,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 25,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 73,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 25,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 74,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 25,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 75,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 26,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 76,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 26,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 77,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 26,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 78,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 27,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 79,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 27,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 80,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 27,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 81,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 28,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 82,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 28,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 83,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 28,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 84,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 29,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 85,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 29,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 86,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 29,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 87,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 30,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 88,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 30,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 89,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 30,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 90,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 31,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 91,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 31,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 92,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 31,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 93,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 32,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 94,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 32,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 95,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 32,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 96,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 33,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 97,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 33,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 98,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 33,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 99,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 34,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 100,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 34,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 101,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 34,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 102,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 35,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 103,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 35,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 104,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 35,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 105,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 36,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 106,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 36,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 107,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 36,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 108,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 37,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 109,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 80.0
+    },
+    {
+      "PERE_CLTR_ID": 37,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 110,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 80.0
+    },
+    {
+      "PERE_CLTR_ID": 37,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 111,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 80.0
+    },
+    {
+      "PERE_CLTR_ID": 38,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 112,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 70.0
+    },
+    {
+      "PERE_CLTR_ID": 38,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 113,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 70.0
+    },
+    {
+      "PERE_CLTR_ID": 38,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 114,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 70.0
+    },
+    {
+      "PERE_CLTR_ID": 39,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 115,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 39,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 116,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 39,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 117,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 40,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 118,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 40,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 119,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 40,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 120,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 41,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 121,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 41,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 122,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 41,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 123,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 42,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 124,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 42,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 125,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 42,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 126,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 43,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 127,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 43,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 128,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 43,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 129,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 44,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 130,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 44,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 131,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 44,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 132,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 45,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 133,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 45,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 134,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 45,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 135,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 46,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 136,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 46,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 137,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 46,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 138,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 47,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 139,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 47,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 140,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 47,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 141,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 48,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 142,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 48,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 143,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 48,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 144,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 49,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 145,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 49,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 146,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 49,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 147,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 50,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 148,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 50,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 149,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 50,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 150,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 51,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 151,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 51,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 152,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 51,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 153,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 52,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 154,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 52,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 155,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 52,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 156,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 53,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 157,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 53,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 158,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 53,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 159,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 54,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 160,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 54,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 161,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 54,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 162,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 55,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 163,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 55,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 164,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 55,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 165,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 56,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 166,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 56,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 167,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 56,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 168,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 57,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 169,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 50.0
+    },
+    {
+      "PERE_CLTR_ID": 57,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 170,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 50.0
+    },
+    {
+      "PERE_CLTR_ID": 57,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 171,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 50.0
+    },
+    {
+      "PERE_CLTR_ID": 58,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 172,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 58,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 173,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 58,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 174,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 59,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 175,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 59,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 176,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 59,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 177,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 60,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 178,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 60,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 179,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 60,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 180,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 61,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 181,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 61,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 182,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 61,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 183,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 62,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 184,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 62,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 185,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 62,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 186,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 40.0
+    },
+    {
+      "PERE_CLTR_ID": 63,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 187,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 30.0
+    },
+    {
+      "PERE_CLTR_ID": 63,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 188,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 30.0
+    },
+    {
+      "PERE_CLTR_ID": 63,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 189,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 30.0
+    },
+    {
+      "PERE_CLTR_ID": 64,
+      "PERE_FIM_VIGENCIA": "2026-01-01",
+      "PERE_ID": 190,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 64,
+      "PERE_FIM_VIGENCIA": "2026-01-01",
+      "PERE_ID": 191,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 64,
+      "PERE_FIM_VIGENCIA": "2026-01-01",
+      "PERE_ID": 192,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 65,
+      "PERE_FIM_VIGENCIA": "2026-01-01",
+      "PERE_ID": 193,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 65,
+      "PERE_FIM_VIGENCIA": "2026-01-01",
+      "PERE_ID": 194,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 65,
+      "PERE_FIM_VIGENCIA": "2026-01-01",
+      "PERE_ID": 195,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 66,
+      "PERE_FIM_VIGENCIA": "2026-01-01",
+      "PERE_ID": 196,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 66,
+      "PERE_FIM_VIGENCIA": "2026-01-01",
+      "PERE_ID": 197,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 66,
+      "PERE_FIM_VIGENCIA": "2026-01-01",
+      "PERE_ID": 198,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 67,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 199,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 67,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 200,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 67,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 201,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 68,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 202,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 68,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 203,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 68,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 204,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 69,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 205,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 69,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 206,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 69,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 207,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 70,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 208,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 70,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 209,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 70,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 210,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 71,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 211,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 71,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 212,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 71,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 213,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 72,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 214,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 72,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 215,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 72,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 216,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 73,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 217,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 73,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 218,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 73,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 219,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 74,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 220,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 74,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 221,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 74,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 222,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 75,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 223,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 75,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 224,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 75,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 225,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 76,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 226,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 76,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 227,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 76,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 228,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 77,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 229,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 77,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 230,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 77,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 231,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 78,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 232,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 78,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 233,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 78,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 234,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 79,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 235,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 79,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 236,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 79,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 237,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 80,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 238,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 80,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 239,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 80,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 240,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 81,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 241,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 81,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 242,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 81,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 243,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 82,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 244,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 82,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 245,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 82,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 246,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 83,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 247,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 83,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 248,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 83,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 249,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 84,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 250,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 84,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 251,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 84,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 252,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 85,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 253,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 85,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 254,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 85,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 255,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 86,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 256,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 86,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 257,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 86,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 258,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 87,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 259,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 87,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 260,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 87,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 261,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 88,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 262,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 88,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 263,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 88,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 264,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 89,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 265,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 89,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 266,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 89,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 267,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 90,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 268,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 90,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 269,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 90,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 270,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 91,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 271,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 91,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 272,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 91,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 273,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 92,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 274,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 92,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 275,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 92,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 276,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 93,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 277,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 93,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 278,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 93,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 279,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 94,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 280,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 94,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 281,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 94,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 282,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 95,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 283,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 95,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 284,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 95,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 285,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 96,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 286,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 96,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 287,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 96,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 288,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 97,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 289,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 97,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 290,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 97,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 291,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 98,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 292,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 98,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 293,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 98,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 294,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 60.0
+    },
+    {
+      "PERE_CLTR_ID": 99,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 295,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 99,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 296,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 99,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 297,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 100,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 298,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 100,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 299,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 100,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 300,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 101,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 301,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 101,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 302,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 101,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 303,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 102,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 304,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 102,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 305,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 102,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 306,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 103,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 307,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 103,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 308,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 103,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 309,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 104,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 310,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 104,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 311,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 104,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 312,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 105,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 313,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 105,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 314,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 105,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 315,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 106,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 316,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 106,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 317,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 106,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 318,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 107,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 319,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 107,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 320,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 107,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 321,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 108,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 322,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 108,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 323,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 108,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 324,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 109,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 325,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 109,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 326,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 109,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 327,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 110,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 328,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 110,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 329,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 110,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 330,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 111,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 331,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 111,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 332,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 111,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 333,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 112,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 334,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 112,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 335,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 112,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 336,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 113,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 337,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 113,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 338,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 113,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 339,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 114,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 340,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 114,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 341,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 114,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 342,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 115,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 343,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 115,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 344,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 115,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 345,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 116,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 346,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 116,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 347,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 116,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 348,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 117,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 349,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 117,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 350,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 117,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 351,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 118,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 352,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 118,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 353,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 118,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 354,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 119,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 355,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 119,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 356,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 119,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 357,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 120,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 358,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 120,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 359,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 120,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 360,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 121,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 361,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 121,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 362,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 121,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 363,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 122,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 364,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 122,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 365,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 122,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 366,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 123,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 367,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 123,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 368,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 123,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 369,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 124,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 370,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 124,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 371,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 124,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 372,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 125,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 373,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 125,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 374,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 125,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 375,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 126,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 376,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 126,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 377,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 126,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 378,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 127,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 379,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 127,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 380,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 127,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 381,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 128,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 382,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 128,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 383,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 128,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 384,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 129,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 385,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 129,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 386,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 129,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 387,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 130,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 388,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 130,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 389,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 130,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 390,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 131,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 391,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 131,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 392,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 131,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 393,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 132,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 394,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 132,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 395,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 132,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 396,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 133,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 397,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 133,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 398,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 133,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 399,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 134,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 400,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 134,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 401,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 134,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 402,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 135,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 403,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 135,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 404,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 135,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 405,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 136,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 406,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 136,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 407,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 136,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 408,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 137,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 409,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 137,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 410,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 137,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 411,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 138,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 412,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 138,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 413,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 138,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 414,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 169,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 415,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 169,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 416,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 169,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 417,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 170,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 418,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 170,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 419,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 170,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 420,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 171,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 421,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 171,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 422,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 171,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 423,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 172,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 424,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 172,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 425,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 172,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 426,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 173,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 427,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 173,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 428,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 173,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 429,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 174,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 430,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 174,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 431,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 174,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 432,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 175,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 433,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 175,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 434,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 175,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 435,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 176,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 436,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 176,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 437,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 176,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 438,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 177,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 439,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 177,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 440,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 177,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 441,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 178,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 442,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 178,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 443,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 178,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 444,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 179,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 445,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 179,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 446,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 179,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 447,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 180,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 448,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 180,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 449,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 180,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 450,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 181,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 451,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 181,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 452,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 181,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 453,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 182,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 454,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 182,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 455,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 182,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 456,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 183,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 457,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 183,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 458,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 183,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 459,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 184,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 460,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 184,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 461,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 184,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 462,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 185,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 463,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 185,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 464,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 185,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 465,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 186,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 466,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 186,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 467,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 186,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 468,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 100.0
+    },
+    {
+      "PERE_CLTR_ID": 187,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 469,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 187,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 470,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 187,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 471,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 188,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 472,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 188,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 473,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 188,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 474,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 189,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 475,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 189,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 476,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 189,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 477,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 190,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 478,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 190,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 479,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 190,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 480,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 191,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 481,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 191,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 482,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 191,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 483,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 192,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 484,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 192,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 485,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 192,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 486,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 193,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 487,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 193,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 488,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 193,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 489,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 194,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 490,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 2,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 194,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 491,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 3,
+      "PERE_VALOR": 0.0
+    },
+    {
+      "PERE_CLTR_ID": 194,
+      "PERE_FIM_VIGENCIA": null,
+      "PERE_ID": 492,
+      "PERE_INICIO_VIGENCIA": "2026-01-01",
+      "PERE_TBTO_ID": 4,
+      "PERE_VALOR": 0.0
+    }
+  ]
+}

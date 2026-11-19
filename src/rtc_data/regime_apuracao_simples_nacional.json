@@ -1,0 +1,69 @@
+{
+  "_meta": {
+    "commit": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+    "fonte": "Receita Federal do Brasil — Calculadora de Tributos (Regime Regular), tabelas oficiais servidas em /dados-abertos (CST/cClassTrib, NCM/NBS, alíquotas de referência União/UF/município, fundamentações legais)",
+    "gerado_em": "2026-11-19T10:41:00+00:00",
+    "licenca": "MIT",
+    "linhas": 3,
+    "portaria": "Portaria Cotec nº 342/2026 — DOU 13/11/2026, Seção 1, Edição Extra B",
+    "repo": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+    "sha512_zip": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143",
+    "tabela": "REGIME_APURACAO_SIMPLES_NACIONAL",
+    "verificacao": {
+      "commit_sha1_conferido": true,
+      "commit_sha1_esperado_dou": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+      "metodo_extracao": "git clone pinado + replay SQLite dos scripts flyway/sql (criacao/beforeMigrate → B0001 → V0002..V0059 → afterMigrate; transação por migração quando defer_foreign_keys) + PRAGMA foreign_key_check",
+      "nota_zip": "SHA-512 refere-se ao pacote calculadora-rtc-regime-regular-1.6.1.zip distribuído na Plataforma CBS (não ao zip gerado pelo GitHub /archive). Reexecutar com --zip <pacote-oficial> para conferência binária completa. O conteúdo-fonte já está autenticado pelo SHA-1 do commit (Portaria art. 2º, §2º).",
+      "sha512_zip_conferido": null,
+      "sha512_zip_esperado_dou": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143"
+    },
+    "versao_base_dado": "V0059",
+    "versao_produto": "1.6.1"
+  },
+  "colunas": [
+    "RASN_ID",
+    "RASN_CRT",
+    "RASN_TPREGIMEIBSCBS",
+    "RASN_DESCRICAO",
+    "RASN_IN_GERA_IBS",
+    "RASN_DESTINO_DEVIDO",
+    "RASN_DESTINO_PENDENTE_SUSPENSO",
+    "RASN_INICIO_VIGENCIA",
+    "RASN_FIM_VIGENCIA"
+  ],
+  "dados": [
+    {
+      "RASN_CRT": 1,
+      "RASN_DESCRICAO": "Simples Nacional",
+      "RASN_DESTINO_DEVIDO": "DEVIDO",
+      "RASN_DESTINO_PENDENTE_SUSPENSO": "PENDENTE_SUSPENSO",
+      "RASN_FIM_VIGENCIA": null,
+      "RASN_ID": 1,
+      "RASN_INICIO_VIGENCIA": "2027-01-01",
+      "RASN_IN_GERA_IBS": 1,
+      "RASN_TPREGIMEIBSCBS": null
+    },
+    {
+      "RASN_CRT": 2,
+      "RASN_DESCRICAO": "Simples Nacional - excesso de sublimite de receita bruta (IBS declarado pelo emitente no gIBSCBS, fora do evento)",
+      "RASN_DESTINO_DEVIDO": "DEVIDO",
+      "RASN_DESTINO_PENDENTE_SUSPENSO": "PENDENTE_SUSPENSO",
+      "RASN_FIM_VIGENCIA": null,
+      "RASN_ID": 2,
+      "RASN_INICIO_VIGENCIA": "2027-01-01",
+      "RASN_IN_GERA_IBS": 0,
+      "RASN_TPREGIMEIBSCBS": null
+    },
+    {
+      "RASN_CRT": 3,
+      "RASN_DESCRICAO": "Regime Normal com opção pelo Simples Nacional pendente (valores integralmente pendentes/suspensos; exportação indireta resulta em tudo zero - literal nas fórmulas P32/P33 da NT)",
+      "RASN_DESTINO_DEVIDO": "PENDENTE_SUSPENSO",
+      "RASN_DESTINO_PENDENTE_SUSPENSO": "ZERO",
+      "RASN_FIM_VIGENCIA": null,
+      "RASN_ID": 3,
+      "RASN_INICIO_VIGENCIA": "2027-01-01",
+      "RASN_IN_GERA_IBS": 1,
+      "RASN_TPREGIMEIBSCBS": 2
+    }
+  ]
+}

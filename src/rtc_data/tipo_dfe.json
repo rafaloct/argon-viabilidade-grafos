@@ -1,0 +1,196 @@
+{
+  "_meta": {
+    "commit": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+    "fonte": "Receita Federal do Brasil — Calculadora de Tributos (Regime Regular), tabelas oficiais servidas em /dados-abertos (CST/cClassTrib, NCM/NBS, alíquotas de referência União/UF/município, fundamentações legais)",
+    "gerado_em": "2026-11-19T10:41:00+00:00",
+    "licenca": "MIT",
+    "linhas": 18,
+    "portaria": "Portaria Cotec nº 342/2026 — DOU 13/11/2026, Seção 1, Edição Extra B",
+    "repo": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+    "sha512_zip": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143",
+    "tabela": "TIPO_DFE",
+    "verificacao": {
+      "commit_sha1_conferido": true,
+      "commit_sha1_esperado_dou": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+      "metodo_extracao": "git clone pinado + replay SQLite dos scripts flyway/sql (criacao/beforeMigrate → B0001 → V0002..V0059 → afterMigrate; transação por migração quando defer_foreign_keys) + PRAGMA foreign_key_check",
+      "nota_zip": "SHA-512 refere-se ao pacote calculadora-rtc-regime-regular-1.6.1.zip distribuído na Plataforma CBS (não ao zip gerado pelo GitHub /archive). Reexecutar com --zip <pacote-oficial> para conferência binária completa. O conteúdo-fonte já está autenticado pelo SHA-1 do commit (Portaria art. 2º, §2º).",
+      "sha512_zip_conferido": null,
+      "sha512_zip_esperado_dou": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143"
+    },
+    "versao_base_dado": "V0059",
+    "versao_produto": "1.6.1"
+  },
+  "colunas": [
+    "TPDF_ID",
+    "TPDF_TIPO",
+    "TPDF_SIGLA",
+    "TPDF_DESCRICAO",
+    "TPDF_INICIO_VIGENCIA",
+    "TPDF_FIM_VIGENCIA",
+    "TPDF_GRDF_ID"
+  ],
+  "dados": [
+    {
+      "TPDF_DESCRICAO": "Nota Fiscal Eletrônica de Alienação de Bens Imóveis",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 5,
+      "TPDF_ID": 1,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "NF-e ABI",
+      "TPDF_TIPO": 77
+    },
+    {
+      "TPDF_DESCRICAO": "Nota Fiscal Eletrônica",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 1,
+      "TPDF_ID": 2,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "NF-e",
+      "TPDF_TIPO": 55
+    },
+    {
+      "TPDF_DESCRICAO": "Nota Fiscal de Consumidor Eletrônica",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 1,
+      "TPDF_ID": 3,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "NFC-e",
+      "TPDF_TIPO": 65
+    },
+    {
+      "TPDF_DESCRICAO": "Conhecimento de Transporte Eletrônico",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 3,
+      "TPDF_ID": 4,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "CT-e",
+      "TPDF_TIPO": 57
+    },
+    {
+      "TPDF_DESCRICAO": "Conhecimento de Transporte Eletrônico para Outros Serviços ",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 3,
+      "TPDF_ID": 5,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "CT-e OS",
+      "TPDF_TIPO": 67
+    },
+    {
+      "TPDF_DESCRICAO": "Bilhete de Passagem Eletrônico",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 3,
+      "TPDF_ID": 6,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "BP-e",
+      "TPDF_TIPO": 63
+    },
+    {
+      "TPDF_DESCRICAO": "Bilhete de Passagem Eletrônico para Transporte Aéreo",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 3,
+      "TPDF_ID": 7,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "BP-e TA",
+      "TPDF_TIPO": 83
+    },
+    {
+      "TPDF_DESCRICAO": "Bilhete de Passagem Eletrônico de Transporte Metropolitano",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 3,
+      "TPDF_ID": 8,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "BP-e TM",
+      "TPDF_TIPO": 93
+    },
+    {
+      "TPDF_DESCRICAO": "Nota Fiscal de Energia Elétrica Eletrônica",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 4,
+      "TPDF_ID": 9,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "NF3-e",
+      "TPDF_TIPO": 66
+    },
+    {
+      "TPDF_DESCRICAO": "Nota Fiscal de Serviços Eletrônica",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 2,
+      "TPDF_ID": 10,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "NFS-e",
+      "TPDF_TIPO": 91
+    },
+    {
+      "TPDF_DESCRICAO": "Nota Fiscal de Serviço Eletrônica de Exploração de Vias",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 2,
+      "TPDF_ID": 11,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "NFS-e Via",
+      "TPDF_TIPO": 92
+    },
+    {
+      "TPDF_DESCRICAO": "Nota Fiscal de Fatura de Serviços de Comunicação Eletrônica",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 4,
+      "TPDF_ID": 12,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "NFCom",
+      "TPDF_TIPO": 62
+    },
+    {
+      "TPDF_DESCRICAO": "Declaração de Regimes Específicos",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 5,
+      "TPDF_ID": 13,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "DERE",
+      "TPDF_TIPO": 94
+    },
+    {
+      "TPDF_DESCRICAO": "Nota Fiscal da Água e Saneamento Eletrônica",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 4,
+      "TPDF_ID": 14,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "NFAg",
+      "TPDF_TIPO": 75
+    },
+    {
+      "TPDF_DESCRICAO": "Nota Fiscal Eletrônica do Gás",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 4,
+      "TPDF_ID": 15,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "NFGas",
+      "TPDF_TIPO": 76
+    },
+    {
+      "TPDF_DESCRICAO": "Conhecimento de Transporte Eletrônico Simplificado",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 3,
+      "TPDF_ID": 16,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "CT-e Simplificado",
+      "TPDF_TIPO": 97
+    },
+    {
+      "TPDF_DESCRICAO": "Declaração de Importação de Remessa",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 5,
+      "TPDF_ID": 17,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "DIR",
+      "TPDF_TIPO": 95
+    },
+    {
+      "TPDF_DESCRICAO": "Declaração Única de Importação ",
+      "TPDF_FIM_VIGENCIA": null,
+      "TPDF_GRDF_ID": 5,
+      "TPDF_ID": 18,
+      "TPDF_INICIO_VIGENCIA": "2026-01-01",
+      "TPDF_SIGLA": "Duimp",
+      "TPDF_TIPO": 96
+    }
+  ]
+}

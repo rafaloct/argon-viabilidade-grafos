@@ -1,0 +1,170 @@
+{
+  "_meta": {
+    "commit": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+    "fonte": "Receita Federal do Brasil — Calculadora de Tributos (Regime Regular), tabelas oficiais servidas em /dados-abertos (CST/cClassTrib, NCM/NBS, alíquotas de referência União/UF/município, fundamentações legais)",
+    "gerado_em": "2026-11-19T10:41:00+00:00",
+    "licenca": "MIT",
+    "linhas": 28,
+    "portaria": "Portaria Cotec nº 342/2026 — DOU 13/11/2026, Seção 1, Edição Extra B",
+    "repo": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+    "sha512_zip": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143",
+    "tabela": "UF",
+    "verificacao": {
+      "commit_sha1_conferido": true,
+      "commit_sha1_esperado_dou": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+      "metodo_extracao": "git clone pinado + replay SQLite dos scripts flyway/sql (criacao/beforeMigrate → B0001 → V0002..V0059 → afterMigrate; transação por migração quando defer_foreign_keys) + PRAGMA foreign_key_check",
+      "nota_zip": "SHA-512 refere-se ao pacote calculadora-rtc-regime-regular-1.6.1.zip distribuído na Plataforma CBS (não ao zip gerado pelo GitHub /archive). Reexecutar com --zip <pacote-oficial> para conferência binária completa. O conteúdo-fonte já está autenticado pelo SHA-1 do commit (Portaria art. 2º, §2º).",
+      "sha512_zip_conferido": null,
+      "sha512_zip_esperado_dou": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143"
+    },
+    "versao_base_dado": "V0059",
+    "versao_produto": "1.6.1"
+  },
+  "colunas": [
+    "UF_CD",
+    "UF_NOME",
+    "UF_SIGLA"
+  ],
+  "dados": [
+    {
+      "UF_CD": 11,
+      "UF_NOME": "RONDÔNIA",
+      "UF_SIGLA": "RO"
+    },
+    {
+      "UF_CD": 12,
+      "UF_NOME": "ACRE",
+      "UF_SIGLA": "AC"
+    },
+    {
+      "UF_CD": 13,
+      "UF_NOME": "AMAZONAS",
+      "UF_SIGLA": "AM"
+    },
+    {
+      "UF_CD": 14,
+      "UF_NOME": "RORAIMA",
+      "UF_SIGLA": "RR"
+    },
+    {
+      "UF_CD": 15,
+      "UF_NOME": "PARÁ",
+      "UF_SIGLA": "PA"
+    },
+    {
+      "UF_CD": 16,
+      "UF_NOME": "AMAPÁ",
+      "UF_SIGLA": "AP"
+    },
+    {
+      "UF_CD": 17,
+      "UF_NOME": "TOCANTINS",
+      "UF_SIGLA": "TO"
+    },
+    {
+      "UF_CD": 21,
+      "UF_NOME": "MARANHÃO",
+      "UF_SIGLA": "MA"
+    },
+    {
+      "UF_CD": 22,
+      "UF_NOME": "PIAUÍ",
+      "UF_SIGLA": "PI"
+    },
+    {
+      "UF_CD": 23,
+      "UF_NOME": "CEARÁ",
+      "UF_SIGLA": "CE"
+    },
+    {
+      "UF_CD": 24,
+      "UF_NOME": "RIO GRANDE DO NORTE",
+      "UF_SIGLA": "RN"
+    },
+    {
+      "UF_CD": 25,
+      "UF_NOME": "PARAÍBA",
+      "UF_SIGLA": "PB"
+    },
+    {
+      "UF_CD": 26,
+      "UF_NOME": "PERNAMBUCO",
+      "UF_SIGLA": "PE"
+    },
+    {
+      "UF_CD": 27,
+      "UF_NOME": "ALAGOAS",
+      "UF_SIGLA": "AL"
+    },
+    {
+      "UF_CD": 28,
+      "UF_NOME": "SERGIPE",
+      "UF_SIGLA": "SE"
+    },
+    {
+      "UF_CD": 29,
+      "UF_NOME": "BAHIA",
+      "UF_SIGLA": "BA"
+    },
+    {
+      "UF_CD": 31,
+      "UF_NOME": "MINAS GERAIS",
+      "UF_SIGLA": "MG"
+    },
+    {
+      "UF_CD": 32,
+      "UF_NOME": "ESPÍRITO SANTO",
+      "UF_SIGLA": "ES"
+    },
+    {
+      "UF_CD": 33,
+      "UF_NOME": "RIO DE JANEIRO",
+      "UF_SIGLA": "RJ"
+    },
+    {
+      "UF_CD": 35,
+      "UF_NOME": "SÃO PAULO",
+      "UF_SIGLA": "SP"
+    },
+    {
+      "UF_CD": 41,
+      "UF_NOME": "PARANÁ",
+      "UF_SIGLA": "PR"
+    },
+    {
+      "UF_CD": 42,
+      "UF_NOME": "SANTA CATARINA",
+      "UF_SIGLA": "SC"
+    },
+    {
+      "UF_CD": 43,
+      "UF_NOME": "RIO GRANDE DO SUL",
+      "UF_SIGLA": "RS"
+    },
+    {
+      "UF_CD": 50,
+      "UF_NOME": "MATO GROSSO DO SUL",
+      "UF_SIGLA": "MS"
+    },
+    {
+      "UF_CD": 51,
+      "UF_NOME": "MATO GROSSO",
+      "UF_SIGLA": "MT"
+    },
+    {
+      "UF_CD": 52,
+      "UF_NOME": "GOIÁS",
+      "UF_SIGLA": "GO"
+    },
+    {
+      "UF_CD": 53,
+      "UF_NOME": "DISTRITO FEDERAL",
+      "UF_SIGLA": "DF"
+    },
+    {
+      "UF_CD": 99,
+      "UF_NOME": "EXTERIOR",
+      "UF_SIGLA": "EX"
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "_meta": {
+    "commit": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+    "fonte": "Receita Federal do Brasil — Calculadora de Tributos (Regime Regular), tabelas oficiais servidas em /dados-abertos (CST/cClassTrib, NCM/NBS, alíquotas de referência União/UF/município, fundamentações legais)",
+    "gerado_em": "2026-11-19T10:41:00+00:00",
+    "licenca": "MIT",
+    "linhas": 7,
+    "portaria": "Portaria Cotec nº 342/2026 — DOU 13/11/2026, Seção 1, Edição Extra B",
+    "repo": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+    "sha512_zip": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143",
+    "tabela": "TIPO_RECEITA_BRUTA_SIMPLES_NACIONAL",
+    "verificacao": {
+      "commit_sha1_conferido": true,
+      "commit_sha1_esperado_dou": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+      "metodo_extracao": "git clone pinado + replay SQLite dos scripts flyway/sql (criacao/beforeMigrate → B0001 → V0002..V0059 → afterMigrate; transação por migração quando defer_foreign_keys) + PRAGMA foreign_key_check",
+      "nota_zip": "SHA-512 refere-se ao pacote calculadora-rtc-regime-regular-1.6.1.zip distribuído na Plataforma CBS (não ao zip gerado pelo GitHub /archive). Reexecutar com --zip <pacote-oficial> para conferência binária completa. O conteúdo-fonte já está autenticado pelo SHA-1 do commit (Portaria art. 2º, §2º).",
+      "sha512_zip_conferido": null,
+      "sha512_zip_esperado_dou": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143"
+    },
+    "versao_base_dado": "V0059",
+    "versao_produto": "1.6.1"
+  },
+  "colunas": [
+    "TRBS_ID",
+    "TRBS_CD",
+    "TRBS_DESCRICAO",
+    "TRBS_IN_COMPOE_RECEITA",
+    "TRBS_IN_IS_COMPOE_RECEITA",
+    "TRBS_FATOR_RECEITA",
+    "TRBS_IN_PENDENTE_SUSPENSO",
+    "TRBS_IN_EXIGE_ALIQUOTA",
+    "TRBS_IN_VEDADO_NAO_TRIBUTAVEL",
+    "TRBS_INICIO_VIGENCIA",
+    "TRBS_FIM_VIGENCIA"
+  ],
+  "dados": [
+    {
+      "TRBS_CD": 0,
+      "TRBS_DESCRICAO": "Não é receita bruta",
+      "TRBS_FATOR_RECEITA": 0.0,
+      "TRBS_FIM_VIGENCIA": null,
+      "TRBS_ID": 1,
+      "TRBS_INICIO_VIGENCIA": "2027-01-01",
+      "TRBS_IN_COMPOE_RECEITA": 0,
+      "TRBS_IN_EXIGE_ALIQUOTA": 0,
+      "TRBS_IN_IS_COMPOE_RECEITA": 0,
+      "TRBS_IN_PENDENTE_SUSPENSO": 0,
+      "TRBS_IN_VEDADO_NAO_TRIBUTAVEL": 0
+    },
+    {
+      "TRBS_CD": 1,
+      "TRBS_DESCRICAO": "Receita bruta - interna",
+      "TRBS_FATOR_RECEITA": 1.0,
+      "TRBS_FIM_VIGENCIA": null,
+      "TRBS_ID": 2,
+      "TRBS_INICIO_VIGENCIA": "2027-01-01",
+      "TRBS_IN_COMPOE_RECEITA": 1,
+      "TRBS_IN_EXIGE_ALIQUOTA": 1,
+      "TRBS_IN_IS_COMPOE_RECEITA": 0,
+      "TRBS_IN_PENDENTE_SUSPENSO": 0,
+      "TRBS_IN_VEDADO_NAO_TRIBUTAVEL": 1
+    },
+    {
+      "TRBS_CD": 2,
+      "TRBS_DESCRICAO": "Receita bruta - interna sem cálculo de IBS e CBS",
+      "TRBS_FATOR_RECEITA": 0.0,
+      "TRBS_FIM_VIGENCIA": null,
+      "TRBS_ID": 3,
+      "TRBS_INICIO_VIGENCIA": "2027-01-01",
+      "TRBS_IN_COMPOE_RECEITA": 1,
+      "TRBS_IN_EXIGE_ALIQUOTA": 0,
+      "TRBS_IN_IS_COMPOE_RECEITA": 0,
+      "TRBS_IN_PENDENTE_SUSPENSO": 0,
+      "TRBS_IN_VEDADO_NAO_TRIBUTAVEL": 1
+    },
+    {
+      "TRBS_CD": 3,
+      "TRBS_DESCRICAO": "Receita bruta - exportação direta",
+      "TRBS_FATOR_RECEITA": 0.0,
+      "TRBS_FIM_VIGENCIA": null,
+      "TRBS_ID": 4,
+      "TRBS_INICIO_VIGENCIA": "2027-01-01",
+      "TRBS_IN_COMPOE_RECEITA": 1,
+      "TRBS_IN_EXIGE_ALIQUOTA": 0,
+      "TRBS_IN_IS_COMPOE_RECEITA": 0,
+      "TRBS_IN_PENDENTE_SUSPENSO": 0,
+      "TRBS_IN_VEDADO_NAO_TRIBUTAVEL": 1
+    },
+    {
+      "TRBS_CD": 4,
+      "TRBS_DESCRICAO": "Receita bruta - exportação indireta",
+      "TRBS_FATOR_RECEITA": 1.0,
+      "TRBS_FIM_VIGENCIA": null,
+      "TRBS_ID": 5,
+      "TRBS_INICIO_VIGENCIA": "2027-01-01",
+      "TRBS_IN_COMPOE_RECEITA": 1,
+      "TRBS_IN_EXIGE_ALIQUOTA": 1,
+      "TRBS_IN_IS_COMPOE_RECEITA": 0,
+      "TRBS_IN_PENDENTE_SUSPENSO": 1,
+      "TRBS_IN_VEDADO_NAO_TRIBUTAVEL": 1
+    },
+    {
+      "TRBS_CD": 5,
+      "TRBS_DESCRICAO": "Receita bruta - mercado interno e exportação",
+      "TRBS_FATOR_RECEITA": 0.5,
+      "TRBS_FIM_VIGENCIA": null,
+      "TRBS_ID": 6,
+      "TRBS_INICIO_VIGENCIA": "2027-01-01",
+      "TRBS_IN_COMPOE_RECEITA": 1,
+      "TRBS_IN_EXIGE_ALIQUOTA": 1,
+      "TRBS_IN_IS_COMPOE_RECEITA": 0,
+      "TRBS_IN_PENDENTE_SUSPENSO": 0,
+      "TRBS_IN_VEDADO_NAO_TRIBUTAVEL": 1
+    },
+    {
+      "TRBS_CD": 9,
+      "TRBS_DESCRICAO": "Fornecimento incompatível com SN",
+      "TRBS_FATOR_RECEITA": 0.0,
+      "TRBS_FIM_VIGENCIA": null,
+      "TRBS_ID": 7,
+      "TRBS_INICIO_VIGENCIA": "2027-01-01",
+      "TRBS_IN_COMPOE_RECEITA": 1,
+      "TRBS_IN_EXIGE_ALIQUOTA": 0,
+      "TRBS_IN_IS_COMPOE_RECEITA": 0,
+      "TRBS_IN_PENDENTE_SUSPENSO": 0,
+      "TRBS_IN_VEDADO_NAO_TRIBUTAVEL": 0
+    }
+  ]
+}

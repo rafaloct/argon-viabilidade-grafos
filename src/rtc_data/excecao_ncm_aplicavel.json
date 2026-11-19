@@ -1,0 +1,564 @@
+{
+  "_meta": {
+    "commit": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+    "fonte": "Receita Federal do Brasil — Calculadora de Tributos (Regime Regular), tabelas oficiais servidas em /dados-abertos (CST/cClassTrib, NCM/NBS, alíquotas de referência União/UF/município, fundamentações legais)",
+    "gerado_em": "2026-11-19T10:40:59+00:00",
+    "licenca": "MIT",
+    "linhas": 76,
+    "portaria": "Portaria Cotec nº 342/2026 — DOU 13/11/2026, Seção 1, Edição Extra B",
+    "repo": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+    "sha512_zip": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143",
+    "tabela": "EXCECAO_NCM_APLICAVEL",
+    "verificacao": {
+      "commit_sha1_conferido": true,
+      "commit_sha1_esperado_dou": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+      "metodo_extracao": "git clone pinado + replay SQLite dos scripts flyway/sql (criacao/beforeMigrate → B0001 → V0002..V0059 → afterMigrate; transação por migração quando defer_foreign_keys) + PRAGMA foreign_key_check",
+      "nota_zip": "SHA-512 refere-se ao pacote calculadora-rtc-regime-regular-1.6.1.zip distribuído na Plataforma CBS (não ao zip gerado pelo GitHub /archive). Reexecutar com --zip <pacote-oficial> para conferência binária completa. O conteúdo-fonte já está autenticado pelo SHA-1 do commit (Portaria art. 2º, §2º).",
+      "sha512_zip_conferido": null,
+      "sha512_zip_esperado_dou": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143"
+    },
+    "versao_base_dado": "V0059",
+    "versao_produto": "1.6.1"
+  },
+  "colunas": [
+    "ENCM_ID",
+    "ENCM_NCM_CD",
+    "ENCM_NCMA_ID",
+    "ENCM_INICIO_VIGENCIA",
+    "ENCM_FIM_VIGENCIA"
+  ],
+  "dados": [
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 1,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 58,
+      "ENCM_NCM_CD": "02074300"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 2,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 59,
+      "ENCM_NCM_CD": "02075300"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 3,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 62,
+      "ENCM_NCM_CD": "03021"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 4,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 63,
+      "ENCM_NCM_CD": "03023"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 5,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 64,
+      "ENCM_NCM_CD": "03025100"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 6,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 65,
+      "ENCM_NCM_CD": "03025200"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 7,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 66,
+      "ENCM_NCM_CD": "03025300"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 8,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 67,
+      "ENCM_NCM_CD": "03029"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 9,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 68,
+      "ENCM_NCM_CD": "03031"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 10,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 69,
+      "ENCM_NCM_CD": "03034"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 11,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 70,
+      "ENCM_NCM_CD": "03036300"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 12,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 71,
+      "ENCM_NCM_CD": "03036400"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 13,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 72,
+      "ENCM_NCM_CD": "03036500"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 14,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 73,
+      "ENCM_NCM_CD": "03039"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 15,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 74,
+      "ENCM_NCM_CD": "03044"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 16,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 75,
+      "ENCM_NCM_CD": "03045"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 17,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 76,
+      "ENCM_NCM_CD": "03047"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 18,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 77,
+      "ENCM_NCM_CD": "03048"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 19,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 78,
+      "ENCM_NCM_CD": "03049"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 20,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 319,
+      "ENCM_NCM_CD": "030611"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 21,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 320,
+      "ENCM_NCM_CD": "03061500"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 22,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 321,
+      "ENCM_NCM_CD": "03063100"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 23,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 322,
+      "ENCM_NCM_CD": "03063400"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 24,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 323,
+      "ENCM_NCM_CD": "03063910"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 25,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 336,
+      "ENCM_NCM_CD": "11010010"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 26,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 337,
+      "ENCM_NCM_CD": "11022000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 27,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 338,
+      "ENCM_NCM_CD": "11029000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 28,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 340,
+      "ENCM_NCM_CD": "11062000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 29,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 344,
+      "ENCM_NCM_CD": "11041900"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 30,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 345,
+      "ENCM_NCM_CD": "11041200"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 31,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 346,
+      "ENCM_NCM_CD": "11042300"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 32,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 347,
+      "ENCM_NCM_CD": "11042200"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 33,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 362,
+      "ENCM_NCM_CD": "0711"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 34,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 363,
+      "ENCM_NCM_CD": "07133319"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 35,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 364,
+      "ENCM_NCM_CD": "07133329"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 36,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 365,
+      "ENCM_NCM_CD": "07133399"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 37,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 366,
+      "ENCM_NCM_CD": "07133590"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 38,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 367,
+      "ENCM_NCM_CD": "0701"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 39,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 368,
+      "ENCM_NCM_CD": "07020000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 40,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 369,
+      "ENCM_NCM_CD": "0703"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 41,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 370,
+      "ENCM_NCM_CD": "0704"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 42,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 371,
+      "ENCM_NCM_CD": "0705"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 43,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 372,
+      "ENCM_NCM_CD": "0706"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 44,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 373,
+      "ENCM_NCM_CD": "07070000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 45,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 374,
+      "ENCM_NCM_CD": "0708"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 46,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 375,
+      "ENCM_NCM_CD": "0709"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 47,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 376,
+      "ENCM_NCM_CD": "0710"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 48,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 379,
+      "ENCM_NCM_CD": "0812"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 49,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 380,
+      "ENCM_NCM_CD": "08140000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 50,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 381,
+      "ENCM_NCM_CD": "0803"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 51,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 382,
+      "ENCM_NCM_CD": "0804"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 52,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 383,
+      "ENCM_NCM_CD": "0805"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 53,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 384,
+      "ENCM_NCM_CD": "0806"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 54,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 385,
+      "ENCM_NCM_CD": "0807"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 55,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 386,
+      "ENCM_NCM_CD": "0808"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 56,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 387,
+      "ENCM_NCM_CD": "0809"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 57,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 388,
+      "ENCM_NCM_CD": "0810"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 58,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 389,
+      "ENCM_NCM_CD": "0811"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 59,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 390,
+      "ENCM_NCM_CD": "08011"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 60,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 391,
+      "ENCM_NCM_CD": "100620"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 61,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 392,
+      "ENCM_NCM_CD": "100630"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 62,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 393,
+      "ENCM_NCM_CD": "10064000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 63,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 569,
+      "ENCM_NCM_CD": "90213991"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 64,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 570,
+      "ENCM_NCM_CD": "90213999"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 65,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 574,
+      "ENCM_NCM_CD": "90221991"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 66,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 983,
+      "ENCM_NCM_CD": "07095"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": "2026-01-01",
+      "ENCM_ID": 67,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 984,
+      "ENCM_NCM_CD": "07108000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 68,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 569,
+      "ENCM_NCM_CD": "90213991"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 69,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 570,
+      "ENCM_NCM_CD": "90213999"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 70,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 574,
+      "ENCM_NCM_CD": "90221991"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 71,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 362,
+      "ENCM_NCM_CD": "07141000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 72,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 362,
+      "ENCM_NCM_CD": "07142000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 73,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 362,
+      "ENCM_NCM_CD": "07143000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 74,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 362,
+      "ENCM_NCM_CD": "07144000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 75,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 362,
+      "ENCM_NCM_CD": "07145000"
+    },
+    {
+      "ENCM_FIM_VIGENCIA": null,
+      "ENCM_ID": 76,
+      "ENCM_INICIO_VIGENCIA": "2026-01-01",
+      "ENCM_NCMA_ID": 362,
+      "ENCM_NCM_CD": "07149000"
+    }
+  ]
+}

@@ -1,0 +1,753 @@
+{
+  "_meta": {
+    "commit": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+    "fonte": "Receita Federal do Brasil — Calculadora de Tributos (Regime Regular), tabelas oficiais servidas em /dados-abertos (CST/cClassTrib, NCM/NBS, alíquotas de referência União/UF/município, fundamentações legais)",
+    "gerado_em": "2026-11-19T10:40:59+00:00",
+    "licenca": "MIT",
+    "linhas": 90,
+    "portaria": "Portaria Cotec nº 342/2026 — DOU 13/11/2026, Seção 1, Edição Extra B",
+    "repo": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+    "sha512_zip": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143",
+    "tabela": "ATOR",
+    "verificacao": {
+      "commit_sha1_conferido": true,
+      "commit_sha1_esperado_dou": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+      "metodo_extracao": "git clone pinado + replay SQLite dos scripts flyway/sql (criacao/beforeMigrate → B0001 → V0002..V0059 → afterMigrate; transação por migração quando defer_foreign_keys) + PRAGMA foreign_key_check",
+      "nota_zip": "SHA-512 refere-se ao pacote calculadora-rtc-regime-regular-1.6.1.zip distribuído na Plataforma CBS (não ao zip gerado pelo GitHub /archive). Reexecutar com --zip <pacote-oficial> para conferência binária completa. O conteúdo-fonte já está autenticado pelo SHA-1 do commit (Portaria art. 2º, §2º).",
+      "sha512_zip_conferido": null,
+      "sha512_zip_esperado_dou": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143"
+    },
+    "versao_base_dado": "V0059",
+    "versao_produto": "1.6.1"
+  },
+  "colunas": [
+    "ATOR_ID",
+    "ATOR_DESCRICAO",
+    "ATOR_GRAT_ID",
+    "ATOR_INICIO_VIGENCIA",
+    "ATOR_FIM_VIGENCIA",
+    "ATOR_ORDEM"
+  ],
+  "dados": [
+    {
+      "ATOR_DESCRICAO": "Praça de Pedágio",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 13,
+      "ATOR_ID": 1,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Empresa com projeto habilitado (Lei nº 9.440/1997, art. 11-C)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 16,
+      "ATOR_ID": 2,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Empresa com projeto habilitado (Lei nº 9.826/1999, arts. 1º a 4º)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 16,
+      "ATOR_ID": 3,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Agente financeiro do FGTS  (exceto CEF)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 7,
+      "ATOR_ID": 4,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Estabelecimento bancário (exceto CEF)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 7,
+      "ATOR_ID": 5,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Instituição financeira",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 7,
+      "ATOR_ID": 6,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Prestadora de plano de assistência funerária",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 8,
+      "ATOR_ID": 7,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Prestadora de plano de assistência à saúde",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 8,
+      "ATOR_ID": 8,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Intermediadora de plano de assistência à saúde",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 8,
+      "ATOR_ID": 9,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Operadora de concursos de prognósticos",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 8,
+      "ATOR_ID": 10,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 4
+    },
+    {
+      "ATOR_DESCRICAO": "Prestadora de plano de assistência à saúde de animais domésticos",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 8,
+      "ATOR_ID": 11,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 5
+    },
+    {
+      "ATOR_DESCRICAO": "Prestador de serviço de transporte de bens",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 13,
+      "ATOR_ID": 12,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Empresa autorizada a operar em ZPE",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 14,
+      "ATOR_ID": 13,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Produtor rural não contribuinte",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 3,
+      "ATOR_ID": 14,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Transportador autônomo de carga pessoa física não contribuinte",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 3,
+      "ATOR_ID": 15,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Órgão da administração pública direta, autarquia ou fundação pública",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 5,
+      "ATOR_ID": 16,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Entidade de saúde imune ao IBS/CBS com CEBAS e comprovação de prestação ao SUS",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 6,
+      "ATOR_ID": 17,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Taxista (condutor autônomo de passageiros) com autorização, permissão ou concessão",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 3,
+      "ATOR_ID": 18,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Pessoa com deficiência ou transtorno do espectro autista",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 3,
+      "ATOR_ID": 19,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 4
+    },
+    {
+      "ATOR_DESCRICAO": "Instituição Científica, Tecnológica e de Inovação (ICT) sem fins lucrativos",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 17,
+      "ATOR_ID": 20,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Fundação de apoio credenciada na forma da lei",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 17,
+      "ATOR_ID": 21,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Contribuinte sujeito ao regime regular do IBS e da CBS",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 1,
+      "ATOR_ID": 22,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Agente operador do FGTS (Caixa Econômica Federal)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 7,
+      "ATOR_ID": 23,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 4
+    },
+    {
+      "ATOR_DESCRICAO": "Seguradora",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 7,
+      "ATOR_ID": 24,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 5
+    },
+    {
+      "ATOR_DESCRICAO": "Resseguradora",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 7,
+      "ATOR_ID": 25,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 6
+    },
+    {
+      "ATOR_DESCRICAO": "Instituição financeira domiciliada no exterior",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 7,
+      "ATOR_ID": 26,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 7
+    },
+    {
+      "ATOR_DESCRICAO": "Sociedade cooperativa",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 9,
+      "ATOR_ID": 27,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Associado da cooperativa",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 9,
+      "ATOR_ID": 28,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Associado da cooperativa sujeito ao regime regular do IBS e da CBS",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 9,
+      "ATOR_ID": 29,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Contribuinte estabelecido fora da ZFM",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 15,
+      "ATOR_ID": 30,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Contribuinte habilitado na ZFM (regime regular ou Simples Nacional)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 15,
+      "ATOR_ID": 31,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Indústria incentivada habilitada na ZFM",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 15,
+      "ATOR_ID": 32,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Contribuinte estabelecido fora de Área de Livre Comércio (ALC)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 15,
+      "ATOR_ID": 33,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 4
+    },
+    {
+      "ATOR_DESCRICAO": "Contribuinte habilitado em Área de Livre Comércio (ALC) (regime regular ou Simples Nacional)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 15,
+      "ATOR_ID": 34,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 5
+    },
+    {
+      "ATOR_DESCRICAO": "Instituição privada de ensino superior aderente ao Prouni",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 17,
+      "ATOR_ID": 35,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Associação ou clube esportivo filiado ao órgão estadual ou federal responsável pela coordenação dos desportos",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 17,
+      "ATOR_ID": 36,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 4
+    },
+    {
+      "ATOR_DESCRICAO": "Sociedade com sócio brasileiro com no mínimo 20% do capital social",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 17,
+      "ATOR_ID": 37,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 5
+    },
+    {
+      "ATOR_DESCRICAO": "Agência de turismo",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 12,
+      "ATOR_ID": 38,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Profissional de atividade intelectual submetida a conselho profissional (art. 127)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 17,
+      "ATOR_ID": 39,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 6
+    },
+    {
+      "ATOR_DESCRICAO": "Prestador de transporte público coletivo de passageiros ferroviário e hidroviário (urbano, semiurbano e metropolitano) sob autorização, permissão ou concessão",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 13,
+      "ATOR_ID": 40,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Prestador de transporte público coletivo de passageiros rodoviário e metroviário (urbano, semiurbano e metropolitano) sob autorização, permissão ou concessão",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 13,
+      "ATOR_ID": 41,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 4
+    },
+    {
+      "ATOR_DESCRICAO": "União",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 5,
+      "ATOR_ID": 42,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Estado",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 5,
+      "ATOR_ID": 43,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Distrito Federal",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 5,
+      "ATOR_ID": 44,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 4
+    },
+    {
+      "ATOR_DESCRICAO": "Município",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 5,
+      "ATOR_ID": 45,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 5
+    },
+    {
+      "ATOR_DESCRICAO": "Autarquia",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 5,
+      "ATOR_ID": 46,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 6
+    },
+    {
+      "ATOR_DESCRICAO": "Fundação pública",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 5,
+      "ATOR_ID": 47,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 7
+    },
+    {
+      "ATOR_DESCRICAO": "Empresa pública prestadora de serviço postal",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 5,
+      "ATOR_ID": 48,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 8
+    },
+    {
+      "ATOR_DESCRICAO": "Entidade religiosa ou templo de qualquer culto (inclui organizações assistenciais e beneficentes)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 6,
+      "ATOR_ID": 49,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Partido político (inclui institutos e fundações)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 6,
+      "ATOR_ID": 50,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Entidade sindical dos trabalhadores",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 6,
+      "ATOR_ID": 51,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 4
+    },
+    {
+      "ATOR_DESCRICAO": "Instituição de educação sem fins lucrativos",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 6,
+      "ATOR_ID": 52,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 5
+    },
+    {
+      "ATOR_DESCRICAO": "Instituição de assistência social sem fins lucrativos",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 6,
+      "ATOR_ID": 53,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 6
+    },
+    {
+      "ATOR_DESCRICAO": "Condomínio edilício não optante pelo regime regular (condições do art. 26, § 2º, II)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 3,
+      "ATOR_ID": 54,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 5
+    },
+    {
+      "ATOR_DESCRICAO": "Coletor incentivado de resíduos sólidos",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 3,
+      "ATOR_ID": 55,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 6
+    },
+    {
+      "ATOR_DESCRICAO": "Pessoa física não contribuinte do IBS e da CBS",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 3,
+      "ATOR_ID": 56,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 7
+    },
+    {
+      "ATOR_DESCRICAO": "Microempreendedor Individual (MEI)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 2,
+      "ATOR_ID": 57,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Fundo garantidor ou executor de políticas públicas previsto em lei",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 7,
+      "ATOR_ID": 58,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 8
+    },
+    {
+      "ATOR_DESCRICAO": "Bar ou restaurante",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 12,
+      "ATOR_ID": 59,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Setor elétrico (geração, comercialização, distribuição e transmissão)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 11,
+      "ATOR_ID": 60,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Fundo de Investimento Imobiliário (FII)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 4,
+      "ATOR_ID": 61,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Fundo de Investimento nas Cadeias Produtivas do Agronegócio (Fiagro)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 4,
+      "ATOR_ID": 62,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Fundo de investimento com patrimônio constituído exclusivamente por ativos financeiros permitidos pela CVM",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 4,
+      "ATOR_ID": 63,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Empresa comercial exportadora",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 14,
+      "ATOR_ID": 64,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Operador de loja franca",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 14,
+      "ATOR_ID": 65,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Companhia aérea operadora de aeronaves exclusivamente em tráfego internacional",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 14,
+      "ATOR_ID": 66,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 4
+    },
+    {
+      "ATOR_DESCRICAO": "Empresa sediada no exterior (contratante)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 14,
+      "ATOR_ID": 67,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 5
+    },
+    {
+      "ATOR_DESCRICAO": "Beneficiário habilitado do Reporto",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 14,
+      "ATOR_ID": 68,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 6
+    },
+    {
+      "ATOR_DESCRICAO": "Beneficiário habilitado do Reidi",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 14,
+      "ATOR_ID": 69,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 7
+    },
+    {
+      "ATOR_DESCRICAO": "Beneficiário previamente habilitado do Renaval",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 14,
+      "ATOR_ID": 70,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 8
+    },
+    {
+      "ATOR_DESCRICAO": "Beneficiário do Rehidro",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 14,
+      "ATOR_ID": 71,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 9
+    },
+    {
+      "ATOR_DESCRICAO": "Indústria habilitada em Área de Livre Comércio (ALC) sujeita ao regime regular do IBS e da CBS",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 15,
+      "ATOR_ID": 72,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 6
+    },
+    {
+      "ATOR_DESCRICAO": "Contribuinte do regime regular que promova industrialização destinada à exportação",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 14,
+      "ATOR_ID": 73,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 10
+    },
+    {
+      "ATOR_DESCRICAO": "Central petroquímica autorizada pela ANP",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 10,
+      "ATOR_ID": 74,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 1
+    },
+    {
+      "ATOR_DESCRICAO": "Unidade de Processamento de Gás Natural",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 10,
+      "ATOR_ID": 75,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Refinaria de petróleo ou suas bases",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 10,
+      "ATOR_ID": 76,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Usina de Álcool",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 10,
+      "ATOR_ID": 77,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 4
+    },
+    {
+      "ATOR_DESCRICAO": "Formulador de combustíveis",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 10,
+      "ATOR_ID": 78,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 5
+    },
+    {
+      "ATOR_DESCRICAO": "Importador",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 10,
+      "ATOR_ID": 79,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 6
+    },
+    {
+      "ATOR_DESCRICAO": "Nanoempreendedor",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 3,
+      "ATOR_ID": 80,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 8
+    },
+    {
+      "ATOR_DESCRICAO": "Hotelaria, Parques de Diversão e Parques Temáticos",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 12,
+      "ATOR_ID": 81,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    },
+    {
+      "ATOR_DESCRICAO": "Aviação regional doméstica",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 13,
+      "ATOR_ID": 82,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 5
+    },
+    {
+      "ATOR_DESCRICAO": "Associado da cooperativa sujeito ao regime regular",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 9,
+      "ATOR_ID": 83,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 4
+    },
+    {
+      "ATOR_DESCRICAO": "Cooperativa Singular",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 9,
+      "ATOR_ID": 84,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 5
+    },
+    {
+      "ATOR_DESCRICAO": "Federação ou Confederação de Cooperativas",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 9,
+      "ATOR_ID": 85,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 6
+    },
+    {
+      "ATOR_DESCRICAO": "Distribuidor de energia elétrica",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 11,
+      "ATOR_ID": 86,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 2
+    },
+    {
+      "ATOR_DESCRICAO": "Administradora de consórcio",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 7,
+      "ATOR_ID": 87,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 9
+    },
+    {
+      "ATOR_DESCRICAO": "Distribuidor de combustível",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 10,
+      "ATOR_ID": 88,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 7
+    },
+    {
+      "ATOR_DESCRICAO": "Postos de combustível e grandes consumidores",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 10,
+      "ATOR_ID": 89,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 8
+    },
+    {
+      "ATOR_DESCRICAO": "Participante do Sistema de Compensação de Energia Elétrica (Lei nº 14.300/2022)",
+      "ATOR_FIM_VIGENCIA": null,
+      "ATOR_GRAT_ID": 11,
+      "ATOR_ID": 90,
+      "ATOR_INICIO_VIGENCIA": "2026-01-01",
+      "ATOR_ORDEM": 3
+    }
+  ]
+}
