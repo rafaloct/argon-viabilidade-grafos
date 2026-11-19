@@ -2018,9 +2018,10 @@
               </div>
               <div class="form-group">
                 <label>Regime de Consumo</label>
-                <select id="regimeConsumo" title="Sistema atual (ICMS+PIS/COFINS) ou IVA dual pós-Reforma (2033)">
+                <select id="regimeConsumo" title="Sistema atual (ICMS+PIS/COFINS), IVA dual pleno (2033) ou transição ano a ano da Reforma (LC 214/2025)">
                   <option value="legado" selected>Atual — ICMS + PIS/COFINS</option>
                   <option value="iva_dual">Reforma — IBS + CBS (cenário 2033)</option>
+                  <option value="iva_dual_transicao">Reforma — transição 2026→2033 (ano a ano)</option>
                 </select>
               </div>
               <div class="form-group" data-cond="cesta">
@@ -3424,7 +3425,7 @@
         case 'subproduto': return ['INDUSTRIA', 'AGROPECUARIA'].includes(setor);
         case 'bom':        return ['INDUSTRIA', 'AGROPECUARIA'].includes(setor);
         case 'st':         return !!(st && st.checked);
-        case 'cesta':      return consumo === 'iva_dual';
+        case 'cesta':      return consumo === 'iva_dual' || consumo === 'iva_dual_transicao';
         default:           return true;
       }
     }
