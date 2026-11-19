@@ -10,10 +10,12 @@ byte-for-byte equivalente ao script legado em legacy/.
 from __future__ import annotations
 import dataclasses
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 from src import legal
 from src import rtc_fonte as _rtc_fonte
+from src import rtc_tables
 
 
 # ==============================================================================
@@ -46,6 +48,13 @@ GRAPH_FORMULA_LABELS = {
     "icms_credito_entradas": "Crédito de ICMS das entradas (MP + material secundário/embalagem + energia)",
     "icms_credito_ciap": "CIAP — crédito de ICMS do ativo imobilizado em 48 avos (opt-in L7; zero no legado)",
     "saldo_credor_icms": "Excedente de créditos sobre débitos de ICMS (compensável; zero no legado)",
+    "iva_debito": "Débito do IVA dual (CBS + IBS-UF + IBS-Mun) sobre a ROB à alíquota efetiva do ano civil (opt-in transição)",
+    "iva_credito_entradas": "Crédito do IVA das entradas — espelho do ICMS (MP + material secundário/embalagem + energia)",
+    "iva_credito_ativo": "Crédito do IVA do ativo imobilizado — espelho CIAP (1/48 avos × 12, anos 1-4; IVA real permite apropriação integral)",
+    "iva_liquido": "IVA dual líquido a recolher (débito − créditos; piso zero no modo detalhado)",
+    "iva_saldo_credor": "Excedente de créditos de IVA sobre débitos (compensável/devolvível; modo detalhado)",
+    "icms_transicao_part": "Parcela de ICMS na dedução — ICMS a recolher × fator da fase de transição (90%→60% em 2029-32, zero 2033+)",
+    "pis_cofins_part": "Parcela de PIS/COFINS na dedução — integral em 2026, extintos a partir de 2027",
     "icms_st_rob_interestadual": "Parcela da ROB destinada a outros UFs (ROB x pct_vendas_interestaduais; opt-in ICMS-ST)",
     "icms_st_base_st": "PVPA = receita interestadual x (1 + MVA ajustada) — base de cálculo presumida do ICMS-ST",
     "icms_st_proprio_interestadual": "ICMS próprio da operação interestadual (receita interestadual x alíquota interestadual)",
@@ -170,11 +179,36 @@ class MinimumViableProjectInputs:
     # Reforma Tributária do Consumo (EC 132/2023 + LC 214/2025) — parâmetros consultivos
     produto_cesta_basica: Optional[bool] = None  # None → inferência pelo nome do produto (Anexo I LC 214/2025)
     aliquota_referencia_iva: float = 0.265  # Alíquota de referência estimada IVA dual (IBS+CBS)
-    ncm_produto: Optional[str] = None  # NCM 8 dígitos do produto principal (override consultivo; casos-base TO trazem NCM curado — lastro Portaria Cotec 342/2026, não altera cálculo)
+    ncm_produto: Optional[str] = None  # NCM 8 dígitos do produto principal (override consultivo; casos-base TO trazem NCM curado — lastro Portaria Cotec 342/2026)
+
+    # Transição do IVA dual (TRIB-5 / fatia F2 do plano RTC, §7-F2 — OPT-IN;
+    # defaults preservam o Golden Master. Só vigoram quando
+    # regime_consumo == "iva_dual_transicao").
+    #
+    # O horizonte da planilha é relativo (Ano 1..6); ano_inicio_operacao
+    # ancora o Ano 1 ao calendário civil para aplicar o blend LC 214
+    # arts. 343-348. None → ano corrente da avaliação.
+    ano_inicio_operacao: Optional[int] = None
+    # Código IBGE do município (7 dígitos) — base da alíquota IBS municipal
+    # oficial quando publicada. None → resolvido por municipio/uf na tabela
+    # MUNICIPIO do snapshot RTC (fallback None em homônimos sem UF).
+    codigo_ibge_municipio: Optional[int] = None
+    # Cenário da alíquota de referência do IVA (ainda não fixada por
+    # resolução): "trava_265" (trava do ADCT art. 127 EC 132 — default),
+    # "oficial" (tabelas oficiais do snapshot quando vigentes; hoje só há
+    # o ano-teste 2026 → fallback honesto à trava), "estresse_28" (cenário
+    # alto ~28%) ou "manual" (usa aliquota_referencia_iva).
+    cenario_aliquota_iva: str = "trava_265"
+    # Split CBS × IBS da referência: NT SERT/MF estima CBS ≈ 8,8–9% e IBS
+    # ≈ 17,5% dentro de 26,5% (TCU: CBS 11,3%). pct_cbs_sobre_iva_ref e
+    # pct_ibs_mun_sobre_ibs (parcela municipal do IBS, rateio típico ~1/4)
+    # parametrizam a decomposição — documentada como premissa modeladora.
+    pct_cbs_sobre_iva_ref: float = 0.34
+    pct_ibs_mun_sobre_ibs: float = 0.25
 
     # Modos de cálculo efetivos (M28) — "legado" preserva o Golden Master certificado
     regime_tributario: str = "legado"  # legado | lucro_real | lucro_presumido | simples_anexo_ii
-    regime_consumo: str = "legado"  # legado (ICMS+PIS/COFINS) | iva_dual (IBS+CBS cenário 2033)
+    regime_consumo: str = "legado"  # legado (ICMS+PIS/COFINS) | iva_dual (IBS+CBS cenário 2033) | iva_dual_transicao (blend ano a ano LC 214 arts. 343-348)
 
     # Cluster 6: CAPEX adicional / pré-operacional (M30 — categorias do documento legado)
     veiculo_total_rs: float = 0.0
@@ -517,10 +551,17 @@ class FinancialViabilityDAG:
             "manteiga", "sardinha", "atum", "salame", "defumado", "embutido",
         )
         nome_produtos = f"{inp.produto_principal} {inp.subproduto_nome}".lower()
+        # G3 (plano RTC): quando ncm_produto resolve na tabela NCM_APLICAVEL
+        # do snapshot RFB, a classificação oficial (cClassTrib → reduções)
+        # tem precedência sobre a heurística por palavras-chave; redução de
+        # 100% nos três tributos = alíquota zero (Anexo I — cesta básica).
+        # produto_cesta_basica explícito continua soberano sobre ambos.
+        ncm_classif = rtc_tables.classificar_ncm(inp.ncm_produto) if inp.ncm_produto else None
+        cesta_kw = any(k in nome_produtos for k in CESTA_BASICA_KW)
         cesta_basica = (
             inp.produto_cesta_basica
             if inp.produto_cesta_basica is not None
-            else any(k in nome_produtos for k in CESTA_BASICA_KW)
+            else (ncm_classif["aliquota_zero"] if ncm_classif is not None else cesta_kw)
         )
         SIMPLES_ANEXO_II = [
             (180_000.0, 0.040, 0.0), (360_000.0, 0.073, 5_940.0),
@@ -537,7 +578,23 @@ class FinancialViabilityDAG:
         aliq_iva_dual = 0.0 if cesta_basica else inp.aliquota_referencia_iva
         iva_dual = [r * aliq_iva_dual for r in rob]
 
-        icms_debito = [r * inp.aliquota_icms_vendas for r in rob]
+        # G1 (plano RTC §7-F2): no modo de transição, a alíquota interna
+        # modal de ICMS deriva da UF pela tabela jurisdicional COMSEFAZ —
+        # TO corrige para 20% (Lei nº 4.141/2023). Override manual:
+        # aliquota_icms_vendas fora do default legado (0.17) prevalece.
+        transicao_ativa = inp.regime_consumo == "iva_dual_transicao"
+        if transicao_ativa and inp.aliquota_icms_vendas == 0.17:
+            aliq_uf = rtc_tables.aliquota_icms_modal_uf(inp.uf)
+            if aliq_uf is not None:
+                aliquota_icms_operacao = aliq_uf
+                fonte_aliquota_icms = "tabela_modal_uf_comsefaz"
+            else:
+                aliquota_icms_operacao = inp.aliquota_icms_vendas
+                fonte_aliquota_icms = "input_aliquota_icms_vendas_fallback_uf_ausente"
+        else:
+            aliquota_icms_operacao = inp.aliquota_icms_vendas
+            fonte_aliquota_icms = "input_aliquota_icms_vendas"
+        icms_debito = [r * aliquota_icms_operacao for r in rob]
         gastos_gerais_icms = [custo_mp[t] + custo_ms[t] + custo_emb[t] + custo_energia[t] for t in range(n_years)]
         # L7 (auditoria científica, opt-in — vault doc 15): a convenção legada
         # aplica uma única alíquota a débitos e créditos e ignora o CIAP
@@ -550,7 +607,7 @@ class FinancialViabilityDAG:
         aliquota_compras_icms = (
             inp.aliquota_icms_compras
             if inp.aliquota_icms_compras is not None
-            else inp.aliquota_icms_vendas
+            else aliquota_icms_operacao
         )
         if inp.icms_credito_detalhado:
             icms_credito_entradas = [g * aliquota_compras_icms for g in gastos_gerais_icms]
@@ -572,7 +629,7 @@ class FinancialViabilityDAG:
         else:
             # Convenção legada simplificada (paridade planilha): crédito de
             # entradas à alíquota de vendas, sem CIAP e sem piso/saldo credor.
-            icms_credito_entradas = [g * inp.aliquota_icms_vendas for g in gastos_gerais_icms]
+            icms_credito_entradas = [g * aliquota_icms_operacao for g in gastos_gerais_icms]
             ciap_base = 0.0
             ciap_credito_mensal = 0.0
             icms_credito_ciap = [0.0] * n_years
@@ -581,12 +638,128 @@ class FinancialViabilityDAG:
             saldo_credor_icms = [0.0] * n_years
         pis_cofins = [r * inp.aliquota_pis_cofins_vendas for r in rob]
 
+        # TRIB-5 / fatia F2 (plano RTC §7-F2 — OPT-IN): modo "iva_dual_transicao".
+        # Cada ano t do horizonte ancora ao ano civil ano_inicio_operacao + t
+        # e a dedução de vendas compõe, por fase da LC 214/2025 arts. 343-348:
+        #   deducoes[t] = icms_recolher×fator_icms + pis_cofins×fator_pis + iva_líquido
+        # com créditos de IVA ESPELHANDO a apuração do ICMS (G4: entradas à
+        # alíquota efetiva do ano + espelho do CIAP no modo detalhado, piso
+        # zero e saldo credor). O ano-teste 2026 (CBS 0,9% + IBS 0,1%) é
+        # integralmente compensável → efeito líquido nulo na dedução.
+        serie_transicao: List[Dict[str, Any]] = []
+        iva_debito = [0.0] * n_years
+        iva_credito_entradas = [0.0] * n_years
+        iva_credito_ativo = [0.0] * n_years
+        iva_liquido = [0.0] * n_years
+        iva_saldo_credor = [0.0] * n_years
+        icms_part = list(icms_recolher)
+        pis_part = list(pis_cofins)
+        deducoes_transicao: Optional[List[float]] = None
+        ano_inicio: Optional[int] = None
+        codigo_ibge_resolvido: Optional[int] = None
+        ref_iva_efetiva: Optional[float] = None
+        fonte_ref_iva: Optional[str] = None
+        split_iva_ref: Optional[Dict[str, float]] = None
+        if transicao_ativa:
+            ano_inicio = inp.ano_inicio_operacao or datetime.now().year
+            codigo_ibge_resolvido = (
+                inp.codigo_ibge_municipio
+                if inp.codigo_ibge_municipio is not None
+                else rtc_tables.resolver_codigo_ibge(inp.municipio, inp.uf)
+            )
+            ref_iva_efetiva, fonte_ref_iva = rtc_tables.aliquota_iva_referencia(
+                inp.cenario_aliquota_iva, inp.aliquota_referencia_iva
+            )
+            cbs_ref = ref_iva_efetiva * inp.pct_cbs_sobre_iva_ref
+            ibs_uf_ref = ref_iva_efetiva * (1.0 - inp.pct_cbs_sobre_iva_ref) * (1.0 - inp.pct_ibs_mun_sobre_ibs)
+            ibs_mun_ref = ref_iva_efetiva * (1.0 - inp.pct_cbs_sobre_iva_ref) * inp.pct_ibs_mun_sobre_ibs
+            split_iva_ref = {"cbs": cbs_ref, "ibs_uf": ibs_uf_ref, "ibs_mun": ibs_mun_ref}
+            red_pct = (ncm_classif or {}).get("reducao_pct") or {}
+            red_fator = {
+                "cbs": 1.0 - (red_pct.get("cbs", 0.0) / 100.0),
+                "ibs_uf": 1.0 - (red_pct.get("ibs_uf", 0.0) / 100.0),
+                "ibs_mun": 1.0 - (red_pct.get("ibs_mun", 0.0) / 100.0),
+            }
+            teste_2026 = rtc_tables.aliquota_teste_2026()
+            deducoes_transicao = []
+            icms_part, pis_part = [], []
+            for t in range(n_years):
+                ano = ano_inicio + t
+                fase = rtc_tables.fase_transicao(ano)
+                if ano <= 2026:
+                    cbs_e = teste_2026["cbs"]
+                    ibs_uf_e = teste_2026["ibs_uf"]
+                    ibs_mun_e = teste_2026["ibs_mun"]
+                elif ano <= 2028:
+                    cbs_e = max(0.0, cbs_ref - rtc_tables.CBS_DESCONTO_TRANSICAO_PP)
+                    ibs_uf_e = rtc_tables.IBS_TESTE_2027_28_UF
+                    ibs_mun_e = rtc_tables.IBS_TESTE_2027_28_MUN
+                elif ano <= 2032:
+                    ramp = fase["ibs_fator"]
+                    cbs_e, ibs_uf_e, ibs_mun_e = cbs_ref, ibs_uf_ref * ramp, ibs_mun_ref * ramp
+                else:
+                    cbs_e, ibs_uf_e, ibs_mun_e = cbs_ref, ibs_uf_ref, ibs_mun_ref
+                if cesta_basica:
+                    cbs_e = ibs_uf_e = ibs_mun_e = 0.0
+                else:
+                    cbs_e *= red_fator["cbs"]
+                    ibs_uf_e *= red_fator["ibs_uf"]
+                    ibs_mun_e *= red_fator["ibs_mun"]
+                iva_eff = cbs_e + ibs_uf_e + ibs_mun_e
+                iva_debito[t] = rob[t] * iva_eff
+                # Crédito de entradas espelha a convenção do ICMS (G4): mesma
+                # base (MP + material secundário/embalagem + energia) à
+                # alíquota efetiva do ano. No modo detalhado entra também o
+                # espelho do CIAP (1/48 avos × 12, anos 1-4) + piso zero e
+                # saldo credor; na simplificada, apenas entradas sem piso —
+                # idêntico ao legado. Nota: o IVA real permite apropriação
+                # integral imediata do crédito do ativo — o espelho CIAP é
+                # deliberadamente conservador.
+                iva_credito_entradas[t] = gastos_gerais_icms[t] * iva_eff
+                if inp.icms_credito_detalhado:
+                    iva_credito_ativo[t] = (
+                        ciap_base * iva_eff / 48.0 * 12.0 if t < 4 else 0.0
+                    )
+                    apur = iva_debito[t] - iva_credito_entradas[t] - iva_credito_ativo[t]
+                    iva_liquido[t] = max(0.0, apur)
+                    iva_saldo_credor[t] = max(0.0, -apur)
+                else:
+                    iva_credito_ativo[t] = 0.0
+                    iva_liquido[t] = iva_debito[t] - iva_credito_entradas[t]
+                    iva_saldo_credor[t] = 0.0
+                # 2026: o IVA-teste é integralmente compensável com
+                # PIS/COFINS e ICMS devidos → efeito líquido nulo na dedução.
+                iva_na_deducao = 0.0 if ano <= 2026 else iva_liquido[t]
+                icms_part.append(icms_recolher[t] * fase["icms_fator"])
+                pis_part.append(pis_cofins[t] * fase["pis_cofins_fator"])
+                deducoes_transicao.append(icms_part[t] + pis_part[t] + iva_na_deducao)
+                serie_transicao.append({
+                    "ano_rel": t + 1,
+                    "ano_civil": ano,
+                    "fase": fase["fase"],
+                    "icms_fator": fase["icms_fator"],
+                    "aliquota_icms_efetiva_pct": round(aliquota_icms_operacao * 100, 2),
+                    "cbs_pct": round(cbs_e * 100, 3),
+                    "ibs_uf_pct": round(ibs_uf_e * 100, 3),
+                    "ibs_mun_pct": round(ibs_mun_e * 100, 3),
+                    "iva_efetivo_pct": round(iva_eff * 100, 3),
+                    "icms_rs": round(icms_part[t], 2),
+                    "pis_cofins_rs": round(pis_part[t], 2),
+                    "iva_debito_rs": round(iva_debito[t], 2),
+                    "iva_credito_rs": round(iva_credito_entradas[t] + iva_credito_ativo[t], 2),
+                    "iva_liquido_rs": round(iva_liquido[t], 2),
+                    "deducao_total_rs": round(deducoes_transicao[t], 2),
+                })
+
         # Tributo sobre o consumo efetivamente recolhido, conforme o regime de cálculo:
         # - simples_anexo_ii: DAS unificado substitui ICMS+PIS/COFINS (+IRPJ/CSLL/CPP)
         # - iva_dual: IBS+CBS do cenário pleno 2033 (0% cesta básica — Anexo I LC 214/2025)
+        # - iva_dual_transicao: blend ano a ano da transição (série acima)
         # - legado: ICMS a recolher (débito−crédito) + PIS/COFINS (paridade planilha)
         if inp.regime_tributario == "simples_anexo_ii":
             deducoes_vendas = list(das_simples)
+        elif deducoes_transicao is not None:
+            deducoes_vendas = list(deducoes_transicao)
         elif inp.regime_consumo == "iva_dual":
             deducoes_vendas = list(iva_dual)
         else:
@@ -668,7 +841,10 @@ class FinancialViabilityDAG:
         ]
         tributo_giro_base = (
             deducoes_vendas
-            if (inp.regime_consumo == "iva_dual" or inp.regime_tributario == "simples_anexo_ii")
+            if (
+                inp.regime_consumo in ("iva_dual", "iva_dual_transicao")
+                or inp.regime_tributario == "simples_anexo_ii"
+            )
             else icms_recolher
         )
         impostos_giro = [(tributo_giro_base[t] * 15.0) / 360.0 for t in range(n_years)]
@@ -887,6 +1063,14 @@ class FinancialViabilityDAG:
         self._add_node("icms_recolher", icms_recolher, ["icms_debito", "icms_credito"])
         self._add_node("saldo_credor_icms", saldo_credor_icms, ["icms_debito", "icms_credito"])
         self._add_node("pis_cofins", pis_cofins, ["rob", "aliquota_pis_cofins_vendas"])
+        if transicao_ativa:
+            self._add_node("iva_debito", iva_debito, ["rob", "cenario_aliquota_iva", "ncm_produto", "produto_cesta_basica"])
+            self._add_node("iva_credito_entradas", iva_credito_entradas, ["gastos_gerais_icms", "iva_debito"])
+            self._add_node("iva_credito_ativo", iva_credito_ativo, ["inv_fixo_a_realizar", "capex_gera_credito_icms_pct", "iva_debito"])
+            self._add_node("iva_liquido", iva_liquido, ["iva_debito", "iva_credito_entradas", "iva_credito_ativo"])
+            self._add_node("iva_saldo_credor", iva_saldo_credor, ["iva_debito", "iva_credito_entradas", "iva_credito_ativo"])
+            self._add_node("icms_transicao_part", icms_part, ["icms_recolher", "ano_inicio_operacao"])
+            self._add_node("pis_cofins_part", pis_part, ["pis_cofins", "ano_inicio_operacao"])
         self._add_node("rol_receita_liquida", rol_receita_liquida, ["rob", "deducoes_vendas"])
         self._add_node("lucro_bruto", lucro_bruto, ["rol_receita_liquida", "cpv_total"])
         self._add_node("desp_comerciais", desp_comerciais, ["rob"])
@@ -1029,6 +1213,8 @@ class FinancialViabilityDAG:
             "icms_detalhado": {
                 "convencao": "detalhado_l7" if inp.icms_credito_detalhado else "simplificado_legado",
                 "aliquota_icms_vendas": inp.aliquota_icms_vendas,
+                "aliquota_icms_operacao_efetiva": aliquota_icms_operacao,
+                "fonte_aliquota_icms": fonte_aliquota_icms,
                 "aliquota_icms_compras_efetiva": aliquota_compras_icms,
                 "ciap_base_ativo_imobilizado_rs": round(ciap_base, 2),
                 "ciap_credito_mensal_rs": round(ciap_credito_mensal, 2),
@@ -1169,6 +1355,53 @@ class FinancialViabilityDAG:
                 "de créditos acumulados — favorece indústria exportadora e de alimentos."
             ),
             "imposto_seletivo": "Não incide sobre alimentos básicos; incide sobre fumo, bebidas, veículos e minérios (art. 409 LC 214/2025).",
+            # TRIB-5 / fatia F2 (plano RTC §7-F2 — opt-in): série anual do
+            # blend de transição. Só emitida quando
+            # regime_consumo="iva_dual_transicao" — ausente no baseline.
+            **(
+                {
+                    "transicao_iva_dual": {
+                        "ativa": True,
+                        "ano_inicio_operacao": ano_inicio,
+                        "municipio_uf": f"{inp.municipio}/{inp.uf}",
+                        "codigo_ibge_municipio": codigo_ibge_resolvido,
+                        "codigo_ibge_fonte": (
+                            "input_codigo_ibge_municipio"
+                            if inp.codigo_ibge_municipio is not None
+                            else "snapshot_rfb_municipio"
+                        ),
+                        "cenario_aliquota_iva": inp.cenario_aliquota_iva,
+                        "aliquota_referencia_efetiva": round(ref_iva_efetiva, 4),
+                        "fonte_aliquota_referencia": fonte_ref_iva,
+                        "split_referencia_premissa": {
+                            "cbs": round(split_iva_ref["cbs"], 4),
+                            "ibs_uf": round(split_iva_ref["ibs_uf"], 4),
+                            "ibs_mun": round(split_iva_ref["ibs_mun"], 4),
+                            "pct_cbs_sobre_iva_ref": inp.pct_cbs_sobre_iva_ref,
+                            "pct_ibs_mun_sobre_ibs": inp.pct_ibs_mun_sobre_ibs,
+                            "nota": "Premissa modeladora (NT SERT/MF ~CBS 8,8–9% de 26,5%; TCU CBS 11,3%) — o split oficial aguarda a fixação da referência.",
+                        },
+                        "aliquota_icms_operacao": {
+                            "aliquota": round(aliquota_icms_operacao, 4),
+                            "fonte": fonte_aliquota_icms,
+                            "tabela": rtc_tables.ICMS_UF_MODAL_FONTE,
+                        },
+                        "classificacao_ncm": ncm_classif,
+                        "creditos_iva_espelham_icms": (
+                            "detalhado_l7 — entradas + espelho CIAP (conservador; o IVA permite apropriação integral do ativo) + piso zero/saldo credor"
+                            if inp.icms_credito_detalhado
+                            else "simplificado_legado — entradas à alíquota efetiva, sem piso"
+                        ),
+                        "nota_ano_teste_2026": "CBS 0,9% + IBS 0,1% integralmente compensáveis com PIS/COFINS e ICMS devidos — efeito líquido nulo na dedução.",
+                        "nota_simples": (
+                            "Com regime_tributario='simples_anexo_ii' o DAS unificado substitui toda a composição — a série abaixo é apenas consultiva."
+                            if inp.regime_tributario == "simples_anexo_ii" else None
+                        ),
+                        "serie_anual": serie_transicao,
+                    }
+                }
+                if deducoes_transicao is not None else {}
+            ),
             # TRIB-3 (fatia F4 do plano RTC): lastro oficial do Fisco —
             # calculadoras RTC publicadas pela Portaria Cotec nº 342/2026 com
             # os códigos de verificação (SHA-512/SHA-1) transcritos do DOU,
@@ -1452,6 +1685,14 @@ class FinancialViabilityDAG:
                 "pro_labore_classificacao": inp.pro_labore_classificacao,
                 "icms_credito_detalhado": inp.icms_credito_detalhado,
                 "aliquota_icms_compras_efetiva": round(aliquota_compras_icms, 4),
+                # TRIB-5 / F2 (opt-in): convenções do modo de transição do
+                # IVA dual — alíquota de ICMS derivada da UF e blend por
+                # ano civil. Inativo: fonte registrada é o input manual.
+                "iva_transicao_ativa": transicao_ativa,
+                "aliquota_icms_operacao_efetiva": round(aliquota_icms_operacao, 4),
+                "fonte_aliquota_icms": fonte_aliquota_icms,
+                "ano_inicio_operacao": ano_inicio,
+                "codigo_ibge_municipio": codigo_ibge_resolvido,
                 # ICMS-ST (opt-in): quando ativo, o bloco "icms_st" é estritamente
                 # consultivo — não alimenta deduções de vendas, DRE ou caixa.
                 "icms_st_consultivo": inp.aplicar_icms_st,
