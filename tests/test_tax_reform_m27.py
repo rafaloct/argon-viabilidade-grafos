@@ -104,6 +104,29 @@ def test_reforma_tributaria_cesta_basica_inferida():
     assert rt2["carga_iva_dual_estimada_pct"] > 0
 
 
+def test_reforma_tributaria_nota_metodologica_simples_f3():
+    """TRIB-6 / fatia F3 (plano RTC §7-F3): nota metodológica no bloco
+    reforma_tributaria_consumo — a alíquota efetiva interna (RBT12, Anexo II)
+    cobre o desembolso do mutuário e o split IBS/CBS no DAS aguarda
+    PGDAS-D/Receita Integra (R16). Consultiva: presente em qualquer regime,
+    sem nó numérico criado ou alterado."""
+    rt = _res()["reforma_tributaria_consumo"]
+    nota = rt["nota_metodologica_simples"]
+    texto = " ".join(nota.values())
+    for termo in ("RBT12", "desembolso do mutuário", "PGDAS-D", "Receita Integra", "Release 16"):
+        assert termo in texto, f"termo ausente na nota metodológica: {termo}"
+    # A nota declara que a alíquota efetiva interna cobre o desembolso e que
+    # o split não é computado pela plataforma nesta fase.
+    assert "cobre" in nota["aliquota_efetiva_interna_rbt12"].lower()
+    assert "não computado" in nota["split_ibs_cbs_no_das"].lower()
+    # Consultiva: presente também fora do regime Simples e com o opt-in da
+    # transição IVA dual — nunca altera os números (golden intacto).
+    rt2 = _res(regime_consumo="iva_dual_transicao")["reforma_tributaria_consumo"]
+    assert rt2["nota_metodologica_simples"] == nota
+    ind = _res()["indicadores_viabilidade"]
+    assert abs(ind["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+
+
 def test_golden_values_preserved():
     ind = _res()["indicadores_viabilidade"]
     assert abs(ind["vpl_liquido_12aa_rs"] - 417339.34) < 0.01

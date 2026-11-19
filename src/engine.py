@@ -1355,6 +1355,36 @@ class FinancialViabilityDAG:
                 "de créditos acumulados — favorece indústria exportadora e de alimentos."
             ),
             "imposto_seletivo": "Não incide sobre alimentos básicos; incide sobre fumo, bebidas, veículos e minérios (art. 409 LC 214/2025).",
+            # TRIB-6 / fatia F3 (plano RTC §7-F3): nota metodológica do
+            # Simples Nacional — estritamente consultiva, nenhum nó
+            # numérico criado ou alterado (golden master e paridade dual
+            # preservados).
+            "nota_metodologica_simples": {
+                "aliquota_efetiva_interna_rbt12": (
+                    "Cobre integralmente o desembolso tributário do mutuário no regime "
+                    "simples_anexo_ii: _simples_efetiva aplica a fórmula oficial do "
+                    "Anexo II da LC 123/2006 — alíquota efetiva = (RBT12 × alíquota "
+                    "nominal − parcela a deduzir) / RBT12, com a ROB anual como proxy "
+                    "da RBT12 — e o DAS unificado resultante entra como dedução de "
+                    "vendas e alimenta o imposto de giro: é o driver de caixa correto "
+                    "para a viabilidade bancária."
+                ),
+                "split_ibs_cbs_no_das": (
+                    "Não computado pela plataforma: a repartição de IBS/CBS 'por dentro' "
+                    "do DAS na transição é responsabilidade exclusiva do PGDAS-D, com "
+                    "consulta autenticada via Receita Integra prevista para a Release 16 "
+                    "(R16) da calculadora RTC do Simples Nacional — ainda não entregue. "
+                    "Veredito da auditoria (plano RTC §4.2): não integrar a calculadora "
+                    "RF do Simples nesta fase; os percentuais IBS/CBS pré-carregados "
+                    "cobrem apenas a 1ª faixa do Anexo."
+                ),
+                "relevancia_bancaria": (
+                    "O split interessa ao adquirente (crédito de IBS/CBS na NF-e), não "
+                    "ao desembolso do mutuário — impacto nulo na viabilidade (lacuna G5, "
+                    "prioridade baixa). Reavaliar quando o PGDAS-D/Receita Integra (R16) "
+                    "estiver disponível."
+                ),
+            },
             # TRIB-5 / fatia F2 (plano RTC §7-F2 — opt-in): série anual do
             # blend de transição. Só emitida quando
             # regime_consumo="iva_dual_transicao" — ausente no baseline.
