@@ -34,6 +34,7 @@ from src import (
     checklist_documental,
     coach,
     contextual_help,
+    cost_reference,
     credit_review,
     db,
     despacho_agencia,
@@ -388,6 +389,61 @@ def precos_to() -> dict:
         "protocolo": precos_base_to_lib.PROTOCOLO,
         "n": len(precos_base_to_lib.PRECOS_BASE_TO),
     }
+
+
+class CostIngestRequest(BaseModel):
+    custom_records: Optional[List[Dict[str, Any]]] = None
+    persist_supabase: bool = False
+
+
+@app.get("/costs/references")
+def costs_references(
+    fonte: Optional[str] = None,
+    orgao: Optional[str] = None,
+    tabela: Optional[str] = None,
+    municipio_ibge: Optional[str] = None,
+    caso_base: Optional[str] = None,
+    fase: Optional[str] = None,
+) -> dict:
+    """Camada versionada de referências oficiais de custos (`cost_reference` — DATA-1 / vault doc 28)."""
+    refs = cost_reference.get_cost_references(
+        fonte=fonte,
+        orgao=orgao,
+        tabela=tabela,
+        municipio_ibge=municipio_ibge,
+        caso_base=caso_base,
+        fase=fase,
+    )
+    return {
+        "version": cost_reference.COST_REFERENCE_VERSION,
+        "total": len(refs),
+        "references": refs,
+    }
+
+
+@app.get("/costs/base-cases")
+def costs_base_cases() -> dict:
+    """Os 4 casos-base calibrados por fontes oficiais (Fase 1 + Fase 2 — vault doc 28)."""
+    cases = cost_reference.get_calibrated_base_cases()
+    return {
+        "version": cost_reference.COST_REFERENCE_VERSION,
+        "total": len(cases),
+        "cases": cases,
+    }
+
+
+@app.post("/costs/ingest")
+def costs_ingest(body: CostIngestRequest) -> dict:
+    """Ingere registros na camada `cost_reference` bloqueando fontes privadas na lista de alerta."""
+    try:
+        return cost_reference.ingest_cost_references(
+            custom_records=body.custom_records,
+            persist_supabase=body.persist_supabase,
+        )
+    except cost_reference.BlockedPrivateSourceError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 def _insert_project_row(client, row: Dict[str, Any]) -> Tuple[list, Optional[str]]:
