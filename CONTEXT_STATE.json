@@ -82,7 +82,8 @@
   "M160_TRIB4_F1_SNAPSHOT_VERSIONADO_TABELAS_RTC_RFB",
   "M161_TRIB5_F2_TRANSICAO_IVA_DUAL_OPTIN_BLEND_LC214",
   "M162_TRIB6_F3_NOTA_SIMPLES_DAS_PGASD_R16",
-  "M163_TRIB7_F4_LASTRO_RTC_FONTE_VALIDADO"
+  "M163_TRIB7_F4_LASTRO_RTC_FONTE_VALIDADO",
+ "M164_TRIB8_F5_SIDECAR_GATILHO_AVALIADO_ADIADO"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -119,7 +120,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M163: TRIB-7 F4 Lastro rtc_fonte (fila P2, fatia F4 do plano docs/vault/26 §7-F4) — JA ENTREGUE pela TRIB-3 (commit 004c5a1, PR #65 squash 5c1ec5d, M159); ciclo dedicado a validacao e marcacao, nenhuma linha de codigo nova. Verificacao E2E: (1) bloco consultivo `rtc_fonte` presente em `reforma_tributaria_consumo` com Portaria Cotec 342/2026 + 3 repos oficiais RFB (regime-regular 1.6.1, simples-nacional 0.0.6, danfse 1.0.0) e hashes DOU (SHA-512 zip + SHA-1 commit); (2) PRESET_NCM cura os 10/10 casos-base TO (presets_to propaga sem sobrescrever usuario); (3) `ncm_produto` override normaliza p/ NNNN.NN.NN e renderiza no memorial (HTML Projeto Definitivo + PDF 27KB + aba XLSX 'Tributos & Auditoria' + painel Modo Tecnico). Golden master intacto (self-test exit 0: legado 457413,06 / corrigido 417339,34); Usos==Fontes residuo 0; pytest 1180 passed. Consumo AWS US$ 0.",
+ "last_milestone": "M164: TRIB-8 F5 Sidecar RTC (fila P3, fatia F5 do plano docs/vault/26 §7-F5) — GATILHO CONDICIONAL AVALIADO, DECISAO: ADIAR (default da linha). Nenhum dos 3 gatilhos do §6 atendido: (i) aliquotas 2027+ ausentes da base oficial (ALIQUOTA_REFERENCIA so vigencia 2026, ALIQUOTA_PADRAO 0 linhas, release upstream ainda 1.6.1=commit pinado 150cccbe; fixacao aguarda resolucao ate 15/12/2026); (ii) nenhum requisito de veredito cClassTrib do motor oficial em producao; (iii) TRIB-3/TRIB-7 ja entregaram lastro documental rtc_fonte com hashes DOU — sem demanda por CALCULO_SIMULADO real. Agravante §8: VPS sob carga, desenvolveto-core-java em crash-loop → capacity check reprovaria +1 Spring Boot. Entrega: ADR-007 (decisao duravel) + src/rtc_sidecar_gate.py (avaliar_gatilhos_f5() — gatilho (i) mecanico contra snapshot, flags (ii)/(iii) de produto, fail-safe) + tests/test_rtc_sidecar_gate.py (11 contratos, tripwire deliberado: quebra quando release RFB publicar aliquotas pos-2026 e ETL regerar → sinaliza executar F5). Golden master intacto (self-test exit 0); pytest 1191 passed. Consumo AWS US$ 0.",
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
