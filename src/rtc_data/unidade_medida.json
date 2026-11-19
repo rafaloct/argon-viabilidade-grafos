@@ -1,0 +1,73 @@
+{
+  "_meta": {
+    "commit": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+    "fonte": "Receita Federal do Brasil — Calculadora de Tributos (Regime Regular), tabelas oficiais servidas em /dados-abertos (CST/cClassTrib, NCM/NBS, alíquotas de referência União/UF/município, fundamentações legais)",
+    "gerado_em": "2026-11-19T10:41:00+00:00",
+    "licenca": "MIT",
+    "linhas": 5,
+    "portaria": "Portaria Cotec nº 342/2026 — DOU 13/11/2026, Seção 1, Edição Extra B",
+    "repo": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+    "sha512_zip": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143",
+    "tabela": "UNIDADE_MEDIDA",
+    "verificacao": {
+      "commit_sha1_conferido": true,
+      "commit_sha1_esperado_dou": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+      "metodo_extracao": "git clone pinado + replay SQLite dos scripts flyway/sql (criacao/beforeMigrate → B0001 → V0002..V0059 → afterMigrate; transação por migração quando defer_foreign_keys) + PRAGMA foreign_key_check",
+      "nota_zip": "SHA-512 refere-se ao pacote calculadora-rtc-regime-regular-1.6.1.zip distribuído na Plataforma CBS (não ao zip gerado pelo GitHub /archive). Reexecutar com --zip <pacote-oficial> para conferência binária completa. O conteúdo-fonte já está autenticado pelo SHA-1 do commit (Portaria art. 2º, §2º).",
+      "sha512_zip_conferido": null,
+      "sha512_zip_esperado_dou": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143"
+    },
+    "versao_base_dado": "V0059",
+    "versao_produto": "1.6.1"
+  },
+  "colunas": [
+    "UNMD_ID",
+    "UNMD_SIGLA",
+    "UNMD_NOME",
+    "UNMD_DESCRICAO",
+    "UNMD_INICIO_VIGENCIA",
+    "UNMD_FIM_VIGENCIA"
+  ],
+  "dados": [
+    {
+      "UNMD_DESCRICAO": "Unidade",
+      "UNMD_FIM_VIGENCIA": null,
+      "UNMD_ID": 1,
+      "UNMD_INICIO_VIGENCIA": "2026-01-01",
+      "UNMD_NOME": "Unidade",
+      "UNMD_SIGLA": "UN"
+    },
+    {
+      "UNMD_DESCRICAO": "Vintena de cigarro",
+      "UNMD_FIM_VIGENCIA": null,
+      "UNMD_ID": 2,
+      "UNMD_INICIO_VIGENCIA": "2026-01-01",
+      "UNMD_NOME": "Vintena",
+      "UNMD_SIGLA": "VN"
+    },
+    {
+      "UNMD_DESCRICAO": "Metro cúbico",
+      "UNMD_FIM_VIGENCIA": null,
+      "UNMD_ID": 3,
+      "UNMD_INICIO_VIGENCIA": "2026-01-01",
+      "UNMD_NOME": "Metro cúbico",
+      "UNMD_SIGLA": "M3"
+    },
+    {
+      "UNMD_DESCRICAO": "Quilograma",
+      "UNMD_FIM_VIGENCIA": null,
+      "UNMD_ID": 4,
+      "UNMD_INICIO_VIGENCIA": "2026-01-01",
+      "UNMD_NOME": "Quilograma",
+      "UNMD_SIGLA": "KG"
+    },
+    {
+      "UNMD_DESCRICAO": "Litro",
+      "UNMD_FIM_VIGENCIA": null,
+      "UNMD_ID": 5,
+      "UNMD_INICIO_VIGENCIA": "2026-01-01",
+      "UNMD_NOME": "Litro",
+      "UNMD_SIGLA": "LT"
+    }
+  ]
+}

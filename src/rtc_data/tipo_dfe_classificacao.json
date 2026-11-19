@@ -1,0 +1,2867 @@
+{
+  "_meta": {
+    "commit": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+    "fonte": "Receita Federal do Brasil — Calculadora de Tributos (Regime Regular), tabelas oficiais servidas em /dados-abertos (CST/cClassTrib, NCM/NBS, alíquotas de referência União/UF/município, fundamentações legais)",
+    "gerado_em": "2026-11-19T10:41:00+00:00",
+    "licenca": "MIT",
+    "linhas": 405,
+    "portaria": "Portaria Cotec nº 342/2026 — DOU 13/11/2026, Seção 1, Edição Extra B",
+    "repo": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+    "sha512_zip": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143",
+    "tabela": "TIPO_DFE_CLASSIFICACAO",
+    "verificacao": {
+      "commit_sha1_conferido": true,
+      "commit_sha1_esperado_dou": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+      "metodo_extracao": "git clone pinado + replay SQLite dos scripts flyway/sql (criacao/beforeMigrate → B0001 → V0002..V0059 → afterMigrate; transação por migração quando defer_foreign_keys) + PRAGMA foreign_key_check",
+      "nota_zip": "SHA-512 refere-se ao pacote calculadora-rtc-regime-regular-1.6.1.zip distribuído na Plataforma CBS (não ao zip gerado pelo GitHub /archive). Reexecutar com --zip <pacote-oficial> para conferência binária completa. O conteúdo-fonte já está autenticado pelo SHA-1 do commit (Portaria art. 2º, §2º).",
+      "sha512_zip_conferido": null,
+      "sha512_zip_esperado_dou": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143"
+    },
+    "versao_base_dado": "V0059",
+    "versao_produto": "1.6.1"
+  },
+  "colunas": [
+    "TDCL_ID",
+    "TDCL_CLTR_ID",
+    "TDCL_TPDF_ID",
+    "TDCL_INICIO_VIGENCIA",
+    "TDCL_FIM_VIGENCIA"
+  ],
+  "dados": [
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 1,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 2,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 3,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 4,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 5,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 6
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 6,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 7
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 8,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 9,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 10,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 11,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 14
+    },
+    {
+      "TDCL_CLTR_ID": 2,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 12,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 11
+    },
+    {
+      "TDCL_CLTR_ID": 3,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 13,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 4,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 14,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 5,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 15,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 5,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 16,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 6,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 17,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 7,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 18,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 8,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 19,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 9,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 20,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 10,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 21,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 11,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 22,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 12,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 24,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 12,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 25,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 13,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 26,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 13,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 27,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 14,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 28,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 14,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 29,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 15,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 30,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 15,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 31,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 15,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 32,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 16,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 33,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 16,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 34,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 17,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 35,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 17,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 36,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 17,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 37,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 18,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 38,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 18,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 39,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 18,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 40,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 19,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 41,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 19,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 42,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 20,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 43,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 20,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 44,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 21,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 45,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 21,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 46,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 22,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 47,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 23,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 48,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 23,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 49,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 24,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 50,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 24,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 51,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 25,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 52,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 25,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 53,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 26,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 54,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 26,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 55,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 27,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 56,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 28,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 57,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 28,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 58,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 29,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 59,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 30,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 60,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 31,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 61,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 31,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 62,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 31,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 63,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 32,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 64,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 8
+    },
+    {
+      "TDCL_CLTR_ID": 32,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 65,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 33,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 66,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 34,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 67,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 35,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 68,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 36,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 69,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 37,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 70,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 38,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 72,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 39,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 73,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 40,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 74,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 41,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 75,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 41,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 76,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 41,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 77,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 42,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 78,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 42,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 79,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 42,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 80,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 43,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 81,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 43,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 82,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 44,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 83,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 44,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 84,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 45,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 85,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 45,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 86,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 46,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 87,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 46,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 88,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 47,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 89,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 47,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 90,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 48,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 91,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 49,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 92,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 49,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 93,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 49,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 94,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 50,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 95,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 50,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 96,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 51,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 97,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 52,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 98,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 53,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 99,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 54,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 100,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 54,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 101,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 55,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 104,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 56,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 105,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 56,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 106,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 57,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 107,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 57,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 108,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 58,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 109,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 58,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 110,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 59,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 111,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 60,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 112,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 6
+    },
+    {
+      "TDCL_CLTR_ID": 61,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 113,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 61,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 114,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 7
+    },
+    {
+      "TDCL_CLTR_ID": 62,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 115,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 63,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 116,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 64,
+      "TDCL_FIM_VIGENCIA": "2026-01-01",
+      "TDCL_ID": 117,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 65,
+      "TDCL_FIM_VIGENCIA": "2026-01-01",
+      "TDCL_ID": 118,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 66,
+      "TDCL_FIM_VIGENCIA": "2026-01-01",
+      "TDCL_ID": 119,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 67,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 120,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 68,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 121,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 6
+    },
+    {
+      "TDCL_CLTR_ID": 68,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 122,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 7
+    },
+    {
+      "TDCL_CLTR_ID": 69,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 123,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 6
+    },
+    {
+      "TDCL_CLTR_ID": 69,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 124,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 8
+    },
+    {
+      "TDCL_CLTR_ID": 69,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 125,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 126,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 127,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 128,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 129,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 130,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 131,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 6
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 132,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 7
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 134,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 135,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 136,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 137,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 14
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 138,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 15
+    },
+    {
+      "TDCL_CLTR_ID": 71,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 139,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 140,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 141,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 142,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 143,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 144,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 145,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 6
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 146,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 7
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 148,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 149,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 151,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 152,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 153,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 14
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 154,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 15
+    },
+    {
+      "TDCL_CLTR_ID": 73,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 155,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 73,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 156,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 73,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 157,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 73,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 158,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 6
+    },
+    {
+      "TDCL_CLTR_ID": 73,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 159,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 7
+    },
+    {
+      "TDCL_CLTR_ID": 73,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 160,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 73,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 161,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 73,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 162,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 74,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 163,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 74,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 164,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 74,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 165,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 75,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 166,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 75,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 167,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 75,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 168,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 76,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 169,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 76,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 170,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 76,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 171,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 77,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 172,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 77,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 173,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 77,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 174,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 77,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 175,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 78,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 176,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 78,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 177,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 78,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 178,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 78,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 179,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 79,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 180,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 79,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 181,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 79,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 182,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 81,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 183,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 81,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 184,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 81,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 185,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 82,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 186,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 83,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 187,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 83,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 188,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 83,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 189,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 84,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 190,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 84,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 191,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 85,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 192,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 86,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 193,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 87,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 194,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 87,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 195,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 88,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 196,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 88,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 197,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 89,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 198,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 89,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 199,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 90,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 200,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 91,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 201,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 92,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 202,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 93,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 203,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 94,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 204,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 205,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 206,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 207,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 208,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 209,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 210,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 6
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 211,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 7
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 213,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 214,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 216,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 217,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 218,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 14
+    },
+    {
+      "TDCL_CLTR_ID": 95,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 219,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 15
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 220,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 221,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 222,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 223,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 224,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 225,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 6
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 226,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 7
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 227,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 8
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 228,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 229,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 230,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 231,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 14
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 232,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 15
+    },
+    {
+      "TDCL_CLTR_ID": 97,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 233,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 97,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 234,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 98,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 235,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 98,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 236,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 99,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 237,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 101,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 239,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 102,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 240,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 103,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 241,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 104,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 242,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 105,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 243,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 106,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 244,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 107,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 245,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 108,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 246,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 109,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 247,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 110,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 248,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 111,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 249,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 112,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 250,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 113,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 251,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 114,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 252,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 114,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 253,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 115,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 254,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 116,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 255,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 117,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 256,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 118,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 257,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 119,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 258,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 120,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 259,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 121,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 262,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 122,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 264,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 123,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 266,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 124,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 268,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 125,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 270,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 125,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 271,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 126,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 273,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 126,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 274,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 127,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 275,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 127,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 276,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 128,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 277,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 129,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 278,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 129,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 279,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 130,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 280,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 130,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 281,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 131,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 283,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 131,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 284,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 132,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 285,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 133,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 286,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 134,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 287,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 135,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 288,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 136,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 289,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 137,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 291,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 138,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 292,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 138,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 293,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 294,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 15
+    },
+    {
+      "TDCL_CLTR_ID": 6,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 296,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 68,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 297,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 169,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 298,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 169,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 299,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 169,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 300,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 170,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 301,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 170,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 302,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 171,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 303,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 171,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 304,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 172,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 305,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 173,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 306,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 173,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 307,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 173,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 308,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 14
+    },
+    {
+      "TDCL_CLTR_ID": 173,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 309,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 15
+    },
+    {
+      "TDCL_CLTR_ID": 174,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 310,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 175,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 311,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 175,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 312,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 175,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 313,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 14
+    },
+    {
+      "TDCL_CLTR_ID": 175,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 314,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 15
+    },
+    {
+      "TDCL_CLTR_ID": 61,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 315,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 173,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 316,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 176,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 317,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 176,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 318,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 177,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 319,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 178,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 320,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 178,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 321,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 178,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 322,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 14
+    },
+    {
+      "TDCL_CLTR_ID": 178,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 323,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 15
+    },
+    {
+      "TDCL_CLTR_ID": 179,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 324,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 179,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 325,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 180,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 326,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 13
+    },
+    {
+      "TDCL_CLTR_ID": 181,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 327,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 181,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 328,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 181,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 329,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 181,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 330,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 181,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 331,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 182,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 332,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 182,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 333,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 183,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 334,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 184,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 335,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 184,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 336,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 184,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 337,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 184,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 338,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 14
+    },
+    {
+      "TDCL_CLTR_ID": 184,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 339,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 15
+    },
+    {
+      "TDCL_CLTR_ID": 12,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 340,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 30,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 341,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 54,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 342,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 55,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 343,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 169,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 344,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 31,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 345,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 184,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 346,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 5
+    },
+    {
+      "TDCL_CLTR_ID": 185,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 347,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 186,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 348,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 186,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 349,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 3
+    },
+    {
+      "TDCL_CLTR_ID": 186,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 350,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 10
+    },
+    {
+      "TDCL_CLTR_ID": 187,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 351,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 188,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 352,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 189,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 353,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 1
+    },
+    {
+      "TDCL_CLTR_ID": 190,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 354,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 9
+    },
+    {
+      "TDCL_CLTR_ID": 190,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 355,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 12
+    },
+    {
+      "TDCL_CLTR_ID": 190,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 356,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 14
+    },
+    {
+      "TDCL_CLTR_ID": 190,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 357,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 15
+    },
+    {
+      "TDCL_CLTR_ID": 194,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 358,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 2
+    },
+    {
+      "TDCL_CLTR_ID": 31,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 359,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 4
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 360,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 17
+    },
+    {
+      "TDCL_CLTR_ID": 20,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 361,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 17
+    },
+    {
+      "TDCL_CLTR_ID": 23,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 362,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 17
+    },
+    {
+      "TDCL_CLTR_ID": 43,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 363,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 17
+    },
+    {
+      "TDCL_CLTR_ID": 44,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 364,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 17
+    },
+    {
+      "TDCL_CLTR_ID": 176,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 365,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 17
+    },
+    {
+      "TDCL_CLTR_ID": 77,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 366,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 17
+    },
+    {
+      "TDCL_CLTR_ID": 78,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 367,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 17
+    },
+    {
+      "TDCL_CLTR_ID": 1,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 368,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 13,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 369,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 14,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 370,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 15,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 371,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 16,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 372,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 17,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 373,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 18,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 374,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 19,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 375,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 20,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 376,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 21,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 377,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 22,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 378,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 23,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 379,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 24,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 380,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 25,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 381,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 41,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 382,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 42,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 383,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 43,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 384,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 44,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 385,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 45,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 386,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 46,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 387,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 47,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 388,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 49,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 389,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 50,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 390,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 54,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 391,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 176,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 392,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 70,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 393,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 72,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 394,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 77,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 395,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 78,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 396,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 191,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 397,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 96,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 398,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 97,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 399,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 98,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 400,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 100,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 401,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 101,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 402,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 102,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 403,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 104,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 404,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 105,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 405,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 106,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 406,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 107,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 407,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 108,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 408,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 109,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 409,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 111,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 410,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 112,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 411,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 113,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 412,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 114,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 413,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 115,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 414,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 116,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 415,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 117,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 416,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 118,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 417,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 119,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 418,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 182,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 419,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 183,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 420,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 192,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 421,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 193,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 422,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 120,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 423,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 121,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 424,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 122,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 425,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 18
+    },
+    {
+      "TDCL_CLTR_ID": 74,
+      "TDCL_FIM_VIGENCIA": null,
+      "TDCL_ID": 426,
+      "TDCL_INICIO_VIGENCIA": "2026-01-01",
+      "TDCL_TPDF_ID": 14
+    }
+  ]
+}

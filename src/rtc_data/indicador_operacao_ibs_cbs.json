@@ -1,0 +1,685 @@
+{
+  "_meta": {
+    "commit": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+    "fonte": "Receita Federal do Brasil — Calculadora de Tributos (Regime Regular), tabelas oficiais servidas em /dados-abertos (CST/cClassTrib, NCM/NBS, alíquotas de referência União/UF/município, fundamentações legais)",
+    "gerado_em": "2026-11-19T10:40:59+00:00",
+    "licenca": "MIT",
+    "linhas": 65,
+    "portaria": "Portaria Cotec nº 342/2026 — DOU 13/11/2026, Seção 1, Edição Extra B",
+    "repo": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+    "sha512_zip": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143",
+    "tabela": "INDICADOR_OPERACAO_IBS_CBS",
+    "verificacao": {
+      "commit_sha1_conferido": true,
+      "commit_sha1_esperado_dou": "150cccbe414d4a5edea703e4f7a424af5aa222c7",
+      "metodo_extracao": "git clone pinado + replay SQLite dos scripts flyway/sql (criacao/beforeMigrate → B0001 → V0002..V0059 → afterMigrate; transação por migração quando defer_foreign_keys) + PRAGMA foreign_key_check",
+      "nota_zip": "SHA-512 refere-se ao pacote calculadora-rtc-regime-regular-1.6.1.zip distribuído na Plataforma CBS (não ao zip gerado pelo GitHub /archive). Reexecutar com --zip <pacote-oficial> para conferência binária completa. O conteúdo-fonte já está autenticado pelo SHA-1 do commit (Portaria art. 2º, §2º).",
+      "sha512_zip_conferido": null,
+      "sha512_zip_esperado_dou": "bdd0c8501b59718cca5c52778fc7607aa262b746dff6815eef9b4d2271b86d9e45feb04e8add7efcda1fd3f3d3dbf4201023f67fce73c470c29e757be4f32143"
+    },
+    "versao_base_dado": "V0059",
+    "versao_produto": "1.6.1"
+  },
+  "colunas": [
+    "IOIC_ID",
+    "IOIC_CD",
+    "IOIC_LOCAL_INCIDENCIA",
+    "IOIC_INICIO_VIGENCIA",
+    "IOIC_FIM_VIGENCIA",
+    "IOIC_TIPO_OPERACAO",
+    "IOIC_CD_LOCAL_FORNECIMENTO_DFE",
+    "IOIC_CD_LOCAL_INCIDENCIA"
+  ],
+  "dados": [
+    {
+      "IOIC_CD": "020101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 14,
+      "IOIC_CD_LOCAL_INCIDENCIA": 6,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 1,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Localidade do Imóvel",
+      "IOIC_TIPO_OPERACAO": "Operação com bem imóvel, bem imaterial, inclusive direito,  relacionada a bem imóvel"
+    },
+    {
+      "IOIC_CD": "020201",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 14,
+      "IOIC_CD_LOCAL_INCIDENCIA": 6,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 2,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Localidade do Imóvel",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre bem imóvel"
+    },
+    {
+      "IOIC_CD": "020301",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 14,
+      "IOIC_CD_LOCAL_INCIDENCIA": 6,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 3,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Localidade do Imóvel",
+      "IOIC_TIPO_OPERACAO": "Serviço de administração e intermediação de bem imóvel"
+    },
+    {
+      "IOIC_CD": "030101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 5,
+      "IOIC_CD_LOCAL_INCIDENCIA": 3,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 4,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Estabelecimento do Prestador/Fornecedor",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre a pessoa ou fruído presencialmente por pessoa física"
+    },
+    {
+      "IOIC_CD": "030102",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 2,
+      "IOIC_CD_LOCAL_INCIDENCIA": 2,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 5,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Tomador/Adquirente",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre a pessoa ou fruído presencialmente por pessoa física"
+    },
+    {
+      "IOIC_CD": "030103",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 3,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 6,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre a pessoa ou fruído presencialmente por pessoa física"
+    },
+    {
+      "IOIC_CD": "030104",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 1,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 7,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre a pessoa ou fruído presencialmente por pessoa física"
+    },
+    {
+      "IOIC_CD": "040101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 13,
+      "IOIC_CD_LOCAL_INCIDENCIA": 5,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 8,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Local do Evento",
+      "IOIC_TIPO_OPERACAO": "Serviço de planejamento, organização e administração de feiras, exposições, congressos, espetáculos, exibições e congêneres"
+    },
+    {
+      "IOIC_CD": "050101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 5,
+      "IOIC_CD_LOCAL_INCIDENCIA": 3,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 9,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Estabelecimento do Prestador/Fornecedor",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre bem móvel material"
+    },
+    {
+      "IOIC_CD": "050102",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 2,
+      "IOIC_CD_LOCAL_INCIDENCIA": 2,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 10,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Tomador/Adquirente",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre bem móvel material"
+    },
+    {
+      "IOIC_CD": "050103",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 3,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 11,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre bem móvel material"
+    },
+    {
+      "IOIC_CD": "050104",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 1,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 12,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre bem móvel material"
+    },
+    {
+      "IOIC_CD": "050201",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 6,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 13,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviços portuários"
+    },
+    {
+      "IOIC_CD": "060101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 9,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 14,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviço de transporte de passageiros"
+    },
+    {
+      "IOIC_CD": "070101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 4,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 15,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviço de transporte de carga"
+    },
+    {
+      "IOIC_CD": "070102",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 8,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 16,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviço de transporte de carga"
+    },
+    {
+      "IOIC_CD": "080101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 7,
+      "IOIC_CD_LOCAL_INCIDENCIA": 7,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 17,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Localização do Trecho",
+      "IOIC_TIPO_OPERACAO": "Serviço de exploração de via"
+    },
+    {
+      "IOIC_CD": "100101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 11,
+      "IOIC_CD_LOCAL_INCIDENCIA": 2,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 18,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Tomador/Adquirente",
+      "IOIC_TIPO_OPERACAO": "Cessão de espaço para prestação de serviços publicitários, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100102",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 10,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 19,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Cessão de espaço para prestação de serviços publicitários, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100201",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 12,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 20,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Cessão de espaço para prestação de serviços publicitários, em operações não onerosas"
+    },
+    {
+      "IOIC_CD": "100301",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 11,
+      "IOIC_CD_LOCAL_INCIDENCIA": 2,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 21,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Tomador/Adquirente",
+      "IOIC_TIPO_OPERACAO": "Demais serviços, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100302",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 10,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 22,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Demais serviços, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100401",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 12,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 23,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Demais serviços, em operações não onerosas"
+    },
+    {
+      "IOIC_CD": "100501",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 11,
+      "IOIC_CD_LOCAL_INCIDENCIA": 2,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 24,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Tomador/Adquirente",
+      "IOIC_TIPO_OPERACAO": "Demais bens móveis imateriais, inclusive direitos, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100502",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 10,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 25,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Demais bens móveis imateriais, inclusive direitos, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100601",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 12,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": "2026-11-02",
+      "IOIC_ID": 26,
+      "IOIC_INICIO_VIGENCIA": "2026-01-01",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Demais bens móveis imateriais, inclusive direitos, em operações não onerosas"
+    },
+    {
+      "IOIC_CD": "010101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 15,
+      "IOIC_CD_LOCAL_INCIDENCIA": 3,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 27,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Estabelecimento do Prestador/Fornecedor",
+      "IOIC_TIPO_OPERACAO": "Bem Móvel Material"
+    },
+    {
+      "IOIC_CD": "010102",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 16,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 28,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Bem Móvel Material"
+    },
+    {
+      "IOIC_CD": "010103",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 17,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 29,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Bem Móvel Material"
+    },
+    {
+      "IOIC_CD": "010104",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 18,
+      "IOIC_CD_LOCAL_INCIDENCIA": null,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 30,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "NÃO DEFINIDO",
+      "IOIC_TIPO_OPERACAO": "Bem Móvel Material"
+    },
+    {
+      "IOIC_CD": "010105",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 19,
+      "IOIC_CD_LOCAL_INCIDENCIA": null,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 31,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "NÃO DEFINIDO",
+      "IOIC_TIPO_OPERACAO": "Bem Móvel Material"
+    },
+    {
+      "IOIC_CD": "010106",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 20,
+      "IOIC_CD_LOCAL_INCIDENCIA": 2,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 32,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Tomador/Adquirente",
+      "IOIC_TIPO_OPERACAO": "Bem Móvel Material"
+    },
+    {
+      "IOIC_CD": "010201",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 21,
+      "IOIC_CD_LOCAL_INCIDENCIA": null,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 33,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "NÃO DEFINIDO",
+      "IOIC_TIPO_OPERACAO": "Aquisição de veículo automotor terrestre, aquático ou aéreo"
+    },
+    {
+      "IOIC_CD": "010202",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 21,
+      "IOIC_CD_LOCAL_INCIDENCIA": null,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 34,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "NÃO DEFINIDO",
+      "IOIC_TIPO_OPERACAO": "Aquisição de veículo automotor em licitação promovida pelo poder público de bem apreendido ou abandonado ou leilão judicial"
+    },
+    {
+      "IOIC_CD": "020101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 14,
+      "IOIC_CD_LOCAL_INCIDENCIA": 6,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 35,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Localidade do Imóvel",
+      "IOIC_TIPO_OPERACAO": "Operação com bem imóvel, bem imaterial, inclusive direito, relacionada a bem imóvel"
+    },
+    {
+      "IOIC_CD": "020201",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 14,
+      "IOIC_CD_LOCAL_INCIDENCIA": 6,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 36,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Localidade do Imóvel",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre bem imóvel"
+    },
+    {
+      "IOIC_CD": "020202",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 14,
+      "IOIC_CD_LOCAL_INCIDENCIA": 6,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 37,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Localidade do Imóvel",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre bem imóvel"
+    },
+    {
+      "IOIC_CD": "020301",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 14,
+      "IOIC_CD_LOCAL_INCIDENCIA": 6,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 38,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Localidade do Imóvel",
+      "IOIC_TIPO_OPERACAO": "Serviço de administração e intermediação de bem imóvel"
+    },
+    {
+      "IOIC_CD": "020401",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 14,
+      "IOIC_CD_LOCAL_INCIDENCIA": 6,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 39,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Localidade do Imóvel",
+      "IOIC_TIPO_OPERACAO": "Serviços de locação, sublocação, arrendamento, direito de passagem ou permissão de uso, compartilhado ou não, de ferrovia, rodovia, postes, cabos, dutos e condutos de qualquer natureza"
+    },
+    {
+      "IOIC_CD": "030101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 5,
+      "IOIC_CD_LOCAL_INCIDENCIA": 3,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 40,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Estabelecimento do Prestador/Fornecedor",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre a pessoa ou fruído presencialmente por pessoa física"
+    },
+    {
+      "IOIC_CD": "030102",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 2,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 41,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre a pessoa ou fruído presencialmente por pessoa física"
+    },
+    {
+      "IOIC_CD": "040101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 13,
+      "IOIC_CD_LOCAL_INCIDENCIA": 5,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 42,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Local do Evento",
+      "IOIC_TIPO_OPERACAO": "Serviço de planejamento, organização e administração de feiras, exposições, congressos, espetáculos, exibições e congêneres"
+    },
+    {
+      "IOIC_CD": "050101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 5,
+      "IOIC_CD_LOCAL_INCIDENCIA": 3,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 43,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Estabelecimento do Prestador/Fornecedor",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre bem móvel material"
+    },
+    {
+      "IOIC_CD": "050102",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 2,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 44,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviço prestado fisicamente sobre bem móvel material"
+    },
+    {
+      "IOIC_CD": "050201",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 6,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 45,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviços portuários"
+    },
+    {
+      "IOIC_CD": "060101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 9,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 46,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviço de transporte de passageiros"
+    },
+    {
+      "IOIC_CD": "070101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 4,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 47,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviço de transporte de carga"
+    },
+    {
+      "IOIC_CD": "070102",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 8,
+      "IOIC_CD_LOCAL_INCIDENCIA": 4,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 48,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Local da Prestação",
+      "IOIC_TIPO_OPERACAO": "Serviço de transporte de carga"
+    },
+    {
+      "IOIC_CD": "080101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 7,
+      "IOIC_CD_LOCAL_INCIDENCIA": 7,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 49,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Localização do Trecho",
+      "IOIC_TIPO_OPERACAO": "Serviço de exploração de via"
+    },
+    {
+      "IOIC_CD": "090101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 22,
+      "IOIC_CD_LOCAL_INCIDENCIA": null,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 50,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "NÃO DEFINIDO",
+      "IOIC_TIPO_OPERACAO": "Serviço de telefonia fixa e demais serviços de comunicação prestados por meio de cabos, fios, fibras e meios similares"
+    },
+    {
+      "IOIC_CD": "090102",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 23,
+      "IOIC_CD_LOCAL_INCIDENCIA": null,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 51,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "NÃO DEFINIDO",
+      "IOIC_TIPO_OPERACAO": "Serviço de telefonia fixa e demais serviços de comunicação prestados por meio de cabos, fios, fibras e meios similares"
+    },
+    {
+      "IOIC_CD": "100101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 11,
+      "IOIC_CD_LOCAL_INCIDENCIA": 2,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 52,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Tomador/Adquirente",
+      "IOIC_TIPO_OPERACAO": "Cessão de espaço para prestação de serviços publicitários, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100102",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 10,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 53,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Cessão de espaço para prestação de serviços publicitários, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100201",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 12,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 54,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Cessão de espaço para prestação de serviços publicitários, em operações não onerosas"
+    },
+    {
+      "IOIC_CD": "100301",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 11,
+      "IOIC_CD_LOCAL_INCIDENCIA": 2,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 55,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Tomador/Adquirente",
+      "IOIC_TIPO_OPERACAO": "Demais serviços, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100302",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 10,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 56,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Demais serviços, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100401",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 12,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 57,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Demais serviços, em operações não onerosas"
+    },
+    {
+      "IOIC_CD": "100501",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 11,
+      "IOIC_CD_LOCAL_INCIDENCIA": 2,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 58,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Tomador/Adquirente",
+      "IOIC_TIPO_OPERACAO": "Demais bens, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100502",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 10,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 59,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Demais bens, em operações onerosas"
+    },
+    {
+      "IOIC_CD": "100601",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 12,
+      "IOIC_CD_LOCAL_INCIDENCIA": 1,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 60,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "Endereço do Destinatário",
+      "IOIC_TIPO_OPERACAO": "Demais bens, em operações não onerosas"
+    },
+    {
+      "IOIC_CD": "110101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 24,
+      "IOIC_CD_LOCAL_INCIDENCIA": null,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 61,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "NÃO DEFINIDO",
+      "IOIC_TIPO_OPERACAO": "Operações com abastecimento de água, gás canalizado e energia elétrica"
+    },
+    {
+      "IOIC_CD": "110201",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 25,
+      "IOIC_CD_LOCAL_INCIDENCIA": null,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 62,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "NÃO DEFINIDO",
+      "IOIC_TIPO_OPERACAO": "Operações com abastecimento de água, gás canalizado e energia elétrica"
+    },
+    {
+      "IOIC_CD": "120101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 26,
+      "IOIC_CD_LOCAL_INCIDENCIA": null,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 63,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "NÃO DEFINIDO",
+      "IOIC_TIPO_OPERACAO": "Nas aquisições de energia elétrica realizadas de forma multilateral"
+    },
+    {
+      "IOIC_CD": "130101",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 27,
+      "IOIC_CD_LOCAL_INCIDENCIA": null,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 64,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "NÃO DEFINIDO",
+      "IOIC_TIPO_OPERACAO": "Operações de transporte dutoviário de gás natural"
+    },
+    {
+      "IOIC_CD": "130201",
+      "IOIC_CD_LOCAL_FORNECIMENTO_DFE": 28,
+      "IOIC_CD_LOCAL_INCIDENCIA": null,
+      "IOIC_FIM_VIGENCIA": null,
+      "IOIC_ID": 65,
+      "IOIC_INICIO_VIGENCIA": "2026-11-03",
+      "IOIC_LOCAL_INCIDENCIA": "NÃO DEFINIDO",
+      "IOIC_TIPO_OPERACAO": "Operações de transporte dutoviário de gás natural"
+    }
+  ]
+}
