@@ -190,6 +190,19 @@ def index() -> HTMLResponse:
 
 
 _STATIC_MANUAL_FILE = os.path.join(os.path.dirname(__file__), "static_manual.html")
+_STATIC_ICONS_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "icons.svg")
+
+
+@app.get("/static/icons.svg")
+def static_icons_svg() -> Response:
+    if os.path.isfile(_STATIC_ICONS_FILE):
+        with open(_STATIC_ICONS_FILE, "r", encoding="utf-8") as f:
+            return Response(
+                content=f.read(),
+                media_type="image/svg+xml",
+                headers={"Cache-Control": "public, max-age=86400"},
+            )
+    raise HTTPException(status_code=404, detail="icons.svg não encontrado")
 
 
 @app.get("/manual", response_class=HTMLResponse)

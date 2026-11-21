@@ -162,10 +162,10 @@ def test_review_wic_elementos_estaticos():
     # Painel "o que acontece depois" + destino das pendências
     assert 'id="wizNextSteps"' in html
     assert 'id="wizReviewWarn"' in html
-    # Status por seção e pendências destacadas
+    # Status por seção e pendências destacadas (DTO-UI-1: ícone SVG autoral, zero emoji)
     assert "wiz-rev-status" in html
     assert "wiz-rev-pend" in html
-    assert "✔ completo" in html
+    assert "wiz-rev-status ok" in html and "completo</span>" in html
     assert "pendência" in html
     # Espelho dos 7 nós-raiz essenciais do DAG + estimativa de protocolo
     assert "de 7 dados essenciais" in html

@@ -84,7 +84,8 @@
   "M162_TRIB6_F3_NOTA_SIMPLES_DAS_PGASD_R16",
   "M163_TRIB7_F4_LASTRO_RTC_FONTE_VALIDADO",
   "M164_TRIB8_F5_SIDECAR_GATILHO_AVALIADO_ADIADO",
-  "M165_DATA1_CAMADA_INGESTAO_BASES_OFICIAIS_CUSTOS"
+  "M165_DATA1_CAMADA_INGESTAO_BASES_OFICIAIS_CUSTOS",
+  "M166_DTO_UI1_REDESIGN_TASTE_SKILL_SVG_AUTORAL"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -121,7 +122,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M165: DATA-1 Camada de ingestao de bases oficiais de custos (fila P2, spec docs/vault/28_BASES_DADOS_CUSTOS_OFICIAIS.md) — Implementado src/cost_reference.py + migration supabase/migrations/011_cost_reference.sql + endpoints GET /costs/references, GET /costs/base-cases e POST /costs/ingest. Cobre tabela cost_reference versionada (fonte, orgao, tabela, municipio_ibge, periodo, valor, url, fetched_at, hash SHA-256), coletores Fase 1 (SIDRA v3 PAM 5457, PPM 3939/3940, Abate 1092, IPCA 1737, IPP 6903 + ANEEL CKAN tarifas Energisa TO A4/B2-rural/B3 + CONAB API/CSV fallback) e Fase 2 (PNCP/Compras.gov equipamentos + SINAPI-TO composicoes Palmas), regras do catalogo (gross-up ICMS/PIS-COFINS por dentro nas tarifas ANEEL, deflator IPCA p/ series nominais, bloqueio estrito de fontes privadas na lista de alerta) e calibracao dos 4 casos-base (Frigorifico/charque Palmas 1721000, Beneficiamento de graos Porto Nacional 1718207, Usina solar GD Araguaina 1702109, Piscicultura tambaqui Gurupi 1709500). Golden master intacto (self-test exit 0); pytest 1229 passed (+38 testes em tests/test_cost_reference.py). Consumo AWS US$ 0.",
+ "last_milestone": "M166: DTO-UI-1 Redesign UI Desenvolve TO — disciplina Taste Skill + iconografia SVG autoral sem emojis (commit 3cf0622, spec docs/design/REDESIGN-UI-TASTE-2026-11-21.md). Criado sprite autoral static/icons.svg (39 simbolos viewBox 24x24, currentColor, servido em GET /static/icons.svg) + sprite inline #dto-icon-sprite + helper JS dtoIco(); 87 substituicoes exatas removendo 100% dos emojis, entidades &#10003;/&#10007; e simbolos decorativos de src/static_index.html; tokens elevados (Fraunces + Plus Jakarta Sans + JetBrains Mono, escala modular, sombras, :focus-visible, tabular-nums); fix cantos .trilha-card (::before tricolor), 3x2 KPI grid sem card orfao, breadcrumb #expertBreadcrumb, abas segmentadas .nav-tabs e empty states .dto-state com ilustracoes SVG editoriais. Loop de critica visual em 2 iteracoes com Playwright (tools/visual-review/shoot.mjs, 1440x900 + 390x844 + 360px, 0 overflow, 0 emojis em 10/10 views), notas em docs/design/NOTES-VISUAL.md e evidencias ANTES/DEPOIS em docs/evidence/ui-redesign/. Golden master intacto (self-test exit 0); pytest 1235 passed (+6 testes em tests/test_dto_ui1_redesign_taste.py). Consumo AWS US$ 0.",
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -289,7 +290,7 @@
  ],
  "autor": "Rafael Luciano da Silva",
  "versao_plataforma": "1.29.0",
- "ultimo_milestone": "M156",
+ "ultimo_milestone": "M166",
  "marcos_recentes": [
   {
    "id": "M55",
@@ -475,7 +476,7 @@
    "verificacao": "pytest 944 passed (39 novos em test_bot_brain.py); self-test golden master intacto; smoke local :8944 — /bot/reply FNO (extrativo c/ fonte), handoff pedido_humano, baixa_confianca, PII mascarada, governance spend US$ 0"
   }
  ],
- "ultima_atualizacao": "2026-11-18T17:20:00Z",
+ "ultima_atualizacao": "2026-11-21T11:25:00Z",
  "notas": [
   "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
   "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."

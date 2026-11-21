@@ -1,0 +1,111 @@
+{
+  "url": "http://127.0.0.1:8000",
+  "out_dir": "docs/evidence/ui-redesign/before",
+  "views": [
+    {
+      "label": "desktop-trilha-step1",
+      "viewportWidth": 1440,
+      "scrollWidth": 1440,
+      "overflowPx": 0,
+      "scrollHeight": 1570,
+      "svgIconCount": 187,
+      "renderedEmojis": []
+    },
+    {
+      "label": "desktop-trilha-step2",
+      "viewportWidth": 1440,
+      "scrollWidth": 1440,
+      "overflowPx": 0,
+      "scrollHeight": 1909,
+      "svgIconCount": 187,
+      "renderedEmojis": []
+    },
+    {
+      "label": "desktop-tecnico-simulador",
+      "viewportWidth": 1440,
+      "scrollWidth": 1440,
+      "overflowPx": 0,
+      "scrollHeight": 3439,
+      "svgIconCount": 187,
+      "renderedEmojis": [
+        "📄",
+        "📌"
+      ]
+    },
+    {
+      "label": "desktop-tecnico-resultados",
+      "viewportWidth": 1440,
+      "scrollWidth": 1440,
+      "overflowPx": 0,
+      "scrollHeight": 3439,
+      "svgIconCount": 187,
+      "renderedEmojis": [
+        "📄",
+        "📌"
+      ]
+    },
+    {
+      "label": "desktop-tecnico-demonstrativos",
+      "viewportWidth": 1440,
+      "scrollWidth": 1440,
+      "overflowPx": 0,
+      "scrollHeight": 1751,
+      "svgIconCount": 191,
+      "renderedEmojis": [
+        "✓"
+      ]
+    },
+    {
+      "label": "desktop-tecnico-liberacao",
+      "viewportWidth": 1440,
+      "scrollWidth": 1440,
+      "overflowPx": 0,
+      "scrollHeight": 937,
+      "svgIconCount": 191,
+      "renderedEmojis": []
+    },
+    {
+      "label": "desktop-tecnico-processos",
+      "viewportWidth": 1440,
+      "scrollWidth": 1440,
+      "overflowPx": 0,
+      "scrollHeight": 1056,
+      "svgIconCount": 191,
+      "renderedEmojis": []
+    },
+    {
+      "label": "mobile-trilha-step1",
+      "viewportWidth": 390,
+      "scrollWidth": 390,
+      "overflowPx": 0,
+      "scrollHeight": 2422,
+      "svgIconCount": 187,
+      "renderedEmojis": []
+    },
+    {
+      "label": "mobile-360-trilha-step1",
+      "viewportWidth": 360,
+      "scrollWidth": 360,
+      "overflowPx": 0,
+      "scrollHeight": 2577,
+      "svgIconCount": 187,
+      "renderedEmojis": []
+    },
+    {
+      "label": "mobile-360-tecnico-simulador",
+      "viewportWidth": 360,
+      "scrollWidth": 360,
+      "overflowPx": 0,
+      "scrollHeight": 7351,
+      "svgIconCount": 187,
+      "renderedEmojis": [
+        "📄",
+        "📌"
+      ]
+    }
+  ],
+  "errors": [
+    "desktop:console:Failed to load resource: the server responded with a status of 503 (Service Unavailable)",
+    "desktop:console:Failed to load resource: the server responded with a status of 503 (Service Unavailable)"
+  ]
+}
