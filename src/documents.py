@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, checkup_basa, despacho_agencia, guia_banco, opportunities, regional_policies
+from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities, regional_policies
 
 
 
@@ -1055,13 +1055,32 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
         ["ICSD = (EBITDA − IR pago) / serviço da dívida"]
         + [_idx(v) for v in (sol.get("icsd_ano_a_ano") or [])]
         + [_idx(sol.get("media_icsd"))],
+    ]
+    if sol.get("deducao_scr_ativa"):
+        rows.append(
+            ["CFADS antes da dedução de dívida prévia (SCR)"]
+            + [_brl(v) for v in (sol.get("cfads_antes_scr_rs") or [])]
+            + ["—"]
+        )
+        rows.append(
+            ["(-) Serviço anual da dívida prévia (SCR)"]
+            + [_brl(v) for v in (sol.get("servico_divida_previa_scr_rs") or [])]
+            + ["—"]
+        )
+    rows.extend([
         ["CFADS (caixa disponível para o serviço da dívida)"]
         + [_brl(v) for v in (sol.get("cfads_rs") or [])]
         + ["—"],
         ["ICSD sobre CFADS (DSCR de project finance)"]
         + [_idx(v) for v in (sol.get("icsd_cfads_ano_a_ano") or [])]
         + [_idx(sol.get("media_icsd_cfads"))],
-    ]
+    ])
+    if sol.get("deducao_scr_ativa") and sol.get("icsd_capag_consolidado_ano_a_ano"):
+        rows.append(
+            ["ICSD CAPAG consolidado (CFADS bruto / dívida nova + SCR)"]
+            + [_idx(v) for v in (sol.get("icsd_capag_consolidado_ano_a_ano") or [])]
+            + ["—"]
+        )
     tabela = _table(headers, rows, numeric_cols=set(range(1, n + 2)))
     pol = sol.get("politica") or {}
     anos_abaixo = pol.get("anos_abaixo_do_piso") or []
@@ -1771,6 +1790,178 @@ def _checkup_basa_html(result: Dict[str, Any], inp: Any) -> str:
     return intro + tabela + extra + fonte
 
 
+def _endividamento_scr_html(result: Dict[str, Any], inp: Any) -> str:
+    """Seção Quadro de Endividamento — SCR (12 colunas oficiais BASA) e Restritivos na Data do Protocolo (GAP-05)."""
+    scr = result.get("endividamento_scr")
+    if not isinstance(scr, dict):
+        scr = endividamento_scr.avaliar_endividamento_scr(
+            getattr(inp, "dividas_existentes_scr", None),
+            getattr(inp, "restritivos", None),
+            scr_data_base=getattr(inp, "scr_data_base", None),
+            autorizacao_scr_assinada=getattr(inp, "autorizacao_scr_assinada", None),
+            data_protocolo_ref=getattr(inp, "data_documento", None) or None,
+            deduzir_divida_previa_cfads=bool(getattr(inp, "deduzir_divida_previa_cfads", True)),
+        )
+    resumo = scr.get("resumo") or {}
+    rest = scr.get("restritivos") or {}
+    dividas = scr.get("dividas") or []
+
+    db_txt = scr.get("scr_data_base") or "Não informada (coincidir com balancete se PJ)"
+    aut_val = scr.get("autorizacao_scr_assinada")
+    aut_txt = "Assinada" if aut_val is True else ("Pendente" if aut_val is False else "Não informada")
+    ded_txt = "ATIVA (serviço anual deduzido do CFADS/CAPAG)" if scr.get("deduzir_divida_previa_cfads") else "Inativa / sem dívidas prévias"
+
+    intro = _narrativa(
+        f"Quadro oficial de Endividamento no Sistema de Informações de Créditos (SCR/Bacen — 12 colunas oficiais BASA, "
+        f"incluindo contratos no próprio Banco da Amazônia) e verificação de restritivos na data do protocolo. "
+        f"Data-base SCR: {db_txt} · Autorização SCR (Res. CMN nº 5.037/2022): {aut_txt} · Dedução no CFADS/CAPAG: {ded_txt}."
+    )
+
+    headers_scr = [
+        "Banco",
+        "Nº Contrato",
+        "Valor (R$)",
+        "Taxa Juros (% a.a.)",
+        "Finalidade",
+        "Imóvel Objeto do Crédito",
+        "Garantias Vinculadas",
+        "Nº Parcelas",
+        "Valor Parcela (R$)",
+        "Data Próx. Parcela",
+        "Saldo Devedor (R$)",
+        "Data Venc. Final",
+        "BASA (S/N)",
+        "Vencido (R$)",
+        "Prejuízo (R$)",
+    ]
+
+    if dividas:
+        rows_scr = [
+            [
+                str(d.get("banco") or "—"),
+                str(d.get("num_contrato") or "—"),
+                _brl(d.get("valor_contratado_rs")),
+                f"{float(d.get('taxa_juros') or 0.0):.2f}%",
+                str(d.get("finalidade") or "—"),
+                str(d.get("imovel_objeto") or "—"),
+                str(d.get("garantias_vinculadas") or "—"),
+                str(d.get("num_parcelas") or 0),
+                _brl(d.get("valor_parcela_rs")),
+                str(d.get("data_prox_parcela") or "—"),
+                _brl(d.get("saldo_devedor_rs")),
+                str(d.get("data_vencimento_final") or "—"),
+                "Sim" if d.get("basa_sn") else "Não",
+                _brl(d.get("vencido_rs")),
+                _brl(d.get("prejuizo_rs")),
+            ]
+            for d in dividas
+        ]
+        rows_scr.append([
+            f"TOTAL ({resumo.get('qtd_contratos', 0)} contrato(s) · BASA: {resumo.get('qtd_contratos_basa', 0)})",
+            "—",
+            _brl(resumo.get("valor_contratado_total_rs")),
+            "—",
+            "—",
+            "—",
+            "—",
+            "—",
+            "—",
+            "—",
+            _brl(resumo.get("saldo_devedor_total_rs")),
+            "—",
+            f"BASA: {_brl(resumo.get('saldo_devedor_basa_rs'))}",
+            _brl(resumo.get("total_vencido_rs")),
+            _brl(resumo.get("total_prejuizo_rs")),
+        ])
+        tabela_dividas = _table(headers_scr, rows_scr, numeric_cols={2, 3, 7, 8, 10, 13, 14})
+    else:
+        tabela_dividas = (
+            _table(
+                headers_scr,
+                [[
+                    "Nenhuma operação declarada",
+                    "—", "R$ 0,00", "0,00%", "—", "—", "—", "0", "R$ 0,00", "—",
+                    "R$ 0,00", "—", "Não", "R$ 0,00", "R$ 0,00",
+                ]],
+                numeric_cols={2, 3, 7, 8, 10, 13, 14},
+            )
+            + '<p style="font-size:12px;color:#5C4E42;">Nenhuma dívida prévia informada no SCR (R$ 0,00 em ser; '
+            "confirmar com extrato SCR/Bacen e cópias contratuais na data do protocolo).</p>"
+        )
+
+    bloco_servico = ""
+    serv_anual = resumo.get("servico_anual_total_rs") or []
+    if any(float(x or 0.0) > 0.0 for x in serv_anual):
+        n_y = len(serv_anual)
+        juros_anual = resumo.get("juros_anuais_previos_rs") or [0.0] * n_y
+        amort_anual = resumo.get("amortizacao_anual_previa_rs") or [0.0] * n_y
+        bloco_servico = "<h3>Projeção Anual do Serviço da Dívida Prévia (Impacto no CFADS / CAPAG)</h3>" + _table(
+            ["Componente (SCR)"] + [f"Ano {t + 1}" for t in range(n_y)] + ["Total Horizonte"],
+            [
+                ["Juros de contratos existentes (CAPAG!R17)"] + [_brl(v) for v in juros_anual] + [_brl(sum(juros_anual))],
+                ["Amortizações de contratos existentes (CAPAG!R30)"] + [_brl(v) for v in amort_anual] + [_brl(sum(amort_anual))],
+                ["Serviço Total da Dívida Prévia (SCR)"] + [_brl(v) for v in serv_anual] + [_brl(resumo.get("servico_total_horizonte_rs"))],
+            ],
+            numeric_cols=set(range(1, n_y + 2)),
+        )
+
+    def _status_bool(val: Any) -> str:
+        if val is True:
+            return "Nada Consta (OK)"
+        if val is False:
+            return "RESTRIÇÃO ATIVA"
+        return "Não informado"
+
+    rating_basa = rest.get("rating_risco_basa") or "Não informado"
+    red_pct = rest.get("rating_redutor_pct")
+    rating_txt = f"{rating_basa} (redutor {red_pct:.0f}%)" if isinstance(red_pct, (int, float)) else str(rating_basa)
+    dt_cons = rest.get("data_consulta") or "Não informada"
+    dt_prot = rest.get("data_protocolo") or "—"
+    if rest.get("consulta_na_data_protocolo") is True:
+        vig_txt = "Sim (consulta na data do protocolo)"
+    elif rest.get("consulta_vencida"):
+        vig_txt = f"NÃO — defasagem de {rest.get('dias_defasagem_consulta')} dia(s) (reconsultar no dia)"
+    else:
+        vig_txt = "Não informada"
+
+    rows_rest = [
+        ["Data da Consulta Restritiva", dt_cons],
+        ["Data de Referência do Protocolo", dt_prot],
+        ["Consulta Válida na Data do Protocolo (Frm_GerarProposta)", vig_txt],
+        ["SERASA", _status_bool(rest.get("serasa_ok"))],
+        ["CADIN", _status_bool(rest.get("cadin_ok"))],
+        ["CIOB", _status_bool(rest.get("ciob_ok"))],
+        ["SCR — Trava Vencido + Prejuízo > 0 (SCR_SN)", f"{rest.get('scr_sn', 'Não')} ({_brl(resumo.get('soma_vencido_prejuizo_rs'))})"],
+        ["Rating de Risco BASA (AA–H / Trava D–H)", rating_txt],
+        ["Tratamento Formal de Restrição", str(rest.get("tratamento_restricao") or "Não aplicável")],
+        ["Situação de Protocolo (Restritivos / SCR)", "BLOQUEADO" if rest.get("bloqueado_protocolo") else "APTO"],
+    ]
+    tabela_rest = "<h3>Restritivos na Data do Protocolo e Rating de Risco BASA</h3>" + _table(
+        ["Verificação Oficial BASA", "Situação Apurada"],
+        rows_rest,
+    )
+
+    alert_html = ""
+    if rest.get("bloqueado_protocolo"):
+        motivos = "; ".join(rest.get("motivos_bloqueio") or [])
+        alert_html = (
+            '<div class="alert" style="background:#FEF2F2;border-color:#B91C1C;color:#7F1D1D;">'
+            f"<strong>BLOQUEIO DE PROTOCOLO (SCR / RESTRITIVOS):</strong> {_esc(motivos)}</div>"
+        )
+    elif rest.get("alertas"):
+        avisos = "; ".join(rest.get("alertas") or [])
+        alert_html = (
+            '<div class="alert" style="background:#FFFBEB;border-color:#B45309;color:#78350F;">'
+            f"<strong>Alertas de Restritivos / Rating BASA:</strong> {_esc(avisos)}</div>"
+        )
+
+    fonte = (
+        f'<p style="font-size:11px;color:#5C4E42;margin-top:8px;">'
+        f"<em>Fonte normativa: {_esc(scr.get('fonte_normativa', ''))}</em></p>"
+    )
+    return intro + tabela_dividas + bloco_servico + tabela_rest + alert_html + fonte
+
+
 def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
     """HTML autocontido do Projeto Definitivo no formato oficial imprimível:
     capa formal (programa, empreendimento, instituição, local/data), sumário
@@ -1803,6 +1994,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         ("Auditoria do Grafo", _auditoria_html(result)),
         ("Revisão Trabalhista, Cofre de Arquivos e Despacho para Agências", _despacho_agencia_html(result, inp)),
         ("Check_up BASA — 12 Travas Oficiais de Crédito", _checkup_basa_html(result, inp)),
+        ("Quadro de Endividamento — SCR e Restritivos", _endividamento_scr_html(result, inp)),
     ]
     return _page_definitivo(
         "Projeto Definitivo — Análise de Viabilidade Econômico-Financeira",
@@ -2341,6 +2533,43 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                     f"{tr.get('numero'):02d}. {tr.get('indicador')}: {tr.get('valor_formatado')} "
                     f"[{tr.get('criterio_oficial')}] -> {tr.get('veredito')}"
                 )
+        scr = result.get("endividamento_scr")
+        if not isinstance(scr, dict):
+            scr = endividamento_scr.avaliar_endividamento_scr(
+                getattr(inp, "dividas_existentes_scr", None),
+                getattr(inp, "restritivos", None),
+                scr_data_base=getattr(inp, "scr_data_base", None),
+                autorizacao_scr_assinada=getattr(inp, "autorizacao_scr_assinada", None),
+                data_protocolo_ref=getattr(inp, "data_documento", None) or None,
+                deduzir_divida_previa_cfads=bool(getattr(inp, "deduzir_divida_previa_cfads", True)),
+            )
+        scr_res = scr.get("resumo") or {}
+        scr_rest = scr.get("restritivos") or {}
+        lines.append("")
+        lines.append("== QUADRO DE ENDIVIDAMENTO SCR E RESTRITIVOS ==")
+        lines.append(
+            f"Data-base SCR: {scr.get('scr_data_base') or '-'} | "
+            f"Contratos: {scr_res.get('qtd_contratos', 0)} (BASA: {scr_res.get('qtd_contratos_basa', 0)}) | "
+            f"Saldo Devedor Total: R$ {_num(scr_res.get('saldo_devedor_total_rs'))} | "
+            f"Vencido+Prejuizo: R$ {_num(scr_res.get('soma_vencido_prejuizo_rs'))} | "
+            f"Deducao CFADS: {'ATIVA' if scr.get('deduzir_divida_previa_cfads') else 'INATIVA'}"
+        )
+        for d in (scr.get("dividas") or []):
+            lines.append(
+                f"  - {d.get('banco') or '-'} | Contrato {d.get('num_contrato') or '-'} | "
+                f"Valor R$ {_num(d.get('valor_contratado_rs'))} | Taxa {_num(d.get('taxa_juros'))}% | "
+                f"Fin: {d.get('finalidade') or '-'} | Parc: {d.get('num_parcelas', 0)}x R$ {_num(d.get('valor_parcela_rs'))} | "
+                f"Saldo R$ {_num(d.get('saldo_devedor_rs'))} | BASA: {'Sim' if d.get('basa_sn') else 'Nao'} | "
+                f"Venc: R$ {_num(d.get('vencido_rs'))} | Prej: R$ {_num(d.get('prejuizo_rs'))}"
+            )
+        lines.append(
+            f"Restritivos (consulta {scr_rest.get('data_consulta') or '-'} vs protocolo {scr_rest.get('data_protocolo') or '-'}): "
+            f"Rating BASA={scr_rest.get('rating_risco_basa') or '-'} | "
+            f"SCR_SN={scr_rest.get('scr_sn', 'Nao')} | "
+            f"Status={'BLOQUEADO' if scr_rest.get('bloqueado_protocolo') else 'APTO'}"
+        )
+        for mot in (scr_rest.get("motivos_bloqueio") or []):
+            lines.append(f"  [BLOQUEIO] {mot}")
 
     # Memorial Tecnico — narrativa auditavel da camada de IA (tokens ligados ao DAG)
     try:
@@ -2987,6 +3216,14 @@ def generate_efno_payload(
         "quadro_emprego": _efno_quadro_emprego(result),
         "garantias": list((result.get("capa_documento", {}) or {}).get("garantias_oferecidas") or []),
         "garantias_estruturadas_basa": despacho_agencia.avaliar_cobertura_garantias_bancarias(inp, result),
+        "endividamento_scr": result.get("endividamento_scr") or endividamento_scr.avaliar_endividamento_scr(
+            getattr(inp, "dividas_existentes_scr", None),
+            getattr(inp, "restritivos", None),
+            scr_data_base=getattr(inp, "scr_data_base", None),
+            autorizacao_scr_assinada=getattr(inp, "autorizacao_scr_assinada", None),
+            data_protocolo_ref=getattr(inp, "data_documento", None) or None,
+            deduzir_divida_previa_cfads=bool(getattr(inp, "deduzir_divida_previa_cfads", True)),
+        ),
         "condicoes_financiamento": _efno_condicoes_financiamento(result, inp),
         "indicadores_bancarios": _efno_indicadores_bancarios(result),
         "usos_fontes_split_realizado": result.get("usos_fontes_split_realizado", {}),

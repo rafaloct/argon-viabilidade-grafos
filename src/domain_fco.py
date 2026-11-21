@@ -311,6 +311,52 @@ class ProjectSubmissionModel(BaseModel):
     submitted_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
+class ProjectDebtSCRModel(BaseModel):
+    """Entidade de Endividamento Prévio SCR — 12 colunas oficiais BASA + governança (GAP-05)."""
+
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    project_id: str
+    scr_data_base: Optional[str] = None
+    # 12 colunas oficiais (Quadro_de_endividamento_SCR.xlsx / conhecimento/05 §4)
+    banco: str
+    num_contrato: str = ""
+    valor_contratado_rs: float = 0.0
+    taxa_juros: float = 0.0
+    finalidade: str = ""
+    imovel_objeto: str = ""
+    garantias_vinculadas: str = ""
+    num_parcelas: int = 0
+    valor_parcela_rs: float = 0.0
+    data_prox_parcela: Optional[str] = None
+    saldo_devedor_rs: float = 0.0
+    data_vencimento_final: Optional[str] = None
+    # Campos BASA / SCR (MOTOR-OFICIAL-BASA §5)
+    basa_sn: bool = False
+    vencido_rs: float = 0.0
+    prejuizo_rs: float = 0.0
+    periodicidade_parcela: str = "mensal"
+    tipo_divida: str = "investimento"
+    desconsiderar_analise: bool = False
+
+
+class ProjectRestrictivesModel(BaseModel):
+    """Restritivos na Data do Protocolo & Rating de Risco BASA AA..H (GAP-05)."""
+
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    project_id: str
+    scr_data_base: Optional[str] = None
+    autorizacao_scr_assinada: Optional[bool] = None
+    data_consulta: Optional[str] = None
+    data_protocolo: Optional[str] = None
+    serasa_ok: Optional[bool] = None
+    cadin_ok: Optional[bool] = None
+    ciob_ok: Optional[bool] = None
+    scr_ok: Optional[bool] = None
+    rating_risco_basa: Optional[str] = None
+    tratamento_restricao: Optional[str] = None
+    observacoes: Optional[str] = None
+
+
 # ------------------------------------------------------------------------------
 # Construtor de Template Baseline (Caso Duty Charque Ltda.)
 # ------------------------------------------------------------------------------

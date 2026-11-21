@@ -705,6 +705,22 @@ def build_checkup_basa(
         if fv_pol <= 0.0:
             insolvente = True
 
+    # GAP-05 (opt-in): quando há dedução de dívida prévia SCR no CFADS/CAPAG,
+    # considera também a cobertura consolidada (CFADS bruto / (Dívida Nova + SCR))
+    # e inclui juros/amortizações prévias na fórmula CAPAG!R17/R28/R30/R32.
+    deducao_scr_ativa = bool(solv.get("deducao_scr_ativa"))
+    endiv_scr = _as_dict(res.get("endividamento_scr"))
+    scr_resumo = _as_dict(endiv_scr.get("resumo"))
+    juros_scr_serie = _as_list(scr_resumo.get("juros_anuais_previos_rs")) if deducao_scr_ativa else []
+    amort_scr_serie = _as_list(scr_resumo.get("amortizacao_anual_previa_rs")) if deducao_scr_ativa else []
+    if deducao_scr_ativa:
+        for v_cap in _as_list(solv.get("icsd_capag_consolidado_ano_a_ano")):
+            if _num(v_cap):
+                fv_cap = float(v_cap)
+                dscr_candidatos.append(fv_cap)
+                if fv_cap <= 0.0:
+                    insolvente = True
+
     ll_serie = _as_list(dre.get("lucro_liquido_rs"))
     dep_serie = _as_list(dre.get("depreciacao_fiscal_rs"))
     for idx, row_c in enumerate(crono):
@@ -712,15 +728,26 @@ def build_checkup_basa(
             comp_cap_pag_ano.append(None)
             continue
         amort = float(row_c.get("amortizacao_principal_rs") or 0.0)
-        if amort <= 0.01:
+        amort_scr = (
+            float(amort_scr_serie[idx])
+            if idx < len(amort_scr_serie) and _num(amort_scr_serie[idx])
+            else 0.0
+        )
+        juros_scr = (
+            float(juros_scr_serie[idx])
+            if idx < len(juros_scr_serie) and _num(juros_scr_serie[idx])
+            else 0.0
+        )
+        amort_total = amort + amort_scr
+        if amort_total <= 0.01:
             comp_cap_pag_ano.append(0.0 if idx < len(ll_serie) else None)
             continue
         if idx < len(ll_serie) and _num(ll_serie[idx]):
             disp_bruta = float(ll_serie[idx]) + (
                 float(dep_serie[idx]) if idx < len(dep_serie) and _num(dep_serie[idx]) else 0.0
-            )
+            ) - juros_scr
             if disp_bruta > 0.01:
-                comp_cap_pag_ano.append(round((amort / disp_bruta) * 100.0, 2))
+                comp_cap_pag_ano.append(round((amort_total / disp_bruta) * 100.0, 2))
             else:
                 insolvente = True
                 comp_cap_pag_ano.append(100.0)

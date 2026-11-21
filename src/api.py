@@ -525,9 +525,21 @@ def projects_evaluate(
     if java_bridge.is_java_primary():
         java_res, java_latency_ms = java_bridge.call_java_evaluate(inputs_payload)
         if java_res is not None:
+            scr_py = result.get("endividamento_scr") or {}
+            deducao_scr_py = bool(scr_py.get("deduzir_divida_previa_cfads"))
             result = {
                 **java_res,
-                "checkup_basa": java_res.get("checkup_basa") or result.get("checkup_basa"),
+                "solvencia_bancaria": (
+                    result.get("solvencia_bancaria")
+                    if deducao_scr_py
+                    else java_res.get("solvencia_bancaria")
+                ),
+                "checkup_basa": (
+                    result.get("checkup_basa")
+                    if deducao_scr_py
+                    else (java_res.get("checkup_basa") or result.get("checkup_basa"))
+                ),
+                "endividamento_scr": java_res.get("endividamento_scr") or scr_py,
                 "_engine": "java-core",
             }
         else:
