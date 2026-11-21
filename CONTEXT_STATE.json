@@ -93,7 +93,8 @@
   "M171_GAP01_LEIS_ESTADUAIS_TO_PROSPERAR_FINAM_SUDAM",
   "M172_GAP02_CHECKUP_BASA_12_TRAVAS",
   "M173_GAP03_GARANTIAS_ESTRUTURADAS_BASA",
-  "M174_GAP04_ENQUADRAMENTO_PORTE_OFICIAL_GRUPO_RABAP"
+  "M174_GAP04_ENQUADRAMENTO_PORTE_OFICIAL_GRUPO_RABAP",
+  "M175_GAP05_ENDIVIDAMENTO_PREVIO_SCR_E_RESTRITIVOS"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -130,7 +131,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M174: GAP-04 Enquadramento de Porte Oficial — Grupo Econômico (>= 10% ou ingerência), 6 faixas FNO/BNDES (Pequena-Média R$ 4,8M–16M, Médio I R$ 16M–90M, Médio II R$ 90M–300M, Grande > R$ 300M) e RABAP Rural (DIV-04, commit 794165d). Expandido src/legal.py (FAIXAS_PORTE_OFICIAL 6 faixas + MEI, ATIVIDADES_RABAP_REDUTOR_50 6 atividades regulamentares com guarda contra avicultura integrada, calcular_rob_grupo_economico MAX + filtro >=10% ou ingerência, classificar_cooperativa_rural regra 70% + 1 Grande contamina, condomínio/parceria maior RBA, vedação máquinas importadas > R$ 16M e trava Pronampe no porte efetivo), src/engine.py (Cluster 14 opt-in: rob_grupo_economico_rs, empresas_grupo_economico, atividade_rural_rabap, atividade_rural_redutor_50, outras_receitas_rurais_rs, finalidade_projeto_rural, rba_ultimo_exercicio_rs, tipo_entidade_rural, condominos_rba_rs, quadro_associados_portes), src/checkup_basa.py (Trava #1 enriquecida com critério determinante e vedação > R$ 16M), src/documents.py (_enquadramento_html com faixa oficial FNO, ROB/RABAP efetivo e alertas) e paridade 1:1 no Java Core (LegalFramingService.java, FcoProjectInputs.java, FcoKpiDtos.java, FcoCalculationEngineService.java + LegalFramingServiceTest.java). Golden Master intacto (self-test exit 0 em python3 bare e .venv, VPL legado 457.413,06, VPL corrigido 417.339,34, TIR 42,42%, Usos == Fontes); pytest 1311 passed; Maven 23/23 passed; ZIP 16 membros OK. Consumo AWS US$ 0.",
+ "last_milestone": "M175: GAP-05 Entidade de Endividamento Prévio SCR (Quadro 12 colunas oficiais BASA) + Restritivos na Data do Protocolo + Dedução Opt-in no CFADS/CAPAG (commit 4c101d6). Novo módulo src/endividamento_scr.py (12 colunas oficiais conhecimento/05 §4 + basa_sn + vencido_rs/prejuizo_rs, projeção anual de juros/amortização/serviço com fallback PRICE e desconsiderar_analise, avaliação de restritivos SERASA/CADIN/CIOB/SCR, regra Frm_GerarProposta data_consulta == data_protocolo, trava vencido+prejuizo>0 -> SCR_SN='Sim' e trava rating BASA D..H / redutores AA=100%, A=95%, B=90%, C=85%). Integrado em src/engine.py (Cluster 15 opt-in: scr_data_base, autorizacao_scr_assinada, dividas_existentes_scr, restritivos, deduzir_divida_previa_cfads; dedução do serviço da dívida prévia do CFADS/ICSD/CAPAG mantendo defaults vazios 100% Golden Master), src/checkup_basa.py (Trava #12 CAPAG com juros/amortizações prévias SCR), src/credit_review.py (bloqueadores vencido+prejuizo>0, rating D..H e restritivos cadastrais sem tratamento ATENDIDO; verificações prioritárias de consulta vencida e autorização SCR não assinada; atenção de redutor A/B/C e contratos BASA em ser), src/documents.py (Seção 29 Quadro SCR 12 cols + Restritivos no Definitivo HTML preservando Seção 26 Auditoria do Grafo, espelho PDF e payload e-FNO), src/export_xlsx.py (aba 'Quadro SCR' com 12 colunas oficiais + governança BASA + projeção anual + restritivos), src/api.py (preservação em modo JAVA_EVALUATE_PRIMARY), src/domain_fco.py (ProjectDebtSCRModel e ProjectRestrictivesModel) e migration supabase/migrations/012_endividamento_scr_restritivos.sql com RLS. Golden Master intacto (self-test exit 0 em python3 e .venv, VPL legado 457.413,06, VPL corrigido 417.339,34, TIR 42,42%, Usos == Fontes); pytest 1329 passed (+18 novos testes em test_endividamento_scr.py); ZIP 16 membros com aba Quadro SCR validado. Consumo AWS US$ 0.",
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -298,7 +299,7 @@
  ],
  "autor": "Rafael Luciano da Silva",
  "versao_plataforma": "1.29.0",
- "ultimo_milestone": "M174",
+ "ultimo_milestone": "M175",
  "marcos_recentes": [
   {
    "id": "M55",
@@ -484,7 +485,7 @@
    "verificacao": "pytest 944 passed (39 novos em test_bot_brain.py); self-test golden master intacto; smoke local :8944 — /bot/reply FNO (extrativo c/ fonte), handoff pedido_humano, baixa_confianca, PII mascarada, governance spend US$ 0"
   }
  ],
- "ultima_atualizacao": "2026-11-21T21:13:00Z",
+ "ultima_atualizacao": "2026-11-21T21:38:00Z",
  "notas": [
   "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
   "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."
