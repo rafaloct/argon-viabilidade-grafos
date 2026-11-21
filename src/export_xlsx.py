@@ -1287,15 +1287,19 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
             if gar.get("exige_aval_fundo_garantidor")
             else "Dispensado (cobertura real >= 130%)"
         )
+        finam_est = inc_est.get("incentivo_federal_finam_sudam") or {}
         if inc_est.get("elegivel_incentivo_estadual"):
-            progs_inc = ", ".join(inc_est.get("programas_elegiveis") or ["PROSPERAR"])
+            progs_inc = ", ".join(inc_est.get("programas_elegiveis") or [])
             inc_txt = (
-                f"{progs_inc} · TARE-TO | ICMS {inc_est.get('aliquota_icms_nominal_pct', 18.0):.1f}% → "
-                f"{inc_est.get('aliquota_efetiva_recomendada_pct', 2.0):.1f}% | "
-                f"Economia ICMS estimada: R$ {inc_est.get('economia_icms_anual_estimada_rs', 0.0):,.2f}/ano"
+                f"{progs_inc} · TARE-TO | ICMS {inc_est.get('aliquota_icms_nominal_pct', 17.0):.1f}% → "
+                f"{inc_est.get('aliquota_efetiva_recomendada_pct', 4.25):.2f}% | "
+                f"Economia ICMS estimada: R$ {inc_est.get('economia_icms_anual_estimada_rs', 0.0):,.2f}/ano | "
+                "Transição IBS 2029–2032 (EC 132/2023 + LC 214/2025)"
             )
         else:
-            inc_txt = f"Não elegível a incentivos estaduais TO (UF: {inc_est.get('uf', '-')})"
+            inc_txt = f"Nenhum incentivo estadual específico de ICMS aplicável (UF: {inc_est.get('uf', '-')})"
+        if finam_est.get("elegivel"):
+            inc_txt += " | FINAM/SUDAM (Lei 9.532/1997 — Lucro Real: 18% IR + -75% IRPJ)"
 
         for k_label, k_val in [
             (
@@ -1313,7 +1317,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
                 aval_txt,
             ),
             (
-                "Incentivos Fiscais Estaduais TO (PROINDÚSTRIA / PROSPERAR / TARE-TO)",
+                "Incentivos Fiscais Estaduais TO (SICS-TO / TARE-TO) e FINAM/SUDAM",
                 inc_txt,
             ),
             (

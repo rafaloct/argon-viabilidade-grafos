@@ -377,14 +377,17 @@ def test_state_tax_incentives_prosperar_proindustria_in_agency_dispatch():
     assert "Baixa Renda" in inc["tipologia_pndr"]
     assert inc["elegivel_incentivo_estadual"] is True
     assert inc["elegivel_proindustria"] is True
-    assert inc["elegivel_prosperar"] is True
+    # GAP-01 / DIV-01: PROSPERAR (Lei 1.355/2002) é restrito a Turismo — indústria não é elegível
+    assert inc["elegivel_prosperar"] is False
     assert "1.385/2003" in inc["base_legal_proindustria"]
     assert "1.355/2002" in inc["base_legal_prosperar"]
     assert "PROINDÚSTRIA" in inc["programas_elegiveis"]
-    assert "PROSPERAR" in inc["programas_elegiveis"]
-    assert inc["aliquota_efetiva_com_proindustria_pct"] == 2.0
+    assert "PROSPERAR" not in inc["programas_elegiveis"]
+    assert inc["aliquota_efetiva_com_proindustria_pct"] == 4.25
     assert inc["economia_icms_anual_estimada_rs"] > 0
-    assert "PROSPERAR" in inc["beneficio_estimado"]
+    assert "PROINDÚSTRIA" in inc["beneficio_estimado"]
+    assert inc["alerta_transicao_ibs_2029_2032"]["periodo_transicao"] == "2029-2032"
+    assert inc["incentivo_federal_finam_sudam"]["elegivel"] is False
 
     desp_01 = next(
         d for d in data["despachos_por_entidade"]
@@ -392,9 +395,11 @@ def test_state_tax_incentives_prosperar_proindustria_in_agency_dispatch():
     )
     assert "SICS-TO" in desp_01["destinatario"]
     assert "PROINDÚSTRIA" in desp_01["finalidade"]
+    assert "PROSPERAR" not in desp_01["finalidade"]
     assert "TARE-TO" in desp_01["minuta_texto"]
     assert "1.385/2003" in desp_01["minuta_texto"]
-    assert "1.355/2002" in desp_01["minuta_texto"]
+    assert "1.355/2002" not in desp_01["minuta_texto"]
+    assert "2029" in desp_01["minuta_texto"] and "2032" in desp_01["minuta_texto"]
     assert inc["tipologia_pndr"] in desp_01["minuta_texto"]
 
 
@@ -481,8 +486,8 @@ def test_xlsx_despacho_agencias_includes_prontidao_garantias_incentivos_e_fleuri
     assert "FGO" in conteudo and "FGI" in conteudo and "FAMPE" in conteudo
 
     assert "PROINDÚSTRIA" in conteudo
-    assert "PROSPERAR" in conteudo
     assert "TARE-TO" in conteudo
+    assert "2029–2032" in conteudo
     assert "Economia ICMS estimada" in conteudo
 
     cg_fl = pkg["ciclo_financeiro_capital_giro"]

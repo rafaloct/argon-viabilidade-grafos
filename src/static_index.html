@@ -5868,13 +5868,18 @@
           const score = polData.score_tocantins_2045 || {};
           const fno = polData.diretrizes_fno_basa || {};
           const est = polData.incentivos_estaduais_to || {};
+          const finam = polData.incentivo_federal_finam_sudam || {};
+          const progsTxt = (est.programas_elegiveis && est.programas_elegiveis.length)
+            ? `${est.programas_elegiveis.join(', ')} (ICMS efetivo ~${est.aliquota_efetiva_recomendada_pct ?? est.aliquota_icms_nominal_pct}%)`
+            : 'Nenhum incentivo estadual específico aplicável ao setor/CNAE';
+          const finamTxt = finam.elegivel ? ' &bull; <strong>FINAM/SUDAM:</strong> Elegível (Lucro Real: -75% IRPJ)' : '';
 
           document.getElementById('policyScoreBadge').innerText = `Score: ${score.score_total || 0}/100 — ${score.selo || ''}`;
           document.getElementById('policyDetailsText').innerHTML = `
             <strong>Tipologia PNDR:</strong> ${polData.tipologia_pndr} (${polData.microrregiao}) &bull; 
             <strong>Teto FNO:</strong> até ${fno.teto_financiamento_fixos_pct}% dos fixos &bull; 
             <strong>Bônus Adimplência:</strong> ${fno.taxa_nominal_anual_pct}% &rarr; ${fno.taxa_com_bonus_adimplencia_pct}% a.a.<br/>
-            <strong>Incentivo Estadual:</strong> ${(est.programas_elegiveis || []).join(', ')} (ICMS efetivo ~${est.aliquota_efetiva_com_prosperar_pct}%)<br/>
+            <strong>Incentivo Estadual:</strong> ${progsTxt}${finamTxt}<br/>
             <em>"${polData.parecer_socioeconomico_formal}"</em>
           `;
         } catch (e) {
