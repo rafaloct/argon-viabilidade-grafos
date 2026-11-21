@@ -1,0 +1,162 @@
+{
+	"areaCredito" : "RURAL",
+        "codigoAgencia" : 999,
+	"descricaoProposta" : "Teste Recria e Engorda",
+	"garantiaReal" : true,
+	"proagro" : true,
+	"numeroDestinacoes" : 1,
+	"porteCliente" : 999,
+	"tipoInstrumentoFormalizacao" : "CB",
+	"valorFinanciado" : 0,
+	"valorRecursoProprio" : 0,
+	"receitaBrutalAgropecuaria" : 9999,
+	"matricula" : 9999,
+	"codigoPrograma" : 9999,
+	"siglaFonte" : "TESTE",
+	"numeroPropostaSocioAmbiental" : 9999,
+	"anoPropostaSocioAmbiental" : 9999,
+        "numeroPropostaAmazoniaRural": 0,
+        "prazoAmortizacaoGlobal": 0,
+        "prazoCarenciaGlobal": 0,
+        "anoPropostaAmazoniaRural": 9999,
+	"destinacoes" : [
+		{
+			"codigoSubPrograma" : 1,
+			"siglaAtividade" : "PEC",
+			"siglaFinalidade" : "CUS",
+			"sequencialDestinacao" : 1,
+			"receitaBrutaEmpreendimento" : 1,
+			"assistenciaTecnica" : true,
+			"valorFinanciado" : 9999,
+			"recorSicor" : {
+				"codigoEmpreendimentoRecor" : 999999,
+				"codigoEmpreendimentoSicor" : 99999999999999,
+				"codigoSistemaProducao" : 99,
+				"quantidadeUnidadeProducaoFinanciadaBdAgro" : 1,
+				"dataInicioPlantio" : "2022-12-30",
+				"dataFimPlantio" : "2022-12-30",
+				"dataInicioColheita" : "2022-12-30",
+				"dataFimColheita" : "2022-12-30",
+				"anoSafraInicio" : 2020,
+				"anoSafraFim" : 2021,
+				"areaProducao" : 5,
+				"quantidadeUnidadeProducaoFinanciada" : 10,
+				"previsaoProducao" : 2021,
+				"codigoMunicipioBacen" : 501354,
+				"codigoCicloCultivar" : 2,
+				"codigoTipoSolo" : 2,
+				"codigoTipoManejo" : 2,
+				"sistemaProducaoSicor" : {
+					"codigofaseCiclo" : 0,
+					"graoSemente" : 0,
+					"tipoAgricultura" : 0,
+					"tipoCultivo" : 0,
+					"tipoIntegracao" : 0,
+					"tipoIrrigacao" : 0
+				},
+				"proagro" : {
+					"percentualProagro" : 2,
+					"valorParcelaCredito" : 0,
+					"percentualCoberturaRendaMinimaProagro" : 0,
+					"valorAdicionalFinanciado" : 0,
+					"valorCoberturaParcelaInvestimento" : 0,
+					"numeroSicorOperacaoInvestimento" : 0
+				}
+			},
+			"glebas" : [
+				{
+					"areaGleba" : 999,
+					"areaNaoCultivadaGleba" : 5,
+					"vertices" : [
+						{
+							"sequencialVertice" : 1,
+							"longitude" : -99.123456787,
+							"latitude" : -99.51545745,
+							"altitude" : 80
+						}
+					]
+				}
+			],
+			"liberacoes" : [
+				{
+					"dataLiberacao" : "2022-12-30",
+					"valorPrevisto" : 9999
+				}
+			],
+			"amortizacoes" : [
+				{
+					"dataAmortizacao" : "2022-12-30",
+					"percentualAmortizacaoPrincipal" : 0,
+					"percentualAmortizacaoJuros" : 0,
+					"percentualAmortizacaoCorrecao" : 0,
+					"percentualCapitalizacaoJuros" : 0,
+					"valorPrincipal" : 100
+				}
+			],
+                        "vinculaComCar": true,
+                        "numeroCar": ["PA00000000000ASDF000000000000"],
+			"orcamentoAplicacao" : [
+				{
+					"tipoItemOrcamento" : "GRUPO",
+					"descricao" : "nome do grupo orcamento da Planilha",
+					"itensFilhos" : [
+						{
+							"tipoItemOrcamento" : "GRUPO",
+							"descricao" : "nome do grupo orcamento do BDAGRO",
+							"valorTotal" : 0,
+							"valorRecursoProprio" : 0,
+							"valorFinanciado" : 0,
+							"regraComprovacao" : {
+								"id" : 1
+							},
+							"regraAutoComprovacao" : null,
+							"liberacaoAutomatica" : false,
+							"dataPrevista" : "2010-12-29T03:00:00.000Z",
+							"itensFilhos" : [
+								{
+									"tipoItemOrcamento" : "ITEM",
+									"descricao" : "BEZERRO",
+									"unidade" : "CAB",
+									"quantidade" : 1,
+									"valorUnitario" : 0,
+									"valorTotal" : 0,
+									"valorRecursoProprio" : 0,
+									"valorFinanciado" : 0,
+									"seguro" : false
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	],
+	"titularPrincipal" : {
+		"idPessoa" : 9999999,
+		"codigoTipoBeneficiarioSicor" : 1,
+		"numeroDap" : "SDW0813694502062204190206",
+		"debitoAutomatico" : true,
+		"codigoAgenciaConta" : 152,
+		"numeroContaCorrente" : 999999
+	},
+	"proprietarios" : [
+		{
+			"idPessoa" : 9999999,
+			"imoveis" : [
+				{
+					"numeroCar" : "PA15454515645ASDF456465465456",
+					"numeroCib" : 0,
+					"numeroSncr" : 0,
+					"outorgaAgua" : 0,
+					"percPreservacao" : 10
+				}
+			]
+		}
+	],
+	"demaisParticipantes" : [
+		{
+			"idPessoa" : 8888888,
+			"codigoTipoParticipacao" : 2
+		}
+	]
+}
