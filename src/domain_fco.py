@@ -36,6 +36,85 @@ class GuaranteeType(str, Enum):
     TERRENO = "TERRENO"
     CONSTRUCAO = "CONSTRUCAO"
     MAQUINAS = "MAQUINAS"
+    HIPOTECA = "HIPOTECA"
+    ALIENACAO_FIDUCIARIA = "ALIENACAO_FIDUCIARIA"
+    PENHOR = "PENHOR"
+    VEICULOS = "VEICULOS"
+    IMOVEL_RURAL = "IMOVEL_RURAL"
+    IMOVEL_URBANO = "IMOVEL_URBANO"
+
+
+class GuaranteePhase(str, Enum):
+    """Separação oficial BASA (Planilha Projeto Econômico aba Garant / Check_up #10-#11)."""
+
+    PREEXISTENTE = "PREEXISTENTE"  # Imóveis/máquinas já detidos (entra na Garantia Inicial e Final)
+    A_ADQUIRIR = "A_ADQUIRIR"      # Máquinas/equipamentos/veículos financiados (entra na Inicial e Final)
+    PROGRESSIVA = "PROGRESSIVA"    # Obras civis/instalações a construir (EXCLUÍDA da Inicial; entra na Final)
+    SUPLEMENTAR = "SUPLEMENTAR"    # Aval/fiança societária ou fundo garantidor (fidejussória/complementar)
+
+
+class GuaranteeEvaluationType(str, Enum):
+    """Escada oficial BASA de avaliação de imóveis em garantia (COFIV 2017 / ROV / ABNT NBR 14.653)."""
+
+    DISPENSADO_NAO_IMOVEL = "DISPENSADO_NAO_IMOVEL"
+    ROV_ATE_500K = "ROV_ATE_500K"
+    LAUDO_NBR_14653 = "LAUDO_NBR_14653"
+    VALIDACAO_BASA_1M = "VALIDACAO_BASA_1M"
+
+
+LIMIAR_ROV_MAX_RS = 500_000.0
+LIMIAR_VALIDACAO_BASA_RS = 1_000_000.0
+FATOR_ONUS_EM_SER_BASA = 1.30
+
+_GUARANTEE_TYPES_IMOVEL = {
+    GuaranteeType.TERRENO,
+    GuaranteeType.CONSTRUCAO,
+    GuaranteeType.HIPOTECA,
+    GuaranteeType.IMOVEL_RURAL,
+    GuaranteeType.IMOVEL_URBANO,
+}
+
+
+def infer_guarantee_phase(guarantee_type: GuaranteeType) -> GuaranteePhase:
+    """Infere a fase oficial BASA quando ``fase_garantia`` não for informada explicitamente."""
+    if guarantee_type == GuaranteeType.CONSTRUCAO:
+        return GuaranteePhase.PROGRESSIVA
+    if guarantee_type == GuaranteeType.AVAL:
+        return GuaranteePhase.SUPLEMENTAR
+    if guarantee_type in (
+        GuaranteeType.MAQUINAS,
+        GuaranteeType.VEICULOS,
+        GuaranteeType.ALIENACAO_FIDUCIARIA,
+        GuaranteeType.PENHOR,
+    ):
+        return GuaranteePhase.A_ADQUIRIR
+    return GuaranteePhase.PREEXISTENTE
+
+
+def classify_guarantee_evaluation(
+    appraised_value: float,
+    guarantee_type: GuaranteeType,
+    imovel_rural: bool = True,
+) -> GuaranteeEvaluationType:
+    """Determina o instrumento técnico obrigatório de avaliação conforme a escada BASA:
+    - Não-imóvel (máquinas novas, veículos, aval): DISPENSADO_NAO_IMOVEL;
+    - Imóvel rural <= R$ 500.000,00: ROV_ATE_500K (profissional com CREA);
+    - Imóvel > R$ 500.000,00 e <= R$ 1.000.000,00 (ou urbano <= R$ 1M): LAUDO_NBR_14653;
+    - Imóvel > R$ 1.000.000,00: VALIDACAO_BASA_1M (Laudo NBR 14.653 + validação técnica BASA).
+    """
+    if guarantee_type not in _GUARANTEE_TYPES_IMOVEL:
+        return GuaranteeEvaluationType.DISPENSADO_NAO_IMOVEL
+    valor = max(0.0, float(appraised_value or 0.0))
+    if valor <= 0.0:
+        return GuaranteeEvaluationType.DISPENSADO_NAO_IMOVEL
+    if valor > LIMIAR_VALIDACAO_BASA_RS:
+        return GuaranteeEvaluationType.VALIDACAO_BASA_1M
+    if valor > LIMIAR_ROV_MAX_RS:
+        return GuaranteeEvaluationType.LAUDO_NBR_14653
+    is_rural = False if guarantee_type == GuaranteeType.IMOVEL_URBANO else bool(imovel_rural)
+    if is_rural:
+        return GuaranteeEvaluationType.ROV_ATE_500K
+    return GuaranteeEvaluationType.LAUDO_NBR_14653
 
 
 class RoleType(str, Enum):
@@ -103,6 +182,60 @@ class ProjectGuaranteeModel(BaseModel):
     description: str
     appraised_value: float = 0.0
     deed_file_url: Optional[str] = None
+    # Campos estruturados oficiais BASA (GAP-03 / DIV-03 — aditivos/opcionais)
+    fase_garantia: Optional[GuaranteePhase] = None
+    titular_cpf_cnpj: Optional[str] = None
+    id_subtipo_garantia_bacen: Optional[str] = None
+    grau_garantia: int = 1
+    responsabilidades_em_ser_basa_rs: float = 0.0
+    imovel_rural: bool = True
+    tipo_avaliacao: Optional[GuaranteeEvaluationType] = None
+    matricula_registro: Optional[str] = None
+    outorga_conjugal_obtida: Optional[bool] = None
+    carta_anuencia_terceiros: Optional[bool] = None
+    de_terceiros: bool = False
+
+    @property
+    def fase_efetiva(self) -> GuaranteePhase:
+        return self.fase_garantia or infer_guarantee_phase(self.guarantee_type)
+
+    @property
+    def onus_comprometido_basa_rs(self) -> float:
+        return round(max(0.0, float(self.responsabilidades_em_ser_basa_rs or 0.0)) * FATOR_ONUS_EM_SER_BASA, 2)
+
+    @property
+    def valor_disponivel_margem_rs(self) -> float:
+        return round(max(0.0, float(self.appraised_value or 0.0) - self.onus_comprometido_basa_rs), 2)
+
+    @property
+    def tipo_avaliacao_exigida(self) -> GuaranteeEvaluationType:
+        return classify_guarantee_evaluation(
+            self.appraised_value,
+            self.guarantee_type,
+            imovel_rural=self.imovel_rural,
+        )
+
+    def to_structured_dict(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "tipo": self.guarantee_type.value,
+            "descricao": self.description,
+            "fase_garantia": self.fase_efetiva.value,
+            "valor_avaliado_rs": round(float(self.appraised_value or 0.0), 2),
+            "responsabilidades_em_ser_basa_rs": round(float(self.responsabilidades_em_ser_basa_rs or 0.0), 2),
+            "onus_comprometido_basa_rs": self.onus_comprometido_basa_rs,
+            "valor_disponivel_margem_rs": self.valor_disponivel_margem_rs,
+            "grau_garantia": int(self.grau_garantia or 1),
+            "imovel_rural": False if self.guarantee_type == GuaranteeType.IMOVEL_URBANO else bool(self.imovel_rural),
+            "tipo_avaliacao_apresentada": self.tipo_avaliacao.value if self.tipo_avaliacao else None,
+            "tipo_avaliacao_exigida": self.tipo_avaliacao_exigida.value,
+            "titular_cpf_cnpj": self.titular_cpf_cnpj,
+            "id_subtipo_garantia_bacen": self.id_subtipo_garantia_bacen,
+            "matricula_registro": self.matricula_registro,
+            "outorga_conjugal_obtida": self.outorga_conjugal_obtida,
+            "carta_anuencia_terceiros": self.carta_anuencia_terceiros,
+            "de_terceiros": bool(self.de_terceiros),
+        }
 
 
 class ProductBOMModel(BaseModel):
@@ -202,10 +335,40 @@ def get_duty_charque_baseline_entities(project_id: Optional[str] = None) -> Dict
 
     financing = FinancingRulesModel(project_id=pid)
     guarantees = [
-        ProjectGuaranteeModel(project_id=pid, guarantee_type=GuaranteeType.TERRENO, description="Hipoteca de 1º Grau do Terreno Industrial (Palmas/TO)", appraised_value=50000.0),
-        ProjectGuaranteeModel(project_id=pid, guarantee_type=GuaranteeType.CONSTRUCAO, description="Construção Civil e Benfeitorias Futuras", appraised_value=134221.86),
-        ProjectGuaranteeModel(project_id=pid, guarantee_type=GuaranteeType.MAQUINAS, description="Alienação Fiduciária das Máquinas Adquiridas", appraised_value=78623.50),
-        ProjectGuaranteeModel(project_id=pid, guarantee_type=GuaranteeType.AVAL, description="Aval dos Sócios Proprietários", appraised_value=250000.0),
+        ProjectGuaranteeModel(
+            project_id=pid,
+            guarantee_type=GuaranteeType.TERRENO,
+            description="Hipoteca de 1º Grau do Terreno Industrial (Palmas/TO)",
+            appraised_value=50000.0,
+            fase_garantia=GuaranteePhase.PREEXISTENTE,
+            grau_garantia=1,
+            imovel_rural=False,
+        ),
+        ProjectGuaranteeModel(
+            project_id=pid,
+            guarantee_type=GuaranteeType.CONSTRUCAO,
+            description="Construção Civil e Benfeitorias Futuras",
+            appraised_value=134221.86,
+            fase_garantia=GuaranteePhase.PROGRESSIVA,
+            grau_garantia=1,
+            imovel_rural=False,
+        ),
+        ProjectGuaranteeModel(
+            project_id=pid,
+            guarantee_type=GuaranteeType.MAQUINAS,
+            description="Alienação Fiduciária das Máquinas Adquiridas",
+            appraised_value=78623.50,
+            fase_garantia=GuaranteePhase.A_ADQUIRIR,
+            grau_garantia=1,
+            imovel_rural=False,
+        ),
+        ProjectGuaranteeModel(
+            project_id=pid,
+            guarantee_type=GuaranteeType.AVAL,
+            description="Aval dos Sócios Proprietários",
+            appraised_value=250000.0,
+            fase_garantia=GuaranteePhase.SUPLEMENTAR,
+        ),
     ]
 
     bom = [
@@ -279,11 +442,18 @@ def compile_entities_to_dag_inputs(entities: Dict[str, Any], legacy_mode: bool =
     coef_mp = prod_principal.raw_mat_ratio if prod_principal else 1.54
     coef_ms = prod_principal.sec_mat_ratio if prod_principal else 0.02
 
+    guarantees_list: List[ProjectGuaranteeModel] = entities.get("guarantees") or []
+    garantias_estruturadas = [
+        g.to_structured_dict() if isinstance(g, ProjectGuaranteeModel) else dict(g)
+        for g in guarantees_list
+    ]
+
     return MinimumViableProjectInputs(
         razao_social=project.company_name,
         cnpj_ou_cpf=project.cnpj_cpf,
         municipio=project.city,
         uf=project.state,
+        programa_fomento=project.program_code or "FNO",
         capacidade_instalada_anual_kg=cap_instalada,
         preco_venda_principal_kg=preco_venda,
         coef_materia_prima_por_kg=coef_mp,
@@ -301,5 +471,6 @@ def compile_entities_to_dag_inputs(entities: Dict[str, Any], legacy_mode: bool =
         prazo_fornecedores_dias=wc.suppliers_days,
         taxa_juros_anual_pos_carencia=fin.interest_annual,
         tma_desconto_anual=project.tma_rate,
+        garantias_estruturadas=garantias_estruturadas,
         corrigir_bugs_planilha_legada=not legacy_mode,
     )

@@ -548,28 +548,46 @@ def build_checkup_basa(
 
     # ------------------------------------------------------------------
     # Travas 10 e 11 — Garantias Inicial (sem obras a construir) e Final (totais)
+    # Integrado ao motor estruturado GAP-03 (dedução 1,3× em ser, pisos por linha
+    # e escada ROV / Laudo NBR 14.653 / Validação BASA).
     # ------------------------------------------------------------------
-    capex_cats = _extrair_capex_por_categoria(res, inputs_dict)
-    gar_inicial_rs = (
-        capex_cats["terreno"]
-        + capex_cats["maquinas_equipamentos"]
-        + capex_cats["moveis_utensilios"]
-        + capex_cats["veiculo"]
+    from src import despacho_agencia as _despacho_gar
+
+    gar_est = _despacho_gar.avaliar_cobertura_garantias_bancarias(inputs_dict, res)
+    cob_ini = _as_dict(gar_est.get("cobertura_inicial"))
+    cob_fin = _as_dict(gar_est.get("cobertura_final"))
+    piso_linha_gar = _as_dict(gar_est.get("piso_por_linha"))
+    em_ser_gar = _as_dict(gar_est.get("responsabilidades_em_ser_basa"))
+    escada_gar = _as_dict(gar_est.get("avaliacao_imoveis_escada"))
+
+    piso_ini_pct = float(cob_ini.get("piso_pct", PISO_GARANTIA_INICIAL_PCT))
+    piso_fin_pct = float(cob_fin.get("piso_pct", PISO_GARANTIA_FINAL_PCT))
+    gar_inicial_rs = float(cob_ini.get("valor_liquido_rs") or 0.0)
+    gar_final_rs = float(cob_fin.get("valor_liquido_rs") or 0.0)
+    onus_em_ser_rs = float(em_ser_gar.get("garantias_comprometidas_130pct_rs") or 0.0)
+    nota_onus_10_11 = (
+        f" (deduzido 1,3× em ser BASA = {_brl(onus_em_ser_rs)})"
+        if onus_em_ser_rs > 0.0
+        else ""
     )
-    gar_final_rs = gar_inicial_rs + capex_cats["obras_civis"] + capex_cats["instalacoes"]
+    nota_escada_11 = ""
+    if escada_gar.get("exige_validacao_tecnica_basa"):
+        nota_escada_11 = " Imóvel > R$ 1M exige Laudo ABNT NBR 14.653 + validação técnica BASA."
+    elif escada_gar.get("exige_laudo_nbr_14653"):
+        nota_escada_11 = " Imóvel > R$ 500k (ou urbano) exige Laudo ABNT NBR 14.653 + ART (ROV bloqueado)."
 
     if not _num(fin_total_raw):
         trava_10 = _make_trava(
             10, "garantia_inicial_financiamento", "Relação Inicial Garantias / Financiamento",
             None, "—",
-            f"≥ {PISO_GARANTIA_INICIAL_PCT:.0f}% (exclui obras civis a construir)",
+            f"≥ {piso_ini_pct:.0f}% (exclui obras civis a construir)",
             "Prejudicado", "PREJUDICADO",
             "Financiamento ausente para aferir relação inicial de garantias.",
         )
         trava_11 = _make_trava(
             11, "garantia_final_financiamento", "Relação Garantias Totais / Financiamento",
             None, "—",
-            f"≥ {PISO_GARANTIA_FINAL_PCT:.0f}% (inclui garantia progressiva)",
+            f"≥ {piso_fin_pct:.0f}% (inclui garantia progressiva)",
             "Prejudicado", "PREJUDICADO",
             "Financiamento ausente para aferir relação final de garantias.",
         )
@@ -577,53 +595,54 @@ def build_checkup_basa(
         trava_10 = _make_trava(
             10, "garantia_inicial_financiamento", "Relação Inicial Garantias / Financiamento",
             None, "Sem dívida",
-            f"≥ {PISO_GARANTIA_INICIAL_PCT:.0f}% (exclui obras civis a construir)",
+            f"≥ {piso_ini_pct:.0f}% (exclui obras civis a construir)",
             "OK", "OK",
             "Sem demanda de financiamento.",
         )
         trava_11 = _make_trava(
             11, "garantia_final_financiamento", "Relação Garantias Totais / Financiamento",
             None, "Sem dívida",
-            f"≥ {PISO_GARANTIA_FINAL_PCT:.0f}% (inclui garantia progressiva)",
+            f"≥ {piso_fin_pct:.0f}% (inclui garantia progressiva)",
             "OK", "OK",
             "Sem demanda de financiamento.",
         )
     else:
-        gar_ini_pct = round((gar_inicial_rs / fin_total) * 100.0, 2)
-        gar_fin_pct = round((gar_final_rs / fin_total) * 100.0, 2)
+        gar_ini_pct = float(cob_ini.get("indice_pct") or 0.0)
+        gar_fin_pct = float(cob_fin.get("indice_pct") or 0.0)
+        regra_piso_txt = piso_linha_gar.get("modalidade_linha") or modalidade
 
-        if gar_ini_pct >= PISO_GARANTIA_INICIAL_PCT:
+        if cob_ini.get("atende_piso"):
             trava_10 = _make_trava(
                 10, "garantia_inicial_financiamento", "Relação Inicial Garantias / Financiamento",
                 gar_ini_pct, _pct(gar_ini_pct),
-                f"≥ {PISO_GARANTIA_INICIAL_PCT:.0f}% (exclui obras civis a construir)",
+                f"≥ {piso_ini_pct:.0f}% ({regra_piso_txt}; exclui obras civis a construir)",
                 "OK", "OK",
-                f"Bens preexistentes e máquinas/equipamentos ({_brl(gar_inicial_rs)}) cobrem ≥ 130% do crédito na contratação.",
+                f"Garantia inicial líquida ({_brl(gar_inicial_rs)}{nota_onus_10_11}) atende ao piso de {piso_ini_pct:.0f}% na contratação.",
             )
         else:
             trava_10 = _make_trava(
                 10, "garantia_inicial_financiamento", "Relação Inicial Garantias / Financiamento",
                 gar_ini_pct, _pct(gar_ini_pct),
-                f"≥ {PISO_GARANTIA_INICIAL_PCT:.0f}% (exclui obras civis a construir)",
+                f"≥ {piso_ini_pct:.0f}% ({regra_piso_txt}; exclui obras civis a construir)",
                 "Ver Normativo", "NAO_CONFORME",
-                f"Garantia inicial ({_brl(gar_inicial_rs)} = {_pct(gar_ini_pct)}; obras civis a construir excluídas) inferior a 130% — complementar com bens preexistentes ou aval FGI/FGO/FAMPE.",
+                f"Garantia inicial líquida ({_brl(gar_inicial_rs)} = {_pct(gar_ini_pct)}{nota_onus_10_11}; obras civis a construir excluídas) inferior ao piso de {piso_ini_pct:.0f}% — complementar com bens preexistentes ou aval FGI/FGO/FAMPE.",
             )
 
-        if gar_fin_pct >= PISO_GARANTIA_FINAL_PCT:
+        if cob_fin.get("atende_piso"):
             trava_11 = _make_trava(
                 11, "garantia_final_financiamento", "Relação Garantias Totais / Financiamento",
                 gar_fin_pct, _pct(gar_fin_pct),
-                f"≥ {PISO_GARANTIA_FINAL_PCT:.0f}% (inclui garantia progressiva)",
+                f"≥ {piso_fin_pct:.0f}% ({regra_piso_txt}; inclui garantia progressiva)",
                 "OK", "OK",
-                f"Garantias totais após implantação ({_brl(gar_final_rs)}) cobrem ≥ 130% do crédito.",
+                f"Garantias totais líquidas após implantação ({_brl(gar_final_rs)}{nota_onus_10_11}) cobrem ≥ {piso_fin_pct:.0f}% do crédito.{nota_escada_11}",
             )
         else:
             trava_11 = _make_trava(
                 11, "garantia_final_financiamento", "Relação Garantias Totais / Financiamento",
                 gar_fin_pct, _pct(gar_fin_pct),
-                f"≥ {PISO_GARANTIA_FINAL_PCT:.0f}% (inclui garantia progressiva)",
+                f"≥ {piso_fin_pct:.0f}% ({regra_piso_txt}; inclui garantia progressiva)",
                 "Insuficiente", "NAO_CONFORME",
-                f"Garantias totais ({_brl(gar_final_rs)} = {_pct(gar_fin_pct)}) inferiores ao piso de 130% — ofertar garantia real adicional ou fundo garantidor.",
+                f"Garantias totais líquidas ({_brl(gar_final_rs)} = {_pct(gar_fin_pct)}{nota_onus_10_11}) inferiores ao piso de {piso_fin_pct:.0f}% — ofertar garantia real adicional ou fundo garantidor.{nota_escada_11}",
             )
 
     # ------------------------------------------------------------------

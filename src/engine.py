@@ -324,6 +324,25 @@ class MinimumViableProjectInputs:
     faturamento_ultimos_12m_rs: Optional[float] = None
     lair_dre_ultimo_exercicio_rs: Optional[float] = None
 
+    # Cluster 13: Garantias Estruturadas BASA (GAP-03 / DIV-03 — opt-in e
+    # estritamente consultivo; defaults preservam integralmente o Golden Master).
+    # Itens em ``garantias_estruturadas`` seguem o schema de ProjectGuaranteeModel:
+    # {"tipo": "TERRENO|IMOVEL_RURAL|IMOVEL_URBANO|HIPOTECA|MAQUINAS|VEICULOS|
+    #  PENHOR|ALIENACAO_FIDUCIARIA|CONSTRUCAO|AVAL",
+    #  "fase_garantia": "PREEXISTENTE|A_ADQUIRIR|PROGRESSIVA|SUPLEMENTAR",
+    #  "descricao": str, "valor_avaliado_rs": float,
+    #  "responsabilidades_em_ser_basa_rs": float, "imovel_rural": bool,
+    #  "tipo_avaliacao_apresentada": "ROV_ATE_500K|LAUDO_NBR_14653|VALIDACAO_BASA_1M",
+    #  "grau_garantia": int, "matricula_registro": str,
+    #  "outorga_conjugal_obtida": bool, "carta_anuencia_terceiros": bool, "de_terceiros": bool}
+    garantias_estruturadas: List[Dict[str, Any]] = field(default_factory=list)
+    responsabilidades_em_ser_basa_rs: float = 0.0
+    finalidade_operacao: str = "INVESTIMENTO"  # INVESTIMENTO | CUSTEIO | GIRO
+    modalidade_garantia_pronaf: str = "PADRAO"  # PADRAO | ALIENACAO_FIDUCIARIA | DISPENSADO
+    inadimplencia_municipio_pct: float = 0.0
+    seguro_prestamista_rs: float = 0.0
+    seguro_outros_rs: float = 0.0
+
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 

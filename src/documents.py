@@ -1306,16 +1306,146 @@ def _estresse_html(result: Dict[str, Any]) -> str:
     return intro + _table(["Cenário", "VPL", "TIR", "Payback (anos)", "Viável"], rows, numeric_cols={1, 2, 3})
 
 
-def _garantias_html(result: Dict[str, Any]) -> str:
+def _garantias_html(
+    result: Dict[str, Any],
+    inp: Any = None,
+    carta_consulta: bool = False,
+) -> str:
+    """Seção estruturada de Garantias (GAP-03 / DIV-03): separação Preexistentes /
+    A Adquirir / Progressivas / Suplementares, dedução 1,3× responsabilidades em ser
+    no BASA, pisos por linha e escada de avaliação ROV / Laudo NBR 14.653 / BASA."""
     capa = result.get("capa_documento", {})
     garantias = capa.get("garantias_oferecidas") or []
-    if not garantias:
-        return ""
-    lista = "".join(f"<li>{_esc(g)}</li>" for g in garantias)
-    return _narrativa(
-        "São oferecidas em garantia da operação, nos termos exigidos pela instituição "
-        "financiadora:"
-    ) + f"<ul>{lista}</ul>"
+    gar = despacho_agencia.avaliar_cobertura_garantias_bancarias(inp or {}, result)
+    fases = gar.get("garantias_por_fase") or {}
+    cob_ini = gar.get("cobertura_inicial") or {}
+    cob_fin = gar.get("cobertura_final") or {}
+    em_ser = gar.get("responsabilidades_em_ser_basa") or {}
+    piso = gar.get("piso_por_linha") or {}
+    escada = gar.get("avaliacao_imoveis_escada") or {}
+    itens_est = gar.get("itens_estruturados") or []
+
+    partes: List[str] = []
+    if carta_consulta:
+        partes.append(
+            _narrativa(
+                "Estimativa preliminar de garantias oferecidas (Roteiro Carta Consulta BASA 2021 — Bloco 12). "
+                "Nesta etapa de Carta Consulta é dispensada a anexação de Laudos de Avaliação, os quais "
+                "deverão ser apresentados no Projeto Definitivo conforme a escada normativa abaixo."
+            )
+        )
+    elif garantias:
+        partes.append(
+            _narrativa(
+                "Estrutura de garantias da operação com separação oficial entre bens preexistentes, "
+                "bens a adquirir, garantia progressiva (obras civis a construir — excluídas do índice inicial) "
+                "e dedução de 1,3× sobre responsabilidades em ser no Banco da Amazônia (aba Garant / Check_up)."
+            )
+        )
+
+    if garantias:
+        lista = "".join(f"<li>{_esc(g)}</li>" for g in garantias)
+        partes.append(f"<ul>{lista}</ul>")
+
+    rows_resumo = [
+        [
+            "Garantias Preexistentes (Bruto)",
+            _brl(fases.get("preexistentes_brutas_rs", 0.0)),
+            "Imóveis/ativos já detidos pelo proponente ou garantidores",
+        ],
+        [
+            "(−) Ônus Prévio em Ser no BASA (1,3 × saldo em ser)",
+            _brl(em_ser.get("garantias_comprometidas_130pct_rs", 0.0)),
+            f"Saldo em ser: {_brl(em_ser.get('saldo_devedor_em_ser_rs', 0.0))} × 1,30",
+        ],
+        [
+            "(=) Preexistentes Líquidas (Margem Livre)",
+            _brl(fases.get("preexistentes_liquidas_rs", 0.0)),
+            "Parcela livre para compor a nova operação",
+        ],
+        [
+            "(+) Bens a Adquirir com o Financiamento",
+            _brl(fases.get("a_adquirir_rs", 0.0)),
+            "Alienação fiduciária de máquinas, equipamentos e veículos",
+        ],
+        [
+            "(=) Garantia Inicial Líquida (exclui obras a construir)",
+            f"{_brl(cob_ini.get('valor_liquido_rs', 0.0))} ({_pct(cob_ini.get('indice_pct', 0.0))})",
+            f"Piso {piso.get('modalidade_linha', 'FNO')}: ≥ {cob_ini.get('piso_pct', 130.0):.0f}% → {cob_ini.get('veredito_checkup', '—')}",
+        ],
+        [
+            "(+) Garantia Progressiva (Obras Civis / Instalações)",
+            _brl(fases.get("progressivas_rs", 0.0)),
+            "Incorporada conforme evolução físico-financeira da obra",
+        ],
+        [
+            "(=) Garantia Final Líquida (após implantação)",
+            f"{_brl(cob_fin.get('valor_liquido_rs', 0.0))} ({_pct(cob_fin.get('indice_pct', 0.0))})",
+            f"Piso {piso.get('modalidade_linha', 'FNO')}: ≥ {cob_fin.get('piso_pct', 130.0):.0f}% → {cob_fin.get('veredito_checkup', '—')}",
+        ],
+    ]
+    if float(fases.get("suplementares_rs") or 0.0) > 0.0:
+        rows_resumo.append(
+            [
+                "Garantia Suplementar / Fidejussória (Informativo)",
+                _brl(fases.get("suplementares_rs", 0.0)),
+                "Aval dos dirigentes/sócios (não soma no índice real físico)",
+            ]
+        )
+    partes.append(
+        "<h3>Demonstrativo de Cobertura Inicial vs. Final</h3>"
+        + _table(["Componente de Garantia", "Valor / Índice", "Critério / Enquadramento"], rows_resumo)
+    )
+
+    if itens_est:
+        rows_itens = [
+            [
+                str(it.get("descricao", "")),
+                str(it.get("fase_garantia", "")),
+                str(it.get("tipo", "")),
+                _brl(it.get("valor_avaliado_rs", 0.0)),
+                _brl(it.get("onus_comprometido_130pct_rs", 0.0)),
+                _brl(it.get("valor_disponivel_margem_rs", 0.0)),
+                str(it.get("tipo_avaliacao_exigida", "")),
+            ]
+            for it in itens_est
+        ]
+        partes.append(
+            "<h3>Detalhamento das Garantias Estruturadas</h3>"
+            + _table(
+                ["Descrição", "Fase", "Tipo", "Avaliação", "Ônus 1,3×", "Margem Livre", "Instrumento Avaliação"],
+                rows_itens,
+                numeric_cols={3, 4, 5},
+            )
+        )
+
+    travas_av = escada.get("travas_avaliacao") or []
+    nota_dispensa = (
+        " <em>(Dispensado na Carta Consulta; obrigatório no Projeto Definitivo / contratação.)</em>"
+        if carta_consulta
+        else ""
+    )
+    bloco_escada = (
+        '<div class="alert" style="background:#F8FAFC;border-color:#1D4E89;color:#1E293B;">'
+        f"<strong>Escada Oficial de Avaliação de Imóveis (ROV / ABNT NBR 14.653 / BASA):</strong> "
+        f"Exigência máxima identificada: <strong>{_esc(escada.get('exigencia_maxima', 'NAO_APLICAVEL'))}</strong> "
+        f"(maior imóvel: {_brl(escada.get('maior_valor_imovel_rs', 0.0))}). "
+        "Regras: ROV aceito somente até R$ 500.000,00 (imóvel rural); acima de R$ 500.000,00 exige Laudo "
+        "ABNT NBR 14.653 + ART quitada; acima de R$ 1.000.000,00 exige validação pelo corpo técnico-científico do BASA."
+        f"{nota_dispensa}"
+        "</div>"
+    )
+    partes.append(bloco_escada)
+
+    if travas_av:
+        itens_trava = "".join(f"<li>{_esc(t)}</li>" for t in travas_av)
+        partes.append(
+            '<div class="alert" style="background:#FEF2F2;border-color:#B91C1C;color:#7F1D1D;">'
+            f"<strong>Travas de Avaliação Disparadas:</strong><ul>{itens_trava}</ul></div>"
+        )
+
+    partes.append(_narrativa(gar.get("parecer_comite_garantias") or ""))
+    return "".join(partes)
 
 
 def _rendered_free_digits(rendered: Dict[str, Any]) -> int:
@@ -1571,6 +1701,9 @@ def render_carta_consulta(result: Dict[str, Any], inp: Any) -> str:
     # banco" abre o documento orientando o proponente antes das seções.
     sections = [_guia_banco_html(result, inp, "Carta Consulta")]
     sections += [f"<h2>{_esc(t)}</h2>{b}" for t, b in _shared_sections(result, inp)]
+    gar_cc = _garantias_html(result, inp, carta_consulta=True)
+    if gar_cc:
+        sections.append(f"<h2>Garantias Oferecidas (Estimativa — Bloco 12)</h2>{gar_cc}")
     return _page(
         "Carta Consulta — Projeto de Investimento",
         inp,
@@ -1657,7 +1790,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         ("Análise de Regimes Tributários (Consultivo)", _regime_tributario_html(result)),
         ("Reforma Tributária do Consumo — IVA Dual", _reforma_tributaria_html(result)),
         ("Análise de Estresse (Cenários Adversos)", _estresse_html(result)),
-        ("Garantias do Projeto", _garantias_html(result)),
+        ("Garantias do Projeto", _garantias_html(result, inp)),
         ("Auditoria do Grafo", _auditoria_html(result)),
         ("Revisão Trabalhista, Cofre de Arquivos e Despacho para Agências", _despacho_agencia_html(result, inp)),
         ("Check_up BASA — 12 Travas Oficiais de Crédito", _checkup_basa_html(result, inp)),
@@ -2125,11 +2258,42 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 else:
                     lines.append(f"- {rotulo_est.get(k, k)}: erro na simulacao")
         capa = result.get("capa_documento", {})
-        if capa.get("garantias_oferecidas"):
+        gar_est_pdf = despacho_agencia.avaliar_cobertura_garantias_bancarias(inp, result)
+        fases_pdf = gar_est_pdf.get("garantias_por_fase") or {}
+        cob_ini_pdf = gar_est_pdf.get("cobertura_inicial") or {}
+        cob_fin_pdf = gar_est_pdf.get("cobertura_final") or {}
+        em_ser_pdf = gar_est_pdf.get("responsabilidades_em_ser_basa") or {}
+        piso_pdf = gar_est_pdf.get("piso_por_linha") or {}
+        escada_pdf = gar_est_pdf.get("avaliacao_imoveis_escada") or {}
+        if capa.get("garantias_oferecidas") or gar_est_pdf:
             lines.append("")
             lines.append("== GARANTIAS DO PROJETO ==")
-            for g in capa["garantias_oferecidas"]:
+            for g in (capa.get("garantias_oferecidas") or []):
                 lines.append(f"- {g}")
+            lines.append(
+                f"Piso normativo ({piso_pdf.get('modalidade_linha', 'FNO')}): "
+                f"{_num(cob_fin_pdf.get('piso_pct', 130.0))}% | "
+                f"Deducao 1,3x em ser BASA: R$ {_num(em_ser_pdf.get('garantias_comprometidas_130pct_rs', 0.0))}"
+            )
+            lines.append(
+                f"Fases: Preexistentes R$ {_num(fases_pdf.get('preexistentes_brutas_rs', 0.0))} "
+                f"(liquidas R$ {_num(fases_pdf.get('preexistentes_liquidas_rs', 0.0))}) | "
+                f"A adquirir R$ {_num(fases_pdf.get('a_adquirir_rs', 0.0))} | "
+                f"Progressivas R$ {_num(fases_pdf.get('progressivas_rs', 0.0))}"
+            )
+            lines.append(
+                f"Garantia Inicial (sem obras): R$ {_num(cob_ini_pdf.get('valor_liquido_rs', 0.0))} "
+                f"({_num(cob_ini_pdf.get('indice_pct', 0.0))}%) -> {cob_ini_pdf.get('veredito_checkup', '-')}"
+            )
+            lines.append(
+                f"Garantia Final (com progressivas): R$ {_num(cob_fin_pdf.get('valor_liquido_rs', 0.0))} "
+                f"({_num(cob_fin_pdf.get('indice_pct', 0.0))}%) -> {cob_fin_pdf.get('veredito_checkup', '-')}"
+            )
+            lines.append(
+                f"Escada Avaliacao Imoveis: {escada_pdf.get('exigencia_maxima', 'NAO_APLICAVEL')} "
+                f"(maior imovel R$ {_num(escada_pdf.get('maior_valor_imovel_rs', 0.0))} | "
+                "ROV <= 500k rural | Laudo NBR 14653 > 500k | Validacao BASA > 1M)"
+            )
         det_capex = result.get("detalhamento_capex", {})
         if det_capex.get("itens"):
             lines.append("")
@@ -2813,6 +2977,7 @@ def generate_efno_payload(
         "itens_financiaveis": _efno_itens_financiaveis(result, inp),
         "quadro_emprego": _efno_quadro_emprego(result),
         "garantias": list((result.get("capa_documento", {}) or {}).get("garantias_oferecidas") or []),
+        "garantias_estruturadas_basa": despacho_agencia.avaliar_cobertura_garantias_bancarias(inp, result),
         "condicoes_financiamento": _efno_condicoes_financiamento(result, inp),
         "indicadores_bancarios": _efno_indicadores_bancarios(result),
         "usos_fontes_split_realizado": result.get("usos_fontes_split_realizado", {}),
