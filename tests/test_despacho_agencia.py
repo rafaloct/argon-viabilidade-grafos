@@ -315,8 +315,9 @@ def test_minutas_despacho_e_canhoto_protocolo_presencial(baseline):
         assert d["destinatario"]
         assert d["finalidade"]
 
-    # No baseline TO/INDUSTRIA deve incluir bloco PROINDÚSTRIA / PROSPERAR / TARE-TO
+    # No baseline TO/INDUSTRIA deve incluir bloco PROINDÚSTRIA / TARE-TO (sem PROSPERAR, que é Turismo)
     assert "PROINDÚSTRIA" in despachos[0]["minuta_texto"]
+    assert "PROSPERAR" not in despachos[0]["minuta_texto"]
     assert "TARE-TO" in despachos[0]["minuta_texto"]
 
     md = pkg["minuta_despacho_agencia_md"]
@@ -352,3 +353,55 @@ def test_minuta_despacho_01_sem_incentivo_estadual_fora_to(baseline):
     assert pkg["enquadramento_incentivos_estaduais_to"]["elegivel_incentivo_estadual"] is False
     assert "TARE-TO" not in d1["minuta_texto"]
     assert "PROSPERAR" not in d1["finalidade"]
+
+
+def test_despacho_incentivos_turismo_prosperar_e_finam_lucro_real(baseline):
+    _, kpis = baseline
+    # Turismo em TO com Lucro Real: PROSPERAR (Lei 1.355/2002) + FINAM/SUDAM (Lei 9.532/1997)
+    inp_turismo = {
+        "razao_social": "Pousada Jalapão Ecoturismo Ltda",
+        "cnpj_ou_cpf": "11.222.333/0001-81",
+        "municipio": "Mateiros",
+        "uf": "TO",
+        "setor": "TURISMO",
+        "cnae_principal": "5510-8/01",
+        "produto_principal": "Hospedagem e Ecoturismo",
+        "regime_tributario": "lucro_real",
+    }
+    pkg = despacho_agencia.build_agency_dispatch_package(kpis, inp_turismo)
+    inc = pkg["enquadramento_incentivos_estaduais_to"]
+    assert inc["elegivel_incentivo_estadual"] is True
+    assert inc["elegivel_prosperar"] is True
+    assert inc["elegivel_proindustria"] is False
+    assert "1.355/2002" in inc["programa_recomendado"]
+    assert inc["incentivo_federal_finam_sudam"]["elegivel"] is True
+    assert inc["incentivo_federal_finam_sudam"]["reducao_irpj_pct"] == 75.0
+    assert inc["alerta_transicao_ibs_2029_2032"]["periodo_transicao"] == "2029-2032"
+
+    d1 = pkg["despachos_por_entidade"][0]
+    assert "PROSPERAR" in d1["minuta_texto"]
+    assert "1.355/2002" in d1["minuta_texto"]
+    assert "PROINDÚSTRIA" not in d1["minuta_texto"]
+    assert "9.532/1997" in d1["minuta_texto"]
+    assert "FINAM/SUDAM" in pkg["minuta_despacho_agencia_md"]
+    assert "2029" in pkg["minuta_despacho_agencia_md"] and "2032" in pkg["minuta_despacho_agencia_md"]
+
+
+def test_despacho_comercio_generico_to_nao_recebe_prosperar(baseline):
+    _, kpis = baseline
+    inp_com = {
+        "razao_social": "Mercearia Central de Palmas Ltda",
+        "cnpj_ou_cpf": "22.333.444/0001-55",
+        "municipio": "Palmas",
+        "uf": "TO",
+        "setor": "COMERCIO",
+        "produto_principal": "Gêneros Alimentícios Varejo",
+        "regime_tributario": "simples_anexo_ii",
+    }
+    pkg = despacho_agencia.build_agency_dispatch_package(kpis, inp_com)
+    inc = pkg["enquadramento_incentivos_estaduais_to"]
+    assert inc["elegivel_incentivo_estadual"] is False
+    assert inc["elegivel_prosperar"] is False
+    assert inc["elegivel_proindustria"] is False
+    assert inc["incentivo_federal_finam_sudam"]["elegivel"] is False
+    assert "PROSPERAR" not in pkg["despachos_por_entidade"][0]["minuta_texto"]

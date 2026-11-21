@@ -519,31 +519,34 @@ def avaliar_enquadramento_incentivos_estaduais_to(
     kpis: Dict[str, Any],
 ) -> Dict[str, Any]:
     """Integra `regional_policies.evaluate_regional_policy_benefits(inp, kpis)` ao
-    pacote de Despacho de Agências, detalhando elegibilidade ao PROINDÚSTRIA
-    (Lei Estadual nº 1.385/2003), PROSPERAR (Lei Estadual nº 1.355/2002),
-    tipologia PNDR do município, TARE SEFAZ/SICS-TO e benefício fiscal estimado."""
+    pacote de Despacho de Agências, detalhando elegibilidade nas 7 leis estaduais
+    de ICMS do Tocantins (SICS-TO — com PROSPERAR Lei nº 1.355/2002 restrito a
+    Turismo e PROINDÚSTRIA Lei nº 1.385/2003 para Indústria), FINAM/SUDAM
+    (Lei Federal nº 9.532/1997, guarda Lucro Real), tipologia PNDR, TARE-TO e
+    alerta de transição ICMS → IBS (2029–2032)."""
     d = _as_dict(inp)
     uf = str(d.get("uf") or "TO").strip().upper()
-    setor = str(d.get("setor") or "INDUSTRIA").strip().upper()
     mvps_inp = _coerce_mvps_inputs(inp)
 
     reg = regional_policies.evaluate_regional_policy_benefits(mvps_inp, kpis)
     inc_to = reg.get("incentivos_estaduais_to") or {}
-    programas = list(inc_to.get("programas_elegiveis") or ["PROSPERAR"])
-    if setor in ("INDUSTRIA", "AGROPECUARIA") and "PROINDÚSTRIA" not in programas:
-        programas.append("PROINDÚSTRIA")
+    finam = reg.get("incentivo_federal_finam_sudam") or regional_policies.evaluate_finam_sudam_incentive(mvps_inp)
+    alerta_ibs = inc_to.get("alerta_transicao_ibs_2029_2032") or dict(regional_policies.ALERTA_TRANSICAO_IBS_2029_2032)
 
-    elegivel_estadual = uf == "TO" and len(programas) > 0
-    elegivel_proindustria = uf == "TO" and (
-        "PROINDÚSTRIA" in programas or setor in ("INDUSTRIA", "AGROPECUARIA")
-    )
-    elegivel_prosperar = uf == "TO" and "PROSPERAR" in programas
+    leis_aplicaveis = list(inc_to.get("leis_aplicaveis") or [])
+    programas = list(inc_to.get("programas_elegiveis") or [])
 
-    aliq_nominal_pct = float(inc_to.get("aliquota_icms_nominal_pct") or 18.0)
-    aliq_prosperar_pct = float(inc_to.get("aliquota_efetiva_com_prosperar_pct") or (aliq_nominal_pct * 0.25))
-    aliq_proindustria_pct = float(inc_to.get("aliquota_efetiva_com_proindustria_pct") or 2.0)
-    aliq_efetiva_recomendada_pct = (
-        aliq_proindustria_pct if elegivel_proindustria else aliq_prosperar_pct
+    elegivel_estadual = bool(inc_to.get("elegivel")) and uf == "TO"
+    elegivel_proindustria = bool(inc_to.get("elegivel_proindustria")) and uf == "TO"
+    elegivel_prosperar = bool(inc_to.get("elegivel_prosperar")) and uf == "TO"
+
+    aliq_nominal_pct = float(inc_to.get("aliquota_icms_nominal_pct") or 17.0)
+    aliq_prosperar_pct = inc_to.get("aliquota_efetiva_com_prosperar_pct")
+    aliq_proindustria_pct = inc_to.get("aliquota_efetiva_com_proindustria_pct")
+    aliq_efetiva_recomendada_pct = float(
+        inc_to.get("aliquota_efetiva_recomendada_pct")
+        if inc_to.get("aliquota_efetiva_recomendada_pct") is not None
+        else aliq_nominal_pct
     )
 
     proj_anual = kpis.get("projecao_anual") or {}
@@ -561,11 +564,10 @@ def avaliar_enquadramento_incentivos_estaduais_to(
         round(receita_anual_base_rs * redutor_icms_pct, 2) if elegivel_estadual else 0.0
     )
 
-    programa_recomendado = (
-        "PROINDÚSTRIA (Lei Estadual nº 1.385/2003)"
-        if elegivel_proindustria
-        else "PROSPERAR (Lei Estadual nº 1.355/2002)"
-    )
+    if elegivel_estadual and inc_to.get("programa_principal") and inc_to.get("lei_principal"):
+        programa_recomendado = f"{inc_to['programa_principal']} ({inc_to['lei_principal']})"
+    else:
+        programa_recomendado = "Nenhum incentivo estadual de ICMS aplicável ao setor/CNAE/UF"
 
     return {
         "municipio": reg.get("municipio") or d.get("municipio") or "Palmas",
@@ -575,21 +577,27 @@ def avaliar_enquadramento_incentivos_estaduais_to(
         "vocacao_predominante": reg.get("vocacao_predominante") or "Agropecuária e Indústria",
         "elegivel_incentivo_estadual": elegivel_estadual,
         "elegivel_proindustria": elegivel_proindustria,
-        "base_legal_proindustria": "Lei Estadual nº 1.385/2003 (PROINDÚSTRIA — Crédito Presumido / Carga Líquida ~2% ICMS)",
+        "base_legal_proindustria": (
+            "Lei Estadual nº 1.385/2003 (PROINDÚSTRIA — Isenções de ICMS sobre insumos/ativo fixo/energia/importação "
+            "e crédito fiscal presumido de 75% sobre o ICMS apurado + 100% no transporte interestadual)"
+        ),
         "elegivel_prosperar": elegivel_prosperar,
-        "base_legal_prosperar": "Lei Estadual nº 1.355/2002 (PROSPERAR — Incentivo de até 75% do ICMS apurado)",
+        "base_legal_prosperar": (
+            "Lei Estadual nº 1.355/2002 (PROSPERAR — Programa Estadual de Incentivo à Indústria do Turismo; "
+            "restrito exclusivamente a empreendimentos turísticos no Tocantins)"
+        ),
         "instrumento_contratual": "TARE-TO — Termo de Acordo de Regime Especial (SICS-TO / CDE-TO / SEFAZ-TO)",
         "programa_recomendado": programa_recomendado,
         "programas_elegiveis": programas,
+        "leis_aplicaveis": leis_aplicaveis,
         "aliquota_icms_nominal_pct": aliq_nominal_pct,
         "aliquota_efetiva_com_prosperar_pct": aliq_prosperar_pct,
         "aliquota_efetiva_com_proindustria_pct": aliq_proindustria_pct,
         "aliquota_efetiva_recomendada_pct": round(aliq_efetiva_recomendada_pct, 2),
         "economia_icms_anual_estimada_rs": economia_icms_anual_estimada_rs,
-        "beneficio_estimado": inc_to.get(
-            "beneficio_estimado",
-            "Redução de até 75% no desembolso de ICMS corrente via Fundo PROSPERAR",
-        ),
+        "beneficio_estimado": inc_to.get("beneficio_estimado") or "",
+        "incentivo_federal_finam_sudam": finam,
+        "alerta_transicao_ibs_2029_2032": alerta_ibs,
         "diretrizes_fno_basa": reg.get("diretrizes_fno_basa") or {},
         "score_tocantins_2045": reg.get("score_tocantins_2045") or {},
         "parecer_socioeconomico_formal": reg.get("parecer_socioeconomico_formal") or "",
@@ -1101,15 +1109,28 @@ def gerar_despachos_por_entidade(pacote: Dict[str, Any]) -> List[Dict[str, str]]
     ag_banco = agencias[-1]["entidade_competente"] if agencias else proj["fundo_competente"]
 
     if inc_est.get("elegivel_incentivo_estadual"):
-        progs_str = ", ".join(inc_est.get("programas_elegiveis") or ["PROSPERAR"])
+        leis_aplic = inc_est.get("leis_aplicaveis") or []
+        progs_str = ", ".join(inc_est.get("programas_elegiveis") or [])
+        leis_detalhe = "; ".join(
+            f"{item['programa']} — {item['lei']}" for item in leis_aplic
+        ) or inc_est.get("programa_recomendado", "")
+        alerta_ibs_msg = (inc_est.get("alerta_transicao_ibs_2029_2032") or {}).get("mensagem", "")
+        finam_info = inc_est.get("incentivo_federal_finam_sudam") or {}
+        trecho_finam = (
+            " 5) Pleito federal FINAM/SUDAM (Lei Federal nº 9.532/1997 — Lucro Real: destinação de 18% do IR e "
+            "redução de 75% do IRPJ; anexar Relatório ADA/SUDAM e regularidade CVM/UGEFIN).\n\n"
+            if finam_info.get("elegivel")
+            else "\n"
+        )
         bloco_incentivo_estadual = (
             "4) Protocolo de Carta Consulta de Enquadramento Fiscal Estadual junto à SICS-TO / CDE-TO e celebração de "
             f"TARE-TO (Termo de Acordo de Regime Especial) na SEFAZ-TO para fruição de {progs_str} "
-            "(PROINDÚSTRIA — Lei Estadual nº 1.385/2003 e PROSPERAR — Lei Estadual nº 1.355/2002; "
-            f"Tipologia PNDR: {inc_est.get('tipologia_pndr')}; Alíquota ICMS nominal de "
-            f"{inc_est.get('aliquota_icms_nominal_pct', 18.0):.1f}% para carga efetiva estimada de "
-            f"{inc_est.get('aliquota_efetiva_recomendada_pct', 2.0):.1f}% — benefício estimado: "
-            f"{inc_est.get('beneficio_estimado')}).\n\n"
+            f"({leis_detalhe}; Tipologia PNDR: {inc_est.get('tipologia_pndr')}; Alíquota ICMS nominal de "
+            f"{inc_est.get('aliquota_icms_nominal_pct', 17.0):.1f}% para carga efetiva estimada de "
+            f"{inc_est.get('aliquota_efetiva_recomendada_pct', 4.25):.2f}% — benefício estimado: "
+            f"{inc_est.get('beneficio_estimado')}). "
+            f"Ressalva Reforma Tributária: {alerta_ibs_msg}\n"
+            f"{trecho_finam}"
         )
         destinatario_01 = (
             f"Sala do Empreendedor / Prefeitura Municipal de {proj['municipio']}-{proj['uf']} · "
@@ -1117,10 +1138,16 @@ def gerar_despachos_por_entidade(pacote: Dict[str, Any]) -> List[Dict[str, str]]
         )
         finalidade_01 = (
             "Requerimento Unificado de Regularidade Cadastral, Alvará, Certidões Fiscais/Trabalhistas "
-            "e Enquadramento Fiscal Estadual PROINDÚSTRIA / PROSPERAR / TARE-TO (Pasta 01_CADASTRO)"
+            f"e Enquadramento Fiscal Estadual {progs_str} / TARE-TO (Pasta 01_CADASTRO)"
         )
     else:
-        bloco_incentivo_estadual = "\n"
+        finam_info = inc_est.get("incentivo_federal_finam_sudam") or {}
+        bloco_incentivo_estadual = (
+            "4) Pleito federal FINAM/SUDAM (Lei Federal nº 9.532/1997 — Lucro Real: destinação de 18% do IR e "
+            "redução de 75% do IRPJ; anexar Relatório ADA/SUDAM e regularidade CVM/UGEFIN).\n\n"
+            if finam_info.get("elegivel")
+            else "\n"
+        )
         destinatario_01 = (
             f"Sala do Empreendedor / Prefeitura Municipal de {proj['municipio']}-{proj['uf']} · JUCETINS · SEFAZ-TO"
         )
@@ -1643,14 +1670,26 @@ def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
         ]
 
     inc_est = pacote.get("enquadramento_incentivos_estaduais_to") or {}
-    if inc_est.get("elegivel_incentivo_estadual"):
+    finam_est = inc_est.get("incentivo_federal_finam_sudam") or {}
+    if inc_est.get("elegivel_incentivo_estadual") or finam_est.get("elegivel"):
+        alerta_ibs = inc_est.get("alerta_transicao_ibs_2029_2032") or {}
         linhas += [
             "",
-            "### 2.5 Enquadramento Fiscal Estadual (PROINDÚSTRIA / PROSPERAR / TARE-TO)",
+            "### 2.5 Enquadramento Fiscal Estadual (SICS-TO / TARE-TO) e Incentivo Federal FINAM/SUDAM",
             "",
-            f"- **Programa Recomendado**: {inc_est.get('programa_recomendado')} (Tipologia PNDR: {inc_est.get('tipologia_pndr')})",
-            f"- **Redução Tributária Estimada**: ICMS nominal de {inc_est.get('aliquota_icms_nominal_pct', 18.0):.1f}% para carga efetiva de {inc_est.get('aliquota_efetiva_recomendada_pct', 2.0):.1f}% ({_fmt_brl(inc_est.get('economia_icms_anual_estimada_rs', 0.0))}/ano no Ano 1)",
         ]
+        if inc_est.get("elegivel_incentivo_estadual"):
+            linhas += [
+                f"- **Programa Recomendado**: {inc_est.get('programa_recomendado')} (Tipologia PNDR: {inc_est.get('tipologia_pndr')})",
+                f"- **Redução Tributária Estimada**: ICMS nominal de {inc_est.get('aliquota_icms_nominal_pct', 17.0):.1f}% para carga efetiva de {inc_est.get('aliquota_efetiva_recomendada_pct', 4.25):.2f}% ({_fmt_brl(inc_est.get('economia_icms_anual_estimada_rs', 0.0))}/ano no Ano 1)",
+            ]
+            if alerta_ibs.get("mensagem"):
+                linhas.append(f"- **Alerta Transição ICMS → IBS (2029–2032)**: {alerta_ibs['mensagem']}")
+        if finam_est:
+            linhas.append(
+                f"- **FINAM / SUDAM (Lei nº 9.532/1997)**: "
+                f"{'ELEGÍVEL (Lucro Real: 18% IR FINAM + redução de 75% IRPJ)' if finam_est.get('elegivel') else finam_est.get('motivo_enquadramento', 'Inelegível fora do Lucro Real')}"
+            )
 
     cg_fleuriet = pacote.get("ciclo_financeiro_capital_giro") or {}
     if cg_fleuriet:

@@ -721,6 +721,19 @@ def _politica_regional_html(inp: Any, result: Dict[str, Any]) -> str:
     score_info = pol.get("score_tocantins_2045", {})
     fno_info = pol.get("diretrizes_fno_basa", {})
     est_info = pol.get("incentivos_estaduais_to", {})
+    finam_info = pol.get("incentivo_federal_finam_sudam", {})
+    alerta_ibs = pol.get("alerta_transicao_ibs_2029_2032", {})
+    progs_est = est_info.get("programas_elegiveis") or []
+    est_desc = (
+        f"{', '.join(progs_est)} (ICMS efetivo estimado ~{est_info.get('aliquota_efetiva_recomendada_pct')}%)"
+        if progs_est
+        else "Nenhum incentivo estadual específico de ICMS aplicável ao setor/CNAE/UF"
+    )
+    finam_desc = (
+        "Elegível (Lucro Real — 18% IR ao FINAM + redução de 75% do IRPJ)"
+        if finam_info.get("elegivel")
+        else finam_info.get("motivo_enquadramento", "Exige apuração pelo Lucro Real")
+    )
     tabela = _table(
         ["Dimensão da Política Regional", "Diagnóstico e Benefício Aplicável"],
         [
@@ -728,7 +741,9 @@ def _politica_regional_html(inp: Any, result: Dict[str, Any]) -> str:
             ["Prioridade Legal FNO (Art. 159 CF/88)", fno_info.get("prioridade_legal_art159")],
             ["Teto Financiável de Itens Fixos", f"{fno_info.get('teto_financiamento_fixos_pct')}% (Giro Associado: até {fno_info.get('teto_giro_associado_pct')}%)"],
             ["Bônus de Adimplência FNO", f"Taxa cai de {fno_info.get('taxa_nominal_anual_pct')}% para {fno_info.get('taxa_com_bonus_adimplencia_pct')}% a.a."],
-            ["Incentivos Fiscais Estaduais (TO)", f"{', '.join(est_info.get('programas_elegiveis', []))} (ICMS efetivo ~{est_info.get('aliquota_efetiva_com_prosperar_pct')}%)"],
+            ["Incentivos Fiscais Estaduais (TO — 7 Leis SICS-TO)", est_desc],
+            ["Incentivo Federal FINAM / SUDAM (Lei nº 9.532/1997)", finam_desc],
+            ["Transição Reforma Tributária (ICMS → IBS 2029–2032)", alerta_ibs.get("mensagem", "Transição gradual 2029–2032 (EC 132/2023 e LC 214/2025).")],
             ["Score de Impacto Tocantins 2045", f"{score_info.get('score_total')}/100 — {score_info.get('classificacao')}"],
         ]
     )
