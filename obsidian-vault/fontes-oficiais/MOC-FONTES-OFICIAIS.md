@@ -69,11 +69,21 @@ fontes-oficiais/
    `obsidian-vault/Desenvolve TO/conhecimento/` resumindo regras,
    campos e armadilhas encontradas — consolidar, não duplicar os PDFs
 
+## Conhecimento Consolidado (`Desenvolve TO/conhecimento/`)
+
+> **Consolidado em 2026-11-21 (DTO-KB-1)**: todos os PDFs, DOCXs, DOCs, ODTs, XLS/XLSXs e páginas oficiais relevantes acima foram lidos e destilados em 7 notas temáticas estruturadas (regras de elegibilidade, campos obrigatórios, documentos exigidos e armadilhas, com fonte citada).
+
+- **Índice mestre**: [[MOC-CONHECIMENTO-OFICIAL]] (`obsidian-vault/Desenvolve TO/conhecimento/MOC-CONHECIMENTO-OFICIAL.md`)
+- [[01-linhas-fomento-basa-elegibilidade]] — 9 linhas BASA, RABAP/porte rural e empresarial, regra de nacionalização ≥ 60%
+- [[02-sistemas-projetista-amazonia-rural-e-pronaf]] — Amazônia Rural Projetista V1.3/V6, PRONAF Consolidado V1.1, credenciamento EMATER/Ruraltins
+- [[03-basa-ambiental-socioambiental-fisa-asg-geodesia]] — BASA Ambiental (obrigatório 06/07/2026), CAR e dispensas, Agrotools, FISA vs ASG (NP 415), SIRGAS2000 (NP 440)
+- [[04-diretrizes-engenharia-construcao-civil-maquinas-e-avaliacao]] — Cartilha Engenharia Jul/2025 (> R$ 1,5 mi), COFIV 2017, SINAPI/SICRO/SEINF-TO, BDI TCU 2.622/2013, ROV/Laudos (R$ 500 mil / R$ 1 mi)
+- [[05-planilha-projeto-economico-e-roteiros-basa]] — Planilha Projeto Econômico 2018 (51 abas + 12 travas `Check_up`), Carta Consulta 2021, Projeto Rural 2017, SCR
+- [[06-declaracoes-termos-comprovacao-e-dossie-spdoc]] — SPDOC, LGPD Apêndice A, TRT Projetista Anexo 2, Declarações NP 436/438, Carta de Anuência, Comprovação de Parcelas
+- [[07-incentivos-fiscais-distritos-industriais-to-sics]] — FINAM/SUDAM, 7 leis de incentivos ICMS do Tocantins (PROINDÚSTRIA, PROLOGÍSTICA, PROSPERAR etc.) e Distritos Industriais CDE-TO
+
 ## Limitações conhecidas
 
-- PDFs não têm texto extraído — ler com ferramenta de PDF ou extrair
-  com `pdftotext`/`pypdf` quando necessário
-- Instalações `.zip` são binários Windows (sistemas legados BASA) —
-  úteis como referência de campos/lógica, não executáveis em Linux
-- TO SICS é portal institucional — incentivos estaduais detalhados
-  (PRODEIC etc.) podem estar em subpáginas a raspar numa 2ª passada
+- PDFs originais continuam binários na pasta `documentos/`, mas seu conteúdo técnico já está consolidado nas notas de `Desenvolve TO/conhecimento/`
+- Instalações `.zip` são binários Windows (sistemas legados BASA: `.exe` instaladores) — não executáveis em Linux
+- 10 anexos da SICS-TO hospedados em `central.to.gov.br/download/<id>` (sem extensão na URL), `ROTEIRO_CARTA_CONSULTA_2026_*.odt` do BASA e subpáginas individuais de FNO/PRONAF ficam mapeados para uma 2ª passada de raspagem
