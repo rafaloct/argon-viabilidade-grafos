@@ -90,7 +90,8 @@
   "M168_DTO_RE1_MOTOR_OFICIAL_BASA",
   "M169_DTO_RE2_MODELO_DADOS_OFICIAL_BASA",
   "M170_DTO_KB2_GAP_ANALYSIS_FONTES_2026",
-  "M171_GAP01_LEIS_ESTADUAIS_TO_PROSPERAR_FINAM_SUDAM"
+  "M171_GAP01_LEIS_ESTADUAIS_TO_PROSPERAR_FINAM_SUDAM",
+  "M172_GAP02_CHECKUP_BASA_12_TRAVAS"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -127,7 +128,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M171: GAP-01 Corrigir leis estaduais TO + PROSPERAR vs PROINDÚSTRIA + FINAM/SUDAM (DIV-01, commit b063fab). Eliminadas todas as ocorrências de 'Lei 1.201/2000' em src/ (regional_policies.py e opportunities.py). Restrito PROSPERAR (Lei Estadual nº 1.355/2002) exclusivamente à indústria do turismo (CNAE 55/79/932, setor TURISMO ou atividade turística em TO). Implementado catálogo completo das 7 leis oficiais de ICMS do Tocantins (SICS-TO: PROINDÚSTRIA Lei 1.385/2003 — crédito presumido 75% + isenções, Internet Lei 1.641/2005 — 1% interestadual / 5 anos, Complexos Agroindustriais Lei 1.695/2006 — aves/suínos/caprinos/ovinos/ovos, Atacadista Farmacêutico Lei 1.790/2007, Confecção Lei 2.229/2009, PROLOGÍSTICA Lei 2.679/2012 + Lei 3.074/2016 — 75% + portos, PROSPERAR Lei 1.355/2002 — Turismo) com enquadramento determinístico por UF/setor/CNAE/atividade (com fronteiras de palavra evitando falso positivo 'bovino'→'ovino'). Adicionado incentivo federal FINAM/SUDAM (Lei Federal nº 9.532/1997: 18% IR + redução 75% IRPJ) com guarda estrita para Lucro Real na Amazônia Legal e alerta obrigatório de transição ICMS→IBS (2029-2032, EC 132/2023 + LC 214/2025) em regional_policies.py, despacho_agencia.py, documents.py, export_xlsx.py e static_index.html. Golden Master intacto (self-test exit 0, VPL corrigido R$ 417.339,34, TIR 42,42%); pytest 1279 passed (+28 novos testes). Consumo AWS US$ 0.",
+ "last_milestone": "M172: GAP-02 Motor Check_up BASA (12 travas oficiais) + comprometimento <=70% (1,43x) / PRONAF <=80% (1,25x) + fix bug textual '12 anos' (DIV-02/DIV-05, commit daa0723). Criado módulo determinístico src/checkup_basa.py (build_checkup_basa) implementando todas as 12 travas da aba Check_up da Planilha Oficial BASA (Porte, Valor do Crédito, Capital de Giro/Financiamento <=50% FNO / <=30% FINAME, Capital Social/Endividamento >=30%, Relação Rédito/Receita >=10%, TIR [15%, 35%], Ponto de Nivelamento [5%, 40%], Receita Atual/Média 12m [1,0; 1,2], Rédito Atual/LAIR DRE [0,8; 1,2], Garantia Inicial >=130% sem obras civis, Garantia Final >=130% com obras progressivas, e Comprometimento Máximo da Disponibilidade Bruta <=70% / DSCR >=1,43x no FNO e <=80% / DSCR >=1,25x + Custo/Receita <=60% no PRONAF). Integrado de forma aditiva/consultiva em src/engine.py (3 inputs opt-in: capital_social_integralizado_rs, faturamento_ultimos_12m_rs, lair_dre_ultimo_exercicio_rs; bloco checkup_basa + comprometimento_disponibilidade_bruta_pct em solvencia_bancaria), src/credit_review.py (corrigidos 'horizonte de 12 anos' L301 e 'VPL líquido (12 anos)' L729 para 6 anos; bloco checkup_basa e escalonamento Insatisfatório para DSCR 1,35x em verificacoes_prioritarias e markdown), src/documents.py (seção Check_up BASA no Projeto Definitivo HTML/PDF preservando seção 26 Auditoria do Grafo), src/export_xlsx.py (aba 'Check_up BASA' + linha Comprometimento BASA na aba 6) e src/api.py (preserva checkup_basa em modo Java Primary). Golden Master intacto (self-test exit 0, VPL legado 457.413,06, VPL corrigido 417.339,34, TIR 42,42%, Usos == Fontes); pytest 1286 passed (+7 novos testes em tests/test_checkup_basa.py). Consumo AWS US$ 0.",
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -295,7 +296,7 @@
  ],
  "autor": "Rafael Luciano da Silva",
  "versao_plataforma": "1.29.0",
- "ultimo_milestone": "M171",
+ "ultimo_milestone": "M172",
  "marcos_recentes": [
   {
    "id": "M55",
@@ -481,7 +482,7 @@
    "verificacao": "pytest 944 passed (39 novos em test_bot_brain.py); self-test golden master intacto; smoke local :8944 — /bot/reply FNO (extrativo c/ fonte), handoff pedido_humano, baixa_confianca, PII mascarada, governance spend US$ 0"
   }
  ],
- "ultima_atualizacao": "2026-11-21T19:49:00Z",
+ "ultima_atualizacao": "2026-11-21T20:18:00Z",
  "notas": [
   "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
   "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."
