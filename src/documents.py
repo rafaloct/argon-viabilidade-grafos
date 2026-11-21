@@ -387,14 +387,19 @@ def _enquadramento_html(result: Dict[str, Any], inp: Any) -> str:
         f"{_esc(enq.get('classificacao_bndes'))}, observam-se as linhas elegíveis abaixo, com seus "
         f"tetos financiáveis, amparo legal e garantias admitidas."
     )
-    info = intro + _ficha(
-        [
-            ("Porte / Enquadramento", enq.get("enquadramento_societario_tributario")),
-            ("Fundo constitucional", enq.get("fundo_constitucional_competente")),
-            ("Instituição gestora", enq.get("instituicao_gestora_regional")),
-            ("Classificação BNDES", enq.get("classificacao_bndes")),
-        ],
-    )
+    enq_det = enq.get("enquadramento_detalhado") or {}
+    ficha_enq = [
+        ("Porte / Enquadramento", enq.get("enquadramento_societario_tributario")),
+        ("Faixa oficial FNO", enq.get("porte_fno_label") or enq.get("porte_fno_codigo")),
+        ("Fundo constitucional", enq.get("fundo_constitucional_competente")),
+        ("Instituição gestora", enq.get("instituicao_gestora_regional")),
+        ("Classificação BNDES", enq.get("classificacao_bndes")),
+    ]
+    if enq_det.get("criterio_determinante") and enq_det.get("criterio_determinante") != "ROB_PROPONENTE":
+        ficha_enq.append(("Critério determinante (GAP-04)", enq_det.get("criterio_determinante")))
+        if enq_det.get("rob_enquadramento_rs") is not None:
+            ficha_enq.append(("ROB / RABAP de enquadramento", _brl(enq_det.get("rob_enquadramento_rs"))))
+    info = intro + _ficha(ficha_enq)
     linhas = enq.get("linhas_elegiveis", []) or []
     tabela = _table(
         ["Linha de financiamento", "Amparo legal", "Teto financiável", "Garantias aceitas"],
@@ -410,7 +415,11 @@ def _enquadramento_html(result: Dict[str, Any], inp: Any) -> str:
     )
     alerta = enq.get("alerta_jurisdicao_planilha")
     alerta_html = f'<div class="alert">{_esc(alerta)}</div>' if alerta else ""
-    return info + tabela + alerta_html
+    alertas_extra = "".join(
+        f'<div class="alert">{_esc(a)}</div>'
+        for a in (enq_det.get("alertas_enquadramento") or [])
+    )
+    return info + tabela + alerta_html + alertas_extra
 
 
 def _checklist_documental_html(result: Dict[str, Any], inp: Any) -> str:

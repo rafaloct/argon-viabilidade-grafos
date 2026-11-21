@@ -92,7 +92,8 @@
   "M170_DTO_KB2_GAP_ANALYSIS_FONTES_2026",
   "M171_GAP01_LEIS_ESTADUAIS_TO_PROSPERAR_FINAM_SUDAM",
   "M172_GAP02_CHECKUP_BASA_12_TRAVAS",
-  "M173_GAP03_GARANTIAS_ESTRUTURADAS_BASA"
+  "M173_GAP03_GARANTIAS_ESTRUTURADAS_BASA",
+  "M174_GAP04_ENQUADRAMENTO_PORTE_OFICIAL_GRUPO_RABAP"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -129,7 +130,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M173: GAP-03 Garantias Estruturadas BASA — Inicial vs. Final, dedução 1,3× responsabilidades em ser, pisos por linha e escada ROV/Laudo (DIV-03, commit e7bc457). Expandido src/domain_fco.py (GuaranteePhase PREEXISTENTE/A_ADQUIRIR/PROGRESSIVA/SUPLEMENTAR, GuaranteeEvaluationType DISPENSADO_NAO_IMOVEL/ROV_ATE_500K/LAUDO_NBR_14653/VALIDACAO_BASA_1M, campos estruturados e propriedades derivadas em ProjectGuaranteeModel + compile_entities_to_dag_inputs), src/engine.py (Cluster 13 opt-in consultivo: garantias_estruturadas, responsabilidades_em_ser_basa_rs, finalidade_operacao, modalidade_garantia_pronaf, inadimplencia_municipio_pct, seguro_prestamista_rs/seguro_outros_rs), src/despacho_agencia.py (resolver_piso_garantia_por_linha: 130% FNO / 100% FNO custeio hipoteca / 167% outras fontes / 0-50-65-100% PRONAF; classificar_avaliacao_garantia_imovel: trava ROV <= 500k rural, Laudo ABNT NBR 14.653 > 500k, Validação técnica BASA > 1M; avaliar_cobertura_garantias_bancarias com separação por fase, dedução 1,3× responsabilidades em ser e retrocompatibilidade total + minuta 2.4 atualizada), src/checkup_basa.py (travas #10 e #11 integradas à dedução 1,3× e pisos por linha) e src/documents.py (tabelas Inicial vs Final + itens estruturados + escada ROV/Laudo no Projeto Definitivo HTML/PDF preservando seção 26 Auditoria do Grafo, Bloco 12 na Carta Consulta com nota de dispensa de laudos, e bloco garantias_estruturadas_basa no payload e-FNO). Golden Master intacto (self-test exit 0 em python3 bare e .venv, VPL legado 457.413,06, VPL corrigido 417.339,34, TIR 42,42%, Usos == Fontes); pytest 1293 passed (+7 novos testes em tests/test_garantias_estruturadas.py); ZIP 16 membros OK. Consumo AWS US$ 0.",
+ "last_milestone": "M174: GAP-04 Enquadramento de Porte Oficial — Grupo Econômico (>= 10% ou ingerência), 6 faixas FNO/BNDES (Pequena-Média R$ 4,8M–16M, Médio I R$ 16M–90M, Médio II R$ 90M–300M, Grande > R$ 300M) e RABAP Rural (DIV-04, commit 794165d). Expandido src/legal.py (FAIXAS_PORTE_OFICIAL 6 faixas + MEI, ATIVIDADES_RABAP_REDUTOR_50 6 atividades regulamentares com guarda contra avicultura integrada, calcular_rob_grupo_economico MAX + filtro >=10% ou ingerência, classificar_cooperativa_rural regra 70% + 1 Grande contamina, condomínio/parceria maior RBA, vedação máquinas importadas > R$ 16M e trava Pronampe no porte efetivo), src/engine.py (Cluster 14 opt-in: rob_grupo_economico_rs, empresas_grupo_economico, atividade_rural_rabap, atividade_rural_redutor_50, outras_receitas_rurais_rs, finalidade_projeto_rural, rba_ultimo_exercicio_rs, tipo_entidade_rural, condominos_rba_rs, quadro_associados_portes), src/checkup_basa.py (Trava #1 enriquecida com critério determinante e vedação > R$ 16M), src/documents.py (_enquadramento_html com faixa oficial FNO, ROB/RABAP efetivo e alertas) e paridade 1:1 no Java Core (LegalFramingService.java, FcoProjectInputs.java, FcoKpiDtos.java, FcoCalculationEngineService.java + LegalFramingServiceTest.java). Golden Master intacto (self-test exit 0 em python3 bare e .venv, VPL legado 457.413,06, VPL corrigido 417.339,34, TIR 42,42%, Usos == Fontes); pytest 1311 passed; Maven 23/23 passed; ZIP 16 membros OK. Consumo AWS US$ 0.",
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -297,7 +298,7 @@
  ],
  "autor": "Rafael Luciano da Silva",
  "versao_plataforma": "1.29.0",
- "ultimo_milestone": "M173",
+ "ultimo_milestone": "M174",
  "marcos_recentes": [
   {
    "id": "M55",
@@ -483,7 +484,7 @@
    "verificacao": "pytest 944 passed (39 novos em test_bot_brain.py); self-test golden master intacto; smoke local :8944 — /bot/reply FNO (extrativo c/ fonte), handoff pedido_humano, baixa_confianca, PII mascarada, governance spend US$ 0"
   }
  ],
- "ultima_atualizacao": "2026-11-21T20:45:00Z",
+ "ultima_atualizacao": "2026-11-21T21:13:00Z",
  "notas": [
   "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
   "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."

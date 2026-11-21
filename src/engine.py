@@ -343,6 +343,23 @@ class MinimumViableProjectInputs:
     seguro_prestamista_rs: float = 0.0
     seguro_outros_rs: float = 0.0
 
+    # Cluster 14: Enquadramento Oficial de Porte — Grupo Econômico (>= 10% ou
+    # ingerência) e RABAP Rural (GAP-04 / DIV-04 — opt-in; defaults preservam
+    # integralmente o Golden Master).
+    # Itens em ``empresas_grupo_economico``:
+    # {"razao_social": str, "cnpj": str, "pct_participacao": float (0..100),
+    #  "ingerencia": bool, "rob_anual_rs": float}
+    rob_grupo_economico_rs: Optional[float] = None
+    empresas_grupo_economico: List[Dict[str, Any]] = field(default_factory=list)
+    atividade_rural_rabap: Optional[str] = None
+    atividade_rural_redutor_50: bool = False
+    outras_receitas_rurais_rs: float = 0.0
+    finalidade_projeto_rural: str = "IMPLANTACAO"  # IMPLANTACAO | AMPLIACAO | DIVERSIFICACAO | MODERNIZACAO | REFORMA | REALOCACAO
+    rba_ultimo_exercicio_rs: Optional[float] = None
+    tipo_entidade_rural: str = "INDIVIDUAL"  # INDIVIDUAL | CONDOMINIO | PARCERIA | COOPERATIVA | ASSOCIACAO
+    condominos_rba_rs: List[Any] = field(default_factory=list)
+    quadro_associados_portes: Dict[str, int] = field(default_factory=dict)
+
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 
@@ -1729,6 +1746,16 @@ class FinancialViabilityDAG:
                 setor=inp.setor,
                 possui_inovacao_pdi=inp.possui_inovacao_pdi,
                 rob_ano1=rob[0],
+                rob_grupo_economico_rs=inp.rob_grupo_economico_rs,
+                empresas_grupo_economico=inp.empresas_grupo_economico,
+                atividade_rural_rabap=inp.atividade_rural_rabap,
+                atividade_rural_redutor_50=inp.atividade_rural_redutor_50,
+                outras_receitas_rurais_rs=inp.outras_receitas_rurais_rs,
+                finalidade_projeto_rural=inp.finalidade_projeto_rural,
+                rba_ultimo_exercicio_rs=inp.rba_ultimo_exercicio_rs,
+                tipo_entidade_rural=inp.tipo_entidade_rural,
+                condominos_rba_rs=inp.condominos_rba_rs,
+                quadro_associados_portes=inp.quadro_associados_portes,
             ),
             "auditoria_grafo": {
                 "modo_corrigido": inp.corrigir_bugs_planilha_legada,

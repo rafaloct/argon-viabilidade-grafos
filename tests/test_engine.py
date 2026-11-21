@@ -127,6 +127,8 @@ def test_output_parity_with_legacy_script(corrigido):
     for k in ("tir_projeto_fcff_pct", "tir_acionista_fcfe_pct", "tir_por_horizonte",
               "payback_descontado_meses", "peo_equivalente_kg_mes", "pef_equivalente_kg_mes"):
         new_res["indicadores_viabilidade"].pop(k, None)
+    for k in ("porte_fno_codigo", "porte_fno_label", "enquadramento_detalhado"):
+        new_res["enquadramento_e_financiadores"].pop(k, None)
     legacy_res.pop("auditoria_grafo", None)
     assert new_res == legacy_res
 
