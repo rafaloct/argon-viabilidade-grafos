@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
+from src import checkup_basa as _checkup_basa
 from src import legal
 from src import rtc_fonte as _rtc_fonte
 from src import rtc_tables
@@ -316,6 +317,12 @@ class MinimumViableProjectInputs:
     # como linha anual constante nos custos indiretos (CPV), afetando CV, MC,
     # PEO/PEF e a DRE. Default 0.0 preserva o Golden Master.
     outros_indiretos_adicionais_anual_rs: float = 0.0
+
+    # Cluster 12: Parâmetros opcionais do Check_up BASA (GAP-02 — opt-in;
+    # defaults None preservam integralmente o Golden Master).
+    capital_social_integralizado_rs: Optional[float] = None
+    faturamento_ultimos_12m_rs: Optional[float] = None
+    lair_dre_ultimo_exercicio_rs: Optional[float] = None
 
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
@@ -1604,7 +1611,7 @@ class FinancialViabilityDAG:
                 except Exception:
                     analise_estresse[nome_cenario] = "erro"
 
-        return {
+        out = {
             "resumo_investimento": {
                 "inv_fixo_total_rs": round(inv_fixo_total, 2),
                 "inv_total_empreendimento_rs": round(inv_total_empreendimento, 2),
@@ -1743,6 +1750,18 @@ class FinancialViabilityDAG:
                 "arestas_ativas": len(self.edges),
             },
         }
+        # GAP-02 (aditivo/consultivo): Check_up BASA com as 12 travas oficiais e
+        # comprometimento da disponibilidade bruta (≤ 70% FNO / ≤ 80% PRONAF).
+        # Não altera nenhum cálculo do Golden Master (piso_dscr=1,30 preservado).
+        checkup = _checkup_basa.build_checkup_basa(out, inp)
+        solvencia_bancaria["comprometimento_disponibilidade_bruta_pct"] = checkup["comprometimento_maximo_pct"]
+        solvencia_bancaria["comprometimento_basa_teto_pct"] = checkup["teto_comprometimento_pct"]
+        solvencia_bancaria["dscr_minimo_basa_equivalente"] = checkup["dscr_minimo_basa_equivalente"]
+        solvencia_bancaria["comprometimento_basa_veredito"] = (
+            checkup["travas_por_codigo"]["comprometimento_disponibilidade_bruta"]["veredito"]
+        )
+        out["checkup_basa"] = checkup
+        return out
 
     def build_graph_payload(self, result: Dict[str, Any]) -> Dict[str, Any]:
         """
