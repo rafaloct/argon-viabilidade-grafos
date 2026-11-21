@@ -4,16 +4,23 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Desenvolve TO — Argon Viabilidade Econômico-Financeira (Tocantins 2045)</title>
+  <!-- Tipografia editorial & financeira (Fraunces + Plus Jakarta Sans + JetBrains Mono, fallback gracioso offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Cytoscape.js para renderização do Grafo DAG (Milestone M12) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js"></script>
   <style>
     :root {
-      /* ===== DESIGN TOKENS OFICIAIS — LIGHT MODE CERRADO (Tocantins 2045) ===== */
+      /* ===== DESIGN TOKENS OFICIAIS — LIGHT MODE CERRADO (Tocantins 2045 · Taste Skill) ===== */
       --bg-cerrado-papel: #FBF9F1;
       --bg-surface-card: #FFFFFF;
       --bg-territorial: #F6F1E2;
       --bg-table-zebra: #FAF7EE;
+      --bg-table-hover: #F2EBDA;
       --border-papel: #E6DEC8;
+      --border-subtle: #EAE2CE;
+      --border-strong: #D2C4A0;
       --brand-topbar-terra: #2C1D14;
       --accent-capim-dourado: #D49B2A;
       --accent-terra-vermelha: #C9783B;
@@ -23,6 +30,23 @@
       --semantic-fogo-alerta: #D94E1F;
       --text-primary: #231B15;
       --text-secondary: #5C4E42;
+
+      /* ===== Escala Tipográfica Modular, Elevação, Raios & A11y Focus ===== */
+      --text-xs: 0.75rem;
+      --text-sm: 0.84rem;
+      --text-base: 0.94rem;
+      --text-md: 1.06rem;
+      --text-lg: 1.28rem;
+      --text-xl: 1.62rem;
+      --text-2xl: 2.08rem;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-pill: 999px;
+      --shadow-xs: 0 1px 2px rgba(44, 29, 20, 0.05);
+      --shadow-sm: 0 2px 8px rgba(44, 29, 20, 0.06), 0 1px 2px rgba(44, 29, 20, 0.04);
+      --shadow-md: 0 10px 28px rgba(44, 29, 20, 0.09), 0 2px 6px rgba(44, 29, 20, 0.04);
+      --focus-ring: 0 0 0 3px rgba(212, 155, 42, 0.42);
 
       /* ===== Aliases legados → tokens oficiais (zero regressão no CSS antigo) ===== */
       --bg: var(--bg-cerrado-papel);
@@ -50,14 +74,20 @@
       --dourado: var(--accent-capim-dourado);
       --dourado-suave: #e9c568;
       --font-display: "Fraunces", "Iowan Old Style", Georgia, "Times New Roman", serif;
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
       /* Motivo trançado de capim dourado (zigzag/diamante) — reutilizado na faixa
          superior e nos divisores de seção. */
       --motif-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 6.5 L6 1.5 L12 6.5 L18 1.5 L24 6.5' fill='none' stroke='%23D49B2A' stroke-width='1'/%3E%3Cpath d='M0 1.5 L6 6.5 L12 1.5 L18 6.5 L24 1.5' fill='none' stroke='%23C9783B' stroke-width='0.75'/%3E%3C/svg%3E");
       --motif-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 6.5 L6 1.5 L12 6.5 L18 1.5 L24 6.5' fill='none' stroke='%23D49B2A' stroke-width='1'/%3E%3Cpath d='M0 1.5 L6 6.5 L12 1.5 L18 6.5 L24 1.5' fill='none' stroke='%23d3c49d' stroke-width='0.75'/%3E%3C/svg%3E");
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    /* A11y: foco visível consistente na paleta Capim Dourado + Vereda */
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+      outline: 2px solid var(--accent-vereda-verde);
+      outline-offset: 2px;
+      box-shadow: var(--focus-ring);
+    }
     body {
       background: var(--bg);
       color: var(--text);
@@ -99,12 +129,19 @@
     .top-gov-bar .brand {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.5rem;
       font-weight: 700;
       letter-spacing: 0.04em;
       color: #fdf8ea;
+      line-height: 1.35;
     }
-    .top-gov-bar .brand span { color: #e9c568; }
+    .top-gov-bar .brand span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      color: #e9c568;
+    }
     .top-gov-bar .entities {
       color: #bfae83;
       font-size: 0.75rem;
@@ -309,23 +346,27 @@
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.55rem 1.15rem;
-      border-radius: 6px;
+      justify-content: center;
+      gap: 0.42rem;
+      padding: 0.56rem 1.15rem;
+      border-radius: var(--radius-sm);
       font-weight: 700;
       text-decoration: none;
-      transition: all 0.15s ease-in-out;
-      font-size: 0.88rem;
+      transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+      font-size: var(--text-sm);
       cursor: pointer;
       border: 1px solid transparent;
       font-family: inherit;
+      line-height: 1.25;
     }
-    .btn-primary { background: var(--primary); color: #fdf8ea; border-color: var(--primary-hover); }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-accent { background: var(--ocre-deep); color: #fdf8ea; border-color: var(--ocre-darkest); }
-    .btn-accent:hover { background: var(--ocre-darkest); }
-    .btn-secondary { background: var(--card-bg); color: var(--text); border-color: var(--card-border); }
-    .btn-secondary:hover { border-color: #a89a76; background: var(--card-hover); color: var(--text); }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--primary); color: #fdf8ea; border-color: var(--primary-hover); box-shadow: var(--shadow-xs); }
+    .btn-primary:hover { background: var(--primary-hover); box-shadow: var(--shadow-sm); }
+    .btn-accent { background: var(--ocre-deep); color: #fdf8ea; border-color: var(--ocre-darkest); box-shadow: var(--shadow-xs); }
+    .btn-accent:hover { background: var(--ocre-darkest); box-shadow: var(--shadow-sm); }
+    .btn-secondary { background: var(--card-bg); color: var(--text); border-color: var(--border-strong); box-shadow: var(--shadow-xs); }
+    .btn-secondary:hover { border-color: var(--primary); background: var(--card-hover); color: var(--text); }
+    .btn-secondary.active { background: var(--primary); color: #fdf8ea; border-color: var(--primary-hover); }
     
     .stepper-bar {
       display: flex;
@@ -561,42 +602,87 @@
       display: flex;
       flex-wrap: wrap;
       gap: 0.35rem;
-      border-bottom: 1px solid var(--card-border);
-      margin-top: 1.5rem;
+      background: var(--bg-territorial);
+      border: 1px solid var(--border-papel);
+      border-radius: var(--radius-lg);
+      margin-top: 0.75rem;
       margin-bottom: 1.5rem;
-      padding-bottom: 0.25rem;
+      padding: 0.42rem;
+      box-shadow: var(--shadow-xs);
     }
     .tab-btn {
-      padding: 0.65rem 1rem;
-      background: none;
-      border: none;
-      border-bottom: 2px solid transparent;
-      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.55rem 0.92rem;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      color: var(--text-secondary);
       font-weight: 600;
-      font-size: 0.9rem;
+      font-size: var(--text-sm);
       cursor: pointer;
       white-space: nowrap;
-      transition: color 0.15s, border-color 0.15s;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
       font-family: inherit;
     }
-    .tab-btn:hover { color: var(--text); }
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.55);
+    }
     .tab-btn.active {
       color: var(--primary);
-      border-bottom-color: var(--primary);
+      background: var(--bg-surface-card);
+      border-color: rgba(27, 77, 79, 0.24);
+      box-shadow: var(--shadow-xs);
+      font-weight: 700;
     }
-    .tab-btn .ico { width: 16px; height: 16px; stroke-width: 1.75; }
+    .tab-btn .ico { width: 15px; height: 15px; stroke-width: 1.8; }
+    /* Contexto / breadcrumb do modo técnico */
+    .context-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.65rem 1rem;
+      padding: 0.55rem 0.9rem;
+      margin-bottom: 0.85rem;
+      background: var(--bg-surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-xs);
+    }
+    .breadcrumb-trail {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      font-size: var(--text-xs);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .breadcrumb-trail .bc-sep { color: var(--border-strong); }
+    .breadcrumb-trail .bc-current {
+      color: var(--primary);
+      font-weight: 700;
+      background: rgba(27, 77, 79, 0.08);
+      padding: 0.14rem 0.55rem;
+      border-radius: var(--radius-pill);
+    }
+    .context-bar .btn { padding: 0.36rem 0.78rem; font-size: var(--text-xs); }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
     
     .panel {
       background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
       padding: 1.75rem;
       margin-bottom: 1.5rem;
+      box-shadow: var(--shadow-sm);
     }
-    .panel-title { font-size: 1.35rem; color: var(--text); margin-bottom: 0.35rem; font-weight: 700; }
-    .panel-subtitle { color: var(--text-muted); font-size: 0.92rem; margin-bottom: 1.25rem; }
+    .panel-title { font-size: 1.38rem; color: var(--text); margin-bottom: 0.35rem; font-weight: 700; line-height: 1.25; }
+    .panel-subtitle { color: var(--text-muted); font-size: var(--text-base); margin-bottom: 1.25rem; line-height: 1.55; }
     
     .form-grid {
       display: grid;
@@ -624,23 +710,69 @@
     
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 0.9rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
       margin: 1.25rem 0;
     }
+    @media (max-width: 860px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } }
     .kpi-card {
-      background: var(--card-inner);
-      border: 1px solid var(--card-border);
-      border-radius: 8px;
-      padding: 1.1rem;
-      border-top: 2px solid var(--dourado);
+      background: var(--bg-surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.2rem;
+      border-top: 3px solid var(--dourado);
+      box-shadow: var(--shadow-xs);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.5rem;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
     }
-    .kpi-card .label { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.03em; }
-    .kpi-card .value { font-size: 1.45rem; font-weight: 800; color: var(--accent); margin-top: 0.25rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .kpi-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-card .label { font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; letter-spacing: 0.04em; line-height: 1.35; }
+    .kpi-card .value { font-size: 1.48rem; font-weight: 700; color: var(--accent); margin-top: 0.15rem; font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
     .kpi-card .value.blue { color: var(--primary); }
     .kpi-card .value.warn { color: var(--warning); }
     .kpi-card .value.purple { color: var(--purple); }
     .pl-term { border-bottom: 1px dotted var(--text-muted); cursor: help; }
+    /* Tabelas financeiras: leitura prolongada com zebra, hover sutil e numerais tabulares */
+    .disc-table tbody tr:hover,
+    #tab-planilha table tbody tr:hover,
+    .wiz-rev-table tr:hover,
+    table.fin-table tbody tr:hover {
+      background: var(--bg-table-hover) !important;
+    }
+    .disc-table td,
+    #tab-planilha table td,
+    table.fin-table td {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Estados vazios, carregando e erro com ilustração SVG editorial Cerrado */
+    .dto-state {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1.15rem 1.25rem;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border-strong);
+      background: var(--bg-cerrado-papel);
+      color: var(--text-secondary);
+      margin: 0.5rem 0;
+    }
+    .dto-state--info { border-style: solid; border-color: rgba(27, 77, 79, 0.22); background: #F2F7F6; }
+    .dto-state--error { border-style: solid; border-color: rgba(217, 78, 31, 0.35); background: #FDF3EE; color: #7C2B10; }
+    .dto-state-art { flex-shrink: 0; width: 48px; height: 48px; color: var(--accent-vereda-verde); }
+    .dto-state--error .dto-state-art { color: var(--semantic-fogo-alerta); }
+    .dto-state-title { font-family: var(--font-display); font-weight: 700; font-size: 0.98rem; color: var(--text-primary); margin-bottom: 0.2rem; }
+    .dto-state-text { font-size: var(--text-sm); color: var(--text-muted); line-height: 1.5; margin: 0; }
+    /* Swatches geométricos da legenda do mapa de dependências (substitui marcadores unicode) */
+    .legend-item { display: inline-flex; align-items: center; gap: 0.32rem; font-weight: 700; }
+    .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+    .legend-dash { display: inline-block; width: 14px; height: 0; border-top: 2px dashed currentColor; vertical-align: middle; flex-shrink: 0; }
     
     .doc-actions {
       display: flex;
@@ -812,13 +944,26 @@
     .trilha-step { display: none; max-width: 780px; margin: 0 auto; }
     .trilha-step.active { display: block; animation: fadeIn 0.2s ease-in; }
     .trilha-card {
-      background: var(--card-bg); border: 1px solid var(--card-border);
-      border-radius: 10px; padding: 1.75rem; margin-bottom: 1.25rem;
-      border-top: 3px solid transparent;
-      border-image: linear-gradient(90deg, var(--accent-terra-vermelha), var(--accent-capim-dourado), var(--accent-vereda-verde)) 1;
+      position: relative;
+      overflow: hidden;
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1.85rem 1.85rem 1.75rem;
+      margin-bottom: 1.35rem;
+      box-shadow: var(--shadow-sm);
     }
-    .trilha-card h3 { font-size: 1.15rem; color: var(--text); margin-bottom: 0.3rem; }
-    .trilha-card .trilha-sub { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 1.25rem; }
+    .trilha-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-terra-vermelha) 0%, var(--accent-capim-dourado) 52%, var(--accent-vereda-verde) 100%);
+    }
+    .trilha-card h3 { font-size: 1.24rem; color: var(--text); margin-bottom: 0.35rem; line-height: 1.3; }
+    .trilha-card .trilha-sub { color: var(--text-muted); font-size: var(--text-sm); margin-bottom: 1.35rem; line-height: 1.55; }
     .trilha-disclaimer { font-size: 0.78rem; color: var(--text-muted); border-top: 1px dashed var(--border, #d8d0c8); padding-top: 0.7rem; margin-top: 1rem; }
     .trilha-nav { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
     .trilha-hint { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.3rem; }
@@ -1259,10 +1404,209 @@
       .tornado-bar-container { flex-wrap: wrap; }
       .tornado-label { flex: 1 1 100%; margin-bottom: 0.2rem; }
       .tornado-val { flex: 0 0 auto; }
+      /* DTO-UI-1: ritmo e densidade confortáveis em 360px–390px sem overflow */
+      .container { padding: 1rem 0.85rem; }
+      .trilha-card, .panel { padding: 1.25rem 1rem; }
+      .module-panel { padding: 1rem 0.9rem; }
+      .top-gov-bar { padding: 0.5rem 0.85rem; gap: 0.35rem 0.5rem; }
+      .top-gov-bar .status-pill { width: 100%; justify-content: flex-start; }
+      .nav-tabs { padding: 0.32rem; gap: 0.28rem; }
+      .tab-btn { padding: 0.45rem 0.68rem; font-size: 0.8rem; }
+      .context-bar { padding: 0.5rem 0.7rem; }
+      .dto-state { flex-direction: column; align-items: flex-start; gap: 0.65rem; }
     }
   </style>
 </head>
 <body>
+<svg id="dto-icon-sprite" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <!-- Desenvolve TO — Iconografia SVG Autoral (Tocantins 2045 · Taste Skill)
+       Grid 24x24, stroke 1.75px, cantos arredondados consistentes, currentColor. -->
+
+  <!-- Status & Feedback -->
+  <symbol id="ico-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 12.5l4.5 4.5L19 7.5"/>
+  </symbol>
+  <symbol id="ico-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M8.5 12.2l2.4 2.4 4.8-4.8"/>
+  </symbol>
+  <symbol id="ico-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 7l10 10M17 7L7 17"/>
+  </symbol>
+  <symbol id="ico-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.4 4.3L3.1 17.1A1.8 1.8 0 0 0 4.7 20h14.6a1.8 1.8 0 0 0 1.6-2.9L13.6 4.3a1.8 1.8 0 0 0-3.2 0z"/>
+    <path d="M12 9.5v4.2"/>
+    <path d="M12 16.8h.01"/>
+  </symbol>
+  <symbol id="ico-ban" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M5.7 5.7l12.6 12.6"/>
+  </symbol>
+  <symbol id="ico-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M12 11v5"/>
+    <path d="M12 8h.01"/>
+  </symbol>
+
+  <!-- Instituições & Governança -->
+  <symbol id="ico-building" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 9.5L12 4l9 5.5"/>
+    <path d="M5 10v9M19 10v9M9.5 11.5v5.5M14.5 11.5v5.5"/>
+    <path d="M3 19.5h18"/>
+  </symbol>
+  <symbol id="ico-bank" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 9l9-5 9 5H3z"/>
+    <path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/>
+    <path d="M2.5 18h19M2 20.5h20"/>
+  </symbol>
+  <symbol id="ico-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3l7.5 3.2v5.6c0 4.6-3.1 8.1-7.5 9.2-4.4-1.1-7.5-4.6-7.5-9.2V6.2L12 3z"/>
+    <path d="M9 12.2l2.1 2.1 4.1-4.3"/>
+  </symbol>
+  <symbol id="ico-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4.5" y="10.5" width="15" height="10" rx="2"/>
+    <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>
+    <path d="M12 14.5v2.5"/>
+  </symbol>
+
+  <!-- Documentos & Arquivos -->
+  <symbol id="ico-document" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8l-5-5z"/>
+    <path d="M14 3v5h5"/>
+    <path d="M8.5 13h7M8.5 16.5h4.5"/>
+  </symbol>
+  <symbol id="ico-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 4v11"/>
+    <path d="M8 11.5L12 15.5l4-4"/>
+    <path d="M4.5 17.5v1.5A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-1.5"/>
+  </symbol>
+  <symbol id="ico-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 15.5V4.5"/>
+    <path d="M8 8.5L12 4.5l4 4"/>
+    <path d="M4.5 17.5v1.5A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-1.5"/>
+  </symbol>
+  <symbol id="ico-paperclip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20.5 11.5l-8.4 8.4a5 5 0 0 1-7.1-7.1l9.2-9.2a3.4 3.4 0 0 1 4.8 4.8l-8.9 8.9a1.8 1.8 0 0 1-2.5-2.5l8-8"/>
+  </symbol>
+  <symbol id="ico-package" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/>
+    <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5M8 5.25l8 4.5"/>
+  </symbol>
+  <symbol id="ico-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 13.5V6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v7"/>
+    <path d="M4 13.5h4.2l1.6 2.5h4.4l1.6-2.5H20V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18v-4.5z"/>
+  </symbol>
+  <symbol id="ico-printer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7 8V4h10v4"/>
+    <rect x="4" y="8.5" width="16" height="8" rx="2"/>
+    <path d="M7 14h10v6H7v-6z"/>
+  </symbol>
+
+  <!-- Inteligência, Ação & Análise -->
+  <symbol id="ico-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="10.5" cy="10.5" r="6.5"/>
+    <path d="M15.4 15.4L20.5 20.5"/>
+  </symbol>
+  <symbol id="ico-chip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="7" y="7" width="10" height="10" rx="2"/>
+    <rect x="10" y="10" width="4" height="4" rx="0.5"/>
+    <path d="M9.5 4v3M14.5 4v3M9.5 17v3M14.5 17v3M4 9.5h3M4 14.5h3M17 9.5h3M17 14.5h3"/>
+  </symbol>
+  <symbol id="ico-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 4v3"/>
+    <circle cx="12" cy="3.5" r="1"/>
+    <rect x="4.5" y="7" width="15" height="11.5" rx="3"/>
+    <path d="M9.2 12.2h.01M14.8 12.2h.01"/>
+    <path d="M9.5 15.5h5"/>
+  </symbol>
+  <symbol id="ico-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13.2 2.8L4.8 13.5h6.1l-1.1 7.7 8.4-10.7h-6.1l1.1-7.7z"/>
+  </symbol>
+  <symbol id="ico-sliders" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 7h16M4 12h16M4 17h16"/>
+    <circle cx="9" cy="7" r="2" fill="var(--bg-surface-card, #fff)"/>
+    <circle cx="15" cy="12" r="2" fill="var(--bg-surface-card, #fff)"/>
+    <circle cx="10" cy="17" r="2" fill="var(--bg-surface-card, #fff)"/>
+  </symbol>
+  <symbol id="ico-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 19.5h16"/>
+    <path d="M7 16v-5M12 16V7M17 16v-8"/>
+  </symbol>
+  <symbol id="ico-currency" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="9"/>
+    <path d="M14.5 9.2c-.5-.8-1.4-1.2-2.5-1.2-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2c1.6.3 2.7.9 2.7 2.2s-1.1 2-2.7 2c-1.2 0-2.2-.4-2.7-1.2"/>
+    <path d="M12 6.5v1.5M12 16v1.5"/>
+  </symbol>
+  <symbol id="ico-sync" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 11a8 8 0 0 0-13.7-5.5L4 7.8"/>
+    <path d="M4 4v4h4"/>
+    <path d="M4 13a8 8 0 0 0 13.7 5.5L20 16.2"/>
+    <path d="M20 20v-4h-4"/>
+  </symbol>
+  <symbol id="ico-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 14L4 9l5-5"/>
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+  </symbol>
+
+  <!-- Pessoas, Tempo & Canais -->
+  <symbol id="ico-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="8.2" r="3.6"/>
+    <path d="M5 19.5a7 7 0 0 1 14 0"/>
+  </symbol>
+  <symbol id="ico-worker" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 11a7 7 0 0 1 14 0"/>
+    <path d="M3.5 11h17M12 4v4"/>
+    <path d="M6.5 19.5a5.5 5.5 0 0 1 11 0"/>
+    <path d="M8.5 11.5v1.5a3.5 3.5 0 0 0 7 0v-1.5"/>
+  </symbol>
+  <symbol id="ico-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 12V6a1.2 1.2 0 1 1 2.4 0v4.5M10.4 10.5V4.8a1.2 1.2 0 1 1 2.4 0v5.7M12.8 10.5V5.8a1.2 1.2 0 1 1 2.4 0v5.7M15.2 11.5V8a1.2 1.2 0 1 1 2.4 0v6.5a6 6 0 0 1-6 6h-1.2a5.5 5.5 0 0 1-4.8-2.9l-2-3.7a1.2 1.2 0 0 1 2-1.3L8 14.5"/>
+  </symbol>
+  <symbol id="ico-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="8.5"/>
+    <path d="M12 7.5V12l3.2 2"/>
+  </symbol>
+  <symbol id="ico-hourglass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.5 3.5h11M6.5 20.5h11"/>
+    <path d="M7.5 3.5v3.2a4.5 4.5 0 0 0 2.3 3.9L12 12l2.2-1.4a4.5 4.5 0 0 0 2.3-3.9V3.5"/>
+    <path d="M7.5 20.5v-3.2a4.5 4.5 0 0 1 2.3-3.9L12 12l2.2 1.4a4.5 4.5 0 0 1 2.3 3.9v3.2"/>
+  </symbol>
+  <symbol id="ico-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="4" y="5.5" width="16" height="14.5" rx="2"/>
+    <path d="M8 3.5v3M16 3.5v3M4 10h16"/>
+  </symbol>
+  <symbol id="ico-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 20.5s-6.5-5.3-6.5-10.2a6.5 6.5 0 1 1 13 0c0 4.9-6.5 10.2-6.5 10.2z"/>
+    <circle cx="12" cy="10.3" r="2.2"/>
+  </symbol>
+  <symbol id="ico-whatsapp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4.5 19.5l1.3-3.9A8 8 0 1 1 12 20a7.9 7.9 0 0 1-3.6-.9l-3.9.4z"/>
+    <path d="M9.5 9.2c.2-.4.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6c.5.9 1.3 1.7 2.2 2.2l.6-.5c.2-.2.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3-.2.7-.5.9-.5.3-1.4.4-2.5 0-1.6-.6-3.4-2.4-4-4-.4-1.1-.3-2 0-2.5z"/>
+  </symbol>
+  <symbol id="ico-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3.5" y="5.5" width="17" height="13" rx="2"/>
+    <path d="M4.5 7l7.5 5.5L19.5 7"/>
+  </symbol>
+  <symbol id="ico-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.5 4.5h3l1.4 3.8-1.9 1.6a11.5 11.5 0 0 0 5.1 5.1l1.6-1.9 3.8 1.4v3A2 2 0 0 1 17.5 19.5C10.5 19.5 4.5 13.5 4.5 6.5a2 2 0 0 1 2-2z"/>
+  </symbol>
+  <symbol id="ico-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 4.5h5.5V10"/>
+    <path d="M10.5 13.5L19.5 4.5"/>
+    <path d="M18.5 14v4a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V7A1.5 1.5 0 0 1 6 5.5h4"/>
+  </symbol>
+
+  <!-- Controles de Navegação -->
+  <symbol id="ico-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 6l6 6-6 6"/>
+  </symbol>
+  <symbol id="ico-chevron-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 9l6 6 6-6"/>
+  </symbol>
+  <symbol id="ico-chevron-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 15l6-6 6 6"/>
+  </symbol>
+</svg>
   <!-- FAIXA TRANÇADA DE CAPIM DOURADO (filete superior) -->
   <div class="motif-strip" aria-hidden="true"></div>
   <!-- TOPBAR GOVERNAMENTAL E BANCÁRIA -->
@@ -1712,17 +2056,17 @@
 
           <div class="cred-review socio-panel" id="agencyDispatchPanel" style="margin-top: 0.85rem;">
             <details id="agencyDispatchDetails">
-              <summary>🏛️ Revisão Trabalhista, Acúmulo de Arquivos Obrigatórios e Despacho para Agências Competentes (Ciclo Tabela Inicial)</summary>
+              <summary><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-building"/></svg> Revisão Trabalhista, Acúmulo de Arquivos Obrigatórios e Despacho para Agências Competentes (Ciclo Tabela Inicial)</summary>
               <p class="trilha-sub" style="margin: 0.55rem 0 0;">
                 Prepara a revisão preventiva dos processos trabalhistas (CNDT/TST, CRF-FGTS, INSS, quadro de pessoal e encargos),
                 organiza o cofre de arquivos obrigatórios por canal de emissão e gera a <b>Minuta de Despacho Formal com Canhoto de Protocolo</b>
                 para levar presencialmente à agência competente no seu município.
               </p>
               <div class="trilha-nav" style="margin-top: 0.7rem; gap: 0.5rem; flex-wrap: wrap;">
-                <button class="btn btn-accent" id="btnRunFullE2E" onclick="runFullE2ECycle()">⚡ Executar Ciclo Completo Ponta a Ponta (assistente de análise + cofre de arquivos)</button>
+                <button class="btn btn-accent" id="btnRunFullE2E" onclick="runFullE2ECycle()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-bolt"/></svg> Executar Ciclo Completo Ponta a Ponta (assistente de análise + cofre de arquivos)</button>
                 <button class="btn btn-primary" id="btnAgencyDispatch" onclick="requestAgencyDispatch()">Gerar Revisão Trabalhista e Roteiro de Agências</button>
-                <button class="btn btn-secondary" onclick="downloadAgencyDispatchMd()">📄 Baixar Minuta de Despacho c/ Canhoto (.md)</button>
-                <button class="btn btn-secondary" id="btnCopyWhatsAppDispatch" onclick="copyAgencyDispatchWhatsApp()">📲 Copiar Roteiro p/ WhatsApp</button>
+                <button class="btn btn-secondary" onclick="downloadAgencyDispatchMd()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-document"/></svg> Baixar Minuta de Despacho c/ Canhoto (.md)</button>
+                <button class="btn btn-secondary" id="btnCopyWhatsAppDispatch" onclick="copyAgencyDispatchWhatsApp()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-whatsapp"/></svg> Copiar Roteiro p/ WhatsApp</button>
               </div>
               <div id="agencyDispatchResult" style="margin-top: 0.75rem;"></div>
             </details>
@@ -1757,8 +2101,15 @@
 
     <!-- ============ MODO TÉCNICO / ESPECIALISTA (divulgação progressiva) ============ -->
     <div id="expertZone" style="display: none;">
-      <div class="actions" style="margin-bottom: 1.25rem;">
-        <button class="btn btn-secondary" onclick="toggleExpertMode(false)">← Voltar à Trilha do Produtor</button>
+      <div class="context-bar" aria-label="Localização atual">
+        <nav class="breadcrumb-trail" id="expertBreadcrumb" aria-label="Trilha de navegação">
+          <span>Desenvolve TO</span>
+          <span class="bc-sep" aria-hidden="true">/</span>
+          <span>Modo Técnico</span>
+          <span class="bc-sep" aria-hidden="true">/</span>
+          <span class="bc-current" id="expertBreadcrumbCurrent">Simulador</span>
+        </nav>
+        <button type="button" class="btn btn-secondary" onclick="toggleExpertMode(false)">← Voltar à Trilha do Produtor</button>
       </div>
 
     <!-- STEPPER DOS 9 MÓDULOS ESPECIFICADOS -->
@@ -2502,7 +2853,17 @@
               <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">Projeção contábil e fiscal de 6 anos com apuração de Receita Líquida, CPV, EBITDA, Depreciação Fiscal (IN RFB 1.700) e Lucro Líquido:</p>
             </div>
             <div id="statementViewDRE" style="overflow-x: auto;">
-              <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">Clique em 'Recalcular Viabilidade' para gerar a demonstração.</div>
+              <div class="dto-state">
+                <svg class="dto-state-art" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                  <rect x="6" y="8" width="36" height="32" rx="4" stroke="currentColor" stroke-width="1.6"/>
+                  <path d="M6 16h36M16 16v24M28 16v24" stroke="currentColor" stroke-width="1.3" opacity="0.45"/>
+                  <path d="M11 32l7-6 6 4 12-10" stroke="#D49B2A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div>
+                  <div class="dto-state-title">DRE de 6 anos aguardando execução</div>
+                  <p class="dto-state-text">Clique em <strong>Recalcular Viabilidade</strong> para projetar receita, CPV, EBITDA, depreciação fiscal e lucro líquido.</p>
+                </div>
+              </div>
             </div>
             <div id="statementViewICMS" style="margin-top: 0.75rem;"></div>
           </div>
@@ -2535,7 +2896,17 @@
               <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">Cálculo do ciclo financeiro, giro próprio e financiamento associado FNO garantindo equilíbrio centesimal exato:</p>
             </div>
             <div id="statementViewUsosFontes">
-              <div style="color: var(--text-muted); font-size: 0.85rem; padding: 1rem 0;">Aguardando cálculo...</div>
+              <div class="dto-state">
+                <svg class="dto-state-art" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                  <path d="M24 8v32M10 18h28" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  <path d="M14 18l-5 11h10l-5-11zM34 18l-5 11h10l-5-11z" stroke="#C9783B" stroke-width="1.6" stroke-linejoin="round"/>
+                  <path d="M16 40h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                <div>
+                  <div class="dto-state-title">Balanço Usos e Fontes pronto para fechar</div>
+                  <p class="dto-state-text">Assim que o cálculo rodar, o motor exibe capital de giro (Fleuriet) e comprova Usos ≡ Fontes com resíduo R$ 0,00.</p>
+                </div>
+              </div>
             </div>
             <div id="statementViewNCG" style="margin-top: 0.75rem;"></div>
             <div id="statementViewDiscriminado" style="margin-top: 0.75rem;"></div>
@@ -2569,7 +2940,20 @@
               <button type="button" class="btn btn-secondary active" id="btnTabFC" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="switchStatementsTab('fc')"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2v20M17 6.5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6.5"/></svg> Fluxo de Caixa Livre (6 Anos)</button>
               <button type="button" class="btn btn-secondary" id="btnTabDivida" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="switchStatementsTab('divida')"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> Cronograma da Dívida (Amortização + Juros)</button>
             </div>
-            <div id="statementViewFC" style="overflow-x: auto;"></div>
+            <div id="statementViewFC" style="overflow-x: auto;">
+              <div class="dto-state">
+                <svg class="dto-state-art" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                  <path d="M8 36h32" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                  <rect x="12" y="24" width="6" height="12" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+                  <rect x="21" y="18" width="6" height="18" rx="1.5" stroke="#D49B2A" stroke-width="1.6"/>
+                  <rect x="30" y="12" width="6" height="24" rx="1.5" stroke="#2E6F40" stroke-width="1.6"/>
+                </svg>
+                <div>
+                  <div class="dto-state-title">Fluxo de Caixa Livre e Amortização FNO</div>
+                  <p class="dto-state-text">Execute o cálculo para visualizar entradas, saídas, saldo acumulado de 6 anos e cronograma da dívida.</p>
+                </div>
+              </div>
+            </div>
             <div id="statementViewDivida" style="display: none; overflow-x: auto;"></div>
           </div>
 
@@ -2816,11 +3200,11 @@
           <input type="text" id="graphFilterInput" placeholder="Buscar (ex.: vpl, obras)" style="max-width: 250px;" oninput="filterGraphNodes()">
           <span style="font-size: 0.8rem; color: var(--text-muted);">
             Legenda:
-            <span style="color: #1B4D4F; font-weight: bold;">● Entrada</span> |
-            <span style="color: #8a5c0e; font-weight: bold;">● Cálculo</span> |
-            <span style="color: #1D4E89; font-weight: bold;">● Regra Legal</span> |
-            <span style="color: #2E6F40; font-weight: bold;">● KPI Final</span> |
-            <span style="color: #6f6654;">┄ via pontos intermediários</span>
+            <span class="legend-item" style="color: #1B4D4F;"><span class="legend-dot"></span>Entrada</span> |
+            <span class="legend-item" style="color: #8a5c0e;"><span class="legend-dot"></span>Cálculo</span> |
+            <span class="legend-item" style="color: #1D4E89;"><span class="legend-dot"></span>Regra Legal</span> |
+            <span class="legend-item" style="color: #2E6F40;"><span class="legend-dot"></span>KPI Final</span> |
+            <span class="legend-item" style="color: #6f6654; font-weight: 500;"><span class="legend-dash"></span>via pontos intermediários</span>
           </span>
         </div>
 
@@ -3089,9 +3473,17 @@
         </div>
 
         <div id="liberacaoContent">
-          <div class="info-box">
-            <strong>Nenhum projeto avaliado ainda.</strong>
-            <p style="margin-top: 0.4rem;">Preencha a Trilha do Produtor ou o Simulador e execute a avaliação — o checklist será calculado a partir dos dados reais do projeto (enquadramento, VPL, ICSD e entradas informadas).</p>
+          <div class="dto-state dto-state--info">
+            <svg class="dto-state-art" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <path d="M12 7h17l9 9v24a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M29 7v9h9" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M16 24l3 3 6-6" stroke="#2E6F40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M16 33h14" stroke="#D49B2A" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <div class="dto-state-title">Nenhum projeto avaliado ainda</div>
+              <p class="dto-state-text">Preencha a Trilha do Produtor ou o Simulador e execute a avaliação — o checklist documental é calculado automaticamente a partir do enquadramento, VPL, ICSD e dados informados.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -3144,7 +3536,7 @@
             <option value="minhas">Só meus processos</option>
             <option value="todas">Todas (gestão)</option>
           </select>
-          <button class="btn btn-secondary" onclick="loadFilaProcessos()">↻ Atualizar</button>
+          <button class="btn btn-secondary" onclick="loadFilaProcessos()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-sync"/></svg> Atualizar</button>
         </div>
         <div id="filaTabela" style="margin-top:0.6rem;"></div>
       </div>
@@ -3202,6 +3594,11 @@
   </div>
 
   <script>
+    // Iconografia SVG autoral (sprite inline #ico-* espelhando static/icons.svg — zero emojis)
+    function dtoIco(name, extraClass) {
+      const cls = extraClass ? 'ico ' + extraClass : 'ico';
+      return '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-' + name + '"/></svg>';
+    }
     let activeProjectId = null;
     let lastCNPJData = null;
     let cyInstance = null;
@@ -3290,6 +3687,20 @@
       el.classList.toggle('open');
     }
 
+    const _TAB_LABELS = {
+      simulador: 'Simulador',
+      planilha: 'Demonstrativos',
+      grafo: 'Dependências',
+      tornado: 'Sensibilidade',
+      montecarlo: 'Risco',
+      efno: 'e-FNO (BASA)',
+      cidades: '139 Municípios',
+      liberacao: 'Documentos & Liberação',
+      processos: 'Gestão de Atendimento',
+      coleta: 'Coleta de Dados',
+      didatico: 'Guia & Curiosidades',
+    };
+
     function switchTab(name) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -3299,6 +3710,9 @@
       
       const targetContent = document.getElementById('tab-' + name);
       if (targetContent) targetContent.classList.add('active');
+
+      const bc = document.getElementById('expertBreadcrumbCurrent');
+      if (bc && _TAB_LABELS[name]) bc.textContent = _TAB_LABELS[name];
 
       if (name === 'cidades') {
         filterMunicipalities();
@@ -3401,7 +3815,7 @@
       if (sb) sb.textContent = st.sub;
       const prev = wizEl('wizBtnPrev'), next = wizEl('wizBtnNext');
       if (prev) prev.disabled = (wizStage === 1);
-      if (next) next.innerHTML = (wizStage === 6) ? 'Voltar ao início ↺' : 'Continuar →';
+      if (next) next.innerHTML = (wizStage === 6) ? dtoIco('undo') + ' Voltar ao início' : 'Continuar →';
       if (wizStage === 6) wizRenderReview();
       if (wizStage === 2) wizUpdatePorte();
       coachSchedule();
@@ -3463,8 +3877,8 @@
       box.textContent = faixa + ' · ' + fmtBRL(wizReceitaAno1()) + '/ano';
       const programa = (wizEl('programaFomento') || {}).value || 'FNO';
       if (hint) {
-        hint.textContent = (programa === 'PRONAMPE' && !(faixa === 'ME' || faixa === 'EPP'))
-          ? '⚠ acima do teto Pronampe' : '';
+        hint.innerHTML = (programa === 'PRONAMPE' && !(faixa === 'ME' || faixa === 'EPP'))
+          ? dtoIco('alert') + ' acima do teto Pronampe' : '';
       }
     }
 
@@ -3614,8 +4028,8 @@
       body.innerHTML = groups.map(g => {
         const pend = pendencias.filter(p => p.st === g.st);
         const status = pend.length
-          ? '<span class="wiz-rev-status warn">⚠ ' + pend.length + ' pendência' + (pend.length > 1 ? 's' : '') + '</span>'
-          : '<span class="wiz-rev-status ok">✔ completo</span>';
+          ? '<span class="wiz-rev-status warn">' + dtoIco('alert') + ' ' + pend.length + ' pendência' + (pend.length > 1 ? 's' : '') + '</span>'
+          : '<span class="wiz-rev-status ok">' + dtoIco('check') + ' completo</span>';
         const pendHtml = pend.length
           ? '<ul class="wiz-rev-pend">' + pend.map(p => '<li>' + escHTML(p.msg) + '</li>').join('') + '</ul>'
           : '';
@@ -3634,7 +4048,7 @@
             '<ul style="margin: 0.3rem 0 0 1.1rem; padding: 0;">' +
             pendencias.map(p => '<li>' + escHTML(p.msg) + ' <a href="#" onclick="wizGoTo(' + p.st + '); return false;" style="color: var(--primary); font-weight: 700;">→ etapa ' + p.st + '</a></li>').join('') +
             '</ul></div>'
-          : '<div class="wiz-ok-box">✔ Resumo conferido — todos os pontos obrigatórios preenchidos. Pode recalcular o grafo.</div>';
+          : '<div class="wiz-ok-box">' + dtoIco('check-circle') + ' Resumo conferido — todos os pontos obrigatórios preenchidos. Pode recalcular o grafo.</div>';
       }
 
       // Estimativa de próximos passos (WIC): o que falta + o caminho até a
@@ -3703,17 +4117,17 @@
 
     function _coachItemPendente(i) {
       return '<div class="coach-item">' +
-        '<div class="ci-t">📌 ' + escHTML(i.titulo) + '</div>' +
+        '<div class="ci-t">' + dtoIco('pin') + ' ' + escHTML(i.titulo) + '</div>' +
         '<div>' + escHTML(i.por_que) + '</div>' +
         '<div><b>O que fazer:</b> ' + escHTML(i.o_que_fazer) + '</div>' +
-        '<div><span class="ci-doc">📄 ' + escHTML(i.documento) + '</span></div>' +
+        '<div><span class="ci-doc">' + dtoIco('document') + ' ' + escHTML(i.documento) + '</span></div>' +
         '<div class="ci-ex">' + escHTML(i.exemplo) + '</div>' +
         '</div>';
     }
 
     function _coachItemAlerta(a) {
       return '<div class="coach-item warn">' +
-        '<div class="ci-t">⚠️ Confirmar ' + escHTML(a.rotulo || a.campo) + '</div>' +
+        '<div class="ci-t">' + dtoIco('alert') + ' Confirmar ' + escHTML(a.rotulo || a.campo) + '</div>' +
         '<div>' + escHTML(a.motivo || '') + '</div>' +
         '<div><b>O que fazer:</b> ' + escHTML(a.o_que_fazer) + '</div>' +
         '</div>';
@@ -3721,7 +4135,7 @@
 
     function _coachItemKpi(k) {
       return '<div class="coach-item' + (k.severidade === 'alta' ? ' warn' : '') + '">' +
-        '<div class="ci-t">📊 ' + escHTML(k.titulo) + '</div>' +
+        '<div class="ci-t">' + dtoIco('chart') + ' ' + escHTML(k.titulo) + '</div>' +
         '<div>' + escHTML(k.detalhe || '') + '</div>' +
         '<div><b>O que fazer:</b> ' + escHTML(k.o_que_fazer) + '</div>' +
         '</div>';
@@ -3751,7 +4165,7 @@
         }
         body.innerHTML = itens.length
           ? itens.join('')
-          : '<div class="coach-item ok"><div class="ci-t">✅ Nada pendente nesta etapa</div><div>' + escHTML(resp.resumo || '') + '</div></div>';
+          : '<div class="coach-item ok"><div class="ci-t">' + dtoIco('check-circle') + ' Nada pendente nesta etapa</div><div>' + escHTML(resp.resumo || '') + '</div></div>';
         panel.style.display = 'block';
         // UX-8: a revisão WIC consome os alertas do coach (valores herdados
         // do modelo aguardando confirmação) — re-renderiza na etapa 6.
@@ -3811,7 +4225,7 @@
             <div class="card" style="padding: 0.85rem; cursor: pointer; border-left: 3px solid var(--primary);" onclick="selectSheetSection('${info.secao_id}')">
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <code style="font-size: 1rem; font-weight: 700; color: var(--accent);">${cell}</code>
-                <span style="font-size: 0.72rem; color: var(--text-muted);">${info.status.includes('Corrigida') ? '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4m0 3h.01"/></svg> Anomalia Corrigida' : '&#10003; Auditada'}</span>
+                <span style="font-size: 0.72rem; color: var(--text-muted);">${info.status.includes('Corrigida') ? '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4m0 3h.01"/></svg> Anomalia Corrigida' : dtoIco('check-circle') + ' Auditada'}</span>
               </div>
               <div style="font-weight: 600; font-size: 0.85rem; margin-top: 0.3rem;">${info.nome}</div>
               <p style="font-size: 0.78rem; margin-top: 0.25rem;">${info.papel}</p>
@@ -3908,10 +4322,10 @@
       lines.innerHTML += `<div style="color: #8fc3c7; margin-bottom: 0.25rem;">[${now}] <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Iniciando motor de viabilidade e travessia da cadeia de cálculo...</div>`;
 
       (trilha || []).forEach(passo => {
-        lines.innerHTML += `<div>[${now}] <span style="color: #a9bf84;">&#10003;</span> ${passo}</div>`;
+        lines.innerHTML += `<div>[${now}] <span style="color: #a9bf84;">${dtoIco('check')}</span> ${passo}</div>`;
       });
 
-      lines.innerHTML += `<div style="color: #a9bf84; font-weight: bold; margin-top: 0.35rem;">[${now}] &#10003; PROJETO AUDITADO: Invariante equilibrada a R$ 0,00 e parecer bancário favorável.</div>`;
+      lines.innerHTML += `<div style="color: #a9bf84; font-weight: bold; margin-top: 0.35rem;">[${now}] ${dtoIco('check-circle')} PROJETO AUDITADO: Invariante equilibrada a R$ 0,00 e parecer bancário favorável.</div>`;
     }
 
     function switchStatementsTab(name) {
@@ -4260,7 +4674,7 @@
             </div>
           </div>
           <div style="margin-top: 1rem; text-align: center; font-size: 0.85rem; color: #2E6F40; font-weight: 600;">
-            &#10003; Balanço Fechado: Total de Usos (${fmtBRL(uf.usos_total_rs)}) ≡ Total de Fontes (${fmtBRL(uf.fontes_total_rs)}) &bull; Resíduo: R$ 0,00
+            ${dtoIco('check-circle')} Balanço Fechado: Total de Usos (${fmtBRL(uf.usos_total_rs)}) ≡ Total de Fontes (${fmtBRL(uf.fontes_total_rs)}) &bull; Resíduo: R$ 0,00
           </div>
           ${splitHtml}
         `;
@@ -4368,7 +4782,7 @@
                 <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${viavel ? 'var(--accent)' : 'var(--danger)'};">${fmtBRL(v.vpl_liquido_rs)}</td>
                 <td style="padding: 0.4rem 0.5rem;">${fmtPct(v.tir_pct)}</td>
                 <td style="padding: 0.4rem 0.5rem;">${fmtNum(v.payback_descontado_anos)} anos</td>
-                <td style="padding: 0.4rem 0.5rem; text-align: center; font-weight: 700; color: ${viavel ? '#2E6F40' : 'var(--danger)'};">${viavel ? '&#10003; Sim' : '&#10007; Não'}</td>
+                <td style="padding: 0.4rem 0.5rem; text-align: center; font-weight: 700; color: ${viavel ? '#2E6F40' : 'var(--danger)'};">${viavel ? dtoIco('check') + ' Sim' : dtoIco('x') + ' Não'}</td>
               </tr>`;
             }
           });
@@ -5529,7 +5943,7 @@
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || 'falha ao gerar o Google Doc');
         const link = data.edit_link || data.web_view_link;
-        status.innerHTML = `✅ <a href="${link}" target="_blank" rel="noopener noreferrer">${link}</a>${data.aviso ? ' — ' + data.aviso : ''}`;
+        status.innerHTML = `${dtoIco('check-circle')} <a href="${link}" target="_blank" rel="noopener noreferrer">${link}</a>${data.aviso ? ' — ' + data.aviso : ''}`;
         window.open(link, '_blank', 'noopener');
       } catch (e) {
         status.innerText = 'Google Doc indisponível: ' + e.message;
@@ -5591,8 +6005,21 @@
     function renderLiberacaoChecklist() {
       const box = document.getElementById('liberacaoContent');
       if (!lastEvaluatedResult) {
-        box.innerHTML = `<div class="info-box"><strong>Nenhum projeto avaliado ainda.</strong>
-          <p style="margin-top: 0.4rem;">Preencha a Trilha do Produtor ou o Simulador e execute a avaliação — o checklist será calculado a partir dos dados reais do projeto (enquadramento, VPL, ICSD e entradas informadas).</p></div>`;
+        box.innerHTML = `<div class="dto-state dto-state--info">
+          <svg class="dto-state-art" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <path d="M12 7h17l9 9v24a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M29 7v9h9" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M16 24l3 3 6-6" stroke="#2E6F40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M16 33h14" stroke="#D49B2A" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <div class="dto-state-title">Nenhum projeto avaliado ainda</div>
+            <p class="dto-state-text">Preencha a Trilha do Produtor ou o Simulador e execute a avaliação — o checklist documental é calculado automaticamente a partir do enquadramento, VPL, ICSD e entradas informadas.</p>
+            <div style="margin-top: 0.65rem;">
+              <button type="button" class="btn btn-primary" onclick="switchTab('simulador')">Ir para o Simulador →</button>
+            </div>
+          </div>
+        </div>`;
         return;
       }
 
@@ -5741,7 +6168,7 @@
         if (lbl) lbl.textContent = `${prontos}/${vals.length} prontos — ${bloqPend} bloqueante(s) pendente(s)`;
         const gate = host.querySelector('.proto-gate');
         if (gate) {
-          gate.textContent = bloqPend === 0 ? '✔ Dossiê pronto para protocolo' : `${bloqPend} documento(s) bloqueante(s) ainda pendente(s)`;
+          gate.innerHTML = bloqPend === 0 ? `${dtoIco('check-circle')} Dossiê pronto para protocolo` : `${dtoIco('hourglass')} ${bloqPend} documento(s) bloqueante(s) ainda pendente(s)`;
           gate.className = 'proto-gate ' + (bloqPend === 0 ? 'ok' : 'warn');
         }
       } catch (e) {
@@ -5771,14 +6198,14 @@
             const label = {carta_consulta_html:'Carta Consulta (HTML)', carta_consulta_pdf:'Carta Consulta (PDF)',
               projeto_definitivo_html:'Projeto Definitivo (HTML)', projeto_definitivo_pdf:'Projeto Definitivo (PDF)',
               apresentacao_pptx:'Apresentação Bancária (PPTX)'}[k] || k;
-            return `<a href="${url}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.78rem;">⬇ ${label}</a>`;
+            return `<a href="${url}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.78rem;">${dtoIco('download')} ${label}</a>`;
           }).join('')}
         </div>` : '';
 
       let html = `
         <div class="proto-card">
           <span class="proto-gate ${pronto ? 'ok' : 'warn'}">
-            ${pronto ? '✔ Dossiê pronto para protocolo' : `${r.bloqueantes_pendentes} documento(s) bloqueante(s) ainda pendente(s) para protocolar`}
+            ${pronto ? `${dtoIco('check-circle')} Dossiê pronto para protocolo` : `${dtoIco('hourglass')} ${r.bloqueantes_pendentes} documento(s) bloqueante(s) ainda pendente(s) para protocolar`}
           </span>
           <div class="proto-bar"><div class="proto-bar-fill" style="width:${r.pct_pronto || 0}%;"></div></div>
           <div class="proto-bar-label">${r.pronto || 0}/${r.total || 0} prontos — ${r.bloqueantes_pendentes || 0} bloqueante(s) pendente(s)</div>
@@ -5793,7 +6220,7 @@
           const isPlat = g.origem === 'plataforma';
           const dl = isPlat && d.download ? `
             <div class="doc-meta">
-              ${Object.values(d.download).map(u => `<a href="${u}" target="_blank" rel="noopener" class="doc-link">⬇ ${u.includes('apresentacao') ? 'Apresentação PPTX' : u.includes('definitivo') ? (u.includes('pdf') ? 'Definitivo PDF' : 'Definitivo HTML') : (u.includes('pdf') ? 'Carta PDF' : 'Carta HTML')}</a>`).join('')}
+              ${Object.values(d.download).map(u => `<a href="${u}" target="_blank" rel="noopener" class="doc-link">${dtoIco('download')} ${u.includes('apresentacao') ? 'Apresentação PPTX' : u.includes('definitivo') ? (u.includes('pdf') ? 'Definitivo PDF' : 'Definitivo HTML') : (u.includes('pdf') ? 'Carta PDF' : 'Carta HTML')}</a>`).join('')}
             </div>` : '';
           const guiaHtml = !isPlat ? `
             <details class="doc-guia">
@@ -5801,12 +6228,12 @@
               <div class="doc-guia-body">
                 <div>${g.como_obter || ''}</div>
                 <div class="doc-meta">
-                  ${g.canal ? `<span>📍 ${g.canal}</span>` : ''}
-                  ${g.custo_estimado ? `<span>💰 ${g.custo_estimado}</span>` : ''}
-                  ${g.prazo_estimado ? `<span>⏱ ${g.prazo_estimado}</span>` : ''}
-                  ${g.quem_preenche ? `<span>👤 ${g.quem_preenche}</span>` : ''}
+                  ${g.canal ? `<span>${dtoIco('pin')} ${g.canal}</span>` : ''}
+                  ${g.custo_estimado ? `<span>${dtoIco('currency')} ${g.custo_estimado}</span>` : ''}
+                  ${g.prazo_estimado ? `<span>${dtoIco('clock')} ${g.prazo_estimado}</span>` : ''}
+                  ${g.quem_preenche ? `<span>${dtoIco('user')} ${g.quem_preenche}</span>` : ''}
                 </div>
-                ${g.url_oficial ? `<a href="${g.url_oficial}" target="_blank" rel="noopener" class="doc-link">Abrir portal oficial ↗</a>` : ''}
+                ${g.url_oficial ? `<a href="${g.url_oficial}" target="_blank" rel="noopener" class="doc-link">Abrir portal oficial ${dtoIco('external')}</a>` : ''}
               </div>
             </details>` : dl;
           return `<div class="doc-row" data-docid="${d.doc_id}" data-status="${d.status || 'pendente'}" data-bloqueante="${d.bloqueia_protocolo ? 1 : 0}">
@@ -5823,7 +6250,7 @@
           <ol class="roteiro-list">
             ${(c.roteiro_despacho.passos || []).map(p => `<li><strong>${p.titulo}.</strong> <span class="muted">${p.detalhe}</span></li>`).join('')}
           </ol>
-          ${c.roteiro_despacho.url_canal ? `<a href="${c.roteiro_despacho.url_canal}" target="_blank" rel="noopener" class="doc-link">Abrir canal oficial do gestor ↗</a>` : ''}` : '';
+          ${c.roteiro_despacho.url_canal ? `<a href="${c.roteiro_despacho.url_canal}" target="_blank" rel="noopener" class="doc-link">Abrir canal oficial do gestor ${dtoIco('external')}</a>` : ''}` : '';
         html += `<details class="disc-panel">
           <summary>
             <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
@@ -5872,13 +6299,13 @@
     function _authClear() { localStorage.removeItem('dto_auth'); }
 
     function _loginHtml(motivo) {
-      return `<div class="proc-panel" style="max-width:480px;">
-        <div class="doc-section-title">Acesso da equipe de apoio</div>
-        <p class="proc-kv">${motivo || 'A gestão de processos é restrita à equipe. Entre com suas credenciais.'}</p>
+      return `<div class="proc-panel" style="max-width:520px; background:var(--bg-surface-card); box-shadow:var(--shadow-sm);">
+        <div class="doc-section-title" style="margin-top:0; display:flex; align-items:center; gap:0.45rem;">${dtoIco('lock')} Acesso da equipe de apoio</div>
+        <p class="proc-kv" style="margin-bottom:0.6rem;">${motivo || 'A gestão de processos é restrita à equipe. Entre com suas credenciais.'}</p>
         <div class="proc-form">
-          <input id="loginEmail" type="email" placeholder="E-mail" style="flex:2;">
-          <input id="loginSenha" type="password" placeholder="Senha" style="flex:1;" onkeydown="if(event.key==='Enter')doLogin()">
-          <button class="btn btn-secondary" onclick="doLogin()">Entrar</button>
+          <input id="loginEmail" type="email" placeholder="E-mail institucional" style="flex:2; min-width:170px;">
+          <input id="loginSenha" type="password" placeholder="Senha" style="flex:1; min-width:120px;" onkeydown="if(event.key==='Enter')doLogin()">
+          <button class="btn btn-primary" onclick="doLogin()">Entrar →</button>
         </div>
       </div>`;
     }
@@ -5943,7 +6370,7 @@
             <td><strong>${p.numero || '—'}</strong></td>
             <td style="font-size:0.72rem;">${(p.project_id || '').slice(0, 8)}…</td>
             <td><span class="proc-status-pill" data-status="${p.status}">${_PROC_STATUS[p.status] || p.status}</span></td>
-            <td>${p.responsavel || '<span class="badge badge-accent">📥 na fila</span>'}</td>
+            <td>${p.responsavel || `<span class="badge badge-accent">${dtoIco('inbox')} na fila</span>`}</td>
             <td style="font-size:0.78rem;">${p.orgao_destino || '—'}</td>
             <td style="font-size:0.74rem;">${(p.updated_at || '').slice(0, 16).replace('T', ' ')}</td>
             <td><button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="filaAbrir('${p.id}')">abrir</button>
@@ -5952,7 +6379,7 @@
           : '<div class="proc-empty">Nenhum processo na fila. Abra um processo a partir do passo Protocolo de um projeto avaliado.</div>';
         const a = _auth();
         tbl.innerHTML = `<div class="proc-head" style="margin-bottom:0.4rem;">
-            <span class="proc-kv">👤 ${(a && a.email) || ''} <button class="doc-link" style="border:0;background:none;cursor:pointer;" onclick="doLogout()">sair</button></span>
+            <span class="proc-kv">${dtoIco('user')} ${(a && a.email) || ''} <button class="doc-link" style="border:0;background:none;cursor:pointer;" onclick="doLogout()">sair</button></span>
           </div>` + tbl.innerHTML;
         if (selId) await filaAbrir(selId);
         else if (_filaSel && lista.some(p => p.id === _filaSel)) await filaAbrir(_filaSel);
@@ -6011,27 +6438,27 @@
       const podeSupervisionar = ['supervisor','admin'].includes(p.seu_papel || '');
       const transBotoes = podeOperar ? prox.map(s =>
         `<button class="btn btn-secondary" onclick="procMudarStatus('${p.id}','${s}')">→ ${_PROC_STATUS[s] || s}</button>`).join('') : '';
-      const zipBtn = `<button class="btn btn-secondary" onclick="procBaixarZip('${p.id}')">📦 ZIP do dossiê</button>`;
-      const memBtn = `<button class="btn btn-secondary" onclick="procMemorial('${p.id}')">📄 Memorial contextual</button>`;
-      const despPrepBtn = `<button class="btn btn-secondary" onclick="procDespachoPreparado('${p.id}')">🏛️ Despacho p/ Agência & Trabalhista</button>`;
+      const zipBtn = `<button class="btn btn-secondary" onclick="procBaixarZip('${p.id}')">${dtoIco('package')} ZIP do dossiê</button>`;
+      const memBtn = `<button class="btn btn-secondary" onclick="procMemorial('${p.id}')">${dtoIco('document')} Memorial contextual</button>`;
+      const despPrepBtn = `<button class="btn btn-secondary" onclick="procDespachoPreparado('${p.id}')">${dtoIco('building')} Despacho p/ Agência & Trabalhista</button>`;
       const loteAnexosBtn = podeOperar && anexos.length
-        ? `<button class="btn btn-secondary" onclick="procAnalisarLote('${p.id}')">⚡ Analisar anexos em lote (${anexos.length})</button>`
+        ? `<button class="btn btn-secondary" onclick="procAnalisarLote('${p.id}')">${dtoIco('bolt')} Analisar anexos em lote (${anexos.length})</button>`
         : '';
       const posseBtn = !p.responsavel
-        ? `<button class="btn btn-secondary" onclick="procAssumir('${p.id}')">✋ Assumir processo</button>`
-        : `<button class="btn btn-secondary" onclick="procDevolver('${p.id}')">↩ Devolver à fila</button>`;
+        ? `<button class="btn btn-secondary" onclick="procAssumir('${p.id}')">${dtoIco('hand')} Assumir processo</button>`
+        : `<button class="btn btn-secondary" onclick="procDevolver('${p.id}')">${dtoIco('undo')} Devolver à fila</button>`;
       const pr = p.prontidao || {};
       const rz = pr.resumo || {};
       const prontidaoHtml = rz.total ? `
         <div class="proc-prontidao ${pr.pode_despachar ? 'ok' : 'pend'}" style="margin:0.5rem 0; padding:0.55rem 0.8rem; border-radius:8px; font-size:0.82rem; border:1px solid ${pr.pode_despachar ? 'var(--success,#1F7A44)' : 'var(--accent,#B3400F)'};">
           ${pr.pode_despachar
-            ? `✅ <strong>Dossiê apto a despacho</strong> — ${rz.pronto || 0}/${rz.total || 0} documentos prontos`
-            : `⏳ <strong>${rz.bloqueantes_pendentes || 0} documento(s) bloqueante(s) pendente(s)</strong> — ${rz.pronto || 0}/${rz.total || 0} prontos · ${pr.docs_com_anexo || 0} com anexo vinculado`}
-          ${(pr.anexos_suspeitos || []).length ? `<div style="margin-top:0.3rem; font-size:0.76rem; color:var(--danger,#B3400F);">⚠️ ${pr.anexos_suspeitos.length} anexo(s) com inconsistência apontada pela IA — revise antes do despacho</div>` : ''}
+            ? `${dtoIco('check-circle')} <strong>Dossiê apto a despacho</strong> — ${rz.pronto || 0}/${rz.total || 0} documentos prontos`
+            : `${dtoIco('hourglass')} <strong>${rz.bloqueantes_pendentes || 0} documento(s) bloqueante(s) pendente(s)</strong> — ${rz.pronto || 0}/${rz.total || 0} prontos · ${pr.docs_com_anexo || 0} com anexo vinculado`}
+          ${(pr.anexos_suspeitos || []).length ? `<div style="margin-top:0.3rem; font-size:0.76rem; color:var(--danger,#B3400F);">${dtoIco('alert')} ${pr.anexos_suspeitos.length} anexo(s) com inconsistência apontada pela IA — revise antes do despacho</div>` : ''}
           ${(pr.bloqueantes_sem_anexo || []).length ? `<div style="margin-top:0.3rem; font-size:0.76rem;">faltam anexar/verificar: ${pr.bloqueantes_sem_anexo.join(', ')}</div>` : ''}
         </div>` : '';
       const acaoHtml = (pr.proxima_acao || {}).texto
-        ? `<div class="proc-acao" style="font-size:0.8rem; margin:0.4rem 0; color:var(--text-muted);">▶ ${pr.proxima_acao.texto}</div>` : '';
+        ? `<div class="proc-acao" style="font-size:0.8rem; margin:0.4rem 0; color:var(--text-muted);">${dtoIco('chevron-right')} ${pr.proxima_acao.texto}</div>` : '';
       const editForm = podeOperar ? `
         <div class="proc-form">
           <input id="editResp" placeholder="Responsável" value="${p.responsavel || ''}" style="flex:1;">
@@ -6061,7 +6488,7 @@
         </div>
         <div class="proc-form">
           <input id="andTextoGestor" placeholder="Cole aqui o retorno do gestor para a IA interpretar…" style="flex:3;">
-          <button class="btn btn-secondary" title="Classifica o retorno e sugere docs a reabrir" onclick="procInterpretar('${p.id}')">🤖 interpretar</button>
+          <button class="btn btn-secondary" title="Classifica o retorno e sugere docs a reabrir" onclick="procInterpretar('${p.id}')">${dtoIco('bot')} interpretar</button>
         </div>
         <div id="andInterpretacao" style="font-size:0.78rem;"></div>` : '';
       const movHtml = movs.length ? movs.map(m => `
@@ -6076,17 +6503,17 @@
         const anInc = (an.inconsistencias || []).length;
         const anBadge = an.analisado_em
           ? `<div class="anexo-doc" style="color:${anInc ? 'var(--danger,#B3400F)' : 'var(--verde-folha,#2E7D32)'};">
-              ${anInc ? '⚠️' : '🤖'} ${an.tipo_documento || 'analisado'}${an.confianca ? ' · ' + Math.round(an.confianca * 100) + '%' : ''}${anInc ? ' · ' + anInc + ' inconsistência(s)' : ''}
+              ${anInc ? dtoIco('alert') : dtoIco('bot')} ${an.tipo_documento || 'analisado'}${an.confianca ? ' · ' + Math.round(an.confianca * 100) + '%' : ''}${anInc ? ' · ' + anInc + ' inconsistência(s)' : ''}
             </div>` : '';
         return `
         <div class="anexo-item">
-          <span>📎</span>
+          <span>${dtoIco('paperclip')}</span>
           <div style="flex:1;">
             <div>${a.nome_arquivo}</div>
             <div class="anexo-doc">${a.doc_id ? 'doc: ' + a.doc_id + ' · ' : ''}${((a.tamanho || 0) / 1024).toFixed(0)} KB</div>
             ${anBadge}
           </div>
-          ${podeOperar ? `<a class="doc-link" href="javascript:void(0)" title="Ler o documento com IA" onclick="procAnalisarAnexo('${p.id}','${a.id}')">🔍 analisar</a>` : ''}
+          ${podeOperar ? `<a class="doc-link" href="javascript:void(0)" title="Ler o documento com IA" onclick="procAnalisarAnexo('${p.id}','${a.id}')">${dtoIco('search')} analisar</a>` : ''}
           <a class="doc-link" href="javascript:void(0)" onclick="procBaixarAnexo('${p.id}','${a.id}')">abrir</a>
           ${podeSupervisionar ? `<a class="doc-link" href="javascript:void(0)" style="color:var(--danger, #B3400F);" onclick="procRemoverAnexo('${p.id}','${a.id}')">remover</a>` : ''}
         </div>`;
@@ -6095,7 +6522,7 @@
         <div class="proc-head">
           <span class="proc-numero">${p.numero || 'Processo'}</span>
           <span class="proc-status-pill" data-status="${p.status}">${_PROC_STATUS[p.status] || p.status}</span>
-          ${p.responsavel ? `<span class="proc-kv">responsável: ${p.responsavel}</span>` : '<span class="badge badge-accent">📥 na fila — sem responsável</span>'}
+          ${p.responsavel ? `<span class="proc-kv">responsável: ${p.responsavel}</span>` : `<span class="badge badge-accent">${dtoIco('inbox')} na fila — sem responsável</span>`}
           ${p.orgao_destino ? `<span class="proc-kv">→ ${p.orgao_destino}</span>` : ''}
           ${p.despacho_protocolo ? `<span class="badge badge-accent">protocolo ${p.despacho_protocolo}</span>` : ''}
         </div>
@@ -6142,7 +6569,7 @@
           (c.documentos || []).forEach(d => {
             const o = document.createElement('option');
             o.value = d.doc_id;
-            o.textContent = (d.bloqueia_protocolo ? '⚠ ' : '') + d.doc;
+            o.textContent = (d.bloqueia_protocolo ? '[Obrigatório] ' : '') + d.doc;
             grp.appendChild(o);
           });
           sel.appendChild(grp);
@@ -6264,9 +6691,9 @@
         return;
       }
       _andDocsReabrir = it.doc_ids_relacionados || [];
-      const tipos = {exigencia: '⚠️ Exigência', deferimento: '✅ Deferimento',
-                     indeferimento: '⛔ Indeferimento', complemento: '📎 Complemento',
-                     informacao: 'ℹ️ Informação'};
+      const tipos = {exigencia: dtoIco('alert') + ' Exigência', deferimento: dtoIco('check-circle') + ' Deferimento',
+                     indeferimento: dtoIco('ban') + ' Indeferimento', complemento: dtoIco('paperclip') + ' Complemento',
+                     informacao: dtoIco('info') + ' Informação'};
       out.innerHTML =
         `<b>${tipos[it.tipo] || it.tipo}</b> — ${it.resumo || ''}` +
         (it.prazo_dias ? ` · prazo ${it.prazo_dias}d` : '') +
@@ -6284,7 +6711,7 @@
     async function procMemorial(procId) {
       const box = document.getElementById('proc-memorial');
       if (!box) return;
-      box.innerHTML = '<div class="proc-kv">🧠 gerando memorial contextual…</div>';
+      box.innerHTML = '<div class="proc-kv">' + dtoIco('chip') + ' gerando memorial contextual…</div>';
       try {
         const r = await authFetch(`/processos/${procId}/memorial`);
         const d = await r.json();
@@ -6292,10 +6719,10 @@
         const secs = (d.secoes_renderizadas || []).map(s =>
           `<div class="memorial-secao"><h4>${s.titulo}</h4><p>${s.texto}</p></div>`).join('');
         const aviso = (d.leaks || []).length
-          ? '<div class="error-msg">⚠ tokens não resolvidos / vazamento numérico detectado — revise antes de usar.</div>' : '';
+          ? '<div class="error-msg">' + dtoIco('alert') + ' tokens não resolvidos / vazamento numérico detectado — revise antes de usar.</div>' : '';
         const unres = (d.unresolved || []).length
           ? `<div class="proc-kv">tokens sem valor: ${d.unresolved.join(', ')}</div>` : '';
-        box.innerHTML = `<div class="doc-item"><strong>📄 Memorial contextual</strong>
+        box.innerHTML = `<div class="doc-item"><strong>${dtoIco('document')} Memorial contextual</strong>
           <span class="proc-kv">evidências reais do dossiê + KPIs do grafo</span></div>${secs}${aviso}${unres}`;
       } catch (e) {
         box.innerHTML = `<div class="error-msg">Erro ao gerar memorial: ${e.message}</div>`;
@@ -6305,7 +6732,7 @@
     async function procDespachoPreparado(procId) {
       const box = document.getElementById('proc-memorial');
       if (!box) return;
-      box.innerHTML = '<div class="proc-kv">🏛️ preparando revisão trabalhista, cofre documental e despacho para agência competente…</div>';
+      box.innerHTML = '<div class="proc-kv">' + dtoIco('building') + ' preparando revisão trabalhista, cofre documental e despacho para agência competente…</div>';
       try {
         const r = await authFetch(`/processos/${procId}/despacho-preparado`);
         const d = await r.json();
@@ -6336,23 +6763,23 @@
       ).join('');
       const sens = trab.sensibilidade_solvencia_estresse || {};
       const sensHtml = sens.diagnostico_comite
-        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>🛡️ Estresse de Solvência (Comitê):</b> ${escHTML(sens.diagnostico_comite)}</div>`
+        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('shield')} Estresse de Solvência (Comitê):</b> ${escHTML(sens.diagnostico_comite)}</div>`
         : '';
       const gar = d.cobertura_garantias_bancarias || {};
       const garHtml = gar.parecer_comite_garantias
-        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>🏦 Garantias Reais (${(gar.indice_cobertura_garantias_pct || 0).toFixed(1)}% vs. piso 130%):</b> ${escHTML(gar.parecer_comite_garantias)}</div>`
+        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('bank')} Garantias Reais (${(gar.indice_cobertura_garantias_pct || 0).toFixed(1)}% vs. piso 130%):</b> ${escHTML(gar.parecer_comite_garantias)}</div>`
         : '';
       const incEst = d.enquadramento_incentivos_estaduais_to || {};
       const incHtml = incEst.elegivel_incentivo_estadual
-        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>🏛️ Incentivos Fiscais TO (${escHTML((incEst.programas_elegiveis || []).join(' / '))}):</b> Tipologia PNDR <i>${escHTML(incEst.tipologia_pndr || '')}</i> · ICMS nominal ${(incEst.aliquota_icms_nominal_pct || 18).toFixed(1)}% → carga efetiva ${(incEst.aliquota_efetiva_recomendada_pct || 2).toFixed(1)}% (${fmtBRL(incEst.economia_icms_anual_estimada_rs || 0)}/ano).</div>`
+        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('building')} Incentivos Fiscais TO (${escHTML((incEst.programas_elegiveis || []).join(' / '))}):</b> Tipologia PNDR <i>${escHTML(incEst.tipologia_pndr || '')}</i> · ICMS nominal ${(incEst.aliquota_icms_nominal_pct || 18).toFixed(1)}% → carga efetiva ${(incEst.aliquota_efetiva_recomendada_pct || 2).toFixed(1)}% (${fmtBRL(incEst.economia_icms_anual_estimada_rs || 0)}/ano).</div>`
         : '';
       const cgFl = d.ciclo_financeiro_capital_giro || {};
       const cgHtml = cgFl.ncg_ano1_fmt
-        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>🔄 Ciclo Financeiro Fleuriet:</b> NCG Ano 1 ${escHTML(cgFl.ncg_ano1_fmt)} → Maturidade ${escHTML(cgFl.ncg_maturidade_fmt)} (${(cgFl.dias_faturamento_cobertos_ano1 || 0).toFixed(1)} dias de faturamento · Ciclo financeiro ${(cgFl.ciclo_financeiro_dias || 0).toFixed(1)}d).</div>`
+        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('sync')} Ciclo Financeiro Fleuriet:</b> NCG Ano 1 ${escHTML(cgFl.ncg_ano1_fmt)} → Maturidade ${escHTML(cgFl.ncg_maturidade_fmt)} (${(cgFl.dias_faturamento_cobertos_ano1 || 0).toFixed(1)} dias de faturamento · Ciclo financeiro ${(cgFl.ciclo_financeiro_dias || 0).toFixed(1)}d).</div>`
         : '';
       const audPrz = d.auditoria_prazos_carencia_payback || {};
       const przHtml = audPrz.status_auditoria_prazos
-        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>⏱️ Auditoria Carência & Payback FNO:</b> Carência ${(audPrz.carencia_meses || 0).toFixed(0)}m vs. ramp-up 70% (${audPrz.ano_atinge_70pct ? 'Ano ' + audPrz.ano_atinge_70pct : 'N/A'}) · Payback ${(audPrz.payback_descontado_anos || 0).toFixed(2)}a vs. prazo total ${(audPrz.prazo_total_financiamento_anos || 0).toFixed(1)}a (folga ${(audPrz.folga_quitacao_anos || 0).toFixed(2)}a).</div>`
+        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('clock')} Auditoria Carência & Payback FNO:</b> Carência ${(audPrz.carencia_meses || 0).toFixed(0)}m vs. ramp-up 70% (${audPrz.ano_atinge_70pct ? 'Ano ' + audPrz.ano_atinge_70pct : 'N/A'}) · Payback ${(audPrz.payback_descontado_anos || 0).toFixed(2)}a vs. prazo total ${(audPrz.prazo_total_financiamento_anos || 0).toFixed(1)}a (folga ${(audPrz.folga_quitacao_anos || 0).toFixed(2)}a).</div>`
         : '';
       const agsHtml = ags.map(a =>
         `<div class="memorial-secao" style="margin-top:0.5rem;">
@@ -6364,13 +6791,13 @@
       ).join('');
       return `
         <div class="doc-item">
-          <strong>🏛️ Despacho Preparado para Agências Competentes & Revisão Trabalhista</strong>
+          <strong>${dtoIco('building')} Despacho Preparado para Agências Competentes & Revisão Trabalhista</strong>
           <span class="proc-kv">Ciclo Tabela Inicial: ${ciclo.etapas_concluidas || 0}/${ciclo.total_etapas || 5} etapas · Acúmulo documental: ${cofre.indice_acumulo_pct || 0}% (${cofre.total_ja_acumulados || 0}/${cofre.total_documentos_mapeados || 0})${bodmerTxt}${scoreTxt}</span>
         </div>
         <div class="memorial-secao">
-          <h4>👷 Conformidade Trabalhista e Geração de Empregos (${trab.empregos_diretos_formais || 0} diretos + ${trab.empregos_indiretos_estimados_to1993 || 0} indiretos Matriz 1993)</h4>
+          <h4>${dtoIco('worker')} Conformidade Trabalhista e Geração de Empregos (${trab.empregos_diretos_formais || 0} diretos + ${trab.empregos_indiretos_estimados_to1993 || 0} indiretos Matriz 1993)</h4>
           <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${obsHtml}</ul>
-          <h4 style="margin-top:0.5rem;">🔍 Revisão Preventiva do Plano</h4>
+          <h4 style="margin-top:0.5rem;">${dtoIco('search')} Revisão Preventiva do Plano</h4>
           <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${revHtml}</ul>
           ${sensHtml}
           ${garHtml}
@@ -6379,14 +6806,14 @@
           ${przHtml}
         </div>
         ${agsHtml}
-        ${d.resumo_whatsapp_portador ? `<details style="margin-top:0.65rem;"><summary style="cursor:pointer; font-size:0.84rem; font-weight:600;">📲 Resumo Mobile p/ WhatsApp do Portador</summary><pre style="white-space:pre-wrap; font-size:0.79rem; background:rgba(43,36,24,0.04); padding:0.65rem; border-radius:6px; margin-top:0.4rem;">${escHTML(d.resumo_whatsapp_portador)}</pre></details>` : ''}
+        ${d.resumo_whatsapp_portador ? `<details style="margin-top:0.65rem;"><summary style="cursor:pointer; font-size:0.84rem; font-weight:600;">${dtoIco('whatsapp')} Resumo Mobile p/ WhatsApp do Portador</summary><pre style="white-space:pre-wrap; font-size:0.79rem; background:rgba(43,36,24,0.04); padding:0.65rem; border-radius:6px; margin-top:0.4rem;">${escHTML(d.resumo_whatsapp_portador)}</pre></details>` : ''}
       `;
     }
 
     async function requestAgencyDispatch() {
       const box = document.getElementById('agencyDispatchResult');
       if (!box) return;
-      box.innerHTML = '<div class="proc-kv">🏛️ Calculando revisão trabalhista, cofre de arquivos e roteiro de agências…</div>';
+      box.innerHTML = '<div class="proc-kv">' + dtoIco('building') + ' Calculando revisão trabalhista, cofre de arquivos e roteiro de agências…</div>';
       try {
         const inputs = typeof collectTrilhaInputs === 'function' ? collectTrilhaInputs() : {};
         const r = await fetch('/projects/agency-dispatch', {
@@ -6408,7 +6835,7 @@
     async function runFullE2ECycle() {
       const box = document.getElementById('agencyDispatchResult');
       if (!box) return;
-      box.innerHTML = '<div class="proc-kv">⚡ Executando ciclo completo ponta a ponta em paralelo (IA de auditoria + motor de viabilidade + 4 despachos + cofre S3 sa-east-1)…</div>';
+      box.innerHTML = '<div class="proc-kv">' + dtoIco('bolt') + ' Executando ciclo completo ponta a ponta em paralelo (IA de auditoria + motor de viabilidade + 4 despachos + cofre S3 sa-east-1)…</div>';
       try {
         const inputs = typeof collectTrilhaInputs === 'function' ? collectTrilhaInputs() : {};
         const r = await fetch('/projects/run-e2e-cycle', {
@@ -6425,9 +6852,9 @@
         const md = d.models_used || {};
         const headerE2E = `
           <div class="doc-item" style="background:var(--verdict-bg,#EDF6F3); padding:0.65rem 0.9rem; border-radius:8px; margin-bottom:0.6rem;">
-            <strong>⚡ Ciclo Ponta a Ponta Concluído em ${tm.total_wall_clock_ms || 0} ms</strong>
+            <strong>${dtoIco('bolt')} Ciclo Ponta a Ponta Concluído em ${tm.total_wall_clock_ms || 0} ms</strong>
             <div class="proc-kv">Motor IA: <b>${escHTML(_rotuloMotorIA(md.narrative_reasoning))}</b> · cálculo: ${tm['2_dag_engine_ms'] || 0} ms · ZIP Paralelo (${((d.dossie_zip_size_bytes || 0)/1024).toFixed(1)} KB): ${tm['6_dossie_zip_parallel_ms'] || 0} ms</div>
-            ${d.s3_vault_uri ? `<div class="proc-kv">🔒 Arquivado no Cofre S3 sa-east-1: <code>${escHTML(d.s3_vault_uri)}</code> (${tm['7_s3_vault_archive_ms'] || 0} ms)</div>` : ''}
+            ${d.s3_vault_uri ? `<div class="proc-kv">${dtoIco('lock')} Arquivado no Cofre S3 sa-east-1: <code>${escHTML(d.s3_vault_uri)}</code> (${tm['7_s3_vault_archive_ms'] || 0} ms)</div>` : ''}
           </div>
         `;
         box.innerHTML = headerE2E + _renderAgencyDispatchHTML(d);
@@ -6473,9 +6900,9 @@
           await navigator.clipboard.writeText(txt);
         }
         if (btn) {
-          const orig = btn.innerText;
-          btn.innerText = '✅ Roteiro copiado p/ WhatsApp!';
-          setTimeout(() => { btn.innerText = orig; }, 2500);
+          const orig = btn.innerHTML;
+          btn.innerHTML = dtoIco('check-circle') + ' Roteiro copiado p/ WhatsApp!';
+          setTimeout(() => { btn.innerHTML = orig; }, 2500);
         }
       } catch (e) {
         alert('Erro ao copiar roteiro WhatsApp: ' + e.message);
@@ -6613,7 +7040,7 @@
           const outros = c.documentos.filter(d => !d.bloqueia_protocolo);
           const fontes = (c.fontes_oficiais || []).map(f => `
             <div style="padding:0.35rem 0.5rem; border-bottom:1px solid #eee0c0; font-size:0.8rem;">
-              <a href="${f.url}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600; text-decoration:none;">${f.titulo} ↗</a>
+              <a href="${f.url}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600; text-decoration:none;">${f.titulo} ${dtoIco('external')}</a>
               <span class="badge" style="font-size:0.68rem; margin-left:0.4rem;">${f.tipo}</span>
               ${f.contem ? `<div style="color:var(--text-muted); margin-top:0.15rem;">${f.contem}</div>` : ''}
             </div>`).join('');
@@ -7027,7 +7454,7 @@
 
     function _efnoConfirmarPendencias(pendencias) {
       return confirm(
-        '⚠️ CNPJ/CPF PENDENTE — RISCO DE PROTOCOLO INVÁLIDO\n\n' +
+        'ATENÇÃO: CNPJ/CPF PENDENTE — RISCO DE PROTOCOLO INVÁLIDO\n\n' +
         pendencias.map(p => '• ' + p).join('\n') +
         '\n\nUm payload e-FNO sem o documento real do proponente é recusado pelo Banco da Amazônia.\n\n' +
         'Gerar mesmo assim, só para conferência? O arquivo sairá marcado como NÃO apto a protocolo.'
@@ -7271,7 +7698,7 @@
       const pid = parseInt(String(det.id_plano_acao), 10);
       const execTrigger = (Number.isFinite(pid) && pid > 0)
         ? `<div class="opp-exec" style="margin-top: 0.35rem;">
-            <button type="button" title="Consultar empenhos e plano de trabalho no Transferegov" onclick="_carregarExecucao(${pid}, this)" style="background: none; border: none; padding: 0.15rem 0; cursor: pointer; font-size: 0.74rem; font-weight: 700; color: var(--primary);">▸ Execução financeira</button>
+            <button type="button" title="Consultar empenhos e plano de trabalho no Transferegov" onclick="_carregarExecucao(${pid}, this)" style="background: none; border: none; padding: 0.15rem 0; cursor: pointer; font-size: 0.74rem; font-weight: 700; color: var(--primary);">${dtoIco('chevron-right')} Execução financeira</button>
           </div>`
         : '';
       if (!rows && !execTrigger) return '';
@@ -7516,7 +7943,7 @@
         if (data.resolved && data.resolved.regime_tributario) {
           resumo += `Regime tributário sugerido pela Receita: ${data.resolved.regime_tributario}\n`;
         }
-        (data.alertas || []).forEach(a => { resumo += `⚠ ${a}\n`; });
+        (data.alertas || []).forEach(a => { resumo += `[Atenção] ${a}\n`; });
         out.innerText = (resumo ? resumo + '\n' : '') + JSON.stringify(data, null, 2);
         if (data.resolved) {
           document.getElementById('cnpjApplyBar').style.display = 'block';
@@ -7707,7 +8134,7 @@
         }
         trilhaCnpjCadeia = (data.sugestao && data.sugestao.preset_id) ? data.sugestao : null;
         renderTrilhaCadeiaSugestao();
-        const warn = (data.alertas && data.alertas.length) ? ' ⚠ ' + data.alertas.join(' ') : '';
+        const warn = (data.alertas && data.alertas.length) ? ' Atenção: ' + data.alertas.join(' ') : '';
         const cnae = data.cnae && data.cnae.descricao ? ` — ${data.cnae.descricao}` : '';
         fieldStatus('trilhaDoc', `Empresa localizada${r.razao_social ? ': ' + r.razao_social : ''}${cnae}.${warn} Revise os dados abaixo.`);
       } catch (e) {
@@ -8335,7 +8762,7 @@
       if (ok) {
         verdict.innerHTML = `
           <div class="verdict-card viavel">
-            <div class="verdict-icon">&#10003;</div>
+            <div class="verdict-icon">${dtoIco('check-circle')}</div>
             <div>
               <div class="verdict-title">Seu projeto é viável e tem estrutura para ir ao banco.</div>
               <div class="verdict-text">${solv.parecer_solvencia_comite || 'O caixa projetado paga o financiamento com folga e ainda sobra lucro para o empreendedor.'}</div>
@@ -8581,8 +9008,8 @@
         const faltam = (data.missing || []);
         const enviado = data.notified ? 'notificação disparada' : 'registro recebido';
         status.innerText = faltam.length
-          ? `&#10003; Solicitação enviada (${enviado})! Você receberá no WhatsApp ${faltam.length} pergunta(s) para finalizar o dossiê.`
-          : `&#10003; Solicitação enviada (${enviado})! Nossa equipe técnica retorna pelo WhatsApp com os próximos passos.`;
+          ? `${dtoIco('check-circle')} Solicitação enviada (${enviado})! Você receberá no WhatsApp ${faltam.length} pergunta(s) para finalizar o dossiê.`
+          : `${dtoIco('check-circle')} Solicitação enviada (${enviado})! Nossa equipe técnica retorna pelo WhatsApp com os próximos passos.`;
       } catch (e) {
         status.innerText = 'Não foi possível enviar agora (' + e.message + '). Tente novamente ou fale com a equipe técnica.';
       }
@@ -8639,7 +9066,7 @@
       const btn = bar.querySelector('.live-toggle');
       if (btn) {
         btn.setAttribute('aria-expanded', String(!trilhaLiveMini));
-        btn.textContent = trilhaLiveMini ? '▴' : '▾';
+        btn.innerHTML = trilhaLiveMini ? dtoIco('chevron-up') : dtoIco('chevron-down');
         btn.title = trilhaLiveMini ? 'expandir prévia' : 'recolher prévia';
       }
     }
@@ -8661,7 +9088,7 @@
       }
       const seq = ++_trilhaLiveSeq;
       bar.innerHTML = '<div class="live-title"><span class="live-dot"></span> Calculando prévia…' +
-        '<button type="button" class="live-toggle" onclick="trilhaLiveToggleMini()">▾</button></div>';
+        '<button type="button" class="live-toggle" onclick="trilhaLiveToggleMini()" aria-label="Recolher prévia">' + dtoIco('chevron-down') + '</button></div>';
       bar.classList.add('open');
       _trilhaLiveApplyState();
       try {
@@ -8678,7 +9105,7 @@
         const vpl = ind.vpl_liquido_12aa_rs || 0;
         bar.innerHTML = `
           <div class="live-title"><span class="live-dot"></span> Prévia ao vivo do seu projeto
-            <button type="button" class="live-toggle" onclick="trilhaLiveToggleMini()">▾</button></div>
+            <button type="button" class="live-toggle" onclick="trilhaLiveToggleMini()" aria-label="Recolher prévia">${dtoIco('chevron-down')}</button></div>
           <div class="live-mini">FNO <b>${fmtBRL(uf.financiamento_fomento_rs)}</b> · VPL <b>${fmtBRL(vpl)}</b> · TIR <b>${(ind.tir_interna_6_anos_pct || 0).toFixed(1)}%</b></div>
           <div class="live-kpis">
             <div class="lk">Investimento total <b>${fmtBRL(uf.usos_total_rs)}</b></div>
@@ -8917,7 +9344,7 @@
             body: JSON.stringify({ inputs: trilhaInputsParcial(data.inputs_parciais) }),
           });
           if (nq && nq.done) {
-            reply.innerHTML += `<div class="ai-miss" style="color:var(--verde-folha,#2E7D32);">✅ ${nq.mensagem}</div>`;
+            reply.innerHTML += `<div class="ai-miss" style="color:var(--semantic-floresta-ok,#2E6F40);">${dtoIco('check-circle')} ${nq.mensagem}</div>`;
           } else if (nq && nq.pergunta) {
             reply.innerHTML += `<div class="ai-miss"><b>Próxima pergunta (${nq.progresso}):</b> ${nq.pergunta} — responda aqui em cima que eu continuo preenchendo.</div>`;
           }
@@ -9001,8 +9428,8 @@
       const engine = ex.engine || '';
       const llmOn = engine.startsWith('openrouter');
       const engineBadge = llmOn
-        ? `<div class="ai-miss" style="color:var(--verde-folha,#2E7D32);">🧠 IA real (${_rotuloMotorIA(engine)})</div>`
-        : `<div class="ai-miss">⚙️ Extração local simplificada — a IA está indisponível neste ambiente${(data.ai_status || {}).error ? ` (${data.ai_status.error})` : ''}. Se algum dado ficou de fora, preencha nos campos.</div>`;
+        ? `<div class="ai-miss" style="color:var(--semantic-floresta-ok,#2E6F40);">${dtoIco('chip')} IA real (${_rotuloMotorIA(engine)})</div>`
+        : `<div class="ai-miss">${dtoIco('sliders')} Extração local simplificada — a IA está indisponível neste ambiente${(data.ai_status || {}).error ? ` (${data.ai_status.error})` : ''}. Se algum dado ficou de fora, preencha nos campos.</div>`;
       const steps = Object.keys(porStep).sort();
       const chipsHtml = steps.length
         ? steps.map(s =>
@@ -9347,7 +9774,7 @@
         const leaks = data.leaks || [];
         const unres = data.unresolved || [];
         body.innerHTML = secs.map(s => `<div class="ai-mem-sec"><h5>${s.titulo}</h5><p>${s.texto}</p></div>`).join('') +
-          `<div class="ai-mem-foot">${(data.bindings || []).length} cifras ligadas ao cálculo real · ${leaks.length} cifra(s) fora do grafo${leaks.length ? ' ⚠' : ''} · ${_rotuloMotorIA(data.engine)}</div>` +
+          `<div class="ai-mem-foot">${(data.bindings || []).length} cifras ligadas ao cálculo real · ${leaks.length} cifra(s) fora do grafo${leaks.length ? ' ' + dtoIco('alert') : ''} · ${_rotuloMotorIA(data.engine)}</div>` +
           (unres.length ? `<div class="ai-miss">Tokens não resolvidos: ${unres.join(', ')}</div>` : '');
       } catch (e) {
         body.innerHTML = '<div class="ai-mem-status">Não consegui gerar a prévia agora (' + e.message + ') — os documentos oficiais continuam disponíveis abaixo.</div>';
