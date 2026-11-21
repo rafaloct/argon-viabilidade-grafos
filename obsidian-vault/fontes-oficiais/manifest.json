@@ -1,0 +1,309 @@
+{
+ "fontes": [
+  {
+   "url": "https://www.bancoamazonia.com.br/linhas-de-fomento/orientacoes-fomento",
+   "pagina": "/obsidian-vault/fontes-oficiais/basa-amazonia/orientacoes-fomento.md"
+  },
+  {
+   "url": "https://www.bancoamazonia.com.br/orientacoes-gerais",
+   "pagina": "/obsidian-vault/fontes-oficiais/basa-amazonia/orientacoes-gerais.md"
+  },
+  {
+   "url": "https://www.bancoamazonia.com.br/linhas-de-fomento/pronaf",
+   "pagina": "/obsidian-vault/fontes-oficiais/basa-amazonia/linhas/pronaf.md"
+  },
+  {
+   "url": "https://www.bancoamazonia.com.br/linhas-de-fomento/fno",
+   "pagina": "/obsidian-vault/fontes-oficiais/basa-amazonia/linhas/fno.md"
+  },
+  {
+   "url": "https://www.bancoamazonia.com.br/linhas-de-fomento/plano-safra",
+   "pagina": "/obsidian-vault/fontes-oficiais/basa-amazonia/linhas/plano-safra.md"
+  },
+  {
+   "url": "https://www.bancoamazonia.com.br/linhas-de-fomento/bndes-automatico-rural",
+   "pagina": "/obsidian-vault/fontes-oficiais/basa-amazonia/linhas/bndes-automatico-rural.md"
+  },
+  {
+   "url": "https://www.bancoamazonia.com.br/linhas-de-fomento/bndes-automatico-urbano",
+   "pagina": "/obsidian-vault/fontes-oficiais/basa-amazonia/linhas/bndes-automatico-urbano.md"
+  },
+  {
+   "url": "https://www.bancoamazonia.com.br/linhas-de-fomento/bndes-finame",
+   "pagina": "/obsidian-vault/fontes-oficiais/basa-amazonia/linhas/bndes-finame.md"
+  },
+  {
+   "url": "https://www.bancoamazonia.com.br/linhas-de-fomento/fda",
+   "pagina": "/obsidian-vault/fontes-oficiais/basa-amazonia/linhas/fda.md"
+  },
+  {
+   "url": "https://www.bancoamazonia.com.br/linhas-de-fomento/fmm",
+   "pagina": "/obsidian-vault/fontes-oficiais/basa-amazonia/linhas/fmm.md"
+  },
+  {
+   "url": "https://www.bancoamazonia.com.br/linhas-de-fomento/fungetur",
+   "pagina": "/obsidian-vault/fontes-oficiais/basa-amazonia/linhas/fungetur.md"
+  },
+  {
+   "url": "https://www.to.gov.br/sics/incentivos-fiscais/6b9wypu38j6p",
+   "pagina": "to-sics/6b9wypu38j6p.md"
+  },
+  {
+   "url": "https://www.to.gov.br/sics/documentacao-distritos-industriais/4lw6pp60dk42",
+   "pagina": "to-sics/4lw6pp60dk42.md"
+  },
+  {
+   "url": "https://www.to.gov.br/sics/potencialidades-do-tocantins/1adf1hvt5r2n",
+   "pagina": "to-sics/1adf1hvt5r2n.md"
+  },
+  {
+   "url": "https://www.to.gov.br/sics/carta-de-servicos-da-sics/5itnvzcanl2p",
+   "pagina": "to-sics/5itnvzcanl2p.md"
+  },
+  {
+   "url": "https://www.bancoamazonia.com.br/rural/orientacao-formento",
+   "pagina": "basa-amazonia/orientacao-formento-rural.md"
+  }
+ ],
+ "arquivos": [
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Anexo_Planilha_de_Comprovacao_Fiscal_e_Financeira_NAO_RURAL_Versao29102014_6353842097.pdf",
+   "arquivo": "basa-amazonia/documentos/Anexo_Planilha_de_Comprovacao_Fiscal_e_Financeira_NAO_RURAL_Versao29102014_6353842097.pdf"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/CARTILHA_DE_DIRETRIZES_TECNICAS_DE_ENGENHARIA_JUL_2025_a59831a17b.pdf",
+   "arquivo": "basa-amazonia/documentos/CARTILHA_DE_DIRETRIZES_TECNICAS_DE_ENGENHARIA_JUL_2025_a59831a17b.pdf"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Check_List_Externo_Setup25032026_93a4a1a092.zip",
+   "arquivo": "basa-amazonia/documentos/Check_List_Externo_Setup25032026_93a4a1a092.zip"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Declaracao_CVM_f0c6054514.doc",
+   "arquivo": "basa-amazonia/documentos/Declaracao_CVM_f0c6054514.doc"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Planilha_projeto_economico_versao_projetista_agosto_20180_0f4861e09a.xls",
+   "arquivo": "basa-amazonia/documentos/Planilha_projeto_economico_versao_projetista_agosto_20180_0f4861e09a.xls"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Quadro_de_endividamento_SCR_9414dd99c1.xlsx",
+   "arquivo": "basa-amazonia/documentos/Quadro_de_endividamento_SCR_9414dd99c1.xlsx"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/anexo_7_declarao_quanto_s_coordenadas_geodsicas_check_list_dd66e98d5c.docx",
+   "arquivo": "basa-amazonia/documentos/anexo_7_declarao_quanto_s_coordenadas_geodsicas_check_list_dd66e98d5c.docx"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/declarao_de_scio_administrador_b1d42e5f97.doc",
+   "arquivo": "basa-amazonia/documentos/declarao_de_scio_administrador_b1d42e5f97.doc"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/fisa_4bdb853a43.doc",
+   "arquivo": "basa-amazonia/documentos/fisa_4bdb853a43.doc"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Amazonia_Rural_Banco_V6_Setup_a9fef4b030.zip",
+   "arquivo": "basa-amazonia/documentos/Amazonia_Rural_Banco_V6_Setup_a9fef4b030.zip"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Pronaf_Consolidado_Setup26102026_fa75ae3334.zip",
+   "arquivo": "basa-amazonia/documentos/Pronaf_Consolidado_Setup26102026_fa75ae3334.zip"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/TUTORIAL_BASA_AMBIENTAL_WEB_CLIENTE_VERSAO_1_3_2_19e1aec109.pdf",
+   "arquivo": "basa-amazonia/documentos/TUTORIAL_BASA_AMBIENTAL_WEB_CLIENTE_VERSAO_1_3_2_19e1aec109.pdf"
+  },
+  {
+   "url": "https://d1rb2uej4kk1a4.cloudfront.net/bancoamazonia/Manual_de_uso_e_instalacao_da_planilha_PRONAF_CONSOLIDADO_V1_1_6aa38f2213.pdf",
+   "arquivo": "basa-amazonia/documentos/Manual_de_uso_e_instalacao_da_planilha_PRONAF_CONSOLIDADO_V1_1_6aa38f2213.pdf"
+  },
+  {
+   "url": "https://d1rb2uej4kk1a4.cloudfront.net/bancoamazonia/Orientacoes_para_habilitacao_de_acesso_pronaf_consolidado_b4bb3cf874.pdf",
+   "arquivo": "basa-amazonia/documentos/Orientacoes_para_habilitacao_de_acesso_pronaf_consolidado_b4bb3cf874.pdf"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/ANEXO_5_PLANILHA_DE_COMPROVACAO_FISCAL_E_FINANCEIRA_NAO_RURAL_versao_29_10_2014_FINAL_8c80467b77.pdf",
+   "arquivo": "basa-amazonia/documentos/ANEXO_5_PLANILHA_DE_COMPROVACAO_FISCAL_E_FINANCEIRA_NAO_RURAL_versao_29_10_2014_FINAL_8c80467b77.pdf"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Declaracao_CVM_a54b5c251a.doc",
+   "arquivo": "basa-amazonia/documentos/Declaracao_CVM_a54b5c251a.doc"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/anexo_7_declarao_quanto_s_coordenadas_geodsicas_check_list_8ae15e285b.docx",
+   "arquivo": "basa-amazonia/documentos/anexo_7_declarao_quanto_s_coordenadas_geodsicas_check_list_8ae15e285b.docx"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/cartilha_publico_externo_cofiv_orientacoes_tecnicas_2017_c9ef5e1afd.pdf",
+   "arquivo": "basa-amazonia/documentos/cartilha_publico_externo_cofiv_orientacoes_tecnicas_2017_c9ef5e1afd.pdf"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/declarao_de_scio_administrador_d8f9f6e779.doc",
+   "arquivo": "basa-amazonia/documentos/declarao_de_scio_administrador_d8f9f6e779.doc"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/fisa_cd4ad8d321.doc",
+   "arquivo": "basa-amazonia/documentos/fisa_cd4ad8d321.doc"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/planilha_projeto_economico_versao_projetista_agosto_20180_bff4e861b3.xls",
+   "arquivo": "basa-amazonia/documentos/planilha_projeto_economico_versao_projetista_agosto_20180_bff4e861b3.xls"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/quadro_de_endividamento_scr_f1301f4d4b.xlsx",
+   "arquivo": "basa-amazonia/documentos/quadro_de_endividamento_scr_f1301f4d4b.xlsx"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/roteiro_carta_consulta_2011_afc384c9da.doc",
+   "arquivo": "basa-amazonia/documentos/roteiro_carta_consulta_2011_afc384c9da.doc"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Amazonia_Rural_V6_Setup_30_06_2026_15240f1e3f.zip",
+   "arquivo": "basa-amazonia/documentos/Amazonia_Rural_V6_Setup_30_06_2026_15240f1e3f.zip"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Check_List_Externo_Setup29052026_bbcc822ae8.zip",
+   "arquivo": "basa-amazonia/documentos/Check_List_Externo_Setup29052026_bbcc822ae8.zip"
+  },
+  {
+   "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Orientacoes_e_Documentos_311e8493f6.zip",
+   "arquivo": "basa-amazonia/documentos/Orientacoes_e_Documentos_311e8493f6.zip"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/declarao_de_dispensa_cnd_do_inss_a6fa4959ac.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/declarao_de_scio_administrador_b1d42e5f97.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Orientacoes_para_habilitacao_de_acesso_pronaf_consolidado_b4bb3cf874.pdf"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Check_List_Externo_Setup25032026_93a4a1a092.zip"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/declarao_de_scio_administrador_dfb1014420.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Manual_de_uso_e_instalacao_da_planilha_PRONAF_CONSOLIDADO_V1_1_6aa38f2213.pdf"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/roteiro_carta_consulta_2011_6e65c5be52.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/comprovao_de_liberao_de_parcela_rural_verso_29_10_2014_final_20f70b27c3.pdf"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/TUTORIAL_BASA_AMBIENTAL_WEB_CLIENTE_VERSAO_1_3_2_19e1aec109.pdf"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/declarao_existencia_de_operacoes_cd00ebaf1e.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Quadro_de_endividamento_SCR_9414dd99c1.xlsx"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/fisa_cd4ad8d321.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/roteiro_carta_consulta_2011_afc384c9da.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/ROTEIRO_CARTA_CONSULTA_2021_a359e200f8.docx"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Check_List_Externo_Setup29052026_bbcc822ae8.zip"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Declaracao_CVM_a54b5c251a.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/planilha_projeto_economico_versao_projetista_agosto_20180_bff4e861b3.xls"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Proj_Rural_Setup21012025_c15e8e2991.zip"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Anexo_Planilha_de_Comprovacao_Fiscal_e_Financeira_NAO_RURAL_Versao29102014_6353842097.pdf"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/relatorio_de_opiniao_de_valor_imovel_rural_externo_a46fb3a6c6.xlsx"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/MODELO_DE_TERMO_DE_CONSENTIMENTO_PARA_COMPARTILHAMENTO_DE_DADOS_1684e34d0f.pdf"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/declarao_de_scio_administrador_d8f9f6e779.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/FCR_Setup19082026_v2_bc68e545cf.zip"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/CARTILHA_DE_DIRETRIZES_TECNICAS_DE_ENGENHARIA_JUL_2025_a59831a17b.pdf"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/MANUAL_PARA_A_UTILIZACAO_DA_AMAZONIA_RURAL_PROJETISTA_V1_3_b0452af820.pdf"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Pronaf_Consolidado_Setup26102026_fa75ae3334.zip"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Planilha_projeto_economico_versao_projetista_agosto_20180_0f4861e09a.xls"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/cartilha_publico_externo_cofiv_orientacoes_tecnicas_2017_c9ef5e1afd.pdf"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/TUTORIAL_BASA_AMBIENTAL_WEB_CLIENTE_VERSAO_1_bff0756041.pdf"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/anexo_7_declarao_quanto_s_coordenadas_geodsicas_check_list_91902cd248.docx"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/anexo_7_declarao_quanto_s_coordenadas_geodsicas_check_list_8ae15e285b.docx"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Declaracao_CVM_f0c6054514.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Amazonia_Rural_V6_Setup_30_06_2026_15240f1e3f.zip"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Amazonia_Rural_Banco_V6_Setup_a9fef4b030.zip"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/quadro_de_endividamento_scr_f1301f4d4b.xlsx"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Declaracao_CVM_3269c33f2f.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/ANEXO_5_PLANILHA_DE_COMPROVACAO_FISCAL_E_FINANCEIRA_NAO_RURAL_versao_29_10_2014_FINAL_8c80467b77.pdf"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Anexo_2_Termo_de_Responsabilidade_Projetista_c7828a51bd.docx"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/an_12_carta_anuncia_7c6c910cb7.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/fisa_d223071095.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/Orientacoes_e_Documentos_311e8493f6.zip"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/anexo_7_declarao_quanto_s_coordenadas_geodsicas_check_list_dd66e98d5c.docx"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/quadro_de_endividamento_scr_3e891f0eb8.xlsx"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/fisa_4bdb853a43.doc"
+  },
+  {
+   "arquivo": "basa-amazonia/documentos/roteiro_de_projeto_rural_17_11_2017_doc_430bab37db.docx"
+  }
+ ]
+}
