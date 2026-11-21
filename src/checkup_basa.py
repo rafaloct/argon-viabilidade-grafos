@@ -211,26 +211,58 @@ def build_checkup_basa(
     tem_divida = (fin_total > 0.01) or any(_num(v) for v in icsd_serie)
 
     # ------------------------------------------------------------------
-    # Trava 1 — Porte
+    # Trava 1 — Porte (6 faixas FNO/BNDES, Grupo Econômico e RABAP — GAP-04)
     # ------------------------------------------------------------------
     porte_txt = str(
         enq.get("enquadramento_societario_tributario")
         or enq.get("classificacao_bndes")
         or ""
     ).strip()
+    enq_det = _as_dict(enq.get("enquadramento_detalhado"))
     if porte_txt:
+        obs_partes: List[str] = []
+        crit_det = str(enq_det.get("criterio_determinante") or "")
+        rob_enq = enq_det.get("rob_enquadramento_rs")
+        if crit_det == "GRUPO_ECONOMICO":
+            obs_partes.append(
+                f"Grupo Econômico aplicado (>= 10% ou ingerência; ROB enquadramento {_brl(rob_enq)})."
+            )
+        elif crit_det == "RABAP_REDUTOR_50":
+            obs_partes.append(
+                f"RABAP rural com redutor regulamentar de 50% ({_brl(rob_enq)})."
+            )
+        elif crit_det == "CONDOMINIO_MAIOR_RBA":
+            obs_partes.append(
+                f"Condomínio/parceria rural classificado pela maior RBA ({_brl(rob_enq)})."
+            )
+        elif crit_det == "COOPERATIVA_CONTAMINACAO_GRANDE":
+            obs_partes.append(
+                "Cooperativa/associação contaminada por associado de Grande porte no quadro ativo."
+            )
+        elif crit_det == "COOPERATIVA_REGRA_70":
+            obs_partes.append(
+                "Cooperativa/associação classificada pela regra dos 70% do quadro social ativo."
+            )
+        else:
+            obs_partes.append(
+                "Enquadramento calculado sobre a ROB projetada (conferir Grupo Econômico >= 10% no protocolo)."
+            )
+        if enq_det.get("vedacao_maquinas_importadas_ativa"):
+            obs_partes.append(
+                "ROB > R$ 16M: vedação de máquinas importadas (< 60% nacionalização), salvo Ex-tarifário/PPB/II 0%."
+            )
         trava_1 = _make_trava(
             1, "porte", "Porte",
             porte_txt, porte_txt,
-            "Classificação automática pela ROB (Micro / Pequena / Média / Grande)",
+            "6 faixas FNO/BNDES (Mini/Micro, Pequeno, Pequeno-Médio 4,8M–16M, Médio I/II, Grande) + Grupo >= 10% / RABAP",
             "Classificado", "INFORMATIVO",
-            "Enquadramento calculado sobre a ROB projetada (conferir Grupo Econômico ≥ 10% no protocolo).",
+            " ".join(obs_partes),
         )
     else:
         trava_1 = _make_trava(
             1, "porte", "Porte",
             None, "—",
-            "Classificação automática pela ROB (Micro / Pequena / Média / Grande)",
+            "6 faixas FNO/BNDES (Mini/Micro, Pequeno, Pequeno-Médio 4,8M–16M, Médio I/II, Grande) + Grupo >= 10% / RABAP",
             "Prejudicado", "PREJUDICADO",
             "Enquadramento ausente no resultado do motor.",
         )

@@ -1626,13 +1626,12 @@ public class FcoCalculationEngineService {
             "Não incide sobre alimentos básicos; incide sobre fumo, bebidas, veículos e minérios (art. 409 LC 214/2025).");
 
         // ---------------------------------------------------------
-        // M68 — BLOCOS enquadramento_e_financiadores (src/legal.py) e
+        // M68 / GAP-04 — BLOCOS enquadramento_e_financiadores (src/legal.py) e
         // auditoria_grafo (metadados do DAG + custo de capital)
         // ---------------------------------------------------------
         FcoKpiDtos.EnquadramentoFinanciadoresDto enquadramento =
                 legalFramingService.matchFinancingLines(
-                        in.uf(), in.setor(), in.possuiInovacaoPdi(),
-                        rob.isEmpty() ? BigDecimal.ZERO : rob.get(0));
+                        in, rob.isEmpty() ? BigDecimal.ZERO : rob.get(0));
 
         // ICMS-ST (opt-in): quando ativo, o bloco "icms_st" é estritamente
         // consultivo — não alimenta deduções de vendas, DRE ou caixa.

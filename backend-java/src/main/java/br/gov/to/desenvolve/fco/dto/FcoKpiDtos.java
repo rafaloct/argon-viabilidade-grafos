@@ -303,6 +303,9 @@ public final class FcoKpiDtos {
         @JsonProperty("instituicao_gestora_regional") String instituicaoGestoraRegional,
         @JsonProperty("enquadramento_societario_tributario") String enquadramentoSocietarioTributario,
         @JsonProperty("classificacao_bndes") String classificacaoBndes,
+        @JsonProperty("porte_fno_codigo") String porteFnoCodigo,
+        @JsonProperty("porte_fno_label") String porteFnoLabel,
+        @JsonProperty("enquadramento_detalhado") Map<String, Object> enquadramentoDetalhado,
         @JsonProperty("alerta_jurisdicao_planilha") String alertaJurisdicaoPlanilha,
         @JsonProperty("linhas_elegiveis") List<LinhaElegivelDto> linhasElegiveis
     ) {}

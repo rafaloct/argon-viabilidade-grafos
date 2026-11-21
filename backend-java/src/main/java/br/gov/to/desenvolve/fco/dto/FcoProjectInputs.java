@@ -123,7 +123,19 @@ public record FcoProjectInputs(
     @JsonAlias("aliquota_irpj_efetiva") BigDecimal aliquotaIrpjEfetiva,
 
     // ---- M68: classificação do pró-labore no ponto de equilíbrio (opt-in L3) ----
-    @JsonAlias("pro_labore_classificacao") String proLaboreClassificacao
+    @JsonAlias("pro_labore_classificacao") String proLaboreClassificacao,
+
+    // ---- GAP-04 / DIV-04: Enquadramento oficial de porte (Grupo Econômico + RABAP rural) ----
+    @JsonAlias("rob_grupo_economico_rs") BigDecimal robGrupoEconomicoRs,
+    @JsonAlias("empresas_grupo_economico") List<Map<String, Object>> empresasGrupoEconomico,
+    @JsonAlias("atividade_rural_rabap") String atividadeRuralRabap,
+    @JsonAlias("atividade_rural_redutor_50") boolean atividadeRuralRedutor50,
+    @JsonAlias("outras_receitas_rurais_rs") BigDecimal outrasReceitasRuraisRs,
+    @JsonAlias("finalidade_projeto_rural") String finalidadeProjetoRural,
+    @JsonAlias("rba_ultimo_exercicio_rs") BigDecimal rbaUltimoExercicioRs,
+    @JsonAlias("tipo_entidade_rural") String tipoEntidadeRural,
+    @JsonAlias("condominos_rba_rs") List<Object> condominosRbaRs,
+    @JsonAlias("quadro_associados_portes") Map<String, Integer> quadroAssociadosPortes
 ) {
     /** Defaults idênticos ao caso canônico Duty Charque (MVPS Python). */
     public FcoProjectInputs {
@@ -205,6 +217,13 @@ public record FcoProjectInputs(
         if (custoEquityAnual == null) custoEquityAnual = new BigDecimal("0.15");
         if (aliquotaIrpjEfetiva == null) aliquotaIrpjEfetiva = new BigDecimal("0.34");
         if (proLaboreClassificacao == null) proLaboreClassificacao = "variavel";
+        // Defaults GAP-04 (opt-in; preservam integralmente o Golden Master)
+        if (empresasGrupoEconomico == null) empresasGrupoEconomico = List.of();
+        if (outrasReceitasRuraisRs == null) outrasReceitasRuraisRs = BigDecimal.ZERO;
+        if (finalidadeProjetoRural == null) finalidadeProjetoRural = "IMPLANTACAO";
+        if (tipoEntidadeRural == null) tipoEntidadeRural = "INDIVIDUAL";
+        if (condominosRbaRs == null) condominosRbaRs = List.of();
+        if (quadroAssociadosPortes == null) quadroAssociadosPortes = Map.of();
     }
 
     /** Semântica do motor Python: {@code corrigir_bugs_planilha_legada} (inverso de legacyExcelMode). */
@@ -297,7 +316,17 @@ public record FcoProjectInputs(
             null,   // premioRiscoSelic
             null,   // custoEquityAnual
             null,   // aliquotaIrpjEfetiva
-            null    // proLaboreClassificacao
+            null,   // proLaboreClassificacao
+            null,   // robGrupoEconomicoRs
+            null,   // empresasGrupoEconomico
+            null,   // atividadeRuralRabap
+            false,  // atividadeRuralRedutor50
+            null,   // outrasReceitasRuraisRs
+            null,   // finalidadeProjetoRural
+            null,   // rbaUltimoExercicioRs
+            null,   // tipoEntidadeRural
+            null,   // condominosRbaRs
+            null    // quadroAssociadosPortes
         );
     }
 }
