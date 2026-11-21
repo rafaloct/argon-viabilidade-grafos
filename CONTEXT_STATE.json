@@ -87,7 +87,8 @@
   "M165_DATA1_CAMADA_INGESTAO_BASES_OFICIAIS_CUSTOS",
   "M166_DTO_UI1_REDESIGN_TASTE_SKILL_SVG_AUTORAL",
   "M167_DTO_KB1_CONSOLIDACAO_FONTES_OFICIAIS",
-  "M168_DTO_RE1_MOTOR_OFICIAL_BASA"
+  "M168_DTO_RE1_MOTOR_OFICIAL_BASA",
+  "M169_DTO_RE2_MODELO_DADOS_OFICIAL_BASA"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -124,7 +125,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "M168: DTO-RE-1 Mineracao do Motor de Calculo Oficial BASA (commit 33bccb5). Minerados os dumps VBA (amazonia_vba.txt 81,5kL + projrural_vba.txt 44,3kL, cruzados com pronaf_vba.txt e fcr_vba.txt) e formulas OpenXML das planilhas oficiais (1-AmazoniaRural.xlsm 69 abas, FCR.xlsm 31 abas, PRONAFs_Consolidados_01.xlsm 41 abas). Gerado docs/design/MOTOR-OFICIAL-BASA.md cobrindo os 5 dominios com citacao exata de modulo VBA, linha, aba e celula: (1) TIR/VPL/Payback/PN (TIR.frm 6 ativos preexistentes + PLAN_TIR + Ponto de Nivelamento normal/estresse) e CET oficial BASA via GoalSeek em dias corridos base 365 (CET.cls, IOF 0,0082%/d + 0,95% + FLAT 0,5%/1,0%); (2) 3 motores de amortizacao — TFC=(FAM*[1+BA*CDR*FP*TFC_PRE]^(DU/252))-1 com bonus adimplencia 15% e SAC em dias uteis (FORMA_PAGTO), simulador 3-sistemas PRICE/SAC/SAM com fracao de juros na carencia e capitalizacao (ENDIV_1..20 + ENDIVIDAMENTO.frm) e PMT rural anual com capitalizacao (FCR/PRONAF); (3) CAPAG 7 anos (MEDIAGRANDE/MEI/MPE, Amort/Disp.Bruta<=70% e multiplicador MULT_INV de rotativos) + Fluxo Rural 10 anos (<=70% FCR/ProjRural, <=80% PRONAF); (4) Endividamento SCR Bacen (api-restritivos.prd.bancoamazonia.sa, RHSSO, 13 meses SCR_DETALHADO, rateio 20 anos ENDIV.CALC, trava Vencido+Prejuizo>0, SERASA/CADIN/CIOB na data de hoje); (5) Regras de aprovacao (52 checks MSG_ALERTA_ANALISE PRINCIP!C629:C681), garantias (130% FNO / 167% outras / 0-50-65-100% PRONAF), matriz risco AA-H (bloqueio >C), RAS 4%/12%/20% PR e alcadas CCOA/CCOS/CODG/DIREX/CONSAD incluindo regra InadAg>5% (Alcada_OpLim.frm). Golden master intacto (self-test exit 0); pytest 1242 passed (+3 contratos em tests/test_dto_re1_motor_oficial_basa.py). Consumo AWS US$ 0.",
+ "last_milestone": "M169: DTO-RE-2 Extracao do Modelo de Dados Oficial BASA (commit a952f7a). Minerados os 127 formularios (.frm) dos 5 dumps VBA (amazonia_vba, pronaf_vba, projrural_vba, fcr_vba, checklist_vba), o catalogo MSysObjects/MSysQueries dos 4 bancos *_Integracao.accdb (37+35+23+22 linked tables, 18+16+13+12 queries, 27+25+17+8 reports) + 109 tabelas/views reconstruidas via ADO/SQL dos dumps VBA (sem contorno de senhas dos *_bd.accdb), e os 3 modelos JSON FIP_CONTROPER (modelo_02, modelo_03, modelo_04). Gerado docs/design/MODELO-DADOS-OFICIAL-BASA.md com 5 camadas: (1) campos/controles/ranges/validacoes dos formularios em 9 dominios; (2) dicionario completo de tabelas .accdb e APIs oficiais BASA; (3) matriz evolutiva dos JSONs FIP_CONTROPER incluindo typos literais (receitaBrutalAgropecuaria, codigofaseCiclo), bloco recorSicor, glebas WGS84, arvore orcamentoAplicacao 3 niveis, contestacaoSocioAmbiental e garantias[] m04; (4) comparacao 1-a-1 contra MinimumViableProjectInputs (84 campos), domain_fco.py (12 entidades), FcoProjectInputs.java (80 campos) e generate_efno_payload v2.0; (5) roadmap aditivo em 3 ondas preservando Golden Master. Golden master intacto (self-test exit 0); pytest 1247 passed (+5 contratos em tests/test_dto_re2_modelo_dados_oficial_basa.py). Consumo AWS US$ 0.",
  "deploy_producao_m83": "PR #3 mergeado via squash 7e15c983 (main). Producao verificada: health 200, /processos/{id}/memorial roteado com auth (401 anon). Brainstorm doc 20 completo: fatias A-E em producao.",
  "m83_memorial_contextual_fatia_e": {
   "descricao": "Fatia E (memorial contextual com evidencias reais): novo kind de token {{REF:}} em TOKEN_RE (resolve evidencias do dossiê, nunca literais). ai_flows: compose_secao_processo() (secao 'tramitacao_dossie' com status/responsavel/anexos verificados/protocolo/andamentos), ref_map_processo(proc) (evidencias: nome+veredito IA+data dos anexos, despacho_protocolo+orgao+data, ultimos andamentos — notas internas excluidas), compose_narrative_tokens(com_processo=True), render_narrative(ref_map=...). Endpoint GET /processos/{id}/memorial?kind= (leitor+) roda DAG nos mvps_inputs do projeto e renderiza com ref_map. UI: botao 'Memorial contextual' no painel do processo renderiza secoes + alerta de leaks/tokens nao resolvidos. Brainstorm doc 20 completo: fatias A-E entregues.",
@@ -292,7 +293,7 @@
  ],
  "autor": "Rafael Luciano da Silva",
  "versao_plataforma": "1.29.0",
- "ultimo_milestone": "M168",
+ "ultimo_milestone": "M169",
  "marcos_recentes": [
   {
    "id": "M55",
@@ -478,7 +479,7 @@
    "verificacao": "pytest 944 passed (39 novos em test_bot_brain.py); self-test golden master intacto; smoke local :8944 — /bot/reply FNO (extrativo c/ fonte), handoff pedido_humano, baixa_confianca, PII mascarada, governance spend US$ 0"
   }
  ],
- "ultima_atualizacao": "2026-11-21T13:05:00Z",
+ "ultima_atualizacao": "2026-11-21T13:39:00Z",
  "notas": [
   "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
   "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."
