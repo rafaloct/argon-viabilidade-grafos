@@ -97,6 +97,8 @@ def test_endpoint_static_icons_svg(client: TestClient):
     assert resp.status_code == 200
     assert "image/svg+xml" in resp.headers.get("content-type", "")
     assert 'id="ico-check-circle"' in resp.text
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "COPY static/ ./static/" in dockerfile, "Dockerfile precisa copiar static/ para /static/icons.svg funcionar em produção"
 
 
 def test_sprite_inline_e_helper_js_presentes(html: str):
