@@ -61,3 +61,13 @@ Fluxo obrigatório por iteração:
   botões, empty states, tooltips)
 - Commit em develop → PR → checks verdes → merge → deploy Dokploy
 - Se algo exigir decisão de produto, marcar #manual — não improvisar
+
+## Atualização 2026-11-21 — skills instaladas no host
+
+O host agora tem skills de design instaladas e auto-carregadas pelo agy:
+- `~/.gemini/antigravity-cli/skills/design-taste-frontend/SKILL.md` (tasteskill 2.5.1 — gate.mjs, references, assets)
+- `~/.gemini/antigravity-cli/skills/brainstorming/SKILL.md` (fase de direção)
+
+USAR as duas: brainstorming para divergir a direção visual do app antes de
+codar; design-taste-frontend como disciplina de acabamento (hierarquia,
+ritmo, micro-interações). O gate.mjs da skill deve passar no HTML final.
