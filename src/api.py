@@ -525,7 +525,11 @@ def projects_evaluate(
     if java_bridge.is_java_primary():
         java_res, java_latency_ms = java_bridge.call_java_evaluate(inputs_payload)
         if java_res is not None:
-            result = {**java_res, "_engine": "java-core"}
+            result = {
+                **java_res,
+                "checkup_basa": java_res.get("checkup_basa") or result.get("checkup_basa"),
+                "_engine": "java-core",
+            }
         else:
             result = {**result, "_engine": "python-fallback", "_java_latency_ms": java_latency_ms}
     elif java_bridge.is_shadow_enabled():

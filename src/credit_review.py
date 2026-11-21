@@ -31,6 +31,7 @@ from src.checklist_documental import (
     aplicar_checklist,
     resolver_linhas_do_projeto,
 )
+from src.checkup_basa import build_checkup_basa
 from src.engine import (
     detect_missing_human_inputs,
     detect_template_default_inheritance,
@@ -269,6 +270,8 @@ def _build_verificacoes(
     usos: Dict[str, Any],
     aud: Dict[str, Any],
     template: Dict[str, Any],
+    checkup: Optional[Dict[str, Any]] = None,
+    tem_divida: bool = True,
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
 
@@ -293,12 +296,92 @@ def _build_verificacoes(
             ),
         ))
 
+    travas_map = _as_dict(_as_dict(checkup).get("travas_por_codigo"))
+
+    # GAP-02 (DIV-02): Trava oficial #12 do Check_up BASA — comprometimento da
+    # disponibilidade bruta ≤ 70% (DSCR ≥ 1,43×) ou ≤ 80% no PRONAF (DSCR ≥ 1,25×).
+    trava_comp = _as_dict(travas_map.get("comprometimento_disponibilidade_bruta"))
+    if tem_divida and trava_comp.get("veredito") == "Insatisfatório":
+        teto_comp = _as_dict(checkup).get("teto_comprometimento_pct", 70.0)
+        dscr_eq = _as_dict(checkup).get("dscr_minimo_basa_equivalente", 1.43)
+        itens.append(_achado(
+            item=(
+                f"Check_up BASA — Comprometimento da disponibilidade bruta "
+                f"({trava_comp.get('valor_formatado', '—')}) Insatisfatório "
+                f"(acima do teto oficial de {_fmt_num(teto_comp, 0)}% / DSCR ≥ {_fmt_num(dscr_eq)}×)."
+            ),
+            por_que_importa=(
+                "Na planilha oficial BASA (Cap_Pag!V27 = 70% / PRONAF 80%), "
+                "projetos com DSCR entre 1,30× e 1,42× já são classificados como "
+                "Insatisfatório no Check_up mesmo atendendo o piso genérico de 1,30×."
+            ),
+            como_resolver=(
+                f"Alongar prazo/carência, reforçar aporte próprio ou revisar "
+                f"margens até reduzir o comprometimento para ≤ {_fmt_num(teto_comp, 0)}% "
+                f"(DSCR ≥ {_fmt_num(dscr_eq)}×)."
+            ),
+        ))
+
+    # GAP-02: Trava #3 (Capital de Giro / Financiamento > 50% FNO / > 30% FINAME)
+    trava_giro = _as_dict(travas_map.get("capital_giro_financiamento"))
+    if trava_giro.get("status") == "NAO_CONFORME":
+        itens.append(_achado(
+            item=(
+                f"Check_up BASA — Capital de Giro / Financiamento "
+                f"({trava_giro.get('valor_formatado', '—')}): {trava_giro.get('veredito')}."
+            ),
+            por_que_importa=(
+                "A trava #3 da aba Check_up BASA limita o capital de giro "
+                "associado ao teto normativo da linha (50% no FNO; 30% no FINAME)."
+            ),
+            como_resolver=(
+                "Reduzir a parcela de giro financiada ou recompor com capital "
+                "próprio até enquadrar no limite da linha."
+            ),
+        ))
+
+    # GAP-02: Trava #4 (Capital Social / Endividamento < 30% — só dispara quando informado)
+    trava_cs = _as_dict(travas_map.get("capital_social_endividamento"))
+    if trava_cs.get("veredito") == "Insuficiente":
+        itens.append(_achado(
+            item=(
+                f"Check_up BASA — Capital Social / Endividamento "
+                f"({trava_cs.get('valor_formatado', '—')}) Insuficiente (< 30%)."
+            ),
+            por_que_importa=(
+                "A trava #4 do Check_up BASA exige capital social integralizado "
+                "equivalente a pelo menos 30% do endividamento financiado."
+            ),
+            como_resolver=(
+                "Promover aumento e integralização do capital social via "
+                "alteração contratual antes da contratação."
+            ),
+        ))
+
+    # GAP-02: Trava #5 (Relação Rédito / Receita < 10%)
+    trava_red = _as_dict(travas_map.get("redito_receita"))
+    if trava_red.get("veredito") == "Insatisfatório":
+        itens.append(_achado(
+            item=(
+                f"Check_up BASA — Relação Rédito / Receita "
+                f"({trava_red.get('valor_formatado', '—')}) Insatisfatório (< 10%)."
+            ),
+            por_que_importa=(
+                "A trava #5 do Check_up BASA exige relação LAIR/Receita ≥ 10% "
+                "na estabilização operacional."
+            ),
+            como_resolver=(
+                "Revisar preços de venda, mix de produtos, escala produtiva ou "
+                "estrutura de custos fixos e variáveis."
+            ),
+        ))
+
     vpl = indic.get("vpl_liquido_12aa_rs")
     if _num(vpl) and vpl < 0:
         itens.append(_achado(
             item="VPL negativo — projeto destrói valor sob a TMA.",
             por_que_importa=(
-                f"VPL de R$ {_brl(vpl)} no horizonte de 12 anos: o projeto "
+                f"VPL de R$ {_brl(vpl)} no horizonte do projeto (6 anos): o projeto "
                 "não remunera o capital investido ao custo de oportunidade "
                 "adotado."
             ),
@@ -416,6 +499,7 @@ def _build_atencao(
     solv: Dict[str, Any],
     indic: Dict[str, Any],
     usos: Dict[str, Any],
+    checkup: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
 
@@ -467,6 +551,50 @@ def _build_atencao(
                 "das premissas de ramp-up."
             ),
         ))
+
+    # Alertas consultivos da aba Check_up BASA (TIR fora [15%, 35%], PN fora [5%, 40%],
+    # divergência histórica Receita/LAIR).
+    travas_map = _as_dict(_as_dict(checkup).get("travas_por_codigo"))
+    trava_tir = _as_dict(travas_map.get("tir"))
+    if trava_tir.get("veredito") == "ALERTA":
+        itens.append(_achado(
+            item=(
+                f"Check_up BASA — TIR ({trava_tir.get('valor_formatado', '—')}) "
+                "fora da faixa de referência [15%, 35%] a.a. (ALERTA)."
+            ),
+            por_que_importa=str(trava_tir.get("observacao") or ""),
+            como_resolver=(
+                "Documentar no memorial técnico a memória de preços, custos e "
+                "escala para sustentar a TIR perante o comitê BASA."
+            ),
+        ))
+    trava_pn = _as_dict(travas_map.get("ponto_nivelamento"))
+    if trava_pn.get("veredito") == "ALERTA":
+        itens.append(_achado(
+            item=(
+                f"Check_up BASA — Ponto de Nivelamento ({trava_pn.get('valor_formatado', '—')}) "
+                "fora da faixa [5%, 40%] (ALERTA)."
+            ),
+            por_que_importa=str(trava_pn.get("observacao") or ""),
+            como_resolver=(
+                "Conferir classificação de custos fixos/variáveis e capacidade "
+                "instalada no projeto."
+            ),
+        ))
+    for cod in ("receita_atual_media_12m", "redito_atual_lair_dre"):
+        tr = _as_dict(travas_map.get(cod))
+        if tr.get("veredito") == "Verificar":
+            itens.append(_achado(
+                item=(
+                    f"Check_up BASA — {tr.get('indicador', cod)} "
+                    f"({tr.get('valor_formatado', '—')}): Verificar."
+                ),
+                por_que_importa=str(tr.get("observacao") or ""),
+                como_resolver=(
+                    "Apresentar justificativa comercial/contábil e balancete "
+                    "atualizado (≤ 60 dias) na entrega do dossiê."
+                ),
+            ))
 
     return _dedupe_achados(itens)
 
@@ -583,14 +711,17 @@ def build_credit_review(
     except Exception:
         checklist = {"linhas_resolvidas": [], "checklist": []}
 
+    checkup_basa = build_checkup_basa(result, inp)
+
     bloqueadores = _build_bloqueadores(
         missing, solv, enq_presente, enq, razao_social, cnpj,
         tem_resultado, tem_divida,
     )
     verificacoes = _build_verificacoes(
         solv, politica, indic, usos, aud, template,
+        checkup=checkup_basa, tem_divida=tem_divida,
     )
-    atencao = _build_atencao(solv, indic, usos)
+    atencao = _build_atencao(solv, indic, usos, checkup=checkup_basa)
 
     gaps, chaves_garantia = _build_gaps(checklist)
 
@@ -663,6 +794,10 @@ def build_credit_review(
         "tir_6_anos_pct": tir,
         "media_icsd_cfads": media_icsd,
         "folga_caixa_toleravel_bodmer_pct": folga_bodmer_pct,
+        "comprometimento_maximo_pct": checkup_basa.get("comprometimento_maximo_pct"),
+        "checkup_basa_status": checkup_basa.get("status_geral"),
+        "checkup_basa_nao_conformes": checkup_basa["contadores"]["nao_conforme"],
+        "checkup_basa_alertas": checkup_basa["contadores"]["alerta"],
         "documentos_bloqueantes_total": sum(
             1 for g in gaps if g["bloqueia_protocolo"]
         ),
@@ -682,6 +817,7 @@ def build_credit_review(
         "bloqueadores": bloqueadores,
         "verificacoes_prioritarias": verificacoes,
         "atencao_geral": atencao,
+        "checkup_basa": checkup_basa,
         "gaps_evidencia": gaps,
         "complementos_solicitados": complementos,
         "perguntas_cliente": perguntas,
@@ -726,9 +862,11 @@ def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
         "## Resumo executivo",
         f"- Linhas de crédito resolvidas: {linhas_txt}",
         f"- Financiamento de fomento: R$ {_brl(resumo.get('financiamento_fomento_rs'))}",
-        f"- VPL líquido (12 anos): R$ {_brl(resumo.get('vpl_liquido_rs'))}",
+        f"- VPL líquido (6 anos): R$ {_brl(resumo.get('vpl_liquido_rs'))}",
         f"- TIR (6 anos): {_fmt_num(resumo.get('tir_6_anos_pct'), 1)}% a.a.",
         f"- ICSD-CFADS médio: {_fmt_num(resumo.get('media_icsd_cfads'))}",
+        f"- Comprometimento máximo da disponibilidade bruta (BASA): "
+        f"{_fmt_num(resumo.get('comprometimento_maximo_pct'))}%",
         f"- Documentos bloqueantes de protocolo: "
         f"{resumo.get('documentos_bloqueantes_total', 0)}",
         f"- Campos REQUIRES_CONFIRMATION: "
@@ -753,6 +891,28 @@ def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
                     lines.append(f"  - Por que importa: {it['por_que_importa']}")
                 if it.get("como_resolver"):
                     lines.append(f"  - Como resolver: {it['como_resolver']}")
+        lines.append("")
+
+    checkup = _as_dict(review.get("checkup_basa"))
+    travas_basa = _as_list(checkup.get("travas"))
+    if travas_basa:
+        lines.append("## Check_up BASA (12 Travas Oficiais)")
+        lines.append(
+            f"- Modalidade: `{checkup.get('modalidade', 'FNO_EMPRESARIAL')}` · "
+            f"Teto de comprometimento: {_fmt_num(checkup.get('teto_comprometimento_pct'), 0)}% "
+            f"(DSCR ≥ {_fmt_num(checkup.get('dscr_minimo_basa_equivalente'))}×) · "
+            f"Status geral: `{checkup.get('status_geral', '—')}`"
+        )
+        lines.append("")
+        lines.append("| # | Indicador | Valor | Critério Oficial | Veredito |")
+        lines.append("|---:|---|---|---|---|")
+        for tr in travas_basa:
+            tr = _as_dict(tr)
+            lines.append(
+                f"| {tr.get('numero', '')} | {tr.get('indicador', '')} | "
+                f"{tr.get('valor_formatado', '—')} | {tr.get('criterio_oficial', '')} | "
+                f"**{tr.get('veredito', '')}** |"
+            )
         lines.append("")
 
     lines.append("## Gaps de evidência documental")

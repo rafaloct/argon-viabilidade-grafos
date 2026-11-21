@@ -16,7 +16,7 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from src import checklist_documental, despacho_agencia, guia_banco, opportunities
+from src import checklist_documental, checkup_basa, despacho_agencia, guia_banco, opportunities
 
 # Cores institucionais bancárias
 COLOR_HEADER_BG = "0D3B2E"  # Verde Petróleo escuro (FNO / Gov TO)
@@ -661,7 +661,10 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     for idx, icsd in enumerate(icsd_list, start=1):
         _apply_text_cell(ws_solv.cell(row=curr_row, column=1), f"Ano {idx}", bold=True, align="center")
         c_icsd = ws_solv.cell(row=curr_row, column=2)
-        c_icsd.value = f"{icsd:.2f}x"
+        if isinstance(icsd, (int, float)):
+            c_icsd.value = f"{icsd:.2f}x"
+        else:
+            c_icsd.value = "-"
         c_icsd.font = Font(name=FONT_NAME, size=10, bold=True)
         c_icsd.alignment = Alignment(horizontal="center", vertical="center")
 
@@ -670,14 +673,128 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _apply_text_cell(ws_solv.cell(row=curr_row, column=4), f"{m_ebitda:.1f}%", align="center")
 
         c_status = ws_solv.cell(row=curr_row, column=5)
-        status_txt = "Excelente (ICSD >= 1.30)" if icsd >= 1.3 else "Adequado (ICSD >= 1.15)" if icsd >= 1.15 else "Atenção (ICSD < 1.15)"
-        _apply_text_cell(c_status, status_txt, bold=True, align="center", color=COLOR_GREEN_TXT if icsd >= 1.15 else "EF4444")
+        if not isinstance(icsd, (int, float)):
+            status_txt = "Sem dívida no período"
+            st_color = COLOR_GREEN_TXT
+        else:
+            status_txt = "Excelente (ICSD >= 1.30)" if icsd >= 1.3 else "Adequado (ICSD >= 1.15)" if icsd >= 1.15 else "Atenção (ICSD < 1.15)"
+            st_color = COLOR_GREEN_TXT if icsd >= 1.15 else "EF4444"
+        _apply_text_cell(c_status, status_txt, bold=True, align="center", color=st_color)
         curr_row += 1
 
     if curr_row > 4:
         _add_thin_borders(ws_solv, 3, curr_row - 1, 1, 5)
 
+    # Indicador oficial BASA (GAP-02 / DIV-02): comprometimento da disponibilidade bruta ≤ 70% (1,43×) / PRONAF ≤ 80% (1,25×)
+    ck = result.get("checkup_basa") or checkup_basa.build_checkup_basa(result, inputs)
+    comp_max = ck.get("comprometimento_maximo_pct")
+    teto_comp = ck.get("teto_comprometimento_pct", 70.0)
+    dscr_basa = ck.get("dscr_minimo_basa_equivalente", 1.43)
+    ver_comp = (ck.get("travas_por_codigo") or {}).get("comprometimento_disponibilidade_bruta", {}).get("veredito", "-")
+    row_basa = max(curr_row + 2, 12)
+    ws_solv.merge_cells(f"A{row_basa}:E{row_basa}")
+    _apply_header_style(
+        ws_solv.cell(row=row_basa, column=1),
+        "TRAVA OFICIAL BASA — COMPROMETIMENTO DA DISPONIBILIDADE BRUTA (CAP_PAG / PRONAF)",
+        bg_color=COLOR_SUBHEADER_BG, font_size=10,
+    )
+    row_basa += 1
+    _apply_text_cell(ws_solv.cell(row=row_basa, column=1), "Comprometimento BASA (máx.)", bold=True)
+    _apply_text_cell(
+        ws_solv.cell(row=row_basa, column=2),
+        f"{comp_max:.2f}%" if isinstance(comp_max, (int, float)) else "-",
+        bold=True, align="center",
+    )
+    _apply_text_cell(ws_solv.cell(row=row_basa, column=3), f"<= {teto_comp:.0f}% (DSCR >= {dscr_basa:.2f}x)", align="center")
+    _apply_text_cell(ws_solv.cell(row=row_basa, column=4), str(ck.get("modalidade", "FNO_EMPRESARIAL")), align="center")
+    _apply_text_cell(
+        ws_solv.cell(row=row_basa, column=5), str(ver_comp), bold=True, align="center",
+        color=COLOR_GREEN_TXT if ver_comp == "OK" else "EF4444",
+    )
+    _add_thin_borders(ws_solv, row_basa - 1, row_basa, 1, 5)
+
     _auto_fit_columns(ws_solv)
+
+    # 6b. ABA CHECK_UP BASA (12 Travas Oficiais — GAP-02)
+    ws_ck = wb.create_sheet(title="Check_up BASA")
+    ws_ck.views.sheetView[0].showGridLines = True
+
+    ws_ck.merge_cells("A1:F1")
+    _apply_header_style(
+        ws_ck["A1"],
+        "CHECK_UP BASA — 12 TRAVAS OFICIAIS DE CRÉDITO (PLANILHA PROJETO ECONÔMICO / PRONAF)",
+        bg_color=COLOR_HEADER_BG, font_size=12,
+    )
+    ws_ck.row_dimensions[1].height = 24
+
+    ws_ck.merge_cells("A2:F2")
+    _apply_header_style(
+        ws_ck["A2"],
+        (
+            f"Modalidade: {ck.get('modalidade', 'FNO_EMPRESARIAL')} | "
+            f"Teto Comprometimento: <= {teto_comp:.0f}% (DSCR >= {dscr_basa:.2f}x) | "
+            f"Status Geral: {ck.get('status_geral', '-')} | "
+            f"OK: {ck.get('contadores', {}).get('ok', 0)} · "
+            f"Alertas: {ck.get('contadores', {}).get('alerta', 0)} · "
+            f"Não Conformes: {ck.get('contadores', {}).get('nao_conforme', 0)}"
+        ),
+        bg_color=COLOR_SUBHEADER_BG, font_size=10, bold=False,
+    )
+    ws_ck.row_dimensions[2].height = 20
+
+    ck_headers = ["#", "Indicador Oficial (Check_up)", "Valor Apurado", "Critério Oficial BASA", "Veredito", "Observação Técnica"]
+    for col_i, h in enumerate(ck_headers, start=1):
+        _apply_header_style(ws_ck.cell(row=4, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+    ws_ck.row_dimensions[4].height = 20
+
+    ck_row = 5
+    for tr in ck.get("travas") or []:
+        _apply_text_cell(ws_ck.cell(row=ck_row, column=1), str(tr.get("numero", "")), bold=True, align="center")
+        _apply_text_cell(ws_ck.cell(row=ck_row, column=2), str(tr.get("indicador", "")), bold=True)
+        _apply_text_cell(ws_ck.cell(row=ck_row, column=3), str(tr.get("valor_formatado", "-")), align="center")
+        _apply_text_cell(ws_ck.cell(row=ck_row, column=4), str(tr.get("criterio_oficial", "")))
+        st_tr = str(tr.get("status", ""))
+        ver_tr = str(tr.get("veredito", ""))
+        ver_color = (
+            COLOR_GREEN_TXT if st_tr == "OK"
+            else COLOR_GOLD if st_tr == "ALERTA"
+            else "EF4444" if st_tr == "NAO_CONFORME"
+            else "475569"
+        )
+        _apply_text_cell(ws_ck.cell(row=ck_row, column=5), ver_tr, bold=True, align="center", color=ver_color)
+        c_obs = ws_ck.cell(row=ck_row, column=6)
+        _apply_text_cell(c_obs, str(tr.get("observacao", "")))
+        c_obs.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+        ws_ck.row_dimensions[ck_row].height = 28
+        ck_row += 1
+
+    _add_thin_borders(ws_ck, 4, ck_row - 1, 1, 6)
+
+    pronaf_info = ck.get("pronaf") or {}
+    if pronaf_info.get("ativo"):
+        ck_row += 1
+        ws_ck.merge_cells(f"A{ck_row}:F{ck_row}")
+        c_pr = ws_ck.cell(row=ck_row, column=1)
+        cr_obs = pronaf_info.get("custo_receita_observado_pct")
+        c_pr.value = (
+            f"Regras PRONAF (Manual Consolidado V1.1, p. 26): Comprometimento <= 80% (DSCR >= 1,25x) | "
+            f"Custo/Receita observado: {cr_obs:.2f}% (teto <= 60%) | Reinversão de lucro não permitida."
+            if isinstance(cr_obs, (int, float))
+            else "Regras PRONAF (Manual Consolidado V1.1, p. 26): Comprometimento <= 80% | Custo/Receita <= 60% | Reinversão de lucro não permitida."
+        )
+        c_pr.font = Font(name=FONT_NAME, size=9, italic=True, color=COLOR_HEADER_BG)
+
+    ck_row += 1
+    ws_ck.merge_cells(f"A{ck_row}:F{ck_row}")
+    c_src = ws_ck.cell(row=ck_row, column=1)
+    c_src.value = f"Fonte normativa: {ck.get('fonte_normativa', '')}"
+    c_src.font = Font(name=FONT_NAME, size=9, italic=True)
+
+    _auto_fit_columns(ws_ck, max_cols=6)
+    ws_ck.column_dimensions["A"].width = 6
+    ws_ck.column_dimensions["B"].width = 38
+    ws_ck.column_dimensions["D"].width = 40
+    ws_ck.column_dimensions["F"].width = 60
 
     anos_dre = dre.get("anos", list(range(1, len(projecao.get("rob_rs", [])) + 1))) or [1, 2, 3, 4, 5, 6]
 

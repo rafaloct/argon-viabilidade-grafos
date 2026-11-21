@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, despacho_agencia, guia_banco, opportunities, regional_policies
+from src import checklist_documental, checkup_basa, despacho_agencia, guia_banco, opportunities, regional_policies
 
 
 
@@ -1056,18 +1056,27 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
     tabela = _table(headers, rows, numeric_cols=set(range(1, n + 2)))
     pol = sol.get("politica") or {}
     anos_abaixo = pol.get("anos_abaixo_do_piso") or []
-    tabela += _table(
-        ["Parâmetro da política de crédito", "Valor"],
-        [
-            ["Piso de DSCR exigido (política FNO/BNDES)", _idx(pol.get("piso_dscr"))],
-            ["DSCR mínimo observado na série", _idx(pol.get("dscr_minimo_observado"))],
-            ["Anos abaixo do piso", ", ".join(f"Ano {a}" for a in anos_abaixo) if anos_abaixo else "Nenhum"],
-            ["Resultado da política de crédito", "Aprovado" if pol.get("aprovado") else "Em análise"],
-            ["Margem EBITDA média sobre a ROB", _pct(sol.get("margem_ebitda_media_pct"))],
-            ["Margem líquida média sobre a ROB", _pct(sol.get("margem_liquida_media_pct"))],
-            ["Resíduo da invariante Usos = Fontes", _brl(sol.get("invariante_usos_fontes_residuo_rs"))],
-        ],
-    )
+    rows_pol = [
+        ["Piso de DSCR exigido (política FNO/BNDES)", _idx(pol.get("piso_dscr"))],
+        ["DSCR mínimo observado na série", _idx(pol.get("dscr_minimo_observado"))],
+        ["Anos abaixo do piso", ", ".join(f"Ano {a}" for a in anos_abaixo) if anos_abaixo else "Nenhum"],
+        ["Resultado da política de crédito", "Aprovado" if pol.get("aprovado") else "Em análise"],
+    ]
+    comp_basa = sol.get("comprometimento_disponibilidade_bruta_pct")
+    if isinstance(comp_basa, (int, float)):
+        teto_basa = sol.get("comprometimento_basa_teto_pct", 70.0)
+        dscr_eq = sol.get("dscr_minimo_basa_equivalente", 1.43)
+        ver_basa = sol.get("comprometimento_basa_veredito") or "—"
+        rows_pol.append([
+            f"Comprometimento máximo da disponibilidade bruta (BASA ≤ {teto_basa:.0f}% / DSCR ≥ {dscr_eq:.2f}×)",
+            f"{_pct(comp_basa)} — {ver_basa}",
+        ])
+    rows_pol.extend([
+        ["Margem EBITDA média sobre a ROB", _pct(sol.get("margem_ebitda_media_pct"))],
+        ["Margem líquida média sobre a ROB", _pct(sol.get("margem_liquida_media_pct"))],
+        ["Resíduo da invariante Usos = Fontes", _brl(sol.get("invariante_usos_fontes_residuo_rs"))],
+    ])
+    tabela += _table(["Parâmetro da política de crédito", "Valor"], rows_pol)
     parecer = sol.get("parecer_solvencia_comite")
     parecer_html = (
         f'<div class="alert" style="background: #f0fdf4; border-color: #22c55e; color: #14532d;">'
@@ -1570,6 +1579,56 @@ def render_carta_consulta(result: Dict[str, Any], inp: Any) -> str:
     )
 
 
+def _checkup_basa_html(result: Dict[str, Any], inp: Any) -> str:
+    """Seção Check_up BASA — 12 travas oficiais da Planilha de Projeto Econômico e PRONAF."""
+    ck = result.get("checkup_basa") or checkup_basa.build_checkup_basa(result, inp)
+    travas = ck.get("travas") or []
+    if not travas:
+        return ""
+    teto = ck.get("teto_comprometimento_pct", 70.0)
+    dscr_eq = ck.get("dscr_minimo_basa_equivalente", 1.43)
+    cont = ck.get("contadores") or {}
+    intro = _narrativa(
+        f"Folha de checagem determinística espelhada nas 12 travas oficiais da aba Check_up "
+        f"do Banco da Amazônia (modalidade {ck.get('modalidade', 'FNO_EMPRESARIAL')}; "
+        f"teto de comprometimento da disponibilidade bruta de {teto:.0f}%, equivalente a "
+        f"DSCR mínimo de {dscr_eq:.2f}×). Contadores: {cont.get('ok', 0)} OK · "
+        f"{cont.get('alerta', 0)} Alerta(s) · {cont.get('nao_conforme', 0)} Não Conforme(s) · "
+        f"{cont.get('prejudicado', 0)} Prejudicado(s)."
+    )
+    rows = [
+        [
+            str(tr.get("numero", "")),
+            str(tr.get("indicador", "")),
+            str(tr.get("valor_formatado", "—")),
+            str(tr.get("criterio_oficial", "")),
+            str(tr.get("veredito", "")),
+            str(tr.get("observacao", "")),
+        ]
+        for tr in travas
+    ]
+    tabela = _table(
+        ["#", "Indicador Oficial (Check_up BASA)", "Valor", "Critério Oficial", "Veredito", "Observação"],
+        rows,
+    )
+    pronaf_info = ck.get("pronaf") or {}
+    extra = ""
+    if pronaf_info.get("ativo"):
+        cr = pronaf_info.get("custo_receita_observado_pct")
+        cr_txt = _pct(cr) if isinstance(cr, (int, float)) else "—"
+        extra = (
+            '<div class="alert" style="background:#EFF6FF;border-color:#1D4E89;color:#1E3A8A;">'
+            f"<strong>Regras PRONAF (Manual Consolidado V1.1, p. 26):</strong> "
+            f"Comprometimento ≤ 80% (DSCR ≥ 1,25×) · Custo/Receita observado: {cr_txt} "
+            f"(limite ≤ 60%) · Reinversão de lucro não permitida.</div>"
+        )
+    fonte = (
+        f'<p style="font-size:11px;color:#5C4E42;margin-top:8px;">'
+        f"<em>Fonte normativa: {_esc(ck.get('fonte_normativa', ''))}</em></p>"
+    )
+    return intro + tabela + extra + fonte
+
+
 def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
     """HTML autocontido do Projeto Definitivo no formato oficial imprimível:
     capa formal (programa, empreendimento, instituição, local/data), sumário
@@ -1601,6 +1660,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         ("Garantias do Projeto", _garantias_html(result)),
         ("Auditoria do Grafo", _auditoria_html(result)),
         ("Revisão Trabalhista, Cofre de Arquivos e Despacho para Agências", _despacho_agencia_html(result, inp)),
+        ("Check_up BASA — 12 Travas Oficiais de Crédito", _checkup_basa_html(result, inp)),
     ]
     return _page_definitivo(
         "Projeto Definitivo — Análise de Viabilidade Econômico-Financeira",
@@ -1922,6 +1982,13 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             lines.append(f"Residuo Usos = Fontes: R$ {_num(sol.get('invariante_usos_fontes_residuo_rs'))}")
             if sol.get("parecer_solvencia_comite"):
                 lines.append(f"Parecer do comite: {sol.get('parecer_solvencia_comite')}")
+            if isinstance(sol.get("comprometimento_disponibilidade_bruta_pct"), (int, float)):
+                lines.append(
+                    f"Comprometimento BASA: {_num(sol.get('comprometimento_disponibilidade_bruta_pct'))}% "
+                    f"(teto <= {_num(sol.get('comprometimento_basa_teto_pct', 70.0))}% / "
+                    f"DSCR >= {_num(sol.get('dscr_minimo_basa_equivalente', 1.43))}x) | "
+                    f"Veredito: {sol.get('comprometimento_basa_veredito', '-')}"
+                )
         lines.append("")
         lines.append("== PONTOS DE EQUILIBRIO E RETORNO ==")
         lines.append("PEO = custos fixos / margem de contribuicao; PEF acresce a amortizacao da divida.")
@@ -2088,6 +2155,19 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             lines.append("== TRILHA DE AUDITORIA ==")
             for passo in trilha:
                 lines.append(f"- {passo}")
+        ck = result.get("checkup_basa") or checkup_basa.build_checkup_basa(result, inp)
+        if ck and ck.get("travas"):
+            lines.append("")
+            lines.append("== CHECK_UP BASA (12 TRAVAS OFICIAIS) ==")
+            lines.append(
+                f"Modalidade: {ck.get('modalidade')} | Teto comprometimento: <= {_num(ck.get('teto_comprometimento_pct'))}% "
+                f"(DSCR >= {_num(ck.get('dscr_minimo_basa_equivalente'))}x) | Status geral: {ck.get('status_geral')}"
+            )
+            for tr in ck["travas"]:
+                lines.append(
+                    f"{tr.get('numero'):02d}. {tr.get('indicador')}: {tr.get('valor_formatado')} "
+                    f"[{tr.get('criterio_oficial')}] -> {tr.get('veredito')}"
+                )
 
     # Memorial Tecnico — narrativa auditavel da camada de IA (tokens ligados ao DAG)
     try:
