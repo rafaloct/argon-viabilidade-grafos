@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import re
 import threading
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Literal, Optional
 
@@ -858,19 +859,25 @@ def render_narrative(
 # Polimento LLM das seções narrativas (prosa bancária, tokens preservados)
 # ---------------------------------------------------------------------------
 #
-# O LLM apenas REESCREVE conectivos — nunca transporta cifra. Dupla validação
-# por seção: (a) o multiconjunto de tokens {{NODE:}}/{{KPI:}} deve ser idêntico
-# ao original (ordem pode mudar); (b) nenhum dígito fora de tokens e fora da
-# allowlist normativa de guardrails.py. Falha numa seção → aquela seção cai no
-# texto determinístico (fallback por seção, não global). Se nenhuma seção for
-# polida (sem chave, HTTP down, todas rejeitadas) → retorna None e o caller usa
-# o bundle original.
+# O LLM apenas REESCREVE conectivos — nunca transporta cifra nem afirmação
+# nova. Validação por seção (_polish_rejection_reason): (a) multiconjunto de
+# tokens {{NODE:}}/{{KPI:}} idêntico incluindo o rótulo (radical da última
+# palavra de conteúdo à esquerda de cada token) — VPL↔TIR trocados é rejeitado;
+# (b) sequência (kind,key) na mesma ordem do original; (c) delta de modais/
+# promessas/negações em lista negra não pode crescer; (d) comprimento dentro de
+# ±15% do original; (e) diff de radicais de conteúdo ≤ 30% em cada direção;
+# (f) nenhum dígito fora de tokens e fora da allowlist normativa de
+# guardrails.py. Falha numa seção → aquela seção cai no texto determinístico
+# (fallback por seção, não global). Se nenhuma seção for polida (sem chave,
+# HTTP down, todas rejeitadas) → retorna None e o caller usa o bundle original.
 
 _POLISH_PROMPT = (
     "Reescreva o texto para prosa bancária mais natural em pt-BR, MANTENDO "
-    "todos os tokens {{NODE:…}}/{{KPI:…}} intactos e na mesma posição "
-    "semântica. Proibido inserir qualquer número/cifra. Responda apenas o "
-    "texto reescrito."
+    "todos os tokens {{NODE:…}}/{{KPI:…}} intactos, na MESMA ordem e com a "
+    "MESMA palavra imediatamente anterior a cada token. Proibido inserir "
+    "qualquer número/cifra, modais (deve/pode/talvez), negações (não/nem/sem) "
+    "ou promessas (garantido/sem risco/aprovado). Mantenha tamanho similar ao "
+    "original. Responda apenas o texto reescrito."
 )
 
 _POLISH_DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
@@ -897,10 +904,131 @@ def _polish_llm_config() -> Optional[tuple]:
     return url, key, model
 
 
+_WORD_RE = re.compile(r"\w+")
+_SENTENCE_BOUNDARY_RE = re.compile(r"[.;:!?]")
+
+# Função gramatical (artigos, preposições, conjunções, pronomes, auxiliares) —
+# nunca carrega conteúdo semântico no diff de vocabulário nem no rótulo de token.
+_POLISH_STOPWORDS = frozenset({
+    "a", "o", "as", "os", "um", "uma", "uns", "umas",
+    "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
+    "por", "pelo", "pela", "pelos", "pelas", "com", "sem", "sob", "sobre",
+    "ate", "apos", "ante", "entre", "contra", "desde", "para", "pra",
+    "e", "ou", "mas", "nem", "que", "se", "como", "quando", "onde",
+    "porque", "pois", "portanto", "contudo", "todavia", "entretanto",
+    "ja", "ainda", "tambem", "so", "apenas", "mesmo", "muito", "mais",
+    "menos", "tao", "tanto", "cada", "todo", "toda", "todos", "todas",
+    "outro", "outra", "outros", "outras", "qual", "quais", "cujo", "cuja",
+    "eu", "tu", "ele", "ela", "nos", "vos", "eles", "elas",
+    "me", "te", "lhe", "meu", "minha", "seu", "sua", "nosso", "nossa",
+    "este", "esta", "isto", "esse", "essa", "isso", "aquele", "aquela", "aquilo",
+    "ao", "aos", "a", "ser", "ter", "estar", "foi", "sao", "era", "era",
+    "eh", "sera", "estao", "estava", "ha", "haver", "ano", "anos",
+    "lhe", "lo", "la", "lhes", "los", "las", "lho", "nesse", "nessa", "nisso",
+    "neste", "nesta", "nisto", "daquele", "daquela", "daquilo", "deste",
+    "desta", "disto", "num", "numa", "dum", "duma", "ali", "aqui", "la",
+    "the",  # segurança contra resposta bilíngue
+})
+
+# Padrões de modais/promessas/negação aplicados ao DELTA (ocorrências no
+# candidato > ocorrências no original → rejeita). Texto já normalizado.
+_POLISH_BLACKLIST_RE = [
+    re.compile(p) for p in (
+        r"garant\w*",
+        r"sem risco|risco zero|zero risco",
+        r"assegur\w*",
+        r"certeza|certamente",
+        r"aprovad\w*|aprovac\w*",
+        r"infalivel",
+        r"jamais|nunca|sempre",
+        r"obrigatori\w*",
+        r"\bdev(e|em|era|eria|eriam|eram)\b",
+        r"\bpod(e|em|era|eria|eriam)\b",
+        r"talvez|provavelmente|possivelmente",
+        r"independe\w*|nao depende\w*|dispensa\w*|isent\w*",
+        r"\bnao\b|\bnem\b|\bsem\b|\bnenhum\w*",
+    )
+]
+
+_POLISH_GROWTH_TOLERANCE = 0.15
+_POLISH_VOCAB_TOLERANCE = 0.30
+
+
+def _normalize_pt(text: str) -> str:
+    """Lowercase + remoção de acentos (NFKD sem marcas combinantes)."""
+    decomposed = unicodedata.normalize("NFKD", (text or "").lower())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
+def _content_radicals(text: str) -> List[str]:
+    """Radicais (5 primeiros chars normalizados) das palavras de conteúdo:
+    não-stopword com len >= 3."""
+    out = []
+    for w in _WORD_RE.findall(_normalize_pt(text)):
+        if len(w) >= 3 and w not in _POLISH_STOPWORDS:
+            out.append(w[:5])
+    return out
+
+
+def _token_label(segment: str) -> Optional[str]:
+    """Radical da última palavra de conteúdo dentro das 3 palavras
+    imediatamente à esquerda do token, no trecho após a última fronteira de
+    sentença. ``None`` quando não há palavra de conteúdo."""
+    tail = _SENTENCE_BOUNDARY_RE.split(segment)[-1]
+    window = _WORD_RE.findall(_normalize_pt(tail))[-3:]
+    for w in reversed(window):
+        if len(w) >= 3 and w not in _POLISH_STOPWORDS:
+            return w[:5]
+    return None
+
+
 def _token_multiset(text: str) -> List[tuple]:
-    """Lista ordenada de tokens (kind, key) — comparação multiconjunto permite
-    mudança de ordem, mas exige mesmos tokens com mesma multiplicidade."""
-    return sorted(guardrails.TOKEN_RE.findall(text or ""))
+    """Lista ordenada de ``(kind, key, label)`` por token. ``label`` âncora o
+    token à palavra de conteúdo imediatamente à sua esquerda — trocar o
+    substantivo que precede ``{{KPI:…}}`` (ex.: VPL↔TIR) muda o multiconjunto
+    mesmo com os mesmos tokens."""
+    out = []
+    prev_end = 0
+    for m in guardrails.TOKEN_RE.finditer(text or ""):
+        kind, key = m.group(1), m.group(2)
+        out.append((kind, key, _token_label((text or "")[prev_end:m.start()])))
+        prev_end = m.end()
+    return sorted(out, key=lambda t: (t[0], t[1], t[2] or ""))
+
+
+def _token_sequence(text: str) -> List[tuple]:
+    """Sequência ``(kind, key)`` na ordem em que os tokens aparecem."""
+    return [(k, key) for k, key in guardrails.TOKEN_RE.findall(text or "")]
+
+
+def _polish_rejection_reason(original: str, candidate: str) -> Optional[str]:
+    """Motivo curto da rejeição do polimento, ou ``None`` quando aceito.
+
+    Camadas (qualquer uma reprova): multiconjunto de tokens com rótulo de
+    vizinhança, ordem da sequência de tokens, delta de modais/promessas/
+    negações da lista negra, comprimento ±15%, diff de radicais de conteúdo
+    ≤30% (novidades e omissões)."""
+    if _token_multiset(candidate) != _token_multiset(original):
+        return "tokens ou rótulos de vizinhança divergentes"
+    if _token_sequence(candidate) != _token_sequence(original):
+        return "ordem dos tokens alterada"
+    orig_norm = _normalize_pt(original)
+    cand_norm = _normalize_pt(candidate)
+    for pat in _POLISH_BLACKLIST_RE:
+        if len(pat.findall(cand_norm)) > len(pat.findall(orig_norm)):
+            return f"modal/promessa/negação injetada ({pat.pattern})"
+    if len(candidate) > len(original) * (1 + _POLISH_GROWTH_TOLERANCE):
+        return "crescimento acima de +15%"
+    if len(candidate) < len(original) * (1 - _POLISH_GROWTH_TOLERANCE):
+        return "encolhimento além de -15%"
+    orig_vocab = set(_content_radicals(guardrails.TOKEN_RE.sub(" ", original)))
+    cand_vocab = set(_content_radicals(guardrails.TOKEN_RE.sub(" ", candidate)))
+    limite = _POLISH_VOCAB_TOLERANCE * len(orig_vocab)
+    if len(cand_vocab - orig_vocab) > limite:
+        return "vocabulário novo acima de 30%"
+    if len(orig_vocab - cand_vocab) > limite:
+        return "omissão de vocabulário acima de 30%"
+    return None
 
 
 def _has_free_digits(text: str) -> bool:
@@ -984,10 +1112,11 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
                 return None
         if not candidate:
             return None
-        if _token_multiset(candidate) != _token_multiset(s.texto_tokens):
+        reason = _polish_rejection_reason(s.texto_tokens, candidate)
+        if reason is not None:
             log.warning(
-                "narrative-polish: seção %s rejeitada — conjunto de tokens divergente",
-                s.secao_id,
+                "narrative-polish: seção %s rejeitada — %s",
+                s.secao_id, reason,
             )
             return None
         if _has_free_digits(candidate):

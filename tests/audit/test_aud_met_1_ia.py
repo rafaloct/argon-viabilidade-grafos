@@ -116,7 +116,6 @@ def test_AUD_MET_13_leak_scan_cobre_numeros_nus_prazos_e_multiplos():
         assert guardrails.scan_numeric_leaks(frase), f"não detectado: {frase!r}"
 
 
-@xfail_aud("AUD-MET-14")
 def test_AUD_MET_14_polimento_nao_aceita_troca_de_kpis_entre_tokens():
     orig = ("O VPL de {{KPI:indicadores_viabilidade.vpl_liquido_12aa_rs}} e a TIR de "
             "{{KPI:indicadores_viabilidade.tir_interna_6_anos_pct}} ao ano.")
@@ -127,7 +126,6 @@ def test_AUD_MET_14_polimento_nao_aceita_troca_de_kpis_entre_tokens():
     )
 
 
-@xfail_aud("AUD-MET-14")
 def test_AUD_MET_14_polimento_rejeita_afirmacao_nova_sem_digito(monkeypatch):
     """O LLM pode acrescentar 'garantida pelo banco, sem risco' e negações sem
     nenhum dígito: nem o multiconjunto de tokens nem o detector de dígitos
