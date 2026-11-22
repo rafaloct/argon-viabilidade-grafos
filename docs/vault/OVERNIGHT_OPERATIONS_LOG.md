@@ -934,3 +934,9 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Frente (Fila FIX-MET-24 — P0 `#backend`)**: AUD-MET-24 — já implementada por FIX-MET-01 (`d47b13c`): `MinimumViableProjectInputs.validate()` em `evaluate()` converte TMA=-1, curva `[]` e curva de 1 ano em `ValueError` de domínio.
 - **Validação (sem código novo)**: `FinancialViabilityDAG(...).evaluate()` com `tma=-1`, `curva=[]` e `curva=[0.5]` → `ValueError`; `test_AUD_MET_08_nucleo_levanta_valueerror_e_nao_excecao_crua` ativo (sem xfail). `pytest -q` → 1417 passed, 60 xfailed; `python -m src.cli --self-test` → exit 0.
 - **Consumo AWS do ciclo**: `US$ 0,00`.
+
+## Ciclo auto-dev — FIX-MET-03 Parser monetário pt-BR único (`2026-11-22`)
+- **Frente (Fila FIX-MET-03 — P0 `#backend`)**: AUD-MET-03/04 — `"1.500.000"`→0,0 e `"R$ 1.000"`→1,0 subestimavam a dívida SCR em 1000×.
+- **Implementação**: novo `src/numparse.py` (`parse_number` estrito + `to_float` tolerante com `errors`); reutilizado por `endividamento_scr._to_float`, `participantes_societario._to_float/_to_optional_float` e `ai_flows._parse_num`. Entrada não parseável gera `avisos_parse`/`alertas_parse` no SCR e achado em `verificacoes_prioritarias` do `credit_review` (em vez de 0.0 silencioso). Taxas/percentuais usam `dot_thousands=False`.
+- **Testes**: removidos 3 xfails AUD-MET-04; `tests/test_numparse.py` (+18). `pytest -q` → 1442 passed, 57 xfailed; `python -m src.cli --self-test` → golden master intacto.
+- **Consumo AWS do ciclo**: `US$ 0,00`.
