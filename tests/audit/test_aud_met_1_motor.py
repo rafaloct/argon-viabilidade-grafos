@@ -379,17 +379,15 @@ def test_AUD_MET_08_nucleo_levanta_valueerror_e_nao_excecao_crua():
         raise AssertionError(f"{kw} aceito sem erro")
 
 
-@xfail_aud("AUD-MET-09")
 def test_AUD_MET_09_garantia_imovel_sem_valor_nao_e_dispensada():
     E = domain_fco.GuaranteeEvaluationType
     G = domain_fco.GuaranteeType.IMOVEL_RURAL
     for v in (float("nan"), 0.0, -10.0):
-        assert domain_fco.classify_guarantee_evaluation(v, G) != E.DISPENSADO_NAO_IMOVEL, (
+        assert domain_fco.classify_guarantee_evaluation(v, G) == E.PENDENTE_AVALIACAO, (
             f"imóvel rural com valor {v!r} dispensado de ROV/Laudo"
         )
 
 
-@xfail_aud("AUD-MET-09")
 def test_AUD_MET_09_modelo_garantia_rejeita_valor_negativo_ou_nan():
     for v in (-5e6, float("nan")):
         try:
