@@ -14,6 +14,8 @@ from fastapi.testclient import TestClient
 from src import ai_flows, anexo_analise, capex_extract, opportunities_feed
 from src.api import app
 
+pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
+
 _STATIC_HTML = (
     Path(__file__).resolve().parent.parent / "src" / "static_index.html"
 ).read_text(encoding="utf-8")

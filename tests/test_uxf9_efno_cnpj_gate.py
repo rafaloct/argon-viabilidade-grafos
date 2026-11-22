@@ -41,6 +41,8 @@ from src.documents import (
 from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
 from src.export_pacote import build_pacote_zip
 
+pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
+
 STATIC_INDEX = Path(__file__).resolve().parents[1] / "src" / "static_index.html"
 
 CNPJ_VALIDO = "11222333000181"  # DV correto, fictício

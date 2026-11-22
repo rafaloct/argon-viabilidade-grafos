@@ -10,6 +10,7 @@ Papéis (hierarquia crescente): leitor < operador < supervisor < admin.
 
 from __future__ import annotations
 
+import functools
 import os
 from dataclasses import dataclass
 from typing import Optional
@@ -67,6 +68,7 @@ class AuthCtx:
         return self.operador.get("papel", "leitor")
 
 
+@functools.lru_cache(maxsize=None)
 def require_role(min_role: str):
     """Dependência FastAPI: exige sessão válida e papel >= ``min_role``."""
     async def dep(authorization: Optional[str] = Header(None)) -> AuthCtx:

@@ -8,6 +8,8 @@ from fastapi.testclient import TestClient
 from src.api import app
 from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
 
+pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
+
 PROJECT_ID = "11111111-2222-3333-4444-555555555555"
 
 

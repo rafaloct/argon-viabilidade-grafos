@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from src import credit_review, despacho_agencia, documents, domain_fco
@@ -17,6 +19,8 @@ from src.participantes_societario import (
     avaliar_estrutura_societaria,
     build_fip_controper_participantes,
 )
+
+pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CNPJ_VALIDO = "11.222.333/0001-81"

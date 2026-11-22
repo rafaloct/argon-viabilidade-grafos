@@ -15,6 +15,8 @@ from fastapi.testclient import TestClient
 from src import gdocs_export as gdoc
 from src.api import app
 
+pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
+
 PROJECT_ID = "11111111-2222-3333-4444-555555555555"
 GOOGLE_ENV = {
     "GOOGLE_OAUTH_CLIENT_ID": "cid-teste.apps.googleusercontent.com",

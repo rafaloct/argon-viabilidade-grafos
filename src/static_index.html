@@ -5923,13 +5923,37 @@
         alert('Por favor, avalie o projeto primeiro para obter o ID de persistência.');
         return;
       }
-      const a = document.createElement('a');
-      a.href = `/projects/${activeProjectId}/documents?kind=${kind}&format=${format}`;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      // AUD-CONF-02: a rota exige Bearer token — navegação por <a href> não envia
+      // header; baixa via authFetch e abre o blob.
+      _dtoFetchAuthed(`/projects/${activeProjectId}/documents?kind=${kind}&format=${format}`, {open: true});
+    }
+
+    async function _dtoFetchAuthed(url, opt) {
+      opt = opt || {};
+      const win = opt.open ? window.open('', '_blank') : null;
+      try {
+        if (!_auth()) throw new Error('Faça login na aba Gestão de Atendimento para acessar o dossiê do projeto.');
+        const resp = await authFetch(url);
+        if (!resp.ok) {
+          let det = 'HTTP ' + resp.status;
+          try { det = (await resp.json()).detail || det; } catch (e) {}
+          throw new Error(det);
+        }
+        const blob = await resp.blob();
+        const href = URL.createObjectURL(blob);
+        if (win) { win.location.href = href; }
+        else {
+          const cd = resp.headers.get('Content-Disposition') || '';
+          const m = /filename="?([^";]+)"?/i.exec(cd);
+          const a = document.createElement('a');
+          a.href = href; a.download = m ? m[1] : 'dossie';
+          document.body.appendChild(a); a.click(); a.remove();
+        }
+        setTimeout(() => URL.revokeObjectURL(href), 60000);
+      } catch (e) {
+        if (win) win.close();
+        alert(e.message || String(e));
+      }
     }
 
     function exportPacote() {
@@ -5937,12 +5961,7 @@
         alert('Por favor, avalie o projeto primeiro para obter o ID de persistência.');
         return;
       }
-      const a = document.createElement('a');
-      a.href = `/projects/${activeProjectId}/export/pacote`;
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      _dtoFetchAuthed(`/projects/${activeProjectId}/export/pacote`);
     }
 
     // Exporta o documento oficial como Google Doc editável (link compartilhável)
@@ -5958,7 +5977,7 @@
       try {
         let resp;
         if (activeProjectId) {
-          resp = await fetch(`/projects/${activeProjectId}/export/google-doc?kind=${kind}&share=anyone_writer`, { method: 'POST' });
+          resp = await authFetch(`/projects/${activeProjectId}/export/google-doc?kind=${kind}&share=anyone_writer`, { method: 'POST' });
         } else {
           resp = await fetch(`/projects/export/google-doc?kind=${kind}&share=anyone_writer`, {
             method: 'POST',
@@ -6173,7 +6192,7 @@
 
     async function marcarDocStatus(docId, status, sel) {
       try {
-        const resp = await fetch(`/projects/${activeProjectId}/documentacao`, {
+        const resp = await authFetch(`/projects/${activeProjectId}/documentacao`, {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({doc_id: docId, status: status})
@@ -6213,7 +6232,7 @@
     }
 
     async function loadProtocoloInterativo(host) {
-      const resp = await fetch(`/projects/${activeProjectId}/documentacao`);
+      const resp = await authFetch(`/projects/${activeProjectId}/documentacao`);
       const data = await parseJsonResponse(resp);
       const r = data.resumo || {};
       const pronto = r.pronto_para_protocolo;
@@ -6588,7 +6607,7 @@
       const sel = document.getElementById('procDocId');
       if (!sel || !projectId) return;
       try {
-        const data = await parseJsonResponse(await fetch(`/projects/${projectId}/documentacao`));
+        const data = await parseJsonResponse(await authFetch(`/projects/${projectId}/documentacao`));
         (data.checklist || []).forEach(c => {
           const grp = document.createElement('optgroup');
           grp.label = c.nome || c.linha || 'Linha';

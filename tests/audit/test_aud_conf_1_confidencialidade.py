@@ -179,7 +179,6 @@ def test_AUD_CONF_01_config_public_nao_vaza_secret_key_formato_novo(client, monk
     )
 
 
-@xfail_aud("AUD-CONF-02")
 @pytest.mark.parametrize("path", [
     "/projects/{id}/documents?kind=carta_consulta&format=html",
     "/projects/{id}/documentacao",

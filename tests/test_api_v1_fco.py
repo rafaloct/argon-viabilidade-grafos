@@ -5,6 +5,8 @@ import pytest
 
 from src.api import app
 
+pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
+
 client = TestClient(app)
 
 
