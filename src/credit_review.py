@@ -438,6 +438,35 @@ def _build_bloqueadores(
             ),
         ))
 
+    # AUD-MET-12: em fase de contratação, rating ausente/inválido/"sem risco
+    # calculado" do titular bloqueia (MOTOR §6.1 #09/#25). O achado de
+    # trava_rating_bloqueado acima já cobre ratings válidos D..H; aqui só
+    # entram pendências (rating_pendente => status != "ok").
+    if fase_processo == "contratacao" and scr_rest.get("rating_pendente"):
+        status_rt = scr_rest.get("rating_status")
+        raw_rt = scr_rest.get("rating_informado_raw")
+        if status_rt == "sem_risco_calculado":
+            rotulo = "consta 'sem risco calculado' no rating BASA"
+        elif status_rt == "invalido":
+            rotulo = f"tem rating de risco BASA inválido ('{raw_rt}')"
+        else:
+            rotulo = "não tem rating de risco BASA informado"
+        itens.append(_achado(
+            item=(
+                f"Titular {rotulo} — contratação bloqueada "
+                "(MOTOR §6.1 #09/#25: 'titular sem risco calculado')."
+            ),
+            por_que_importa=(
+                "As travas oficiais BASA #09/#25 (PIOR_RISCO — MOTOR §6.1) bloqueiam a "
+                "contratação quando o titular está sem risco calculado ou com rating fora "
+                "da escala oficial AA..H (numérica 1..9), mesmo sem apontamento cadastral."
+            ),
+            como_resolver=(
+                "Obter/registrar o rating de risco do titular na escala AA..H (ou 1..9) "
+                "junto à agência BASA antes da contratação."
+            ),
+        ))
+
     if scr_rest.get("bloqueado_por_restritivo_cadastral"):
         ativos_cad = [
             x for x in _as_list(scr_rest.get("restricoes_ativas"))
@@ -766,6 +795,26 @@ def _build_verificacoes(
             como_resolver=(
                 "Executar nova consulta consolidada (SERASA, CADIN, CIOB e SCR) na data do "
                 "protocolo e atualizar data_consulta antes do envio ao banco."
+            ),
+        ))
+
+    # AUD-MET-12: antes da contratação, rating ausente/inválido/"sem risco
+    # calculado" é pendência explícita de verificação (nunca silêncio).
+    if fase_processo != "contratacao" and scr_rest.get("rating_pendente") and scr_rest.get("informado"):
+        pend_rt = _as_list(scr_rest.get("pendencias_rating"))
+        itens.append(_achado(
+            item=(
+                "Rating de risco BASA do titular pendente — informar antes da "
+                "contratação (escala AA..H ou 1..9)."
+            ),
+            por_que_importa=(
+                str(pend_rt[0]) if pend_rt else
+                "MOTOR §6.1 #09/#25: titular sem risco calculado não contrata — "
+                "a pendência precisa estar resolvida na fase de contratação."
+            ),
+            como_resolver=(
+                "Obter/registrar o rating de risco do titular na escala AA..H "
+                "(ou 1..9) junto à agência BASA antes da contratação."
             ),
         ))
 
@@ -1144,6 +1193,7 @@ def build_credit_review(
         checklist = {"linhas_resolvidas": [], "checklist": []}
 
     checkup_basa = build_checkup_basa(result, inp)
+    fase_processo = str(inputs_dict.get("fase_processo") or "").strip().lower()
     endiv_scr = (
         result.get("endividamento_scr")
         if isinstance(result.get("endividamento_scr"), dict)
@@ -1154,6 +1204,7 @@ def build_credit_review(
             autorizacao_scr_assinada=inputs_dict.get("autorizacao_scr_assinada"),
             data_protocolo_ref=inputs_dict.get("data_documento") or None,
             deduzir_divida_previa_cfads=bool(inputs_dict.get("deduzir_divida_previa_cfads", True)),
+            fase_processo=fase_processo,
         )
     )
     estrutura_soc = (
@@ -1161,6 +1212,7 @@ def build_credit_review(
         if isinstance(result.get("estrutura_societaria"), dict)
         else avaliar_estrutura_societaria(inputs_dict, result)
     )
+
     socio_decl = getattr(inp, "socioambiental", None)
     if not isinstance(socio_decl, dict) or not socio_decl:
         socio_decl = inputs_dict.get("socioambiental")
@@ -1169,8 +1221,6 @@ def build_credit_review(
         if isinstance(socio_decl, dict) and socio_decl
         else None
     )
-
-    fase_processo = str(inputs_dict.get("fase_processo") or "").strip().lower()
 
     bloqueadores = _build_bloqueadores(
         missing, solv, enq_presente, enq, razao_social, cnpj,

@@ -247,7 +247,6 @@ def test_AUD_MET_04_participantes_to_float_ptbr():
     assert ps._to_float("250.000") == 250_000.0
 
 
-@xfail_aud("AUD-MET-05")
 def test_AUD_MET_05_rating_invalido_ou_ausente_nao_passa_em_silencio():
     """MOTOR §6.1 #09/#25: 'sem risco calculado' ou risco > C bloqueia. Rating
     inválido/numérico (escala PIOR_RISCO 1..9) deve bloquear ou, no mínimo,
