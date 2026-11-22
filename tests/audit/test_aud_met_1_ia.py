@@ -380,7 +380,37 @@ def test_AUD_MET_24_ocr_sinaliza_truncamento(monkeypatch):
     )
 
 
-@xfail_aud("AUD-MET-25")
 def test_AUD_MET_25_sanitize_pii_nao_destroi_valores_monetarios():
     clean, tipos = bot_brain.sanitize_pii("financiamento de 1234567890 reais")
     assert "phone" not in tipos, "valor de 10 dígitos mascarado como telefone"
+    assert "1234567890" in clean
+
+
+def test_AUD_MET_25_telefone_com_contexto_ou_separadores_continua_mascarado():
+    casos = [
+        "ligue (63) 98450-5563",
+        "fone 63984505563",
+        "whats: 63 98450 5563",
+        "contato +55 63 98450-5563",
+        "tel 6332151234",
+        "63 3215-1234",
+        "63984505563 é o número",
+    ]
+    for caso in casos:
+        clean, tipos = bot_brain.sanitize_pii(caso)
+        assert any(t in tipos for t in ("phone", "cpf")), caso
+        assert not re.search(r"\d{4}[- ]?\d{4}", clean), (caso, clean)
+    for caso in ("tel 6332151234", "ligue (63) 98450-5563", "63 3215-1234"):
+        assert "phone" in bot_brain.sanitize_pii(caso)[1], caso
+
+
+def test_AUD_MET_25_valores_monetarios_preservados():
+    for caso in (
+        "financiamento de 1234567890 reais",
+        "investimento de R$ 6398450556 no projeto",
+        "capex 2112345678,50 reais",
+        "faturamento 4512345678 anuais",
+    ):
+        clean, tipos = bot_brain.sanitize_pii(caso)
+        assert "phone" not in tipos, caso
+        assert clean == caso, (caso, clean)

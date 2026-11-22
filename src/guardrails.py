@@ -298,11 +298,27 @@ def rehydrate_pii(text: str, mapping: Mapping[str, str]) -> str:
 # 3. Sanitização LGPD de texto livre + fronteira de provedores :free
 # ---------------------------------------------------------------------------
 
+# Telefone (AUD-MET-25): exige contexto, para não mascarar valores monetários
+# de 10-11 dígitos ("financiamento de 1234567890 reais"). Três formas aceitas:
+#   1. palavra-chave (tel|fone|celular|whats|zap) + DDD válido + número;
+#   2. DDD entre parênteses ou seguido de separador + separador interno
+#      (``(63) 98450-5563``, ``63 3215-1234``, ``+55 63 98450-5563``);
+#   3. corrida sem separadores só com DDD válido + prefixo ``9`` (11 dígitos),
+#      fora de contexto monetário (``R$``, vírgula/ponto decimal).
+_DDD = r"(?:1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])"
+_PHONE_RE = re.compile(
+    rf"(?i:\b(?:tel(?:efone)?|fone|cel(?:ular)?|whats(?:app)?|zap)\b[\s:.\-nº°]*)"
+    rf"(?:\+?55[\s-]?)?\(?{_DDD}\)?[\s.-]?9?\d{{4}}[-.\s]?\d{{4}}(?![\d])"
+    rf"|(?<![\d.,])(?:\+?55[\s-]?)?(?:\({_DDD}\)[\s.-]?|{_DDD}[\s.-])"
+    rf"9?\d{{4}}[-.\s]\d{{4}}(?!\d)"
+    rf"|(?<![\d.,$])(?<!\$\s)(?:\+?55)?{_DDD}9\d{{8}}(?!\d|[.,]\d)"
+)
+
 _PII_PATTERNS: Tuple[Tuple[str, "re.Pattern[str]", str], ...] = (
     ("cnpj", re.compile(r"\b\d{2}[.\s]?\d{3}[.\s]?\d{3}[/\s]?\d{4}[-\s]?\d{2}\b"), "[cnpj_removido]"),
     ("cpf", re.compile(r"\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}\b"), "[cpf_removido]"),
     ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[email_removido]"),
-    ("phone", re.compile(r"\b\(?\d{2}\)?[.\s]?9?\d{4}[-.\s]?\d{4}\b"), "[fone_removido]"),
+    ("phone", _PHONE_RE, "[fone_removido]"),
     ("rg", re.compile(
         r"\b\d{1,2}\.\d{3}\.\d{3}-[\dXx]\b|\bRG[\s:nº°.]*\d[\d.\-Xx]{5,11}",
         re.IGNORECASE), "[rg_removido]"),
