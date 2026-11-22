@@ -922,3 +922,9 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes**: removidos xfails AUD-MET-01, AUD-MET-02 (NaN de entrada) e AUD-MET-08 (erros tipados, FIX-MET-24 coberto); `tests/test_engine_domain_validation.py` (+24). `pytest -q` → 1406 passed, 61 xfailed; `python -m src.cli --self-test` → exit 0 (Golden Master intacto).
 - **Consumo AWS do ciclo**: `US$ 0,00`.
 - **Próxima frente candidata**: `FIX-MET-02` (NaN/∞ no parecer de `credit_review`).
+
+## Ciclo auto-dev — FIX-MET-02 NaN/∞ fail-closed no parecer (`2026-11-22`)
+- **Frente (Fila FIX-MET-02 — P0 `#backend`)**: AUD-MET-02 — KPI núcleo não-finito (vpl/tir/dscr = NaN) injetado em resultado válido produzia parecer `seguir`.
+- **Implementação**: `src/credit_review.py` — `_num()` rejeita NaN/±∞ (`math.isfinite`), novo `_kpis_nao_finitos()` e bloqueador `"Resultado do motor inválido (NaN/∞) em KPI núcleo."` (VPL, TIR, VP fluxos, ICSD médio/anual, DSCR mínimo, resíduo e totais Usos/Fontes/financiamento). `src/checkup_basa.py::_num` e `_to_float` de `endividamento_scr`/`participantes_societario` também rejeitam ∞. Entradas NaN (preço/TMA) já eram barradas por FIX-MET-01.
+- **Testes**: removido xfail `AUD-MET-02` restante; +11 testes em `tests/audit/test_aud_met_1_motor.py`. `pytest -q` → 1417 passed, 60 xfailed; `python -m src.cli --self-test` → exit 0 (Golden Master intacto).
+- **Consumo AWS do ciclo**: `US$ 0,00`.

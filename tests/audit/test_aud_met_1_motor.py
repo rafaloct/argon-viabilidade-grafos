@@ -199,7 +199,6 @@ def test_AUD_MET_02_nan_nunca_resulta_em_seguir(campo):
     assert parecer == credit_review.PARECER_TRAVAR, f"{campo}=NaN → {parecer!r}"
 
 
-@xfail_aud("AUD-MET-02")
 def test_AUD_MET_02_resultado_com_nan_nos_kpis_trava_parecer():
     inp, res = _ev()
     res = copy.deepcopy(res)
@@ -388,3 +387,27 @@ def test_AUD_MET_12_parecer_trava_quando_comprometimento_excede_teto_oficial():
     assert ck["comprometimento_maximo_pct"] > ck["teto_comprometimento_pct"]  # pré-condição
     assert res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] < 0  # pré-condição
     assert credit_review.build_credit_review(res, inp)["parecer"] == credit_review.PARECER_TRAVAR
+
+
+@pytest.mark.parametrize("secao,chave", [
+    ("indicadores_viabilidade", "vpl_liquido_12aa_rs"),
+    ("indicadores_viabilidade", "tir_interna_6_anos_pct"),
+    ("solvencia_bancaria", "media_icsd_cfads"),
+])
+@pytest.mark.parametrize("valor", [float("nan"), float("inf"), float("-inf")])
+def test_AUD_MET_02_kpi_nao_finito_gera_bloqueador(secao, chave, valor):
+    inp, res = _ev()
+    res = copy.deepcopy(res)
+    res[secao][chave] = valor
+    rv = credit_review.build_credit_review(res, inp)
+    assert rv["parecer"] == credit_review.PARECER_TRAVAR
+    assert any("inválido" in b["item"] for b in rv["bloqueadores"])
+
+
+def test_AUD_MET_02_num_rejeita_nan_e_inf():
+    from src import checkup_basa
+    for fn in (credit_review._num, checkup_basa._num):
+        assert not fn(float("nan")) and not fn(float("inf")) and not fn(float("-inf"))
+        assert fn(0.0) and fn(1) and not fn(True)
+    assert endividamento_scr._to_float(float("inf")) == 0.0
+    assert ps._to_float(float("inf")) == 0.0

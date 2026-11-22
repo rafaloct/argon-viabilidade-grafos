@@ -24,6 +24,7 @@ e cada achado carrega ``por_que_importa`` + ``como_resolver``.
 from __future__ import annotations
 
 import dataclasses
+import math
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.checklist_documental import (
@@ -90,7 +91,37 @@ def _inputs_dict(inp: Any) -> Dict[str, Any]:
 
 
 def _num(v: Any) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _nao_finito(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and not math.isfinite(v)
+
+
+_KPIS_NUCLEO = (
+    ("indicadores_viabilidade", "vpl_liquido_12aa_rs"),
+    ("indicadores_viabilidade", "tir_interna_6_anos_pct"),
+    ("indicadores_viabilidade", "vp_fluxos_descontados_rs"),
+    ("solvencia_bancaria", "media_icsd_cfads"),
+    ("solvencia_bancaria", "invariante_usos_fontes_residuo_rs"),
+    ("usos_e_fontes", "financiamento_fomento_rs"),
+    ("usos_e_fontes", "usos_total_rs"),
+    ("usos_e_fontes", "fontes_total_rs"),
+)
+
+
+def _kpis_nao_finitos(result: Dict[str, Any]) -> List[str]:
+    achados: List[str] = []
+    for secao, chave in _KPIS_NUCLEO:
+        if _nao_finito(_as_dict(result.get(secao)).get(chave)):
+            achados.append(f"{secao}.{chave}")
+    solv = _as_dict(result.get("solvencia_bancaria"))
+    if _nao_finito(_as_dict(solv.get("politica")).get("dscr_minimo_observado")):
+        achados.append("solvencia_bancaria.politica.dscr_minimo_observado")
+    for chave in ("icsd_cfads_ano_a_ano", "icsd_ano_a_ano"):
+        if any(_nao_finito(v) for v in _as_list(solv.get(chave))):
+            achados.append(f"solvencia_bancaria.{chave}")
+    return achados
 
 
 def _as_dict(v: Any) -> Dict[str, Any]:
@@ -174,8 +205,23 @@ def _build_bloqueadores(
     endiv_scr: Optional[Dict[str, Any]] = None,
     estrutura_soc: Optional[Dict[str, Any]] = None,
     socio_packet: Optional[Dict[str, Any]] = None,
+    kpis_nao_finitos: Optional[List[str]] = None,
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
+
+    if kpis_nao_finitos:
+        itens.append(_achado(
+            item="Resultado do motor inválido (NaN/∞) em KPI núcleo.",
+            por_que_importa=(
+                "Valor não-finito em " + ", ".join(kpis_nao_finitos) + " — "
+                "toda comparação com NaN/∞ é falsa e nenhuma regra de crédito "
+                "dispararia; um 'seguir' seria erro silencioso convertido em aprovação."
+            ),
+            como_resolver=(
+                "Corrigir a entrada que gerou o valor inválido (divisão por zero, "
+                "preço/TMA não numéricos) e reavaliar o projeto no motor."
+            ),
+        ))
 
     if not tem_resultado:
         itens.append(_achado(
@@ -999,7 +1045,7 @@ def build_credit_review(
     bloqueadores = _build_bloqueadores(
         missing, solv, enq_presente, enq, razao_social, cnpj,
         tem_resultado, tem_divida, endiv_scr=endiv_scr, estrutura_soc=estrutura_soc,
-        socio_packet=socio_packet,
+        socio_packet=socio_packet, kpis_nao_finitos=_kpis_nao_finitos(result),
     )
     verificacoes = _build_verificacoes(
         solv, politica, indic, usos, aud, template,

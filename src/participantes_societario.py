@@ -21,6 +21,7 @@ Invariante Golden Master:
 
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
@@ -154,7 +155,7 @@ def _to_float(val: Any, default: float = 0.0) -> float:
     if val is None or isinstance(val, bool):
         return default
     if isinstance(val, (int, float)):
-        return float(val) if val == val else default
+        return float(val) if math.isfinite(val) else default
     txt = str(val).strip().replace("R$", "").replace("%", "").strip()
     if not txt:
         return default
@@ -167,7 +168,7 @@ def _to_float(val: Any, default: float = 0.0) -> float:
         txt = txt.replace(",", ".")
     try:
         out = float(txt)
-        return out if out == out else default
+        return out if math.isfinite(out) else default
     except ValueError:
         return default
 
@@ -176,7 +177,7 @@ def _to_optional_float(val: Any) -> Optional[float]:
     if val is None or val == "" or isinstance(val, bool):
         return None
     if isinstance(val, (int, float)):
-        return float(val) if val == val else None
+        return float(val) if math.isfinite(val) else None
     txt = str(val).strip().replace("R$", "").replace("%", "").strip()
     if not txt:
         return None

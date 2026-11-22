@@ -17,6 +17,7 @@ documentos HTML/PDF e planilha XLSX.
 from __future__ import annotations
 
 import dataclasses
+import math
 from typing import Any, Dict, List, Optional
 
 # Limiares normativos oficiais (BASA / Planilha Projeto Econômico / PRONAF V1.1)
@@ -47,7 +48,7 @@ FONTE_NORMATIVA_CHECKUP = (
 
 
 def _num(v: Any) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def _as_dict(v: Any) -> Dict[str, Any]:
