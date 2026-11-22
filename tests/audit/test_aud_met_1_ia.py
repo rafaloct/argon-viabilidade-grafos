@@ -151,7 +151,6 @@ def test_AUD_MET_14_polimento_rejeita_afirmacao_nova_sem_digito(monkeypatch):
     assert tok_re  # silencia linter
 
 
-@xfail_aud("AUD-MET-15")
 def test_AUD_MET_15_grounding_cobre_numeros_de_um_digito_e_por_extenso(monkeypatch):
     out, _ = _bot_reply(
         monkeypatch,
@@ -162,7 +161,6 @@ def test_AUD_MET_15_grounding_cobre_numeros_de_um_digito_e_por_extenso(monkeypat
     )
 
 
-@xfail_aud("AUD-MET-15")
 def test_AUD_MET_15_grounding_nao_confunde_cifras_com_mesmos_digitos():
     """O grounding compara só dígitos: 'R$ 10.000,00' (dez mil) colide com
     'R$ 1.000.000' (um milhão) — mesmos dígitos '1000000'."""

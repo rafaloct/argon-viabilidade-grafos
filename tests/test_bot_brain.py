@@ -185,6 +185,125 @@ def test_ground_reply_literais_normativos_livres():
     assert "7.827/1989" in out
 
 
+def _chunk(texto: str):
+    return bot_brain.KnowledgeChunk(
+        id="x", titulo="t", fonte="f", texto=texto, resposta_curta=texto,
+    )
+
+
+def test_ground_reply_remove_anos_sem_fonte():
+    chunks = [_chunk("O FNO é operado pelo Banco da Amazônia.")]
+    out, removed = bot_brain.ground_reply(
+        "O prazo é de 9 anos. A carência é de 5 anos. Fale com seu gerente.",
+        chunks,
+    )
+    assert removed == 2
+    assert "9 anos" not in out and "5 anos" not in out
+    assert "gerente" in out
+
+
+def test_ground_reply_remove_por_extenso_sem_fonte():
+    chunks = [_chunk("O FNO é operado pelo Banco da Amazônia.")]
+    out, removed = bot_brain.ground_reply(
+        "Os juros são de três por cento ao ano. Fale com seu gerente.", chunks
+    )
+    assert removed == 1
+    assert "três por cento" not in out
+
+
+def test_ground_reply_nao_colide_cifras_mesmos_digitos():
+    chunks = [_chunk("Teto de R$ 1.000.000 para a linha.")]
+    out, removed = bot_brain.ground_reply(
+        "O teto é de R$ 10.000,00. E o limite é R$ 1.000.000.", chunks
+    )
+    assert removed == 1
+    assert "R$ 1.000.000" in out and "10.000,00" not in out
+
+
+def test_ground_reply_nao_confunde_decimal_com_inteiro():
+    chunks = [_chunk("A garantia é 130% do financiamento.")]
+    out, removed = bot_brain.ground_reply("O índice ficou em 1,30.", chunks)
+    assert removed == 1
+
+
+def test_ground_reply_anos_equivale_meses():
+    chunks = [_chunk("Prazo de 3 anos para pagar.")]
+    out, removed = bot_brain.ground_reply("São 36 meses de prazo.", chunks)
+    assert removed == 0
+    chunks = [_chunk("Prazo de 36 meses para pagar.")]
+    out, removed = bot_brain.ground_reply("São 3 anos de prazo.", chunks)
+    assert removed == 0
+
+
+def test_ground_reply_milhoes_e_por_extenso():
+    chunks = [_chunk("Teto de R$ 2.000.000 pela linha.")]
+    out, removed = bot_brain.ground_reply(
+        "O teto é R$ 2 milhões. Ou seja, dois milhões de reais.", chunks
+    )
+    assert removed == 0
+
+
+def test_ground_reply_por_extenso_com_fonte():
+    chunks = [_chunk("Carência de 12 meses.")]
+    out, removed = bot_brain.ground_reply(
+        "A carência é de doze meses. Não é treze meses.", chunks
+    )
+    assert removed == 1
+    assert "doze meses" in out and "treze meses" not in out
+
+
+def test_ground_reply_um_banco_intacto():
+    chunks = [_chunk("O FNO é um banco de fomento regional.")]
+    out, removed = bot_brain.ground_reply(
+        "Procure um banco da sua cidade.", chunks
+    )
+    assert removed == 0
+    assert "um banco" in out
+
+
+def test_ground_reply_referencia_legal_livre():
+    chunks = [_chunk("Texto sem números relevantes.")]
+    out, removed = bot_brain.ground_reply(
+        "O FNO foi criado pela Lei nº 7.827/1989.", chunks
+    )
+    assert removed == 0
+
+
+def test_ground_reply_allowlist_so_como_numero_nu():
+    chunks = [_chunk("Plano Tocantins 2045.")]
+    out, removed = bot_brain.ground_reply("O horizonte é 2045.", chunks)
+    assert removed == 0
+    out, removed = bot_brain.ground_reply("O crescimento foi de 2045%.", chunks)
+    assert removed == 1
+    out, removed = bot_brain.ground_reply("O salário é R$ 1.700.", chunks)
+    assert removed == 1
+
+
+def test_ground_reply_um_digito_sem_unidade_livre():
+    chunks = [_chunk("Texto sem números relevantes.")]
+    out, removed = bot_brain.ground_reply(
+        "Siga este 1 passo. São só 2 passos no total.", chunks
+    )
+    assert removed == 0
+
+
+@pytest.mark.parametrize(
+    "frase, valor",
+    [
+        ("vinte e cinco", 25),
+        ("cento e vinte", 120),
+        ("dois mil e quinhentos", 2500),
+        ("três mil e duzentos", 3200),
+        ("dez mil", 10000),
+        ("um milhão", 10**6),
+        ("dois milhões", 2 * 10**6),
+        ("nove", 9),
+    ],
+)
+def test_words_value(frase, valor):
+    assert bot_brain._words_value(frase) == valor
+
+
 # ---------------------------------------------------------------------------
 # responder — orquestração completa
 # ---------------------------------------------------------------------------

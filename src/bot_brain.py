@@ -37,9 +37,10 @@ import re
 import time
 import unicodedata
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional, Tuple
 
-from src import aws_bedrock, contextual_help, coach, guardrails, legal, plain_language
+from src import aws_bedrock, contextual_help, coach, guardrails, legal, numparse, plain_language
 
 BOT_BRAIN_VERSION = "1.0.0"
 
@@ -454,32 +455,154 @@ def detect_escalation(text: str) -> Optional[str]:
 # 5. Grounding numérico — número na resposta só se vier de uma fonte
 # ---------------------------------------------------------------------------
 
-# Literais numéricos com peso semântico: R$ X, X%, NN.NNN.NNN, números >= 10
-# e anos. Dígitos soltos ("1 frase") não entram — evita poda excessiva.
-_NUM_ATOM_RE = re.compile(
-    r"R\$\s*[\d.,]+|\d{1,3}(?:[.,]\d+)*\s*%|\b\d{1,3}(?:\.\d{3})+\b|\b\d{2,}\b"
+# Átomos TIPADOS (unidade, Decimal): R$, %, x, meses (anos×12), dias, número nu
+# (>= 2 dígitos) e referências normativas "7.827/1989". Números de 1 dígito só
+# entram quando acompanhados de unidade; por extenso é convertido antes.
+_NUM = r"\d+(?:\.\d{3})*(?:,\d+)?|\d+(?:[.,]\d+)?"
+_LEGAL_REF_RE = re.compile(r"\b\d{1,3}(?:\.\d{3})*/\d{4}\b")
+_MONEY_RE = re.compile(
+    rf"R\$\s*({_NUM})(?:\s*(milh(?:ão|ões|ao|oes)|bilh(?:ão|ões|ao|oes)|mil))?", re.IGNORECASE
+)
+_PCT_RE = re.compile(rf"({_NUM})\s*%")
+_MULT_RE = re.compile(rf"({_NUM})\s*(?:x|vezes)\b", re.IGNORECASE)
+_TIME_RE = re.compile(rf"({_NUM})\s*(anos?|mes(?:es)?|mês|dias?)\b", re.IGNORECASE)
+_BARE_RE = re.compile(rf"(?<![\d.,])({_NUM})(?![\d.,]*\d)")
+_MONEY_SCALE = {
+    "mil": 10**3,
+    "milhão": 10**6, "milhões": 10**6, "milhao": 10**6, "milhoes": 10**6,
+    "bilhão": 10**9, "bilhões": 10**9, "bilhao": 10**9, "bilhoes": 10**9,
+}
+
+_WORD_VAL = {
+    "zero": 0, "um": 1, "uma": 1, "dois": 2, "duas": 2, "três": 3, "tres": 3,
+    "quatro": 4, "cinco": 5, "seis": 6, "sete": 7, "oito": 8, "nove": 9,
+    "dez": 10, "onze": 11, "doze": 12, "treze": 13, "catorze": 14,
+    "quatorze": 14, "quinze": 15, "dezesseis": 16, "dezessete": 17,
+    "dezoito": 18, "dezenove": 19, "vinte": 20, "trinta": 30, "quarenta": 40,
+    "cinquenta": 50, "sessenta": 60, "setenta": 70, "oitenta": 80,
+    "noventa": 90, "cem": 100, "cento": 100, "duzentos": 200, "duzentas": 200,
+    "trezentos": 300, "trezentas": 300, "quatrocentos": 400,
+    "quatrocentas": 400, "quinhentos": 500, "quinhentas": 500,
+    "seiscentos": 600, "seiscentas": 600, "setecentos": 700,
+    "setecentas": 700, "oitocentos": 800, "oitocentas": 800,
+    "novecentos": 900, "novecentas": 900,
+}
+_WORD_MULT = {"mil": 10**3, "milhão": 10**6, "milhao": 10**6, "milhões": 10**6,
+              "milhoes": 10**6, "bilhão": 10**9, "bilhao": 10**9,
+              "bilhões": 10**9, "bilhoes": 10**9}
+_NUMWORD = "|".join(sorted([*_WORD_VAL, *_WORD_MULT], key=len, reverse=True))
+_WORDS_RE = re.compile(
+    rf"\b((?:{_NUMWORD})(?:\s+(?:e\s+|de\s+)?(?:{_NUMWORD}))*)\s+(?:de\s+)?"
+    r"(por\s+cento|anos?|mes(?:es)?|mês|dias?|vezes|reais|real)\b",
+    re.IGNORECASE,
 )
 
 
-def _digits(lit: str) -> str:
-    return re.sub(r"\D", "", lit)
+def _words_value(phrase: str) -> int:
+    total = cur = 0
+    for w in re.findall(r"[^\W\d_]+", phrase.lower()):
+        if w in _WORD_VAL:
+            cur += _WORD_VAL[w]
+        elif w in _WORD_MULT:
+            m = _WORD_MULT[w]
+            cur = (cur or 1) * m
+            if m >= 10**6:
+                total, cur = total + cur, 0
+    return total + cur
+
+
+def _spelled_to_digits(text: str) -> str:
+    """Converte 'três por cento'→'3%', 'nove anos'→'9 anos', 'dez mil reais'→
+    'R$ 10000' (só quando há unidade; 'um banco' permanece intacto)."""
+    def _sub(m: "re.Match[str]") -> str:
+        n = _words_value(m.group(1))
+        unit = re.sub(r"\s+", " ", m.group(2).lower())
+        if unit == "por cento":
+            return f"{n}%"
+        if unit in ("reais", "real"):
+            return f"R$ {n}"
+        if unit == "vezes":
+            return f"{n}x"
+        return f"{n} {unit}"
+    return _WORDS_RE.sub(_sub, text)
+
+
+def _dec(raw: str) -> Optional[Decimal]:
+    try:
+        return Decimal(str(numparse.parse_number(raw, dot_thousands=True)))
+    except (ValueError, InvalidOperation):
+        return None
+
+
+def _extract_atoms(text: str) -> set:
+    """Átomos ``(unidade, Decimal)`` normalizados do texto (já com por-extenso
+    convertido). Unidades: 'R$', '%', 'x', 'm' (meses), 'd' (dias), 'ref'
+    (norma, valor=str) e 'n' (número nu >= 2 dígitos)."""
+    t = _spelled_to_digits(text or "")
+    atoms: set = set()
+
+    def _take(rx, fn):
+        nonlocal t
+        for m in rx.finditer(t):
+            fn(m)
+        t = rx.sub(" ", t)
+
+    _take(_LEGAL_REF_RE, lambda m: atoms.add(("ref", m.group(0))))
+
+    def _money(m):
+        v = _dec(m.group(1))
+        if v is None:
+            return
+        v *= _MONEY_SCALE.get((m.group(2) or "").lower(), 1)
+        atoms.add(("R$", v))
+    _take(_MONEY_RE, _money)
+
+    def _typed(unit):
+        def _f(m):
+            v = _dec(m.group(1))
+            if v is None:
+                return
+            u = unit
+            if unit == "t":
+                w = m.group(2).lower()
+                if w.startswith("dia"):
+                    u = "d"
+                else:
+                    u = "m"
+                    if w.startswith("ano"):
+                        v *= 12
+            atoms.add((u, v))
+        return _f
+    _take(_PCT_RE, _typed("%"))
+    _take(_MULT_RE, _typed("x"))
+    _take(_TIME_RE, _typed("t"))
+
+    for m in _BARE_RE.finditer(t):
+        raw = m.group(1)
+        v = _dec(raw)
+        if v is not None and (len(re.sub(r"\D", "", raw)) >= 2):
+            atoms.add(("n", v))
+    return atoms
 
 
 def _allowed_numbers(chunks: List[KnowledgeChunk]) -> set:
-    """Conjunto normalizado de átomos numéricos permitidos (das fontes +
-    literais normativos do allowlist do guardrails)."""
-    allowed = set()
+    """Conjunto de átomos tipados permitidos (das fontes + literais
+    normativos do allowlist do guardrails, que valem só como número nu/ref)."""
+    allowed: set = set()
     for ch in chunks:
-        blob = f"{ch.titulo} {ch.fonte} {ch.texto} {ch.resposta_curta}"
-        for m in _NUM_ATOM_RE.finditer(blob):
-            d = _digits(m.group(0))
-            if d:
-                allowed.add(d)
+        allowed |= _extract_atoms(f"{ch.titulo} {ch.fonte} {ch.texto} {ch.resposta_curta}")
     for literal in guardrails.NORMATIVE_LITERAL_ALLOWLIST:
-        d = _digits(literal)
-        if d:
-            allowed.add(d)
+        allowed |= _extract_atoms(literal)
     return allowed
+
+
+def _atom_grounded(atom: Tuple[str, Any], allowed: set) -> bool:
+    if atom in allowed:
+        return True
+    unit, val = atom
+    if unit == "n":
+        return any(v == val for _u, v in allowed if _u != "ref")
+    return False
 
 
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
@@ -489,9 +612,10 @@ def ground_reply(text: str, chunks: List[KnowledgeChunk]) -> Tuple[str, int]:
     """Remove sentenças da resposta com cifras ausentes das fontes.
 
     Aplicada DEPOIS do LLM e ANTES do envio — a Lei de Ferro (motor como
-    única autoridade numérica) traduzida para o chat: toda cifra na resposta
-    precisa constar literalmente de um dos chunks recuperados (ou da
-    allowlist normativa). Retorna ``(texto_podado, n_removidas)``.
+    única autoridade numérica) traduzida para o chat: todo átomo tipado
+    (unidade, valor) da resposta precisa existir num dos chunks recuperados
+    (ou na allowlist normativa, que vale só como número nu/ref).
+    Retorna ``(texto_podado, n_removidas)``.
     """
     if not text:
         return "", 0
@@ -502,12 +626,9 @@ def ground_reply(text: str, chunks: List[KnowledgeChunk]) -> Tuple[str, int]:
         sent = sent.strip()
         if not sent:
             continue
-        ungrounded = False
-        for m in _NUM_ATOM_RE.finditer(sent):
-            d = _digits(m.group(0))
-            if d and d not in allowed:
-                ungrounded = True
-                break
+        ungrounded = any(
+            not _atom_grounded(atom, allowed) for atom in _extract_atoms(sent)
+        )
         if ungrounded:
             removed += 1
         else:
