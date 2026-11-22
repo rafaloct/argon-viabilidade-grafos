@@ -974,5 +974,22 @@
   "evidencias": "pytest -q => 1605 passed, 31 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); xfail strict AUD-MET-11 removido; smoke preco=2,053 => DSCR 1,32 / comprometimento 75,76% => interna True, BASA False, consolidado False (motor+resumo+markdown); card GARANTIAS e tooltip ICSD sem regra unica",
   "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; motor deterministico)",
   "commit": "c0d8b6b"
+ },
+ "fix_met_18_extracao_voz_decimais_lastro_proveniencia": {
+  "escopo": "FIX-MET-18 (fila, P0 #backend) — AUD-MET-18: extrator deterministico truncava decimais ('30,50'->30,0; '12,75'->12,0) e _find_product capturava lixo ('Queijo Por'); LLM aceitava capacidade=inf, preco=3.000.000 e municipio inventado com verbatim_quote=160 primeiros chars (proveniencia ficticia); STT virava wav silencioso p/ audio/aac, audio/mp4 e octet-stream.",
+  "causa_raiz": [
+   "specs de preco/custo usavam '\\\\d+' sem decimais; _find_product '(?:\\\\s+\\\\w+)?' engolia stopwords",
+   "_nodes_from_llm_json sem isfinite/faixa/lastro — todo valor do JSON virava no confiavel",
+   "audio_format_for_media_type default 'wav' escondia MIME desconhecido do cliente e do provider"
+  ],
+  "entregue": [
+   "ai_flows: specs com _NUM+numparse (decimais preservados); _find_product com stopword guard; _literal_number_patterns cobre 30/30,50/1.500/1,500/6 mil/3 milhoes com fronteira de digito",
+   "_nodes_from_llm_json: numerico exige isfinite+faixa por no+citacao literal no relato, senao confidence<=0,3+requer_confirmacao=True; verbatim_quote=trecho real com o valor; produto/municipio sem lastro literal descartados (produto aceita palavra significativa com flag)",
+   "ExtractedFieldConfidence.requer_confirmacao (novo campo); run-e2e-cycle pula nos flagados (sem etapa de confirmacao nesse fluxo)",
+   "audio_transcribe: media type nao mapeado => None (nunca wav silencioso); api: /ai/voice-extract-audio => HTTP 415 com allowlist; SPA: chip 'confirme' quando flag ativo"
+  ],
+  "evidencias": "pytest -q => 1611 passed, 28 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); 3 xfail strict AUD-MET-20 removidos; novo teste endpoint 415; smoke: '30,50'->30,5, '12,75'->12,75, 'Queijo Por'->'Queijo', cap=inf descartado, preco=3M conf0,3+flag+verbatim vazio, municipio inventado ausente",
+  "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; motor deterministico)",
+  "commit": "f676420"
  }
 }
