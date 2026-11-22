@@ -361,12 +361,11 @@ def test_AUD_CONF_04_export_google_doc_nao_deveria_ser_editavel_por_qualquer_um_
     assert default_share == "restricted"
 
 
-@xfail_aud("AUD-CONF-05")
 def test_AUD_CONF_05_operadores_nao_e_legivel_por_anon():
-    """``operadores_read_anon`` (migration 006) concede SELECT a ``anon``
-    sem Authorization — nome, e-mail e papel de toda a equipe de apoio
-    (gestão/operadores do Desenvolve TO) ficam listáveis via PostgREST com
-    a chave anon pública, sem nenhuma sessão."""
+    """FIX: a policy ``operadores_read_anon`` deixou de existir na migration
+    006 — nome, e-mail e papel da equipe de apoio não são mais enumeráveis
+    via PostgREST com a chave anon pública. O grant de ``anon`` sobre a
+    tabela também foi removido (defesa em profundidade)."""
     sql = _sql("006_operadores_auth.sql")
     m = re.search(
         r'CREATE POLICY operadores_read_anon ON viabilidade_graph\.operadores\s+'
@@ -377,6 +376,82 @@ def test_AUD_CONF_05_operadores_nao_e_legivel_por_anon():
         "policy 'operadores_read_anon' concede SELECT a anon na tabela "
         "operadores (nome/e-mail/papel da equipe listáveis sem sessão)"
     )
+    assert not re.search(
+        r"GRANT [^\n]*ON viabilidade_graph\.operadores TO [^\n]*anon", sql
+    ), "GRANT para anon em operadores permanece na migration 006"
+
+
+def test_migration_015_operadores_deny_anon_controle():
+    """FIX-CONF-05: a migration 015 derruba a policy legada em bancos que já
+    a aplicaram e revoga o GRANT de ``anon`` (inclui o herdado dos default
+    privileges da migration 002)."""
+    sql = _sql("015_operadores_deny_anon.sql")
+    assert re.search(
+        r"DROP POLICY IF EXISTS operadores_read_anon\s+ON viabilidade_graph\.operadores",
+        sql,
+    )
+    assert re.search(
+        r"REVOKE SELECT, INSERT, UPDATE, DELETE\s+ON viabilidade_graph\.operadores\s+FROM anon",
+        sql,
+    )
+
+
+def test_consulta_de_papel_usa_service_role_controle(monkeypatch):
+    """FIX-CONF-05: a consulta de papel em ``operadores`` prefere o client
+    service_role (a tabela não é mais legível por anon). Se o backend usasse
+    o client base/JWT aqui, o fake anon estouraria AssertionError."""
+    import asyncio
+
+    class _Svc:
+        def __init__(self):
+            self.used = False
+
+        def select(self, table, params=None):
+            self.used = True
+            return [{"nome": "A", "papel": "admin"}]
+
+    class _Anon:
+        def with_token(self, token):
+            return self
+
+        def select(self, *a, **k):
+            raise AssertionError("consulta de papel não deveria usar o client anon/user")
+
+    svc = _Svc()
+    monkeypatch.setattr(db, "get_client", lambda: _Anon())
+    monkeypatch.setattr(db, "get_service_role_client",
+                        lambda schema="viabilidade_graph": svc)
+    monkeypatch.setattr(auth, "verify_jwt", lambda token: {"id": "u1", "email": "a@b"})
+
+    ctx = asyncio.run(auth.require_role("leitor")(authorization="Bearer ok"))
+    assert svc.used and ctx.papel == "admin"
+
+
+def test_consulta_de_papel_fallback_jwt_operador_controle(monkeypatch):
+    """Sem SUPABASE_SERVICE_ROLE_KEY (estado atual do Dokploy — AUD-CONF-08
+    #manual), o fallback é o JWT do próprio operador: a policy
+    ``operadores_api`` (FOR ALL TO authenticated) cobre a leitura da linha."""
+    import asyncio
+
+    class _Base:
+        def __init__(self):
+            self.used = False
+
+        def with_token(self, token):
+            return self
+
+        def select(self, table, params=None):
+            self.used = True
+            return [{"nome": "B", "papel": "operador"}]
+
+    base = _Base()
+    monkeypatch.setattr(db, "get_client", lambda: base)
+    monkeypatch.setattr(db, "get_service_role_client",
+                        lambda schema="viabilidade_graph": None)
+    monkeypatch.setattr(auth, "verify_jwt", lambda token: {"id": "u1", "email": "a@b"})
+
+    ctx = asyncio.run(auth.require_role("leitor")(authorization="Bearer ok"))
+    assert base.used and ctx.papel == "operador"
 
 
 @xfail_aud("AUD-CONF-06")
