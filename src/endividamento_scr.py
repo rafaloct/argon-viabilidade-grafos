@@ -21,6 +21,8 @@ import math
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Tuple
 
+from src import numparse
+
 # 12 colunas oficiais do Quadro de Endividamento — SCR (Quadro_de_endividamento_SCR.xlsx)
 COLUNAS_QUADRO_SCR_OFICIAIS: Tuple[str, ...] = (
     "BANCO",
@@ -76,27 +78,14 @@ FONTE_NORMATIVA_SCR = (
 )
 
 
-def _to_float(val: Any, default: float = 0.0) -> float:
-    if val is None or isinstance(val, bool):
-        return default
-    if isinstance(val, (int, float)):
-        return float(val) if math.isfinite(val) else default
-    txt = str(val).strip().replace("R$", "").replace("%", "").strip()
-    if not txt:
-        return default
-    # Suporta formatos pt-BR ("1.234,56") e en-US ("1234.56")
-    if "," in txt and "." in txt:
-        if txt.rfind(",") > txt.rfind("."):
-            txt = txt.replace(".", "").replace(",", ".")
-        else:
-            txt = txt.replace(",", "")
-    elif "," in txt:
-        txt = txt.replace(",", ".")
-    try:
-        out = float(txt)
-        return out if math.isfinite(out) else default
-    except ValueError:
-        return default
+def _to_float(
+    val: Any,
+    default: float = 0.0,
+    errors: Optional[List[str]] = None,
+    campo: str = "",
+    **kw: Any,
+) -> float:
+    return numparse.to_float(val, default, errors=errors, campo=campo, **kw)
 
 
 def _to_int(val: Any, default: int = 0) -> int:
@@ -240,15 +229,22 @@ def _projetar_servico_contrato(
 def normalizar_divida_scr(raw: Dict[str, Any], n_years: int = 6) -> Dict[str, Any]:
     """Normaliza uma linha do Quadro de Endividamento SCR (12 colunas oficiais + BASA)."""
     d = raw if isinstance(raw, dict) else {}
+    errors: List[str] = []
 
     banco = str(d.get("banco") or d.get("instituicao") or "").strip()
     num_contrato = str(d.get("num_contrato") or d.get("numero_contrato") or "").strip()
     valor_contratado_rs = round(
-        max(0.0, _to_float(d.get("valor_contratado_rs", d.get("valor_rs", 0.0)))),
+        max(0.0, _to_float(
+            d.get("valor_contratado_rs", d.get("valor_rs", 0.0)),
+            errors=errors, campo="valor_contratado_rs",
+        )),
         2,
     )
     taxa_juros = round(
-        max(0.0, _to_float(d.get("taxa_juros", d.get("taxa_juros_aa", 0.0)))),
+        max(0.0, _to_float(
+            d.get("taxa_juros", d.get("taxa_juros_aa", 0.0)),
+            errors=errors, campo="taxa_juros", dot_thousands=False,
+        )),
         4,
     )
     finalidade = str(d.get("finalidade") or "").strip()
@@ -256,19 +252,31 @@ def normalizar_divida_scr(raw: Dict[str, Any], n_years: int = 6) -> Dict[str, An
     garantias_vinculadas = str(d.get("garantias_vinculadas") or "").strip()
     num_parcelas = _to_int(d.get("num_parcelas", d.get("numero_parcelas", 0)))
     valor_parcela_rs = round(
-        max(0.0, _to_float(d.get("valor_parcela_rs", d.get("valor_parcela", 0.0)))),
+        max(0.0, _to_float(
+            d.get("valor_parcela_rs", d.get("valor_parcela", 0.0)),
+            errors=errors, campo="valor_parcela_rs",
+        )),
         2,
     )
     data_prox_parcela = str(d.get("data_prox_parcela") or "").strip()
     saldo_devedor_rs = round(
-        max(0.0, _to_float(d.get("saldo_devedor_rs", d.get("saldo_devedor", 0.0)))),
+        max(0.0, _to_float(
+            d.get("saldo_devedor_rs", d.get("saldo_devedor", 0.0)),
+            errors=errors, campo="saldo_devedor_rs",
+        )),
         2,
     )
     data_vencimento_final = str(d.get("data_vencimento_final") or "").strip()
 
     basa_sn = _infer_basa_sn(banco, d.get("basa_sn"))
-    vencido_rs = round(max(0.0, _to_float(d.get("vencido_rs", 0.0))), 2)
-    prejuizo_rs = round(max(0.0, _to_float(d.get("prejuizo_rs", 0.0))), 2)
+    vencido_rs = round(
+        max(0.0, _to_float(d.get("vencido_rs", 0.0), errors=errors, campo="vencido_rs")),
+        2,
+    )
+    prejuizo_rs = round(
+        max(0.0, _to_float(d.get("prejuizo_rs", 0.0), errors=errors, campo="prejuizo_rs")),
+        2,
+    )
 
     periodicidade_raw = str(d.get("periodicidade_parcela") or "mensal").strip().lower()
     periodicidade = periodicidade_raw if periodicidade_raw in PERIODICIDADE_PARCELAS_ANO else "mensal"
@@ -310,6 +318,8 @@ def normalizar_divida_scr(raw: Dict[str, Any], n_years: int = 6) -> Dict[str, An
         "servico_anual_rs": servico_ano,
         "juros_anuais_rs": juros_ano,
         "amortizacao_anual_rs": amort_ano,
+        # Mensagens de parsing monetário (AUD-MET-04)
+        "avisos_parse": errors,
     }
 
 
@@ -517,7 +527,14 @@ def avaliar_endividamento_scr(
     )
     deducao_efetiva = bool(deduzir_divida_previa_cfads and any(v > 0.0 for v in servico_anual))
 
+    alertas_parse = [
+        f"Contrato {i + 1} ({d['banco'] or 'banco não informado'}): {msg}"
+        for i, d in enumerate(dividas)
+        for msg in (d.get("avisos_parse") or [])
+    ]
+
     return {
+        "alertas_parse": alertas_parse,
         "ativo": ativo,
         "deduzir_divida_previa_cfads": deducao_efetiva,
         "scr_data_base": scr_db,

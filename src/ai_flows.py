@@ -21,7 +21,7 @@ from typing import Any, Callable, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from src import aws_bedrock, guardrails
+from src import aws_bedrock, guardrails, numparse
 
 BACKEND_ID = "mock_deterministic"
 
@@ -68,19 +68,7 @@ _NUM = r"(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
 
 def _parse_num(raw: str) -> float:
     """Converte string numérica pt-BR (``1.234,56``) ou US (``1,234.56``) para float."""
-    s = raw.strip()
-    if "," in s and "." in s:
-        if s.rfind(",") > s.rfind("."):
-            s = s.replace(".", "").replace(",", ".")
-        else:
-            s = s.replace(",", "")
-    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", s):
-        s = s.replace(".", "")
-    elif re.fullmatch(r"\d{1,3}(,\d{3})+", s):
-        s = s.replace(",", "")
-    elif "," in s:
-        s = s.replace(",", ".")
-    return float(s)
+    return numparse.parse_number(raw, us_thousands=True)
 
 
 def _find_number_near(text: str, keywords: List[str], window: int = 40) -> Optional[tuple]:
@@ -92,20 +80,23 @@ def _find_number_near(text: str, keywords: List[str], window: int = 40) -> Optio
     """
     for kw in keywords:
         for m in re.finditer(kw, text):
-            inner = re.search(_NUM, m.group(0))
-            if inner:
-                span = text[max(0, m.start() - 15): m.end() + 15]
-                return _parse_num(inner.group(1)), span.strip()
-            after = re.search(_NUM, text[m.end(): m.end() + window])
-            if after:
-                span = text[max(0, m.start() - window): m.end() + window]
-                return _parse_num(after.group(1)), span.strip()
-            before = re.search(
-                _NUM + r"[^\d]*$", text[max(0, m.start() - window): m.start()]
-            )
-            if before:
-                span = text[max(0, m.start() - window): m.end() + window]
-                return _parse_num(before.group(1)), span.strip()
+            try:
+                inner = re.search(_NUM, m.group(0))
+                if inner:
+                    span = text[max(0, m.start() - 15): m.end() + 15]
+                    return _parse_num(inner.group(1)), span.strip()
+                after = re.search(_NUM, text[m.end(): m.end() + window])
+                if after:
+                    span = text[max(0, m.start() - window): m.end() + window]
+                    return _parse_num(after.group(1)), span.strip()
+                before = re.search(
+                    _NUM + r"[^\d]*$", text[max(0, m.start() - window): m.start()]
+                )
+                if before:
+                    span = text[max(0, m.start() - window): m.end() + window]
+                    return _parse_num(before.group(1)), span.strip()
+            except ValueError:
+                continue
     return None
 
 

@@ -223,7 +223,6 @@ def test_AUD_MET_03_parecer_nao_ignora_garantia_final_abaixo_do_piso():
     )
 
 
-@xfail_aud("AUD-MET-04")
 def test_AUD_MET_04_parse_monetario_ptbr_milhar_sem_decimal():
     f = endividamento_scr._to_float
     assert f("1.500.000") == 1_500_000.0
@@ -231,7 +230,6 @@ def test_AUD_MET_04_parse_monetario_ptbr_milhar_sem_decimal():
     assert f("R$ 1.000") == 1_000.0
 
 
-@xfail_aud("AUD-MET-04")
 def test_AUD_MET_04_scr_string_ptbr_nao_subestima_servico_da_divida():
     base = {"banco": "Banco do Brasil", "num_parcelas": 60, "taxa_juros": 12.0,
             "data_vencimento_final": "2031-12-01"}
@@ -245,7 +243,6 @@ def test_AUD_MET_04_scr_string_ptbr_nao_subestima_servico_da_divida():
     assert txt["servico_anual_total_rs"] == num["servico_anual_total_rs"]
 
 
-@xfail_aud("AUD-MET-04")
 def test_AUD_MET_04_participantes_to_float_ptbr():
     assert ps._to_float("1.500.000") == 1_500_000.0
     assert ps._to_float("250.000") == 250_000.0

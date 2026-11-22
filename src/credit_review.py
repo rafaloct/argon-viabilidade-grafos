@@ -695,6 +695,22 @@ def _build_verificacoes(
             ),
         ))
 
+    for msg_parse in _as_list(scr.get("alertas_parse")):
+        txt_parse = str(msg_parse or "").strip()
+        if not txt_parse:
+            continue
+        itens.append(_achado(
+            item=f"Valor monetário do Quadro SCR não interpretável ({txt_parse}).",
+            por_que_importa=(
+                "O campo não pôde ser convertido e entrou como zero: a dívida prévia pode "
+                "estar subestimada no cômputo de CAPAG/CFADS e no serviço anual da dívida."
+            ),
+            como_resolver=(
+                "Reinformar o valor no formato pt-BR 1.234,56 (ex.: R$ 250.000,00) "
+                "no Quadro de Endividamento SCR."
+            ),
+        ))
+
     # GAP-06: Pendências e inconsistências societárias (outorga conjugal pendente,
     # Carta de Anuência Anexo 12 pendente, NP 438 Anexo 10, capital social).
     est_soc = _as_dict(estrutura_soc)
