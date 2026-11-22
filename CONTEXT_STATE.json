@@ -891,5 +891,22 @@
   ],
   "evidencias": "7 testes novos (tests/test_uxf2_manual_link_e_separadores.py — sem href p/ vault/*, mencao preservada, zero '>'---'<' no endpoint, hr.sep oculto >=10, 10 secoes intactas, hrefs restantes validos); pytest 986 passed; self-test exit 0 (golden master intacto); smoke local :8942 (/manual 200 limpo, /vault/* 404 inalcancavel pela UI)",
   "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; fix estatico de HTML)"
+ },
+ "fix_met_13_tir_indefinida_payback_nao_recupera": {
+  "escopo": "FIX-MET-13 (fila, P0 #backend) — AUD-MET-13: TIR 'indefinida' reportada como 0,00%; payback == horizonte quando nunca se paga; multiplas raizes sem alerta.",
+  "causa_raiz": [
+   "_compute_irr retornava 0.0 para fluxos sem inversao de sinal ([-100,-50], [100,100]) e rate sem verificacao no ramo final",
+   "[-100, 230, -132] (raizes 10% e 20%) devolvia 20% sem aviso (Hazen 2003)",
+   "payback_descontado_anos inicializado com n_years — projeto que nunca se paga parecia pagar no ano final"
+  ],
+  "entregue": [
+   "engine: _irr_status() -> (tir, tir_status, raizes) com tir_status in {ok, indefinida, multiplas_raizes}; enumeracao de raizes reais r>-1 (Newton+bissecao); _compute_irr vira wrapper compat",
+   "engine: payback=None + payback_status=nao_recupera; novos campos tir_status/tir_raizes_pct/payback_status/alertas_viabilidade/tir_payback_descricao; TIRs FCFF/FCFE/horizonte propagam None",
+   "engine: sensitivity_analysis e monte_carlo_simulation preservam None (amostra TIR ignora None)",
+   "consumidores: UI (KPI 'indefinida'/'ambigua', 'nao recupera', painel de alertas, tornado/estresse), documents.py (KPIs/tabela estresse/linhas texto), export_xlsx (parecer, abas TIR/Estresse/Fluxo), despacho_agencia (auditoria de prazos Optional + tir_fmt), presentations, checkup_basa (trava 6 por status), credit_review (achados TIR/payback), ai_flows (token composto tir_payback_descricao)"
+  ],
+  "evidencias": "pytest -q => 1596 passed, 37 xfailed; python -m src.cli --self-test => exit 0 (Golden Master corrigido VPL 417.339,34 / TIR 42,42% / payback 2,92; legado 457.413,06 / 47,16% / 2,64 — intactos); [-100,-50]=>None(indefinida); [-100,230,-132]=>None(multiplas_raizes); xfail AUD-MET-06 removido (3 testes passam)",
+  "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; motor deterministico)",
+  "commit": "3f69158"
  }
 }
