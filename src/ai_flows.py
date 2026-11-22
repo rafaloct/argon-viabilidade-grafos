@@ -410,6 +410,10 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
                  "error": aws_bedrock.BEDROCK_GOVERNANCE_STATE.get("last_error") or "sem resposta"})
     import httpx
     if data is None:
+        blocked = aws_bedrock.bedrock_fallback_blocked() if has_bedrock else None
+        if blocked:
+            LLM_STATUS["error"] = f"fallback OpenRouter bloqueado: {blocked}"
+            return None
         for url, key, model in cfgs:
             try:
                 resp = httpx.post(
@@ -576,6 +580,10 @@ def interpretar_retorno_gestor(texto: str,
                 LLM_STATUS["attempts"].append(
                     {"model": eng_b, "ok": False, "error": f"{type(exc).__name__}: {exc}"})
     import httpx
+    blocked = aws_bedrock.bedrock_fallback_blocked() if has_bedrock else None
+    if blocked:
+        LLM_STATUS["error"] = f"fallback OpenRouter bloqueado: {blocked}"
+        return None
     for url, key, model in cfgs:
         try:
             resp = httpx.post(

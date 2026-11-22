@@ -103,7 +103,58 @@ BEDROCK_GOVERNANCE_STATE: Dict[str, Any] = {
     "last_latency_ms": None,
     "last_region": None,
     "last_error": None,
+    "fallback_blocked": None,
 }
+
+
+def _guardrail_id() -> str:
+    return (os.environ.get("AWS_BEDROCK_GUARDRAIL_ID") or "").strip()
+
+
+def _is_production_env() -> bool:
+    for var in ("PARITY_ENVIRONMENT", "APP_ENV", "ENVIRONMENT"):
+        name = (os.environ.get(var) or "").strip().lower()
+        if name:
+            return name in ("production", "prod")
+    return False
+
+
+def _bedrock_flag_enabled() -> bool:
+    return (os.environ.get("AWS_BEDROCK_ENABLED") or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def guardrail_required_but_missing() -> bool:
+    """Produção com Bedrock habilitado e sem ``AWS_BEDROCK_GUARDRAIL_ID``."""
+    return _is_production_env() and _bedrock_flag_enabled() and not _guardrail_id()
+
+
+def assert_guardrail_policy() -> None:
+    """Fail-fast de inicialização: produção não pode subir com Bedrock sem Guardrail."""
+    if guardrail_required_but_missing():
+        raise RuntimeError(
+            "AWS_BEDROCK_ENABLED em produção exige AWS_BEDROCK_GUARDRAIL_ID (Guardrail LGPD)"
+        )
+
+
+def bedrock_live_block() -> Optional[str]:
+    """Motivo pelo qual provedores alternativos (OpenRouter/STT) não podem
+    contornar a governança Bedrock agora: ``guardrail`` ou ``budget``."""
+    if guardrail_required_but_missing():
+        return "guardrail"
+    if bedrock_configured():
+        try:
+            budget = float(os.environ.get("AWS_PROJECT_BUDGET_USD", "200.0"))
+        except ValueError:
+            return "budget"
+        if not budget == budget or BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] >= budget * 0.98:
+            return "budget"
+    return None
+
+
+def bedrock_fallback_blocked() -> Optional[str]:
+    """Motivo do bloqueio de fallback após a última chamada Bedrock (intervenção
+    do Guardrail, trava de orçamento) ou bloqueio vivo de política."""
+    return BEDROCK_GOVERNANCE_STATE.get("fallback_blocked") or bedrock_live_block()
 
 
 def _aws_profile() -> str:
@@ -336,6 +387,7 @@ def invoke_bedrock_messages(
     Retorna ``(texto_resposta, engine_tag)`` onde ``engine_tag`` tem o formato
     ``bedrock:<model_id>`` (ou ``(None, "")`` se não configurado ou se falhar).
     """
+    BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = None
     candidates = bedrock_models(task_tier=task_tier)
     if not candidates:
         return None, ""
@@ -344,9 +396,15 @@ def invoke_bedrock_messages(
     if not creds or creds.get("mode") not in ("bearer", "sigv4"):
         return None, ""
 
+    if guardrail_required_but_missing():
+        BEDROCK_GOVERNANCE_STATE["last_error"] = "Guardrail Bedrock ausente em produção (AWS_BEDROCK_GUARDRAIL_ID)"
+        BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = "guardrail"
+        return None, ""
+
     budget = float(os.environ.get("AWS_PROJECT_BUDGET_USD", "200.0"))
     if BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] >= budget * 0.98:
         BEDROCK_GOVERNANCE_STATE["last_error"] = "Orçamento de créditos AWS atingiu trava de segurança (98%)"
+        BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = "budget"
         return None, ""
 
     system_prompts: List[Dict[str, Any]] = []
@@ -391,7 +449,7 @@ def invoke_bedrock_messages(
     if not converse_messages:
         return None, ""
 
-    guardrail_id = (os.environ.get("AWS_BEDROCK_GUARDRAIL_ID") or "").strip()
+    guardrail_id = _guardrail_id()
     guardrail_ver = (os.environ.get("AWS_BEDROCK_GUARDRAIL_VERSION") or "DRAFT").strip()
 
     for region, model_id in candidates:
@@ -450,7 +508,8 @@ def invoke_bedrock_messages(
             BEDROCK_GOVERNANCE_STATE["last_latency_ms"] = (
                 (data.get("metrics") or {}).get("latencyMs") or elapsed_ms
             )
-            if data.get("stopReason") == "guardrail_intervened":
+            intervened = data.get("stopReason") == "guardrail_intervened"
+            if intervened:
                 BEDROCK_GOVERNANCE_STATE["guardrail_interventions"] += 1
             usage = data.get("usage") or {}
             in_tok = int(usage.get("inputTokens") or 0)
@@ -466,6 +525,10 @@ def invoke_bedrock_messages(
                 + _estimate_cost_usd(in_tok, out_tok, model_id, cache_read_tokens=c_read),
                 6,
             )
+            if intervened:
+                BEDROCK_GOVERNANCE_STATE["last_error"] = "Guardrail Bedrock interveio: resposta bloqueada descartada"
+                BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = "guardrail"
+                return None, ""
             BEDROCK_GOVERNANCE_STATE["successful_invocations"] += 1
             BEDROCK_GOVERNANCE_STATE["last_error"] = None
 
@@ -589,6 +652,7 @@ def build_aws_governance_status() -> Dict[str, Any]:
     aws_bin = shutil.which("aws") or str(Path.home() / ".local" / "bin" / "aws")
     uv_bin = shutil.which("uv") or str(Path.home() / ".local" / "bin" / "uv")
 
+    guardrail_id = _guardrail_id()
     budget_total = float(os.environ.get("AWS_PROJECT_BUDGET_USD", "200.0"))
     spent = float(BEDROCK_GOVERNANCE_STATE.get("estimated_spend_usd") or 0.0)
 
@@ -614,7 +678,10 @@ def build_aws_governance_status() -> Dict[str, Any]:
             "fallback_models": list(DEFAULT_BEDROCK_FALLBACKS),
             "task_routing_matrix": {k: list(v) for k, v in TASK_MODEL_CHAINS.items()},
             "keepalive_pool_active": True,
-            "guardrail_id": os.environ.get("AWS_BEDROCK_GUARDRAIL_ID") or "leizat77ge1c",
+            "guardrail_id": guardrail_id or None,
+            "guardrail_version": (os.environ.get("AWS_BEDROCK_GUARDRAIL_VERSION") or "DRAFT").strip() if guardrail_id else None,
+            "guardrail_applied": bool(guardrail_id),
+            "guardrail_required_missing": guardrail_required_but_missing(),
             "textract_enabled": (os.environ.get("AWS_TEXTRACT_ENABLED") or "").lower() in ("1", "true", "yes", "on"),
             "s3_dossie_bucket": os.environ.get("AWS_S3_DOSSIE_BUCKET") or "desenvolveto-dossies-vault-634781127625-sa-east-1-prod",
             "iron_law_enforced": True,

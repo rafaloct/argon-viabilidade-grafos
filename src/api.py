@@ -94,6 +94,7 @@ def _warm_opportunities_feed() -> None:
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI):
+    aws_bedrock.assert_guardrail_policy()
     threading.Thread(target=_warm_opportunities_feed, daemon=True).start()
     yield
 

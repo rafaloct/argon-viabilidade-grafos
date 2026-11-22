@@ -244,7 +244,6 @@ def test_AUD_MET_17_pseudonymize_cobre_aninhados_email_rg_endereco():
         assert pii not in flat, f"PII sem pseudonimização: {pii}"
 
 
-@xfail_aud("AUD-MET-18")
 def test_AUD_MET_18_guardrail_ausente_nao_e_reportado_como_ativo(bedrock_on):
     mp = bedrock_on.mp
     mp.setattr(aws_bedrock._HTTP_CLIENT, "post", bedrock_on.factory(
@@ -257,7 +256,6 @@ def test_AUD_MET_18_guardrail_ausente_nao_e_reportado_como_ativo(bedrock_on):
     )
 
 
-@xfail_aud("AUD-MET-18")
 def test_AUD_MET_18_resposta_bloqueada_pelo_guardrail_nao_vira_resposta_valida(bedrock_on):
     bedrock_on.mp.setattr(aws_bedrock._HTTP_CLIENT, "post", bedrock_on.factory({
         "stopReason": "guardrail_intervened",

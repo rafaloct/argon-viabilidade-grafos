@@ -23,7 +23,7 @@ import logging
 import os
 from typing import Optional, Tuple
 
-from src import guardrails
+from src import aws_bedrock, guardrails
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +92,13 @@ def transcribe_audio(audio_bytes: bytes, media_type: str) -> Optional[str]:
         return None
     if not audio_bytes:
         logger.warning("voice-extract-audio: payload de áudio vazio")
+        return None
+
+    blocked = aws_bedrock.bedrock_live_block()
+    if blocked:
+        logger.warning(
+            "voice-extract-audio: STT OpenRouter bloqueado pela governança Bedrock (%s)", blocked
+        )
         return None
 
     url, key, model = cfg
