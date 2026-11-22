@@ -223,6 +223,16 @@ def _oportunidades_txt(inp: Any) -> tuple[str, int]:
     return "\n".join(linhas), len(opps)
 
 
+def validar_pdfs_pacote_basa_ambiental(gerados: Dict[str, bytes]) -> Dict[str, Any]:
+    """Valida se os PDFs gerados no pacote respeitam o teto de 3 MB do BASA Ambiental."""
+    anexos = [
+        {"nome": nome, "tamanho_bytes": len(blob), "mime_type": "application/pdf"}
+        for nome, blob in sorted(gerados.items())
+        if nome.lower().endswith(".pdf") and isinstance(blob, (bytes, bytearray))
+    ]
+    return socioambiental.validar_anexos_basa_ambiental(anexos)
+
+
 def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
                      meta: Optional[Dict[str, Any]] = None) -> bytes:
     """Monta o ZIP do pacote de export no layout dossiê eletrônico.
@@ -296,17 +306,21 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
             n_opps = 0
             falhas["Oportunidades_Convergentes.txt"] = str(exc)
 
-    # Pré-check socioambiental (M93 — BASA Ambiental, CMN 4.327/2014):
+    # Pré-check socioambiental (M93 + GAP-07 — BASA Ambiental 2026, CMN 4.327/2014):
     # orienta o que anexar na fase de licenciamento, por isso é escrito
     # ANTES do _PENDENTES.txt da pasta. Falha do builder → texto honesto
     # de indisponibilidade; este artefato nunca derruba o ZIP.
+    socio_packet: Optional[Dict[str, Any]] = None
     try:
+        socio_packet = socioambiental.build_pre_check_socioambiental(
+            _payload_socioambiental(inp))
         gerados[_PRECHECK_PATH] = socioambiental.render_socioambiental_md(
-            socioambiental.build_pre_check_socioambiental(
-                _payload_socioambiental(inp))
+            socio_packet
         ).encode("utf-8")
     except Exception:  # noqa: BLE001 — nunca quebra o pacote
         gerados[_PRECHECK_PATH] = _PRECHECK_INDISPONIVEL.encode("utf-8")
+
+    pdfs_basa_check = validar_pdfs_pacote_basa_ambiental(gerados)
 
     pendentes = _pendentes_por_fase(inp, kpis)
 
@@ -350,7 +364,31 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
         "com o gestor antes da entrega.",
         f"",
         f"Oportunidades convergentes mapeadas: **{n_opps}**",
+        "",
+        "## Conformidade BASA Ambiental (PDF <= 3 MB e Pré-Check)",
+        "",
+        f"- Portal oficial: `{socioambiental.PORTAL_BASA_AMBIENTAL_URL}` (validade 90 dias · vegetação densa <= 0,5 ha · PDF <= 3 MB)",
     ]
+    for pdf_item in pdfs_basa_check.get("itens") or []:
+        tam_mb = pdf_item.get("tamanho_mb")
+        tam_txt = f"{tam_mb:.3f} MB ({pdf_item.get('tamanho_bytes', 0)} bytes)" if tam_mb is not None else "—"
+        st_pdf = "CONFORME (<= 3 MB)" if pdf_item.get("conforme") else "EXCEDE 3 MB — comprimir antes do upload"
+        manifesto.append(f"- `{pdf_item.get('nome')}`: {tam_txt} — **{st_pdf}**")
+    if socio_packet is not None:
+        conf_basa = socio_packet.get("conformidade_basa_2026") or {}
+        geo_basa = conf_basa.get("geodesia_sirgas2000") or {}
+        asg_basa = conf_basa.get("formulario_asg") or {}
+        if geo_basa.get("informado"):
+            manifesto.append(
+                f"- Geodésia SIRGAS2000 (NP 440): `{'CONFORME' if geo_basa.get('valido') else 'INVÁLIDO'}` "
+                f"({geo_basa.get('total_glebas', 0)} gleba(s))"
+            )
+        if asg_basa.get("ativo"):
+            manifesto.append(
+                f"- Formulário ASG (NP 415 — 7 pilares): aderência **{asg_basa.get('score_aderencia_pct', 0.0):.1f}%**"
+            )
+        for bl in (conf_basa.get("bloqueios") or []):
+            manifesto.append(f"- **[BLOQUEIO BASA AMBIENTAL]** {bl}")
     if falhas:
         manifesto += ["", "## Artefatos não gerados", ""]
         manifesto += [f"- `{nome}`: {erro}" for nome, erro in falhas.items()]

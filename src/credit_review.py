@@ -38,6 +38,7 @@ from src.engine import (
     detect_template_default_inheritance,
 )
 from src.participantes_societario import avaliar_estrutura_societaria
+from src.socioambiental import build_pre_check_socioambiental
 
 PARECER_SEGUIR = "seguir"
 PARECER_RESSALVAS = "seguir_com_ressalvas"
@@ -172,6 +173,7 @@ def _build_bloqueadores(
     tem_divida: bool,
     endiv_scr: Optional[Dict[str, Any]] = None,
     estrutura_soc: Optional[Dict[str, Any]] = None,
+    socio_packet: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
 
@@ -355,6 +357,23 @@ def _build_bloqueadores(
             como = "Colher outorga conjugal (assinatura do cônjuge/companheiro) nos instrumentos de garantia/aval."
         itens.append(_achado(item=txt_bloq, por_que_importa=por_que, como_resolver=como))
 
+    # GAP-07: Bloqueios BASA Ambiental 2026 / Geodésia SIRGAS2000 (NP 440) / ASG (NP 415)
+    # quando bloco socioambiental explícito for informado pelo proponente.
+    conf_2026 = _as_dict(_as_dict(socio_packet).get("conformidade_basa_2026"))
+    for bloq_amb in _as_list(conf_2026.get("bloqueios")):
+        txt_amb = str(bloq_amb or "").strip()
+        if not txt_amb:
+            continue
+        itens.append(_achado(
+            item=f"BASA Ambiental / NP 440 / ASG: {txt_amb}",
+            por_que_importa=(
+                "O portal BASA Ambiental (obrigatório desde 06/07/2026, validade 90 dias no SICAR) "
+                "e a NP 440 (SIRGAS2000 >= 6 casas, altitude ortométrica e .shp) travam o envio "
+                "da proposta quando há pendência bloqueante."
+            ),
+            como_resolver="Regularizar a pendência socioambiental/geodésica no portal BASA Ambiental antes do protocolo.",
+        ))
+
     return _dedupe_achados(itens)
 
 
@@ -369,6 +388,7 @@ def _build_verificacoes(
     tem_divida: bool = True,
     endiv_scr: Optional[Dict[str, Any]] = None,
     estrutura_soc: Optional[Dict[str, Any]] = None,
+    socio_packet: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
 
@@ -655,6 +675,21 @@ def _build_verificacoes(
                 "quotas diferente de 100% geram devolução na conferência do Contrato Social."
             ),
             como_resolver="Conferir a última alteração do Contrato/Estatuto Social e alinhar os valores.",
+        ))
+
+    # GAP-07: Alertas/pendências do BASA Ambiental 2026 / SIRGAS2000 / LGPD 4 assinaturas / ASG.
+    conf_2026 = _as_dict(_as_dict(socio_packet).get("conformidade_basa_2026"))
+    for alerta_amb in _as_list(conf_2026.get("alertas")):
+        txt_amb = str(alerta_amb or "").strip()
+        if not txt_amb:
+            continue
+        itens.append(_achado(
+            item=f"BASA Ambiental / NP 440 / ASG: {txt_amb}",
+            por_que_importa=(
+                "Exigência do portal BASA Ambiental (validade 90 dias, Declaração LGPD com "
+                "4 assinaturas, PDF <= 3 MB, SIRGAS2000 NP 440 e Formulário ASG NP 415)."
+            ),
+            como_resolver="Adequar o anexo/declaração socioambiental antes do envio eletrônico.",
         ))
 
     return _dedupe_achados(itens)
@@ -952,15 +987,24 @@ def build_credit_review(
         if isinstance(result.get("estrutura_societaria"), dict)
         else avaliar_estrutura_societaria(inputs_dict, result)
     )
+    socio_decl = getattr(inp, "socioambiental", None)
+    if not isinstance(socio_decl, dict) or not socio_decl:
+        socio_decl = inputs_dict.get("socioambiental")
+    socio_packet = (
+        build_pre_check_socioambiental({**inputs_dict, "socioambiental": socio_decl})
+        if isinstance(socio_decl, dict) and socio_decl
+        else None
+    )
 
     bloqueadores = _build_bloqueadores(
         missing, solv, enq_presente, enq, razao_social, cnpj,
         tem_resultado, tem_divida, endiv_scr=endiv_scr, estrutura_soc=estrutura_soc,
+        socio_packet=socio_packet,
     )
     verificacoes = _build_verificacoes(
         solv, politica, indic, usos, aud, template,
         checkup=checkup_basa, tem_divida=tem_divida, endiv_scr=endiv_scr,
-        estrutura_soc=estrutura_soc,
+        estrutura_soc=estrutura_soc, socio_packet=socio_packet,
     )
     atencao = _build_atencao(
         solv, indic, usos, checkup=checkup_basa, endiv_scr=endiv_scr,
@@ -1081,6 +1125,11 @@ def build_credit_review(
         "checkup_basa": checkup_basa,
         "endividamento_scr": endiv_scr,
         "estrutura_societaria": estrutura_soc,
+        "conformidade_basa_ambiental": (
+            socio_packet.get("conformidade_basa_2026")
+            if isinstance(socio_packet, dict)
+            else None
+        ),
         "gaps_evidencia": gaps,
         "complementos_solicitados": complementos,
         "perguntas_cliente": perguntas,
