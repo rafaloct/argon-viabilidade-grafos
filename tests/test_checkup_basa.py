@@ -101,14 +101,17 @@ def test_dscr_135x_sinaliza_insatisfatorio_no_checkup_e_credit_review():
 
 def test_cenario_real_dag_dscr_entre_130_e_142_sinaliza_insatisfatorio():
     """Cenário real calculado pelo DAG (sem mutação artificial) com DSCR ~1,34x:
-    política legada (1,30x) aprova, mas Check_up BASA (<=70% / 1,43x) sinaliza Insatisfatório."""
+    política legada (1,30x) aprova, mas Check_up BASA (<=70% / 1,43x) sinaliza Insatisfatório.
+    AUD-MET-17: os dois vereditos ficam explícitos e o sinal consolidado reprova."""
     inp, res = _eval(
         obras_civis_total_rs=134_221.86 * 2.1,
         maquinas_equipamentos_total_rs=78_623.50 * 2.1,
     )
     pol = res["solvencia_bancaria"]["politica"]
     assert 1.30 <= pol["dscr_minimo_observado"] < 1.43
-    assert pol["aprovado"] is True
+    assert pol["aprovado_politica_interna"] is True
+    assert pol["aprovado_checkup_basa"] is False
+    assert pol["aprovado"] is False  # consolidado: nunca aprovado com trava oficial Insatisfatório
     tr12 = res["checkup_basa"]["travas_por_codigo"]["comprometimento_disponibilidade_bruta"]
     assert tr12["valor"] > 70.0
     assert tr12["veredito"] == "Insatisfatório"
@@ -116,6 +119,12 @@ def test_cenario_real_dag_dscr_entre_130_e_142_sinaliza_insatisfatorio():
     rev = build_credit_review(res, inp)
     assert rev["parecer"] == PARECER_RESSALVAS
     assert any("Insatisfatório" in v["item"] for v in rev["verificacoes_prioritarias"])
+    dv = rev["resumo"]["dscr_vereditos"]
+    assert dv["aprovado_politica_interna"] is True
+    assert dv["aprovado_checkup_basa"] is False
+    assert dv["aprovado_consolidado"] is False
+    md = render_parecer_markdown(rev, inp)
+    assert "Vereditos DSCR" in md and "política interna" in md
 
 
 def test_dscr_135x_pronaf_aceita_ate_80pct_e_reprova_120x():

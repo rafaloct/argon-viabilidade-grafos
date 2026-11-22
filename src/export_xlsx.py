@@ -1644,12 +1644,13 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         r_da += 1
         start_enq = r_da
         piso_gar = gar.get("piso_normativo_fno_basa_pct", 130.0)
+        linha_gar = (gar.get("piso_por_linha") or {}).get("modalidade_linha", "")
         aval_txt = (
             f"Exigido: {fg.get('aval_complementar_recomendado_fmt', 'R$ 0,00')} via "
             f"{fg.get('fundo_preferencial_sugerido', 'FGO / FGI / FAMPE')} "
             f"(Combinada: {fg.get('indice_cobertura_combinada_pct', 0.0):.2f}%)"
             if gar.get("exige_aval_fundo_garantidor")
-            else "Dispensado (cobertura real >= 130%)"
+            else f"Dispensado (cobertura real >= {piso_gar:.0f}%)"
         )
         finam_est = inc_est.get("incentivo_federal_finam_sudam") or {}
         if inc_est.get("elegivel_incentivo_estadual"):
@@ -1671,10 +1672,10 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
                 f"{score_pront.get('score_0_100', 0.0):.1f}/100 — {score_pront.get('faixa_prontidao', '-')}",
             ),
             (
-                f"Índice de Cobertura de Garantias Reais (vs. Piso {piso_gar:.0f}%)",
+                f"Índice de Cobertura de Garantias Reais (vs. Piso {piso_gar:.0f}% {linha_gar})",
                 f"{gar.get('indice_cobertura_garantias_pct', 0.0):.2f}% "
                 f"({gar.get('garantias_reais_totais_fmt', 'R$ 0,00')} / {gar.get('financiamento_pleiteado_fmt', 'R$ 0,00')}) — "
-                f"{'Atende piso >= 130%' if gar.get('atende_piso_130pct') else 'Abaixo do piso 130%'}",
+                f"{'Atende' if gar.get('atende_piso_130pct') else 'Abaixo do'} piso {piso_gar:.0f}%",
             ),
             (
                 "Aval Complementar (FGO / FGI / FAMPE)",

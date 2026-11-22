@@ -1407,7 +1407,11 @@ class FinancialViabilityDAG:
 
         icsd_validos = [x for x in icsd_list if x is not None]
         media_icsd = round(sum(icsd_validos) / len(icsd_validos), 2) if icsd_validos else 0.0
-        status_aprovacao = "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito" if media_icsd >= 1.30 else "Em Análise de Risco pelo Comitê"
+        status_aprovacao = (
+            f"Alta Solvência (ICSD > {inp.dscr_minimo_politica:.2f}) — sinal positivo para a análise de crédito"
+            if media_icsd >= inp.dscr_minimo_politica
+            else "Em Análise de Risco pelo Comitê"
+        )
 
         # --- Aprimoramentos científicos (M27, aditivos): CFADS, TIR FCFF/FCFE ---
         # CFADS (Cash Flow Available for Debt Service): padrão-ouro de DSCR em project
@@ -2118,6 +2122,35 @@ class FinancialViabilityDAG:
         solvencia_bancaria["comprometimento_basa_veredito"] = (
             checkup["travas_por_codigo"]["comprometimento_disponibilidade_bruta"]["veredito"]
         )
+        # AUD-MET-17: dois padrões de DSCR convivem e ficam explícitos — o piso
+        # da política interna (dscr_minimo_politica, default 1,30) e a trava
+        # oficial do Check_up BASA (comprometimento ≤ 70% FNO ≡ DSCR ≥ 1,43×;
+        # ≤ 80% PRONAF ≡ 1,25×). 'aprovado' passa a ser o sinal consolidado:
+        # só é True quando os DOIS padrões aprovam (nunca 'aprovado' com
+        # comprometimento 'Insatisfatório' no Check_up oficial).
+        trava_comp = checkup["travas_por_codigo"]["comprometimento_disponibilidade_bruta"]
+        politica_dscr["aprovado_politica_interna"] = bool(politica_dscr["aprovado"])
+        politica_dscr["aprovado_checkup_basa"] = trava_comp["status"] == "OK"
+        politica_dscr["piso_dscr_basa_equivalente"] = checkup["dscr_minimo_basa_equivalente"]
+        politica_dscr["aprovado"] = (
+            politica_dscr["aprovado_politica_interna"]
+            and politica_dscr["aprovado_checkup_basa"]
+        )
+        # O parecer exibido na UI não pode sugerir que a política interna
+        # aprovada equivale a aprovação oficial: quando os dois padrões
+        # divergem, o texto nomeia cada veredito separadamente.
+        if politica_dscr["aprovado_politica_interna"] and not politica_dscr["aprovado_checkup_basa"]:
+            solvencia_bancaria["parecer_solvencia_comite"] = (
+                f"Política interna atendida (piso ICSD {politica_dscr['piso_dscr']:.2f}x), "
+                f"mas Check_up BASA {trava_comp['veredito']}: comprometimento "
+                f"{checkup['comprometimento_maximo_pct']}% > teto {checkup['teto_comprometimento_pct']}%"
+            )
+        elif not politica_dscr["aprovado_politica_interna"] and politica_dscr["aprovado_checkup_basa"]:
+            solvencia_bancaria["parecer_solvencia_comite"] = (
+                f"Check_up BASA OK (comprometimento {checkup['comprometimento_maximo_pct']}% "
+                f"≤ teto {checkup['teto_comprometimento_pct']}%), porém abaixo do piso da "
+                f"política interna (ICSD {politica_dscr['piso_dscr']:.2f}x) — Em Análise de Risco pelo Comitê"
+            )
         out["checkup_basa"] = checkup
         # GAP-06 (aditivo/opt-in): Multi-participantes, árvore societária,
         # capital social, outorga conjugal, Carta de Anuência e FIP_CONTROPER.

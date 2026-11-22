@@ -414,20 +414,55 @@ def test_AUD_MET_10_restritivos_falham_fechado_em_dado_invalido():
         raise AssertionError(f"TypeError não tratado (HTTP 500): {exc}") from exc
 
 
-@xfail_aud("AUD-MET-11")
 def test_AUD_MET_11_dscr_1_30_a_1_42_nao_e_aprovado_quando_checkup_e_insatisfatorio():
-    """Dois padrões: política interna (piso 1,30) 'aprovado' × Check_up oficial
-    (comprometimento ≤70% ≡ DSCR ≥1,43). Não pode haver 'aprovado' com trava
-    oficial 'Insatisfatório' sem sinal consolidado único."""
-    # preço 2,053 → DSCR mínimo 1,32 (entre o piso interno 1,30 e o oficial 1,43)
+    """Dois padrões explícitos (AUD-MET-17): política interna (piso 1,30) ×
+    Check_up oficial (comprometimento ≤70% ≡ DSCR ≥1,43). 'aprovado' é o
+    sinal consolidado: nunca True com trava oficial 'Insatisfatório'."""
+    # preço 2,053 → DSCR mínimo 1,32 / comprometimento 75,76%
+    # (entre o piso interno 1,30 e o oficial 1,43)
     inp, res = _ev(preco_venda_principal_kg=2.053)
     pol = res["solvencia_bancaria"]["politica"]
     trava = res["checkup_basa"]["travas_por_codigo"]["comprometimento_disponibilidade_bruta"]
     assert 1.30 <= pol["dscr_minimo_observado"] < 1.43  # pré-condição
+    assert trava["veredito"] == "Insatisfatório"  # pré-condição
+    assert pol["aprovado_politica_interna"] is True  # piso interno 1,30 atendido
+    assert pol["aprovado_checkup_basa"] is False  # régua oficial reprova (75,76% > 70%)
+    assert pol["aprovado"] is False  # consolidado = interna AND checkup
     assert not (pol["aprovado"] and trava["veredito"] == "Insatisfatório"), (
         f"DSCR {pol['dscr_minimo_observado']} 'aprovado' pela política e Insatisfatório "
         f"({trava['valor_formatado']}) no Check_up oficial"
     )
+    # Os dois vereditos chegam ao resumo pré-protocolo e ao parecer markdown.
+    rv = credit_review.build_credit_review(res, inp)
+    dv = rv["resumo"]["dscr_vereditos"]
+    assert dv["dscr_minimo_observado"] == pol["dscr_minimo_observado"]
+    assert dv["piso_dscr_politica_interna"] == 1.30
+    assert dv["aprovado_politica_interna"] is True
+    assert dv["veredito_checkup_basa"] == "Insatisfatório"
+    assert dv["aprovado_checkup_basa"] is False
+    assert dv["aprovado_consolidado"] is False
+    md = credit_review.render_parecer_markdown(rv, inp)
+    assert "política interna" in md and "Check_up BASA" in md
+
+
+def test_AUD_MET_11_ajuda_nao_apresenta_130pct_nem_130x_como_regra_unica():
+    """AUD-MET-17: textos de ajuda parametrizados por linha — nenhum card
+    pode apresentar '130%' ou '1,30/1.30x' como exigência universal única."""
+    from src import contextual_help, legal
+
+    card = contextual_help.get_card("GARANTIAS")
+    assert "exige cobertura mínima de 130%" not in card.por_que
+    assert "depende da linha" in card.por_que
+    assert "167%" in card.por_que and "PRONAF" in card.por_que
+
+    # helper legal devolve pisos diferentes por linha (fonte única)
+    txt_pronaf = legal.resumo_piso_cobertura_garantia_linha("PRONAF Mais Alimentos")
+    txt_fno = legal.resumo_piso_cobertura_garantia_linha("FNO Empresarial")
+    txt_outras = legal.resumo_piso_cobertura_garantia_linha("BNDES FINAME")
+    assert txt_pronaf != txt_fno != txt_outras
+    assert "50%" in txt_pronaf and "65%" in txt_pronaf
+    assert "130%" in txt_fno and "100%" in txt_fno
+    assert "167%" in txt_outras
 
 
 def test_AUD_MET_12_parecer_trava_quando_comprometimento_excede_teto_oficial():

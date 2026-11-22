@@ -31,6 +31,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List, Optional
 
+from src.legal import RESUMO_PISOS_COBERTURA_GARANTIA_LINHAS
+
 CONTEXTUAL_HELP_VERSION = "1.0.0"
 
 
@@ -74,7 +76,11 @@ SENSITIVE_FIELD_CARDS: Dict[str, SensitiveFieldCard] = {
     "GARANTIAS": SensitiveFieldCard(
         campo="Garantias oferecidas ao banco",
         titulo="Garantias — o que responde pela dívida",
-        por_que="É o que o banco pode retomar se a parcela não for paga — garantias bem listadas destravam a análise no comitê de crédito, que exige cobertura mínima de 130% do saldo devedor.",
+        por_que=(
+            "É o que o banco pode retomar se a parcela não for paga — garantias bem listadas "
+            "destravam a análise no comitê de crédito. A cobertura mínima depende da linha de "
+            f"crédito: {RESUMO_PISOS_COBERTURA_GARANTIA_LINHAS}."
+        ),
         onde_encontrar="Some o valor dos bens da empresa (máquinas, veículo, imóvel) nas notas fiscais ou na escritura — o padrão aval dos sócios mais alienação dos bens financiados já costuma bastar.",
         exemplo="Ex.: Alienação fiduciária das máquinas; aval dos sócios; terreno da fábrica (matrícula 12.345).",
     ),

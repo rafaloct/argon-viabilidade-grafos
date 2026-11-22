@@ -47,7 +47,7 @@ PLAIN_LANGUAGE_MAP: Dict[str, PlainTerm] = {
     "ICSD": PlainTerm(
         termo="Índice de Cobertura do Serviço da Dívida (ICSD)",
         rotulo="folga de caixa p/ banco",
-        tooltip="Quantas vezes o caixa gerado no ano cobre a parcela do financiamento — o banco exige no mínimo 1,30.",
+        tooltip="Quantas vezes o caixa gerado no ano cobre a parcela do financiamento — o piso mínimo depende da linha de crédito.",
     ),
     "TIR": PlainTerm(
         termo="Taxa Interna de Retorno (TIR)",

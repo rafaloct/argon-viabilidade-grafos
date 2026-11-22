@@ -1147,11 +1147,14 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
     tabela = _table(headers, rows, numeric_cols=set(range(1, n + 2)))
     pol = sol.get("politica") or {}
     anos_abaixo = pol.get("anos_abaixo_do_piso") or []
+    # AUD-MET-17: veredito da política interna explicitado; o consolidado só
+    # aparece quando o bloco carrega os dois padrões (politica + Check_up BASA).
+    ver_pol = pol.get("aprovado_politica_interna", pol.get("aprovado"))
     rows_pol = [
-        ["Piso de DSCR exigido (política FNO/BNDES)", _idx(pol.get("piso_dscr"))],
+        ["Piso de DSCR exigido (política interna FNO/BNDES)", _idx(pol.get("piso_dscr"))],
         ["DSCR mínimo observado na série", _idx(pol.get("dscr_minimo_observado"))],
         ["Anos abaixo do piso", ", ".join(f"Ano {a}" for a in anos_abaixo) if anos_abaixo else "Nenhum"],
-        ["Resultado da política de crédito", "Aprovado" if pol.get("aprovado") else "Em análise"],
+        ["Resultado — política interna de crédito (piso DSCR)", "Aprovado" if ver_pol else "Em análise"],
     ]
     comp_basa = sol.get("comprometimento_disponibilidade_bruta_pct")
     if isinstance(comp_basa, (int, float)):
@@ -1162,6 +1165,11 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
             f"Comprometimento máximo da disponibilidade bruta (BASA ≤ {teto_basa:.0f}% / DSCR ≥ {dscr_eq:.2f}×)",
             f"{_pct(comp_basa)} — {ver_basa}",
         ])
+        if "aprovado_checkup_basa" in pol:
+            rows_pol.append([
+                "Resultado consolidado (política interna + Check_up BASA)",
+                "Aprovado" if pol.get("aprovado") else "Em análise",
+            ])
     rows_pol.extend([
         ["Margem EBITDA média sobre a ROB", _pct(sol.get("margem_ebitda_media_pct"))],
         ["Margem líquida média sobre a ROB", _pct(sol.get("margem_liquida_media_pct"))],
@@ -2749,11 +2757,12 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             pol = sol.get("politica") or {}
             if pol:
                 anos_abaixo = pol.get("anos_abaixo_do_piso") or []
+                ver_pol = pol.get("aprovado_politica_interna", pol.get("aprovado"))
                 lines.append(
-                    f"Politica de credito: piso DSCR {_num(pol.get('piso_dscr'))} | "
+                    f"Politica de credito interna: piso DSCR {_num(pol.get('piso_dscr'))} | "
                     f"minimo observado {_num(pol.get('dscr_minimo_observado'))} | "
                     f"anos abaixo do piso: {', '.join(str(a) for a in anos_abaixo) if anos_abaixo else 'nenhum'} | "
-                    f"{'aprovado' if pol.get('aprovado') else 'em analise'}"
+                    f"{'aprovado' if ver_pol else 'em analise'} na politica interna"
                 )
             lines.append(f"Margem EBITDA media: {_num(sol.get('margem_ebitda_media_pct'))}% | "
                          f"Margem liquida media: {_num(sol.get('margem_liquida_media_pct'))}%")
@@ -2767,6 +2776,11 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                     f"DSCR >= {_num(sol.get('dscr_minimo_basa_equivalente', 1.43))}x) | "
                     f"Veredito: {sol.get('comprometimento_basa_veredito', '-')}"
                 )
+                if "aprovado" in pol and "aprovado_checkup_basa" in pol:
+                    lines.append(
+                        f"Veredito consolidado (politica interna + Check_up BASA): "
+                        f"{'aprovado' if pol.get('aprovado') else 'em analise'}"
+                    )
         lines.append("")
         lines.append("== PONTOS DE EQUILIBRIO E RETORNO ==")
         lines.append("PEO = custos fixos / margem de contribuicao; PEF acresce a amortizacao da divida.")

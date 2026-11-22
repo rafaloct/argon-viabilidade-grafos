@@ -33,17 +33,18 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from src import checklist_documental
-
-_PISO_COBERTURA_GARANTIAS_FNO_PCT = 130.0
-_PISO_COBERTURA_CUSTEIO_HIPOTECA_PCT = 100.0
-_PISO_COBERTURA_OUTRAS_FONTES_PCT = 167.0
+from src.legal import (
+    LIMIAR_INADIMPLENCIA_MUNICIPIO_PRONAF_PCT as _LIMIAR_INADIMP_MUNICIPIO_PRONAF_PCT,
+    LIMIAR_PRONAF_FAIXA1_RS as _LIMIAR_PRONAF_FAIXA1_RS,
+    LIMIAR_PRONAF_FAIXA2_RS as _LIMIAR_PRONAF_FAIXA2_RS,
+    PISO_COBERTURA_GARANTIA_CUSTEIO_HIPOTECA_PCT as _PISO_COBERTURA_CUSTEIO_HIPOTECA_PCT,
+    PISO_COBERTURA_GARANTIA_FNO_PCT as _PISO_COBERTURA_GARANTIAS_FNO_PCT,
+    PISO_COBERTURA_GARANTIA_OUTRAS_FONTES_PCT as _PISO_COBERTURA_OUTRAS_FONTES_PCT,
+)
 _FATOR_DEDUCAO_EM_SER_BASA = 1.30
 _TETO_COBERTURA_FUNDO_GARANTIDOR_PCT = 80.0
 _LIMIAR_ROV_MAX_RS = 500_000.0
 _LIMIAR_VALIDACAO_BASA_RS = 1_000_000.0
-_LIMIAR_PRONAF_FAIXA1_RS = 30_000.0
-_LIMIAR_PRONAF_FAIXA2_RS = 60_000.0
-_LIMIAR_INADIMP_MUNICIPIO_PRONAF_PCT = 8.0
 
 _TIPOS_GARANTIA_IMOVEL = {
     "TERRENO",
@@ -348,10 +349,11 @@ def avaliar_conformidade_trabalhista_e_plano(
 
     sensibilidade_solvencia = simular_sensibilidade_solvencia_estresse(inp, kpis)
     if not sensibilidade_solvencia.get("resiliente_todos_choques", True):
+        piso_sens = float(sensibilidade_solvencia.get("piso_dscr_politica") or 1.30)
         pontos_revisao_plano.append({
-            "eixo": "Alerta de Estresse de Solvência (ICSD < 1,30x sob Choque)",
+            "eixo": f"Alerta de Estresse de Solvência (ICSD < {piso_sens:.2f}x sob Choque)",
             "diagnostico": sensibilidade_solvencia.get("diagnostico_comite", ""),
-            "acao_recomendada": "Avaliar alongamento de carência/prazo ou reforço de capital de giro próprio para preservar ICSD >= 1,30x mesmo sob queda de 10% na receita ou alta de 10% na matéria-prima.",
+            "acao_recomendada": f"Avaliar alongamento de carência/prazo ou reforço de capital de giro próprio para preservar ICSD >= {piso_sens:.2f}x mesmo sob queda de 10% na receita ou alta de 10% na matéria-prima.",
             "impacto_agencia": "Antecipa questionamento da análise de risco de crédito do BASA/BNDES.",
         })
 
@@ -381,7 +383,8 @@ def simular_sensibilidade_solvencia_estresse(inp: Any, kpis: Dict[str, Any]) -> 
     from .engine import FinancialViabilityDAG, MinimumViableProjectInputs
 
     solv_base = kpis.get("solvencia_bancaria") or {}
-    piso_politica = float((solv_base.get("politica") or {}).get("piso_dscr_aplicado") or 1.30)
+    pol_base = solv_base.get("politica") or {}
+    piso_politica = float(pol_base.get("piso_dscr") or pol_base.get("piso_dscr_aplicado") or 1.30)
     dscr_base = float(
         (solv_base.get("politica") or {}).get("dscr_minimo_observado")
         or solv_base.get("icsd_minimo_operacional")
@@ -2124,6 +2127,8 @@ def _fechamento_ciclo_tabela_inicial(
         or (kpis.get("solvencia_bancaria") or {}).get("icsd_minimo_operacional")
         or 0.0
     )
+    pol_etapa2 = (kpis.get("solvencia_bancaria") or {}).get("politica") or {}
+    piso_etapa2 = float(pol_etapa2.get("piso_dscr") or pol_etapa2.get("piso_dscr_aplicado") or 1.30)
     status_proc = (proc or {}).get("status") or "em_preparacao"
 
     etapas = [
@@ -2137,8 +2142,8 @@ def _fechamento_ciclo_tabela_inicial(
         {
             "etapa": 2,
             "nome": "Engenharia Financeira Determinística no Grafo DAG (Usos ≡ Fontes)",
-            "referencia_tabela_inicial": f"VPL {_fmt_brl(vpl)} | ICSD Mínimo {icsd:.2f}x (piso 1,30x)",
-            "concluida": vpl > 0 and icsd >= 1.30,
+            "referencia_tabela_inicial": f"VPL {_fmt_brl(vpl)} | ICSD Mínimo {icsd:.2f}x (piso política {piso_etapa2:.2f}x)",
+            "concluida": vpl > 0 and icsd >= piso_etapa2,
         },
         {
             "etapa": 3,
@@ -2188,7 +2193,7 @@ def calcular_score_prontidao_protocolo(
     """Calcula o Score de Prontidão para Protocolo Bancário (0 a 100 pontos),
     decomposto em 4 pilares auditáveis pelos 5 Cs do Crédito:
       1) Fechamento Contábil e Viabilidade DAG (`Usos == Fontes` e `VPL > 0`): 25 pts
-      2) Solvência e Cobertura da Dívida (`ICSD-CFADS >= 1,30x` + Folga Bodmer): 25 pts
+      2) Solvência e Cobertura da Dívida (`ICSD-CFADS >= piso da política` + Folga Bodmer): 25 pts
       3) Conformidade Trabalhista e Previdenciária (Quadro + CNDT/FGTS/RFB): 25 pts
       4) Acúmulo de Arquivos Obrigatórios no Cofre Documental: 25 pts
     """
@@ -2208,7 +2213,8 @@ def calcular_score_prontidao_protocolo(
         or solv.get("icsd_minimo_operacional")
         or 0.0
     )
-    piso_dscr = float((solv.get("politica") or {}).get("piso_dscr_aplicado") or 1.30)
+    pol_score = solv.get("politica") or {}
+    piso_dscr = float(pol_score.get("piso_dscr") or pol_score.get("piso_dscr_aplicado") or 1.30)
     if icsd_min >= piso_dscr:
         pts_solvencia = 25.0
     elif icsd_min >= 1.0:

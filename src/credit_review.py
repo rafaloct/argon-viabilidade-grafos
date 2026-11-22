@@ -1344,6 +1344,31 @@ def build_credit_review(
         else 0.0
     )
 
+    # AUD-MET-17: dois padrões de DSCR expostos separados — política interna
+    # (piso parametrizável, default 1,30) × Check_up BASA oficial
+    # (comprometimento ≤ 70% FNO ≡ DSCR ≥ 1,43×; ≤ 80% PRONAF ≡ 1,25×).
+    trava_comp_resumo = _as_dict(
+        _as_dict(checkup_basa.get("travas_por_codigo")).get("comprometimento_disponibilidade_bruta")
+    )
+    if "aprovado_politica_interna" in politica:
+        aprovado_politica_interna = bool(politica.get("aprovado_politica_interna"))
+    else:
+        # payload sem o flag novo (motor antigo/dict externo): 'aprovado'
+        # carregava o veredito da política interna isolada.
+        aprovado_politica_interna = bool(politica.get("aprovado"))
+    aprovado_checkup_basa = trava_comp_resumo.get("status") == "OK"
+    dscr_vereditos = {
+        "dscr_minimo_observado": dscr_min_val,
+        "piso_dscr_politica_interna": piso,
+        "aprovado_politica_interna": aprovado_politica_interna,
+        "comprometimento_maximo_pct": checkup_basa.get("comprometimento_maximo_pct"),
+        "comprometimento_basa_teto_pct": checkup_basa.get("teto_comprometimento_pct"),
+        "dscr_minimo_basa_equivalente": checkup_basa.get("dscr_minimo_basa_equivalente"),
+        "veredito_checkup_basa": trava_comp_resumo.get("veredito"),
+        "aprovado_checkup_basa": aprovado_checkup_basa,
+        "aprovado_consolidado": bool(aprovado_politica_interna and aprovado_checkup_basa),
+    }
+
     resumo = {
         "fundo_competente": enq.get("fundo_constitucional_competente"),
         "gestor": gestor,
@@ -1353,6 +1378,7 @@ def build_credit_review(
         "tir_6_anos_pct": tir,
         "media_icsd_cfads": media_icsd,
         "folga_caixa_toleravel_bodmer_pct": folga_bodmer_pct,
+        "dscr_vereditos": dscr_vereditos,
         "comprometimento_maximo_pct": checkup_basa.get("comprometimento_maximo_pct"),
         "checkup_basa_status": checkup_basa.get("status_geral"),
         "checkup_basa_nao_conformes": checkup_basa["contadores"]["nao_conforme"],
@@ -1450,6 +1476,19 @@ def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
         f"- ICSD-CFADS médio: {_fmt_num(resumo.get('media_icsd_cfads'))}",
         f"- Comprometimento máximo da disponibilidade bruta (BASA): "
         f"{_fmt_num(resumo.get('comprometimento_maximo_pct'))}%",
+        *(
+            [
+                f"- Vereditos DSCR — política interna (piso "
+                f"{_fmt_num(_as_dict(resumo.get('dscr_vereditos')).get('piso_dscr_politica_interna'))}×): "
+                f"{'ATENDE' if _as_dict(resumo.get('dscr_vereditos')).get('aprovado_politica_interna') else 'NÃO ATENDE'} · "
+                f"Check_up BASA (comprometimento ≤ "
+                f"{_fmt_num(_as_dict(resumo.get('dscr_vereditos')).get('comprometimento_basa_teto_pct'), 0)}% "
+                f"≡ DSCR ≥ {_fmt_num(_as_dict(resumo.get('dscr_vereditos')).get('dscr_minimo_basa_equivalente'))}×): "
+                f"{_as_dict(resumo.get('dscr_vereditos')).get('veredito_checkup_basa') or '—'}"
+            ]
+            if resumo.get("dscr_vereditos")
+            else []
+        ),
         f"- Documentos bloqueantes de protocolo: "
         f"{resumo.get('documentos_bloqueantes_total', 0)}",
         f"- Campos REQUIRES_CONFIRMATION: "
