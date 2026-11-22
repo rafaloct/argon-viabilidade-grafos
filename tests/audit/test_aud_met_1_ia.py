@@ -101,7 +101,6 @@ def test_numeros_do_documento_vem_do_motor_controle():
 # ---------------------------------------------------------------------------
 
 
-@xfail_aud("AUD-MET-13")
 def test_AUD_MET_13_allowlist_normativa_nao_pode_mascarar_cifras_livres():
     """A allowlist é aplicada por substring: 'R$ 2045', 'juros de 1993%',
     'R$ 1.700' passam pelo detector de vazamento numérico e pelo validador de
@@ -112,7 +111,6 @@ def test_AUD_MET_13_allowlist_normativa_nao_pode_mascarar_cifras_livres():
     assert ai_flows._has_free_digits("juros de 1993 ao mês")
 
 
-@xfail_aud("AUD-MET-13")
 def test_AUD_MET_13_leak_scan_cobre_numeros_nus_prazos_e_multiplos():
     for frase in ("prazo de 36 meses garantido", "DSCR de 1.5x", "cobertura de 2,3 vezes"):
         assert guardrails.scan_numeric_leaks(frase), f"não detectado: {frase!r}"

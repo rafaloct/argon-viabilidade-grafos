@@ -1549,9 +1549,7 @@ def _rendered_free_digits(rendered: Dict[str, Any]) -> int:
         for val in by_sec.get(s.get("secao_id"), []):
             if val:
                 residual = residual.replace(val, "", 1)
-        residual = guardrails.TOKEN_RE.sub("", residual)
-        for literal in guardrails.NORMATIVE_LITERAL_ALLOWLIST:
-            residual = residual.replace(literal, "")
+        residual = guardrails.strip_normative_literals(guardrails.TOKEN_RE.sub(" ", residual))
         total += len(_re.findall(r"\d", residual))
     return total
 

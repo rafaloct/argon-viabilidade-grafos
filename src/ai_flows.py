@@ -906,9 +906,7 @@ def _token_multiset(text: str) -> List[tuple]:
 def _has_free_digits(text: str) -> bool:
     """True se há dígito fora de tokens ``{{…}}`` e fora dos literais
     normativos allowlistados (Lei nº 7.827/1989, marcos 1993/2010/2045…)."""
-    residual = guardrails.TOKEN_RE.sub("", text or "")
-    for literal in guardrails.NORMATIVE_LITERAL_ALLOWLIST:
-        residual = residual.replace(literal, "")
+    residual = guardrails.strip_normative_literals(guardrails.TOKEN_RE.sub(" ", text or ""))
     return re.search(r"\d", residual) is not None
 
 

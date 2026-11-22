@@ -960,3 +960,9 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes**: removidos 2 xfails (marcados `AUD-MET-16` no arquivo) em `tests/audit/test_aud_met_1_ia.py`; +testes em `tests/test_bot_brain.py`. `pytest -q` → 1491 passed, 51 xfailed; `python -m src.cli --self-test` → exit 0 (golden master intacto).
 - **Consumo AWS do ciclo**: `US$ 0,00`.
 - **Entrega FIX-MET-06**: commits `0a67aa4` + fila/log em develop → PR #82 (develop→main, acumulado; CI em fila). **Merge NÃO realizado**: staging e produção (`/health`) respondem `401` (smoke de staging não aprovável) e CI ainda `QUEUED` — aguardando humano.
+
+## Ciclo auto-dev — FIX-MET-07 Detector de vazamento numérico sem bypass (`2026-11-22`)
+- **Frente (Fila FIX-MET-07 — P0 `#backend`)**: AUD-MET-07 — a allowlist por `str.replace` mascarava `R$ 2045`, `1993%`, `R$ 1.700/mês`; scanner só via `R$`/`%`.
+- **Implementação**: `src/guardrails.py` — `strip_normative_literals` (literais só em contexto normativo: `Lei/LC/Res./IN RFB nº N`, diplomas `NNN/AAAA` com word boundary, anos 1993/2010/2045 isolados; nunca após `R$` nem antes de `%`/unidade); `scan_numeric_leaks` tokeniza antes, `%` com `\d+` e novo tipo `unidade` (meses|anos|dias|vezes|x|kg). `ai_flows._has_free_digits` e `documents._rendered_free_digits` reutilizam o helper.
+- **Testes**: removidos 2 xfails AUD-MET-13; +3 controles em `tests/test_ai_flows.py`. `pytest -q` → 1496 passed, 49 xfailed; `python -m src.cli --self-test` → exit 0 (golden master intacto).
+- **Consumo AWS do ciclo**: `US$ 0,00`.

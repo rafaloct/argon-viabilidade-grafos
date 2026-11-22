@@ -47,30 +47,75 @@ NORMATIVE_LITERAL_ALLOWLIST = (
 )
 
 _NUM_MONEY_RE = re.compile(r"R\$\s*[\d\.,]+")
-_NUM_PCT_RE = re.compile(r"(?<![\d.,])\d{1,3}(?:[.,]\d+)?\s*%")
+_NUM_PCT_RE = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)?\s*%")
+_UNIT_WORDS = r"(?:meses|m[eê]s|anos?|dias?|vezes|kg|x)"
+_NUM_UNIT_RE = re.compile(
+    rf"(?<![\d.,])\d+(?:[.,]\d+)?\s*{_UNIT_WORDS}(?!\w)", re.IGNORECASE
+)
+
+_NORM_KEYWORD = (
+    r"(?:Lei\s+Complementar|Lei|LC|EC|Emenda\s+Constitucional|Decreto(?:-Lei)?|"
+    r"Portaria|Resolu[çc][ãa]o(?:\s+CMN|\s+BACEN)?|Res\.(?:\s*CMN)?|"
+    r"Instru[çc][ãa]o\s+Normativa(?:\s+RFB)?|IN(?:\s+RFB)?|MP|Medida\s+Provis[óo]ria)"
+)
+_NORM_REF_RE = re.compile(
+    rf"(?<!\w){_NORM_KEYWORD}\s*(?:n(?:\.\s*)?[º°o]?\.?\s*)?"
+    r"\d{1,3}(?:\.\d{3})*(?:/\d{2,4})?(?![\d%])"
+)
+_NORM_SLASH_RE = re.compile(
+    r"(?<![\d./])(?:"
+    + "|".join(re.escape(l) for l in NORMATIVE_LITERAL_ALLOWLIST if "/" in l)
+    + r")(?![\d/%])"
+)
+_YEAR_MARKS = tuple(l for l in NORMATIVE_LITERAL_ALLOWLIST if re.fullmatch(r"\d{4}", l))
+_YEAR_RE = re.compile(r"(?<![\d.,/$])(?:" + "|".join(_YEAR_MARKS) + r")(?![\d/])(?![.,]\d)")
+_YEAR_BAD_AFTER_RE = re.compile(
+    rf"\s*(?:%|ao\s+(?:m[eê]s|ano|dia)\b|{_UNIT_WORDS}(?!\w))", re.IGNORECASE
+)
+_YEAR_BAD_BEFORE_RE = re.compile(r"R\$\s*$")
+
+
+def _blank(m: "re.Match[str]") -> str:
+    return " " * len(m.group(0))
+
+
+def strip_normative_literals(text: str) -> str:
+    """Remove (substituindo por espaços, preservando posições) apenas literais
+    em **contexto normativo**: referência com palavra-chave (``Lei nº``, ``LC``,
+    ``Res. CMN``, ``IN RFB``…), diplomas ``NNN/AAAA`` da allowlist com *word
+    boundary* e marcos históricos (1993/2010/2045) isolados — nunca após
+    ``R$`` nem seguidos de ``%``/unidade (``R$ 2045``, ``1993%`` permanecem).
+    """
+    out = _NORM_REF_RE.sub(_blank, text or "")
+    out = _NORM_SLASH_RE.sub(_blank, out)
+
+    def _year(m: "re.Match[str]") -> str:
+        if _YEAR_BAD_BEFORE_RE.search(out[: m.start()]) or _YEAR_BAD_AFTER_RE.match(out, m.end()):
+            return m.group(0)
+        return _blank(m)
+
+    return _YEAR_RE.sub(_year, out)
 
 
 def _strip_allowlisted(text: str) -> str:
-    cleaned = text
-    for literal in NORMATIVE_LITERAL_ALLOWLIST:
-        cleaned = cleaned.replace(literal, "")
-    return cleaned
+    return strip_normative_literals(TOKEN_RE.sub(_blank, text or ""))
 
 
 def scan_numeric_leaks(text: str) -> List[Dict[str, Any]]:
     """Varre a saída crua do LLM à procura de cifras fora de tokens.
 
     Deve ser chamado ANTES de ``bind_tokens`` (o texto renderizado contém
-    números legítimos vindos do DAG). Retorna lista de infrações
-    ``{"tipo": "moeda"|"percentual", "trecho": str, "pos": int}`` — lista
-    vazia significa conformidade com a Zero-Float Generation Rule.
+    números legítimos vindos do DAG). Tokeniza primeiro (``{{…}}`` removidos),
+    isola só literais em contexto normativo e detecta moeda, percentual e
+    número com unidade (meses/anos/dias/vezes/x/kg). Retorna lista de
+    infrações ``{"tipo": "moeda"|"percentual"|"unidade", "trecho": str,
+    "pos": int}`` — vazia significa conformidade com a Zero-Float Rule.
     """
     cleaned = _strip_allowlisted(text)
     leaks: List[Dict[str, Any]] = []
-    for m in _NUM_MONEY_RE.finditer(cleaned):
-        leaks.append({"tipo": "moeda", "trecho": m.group(0), "pos": m.start()})
-    for m in _NUM_PCT_RE.finditer(cleaned):
-        leaks.append({"tipo": "percentual", "trecho": m.group(0), "pos": m.start()})
+    for tipo, rx in (("moeda", _NUM_MONEY_RE), ("percentual", _NUM_PCT_RE), ("unidade", _NUM_UNIT_RE)):
+        for m in rx.finditer(cleaned):
+            leaks.append({"tipo": tipo, "trecho": m.group(0), "pos": m.start()})
     return leaks
 
 
