@@ -4,8 +4,10 @@ como Google Doc editável com link compartilhável.
 O documento é gerado a partir do mesmo HTML oficial servido por
 ``GET /projects/{id}/documents`` e enviado ao Google Drive como
 ``text/html`` com conversão para ``application/vnd.google-apps.document``
-(o Drive realiza a conversão HTML → Doc server-side). Em seguida uma
-permissão ``anyone`` com papel ``writer`` produz o link editável.
+(o Drive realiza a conversão HTML → Doc server-side). Por padrão o Doc
+permanece **restrito** à conta Google da equipe (``restricted``); uma
+permissão ``anyone`` (``reader``/``writer``) só é concedida quando o
+chamador opta explicitamente por ``anyone_reader`` ou ``anyone_writer``.
 
 Autenticação — OAuth 2.0 do conector Google (Junctio), mesmas credenciais
 da conta de serviço do projeto, sem depender dos endpoints MCP preview:
@@ -213,14 +215,16 @@ def share_anyone(
 def export_html_to_google_doc(
     titulo: str,
     html: str,
-    share: str = "anyone_writer",
+    share: str = "restricted",
     timeout: float = GOOGLE_TIMEOUT_SECONDS,
 ) -> Dict[str, Any]:
     """Orquestra o export: token → upload com conversão → link compartilhável.
 
-    ``share``: ``anyone_writer`` (padrão — qualquer pessoa com o link edita),
-    ``anyone_reader`` (somente leitura) ou ``restricted`` (sem permissão
-    pública — o Doc fica restrito à conta de serviço/proprietário).
+    ``share``: ``restricted`` (padrão — sem permissão pública; o Doc fica
+    restrito à conta de serviço/proprietário), ``anyone_reader`` (qualquer
+    pessoa com o link apenas lê) ou ``anyone_writer`` (qualquer pessoa com
+    o link edita — somente por opt-in explícito do chamador, nunca default;
+    AUD-CONF-04).
     """
     if share not in SHARE_MODES:
         return {"ok": False, "erro": f"share inválido: {share}", "status": 422}

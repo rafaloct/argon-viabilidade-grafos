@@ -2741,8 +2741,13 @@
               <button type="button" class="btn btn-secondary" onclick="openDoc('definitivo', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 7h6M9 11h6"/></svg> Projeto Definitivo (PDF)</button>
               <button type="button" class="btn btn-accent" onclick="openDoc('apresentacao', 'pptx')"><svg class="ico" viewBox="0 0 24 24"><path d="M2 4h20v12H2zM8 20h8M12 16v4M7 11l3-3 3 3 4-4"/></svg> Apresentação Bancária (PPTX)</button>
               <button type="button" class="btn btn-primary" onclick="exportPacote()" title="ZIP com workbook + deck + PDFs + Carta Consulta + payload e-FNO + manifesto (pipeline projeto → vault)"><svg class="ico" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg> Pacote Completo de Export (.zip)</button>
-              <button type="button" class="btn btn-accent" id="btnGoogleDoc" onclick="exportGoogleDoc('definitivo')" title="Gera o Projeto Definitivo como Google Doc editável com link compartilhável (qualquer pessoa com o link pode editar)"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13l3 3 4-4"/></svg> Google Doc Editável (Definitivo)</button>
-              <button type="button" class="btn btn-secondary" onclick="exportGoogleDoc('carta_consulta')" title="Gera a Carta Consulta como Google Doc editável com link compartilhável"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6"/></svg> Google Doc Editável (Carta)</button>
+              <button type="button" class="btn btn-accent" id="btnGoogleDoc" onclick="exportGoogleDoc('definitivo')" title="Gera o Projeto Definitivo como Google Doc; o compartilhamento é escolhido no seletor ao lado"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13l3 3 4-4"/></svg> Google Doc (Definitivo)</button>
+              <button type="button" class="btn btn-secondary" onclick="exportGoogleDoc('carta_consulta')" title="Gera a Carta Consulta como Google Doc; o compartilhamento é escolhido no seletor ao lado"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6"/></svg> Google Doc (Carta)</button>
+              <select id="googleDocShare" title="Compartilhamento do Google Doc gerado" style="font-size: 0.8rem;">
+                <option value="anyone_reader" selected>Link público: somente leitura</option>
+                <option value="anyone_writer">Link público: qualquer um EDITA</option>
+                <option value="restricted">Restrito à conta Google da equipe</option>
+              </select>
               <span id="googleDocStatus" style="font-size: 0.8rem; color: var(--muted);"></span>
             </div>
             <div class="doc-actions" style="margin-top: 0.75rem; align-items: center;">
@@ -5964,10 +5969,14 @@
       _dtoFetchAuthed(`/projects/${activeProjectId}/export/pacote`);
     }
 
-    // Exporta o documento oficial como Google Doc editável (link compartilhável)
+    // Exporta o documento oficial como Google Doc; modo de compartilhamento
+    // escolhido explicitamente no seletor #googleDocShare (AUD-CONF-04 —
+    // 'anyone_writer' jamais é o padrão; o backend defaulta a 'restricted').
     async function exportGoogleDoc(kind) {
       const status = document.getElementById('googleDocStatus');
       const btn = document.getElementById('btnGoogleDoc');
+      const shareSel = document.getElementById('googleDocShare');
+      const share = shareSel ? shareSel.value : 'restricted';
       if (!lastEvaluatedResult && !activeProjectId) {
         alert('Avalie o projeto primeiro — o Google Doc é gerado a partir dos seus dados.');
         return;
@@ -5977,9 +5986,9 @@
       try {
         let resp;
         if (activeProjectId) {
-          resp = await authFetch(`/projects/${activeProjectId}/export/google-doc?kind=${kind}&share=anyone_writer`, { method: 'POST' });
+          resp = await authFetch(`/projects/${activeProjectId}/export/google-doc?kind=${kind}&share=${share}`, { method: 'POST' });
         } else {
-          resp = await fetch(`/projects/export/google-doc?kind=${kind}&share=anyone_writer`, {
+          resp = await fetch(`/projects/export/google-doc?kind=${kind}&share=${share}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ inputs: getSimulatorInputs() }),

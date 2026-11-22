@@ -2645,10 +2645,12 @@ def _gdoc_html_and_titulo(kpis: Dict[str, Any], inp: Any, kind: str,
 def projects_export_google_doc_direct(
     body: EvaluateRequest,
     kind: Literal["carta_consulta", "definitivo"] = Query("definitivo"),
-    share: Literal["anyone_writer", "anyone_reader", "restricted"] = Query("anyone_writer"),
+    share: Literal["anyone_writer", "anyone_reader", "restricted"] = Query("restricted"),
 ) -> dict:
-    """Gera a Carta Consulta ou o Projeto Definitivo como Google Doc editável
-    com link compartilhável, a partir de inputs diretos do simulador.
+    """Gera a Carta Consulta ou o Projeto Definitivo como Google Doc,
+    a partir de inputs diretos do simulador. Compartilhamento padrão:
+    ``restricted``; ``anyone_writer`` somente por opt-in explícito
+    (AUD-CONF-04).
 
     Registrado antes de ``/projects/{project_id}/export/google-doc`` para que
     o segmento fixo ``export`` não seja capturado como project_id.
@@ -2669,10 +2671,12 @@ def projects_export_google_doc_direct(
 def project_export_google_doc(
     project_id: str,
     kind: Literal["carta_consulta", "definitivo"] = Query("definitivo"),
-    share: Literal["anyone_writer", "anyone_reader", "restricted"] = Query("anyone_writer"),
+    share: Literal["anyone_writer", "anyone_reader", "restricted"] = Query("restricted"),
 ) -> dict:
     """Gera a Carta Consulta ou o Projeto Definitivo de um projeto persistido
-    como Google Doc editável com link compartilhável (pipeline projeto → Drive)."""
+    como Google Doc (pipeline projeto → Drive). Compartilhamento padrão:
+    ``restricted``; ``anyone_writer`` somente por opt-in explícito
+    (AUD-CONF-04)."""
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)

@@ -345,14 +345,12 @@ def test_AUD_CONF_03_leitura_authenticated_e_isolada_por_projeto(migration, tabe
     )
 
 
-@xfail_aud("AUD-CONF-04")
 def test_AUD_CONF_04_export_google_doc_nao_deveria_ser_editavel_por_qualquer_um_por_padrao():
-    """``export_html_to_google_doc`` (chamado por 2 rotas em api.py com
-    ``Query("anyone_writer")`` como default) publica a Carta Consulta /
-    Projeto Definitivo — com CNPJ/CPF e dados financeiros — num link do
-    Google Docs que QUALQUER pessoa com a URL pode EDITAR (não apenas ler).
-    Um default seguro deveria ser 'restricted' ou, no mínimo,
-    'anyone_reader'."""
+    """FIX: ``export_html_to_google_doc`` e as 2 rotas de api.py defaultam a
+    ``share="restricted"`` — a Carta Consulta / Projeto Definitivo (com
+    CNPJ/CPF e dados financeiros) não é mais publicada num link do Google
+    Docs que QUALQUER pessoa com a URL pode EDITAR. ``anyone_writer``
+    continua disponível somente por opt-in explícito do chamador."""
     import inspect
     sig = inspect.signature(gdocs_export.export_html_to_google_doc)
     default_share = sig.parameters["share"].default
@@ -360,6 +358,7 @@ def test_AUD_CONF_04_export_google_doc_nao_deveria_ser_editavel_por_qualquer_um_
         f"default de compartilhamento do export Google Docs é {default_share!r} "
         "(qualquer um com o link edita o dossiê confidencial)"
     )
+    assert default_share == "restricted"
 
 
 @xfail_aud("AUD-CONF-05")
