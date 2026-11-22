@@ -1090,5 +1090,18 @@
     "evidencias": "pytest -q => 1663 passed, 16 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); 'financiamento de 1234567890 reais' preservado; casos de telefone com contexto seguem mascarados",
     "consumo_aws": "US$ 0 (regex deterministica; sem Bedrock/Textract/S3)",
     "commit": "0740ab3"
+  },
+  "fix_conf_01_config_public_nega_por_padrao": {
+    "escopo": "FIX-CONF-01 (fila, P0 #backend) — AUD-CONF-01: _public_anon_key() devolvia como esta qualquer chave nao-JWT em GET /config/public (endpoint publico); uma sb_secret_* (service_role) configurada por engano em SUPABASE_KEY vazaria a chave privilegiada a qualquer visitante (bypass total de RLS).",
+    "causa_raiz": [
+      "parse so reconhecia JWT classico de 3 partes; chaves novas do Supabase (sb_publishable_*/sb_secret_*) nao tem ponto: key.split('.')[1] caia no 'except: pass' e a chave era exposta crua (compat)"
+    ],
+    "entregue": [
+      "src/api.py: _public_anon_key fail-closed — so expoe JWT de 3 partes com role == 'anon' ou sb_publishable_*; sb_secret_*, JWT com outro role e formatos irreconheciveis retornam '' e logam erro (sem o valor da chave)",
+      "xfail strict AUD-CONF-01 removido (vira controle e passa); +5 testes em tests/test_api.py (sb_secret_/opaca/malformada 'a.b'/'a.b.c.d' negados; sb_publishable_ exposta; JWT anon segue publico)"
+    ],
+    "evidencias": "pytest -q => 1669 passed, 15 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); re-verificado independentemente por agente concorrente (mesma suite, mesmo resultado)",
+    "consumo_aws": "US$ 0 (guarda deterministica; sem Bedrock/Textract/S3)",
+    "commit": "306e01f"
   }
 }
