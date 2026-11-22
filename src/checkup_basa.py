@@ -436,12 +436,16 @@ def build_checkup_basa(
     # ------------------------------------------------------------------
     tir_raw = indic.get("tir_interna_6_anos_pct")
     if not _num(tir_raw):
+        _tir_status_obs = {
+            "indefinida": "TIR indefinida: fluxo de caixa sem taxa que zere o VPL — não reportar como 0%.",
+            "multiplas_raizes": "TIR ambígua: múltiplas raízes no fluxo não convencional — decisão pelo VPL.",
+        }.get(indic.get("tir_status"), "TIR ausente no resultado do motor.")
         trava_6 = _make_trava(
             6, "tir", "T.I.R. (Taxa Interna de Retorno)",
             None, "—",
             f"Entre {TIR_FAIXA_MIN_PCT:.0f}% e {TIR_FAIXA_MAX_PCT:.0f}% a.a.",
             "Prejudicado", "PREJUDICADO",
-            "TIR ausente no resultado do motor.",
+            _tir_status_obs,
         )
     else:
         tir_val = round(float(tir_raw), 2)

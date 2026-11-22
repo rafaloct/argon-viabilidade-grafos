@@ -770,9 +770,8 @@ def compose_narrative_tokens(
                 "financiamento de {{KPI:usos_e_fontes.financiamento_fomento_rs}} e recursos "
                 "próprios/terceiros, com a invariante Usos ≡ Fontes verificada centavo a "
                 "centavo. O VPL a {{NODE:tma_desconto_anual}} de TMA atinge "
-                "{{KPI:indicadores_viabilidade.vpl_liquido_12aa_rs}}, com TIR de "
-                "{{KPI:indicadores_viabilidade.tir_interna_6_anos_pct}} ao ano e payback "
-                "descontado de {{KPI:indicadores_viabilidade.payback_descontado_anos}} anos. "
+                "{{KPI:indicadores_viabilidade.vpl_liquido_12aa_rs}}, com "
+                "{{KPI:indicadores_viabilidade.tir_payback_descricao}}. "
                 "O ICSD mínimo observado é {{KPI:solvencia_bancaria.politica.dscr_minimo_observado}}x, "
                 "contra o piso normativo de {{NODE:dscr_minimo_politica}}x."
             ),

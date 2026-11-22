@@ -1133,19 +1133,27 @@ class FinancialViabilityDAG:
 
         # Cálculo de TIR (Newton-Raphson com fallback de bisseção) para 6 anos.
         # Os fluxos são anuais, portanto a raiz de NPV(r)=0 já é a TIR anual.
+        # AUD-MET-13: tir=None quando a taxa é indefinida (fluxo sem inversão de
+        # sinal ou sem raiz real em r > -1) ou ambígua (múltiplas raízes —
+        # Hazen, 2003); o status explícito substitui o "0,00%" artificial.
         cashflows_6y = [-inv_total_empreendimento] + saldo_caixa
-        tir_periodo_6y = self._compute_irr(cashflows_6y)
-        tir_anual_6y = tir_periodo_6y if tir_periodo_6y > -1.0 else 0.0
+        tir_periodo_6y, tir_status, raizes_tir = self._irr_status(cashflows_6y)
+        tir_anual_6y = tir_periodo_6y if tir_periodo_6y is not None and tir_periodo_6y > -1.0 else None
 
-        # Payback Descontado exato por interpolação
+        # Payback Descontado exato por interpolação — None quando o investimento
+        # não é recuperado no horizonte (não confundir com "paga no último ano").
+        if inv_total_empreendimento <= 0.0:
+            payback_descontado_anos: Optional[float] = 0.0
+        else:
+            payback_descontado_anos = None
         acum_desc = -inv_total_empreendimento
-        payback_descontado_anos = float(n_years)
         for t, fd in enumerate(fluxo_descontado):
             prev = acum_desc
             acum_desc += fd
             if prev < 0 and acum_desc >= 0:
                 payback_descontado_anos = t + (abs(prev) / fd)
                 break
+        payback_status = "ok" if payback_descontado_anos is not None else "nao_recupera"
 
         # TIR por horizonte (3, 4, 5 e 6 anos), TIR descontada e TIR mensal —
         # reproduz o quadro "T.I.R PERÍODO / ANUAL / MENSAL" do documento legado.
@@ -1153,29 +1161,31 @@ class FinancialViabilityDAG:
         for h in (3, 4, 5, 6):
             if h > n_years:
                 break
-            tir_h = self._compute_irr([-inv_total_empreendimento] + saldo_caixa[:h])
+            tir_h, tir_h_status, _ = self._irr_status([-inv_total_empreendimento] + saldo_caixa[:h])
             # TIR descontada: IRR sobre os fluxos já descontados à TMA,
             # conforme o quadro "T.I.R. DESCONTADA" do documento legado.
-            tir_desc_h = self._compute_irr([-inv_total_empreendimento] + fluxo_descontado[:h])
+            tir_desc_h, tir_desc_h_status, _ = self._irr_status([-inv_total_empreendimento] + fluxo_descontado[:h])
             if inp.corrigir_bugs_planilha_legada:
                 # Correto: a IRR de fluxos anuais já é uma taxa anual — a planilha
                 # original re-derivava a taxa com (1+r)^(1/h)-1 nas colunas
                 # "anual"/"mensal", subestimando o retorno (anomalia auditada).
-                tir_h_anual = tir_h if tir_h > -1.0 else 0.0
-                tir_desc_anual = tir_desc_h if tir_desc_h > -1.0 else 0.0
+                tir_h_anual = tir_h if tir_h is not None and tir_h > -1.0 else None
+                tir_desc_anual = tir_desc_h if tir_desc_h is not None and tir_desc_h > -1.0 else None
             else:
-                tir_h_anual = ((1.0 + tir_h) ** (1.0 / h)) - 1.0 if tir_h > -1.0 else 0.0
-                tir_desc_anual = ((1.0 + tir_desc_h) ** (1.0 / h)) - 1.0 if tir_desc_h > -1.0 else 0.0
-            tir_h_mensal = ((1.0 + tir_h_anual) ** (1.0 / 12.0)) - 1.0 if tir_h_anual > -1.0 else 0.0
-            tir_desc_mensal = ((1.0 + tir_desc_anual) ** (1.0 / 12.0)) - 1.0 if tir_desc_anual > -1.0 else 0.0
+                tir_h_anual = ((1.0 + tir_h) ** (1.0 / h)) - 1.0 if tir_h is not None and tir_h > -1.0 else None
+                tir_desc_anual = ((1.0 + tir_desc_h) ** (1.0 / h)) - 1.0 if tir_desc_h is not None and tir_desc_h > -1.0 else None
+            tir_h_mensal = ((1.0 + tir_h_anual) ** (1.0 / 12.0)) - 1.0 if tir_h_anual is not None and tir_h_anual > -1.0 else None
+            tir_desc_mensal = ((1.0 + tir_desc_anual) ** (1.0 / 12.0)) - 1.0 if tir_desc_anual is not None and tir_desc_anual > -1.0 else None
             tir_por_horizonte.append({
                 "horizonte_anos": h,
-                "tir_periodo_pct": round(tir_h * 100.0, 2),
-                "tir_anual_pct": round(tir_h_anual * 100.0, 2),
-                "tir_mensal_pct": round(tir_h_mensal * 100.0, 2),
-                "tir_descontada_periodo_pct": round(tir_desc_h * 100.0, 2),
-                "tir_descontada_anual_pct": round(tir_desc_anual * 100.0, 2),
-                "tir_descontada_mensal_pct": round(tir_desc_mensal * 100.0, 2),
+                "tir_periodo_pct": round(tir_h * 100.0, 2) if tir_h is not None else None,
+                "tir_anual_pct": round(tir_h_anual * 100.0, 2) if tir_h_anual is not None else None,
+                "tir_mensal_pct": round(tir_h_mensal * 100.0, 2) if tir_h_mensal is not None else None,
+                "tir_descontada_periodo_pct": round(tir_desc_h * 100.0, 2) if tir_desc_h is not None else None,
+                "tir_descontada_anual_pct": round(tir_desc_anual * 100.0, 2) if tir_desc_anual is not None else None,
+                "tir_descontada_mensal_pct": round(tir_desc_mensal * 100.0, 2) if tir_desc_mensal is not None else None,
+                "tir_status": tir_h_status,
+                "tir_descontada_status": tir_desc_h_status,
             })
 
         # Equivalência física do ponto de equilíbrio (didática do documento
@@ -1377,8 +1387,8 @@ class FinancialViabilityDAG:
         fcff = [-inv_total_empreendimento] + [
             auto_geracao_caixa[t] - max(0.0, var_cap_giro[t]) for t in range(n_years)
         ]
-        tir_projeto_fcff = self._compute_irr(fcff)
-        tir_acionista_fcfe = self._compute_irr([-aporte_proprio_total] + saldo_caixa) if aporte_proprio_total > 0.01 else 0.0
+        tir_projeto_fcff, _fcff_status, _fcff_raizes = self._irr_status(fcff)
+        tir_acionista_fcfe = self._compute_irr([-aporte_proprio_total] + saldo_caixa) if aporte_proprio_total > 0.01 else None
         self._add_node("tir_projeto_fcff", tir_projeto_fcff, ["inv_total_empreendimento", "auto_geracao_caixa", "var_cap_giro"])
         self._add_node("tir_acionista_fcfe", tir_acionista_fcfe, ["aporte_proprio_total", "saldo_caixa"])
         self._add_node("icsd_cfads", icsd_cfads_list, ["ebitda", "ir_pago", "var_cap_giro", "servico_divida"])
@@ -1784,6 +1794,44 @@ class FinancialViabilityDAG:
             "Passo 8: Análise consultiva — regimes tributários (Simples/LP/LR), Reforma Tributária EC 132/2023 + LC 214/2025, TIR FCFF/FCFE e DSCR sobre CFADS",
         ]
 
+        # AUD-MET-13 — alertas e descrição pt-BR dos casos degenerados de
+        # TIR/payback (consumidos pela UI, Carta Consulta, XLSX e narrativa IA).
+        def _fmt_pct_br(v: Optional[float]) -> str:
+            return f"{v:.2f}".replace(".", ",") + "%" if v is not None else "—"
+
+        alertas_viabilidade: List[str] = []
+        if tir_status == "indefinida":
+            alertas_viabilidade.append(
+                "TIR indefinida: o fluxo de caixa não admite taxa que zere o VPL "
+                "(sem inversão de sinal ou sem raiz real em r > -1). Indicador "
+                "suprimido — não reportar como 0%."
+            )
+            descr_tir = "TIR indefinida (fluxo de caixa sem taxa de retorno determinável)"
+        elif tir_status == "multiplas_raizes":
+            raizes_txt = " e ".join(
+                f"{r_ * 100.0:.2f}".replace(".", ",") + "%" for r_ in raizes_tir
+            )
+            alertas_viabilidade.append(
+                f"TIR ambígua: o fluxo de caixa não convencional admite "
+                f"{len(raizes_tir)} taxas internas de retorno ({raizes_txt} a.a.) — "
+                "múltiplas raízes (Hazen, 2003). A decisão deve se basear no VPL."
+            )
+            descr_tir = f"TIR ambígua (raízes em {raizes_txt} a.a. — Hazen, 2003)"
+        else:
+            descr_tir = f"TIR de {_fmt_pct_br(tir_periodo_6y * 100.0)} ao ano"
+        if payback_status == "nao_recupera":
+            alertas_viabilidade.append(
+                f"Payback descontado não alcançado: o investimento não é recuperado "
+                f"dentro do horizonte de {n_years} anos projetado."
+            )
+            descr_payback = f"payback descontado não alcançado no horizonte de {n_years} anos"
+        else:
+            descr_payback = (
+                f"payback descontado de "
+                f"{f'{payback_descontado_anos:.2f}'.replace('.', ',')} anos"
+            )
+        tir_payback_descricao = f"{descr_tir} e {descr_payback}"
+
         # Cenários de estresse determinísticos (M-aditivo): recalcula o DAG
         # completo com choques pontuais de receita, CAPEX, insumo e ramp-up.
         # Sub-avaliações rodam com include_stress=False (sem recursão).
@@ -1898,12 +1946,17 @@ class FinancialViabilityDAG:
             "indicadores_viabilidade": {
                 "vp_fluxos_descontados_rs": round(vp_fluxos, 2),
                 "vpl_liquido_12aa_rs": round(vpl_liquido, 2),
-                "tir_interna_6_anos_pct": round(tir_periodo_6y * 100.0, 2),
-                "tir_projeto_fcff_pct": round(tir_projeto_fcff * 100.0, 2),
-                "tir_acionista_fcfe_pct": round(tir_acionista_fcfe * 100.0, 2),
+                "tir_interna_6_anos_pct": round(tir_periodo_6y * 100.0, 2) if tir_periodo_6y is not None else None,
+                "tir_status": tir_status,
+                "tir_raizes_pct": [round(r_ * 100.0, 2) for r_ in raizes_tir],
+                "tir_projeto_fcff_pct": round(tir_projeto_fcff * 100.0, 2) if tir_projeto_fcff is not None else None,
+                "tir_acionista_fcfe_pct": round(tir_acionista_fcfe * 100.0, 2) if tir_acionista_fcfe is not None else None,
                 "tir_por_horizonte": tir_por_horizonte,
-                "payback_descontado_anos": round(payback_descontado_anos, 2),
-                "payback_descontado_meses": round(payback_descontado_anos * 12.0, 1),
+                "payback_descontado_anos": round(payback_descontado_anos, 2) if payback_descontado_anos is not None else None,
+                "payback_descontado_meses": round(payback_descontado_anos * 12.0, 1) if payback_descontado_anos is not None else None,
+                "payback_status": payback_status,
+                "alertas_viabilidade": alertas_viabilidade,
+                "tir_payback_descricao": tir_payback_descricao,
                 "peo_equivalente_kg_mes": peo_kg_mes,
                 "pef_equivalente_kg_mes": pef_kg_mes,
             },
@@ -2076,48 +2129,119 @@ class FinancialViabilityDAG:
         return {"nodes": nodes, "edges": edges}
 
     @staticmethod
-    def _compute_irr(cf: List[float], tol: float = 1e-7, max_iter: int = 200) -> float:
+    def _irr_roots(
+        cf: List[float],
+        tol: float = 1e-7,
+        max_iter: int = 200,
+        lo: float = -0.9999,
+        hi: float = 50.0,
+        step: float = 0.001,
+    ) -> List[float]:
+        """Todas as raízes reais de VPL(r) = 0 no domínio econômico r > -1.
+
+        Regra dos sinais de Descartes sobre o polinômio em x = 1/(1+r):
+        0 trocas de sinal na sequência de fluxos ⇒ nenhuma raiz; 1 troca ⇒
+        exatamente uma raiz (Newton-Raphson com varredura de bisseção como
+        fallback); ≥ 2 trocas ⇒ a raiz pode não ser única (fluxo não
+        convencional — Hazen, 2003), então a varredura completa conta todas
+        as raízes reais para detecção de multiplicidade.
+        """
+        cfs = [float(c) for c in cf]
+        if not any(c > 0 for c in cfs) or not any(c < 0 for c in cfs):
+            return []
+
         def npv(r: float) -> float:
-            return sum(c / ((1.0 + r) ** i) for i, c in enumerate(cf))
+            return sum(c / ((1.0 + r) ** i) for i, c in enumerate(cfs))
 
-        if not any(c < 0 for c in cf) or not any(c > 0 for c in cf):
-            return 0.0
+        def d_npv(r: float) -> float:
+            return sum(-i * c / ((1.0 + r) ** (i + 1)) for i, c in enumerate(cfs) if i > 0)
 
+        def _residuo_ok(r: float) -> bool:
+            return abs(npv(r)) < 1e-4 * max(1.0, abs(cfs[0]))
+
+        def _bissect(a: float, b: float, fa: float) -> float:
+            for _ in range(200):
+                mid = (a + b) / 2.0
+                fm = npv(mid)
+                if abs(b - a) < tol:
+                    return mid
+                if fm * fa < 0:
+                    b = mid
+                else:
+                    a, fa = mid, fm
+            return (a + b) / 2.0
+
+        def _scan() -> List[float]:
+            found: List[float] = []
+            prev_r, prev_v = lo, npv(lo)
+            r = lo
+            while r < hi:
+                r = prev_r + step
+                v = npv(r)
+                if v * prev_v < 0:
+                    found.append(_bissect(prev_r, r, prev_v))
+                prev_r, prev_v = r, v
+            return found
+
+        trocas_sinal = sum(1 for a, b in zip(cfs, cfs[1:]) if (a < 0) != (b < 0))
+
+        # Newton-Raphson: converge rapidamente para a raiz única (caso comum)
+        # ou para uma das raízes; a raiz só é aceita com o resíduo verificado.
         rate = 0.20
+        newton_root: Optional[float] = None
         for _ in range(max_iter):
             v = npv(rate)
-            d_npv = sum(-i * c / ((1.0 + rate) ** (i + 1)) for i, c in enumerate(cf) if i > 0)
-            if abs(d_npv) < 1e-12:
+            d = d_npv(rate)
+            if not math.isfinite(v) or abs(d) < 1e-12:
                 break
-            new_rate = rate - (v / d_npv)
+            new_rate = rate - (v / d)
+            if not math.isfinite(new_rate):
+                break
             if abs(new_rate - rate) < tol:
-                return new_rate
-            rate = max(-0.95, new_rate)
-        if abs(npv(rate)) < 1e-4 * max(1.0, abs(cf[0])):
-            return rate
+                if new_rate > -1.0 and _residuo_ok(new_rate):
+                    newton_root = new_rate
+                break
+            rate = max(-0.9999, new_rate)
+        else:
+            if _residuo_ok(rate):
+                newton_root = rate
 
-        # Fallback de bisseção: varredura de sinal para fluxos não convencionais
-        # (múltiplas raízes — Hazen, 2003) ou divergência do Newton-Raphson.
-        lo, hi, step = -0.95, 50.0, 0.001
-        prev_r, prev_v = lo, npv(lo)
-        r = lo
-        while r < hi:
-            r = prev_r + step
-            v = npv(r)
-            if v * prev_v < 0:
-                a, b, fa = prev_r, r, prev_v
-                for _ in range(200):
-                    mid = (a + b) / 2.0
-                    fm = npv(mid)
-                    if abs(b - a) < tol:
-                        return mid
-                    if fm * fa < 0:
-                        b = mid
-                    else:
-                        a, fa = mid, fm
-                return (a + b) / 2.0
-            prev_r, prev_v = r, v
-        return rate
+        if trocas_sinal == 1:
+            # Descartes: exatamente uma raiz real em r > -1.
+            if newton_root is not None:
+                return [newton_root]
+            return _scan()
+
+        # Fluxo não convencional (≥ 2 trocas de sinal): a varredura enumera
+        # todas as raízes reais para detectar multiplicidade.
+        roots = _scan()
+        if newton_root is not None and all(abs(newton_root - r) > 1e-6 for r in roots):
+            roots.append(newton_root)
+        return sorted(roots)
+
+    @staticmethod
+    def _irr_status(
+        cf: List[float], tol: float = 1e-7, max_iter: int = 200
+    ) -> Tuple[Optional[float], str, List[float]]:
+        """TIR + rótulo de diagnóstico.
+
+        Retorna ``(tir, status, raizes)`` com ``status`` em
+        ``{"ok", "indefinida", "multiplas_raizes"}``: ``tir`` é ``None``
+        quando a taxa não existe (fluxo sem inversão de sinal ou sem raiz
+        real em r > -1) ou é ambígua (múltiplas raízes — Hazen, 2003).
+        """
+        raizes = FinancialViabilityDAG._irr_roots(cf, tol=tol, max_iter=max_iter)
+        if len(raizes) == 1:
+            return raizes[0], "ok", raizes
+        if not raizes:
+            return None, "indefinida", raizes
+        return None, "multiplas_raizes", raizes
+
+    @staticmethod
+    def _compute_irr(cf: List[float], tol: float = 1e-7, max_iter: int = 200) -> Optional[float]:
+        """TIR dos fluxos; ``None`` quando indefinida ou ambígua (ver _irr_status)."""
+        tir, _status, _raizes = FinancialViabilityDAG._irr_status(cf, tol=tol, max_iter=max_iter)
+        return tir
 
     def sensitivity_analysis(
         self,
@@ -2174,8 +2298,8 @@ class FinancialViabilityDAG:
                     "variacao_pct": round(var * 100, 1),
                     "param_valor": round(new_val, 4),
                     "vpl_rs": round(vpl, 2),
-                    "tir_pct": round(tir, 2),
-                    "payback_anos": round(payback, 2),
+                    "tir_pct": round(tir, 2) if tir is not None else None,
+                    "payback_anos": round(payback, 2) if payback is not None else None,
                 })
                 vpls.append(vpl)
 
@@ -2207,8 +2331,8 @@ class FinancialViabilityDAG:
         return {
             "base": {
                 "vpl_rs": round(base_vpl, 2),
-                "tir_pct": round(base_tir, 2),
-                "payback_anos": round(base_payback, 2),
+                "tir_pct": round(base_tir, 2) if base_tir is not None else None,
+                "payback_anos": round(base_payback, 2) if base_payback is not None else None,
             },
             "tornado_ranking": tornado_data,
         }
@@ -2259,7 +2383,8 @@ class FinancialViabilityDAG:
                 vpl_s = r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
                 tir_s = r["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
                 vpl_samples.append(vpl_s)
-                tir_samples.append(tir_s)
+                if tir_s is not None:
+                    tir_samples.append(tir_s)
             except Exception:
                 pass
 

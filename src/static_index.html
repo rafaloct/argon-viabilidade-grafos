@@ -4688,6 +4688,11 @@
         const indAv = data.indicadores_viabilidade || {};
         let hA = '';
 
+        // AUD-MET-13: alertas metodológicos de TIR indefinida/ambígua e payback não alcançado.
+        (Array.isArray(indAv.alertas_viabilidade) ? indAv.alertas_viabilidade : []).forEach(a => {
+          hA += `<div style="padding:0.55rem 0.8rem; margin:0 0 0.6rem 0; border-left:4px solid var(--warning); background:rgba(217,119,6,0.07); border-radius:6px; font-size:0.8rem; color:var(--text);">${dtoIco('alert')} ${escHTML(a)}</div>`;
+        });
+
         // TIR do projeto (desalavancada, FCFF) × TIR do acionista (alavancada, FCFE) — metodologia UNIDO/COMFAR.
         if (indAv.tir_projeto_fcff_pct !== undefined && indAv.tir_projeto_fcff_pct !== null) {
           hA += `
@@ -4781,7 +4786,7 @@
                 <td style="text-align: left; padding: 0.4rem 0.5rem; color: var(--text);">${rotulo}</td>
                 <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${viavel ? 'var(--accent)' : 'var(--danger)'};">${fmtBRL(v.vpl_liquido_rs)}</td>
                 <td style="padding: 0.4rem 0.5rem;">${fmtPct(v.tir_pct)}</td>
-                <td style="padding: 0.4rem 0.5rem;">${fmtNum(v.payback_descontado_anos)} anos</td>
+                <td style="padding: 0.4rem 0.5rem;">${v.payback_descontado_anos != null ? fmtNum(v.payback_descontado_anos) + ' anos' : 'não rec.'}</td>
                 <td style="padding: 0.4rem 0.5rem; text-align: center; font-weight: 700; color: ${viavel ? '#2E6F40' : 'var(--danger)'};">${viavel ? dtoIco('check') + ' Sim' : dtoIco('x') + ' Não'}</td>
               </tr>`;
             }
@@ -5826,8 +5831,12 @@
         const proj = data.projecao_anual || {};
 
         document.getElementById('kpiVPL').innerText = fmtBRL(ind.vpl_liquido_12aa_rs);
-        document.getElementById('kpiTIR').innerText = (ind.tir_interna_6_anos_pct || 0).toFixed(1) + '% a.a.';
-        document.getElementById('kpiPayback').innerText = (ind.payback_descontado_anos || 0).toFixed(2) + ' anos';
+        document.getElementById('kpiTIR').innerText = (ind.tir_interna_6_anos_pct != null)
+          ? ind.tir_interna_6_anos_pct.toFixed(1) + '% a.a.'
+          : (ind.tir_status === 'multiplas_raizes' ? 'ambígua' : 'indefinida');
+        document.getElementById('kpiPayback').innerText = (ind.payback_descontado_anos != null)
+          ? ind.payback_descontado_anos.toFixed(2) + ' anos'
+          : 'não recupera';
         document.getElementById('kpiInvestimento').innerText = fmtBRL(uf.usos_total_rs);
         document.getElementById('kpiFinanciamento').innerText = fmtBRL(uf.financiamento_fomento_rs);
         
@@ -7345,7 +7354,7 @@
         const data = await parseJsonResponse(resp);
 
         document.getElementById('tornadoBaseVPL').innerText = fmtBRL(data.base.vpl_rs);
-        document.getElementById('tornadoBaseTIR').innerText = data.base.tir_pct + '%';
+        document.getElementById('tornadoBaseTIR').innerText = (data.base.tir_pct != null) ? fmtPct(data.base.tir_pct) : 'indefinida';
         
         const ranking = data.tornado_ranking || [];
         if (ranking.length > 0) {

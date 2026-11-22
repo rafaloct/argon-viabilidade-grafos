@@ -566,12 +566,25 @@ def _kpis_html(result: Dict[str, Any], inp: Any) -> str:
         f"{_brl(ind.get('vp_fluxos_descontados_rs'))}, apresentando diferença de "
         f"{_brl(ind.get('vpl_liquido_12aa_rs'))} para os investimentos deste projeto."
     )
+    payback_anos = ind.get("payback_descontado_anos")
+    payback_txt = (
+        f"{payback_anos} anos" if isinstance(payback_anos, (int, float))
+        else "não alcançado no horizonte"
+    )
+    alertas_html = ""
+    alertas_viab = [a for a in (ind.get("alertas_viabilidade") or []) if a]
+    if alertas_viab:
+        alertas_html = (
+            "<div class='alerta-metodologico' style='margin-top:0.6rem'>"
+            + "<br/>".join(f"ATENÇÃO — {_esc(a)}" for a in alertas_viab)
+            + "</div>"
+        )
     return intro + _kpi_cards([
         ("VPL Líquido (12% a.a.)", _brl(ind.get("vpl_liquido_12aa_rs"))),
         ("TIR (6 anos)", _pct(ind.get("tir_interna_6_anos_pct"))),
-        ("Payback descontado", f"{ind.get('payback_descontado_anos', '—')} anos"),
+        ("Payback descontado", payback_txt),
         ("VP dos fluxos descontados", _brl(ind.get("vp_fluxos_descontados_rs"))),
-    ])
+    ]) + alertas_html
 
 
 def _projecao_html(result: Dict[str, Any], inp: Any) -> str:
@@ -1379,8 +1392,9 @@ def _estresse_html(result: Dict[str, Any]) -> str:
         if "erro" in v:
             rows.append([rotulo.get(k, k), "—", "—", "—", "Erro"])
         else:
+            pb = v.get("payback_descontado_anos")
             rows.append([rotulo.get(k, k), _brl(v.get("vpl_liquido_rs")), _pct(v.get("tir_pct")),
-                         v.get("payback_descontado_anos"), "Sim" if v.get("viavel") else "Não"])
+                         pb if isinstance(pb, (int, float)) else "não rec.", "Sim" if v.get("viavel") else "Não"])
     return intro + _table(["Cenário", "VPL", "TIR", "Payback (anos)", "Viável"], rows, numeric_cols={1, 2, 3})
 
 
@@ -2562,8 +2576,20 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     lines += _oportunidades_linhas_texto(inp)
     lines.append("== INDICADORES DE VIABILIDADE (KPIs) ==")
     lines.append(f"VPL Liquido (12% a.a.): R$ {_num(ind.get('vpl_liquido_12aa_rs'))}")
-    lines.append(f"TIR (6 anos): {_num(ind.get('tir_interna_6_anos_pct'))}%")
-    lines.append(f"Payback descontado: {_num(ind.get('payback_descontado_anos'))} anos")
+    tir_txt = (
+        f"{_num(ind.get('tir_interna_6_anos_pct'))}%"
+        if isinstance(ind.get("tir_interna_6_anos_pct"), (int, float))
+        else f"indefinida ({ind.get('tir_status', '—')})"
+    )
+    lines.append(f"TIR (6 anos): {tir_txt}")
+    payback_txt = (
+        f"{_num(ind.get('payback_descontado_anos'))} anos"
+        if isinstance(ind.get("payback_descontado_anos"), (int, float))
+        else "nao alcancado no horizonte"
+    )
+    lines.append(f"Payback descontado: {payback_txt}")
+    for alerta in ind.get("alertas_viabilidade") or []:
+        lines.append(f"Alerta: {alerta}")
     lines.append(f"VP dos fluxos descontados: R$ {_num(ind.get('vp_fluxos_descontados_rs'))}")
     lines.append(
         f"O valor atual do fluxo de caixa descontado, a {inp.tma_desconto_anual * 100:.0f}% a.a., "

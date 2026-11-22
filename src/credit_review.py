@@ -705,6 +705,29 @@ def _build_verificacoes(
                     "Revisar premissas do fluxo de caixa antes de protocolar."
                 ),
             ))
+    elif indic.get("tir_status") in ("indefinida", "multiplas_raizes"):
+        _tir_status = indic["tir_status"]
+        _raizes = _as_list(indic.get("tir_raizes_pct"))
+        _raizes_txt = (
+            " — raízes em " + " e ".join(f"{_fmt_num(r, 2)}%" for r in _raizes)
+            if _raizes else ""
+        )
+        itens.append(_achado(
+            item=(
+                "TIR indefinida: o fluxo de caixa não admite taxa de retorno "
+                "(sem inversão de sinal ou sem raiz real)."
+                if _tir_status == "indefinida" else
+                f"TIR ambígua por múltiplas raízes{_raizes_txt} (fluxo não convencional)."
+            ),
+            por_que_importa=(
+                "Reportar 0% seria incorreto; o indicador foi suprimido e a "
+                "decisão de crédito deve se apoiar no VPL e no ICSD."
+            ),
+            como_resolver=(
+                "Fundamentar o parecer no VPL descontado à TMA e na "
+                "capacidade de pagamento (ICSD/DSCR), não na TIR."
+            ),
+        ))
 
     produto_base = template.get("produto_base_template") or "caso-base"
     for s in _as_list(template.get("campos_suspeitos")):
@@ -974,6 +997,19 @@ def _build_atencao(
             como_resolver=(
                 "Avaliar carência maior, reforço de garantias ou revisão "
                 "das premissas de ramp-up."
+            ),
+        ))
+    elif indic.get("payback_status") == "nao_recupera":
+        itens.append(_achado(
+            item="Payback descontado não alcançado no horizonte.",
+            por_que_importa=(
+                "Os fluxos descontados à TMA não devolvem o investimento "
+                "dentro do horizonte projetado — o projeto depende de "
+                "premissas fora do período analisado."
+            ),
+            como_resolver=(
+                "Revisar receita/CAPEX/ramp-up antes do protocolo; "
+                "fundamentar o parecer no VPL e na análise de estresse."
             ),
         ))
 

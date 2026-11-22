@@ -260,7 +260,6 @@ def test_AUD_MET_05_rating_invalido_ou_ausente_nao_passa_em_silencio():
     assert o["trava_rating_bloqueado"] is True  # 7 == F na escala numérica 1..9
 
 
-@xfail_aud("AUD-MET-06")
 def test_AUD_MET_06_tir_indefinida_nao_e_zero():
     irr = FinancialViabilityDAG._compute_irr
     for cf in ([-100.0, -50.0], [100.0, 100.0], [0.0, 0.0, 0.0]):
@@ -268,7 +267,6 @@ def test_AUD_MET_06_tir_indefinida_nao_e_zero():
         assert v is None or (isinstance(v, float) and math.isnan(v)), f"TIR{cf} = {v!r} (indefinida)"
 
 
-@xfail_aud("AUD-MET-06")
 def test_AUD_MET_06_payback_nunca_se_paga_nao_igual_ao_horizonte():
     _, res = _ev(preco_venda_principal_kg=0.01)
     pb = res["indicadores_viabilidade"]["payback_descontado_anos"]
@@ -277,7 +275,6 @@ def test_AUD_MET_06_payback_nunca_se_paga_nao_igual_ao_horizonte():
     )
 
 
-@xfail_aud("AUD-MET-06")
 def test_AUD_MET_06_multiplas_raizes_sinalizadas():
     """[-100, 230, -132] tem duas raízes (10% e 20%): TIR única sem alerta."""
     assert not hasattr(FinancialViabilityDAG, "_compute_irr") or (
