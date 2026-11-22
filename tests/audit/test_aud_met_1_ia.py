@@ -311,7 +311,6 @@ def test_AUD_MET_19_textract_respeita_trava_de_orcamento(monkeypatch):
     assert not chamadas, "Textract chamado com orçamento ≥ 98% consumido (trava só existe no Bedrock)"
 
 
-@xfail_aud("AUD-MET-20")
 def test_AUD_MET_20_extrator_deterministico_preserva_casas_decimais():
     r = ai_flows.extract_mvps_from_transcript("produzo queijo, vendo a 30,50 o quilo em Palmas")
     v = {n.node_key: n.extracted_value for n in r.extracted_nodes}
@@ -321,7 +320,6 @@ def test_AUD_MET_20_extrator_deterministico_preserva_casas_decimais():
     assert v.get("preco_materia_prima_kg") == 12.75, f"custo 12,75 extraído como {v.get('preco_materia_prima_kg')}"
 
 
-@xfail_aud("AUD-MET-20")
 def test_AUD_MET_20_extracao_llm_valida_finitude_e_lastro_no_relato():
     d = {"produto_principal": "queijo", "capacidade_instalada_anual_kg": float("inf"),
          "preco_venda_principal_kg": 3_000_000, "municipio": "Araguaína"}
@@ -335,7 +333,6 @@ def test_AUD_MET_20_extracao_llm_valida_finitude_e_lastro_no_relato():
     assert not cap or cap[0].verbatim_quote != relato[:160], "verbatim_quote é o início do relato, não a citação do valor"
 
 
-@xfail_aud("AUD-MET-20")
 def test_AUD_MET_20_stt_tipo_de_midia_desconhecido_nao_vira_wav_silencioso():
     assert audio_transcribe.audio_format_for_media_type("audio/aac") != "wav"
 

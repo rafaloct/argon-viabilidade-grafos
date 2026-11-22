@@ -9417,10 +9417,11 @@
       for (const n of nodes) {
         const conv = n.conversion_memory && n.conversion_memory.includes('×') ? ` (${n.conversion_memory})` : '';
         const conf = Math.round((n.confidence || 0) * 100);
+        const flagConf = n.requer_confirmacao ? ' · confirme' : '';
         if (n.node_key === 'municipio') {
           if (_aiApplyMunicipio(String(n.extracted_value || ''))) {
             municipioOk = true;
-            addChip(1, `<span class="ai-chip">município · ${conf}%</span>`);
+            addChip(1, `<span class="ai-chip">município · ${conf}%${flagConf}</span>`);
           }
           continue;
         }
@@ -9432,7 +9433,7 @@
         markEst(fid, 'sugerido pela IA — confirme', 'ia', '');
         el.dispatchEvent(new Event('input', { bubbles: true }));
         addChip(AI_NODE_STEP[n.node_key] || 2,
-          `<span class="ai-chip">${AI_NODE_LABELS[n.node_key] || n.node_key}${conv} · ${conf}%</span>`);
+          `<span class="ai-chip">${AI_NODE_LABELS[n.node_key] || n.node_key}${conv} · ${conf}%${flagConf}</span>`);
       }
       if (ex.detected_sector) {
         const s = document.getElementById('trilhaSetor');

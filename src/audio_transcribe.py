@@ -50,10 +50,13 @@ _MEDIA_TYPE_TO_FORMAT = {
 }
 
 
-def audio_format_for_media_type(media_type: str) -> str:
-    """Deriva o ``format`` (wav|mp3|webm|ogg) do content-type; default ``wav``."""
+def audio_format_for_media_type(media_type: str) -> Optional[str]:
+    """Deriva o ``format`` (wav|mp3|webm|ogg) do content-type; ``None`` para
+    MIME não mapeado — nunca adivinhar ``wav`` (AUD-MET-18: ``audio/aac`` e
+    ``application/octet-stream`` viravam wav silenciosamente). O endpoint
+    converte ``None`` em HTTP 415."""
     mt = (media_type or "").split(";")[0].strip().lower()
-    return _MEDIA_TYPE_TO_FORMAT.get(mt, "wav")
+    return _MEDIA_TYPE_TO_FORMAT.get(mt)
 
 
 def _stt_config() -> Optional[Tuple[str, str, str]]:
@@ -110,6 +113,12 @@ def transcribe_audio(audio_bytes: bytes, media_type: str) -> Optional[str]:
         )
         return None
     fmt = audio_format_for_media_type(media_type)
+    if fmt is None:
+        logger.warning(
+            "voice-extract-audio: media_type não suportado %r — recusando "
+            "(o endpoint devolve 415)", media_type,
+        )
+        return None
     import httpx
     try:
         resp = httpx.post(

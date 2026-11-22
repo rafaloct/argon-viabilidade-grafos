@@ -14,6 +14,7 @@ o contrato de saída idêntico para quando o backend real for conectado.
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import threading
 import unicodedata
@@ -39,6 +40,12 @@ class ExtractedFieldConfidence(BaseModel):
     conversion_memory: str = ""
     confidence: float = Field(ge=0.0, le=1.0)
     verbatim_quote: str = ""
+    requer_confirmacao: bool = Field(
+        default=False,
+        description="Valor extraído sem lastro literal no relato (ou fora da "
+                    "faixa plausível) — não pode entrar no motor sem "
+                    "confirmação humana (AUD-MET-18).",
+    )
 
 
 class VoiceMvpsExtractionSchema(BaseModel):
@@ -101,13 +108,27 @@ def _find_number_near(text: str, keywords: List[str], window: int = 40) -> Optio
     return None
 
 
+# Palavras que encerram o nome do produto — evita captura de lixo como
+# "Queijo Por" ("queijo por ano") ou "rapadura em" ("rapadura em Palmas").
+_PRODUTO_STOPWORDS = (
+    r"de|do|da|em|no|na|por|para|pra|com|sem|ao|aos|a|o|e|um|uma|"
+    r"reais|real|kg|quilo|litro|ano|m[êe]s|dia|semana|vez|vezes|mil"
+)
+_PROD_CONT = r"(?:\s+(?!%(stop)s\b)[a-zA-ZÀ-ú]+)?" % {"stop": _PRODUTO_STOPWORDS}
+_PROD_CONT_DE = (
+    r"(?:\s+de\s+[a-zA-ZÀ-ú]+|\s+(?!%(stop)s\b)[a-zA-ZÀ-ú]+)?"
+    % {"stop": _PRODUTO_STOPWORDS}
+)
+
+
 def _find_product(text: str) -> Optional[str]:
     m = re.search(
-        r"(queijo(?:\s+\w+)?|charque|carne de bode|tambaqui|til[aá]pia|"
+        r"(queijo%(cont)s|charque|carne de bode|tambaqui|til[aá]pia|"
         r"polpa de \w+|mel\b|artesanato de \w+|arroz|milho|soja|"
         r"farinha(?:\s+de\s+\w+)?|mandioca|banana|caf[eé]|marmelada|geleia|"
         r"sorvete|doce de \w+|suco de \w+|cacha[cç]a|cerveja|sabonete|"
-        r"energia solar|\w+(?=\s+(?:por quilo|por kg|por litro)))",
+        r"energia solar|\w+(?=\s+(?:por quilo|por kg|por litro)))"
+        % {"cont": _PROD_CONT},
         text,
     )
     if m:
@@ -118,7 +139,7 @@ def _find_product(text: str) -> Optional[str]:
         r"(?:produz(?:o|ir|imos|e)?\s+(?:de\s+)?|f[aá]brica\s+de\s+|"
         r"cria[cç][aã]o\s+de\s+|cultivo\s+de\s+|beneficiamento\s+de\s+|"
         r"processamento\s+de\s+|vendo\s+)"
-        r"([a-zA-ZÀ-ú]+(?:\s+(?:de\s+)?[a-zA-ZÀ-ú]+)?)",
+        r"([a-zA-ZÀ-ú]+%(cont)s)" % {"cont": _PROD_CONT_DE},
         text,
     )
     if m and len(m.group(1)) > 2:
@@ -161,15 +182,15 @@ def extract_mvps_from_transcript(
 
     specs = [
         ("capacidade_instalada_anual_kg",
-         [r"\d+(?:[.,]\d+)?\s*(?:kg|quilos?|ton(?:eladas)?|unid(?:ades)?)?[^,;.]{0,30}?por ano"], 0.75),
+         [_NUM + r"\s*(?:kg|quilos?|ton(?:eladas)?|unid(?:ades)?)?[^,;.]{0,30}?por ano"], 0.75),
         ("preco_venda_principal_kg",
-         [r"\d+(?:[.,]\d+)?\s*reais\s*o\s*(?:quilo|kg|litro|cada|unidade)",
-          r"vend\w*\s*a\s*\d+", r"por\s+\d+[.,]?\d*\s*reais"], 0.7),
+         [_NUM + r"\s*reais\s*o\s*(?:quilo|kg|litro|cada|unidade)",
+          r"vend\w*\s*a\s*" + _NUM, r"por\s+" + _NUM + r"\s*reais"], 0.7),
         ("preco_materia_prima_kg",
-         [r"pago\s+\d+", r"custa\s+\d+", r"custo\s+de\s+\d+"], 0.65),
+         [r"pago\s+" + _NUM, r"custa\s+" + _NUM, r"custo\s+de\s+" + _NUM], 0.65),
         ("capacidade_instalada_anual_kg",
-         [r"\d+(?:[.,]\d+)?\s*(?:kg|quilos?|unid(?:ades)?)?[^,;.]{0,30}?por m[êe]s",
-          r"\d+(?:[.,]\d+)?[^,;.]{0,20}?mensal"], 0.7),
+         [_NUM + r"\s*(?:kg|quilos?|unid(?:ades)?)?[^,;.]{0,30}?por m[êe]s",
+          _NUM + r"[^,;.]{0,20}?mensal"], 0.7),
     ]
     seen = {n.node_key for n in nodes}
     for node_key, kws, conf in specs:
@@ -306,50 +327,173 @@ def _llm_models() -> List[tuple]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# Lastro/proveniência da extração LLM (AUD-MET-18)
+#
+# Um número devolvido pelo LLM só vira nó-raiz "confiável" quando (a) é finito,
+# (b) cabe na faixa plausível do nó e (c) aparece literalmente no relato
+# (em qualquer grafia pt-BR usual: 30 | 30,50 | 1.500 | 6 mil | 3 milhões).
+# Quando a checagem falha o nó é preservado com ``confidence ≤ 0.3`` +
+# ``requer_confirmacao=True`` — nunca entra no motor sem confirmação.
+# Campos de texto sem citação literal no relato são descartados (alucinação).
+# ``verbatim_quote`` passa a ser o trecho que contém o valor — nunca o início
+# do relato (proveniência fictícia).
+# ---------------------------------------------------------------------------
+
+# (mínimo exclusivo, máximo inclusivo) por nó numérico — plausibilidade FNO.
+_LLM_NUMERIC_RANGES = {
+    "capacidade_instalada_anual_kg": (0.0, 1e9),
+    "preco_venda_principal_kg": (0.0, 1e6),
+    "preco_materia_prima_kg": (0.0, 1e6),
+}
+
+_LLM_CONFIDENCE_SEM_LASTRO = 0.3
+
+_ACCENT_FOLD = {
+    "a": "aàáâãä", "e": "eèéêë", "i": "iìíîï", "o": "oòóôõö",
+    "u": "uùúûü", "c": "cç", "n": "nñ",
+}
+
+
+def _folded_regex(literal: str) -> str:
+    """Regex do literal cobrindo variantes acentuadas (``araguaina`` casa
+    ``Araguaína``) — usado para conferir a citação no relato."""
+    out = []
+    for ch in literal.lower():
+        fold = _ACCENT_FOLD.get(ch)
+        out.append(f"[{re.escape(fold)}]" if fold else re.escape(ch))
+    return "".join(out)
+
+
+def _literal_number_patterns(valor: float) -> List[str]:
+    """Grafias textuais de ``valor`` com fronteira de dígito — ``30`` não casa
+    dentro de ``130`` nem de ``30,50`` (``(?<![\\d.,])…(?![\\d.,])``)."""
+    v = float(valor)
+    cands = {f"{v:g}", f"{v:.2f}".rstrip("0").rstrip(".")}
+    if v.is_integer():
+        iv = int(v)
+        cands.update({str(iv), f"{iv:,}".replace(",", "."), f"{iv:,}"})
+    else:
+        inteiro, _, frac = f"{v:.10g}".partition(".")
+        if inteiro.isdigit() and frac:
+            milhar = f"{int(inteiro):,}".replace(",", ".")
+            cands.add(f"{milhar},{frac}")
+        cands.add(f"{v:.2f}".replace(".", ","))
+    pats = [
+        rf"(?<![\d.,]){re.escape(c)}(?![\d.,])"
+        for c in sorted(cands, key=len, reverse=True)
+        if c and "e" not in c.lower()
+    ]
+    # Escalas por extenso abreviadas: "6 mil" → 6000, "3 milhões" → 3.000.000.
+    if v.is_integer():
+        iv = int(v)
+        if iv % 1_000_000 == 0 and iv > 0:
+            q = iv // 1_000_000
+            pats.append(rf"(?<![\d.,]){q}(?![\d.,])\s*milh(?:[aã]o|ões)\b")
+        if iv % 1000 == 0 and iv > 0:
+            q = iv // 1000
+            pats.append(rf"(?<![\d.,]){q}(?![\d.,])\s*mil\b")
+    return pats
+
+
+def _quote_containing(text: str, pattern: str, window: int = 50) -> str:
+    """Trecho do relato contendo o match (±``window`` chars) — o verbatim de
+    verdade. ``""`` quando o padrão não aparece (sem lastro)."""
+    m = re.search(pattern, text or "", re.IGNORECASE)
+    if not m:
+        return ""
+    start = max(0, m.start() - window)
+    end = min(len(text), m.end() + window)
+    return text[start:end].strip()
+
+
+def _string_quote(text: str, value: str) -> str:
+    """Citação literal de ``value`` (fronteira de palavra, acentos flexíveis)."""
+    pat = rf"(?<![\wÀ-ú]){_folded_regex(value)}(?![\wÀ-ú])"
+    return _quote_containing(text, pat)
+
+
 def _nodes_from_llm_json(data: Dict[str, Any], transcript: str) -> List[ExtractedFieldConfidence]:
     """Converte o JSON estruturado do LLM em nós-raiz tipados, com a mesma
-    normalização de unidade do extrator determinístico (mensal ×12)."""
+    normalização de unidade do extrator determinístico (mensal ×12) e a
+    validação de lastro/proveniência do AUD-MET-18."""
     nodes: List[ExtractedFieldConfidence] = []
-    quote = (transcript or "")[:160]
+    text = transcript or ""
 
     def _num(v):
+        if isinstance(v, bool) or v is None:
+            return None
         try:
-            return float(v) if v is not None else None
+            f = float(v)
         except (TypeError, ValueError):
             return None
+        return f if math.isfinite(f) else None
+
+    def _numeric_node(node_key: str, val: float, conf: float,
+                    unit: str, conv: str) -> ExtractedFieldConfidence:
+        lo, hi = _LLM_NUMERIC_RANGES[node_key]
+        quote = ""
+        for pat in _literal_number_patterns(val):
+            quote = _quote_containing(text, pat)
+            if quote:
+                break
+        lastro_ok = lo < val <= hi and bool(quote)
+        return ExtractedFieldConfidence(
+            node_key=node_key, extracted_value=val, unit_mentioned=unit,
+            conversion_memory=conv,
+            confidence=conf if lastro_ok else _LLM_CONFIDENCE_SEM_LASTRO,
+            verbatim_quote=quote,
+            requer_confirmacao=not lastro_ok,
+        )
 
     produto = data.get("produto_principal")
     if isinstance(produto, str) and produto.strip():
-        nodes.append(ExtractedFieldConfidence(
-            node_key="produto_principal", extracted_value=produto.strip().title(),
-            unit_mentioned="texto", confidence=0.85, verbatim_quote=quote,
-        ))
+        p = produto.strip()
+        quote = _string_quote(text, p)
+        conf, req = 0.85, False
+        if not quote:
+            # LLM normalizou ("queijo coalho" p/ relato "queijo"): aceita
+            # palavra significativa como lastro parcial, marcando confirmação.
+            for word in p.split():
+                if len(word) >= 3:
+                    quote = _string_quote(text, word)
+                    if quote:
+                        conf, req = _LLM_CONFIDENCE_SEM_LASTRO, True
+                        break
+        if quote:
+            nodes.append(ExtractedFieldConfidence(
+                node_key="produto_principal", extracted_value=p.title(),
+                unit_mentioned="texto", confidence=conf,
+                verbatim_quote=quote, requer_confirmacao=req,
+            ))
 
     cap = _num(data.get("capacidade_instalada_anual_kg"))
     if cap is not None and cap > 0:
         monthly = str(data.get("capacidade_periodo") or "").lower() == "mes"
-        nodes.append(ExtractedFieldConfidence(
-            node_key="capacidade_instalada_anual_kg",
-            extracted_value=cap * 12 if monthly else cap,
-            unit_mentioned="kg/mês" if monthly else "kg/ano",
-            conversion_memory=f"{cap} × 12 = {cap * 12}" if monthly else f"{cap} mantido",
-            confidence=0.8, verbatim_quote=quote,
-        ))
+        node = _numeric_node(
+            "capacidade_instalada_anual_kg", cap, 0.8,
+            "kg/mês" if monthly else "kg/ano",
+            f"{cap} × 12 = {cap * 12}" if monthly else f"{cap} mantido",
+        )
+        if monthly:
+            node.extracted_value = cap * 12
+        nodes.append(node)
 
     for key in ("preco_venda_principal_kg", "preco_materia_prima_kg"):
         val = _num(data.get(key))
         if val is not None and val > 0:
-            nodes.append(ExtractedFieldConfidence(
-                node_key=key, extracted_value=val, unit_mentioned="R$/unidade",
-                confidence=0.8, verbatim_quote=quote,
-            ))
+            nodes.append(_numeric_node(key, val, 0.8, "R$/unidade", ""))
 
     municipio = data.get("municipio")
     if isinstance(municipio, str) and municipio.strip():
-        nodes.append(ExtractedFieldConfidence(
-            node_key="municipio", extracted_value=municipio.strip().title(),
-            unit_mentioned="texto", confidence=0.7, verbatim_quote=quote,
-        ))
+        m = municipio.strip()
+        quote = _string_quote(text, m)
+        if quote:
+            nodes.append(ExtractedFieldConfidence(
+                node_key="municipio", extracted_value=m.title(),
+                unit_mentioned="texto", confidence=0.7,
+                verbatim_quote=quote,
+            ))
     return nodes
 
 

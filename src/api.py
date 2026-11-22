@@ -1863,6 +1863,15 @@ async def ai_voice_extract_audio(request: Request) -> dict:
             )
         media_type = str(body.get("media_type") or "audio/wav")
 
+    if audio_transcribe.audio_format_for_media_type(media_type) is None:
+        raise HTTPException(
+            status_code=415,
+            detail=(
+                f"Tipo de mídia de áudio não suportado para transcrição: "
+                f"{media_type!r}. Envie um de: audio/wav, audio/mpeg, "
+                "audio/mp3, audio/webm, audio/ogg."
+            ),
+        )
     if not audio_bytes:
         raise HTTPException(status_code=422, detail="Payload de áudio vazio.")
     if len(audio_bytes) > _AUDIO_MAX_BYTES:
@@ -2885,6 +2894,8 @@ def projects_run_e2e_cycle(body: E2ECycleRequest) -> dict:
         models_used["extraction"] = ext.engine
         extraction_result = ext.model_dump()
         for node in ext.extracted_nodes:
+            if node.requer_confirmacao:
+                continue  # valor sem lastro no relato — não entra no motor sem confirmação
             if node.node_key not in merged_inputs or merged_inputs.get(node.node_key) in (None, ""):
                 merged_inputs[node.node_key] = node.extracted_value
         if ext.detected_sector and "setor" not in merged_inputs:
