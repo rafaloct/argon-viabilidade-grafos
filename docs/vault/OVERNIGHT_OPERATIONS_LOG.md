@@ -929,3 +929,8 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes**: removido xfail `AUD-MET-02` restante; +11 testes em `tests/audit/test_aud_met_1_motor.py`. `pytest -q` → 1417 passed, 60 xfailed; `python -m src.cli --self-test` → exit 0 (Golden Master intacto).
 - **Consumo AWS do ciclo**: `US$ 0,00`.
 - **Entrega FIX-MET-02**: commits `76f5958` + fila em develop → PR #82 (develop→main, acumulado). CI Python/Java verdes. **Merge NÃO realizado**: staging e produção (`/health`) respondem `401 Basic realm="traefik"` sem credencial no ambiente do agente, então o smoke de staging exigido pelo protocolo não pôde ser executado. Ação humana: fornecer credencial Basic do Traefik (ou liberar `/health`) e autorizar o merge do PR #82.
+
+## Ciclo auto-dev — FIX-MET-24 Exceções cruas do núcleo tipadas (`2026-11-22`)
+- **Frente (Fila FIX-MET-24 — P0 `#backend`)**: AUD-MET-24 — já implementada por FIX-MET-01 (`d47b13c`): `MinimumViableProjectInputs.validate()` em `evaluate()` converte TMA=-1, curva `[]` e curva de 1 ano em `ValueError` de domínio.
+- **Validação (sem código novo)**: `FinancialViabilityDAG(...).evaluate()` com `tma=-1`, `curva=[]` e `curva=[0.5]` → `ValueError`; `test_AUD_MET_08_nucleo_levanta_valueerror_e_nao_excecao_crua` ativo (sem xfail). `pytest -q` → 1417 passed, 60 xfailed; `python -m src.cli --self-test` → exit 0.
+- **Consumo AWS do ciclo**: `US$ 0,00`.
