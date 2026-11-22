@@ -1075,3 +1075,10 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes**: removido xfail strict `AUD-MET-25` (vira controle e passa, valor preservado) + 2 testes (telefone com contexto/separadores continua mascarado; 4 valores monetários preservados). `pytest -q` → **1663 passed, 16 xfailed**; `python -m src.cli --self-test` → exit 0 (Golden Master intacto).
 - **Consumo AWS do ciclo**: `US$ 0,00` (regex determinística; sem Bedrock/Textract/S3).
 - **Entrega FIX-MET-25**: commit `0740ab3` em develop → PR #82 (develop→main, acumulado). **Merge NÃO realizado**: mesmo bloqueio de infra dos ciclos anteriores — runs do Agentic CI seguem `queued` no runner self-hosted sem `in_progress` e `staging-dto`/`desenvolveto` respondem `401` na borda Traefik (item `#manual` P0 aberto na fila). Nota: 11 dígitos corridos com DDD+9 ainda caem antes na regex `cpf` (comportamento pré-existente, fora do escopo).
+
+## Ciclo auto-dev — FIX-CONF-01 /config/public nega por padrão (`2026-11-22`)
+- **Frente (Fila FIX-CONF-01 — P0 `#backend`)**: AUD-CONF-01 — `_public_anon_key()` expunha como está qualquer chave não-JWT (ex.: `sb_secret_*` posta por engano em `SUPABASE_KEY`) em `GET /config/public` (público).
+- **Implementação**: `src/api.py` — fail-closed: só expõe JWT de 3 partes com `role == "anon"` ou `sb_publishable_*`; qualquer outro formato/role retorna `""` e loga erro (sem o valor da chave).
+- **Testes**: removido xfail strict `AUD-CONF-01` (vira controle e passa); +5 testes em `tests/test_api.py` (sb_secret_/opaca/malformada negadas; sb_publishable_ exposta; JWT anon continua público). `pytest -q` → **1669 passed, 15 xfailed**; `python -m src.cli --self-test` → exit 0 (Golden Master intacto).
+- **Consumo AWS do ciclo**: `US$ 0,00` (sem Bedrock/Textract/S3).
+- **Nota**: outro agente (Devin) executava o mesmo ciclo concorrentemente na mesma árvore de trabalho; stage cirúrgico mantido.
