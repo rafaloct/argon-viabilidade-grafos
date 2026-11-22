@@ -1077,5 +1077,18 @@
     "evidencias": "pytest -q => 1660 passed, 17 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); test_AUD_MET_24_ocr_sinaliza_truncamento passa sem xfail",
     "consumo_aws": "US$ 0 (tesseract/pdfium locais; testes 100% mockados)",
     "commit": "487decb"
+  },
+  "fix_met_25_sanitize_pii_nao_mascara_monetario_como_telefone": {
+    "escopo": "FIX-MET-25 (fila, P0 #backend) — AUD-MET-25: a regex phone de sanitize_pii mascarava 'financiamento de 1234567890 reais' como [fone_removido], corrompendo valores monetarios enviados ao LLM e aos logs.",
+    "causa_raiz": [
+      "padrao phone \\b\\(?\\d{2}\\)?[.\\s]?9?\\d{4}[-.\\s]?\\d{4}\\b casava qualquer corrida de 10-11 digitos sem exigir sinal telefonico (DDD valido, prefixo 9, separador ou palavra-chave)"
+    ],
+    "entregue": [
+      "src/guardrails.py: _DDD com os 67 DDDs ANATEL por classes de digitos + _PHONE_RE com 3 formas — (1) palavra-chave (tel/fone/celular/whats/zap) + DDD valido + numero; (2) DDD entre parenteses ou seguido de separador + separador interno ((63) 98450-5563, 63 3215-1234, +55 63 98450-5563); (3) corrida de 11 digitos so com DDD valido + prefixo 9, fora de contexto monetario (lookbehind R$/\\$,\\.)",
+      "xfail strict AUD-MET-25 removido (vira controle e passa); +2 testes (telefone com contexto/separadores segue mascarado; 4 valores monetarios preservados intactos)"
+    ],
+    "evidencias": "pytest -q => 1663 passed, 16 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); 'financiamento de 1234567890 reais' preservado; casos de telefone com contexto seguem mascarados",
+    "consumo_aws": "US$ 0 (regex deterministica; sem Bedrock/Textract/S3)",
+    "commit": "0740ab3"
   }
 }
