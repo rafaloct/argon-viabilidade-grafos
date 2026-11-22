@@ -333,7 +333,6 @@ def test_AUD_MET_20_stt_tipo_de_midia_desconhecido_nao_vira_wav_silencioso():
     assert audio_transcribe.audio_format_for_media_type("audio/aac") != "wav"
 
 
-@xfail_aud("AUD-MET-21")
 def test_AUD_MET_21_interpretar_retorno_valida_enums_e_tipos(monkeypatch):
     for k in _BEDROCK_ENV:
         monkeypatch.delenv(k, raising=False)

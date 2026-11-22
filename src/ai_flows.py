@@ -658,6 +658,73 @@ _PROMPT_ANDAMENTO = (
     "doc_ids_relacionados SÓ com IDs da lista de documentos exigidos recebida."
 )
 
+_TIPOS_ANDAMENTO = ("exigencia", "deferimento", "indeferimento",
+                    "complemento", "informacao")
+
+_STATUS_ANDAMENTO_ALLOWLIST = frozenset({
+    "em_analise", "aguardando_documentos", "em_montagem",
+    "pronto_despacho", "despachado", "devolvido", "concluido",
+})
+
+# Contra-checagem determinística (AUD-MET-20): negação ("não", "sem")
+# próxima de deferimento/aprovação no texto do gestor contradiz uma
+# classificação 'deferimento' do LLM — "NÃO foi deferido" não vira
+# deferimento. Radicais cobrem deferido/deferida/deferimento/deferiu e
+# aprovado/aprovada/aprovação/aprovou nas duas ordens (mesma cláusula).
+_NEGACAO_DEFERIMENTO_RE = re.compile(
+    r"(?:\bn[aã]o\b|\bsem\b)[^.;!]{0,40}?\b(?:deferi|aprova)\w*"
+    r"|\b(?:deferi|aprova)\w*[^.;!]{0,40}?(?:\bn[aã]o\b|\bsem\b)",
+    re.IGNORECASE,
+)
+
+
+def _prazo_dias_inteiro(valor: Any) -> Optional[int]:
+    """``prazo_dias`` vindo do LLM: só inteiro em [0, 365]; o resto vira None."""
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, int):
+        dias = valor
+    elif isinstance(valor, float) and valor.is_integer():
+        dias = int(valor)
+    elif isinstance(valor, str) and re.fullmatch(r"\d{1,3}", valor.strip()):
+        dias = int(valor.strip())
+    else:
+        return None
+    return dias if 0 <= dias <= 365 else None
+
+
+def _resultado_retorno_gestor(data: Dict[str, Any],
+                              docs: Optional[List[Dict[str, Any]]],
+                              texto_limpo: str,
+                              engine: str) -> Dict[str, Any]:
+    """Normaliza e valida a saída do LLM (AUD-MET-20): allowlists de
+    ``tipo``/``status_sugerido``, ``prazo_dias`` inteiro 0–365, doc_ids
+    restritos ao checklist e contra-checagem de negação no texto."""
+    tipo = str(data.get("tipo") or "informacao").lower()
+    if tipo not in _TIPOS_ANDAMENTO:
+        tipo = "informacao"
+    requer_revisao = False
+    if tipo == "deferimento" and _NEGACAO_DEFERIMENTO_RE.search(texto_limpo or ""):
+        tipo = "informacao"
+        requer_revisao = True
+    status = str(data.get("status_sugerido") or "").strip().lower()
+    ids_validos = {d["doc_id"] for d in (docs or [])}
+    return {
+        "tipo": tipo,
+        "resumo": str(data.get("resumo") or "")[:500],
+        "protocolo": data.get("protocolo"),
+        "prazo_dias": _prazo_dias_inteiro(data.get("prazo_dias")),
+        "itens_exigidos": [str(i)[:300] for i in
+                           (data.get("itens_exigidos") or [])][:10],
+        "doc_ids_relacionados": [
+            d for d in (data.get("doc_ids_relacionados") or [])
+            if d in ids_validos],
+        "status_sugerido": (
+            status if status in _STATUS_ANDAMENTO_ALLOWLIST else None),
+        "requer_revisao": requer_revisao,
+        "engine": engine,
+    }
+
 
 def interpretar_retorno_gestor(texto: str,
                                docs: Optional[List[Dict[str, Any]]] = None
@@ -702,24 +769,7 @@ def interpretar_retorno_gestor(texto: str,
                 data_b = _parse_llm_json(txt_b)
                 LLM_STATUS["attempts"].append({"model": eng_b, "ok": True})
                 LLM_STATUS["engine"] = eng_b
-                tipo = str(data_b.get("tipo") or "informacao").lower()
-                if tipo not in ("exigencia", "deferimento", "indeferimento",
-                                "complemento", "informacao"):
-                    tipo = "informacao"
-                ids_validos = {d["doc_id"] for d in (docs or [])}
-                return {
-                    "tipo": tipo,
-                    "resumo": str(data_b.get("resumo") or "")[:500],
-                    "protocolo": data_b.get("protocolo"),
-                    "prazo_dias": data_b.get("prazo_dias"),
-                    "itens_exigidos": [str(i)[:300] for i in
-                                       (data_b.get("itens_exigidos") or [])][:10],
-                    "doc_ids_relacionados": [
-                        d for d in (data_b.get("doc_ids_relacionados") or [])
-                        if d in ids_validos],
-                    "status_sugerido": data_b.get("status_sugerido"),
-                    "engine": eng_b,
-                }
+                return _resultado_retorno_gestor(data_b, docs, clean, eng_b)
             except Exception as exc:
                 LLM_STATUS["attempts"].append(
                     {"model": eng_b, "ok": False, "error": f"{type(exc).__name__}: {exc}"})
@@ -758,24 +808,8 @@ def interpretar_retorno_gestor(texto: str,
             continue
         LLM_STATUS["attempts"].append({"model": model, "ok": True})
         LLM_STATUS["engine"] = f"openrouter:{model}"
-        tipo = str(data.get("tipo") or "informacao").lower()
-        if tipo not in ("exigencia", "deferimento", "indeferimento",
-                        "complemento", "informacao"):
-            tipo = "informacao"
-        ids_validos = {d["doc_id"] for d in (docs or [])}
-        return {
-            "tipo": tipo,
-            "resumo": str(data.get("resumo") or "")[:500],
-            "protocolo": data.get("protocolo"),
-            "prazo_dias": data.get("prazo_dias"),
-            "itens_exigidos": [str(i)[:300] for i in
-                               (data.get("itens_exigidos") or [])][:10],
-            "doc_ids_relacionados": [
-                d for d in (data.get("doc_ids_relacionados") or [])
-                if d in ids_validos],
-            "status_sugerido": data.get("status_sugerido"),
-            "engine": f"openrouter:{model}",
-        }
+        return _resultado_retorno_gestor(
+            data, docs, clean, f"openrouter:{model}")
     return None
 
 

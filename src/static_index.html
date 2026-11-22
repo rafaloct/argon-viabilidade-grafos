@@ -6722,6 +6722,8 @@
                      informacao: dtoIco('info') + ' Informação'};
       out.innerHTML =
         `<b>${tipos[it.tipo] || it.tipo}</b> — ${it.resumo || ''}` +
+        (it.requer_revisao
+          ? `<div style="color:var(--danger,#B3400F);">${dtoIco('alert')} classificação contradita pelo texto — revise manualmente.</div>` : '') +
         (it.prazo_dias ? ` · prazo ${it.prazo_dias}d` : '') +
         (it.protocolo ? ` · prot. ${it.protocolo}` : '') +
         (it.itens_exigidos && it.itens_exigidos.length
