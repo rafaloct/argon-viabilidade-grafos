@@ -1041,5 +1041,22 @@
     "consumo_aws": "US$ 0 (detector deterministico; sem Bedrock/Textract/S3)",
     "commit": "3b33ab3",
     "nota": "Bot WhatsApp segue INATIVO a pedido do usuario; auditoria recomenda revisao por profissional de saude mental antes da reativacao."
+  },
+  "fix_met_22_engine_tag_trilha_polimento": {
+    "escopo": "FIX-MET-22 (fila, P0 #backend) — AUD-MET-22: polish_narrative_llm rotulava engine='openrouter:<modelo>' sempre que OPENROUTER_API_KEY existia, mesmo quando o texto veio do Bedrock (candidato com prioridade) — rastreabilidade/FinOps incorreta.",
+    "causa_raiz": [
+      "provider_prefix decidido pela presenca da chave OpenRouter (cfg), ignorando que Bedrock e tentado antes por secao",
+      "engine tag retornada por invoke_bedrock_messages era descartada (_eng_b unused)",
+      "_POLISH_CACHE guardava so o texto: hit cacheado nao carregava proveniencia"
+    ],
+    "entregue": [
+      "_polish_section devolve (texto, engine_tag): Bedrock usa o eng_b real do invoke_bedrock_messages (fallback 'bedrock'), OpenRouter usa 'openrouter:<modelo>'",
+      "_POLISH_CACHE: Dict[str, Tuple[str,str]] — o provider que produziu o texto viaja com o hit",
+      "engine do bundle = uniao ordenada dos providers que de fato poliram ('tag1+tag2' em caso misto) com sufixo ':parcial' preservado; docstring atualizada",
+      "xfail strict AUD-MET-22 removido (vira controle e passa: ambos providers configurados + Bedrock mock => engine 'bedrock:mock')"
+    ],
+    "evidencias": "pytest -q => 1654 passed, 18 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto: legado 351.712,47/224.900,92/809.125,53/457.413,06; corrigido VPL 417.339,34 / TIR 42,42%); testes openrouter-only existentes preservados (engine 'openrouter:vendor/polish:free', ':parcial')",
+    "consumo_aws": "US$ 0 (HTTP 100% mockado; sem chamadas Bedrock/OpenRouter reais)",
+    "commit": "bb76c3b"
   }
 }
