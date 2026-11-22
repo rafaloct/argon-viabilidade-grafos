@@ -375,8 +375,15 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
     if not (transcript or "").strip():
         LLM_STATUS["error"] = "transcript vazio"
         return None
+    clean, pii = guardrails.sanitize_pii(transcript, max_len=6000)
     cfgs = _llm_models()
     has_bedrock = aws_bedrock.bedrock_configured()
+    if pii and not guardrails.free_tier_pii_allowed():
+        cfgs = [c for c in cfgs if not guardrails.is_free_model(c[2])]
+        if not cfgs and not has_bedrock:
+            LLM_STATUS["configured"] = True
+            LLM_STATUS["error"] = "provedor :free bloqueado: PII detectada"
+            return None
     if not cfgs and not has_bedrock:
         LLM_STATUS["error"] = "OPENROUTER_API_KEY e AWS Bedrock não configurados"
         return None
@@ -386,7 +393,7 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
     if has_bedrock:
         txt_b, eng_b = aws_bedrock.invoke_bedrock_messages([
             {"role": "system", "content": _LLM_PROMPT},
-            {"role": "user", "content": transcript},
+            {"role": "user", "content": clean},
         ], temperature=0.0, task_tier="extraction")
         if txt_b:
             try:
@@ -414,7 +421,7 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
                         "response_format": {"type": "json_object"},
                         "messages": [
                             {"role": "system", "content": _LLM_PROMPT},
-                            {"role": "user", "content": transcript},
+                            {"role": "user", "content": clean},
                         ],
                     },
                     timeout=20.0,
@@ -442,7 +449,7 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
     sector = str(data.get("detected_sector") or "").upper()
     if sector not in ("INDUSTRIA", "AGROPECUARIA", "COMERCIO", "SERVICOS", "TURISMO"):
         sector = "INDUSTRIA"
-    nodes = _nodes_from_llm_json(data, transcript)
+    nodes = _nodes_from_llm_json(data, clean)
     produto = data.get("produto_principal") or ""
     defaults_to_clear = []
     if produto and "charque" not in str(produto).lower():
@@ -519,8 +526,15 @@ def interpretar_retorno_gestor(texto: str,
     if not (texto or "").strip():
         LLM_STATUS["error"] = "texto vazio"
         return None
+    clean, pii = guardrails.sanitize_pii(texto, max_len=6000)
     cfgs = _llm_models()
     has_bedrock = aws_bedrock.bedrock_configured()
+    if pii and not guardrails.free_tier_pii_allowed():
+        cfgs = [c for c in cfgs if not guardrails.is_free_model(c[2])]
+        if not cfgs and not has_bedrock:
+            LLM_STATUS["configured"] = True
+            LLM_STATUS["error"] = "provedor :free bloqueado: PII detectada"
+            return None
     if not cfgs and not has_bedrock:
         LLM_STATUS["error"] = "OPENROUTER_API_KEY e AWS Bedrock não configurados"
         return None
@@ -528,7 +542,7 @@ def interpretar_retorno_gestor(texto: str,
     lista_docs = "\n".join(f"- {d['doc_id']} :: {d.get('nome', d['doc_id'])}"
                            for d in (docs or []))
     user = (f"DOCUMENTOS EXIGIDOS DO PROCESSO:\n{lista_docs}\n\n"
-            f"RETORNO DO GESTOR:\n\"\"\"\n{texto.strip()[:6000]}\n\"\"\"\n\n"
+            f"RETORNO DO GESTOR:\n\"\"\"\n{clean.strip()}\n\"\"\"\n\n"
             "Responda APENAS o JSON de classificação.")
     if has_bedrock:
         txt_b, eng_b = aws_bedrock.invoke_bedrock_messages([

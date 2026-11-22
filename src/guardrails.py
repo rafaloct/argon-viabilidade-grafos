@@ -14,14 +14,19 @@ Três barreiras implementadas aqui:
    contenha ``R$`` ou ``%`` fora de tokens (exceto literais normativos da
    allowlist, ex.: Lei nº 7.827/1989, LC nº 214/2025, marcos 1993/2045).
 3. **Pseudonimização LGPD** — ``pseudonymize_pii``/``rehydrate_pii`` trocam
-   PII direta (CNPJ/CPF, razão social, WhatsApp) por tokens antes do envio ao
-   modelo e reidratam localmente na montagem do documento.
+   PII direta (CNPJ/CPF, razão social, WhatsApp, e-mail, RG, endereço, CEP —
+   inclusive em dicts/listas aninhados, ex.: ``participantes[0].cpf``) por
+   tokens antes do envio ao modelo e reidratam localmente na montagem do
+   documento; ``sanitize_pii`` mascara PII em texto livre e
+   ``is_free_model``/``free_tier_pii_allowed`` impedem PII em provedores
+   ``:free``.
 """
 
 from __future__ import annotations
 
+import os
 import re
-from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Tuple
 
 # ---------------------------------------------------------------------------
 # 1. Token Binding
@@ -224,30 +229,134 @@ PII_FIELDS = (
     "cnpj_ou_cpf",
     "razao_social",
     "nome",
+    "nome_completo",
+    "nome_fantasia",
     "phone",
     "whatsapp",
+    "telefone",
+    "cpf",
+    "cnpj",
+    "email",
+    "rg",
+    "endereco",
+    "logradouro",
+    "cep",
 )
+
+_PII_FIELDS_SET = frozenset(PII_FIELDS)
 
 
 def pseudonymize_pii(inputs: Mapping[str, Any]) -> Tuple[Dict[str, Any], Dict[str, str]]:
-    """Substitui PII direta por ``{{PII:<campo>}}`` para envio ao LLM.
+    """Substitui PII direta por ``{{PII:<caminho>}}`` para envio ao LLM.
 
-    Retorna ``(payload_pseudonimizado, mapa_reidratacao)``; o mapa fica
-    exclusivamente no backend e alimenta ``rehydrate_pii`` na montagem final.
+    Recursiva: campos de ``PII_FIELDS`` (comparação lowercase) são trocados em
+    qualquer profundidade — ``{{PII:cnpj_ou_cpf}}`` na raiz,
+    ``{{PII:participantes[0].cpf}}`` em aninhados. Retorna
+    ``(payload_pseudonimizado, mapa_reidratacao)``; o mapa fica exclusivamente
+    no backend e alimenta ``rehydrate_pii`` na montagem final. O ``inputs``
+    original nunca é mutado.
     """
-    sanitized: Dict[str, Any] = dict(inputs)
     mapping: Dict[str, str] = {}
-    for field in PII_FIELDS:
-        value = sanitized.get(field)
-        if value not in (None, ""):
-            mapping[field] = str(value)
-            sanitized[field] = f"{{{{PII:{field}}}}}"
-    return sanitized, mapping
+
+    def _walk(node: Any, path: str) -> Any:
+        if isinstance(node, Mapping):
+            out: Dict[str, Any] = {}
+            changed = False
+            for k, v in node.items():
+                key_path = f"{path}.{k}" if path else str(k)
+                if str(k).lower() in _PII_FIELDS_SET and v not in (None, ""):
+                    mapping[key_path] = str(v)
+                    out[k] = f"{{{{PII:{key_path}}}}}"
+                    changed = True
+                else:
+                    nv = _walk(v, key_path)
+                    out[k] = nv
+                    changed = changed or nv is not v
+            return out if changed else node
+        if isinstance(node, list):
+            out_l: List[Any] = []
+            changed_l = False
+            for i, v in enumerate(node):
+                nv = _walk(v, f"{path}[{i}]")
+                out_l.append(nv)
+                changed_l = changed_l or nv is not v
+            return out_l if changed_l else node
+        return node
+
+    return _walk(dict(inputs), ""), mapping
 
 
 def rehydrate_pii(text: str, mapping: Mapping[str, str]) -> str:
-    """Reidrata tokens ``{{PII:<campo>}}`` com os valores reais (backend-only)."""
+    """Reidrata tokens ``{{PII:<caminho>}}`` com os valores reais (backend-only)."""
     def _sub(match: "re.Match[str]") -> str:
         return mapping.get(match.group(1), match.group(0))
 
-    return re.sub(r"\{\{PII:([A-Za-z0-9_]+)\}\}", _sub, text)
+    return re.sub(r"\{\{PII:([A-Za-z0-9_.\[\]-]+)\}\}", _sub, text)
+
+
+# ---------------------------------------------------------------------------
+# 3. Sanitização LGPD de texto livre + fronteira de provedores :free
+# ---------------------------------------------------------------------------
+
+_PII_PATTERNS: Tuple[Tuple[str, "re.Pattern[str]", str], ...] = (
+    ("cnpj", re.compile(r"\b\d{2}[.\s]?\d{3}[.\s]?\d{3}[/\s]?\d{4}[-\s]?\d{2}\b"), "[cnpj_removido]"),
+    ("cpf", re.compile(r"\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}\b"), "[cpf_removido]"),
+    ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[email_removido]"),
+    ("phone", re.compile(r"\b\(?\d{2}\)?[.\s]?9?\d{4}[-.\s]?\d{4}\b"), "[fone_removido]"),
+    ("rg", re.compile(
+        r"\b\d{1,2}\.\d{3}\.\d{3}-[\dXx]\b|\bRG[\s:nº°.]*\d[\d.\-Xx]{5,11}",
+        re.IGNORECASE), "[rg_removido]"),
+    ("cep", re.compile(
+        r"\b\d{5}-\d{3}\b|\bCEP[\s:nº°.]*\d{5}-?\d{3}",
+        re.IGNORECASE), "[cep_removido]"),
+    ("endereco", re.compile(
+        r"\b(?:Rua|Avenida|Av\.?|Travessa|Alameda|Quadra|Qd\.?|Rodovia)(?=\s)"
+        r"[^\d\n]{0,40}?\s\d+\b",
+        re.IGNORECASE), "[endereco_removido]"),
+)
+
+
+def sanitize_pii(
+    text: str,
+    known_names: Optional[Iterable[str]] = None,
+    max_len: int = 4000,
+) -> Tuple[str, List[str]]:
+    """Mascara PII direta no texto antes de qualquer prompt/log.
+
+    Retorna ``(texto_sanitizado, tipos_encontrados)``. Cobre CNPJ, CPF,
+    e-mail, telefone, RG, CEP e endereço com número (logradouro sem número,
+    ex.: "Rodovia BR-235 liga…", não é mascarado); ``known_names`` mascara
+    nomes conhecidos de participantes como ``{{PII:nome}}`` (reportado como
+    tipo ``"nome"``). Camada de defesa em profundidade: o worker n8n já
+    aplica a mesma família de regexes — repetir aqui protege chamadas
+    diretas que pulem o n8n. Trunca em ``max_len``.
+    """
+    found: List[str] = []
+    clean = text or ""
+    for nome, pattern, token in _PII_PATTERNS:
+        if pattern.search(clean):
+            found.append(nome)
+            clean = pattern.sub(token, clean)
+    for nome_pessoa in known_names or ():
+        nome_pessoa = (nome_pessoa or "").strip()
+        if len(nome_pessoa) < 3:
+            continue
+        rx = re.compile(rf"(?<!\w){re.escape(nome_pessoa)}(?!\w)", re.IGNORECASE)
+        if rx.search(clean):
+            if "nome" not in found:
+                found.append("nome")
+            clean = rx.sub("{{PII:nome}}", clean)
+    return clean[:max_len], found
+
+
+def is_free_model(model: str) -> bool:
+    """``True`` para modelos OpenRouter do tier gratuito (sufixo ``:free``)."""
+    return (model or "").strip().lower().endswith(":free")
+
+
+def free_tier_pii_allowed() -> bool:
+    """``True`` só quando ``AI_ALLOW_FREE_TIER_PII`` está explicitamente ativa
+    (1/true/yes/sim) — default restritivo: PII nunca vai a provedor ``:free``."""
+    return (os.environ.get("AI_ALLOW_FREE_TIER_PII") or "").strip().lower() in {
+        "1", "true", "yes", "sim",
+    }

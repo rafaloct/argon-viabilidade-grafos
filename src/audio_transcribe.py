@@ -10,6 +10,10 @@ ausente, timeout, erro HTTP, formato recusado pelo modelo ou resposta vazia
 retornam ``None`` com ``logging.warning``. O endpoint
 ``POST /ai/voice-extract-audio`` converte ``None`` em HTTP 501 orientando o
 cliente ao fallback ``POST /ai/voice-extract`` (texto já transcrito).
+
+LGPD: áudio não é sanitizável, logo é PII presumida — modelos ``:free`` só
+recebem áudio quando ``AI_ALLOW_FREE_TIER_PII`` está explicitamente ativa;
+caso contrário ``transcribe_audio`` retorna ``None`` sem chamar o provider.
 """
 
 from __future__ import annotations
@@ -18,6 +22,8 @@ import base64
 import logging
 import os
 from typing import Optional, Tuple
+
+from src import guardrails
 
 logger = logging.getLogger(__name__)
 
@@ -74,7 +80,9 @@ def transcribe_audio(audio_bytes: bytes, media_type: str) -> Optional[str]:
 
     Retorna o texto transcrito ou ``None`` em qualquer falha (sem exceção):
     provider não configurado, payload vazio, erro de rede/HTTP ou resposta
-    sem conteúdo. O chamador decide o fallback (501 → ``/ai/voice-extract``).
+    sem conteúdo. Áudio é PII presumida: modelo ``:free`` é recusado salvo
+    ``AI_ALLOW_FREE_TIER_PII`` ativa. O chamador decide o fallback
+    (501 → ``/ai/voice-extract``).
     """
     cfg = _stt_config()
     if cfg is None:
@@ -87,6 +95,13 @@ def transcribe_audio(audio_bytes: bytes, media_type: str) -> Optional[str]:
         return None
 
     url, key, model = cfg
+    if guardrails.is_free_model(model) and not guardrails.free_tier_pii_allowed():
+        logger.warning(
+            "voice-extract-audio: modelo :free recusado para áudio (PII "
+            "presumida) — configure AI_STT_MODEL pago ou ative "
+            "AI_ALLOW_FREE_TIER_PII"
+        )
+        return None
     fmt = audio_format_for_media_type(media_type)
     import httpx
     try:

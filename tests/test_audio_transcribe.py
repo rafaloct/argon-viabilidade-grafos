@@ -17,6 +17,13 @@ def _no_supabase_key(monkeypatch):
     monkeypatch.delenv("SUPABASE_KEY", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _allow_free_tier_pii(monkeypatch):
+    # Estes testes exercitam o contrato HTTP/STT, não a fronteira de PII;
+    # a recusa de :free a áudio é coberta em tests/test_pii_llm_boundary.py.
+    monkeypatch.setenv("AI_ALLOW_FREE_TIER_PII", "true")
+
+
 @pytest.fixture()
 def client():
     return TestClient(app)

@@ -23,11 +23,12 @@ Arquitetura (RAG próprio, sem vetor externo):
 5. **Escalonamento humano** (``detect_escalation``): pedido explícito de
    atendente, temas sensíveis (dívida vencida, protesto, judicial), pedidos
    LGPD de titular e emergência — todos desviam para handoff com template.
-6. **LGPD em camadas**: ``sanitize_pii`` mascara CPF/CNPJ/e-mail/telefone
-   antes de qualquer prompt (defesa em profundidade — o worker n8n já
-   sanitiza); o contexto de projeto chega livre de PII via
-   ``rag_context.build_project_context``; o guardrail Bedrock
-   ``leizat77ge1c`` segue ativo via ``AWS_BEDROCK_GUARDRAIL_ID``.
+6. **LGPD em camadas**: ``sanitize_pii`` (``src/guardrails.py``) mascara
+   CPF/CNPJ/e-mail/telefone/RG/CEP/endereço na mensagem **e** no contexto de
+   projeto antes de qualquer prompt (defesa em profundidade — o worker n8n
+   já sanitiza e ``rag_context.build_project_context`` já envia o contexto
+   livre de PII); o guardrail Bedrock ``leizat77ge1c`` segue ativo via
+   ``AWS_BEDROCK_GUARDRAIL_ID``.
 """
 
 from __future__ import annotations
@@ -359,28 +360,7 @@ def _confidence(hits: List[Tuple[KnowledgeChunk, float]]) -> float:
 # 3. Sanitização LGPD (defesa em profundidade — worker n8n já sanitiza)
 # ---------------------------------------------------------------------------
 
-_PII_PATTERNS: Tuple[Tuple[str, "re.Pattern[str]", str], ...] = (
-    ("cnpj", re.compile(r"\b\d{2}[.\s]?\d{3}[.\s]?\d{3}[/\s]?\d{4}[-\s]?\d{2}\b"), "[cnpj_removido]"),
-    ("cpf", re.compile(r"\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}\b"), "[cpf_removido]"),
-    ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[email_removido]"),
-    ("phone", re.compile(r"\b\(?\d{2}\)?[.\s]?9?\d{4}[-.\s]?\d{4}\b"), "[fone_removido]"),
-)
-
-
-def sanitize_pii(text: str) -> Tuple[str, List[str]]:
-    """Mascara PII direta no texto antes de qualquer prompt/log.
-
-    Retorna ``(texto_sanitizado, tipos_encontrados)``. Camada de defesa em
-    profundidade: o worker n8n já aplica a mesma família de regexes —
-    repetir aqui protege chamadas diretas ao endpoint que pulem o n8n.
-    """
-    found: List[str] = []
-    clean = text or ""
-    for nome, pattern, token in _PII_PATTERNS:
-        if pattern.search(clean):
-            found.append(nome)
-            clean = pattern.sub(token, clean)
-    return clean[:4000], found
+sanitize_pii = guardrails.sanitize_pii
 
 
 # ---------------------------------------------------------------------------
@@ -749,13 +729,15 @@ def responder(
         return kw
 
     clean, pii_found = sanitize_pii(message)
+    ctx_clean, ctx_pii = sanitize_pii(contexto)
+    pii_detected = list(dict.fromkeys(pii_found + ctx_pii))
     if not clean.strip():
         return _done(
             ok=True,
             reply_text=("Recebi sua mensagem. Pode me perguntar sobre FNO, "
                         "garantias, documentos ou o andamento do seu projeto?"),
             sources=[], confidence=0.0, escalate=False, escalation_reason=None,
-            engine="empty_input", pii_detected=pii_found,
+            engine="empty_input", pii_detected=pii_detected,
             project_context_used=bool(contexto),
         )
 
@@ -767,7 +749,7 @@ def responder(
             reply_text=_HANDOFF_TEXTS[reason],
             sources=[], confidence=0.0, escalate=True,
             escalation_reason=reason, engine="handoff_template",
-            pii_detected=pii_found, project_context_used=bool(contexto),
+            pii_detected=pii_detected, project_context_used=bool(contexto),
         )
 
     # 2) Retrieval.
@@ -781,7 +763,7 @@ def responder(
             reply_text=_HANDOFF_TEXTS["baixa_confianca"],
             sources=[], confidence=confidence, escalate=True,
             escalation_reason="baixa_confianca", engine="no_retrieval",
-            pii_detected=pii_found, project_context_used=bool(contexto),
+            pii_detected=pii_detected, project_context_used=bool(contexto),
         )
 
     # 3) Geração ancorada no Bedrock (TaskTier reasoning — raciocínio de
@@ -792,7 +774,7 @@ def responder(
     txt, engine = aws_bedrock.invoke_bedrock_messages(
         [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": _build_user_prompt(clean, hits, contexto)},
+            {"role": "user", "content": _build_user_prompt(clean, hits, ctx_clean)},
         ],
         temperature=0.2,
         max_tokens=700,
@@ -828,6 +810,6 @@ def responder(
         escalate=False,
         escalation_reason=None,
         engine=engine,
-        pii_detected=pii_found,
+        pii_detected=pii_detected,
         project_context_used=bool(contexto),
     )

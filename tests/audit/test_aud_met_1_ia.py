@@ -182,7 +182,6 @@ def test_AUD_MET_16_promessa_de_aprovacao_e_bloqueada(monkeypatch):
     )
 
 
-@xfail_aud("AUD-MET-17")
 def test_AUD_MET_17_contexto_do_projeto_e_sanitizado_antes_do_prompt(monkeypatch):
     out, cap = _bot_reply(
         monkeypatch, "ok",
@@ -192,17 +191,18 @@ def test_AUD_MET_17_contexto_do_projeto_e_sanitizado_antes_do_prompt(monkeypatch
     assert "123.456.789-09" not in cap["prompt"] and "99999-1234" not in cap["prompt"]
 
 
-@xfail_aud("AUD-MET-17")
 def test_AUD_MET_17_rg_endereco_nome_sao_mascarados():
     clean, _ = bot_brain.sanitize_pii("Meu RG 12.345.678-9 SSP/TO, moro na Rua das Flores 12, Quadra 104 Sul")
     assert "12.345.678-9" not in clean
+    assert "Rua das Flores 12" not in clean
 
 
-@xfail_aud("AUD-MET-17")
 def test_AUD_MET_17_extracao_llm_nao_envia_cpf_ao_provedor(monkeypatch):
     for k in _BEDROCK_ENV:
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.setenv("AI_EXTRACT_MODEL", "openai/gpt-4o-mini")
+    monkeypatch.setenv("AI_EXTRACT_MODEL_FALLBACKS", "")
     seen = {}
 
     def _post(url, headers=None, json=None, timeout=None):  # noqa: A002
@@ -214,10 +214,25 @@ def test_AUD_MET_17_extracao_llm_nao_envia_cpf_ao_provedor(monkeypatch):
 
     monkeypatch.setattr(httpx, "post", _post)
     ai_flows.extract_with_llm("Meu CPF é 123.456.789-09, produzo queijo em Palmas")
-    assert "123.456.789-09" not in json.dumps(seen["m"], ensure_ascii=False)
+    enviado = json.dumps(seen.get("m", []), ensure_ascii=False)
+    assert "123.456.789-09" not in enviado
+    assert "[cpf_removido]" in enviado
 
 
-@xfail_aud("AUD-MET-17")
+def test_AUD_MET_17_extracao_llm_bloqueia_modelo_free_com_pii(monkeypatch):
+    for k in _BEDROCK_ENV:
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.delenv("AI_EXTRACT_MODEL", raising=False)
+    monkeypatch.delenv("AI_EXTRACT_MODEL_FALLBACKS", raising=False)
+    monkeypatch.delenv("AI_ALLOW_FREE_TIER_PII", raising=False)
+    called = []
+    monkeypatch.setattr(httpx, "post", lambda *a, **kw: called.append(1))
+    out = ai_flows.extract_with_llm("Meu CPF é 123.456.789-09, produzo queijo em Palmas")
+    assert out is None and not called
+    assert ai_flows.LLM_STATUS["error"] == "provedor :free bloqueado: PII detectada"
+
+
 def test_AUD_MET_17_pseudonymize_cobre_aninhados_email_rg_endereco():
     s, _ = guardrails.pseudonymize_pii({
         "cnpj_ou_cpf": "11222333000181",
