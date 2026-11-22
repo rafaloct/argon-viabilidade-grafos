@@ -953,3 +953,9 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes**: removidos 2 xfails AUD-MET-15; +12 testes de grounding e `test_words_value` em `tests/test_bot_brain.py`. `pytest -q` → 1475 passed, 53 xfailed; `python -m src.cli --self-test` → exit 0 (golden master intacto).
 - **Consumo AWS do ciclo**: `US$ 0,00`.
 - **Entrega FIX-MET-05**: commits `816e82e` + fila/log em develop → PR #82 (develop→main, acumulado). CI Python/Java pendente no momento do registro. **Merge NÃO realizado**: staging e produção (`/health`) respondem `401` (smoke de staging não aprovável) — mesma condição do ciclo FIX-MET-02; aguardando humano.
+
+## Ciclo auto-dev — FIX-MET-06 Pós-validação determinística da resposta LLM (`2026-11-22`)
+- **Frente (Fila FIX-MET-06 — P0 `#backend`)**: AUD-MET-06 — resposta do Bedrock com promessa ("crédito aprovado, sem risco") ou cifra sem fonte era entregue ao produtor inalterada.
+- **Implementação**: `src/bot_brain.py` — `has_promise()` (`aprovad[oa]`, `sem risco`, `garantid[oa]`, `certeza`, `crédito liberado/assegurado`) bloqueia a resposta: o texto do LLM é descartado, o produtor recebe recusa determinística (sem prometer resultado) e `engine="ungrounded_fallback"`; saída desancorada (grounding) também registra `ungrounded_fallback` e usa o extrativo; `ensure_citations()` anexa `(Fonte: <chunk>)` a toda sentença com cifra sem `Fonte:`.
+- **Testes**: removidos 2 xfails (marcados `AUD-MET-16` no arquivo) em `tests/audit/test_aud_met_1_ia.py`; +testes em `tests/test_bot_brain.py`. `pytest -q` → 1491 passed, 51 xfailed; `python -m src.cli --self-test` → exit 0 (golden master intacto).
+- **Consumo AWS do ciclo**: `US$ 0,00`.
