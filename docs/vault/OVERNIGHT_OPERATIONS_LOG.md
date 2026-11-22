@@ -967,3 +967,9 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes**: removidos 2 xfails AUD-MET-13; +3 controles em `tests/test_ai_flows.py`. `pytest -q` → 1496 passed, 49 xfailed; `python -m src.cli --self-test` → exit 0 (golden master intacto).
 - **Consumo AWS do ciclo**: `US$ 0,00`.
 - **Entrega FIX-MET-07**: commit `22e0cdb` em develop → PR #82 (develop→main, acumulado; CI Python/Java pendente). **Merge NÃO realizado**: staging e produção (`/health`) respondem `401` (smoke de staging inviável) e CI ainda não verde.
+
+## Ciclo auto-dev — FIX-MET-08 Polimento LLM sem troca de KPI/injeção (`2026-11-22`)
+- **Frente (Fila FIX-MET-08 — P0 `#backend`)**: AUD-MET-08 — o validador aceitava VPL↔TIR trocados (multiconjunto idêntico) e afirmações novas sem dígito ("garantida pelo banco, sem risco, NÃO depende do FNO").
+- **Implementação**: `src/ai_flows.py` — `_polish_rejection_reason`: multiconjunto de tokens com rótulo de vizinhança (radical da última palavra de conteúdo nas 3 palavras à esquerda), ordem da sequência de tokens, lista negra de modais/promessas/negações aplicada ao delta, crescimento ±15 %, diff de radicais de conteúdo ≤ 30 % (novidades e omissões); prompt atualizado. Escolha por validação (não template slots) para manter o contrato atual.
+- **Testes**: removidos 2 xfails (marcados `AUD-MET-14` no arquivo); +testes em `tests/test_narrative_polish.py` (swap, injeção, reordenação, ±15 %, vocabulário, unitários); prefixo do fake `_polish_ok` encurtado (41→30 chars) por exceder +15 % na menor seção. `pytest -q` → 1513 passed, 47 xfailed; `python -m src.cli --self-test` → exit 0.
+- **Consumo AWS do ciclo**: `US$ 0,00`.
