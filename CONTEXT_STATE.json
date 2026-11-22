@@ -1103,5 +1103,25 @@
     "evidencias": "pytest -q => 1669 passed, 15 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); re-verificado independentemente por agente concorrente (mesma suite, mesmo resultado)",
     "consumo_aws": "US$ 0 (guarda deterministica; sem Bedrock/Textract/S3)",
     "commit": "306e01f"
+  },
+  "fix_conf_02_rotas_dossie_exigem_sessao": {
+    "escopo": "FIX-CONF-02 (fila, P0 #backend) — AUD-CONF-02: o dossie completo do projeto (CNPJ/CPF, razao social, KPIs financeiros, Carta Consulta/Projeto Definitivo HTML/PDF/XLSX/PPTX/ZIP, parecer de credito) era servido sem nenhuma dependencia de autenticacao — a unica barreira era conhecer o UUID do projeto, que vaza por logs/compartilhamento/Referer.",
+    "causa_raiz": [
+      "o modelo de autorizacao parava em /processos/*; nenhuma rota /projects/{id}/* nem o CRUD modular /api/v1/projects/* tinha Depends(auth.require_role(...))"
+    ],
+    "entregue": [
+      "src/api.py: require_role aplicado nas 11 rotas /projects/{id}/* — leitor nos GETs (documents, documentacao, export/xlsx, export/e-fno, export/pacote, credit-review, socioambiental-pre-check, agency-dispatch), operador nos POSTs (documentacao, export/google-doc), supervisor no DELETE",
+      "src/api_fco.py: operador nos POST/PUT do CRUD modular (participants, capex-items, bom-and-ramp, labor-and-taxes, working-capital, calculate, submit, POST /projects), leitor no GET /projects/{id}",
+      "src/auth.py: require_role memoizado via functools.lru_cache — mesmo callable por papel habilita app.dependency_overrides deterministico na suite",
+      "src/static_index.html: downloads autenticados via authFetch + blob (a href nao envia Bearer); _dtoFetchAuthed com mensagem clara 'faca login na aba Gestao de Atendimento'; POST/GET de documentacao via authFetch",
+      "tests/conftest.py: fixture auth_ok (AuthCtx admin via dependency_overrides nos 4 papeis); pytestmark aplicado nos 9 arquivos que exercitam rotas protegidas",
+      "tests/test_auth_projects_routes.py (novo): matriz 20 rotas x 5 cenarios — 401 sem Authorization, 401 token invalido, 403 autenticado sem papel, 403 papel insuficiente, passa-auth com papel suficiente — + teste da memoizacao",
+      "xfail strict AUD-CONF-02 removido: as 6 parametrizacoes da evidencia viraram controle e passam"
+    ],
+    "evidencias": "pytest -q => 1767 passed, 9 xfailed (restantes: AUD-CONF-03/04/05/06); python -m src.cli --self-test => exit 0 (Golden Master intacto)",
+    "consumo_aws": "US$ 0 (Depends deterministica; sem Bedrock/Textract/S3)",
+    "nota_colaboracao": "Implementacao iniciada por agente agy concorrente (ciclo 5 do loop-agy, quota esgotada 429 antes do commit); concluida e validada por Devin — mesmo working tree, stage cirurgico (loop-agy.sh e logs/ fora do commit)",
+    "pendente_avaliacao": "GET /pagamentos/taxa-elaboracao/{project_id} le a linha projects por UUID sem auth (retorna apenas status+payment_id do checkout — fatia estreita, possivelmente produtor-facing por desenho); registrar como candidata de endurecimento futuro junto com /proposals/*",
+    "commit": "6793a4e"
   }
 }
