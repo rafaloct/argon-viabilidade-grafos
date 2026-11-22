@@ -908,5 +908,22 @@
   "evidencias": "pytest -q => 1596 passed, 37 xfailed; python -m src.cli --self-test => exit 0 (Golden Master corrigido VPL 417.339,34 / TIR 42,42% / payback 2,92; legado 457.413,06 / 47,16% / 2,64 — intactos); [-100,-50]=>None(indefinida); [-100,230,-132]=>None(multiplas_raizes); xfail AUD-MET-06 removido (3 testes passam)",
   "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; motor deterministico)",
   "commit": "3f69158"
+ },
+ "fix_met_14_dag_aciclicidade_e_ordem_reais": {
+  "escopo": "FIX-MET-14 (fila, P0 #backend) — AUD-MET-14: _add_node so anotava; ciclo aceito por build_graph_payload; duplicata sobrescrevia em silencio; 18 violacoes de ordem de registro; deps fantasmas ebitda/servico_divida.",
+  "causa_raiz": [
+   "_add_node nao validava nome nem dependencias — grafo declarado podia divergir do calculo imperativo sem erro",
+   "registro disperso em 2 blocos dentro de evaluate() colocava 18 deps apos seus dependentes",
+   "build_graph_payload filtrava arestas desconhecidas em vez de rejeitar ciclo"
+  ],
+  "entregue": [
+   "engine: _add_node e o unico ponto de mutacao validado — rejeita duplicata, dep que nao seja no calculado anterior ou raiz MVPS (direta ou via GRAPH_DEP_ALIASES) e auto-loop; so muta apos validar",
+   "engine: assert_dag() (Kahn) drena nos calculados por indegree e levanta ValueError com os nao drenados; invocado no fim de evaluate() e no topo de build_graph_payload — ciclo nunca vira payload",
+   "engine: evaluate() reseta nodes/edges (re-execucao idempotente) e registra os 119 nos num manifesto declarativo em ordem topologica — mesmas arestas, nenhum valor alterado",
+   "engine: ebitda e servico_divida viram nos reais; deps de icms_credito_ciap/iva_credito_ativo refletem o calculo efetivo por modo (convencao simplificada = no constante)"
+  ],
+  "evidencias": "pytest -q => 1600 passed, 35 xfailed; python -m src.cli --self-test => exit 0 (Golden Master legado 351.712,47 / 224.900,92 / 809.125,53 / 457.413,06; corrigido VPL 417.339,34 / TIR 42,42% — intactos); 2 xfails AUD-MET-07 removidos; contrato proxy leituras-inp vs deps declaradas em baseline+modais; injecao manual de ciclo => ValueError",
+  "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; motor deterministico)",
+  "commit": "f48e48d"
  }
 }
