@@ -153,6 +153,94 @@ def test_ocr_pdf_sem_texto_em_pagina_alguma_retorna_none(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
+# AUD-MET-23 — truncamento sinalizado (nunca documento "completo" cortado)
+# ---------------------------------------------------------------------------
+
+def test_ocr_imagem_truncada_marca_ocr_result(monkeypatch):
+    _tesseract_presente(monkeypatch)
+    monkeypatch.setattr(
+        ocr_local.subprocess, "run",
+        lambda args, **kw: _Proc(0, ("CNDT válida " * 3000).encode()))
+    res = ocr_local.ocr_imagem(b"img")
+    assert isinstance(res, ocr_local.OcrResult)
+    assert res.truncado is True
+    assert res.paginas_lidas == 1 and res.paginas_total == 1
+    assert "truncad" in res.lower()
+    assert res.as_tuple()[1] is True
+
+
+def test_ocr_pdf_multipagina_sinaliza_paginas(monkeypatch):
+    """PDF de 7 páginas com cap de 5 → truncado + cobertura 5/7."""
+    _tesseract_presente(monkeypatch)
+
+    def _pdf_n_paginas(n):
+        from fpdf import FPDF
+        pdf = FPDF()
+        for _ in range(n):
+            pdf.add_page()
+            pdf.set_font("helvetica", size=12)
+            pdf.cell(text="certidao")
+        return bytes(pdf.output())
+
+    monkeypatch.setattr(ocr_local, "ocr_imagem", lambda c: "txt-pag")
+    res = ocr_local.ocr_pdf(_pdf_n_paginas(7))
+    assert isinstance(res, ocr_local.OcrResult)
+    assert res.truncado is True
+    assert (res.paginas_lidas, res.paginas_total) == (5, 7)
+    assert "truncad" in res.lower()
+    assert ocr_local.aviso_leitura_parcial(res) == (
+        "leitura parcial do documento (5/7 páginas)")
+
+
+def test_aviso_leitura_parcial_str_comum_retorna_none():
+    """Mocks/legado que devolvem str pura não carregam flag — sem erro."""
+    assert ocr_local.aviso_leitura_parcial("texto qualquer") is None
+    assert ocr_local.aviso_leitura_parcial(None) is None
+    res = ocr_local.OcrResult("ok", truncado=False)
+    assert ocr_local.aviso_leitura_parcial(res) is None
+
+
+def test_anexo_pdf_ocr_parcial_vira_inconsistencia(monkeypatch):
+    client = _fixture_anexo(monkeypatch, "pdf_sem_texto")
+    monkeypatch.setattr(
+        ocr_local, "ocr_pdf",
+        lambda c: ocr_local.OcrResult(
+            "CERTIDAO DE IMOVEL", truncado=True,
+            paginas_lidas=5, paginas_total=12))
+    monkeypatch.setattr(
+        anexo_analise, "_classificar_texto",
+        lambda t, d, n: ({"doc_id_sugerido": "cnd_federal",
+                          "tipo_documento": "Certidão", "confianca": 0.95,
+                          "campos": {}, "inconsistencias": []},
+                         "openrouter:texto"))
+    out = anexo_analise.analisar_anexo(client, "proc-1", "anx-1")
+    assert out["metodo_extracao"] == "pdf_ocr"
+    assert out["leitura_parcial"] is True
+    assert any("leitura parcial" in i for i in out["inconsistencias"])
+    assert "vinculo_automatico" not in out  # parcial bloqueia auto-vínculo
+
+
+def test_capex_pdf_ocr_parcial_avisa(monkeypatch):
+    _capex_llm(monkeypatch, "pdf_sem_texto")
+    monkeypatch.setattr(
+        ocr_local, "ocr_pdf",
+        lambda c: ocr_local.OcrResult(
+            "Compressor 4200", truncado=True,
+            paginas_lidas=5, paginas_total=9))
+    monkeypatch.setattr(
+        anexo_analise, "_chamar_llm",
+        lambda m, json_mode=True, apenas_primeiro=False: (
+            {"itens": [{"descricao": "Compressor", "quantidade": 1,
+                        "valor_unitario": 4200,
+                        "categoria_sugerida": "maquinas_equipamentos"}],
+             "total_declarado": 4200}, "openrouter:texto"))
+    out = capex_extract.extrair_itens_capex(b"pdf", "application/pdf", "o.pdf")
+    assert out["disponivel"] is True
+    assert out["leitura_parcial"] is True
+    assert any("leitura parcial" in a for a in out["avisos"])
+
+
+# ---------------------------------------------------------------------------
 # Integração — anexo_analise.analisar_anexo
 # ---------------------------------------------------------------------------
 

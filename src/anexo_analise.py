@@ -40,17 +40,33 @@ def _agora() -> str:
 
 def _extrair_texto(conteudo: bytes, mime: str) -> Tuple[Optional[str], str]:
     """Retorna (texto, metodo). ``metodo``: pypdf | texto | imagem |
-    pdf_sem_texto | mime_nao_suportado | erro."""
+    pdf_sem_texto | mime_nao_suportado | erro.
+
+    ``texto`` é ``str`` comum ou ``ocr_local.OcrResult`` (subclasse de
+    ``str``): quando a leitura é cortada pelos limites ``_MAX_PAGINAS`` /
+    ``_MAX_TEXTO`` o retorno carrega ``truncado``/``paginas_lidas``/
+    ``paginas_total`` e o próprio texto recebe o marcador de leitura
+    parcial (AUD-MET-23 — nunca apresentar corte como documento completo).
+    """
     mime = (mime or "").lower()
     is_pdf = mime == "application/pdf" or conteudo[:4] == b"%PDF"
     if is_pdf:
         try:
             from pypdf import PdfReader
             reader = PdfReader(io.BytesIO(conteudo))
-            partes = [(p.extract_text() or "") for p in reader.pages[:_MAX_PAGINAS]]
+            paginas_total = len(reader.pages)
+            partes = [(p.extract_text() or "")
+                      for p in reader.pages[:_MAX_PAGINAS]]
             texto = "\n".join(partes).strip()
             if texto:
-                return texto[:_MAX_TEXTO], "pypdf"
+                lidas = min(paginas_total, _MAX_PAGINAS)
+                truncado = paginas_total > lidas or len(texto) > _MAX_TEXTO
+                texto = texto[:_MAX_TEXTO]
+                if truncado:
+                    texto += ocr_local.MARCADOR_LEITURA_PARCIAL
+                return ocr_local.OcrResult(
+                    texto, truncado=truncado, paginas_lidas=lidas,
+                    paginas_total=paginas_total), "pypdf"
             return None, "pdf_sem_texto"
         except ImportError:
             return None, "erro_pypdf_ausente"
@@ -61,17 +77,24 @@ def _extrair_texto(conteudo: bytes, mime: str) -> Tuple[Optional[str], str]:
         return None, "imagem"  # vai para o caminho VL
     if mime.startswith("text/") or mime in ("application/json",):
         try:
-            return conteudo[:_MAX_TEXTO].decode("utf-8", errors="replace"), "texto"
+            truncado = len(conteudo) > _MAX_TEXTO
+            texto = conteudo[:_MAX_TEXTO].decode("utf-8", errors="replace")
+            if truncado:
+                texto += ocr_local.MARCADOR_LEITURA_PARCIAL
+            return ocr_local.OcrResult(texto, truncado=truncado), "texto"
         except Exception:
             return None, "erro_decode"
     # MIME genérico/desconhecido: tenta texto se majoritariamente imprimível
     try:
+        truncado = len(conteudo) > _MAX_TEXTO
         bruto = conteudo[:_MAX_TEXTO].decode("utf-8", errors="replace")
         imprimiveis = sum(
             1 for c in bruto
             if (c.isprintable() or c.isspace()) and c != "�")
         if bruto and imprimiveis / len(bruto) > 0.9:
-            return bruto, "texto_inferido"
+            if truncado:
+                bruto += ocr_local.MARCADOR_LEITURA_PARCIAL
+            return ocr_local.OcrResult(bruto, truncado=truncado), "texto_inferido"
     except Exception:
         pass
     return None, "mime_nao_suportado"
@@ -273,6 +296,7 @@ def analisar_anexo(client, processo_id: str, anexo_id: str,
 
     conteudo = processos.download_anexo(anexo, token=token)
     texto, metodo = _extrair_texto(conteudo, anexo.get("mime") or "")
+    aviso_parcial = ocr_local.aviso_leitura_parcial(texto)
 
     analise: Dict[str, Any] = {
         "analisado_em": _agora(),
@@ -282,6 +306,7 @@ def analisar_anexo(client, processo_id: str, anexo_id: str,
         "confianca": 0.0,
         "campos": {},
         "inconsistencias": [],
+        "leitura_parcial": False,
     }
     llm_json: Optional[Dict[str, Any]] = None
     engine = ""
@@ -305,6 +330,7 @@ def analisar_anexo(client, processo_id: str, anexo_id: str,
                 ocr_txt = ocr_local.ocr_imagem(conteudo)
                 if ocr_txt:
                     metodo_efetivo = "imagem_ocr"
+                    aviso_parcial = ocr_local.aviso_leitura_parcial(ocr_txt)
                     llm_json, engine = _classificar_texto(
                         ocr_txt, docs, anexo["nome_arquivo"])
     elif metodo == "pdf_sem_texto":
@@ -319,6 +345,7 @@ def analisar_anexo(client, processo_id: str, anexo_id: str,
             ocr_txt = ocr_local.ocr_pdf(conteudo)
             if ocr_txt:
                 metodo_efetivo = "pdf_ocr"
+                aviso_parcial = ocr_local.aviso_leitura_parcial(ocr_txt)
                 llm_json, engine = _classificar_texto(
                     ocr_txt, docs, anexo["nome_arquivo"])
     analise["metodo_extracao"] = metodo_efetivo
@@ -339,6 +366,12 @@ def analisar_anexo(client, processo_id: str, anexo_id: str,
             "campos": llm_json.get("campos") or {},
             "inconsistencias": list(llm_json.get("inconsistencias") or []),
         })
+    if aviso_parcial:
+        # AUD-MET-23: documento cortado nunca é tratado como completo —
+        # a inconsistência bloqueia o auto-vínculo e leva o doc a
+        # 'em_andamento' para revisão humana.
+        analise["inconsistencias"].append(aviso_parcial)
+        analise["leitura_parcial"] = True
     analise["engine"] = engine or "sem_llm"
     _regras_deterministicas(analise, proj)
 

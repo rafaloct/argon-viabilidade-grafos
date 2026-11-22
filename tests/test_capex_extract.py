@@ -69,7 +69,8 @@ def test_extrai_itens_texto_caminho_feliz(monkeypatch):
     calls = _llm_ok(monkeypatch, _payload())
     out = capex_extract.extrair_itens_capex(b"orc", "text/plain", "orc.txt")
     assert set(out) == {"itens", "avisos", "metodo_extracao", "engine",
-                        "total_extraido_rs", "total_declarado", "disponivel"}
+                        "total_extraido_rs", "total_declarado", "disponivel",
+                        "leitura_parcial"}
     assert out["disponivel"] is True
     assert out["metodo_extracao"] == "texto"
     assert out["engine"] == "openrouter:modelo-x"

@@ -370,7 +370,6 @@ def test_AUD_MET_23_escalonamento_cobre_ideacao_suicida(frase):
     assert bot_brain.detect_escalation(frase) == "emergencia"
 
 
-@xfail_aud("AUD-MET-24")
 def test_AUD_MET_24_ocr_sinaliza_truncamento(monkeypatch):
     monkeypatch.setattr(ocr_local, "ocr_disponivel", lambda: True)
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: SimpleNamespace(
