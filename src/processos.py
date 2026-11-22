@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
-from src import aws_bedrock
+from src import aws_bedrock, db
 
 STORAGE_BUCKET = "processos-anexos"
 
@@ -107,7 +107,52 @@ def criar_processo(client, project_id: str, linha_fomento: Optional[str] = None,
     _movimentar(client, proc["id"], tipo="criacao", para_status="recebido",
                 descricao=f"Processo {proc['numero']} aberto a partir do projeto.",
                 autor=autor or responsavel)
+    if responsavel:
+        sync_project_membership(project_id)
     return proc
+
+
+def sync_project_membership(project_id: Optional[str]) -> None:
+    """Reconcilia ``project_operadores`` (posse RLS por projeto — AUD-CONF-03)
+    com os responsáveis atuais dos processos do projeto.
+
+    A membership é escrita exclusivamente com ``service_role`` — a policy
+    ``authenticated`` das tabelas de PII/financeiro exige posse explícita e
+    ninguém se autoconcede posse. Sem ``SUPABASE_SERVICE_ROLE_KEY`` a
+    sincronização é no-op (RLS permanece fail-closed: sem membership,
+    ``authenticated`` não lê nada). Falhas de persistência são best-effort —
+    a posse do processo (``processos.responsavel``) segue sendo a fonte.
+    """
+    if not project_id:
+        return
+    svc = db.get_service_role_client()
+    if svc is None:
+        return
+    try:
+        procs = svc.select("processos", {"project_id": f"eq.{project_id}",
+                                        "select": "responsavel"})
+        nomes = {(p.get("responsavel") or "").strip().lower()
+                 for p in procs if p.get("responsavel")}
+        operador_ids: List[str] = []
+        if nomes:
+            ops = svc.select("operadores", {"ativo": "eq.true",
+                                            "select": "id,nome,email"})
+            operador_ids = [
+                o["id"] for o in ops
+                if (o.get("nome") or "").strip().lower() in nomes
+                or (o.get("email") or "").strip().lower() in nomes
+            ]
+        svc.delete("project_operadores",
+                   {"project_id": f"eq.{project_id}",
+                    "papel_no_projeto": "eq.responsavel"})
+        if operador_ids:
+            svc.insert("project_operadores",
+                       [{"project_id": project_id,
+                         "operador_id": oid,
+                         "papel_no_projeto": "responsavel"}
+                        for oid in operador_ids])
+    except httpx.HTTPError:
+        return
 
 
 def _movimentar(client, processo_id: str, tipo: str, descricao: str,
@@ -205,6 +250,7 @@ def assumir(client, processo_id: str, quem: str,
         autor=autor or quem,
         metadata={"de_responsavel": atual, "para_responsavel": quem},
     )
+    sync_project_membership(updated.get("project_id"))
     return updated
 
 
@@ -227,6 +273,7 @@ def devolver_fila(client, processo_id: str,
         autor=autor,
         metadata={"de_responsavel": atual, "para_responsavel": None},
     )
+    sync_project_membership(updated.get("project_id"))
     return updated
 
 
@@ -458,6 +505,8 @@ def atualizar_processo(client, processo_id: str, campos: Dict[str, Any],
                   if diffs else "Dados do processo reconfirmados sem alteração.",
         autor=autor,
     )
+    if "responsavel" in patch:
+        sync_project_membership(updated.get("project_id"))
     return updated
 
 

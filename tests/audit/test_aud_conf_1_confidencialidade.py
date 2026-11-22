@@ -157,6 +157,119 @@ def test_mercadopago_public_key_e_a_unica_chave_mp_exposta_controle(client):
     }
 
 
+_MIG14 = "014_project_operadores_posse_rls.sql"
+_TABELAS_PII = [
+    "project_debts_scr",
+    "project_restrictives",
+    "project_capital_structure",
+    "project_participants",
+    "project_economic_group",
+]
+
+
+def test_migration_014_posse_explicita_por_projeto_controle():
+    """FIX-CONF-03: a migration 014 modela posse explícita
+    (``project_operadores`` projeto↔operador) e rebaixa as 5 policies de
+    leitura `authenticated` para ``is_project_member(project_id)`` — fim da
+    leitura cross-tenant."""
+    sql = _sql(_MIG14)
+    for token in (
+        "viabilidade_graph.project_operadores",
+        "REFERENCES viabilidade_graph.operadores(id)",
+        "REFERENCES viabilidade_graph.projects(id)",
+        "is_project_member",
+        "SECURITY DEFINER",
+        "auth.uid()",
+        "ENABLE ROW LEVEL SECURITY",
+    ):
+        assert token in sql, f"token ausente em {_MIG14}: {token}"
+    for tabela in _TABELAS_PII:
+        m = re.search(
+            rf'CREATE POLICY "authenticated_read_{tabela}"\s+ON viabilidade_graph\.{tabela}\s+'
+            rf"FOR SELECT\s+TO authenticated\s+USING \(viabilidade_graph\.is_project_member\(project_id\)\)",
+            sql,
+        )
+        assert m, f"policy por posse ausente para {tabela} em {_MIG14}"
+
+
+def test_migration_014_anon_sem_acesso_a_pii_e_membership_controle():
+    """anon não recebe nenhum GRANT sobre as tabelas de PII/financeiro nem
+    sobre a tabela de posse — e a migration revoga explicitamente os grants
+    herdados dos default privileges da migration 002."""
+    sql = _sql(_MIG14)
+    for tabela in [*_TABELAS_PII, "project_operadores"]:
+        assert not re.search(
+            rf"GRANT [^\n]*{tabela}[^\n]*TO anon", sql
+        ), f"GRANT para anon em {tabela}"
+    assert re.search(r"REVOKE [^\n]*\n[^;]*FROM anon", sql)
+
+
+def test_migration_014_membership_nao_autoatribuivel_controle():
+    """A posse não é autoatribuível: `authenticated` não pode escrever em
+    project_operadores (escrita exclusiva de service_role)."""
+    sql = _sql(_MIG14)
+    assert re.search(
+        r"REVOKE INSERT, UPDATE, DELETE\s+ON viabilidade_graph\.project_operadores\s+FROM authenticated",
+        sql,
+    )
+    assert "service_role_full_access_project_operadores" in sql
+
+
+def test_sync_project_membership_sem_service_role_e_noop_controle(monkeypatch):
+    """Sem SUPABASE_SERVICE_ROLE_KEY o reconcile é no-op silencioso — o RLS
+    permanece fail-closed (sem membership ninguém lê via authenticated)."""
+    from src import processos
+
+    monkeypatch.setattr(db, "get_service_role_client", lambda schema="viabilidade_graph": None)
+    assert processos.sync_project_membership("proj-1") is None
+
+
+class _FakeMembershipClient:
+    """Emula o client service_role: processos com responsável + operadores."""
+
+    def __init__(self):
+        self.deleted, self.inserted = [], []
+
+    def select(self, table, params=None):
+        if table == "processos":
+            return [{"responsavel": "Ana"}, {"responsavel": None}]
+        if table == "operadores":
+            return [
+                {"id": "op-1", "nome": "Ana", "email": "ana@equipe"},
+                {"id": "op-2", "nome": "Bruno", "email": "bruno@equipe"},
+            ]
+        return []
+
+    def delete(self, table, params=None):
+        self.deleted.append((table, params))
+        return []
+
+    def insert(self, table, rows):
+        self.inserted.append((table, rows))
+        return rows if isinstance(rows, list) else [rows]
+
+
+def test_sync_project_membership_reconcilia_responsaveis_controle(monkeypatch):
+    """O reconcile apaga memberships 'responsavel' do projeto e recria só
+    para operadores ativos que são responsáveis atuais (nome OU e-mail)."""
+    from src import processos
+
+    fake = _FakeMembershipClient()
+    monkeypatch.setattr(db, "get_service_role_client",
+                        lambda schema="viabilidade_graph": fake)
+    processos.sync_project_membership("proj-9")
+
+    assert fake.deleted == [(
+        "project_operadores",
+        {"project_id": "eq.proj-9", "papel_no_projeto": "eq.responsavel"},
+    )]
+    assert fake.inserted == [(
+        "project_operadores",
+        [{"project_id": "proj-9", "operador_id": "op-1",
+          "papel_no_projeto": "responsavel"}],
+    )]
+
+
 # ---------------------------------------------------------------------------
 # Achados
 # ---------------------------------------------------------------------------
@@ -203,7 +316,6 @@ def test_AUD_CONF_02_endpoints_de_dossie_exigem_sessao_autenticada(client, monke
     )
 
 
-@xfail_aud("AUD-CONF-03")
 @pytest.mark.parametrize("migration,tabela", [
     ("012_endividamento_scr_restritivos.sql", "project_debts_scr"),
     ("012_endividamento_scr_restritivos.sql", "project_restrictives"),
@@ -212,14 +324,10 @@ def test_AUD_CONF_02_endpoints_de_dossie_exigem_sessao_autenticada(client, monke
     ("013_participantes_arvore_societaria.sql", "project_economic_group"),
 ])
 def test_AUD_CONF_03_leitura_authenticated_e_isolada_por_projeto(migration, tabela):
-    """As policies 'authenticated_read_<tabela>' usam ``USING (true))`` —
-    qualquer sessão authenticated (inclusive papel 'leitor') lê CPF,
-    telefone, e-mail, CPF do cônjuge, dados bancários e estrutura societária
-    de TODOS os projetos da plataforma, não apenas os atribuídos a ela. Não
-    há coluna/claim de tenant (ex.: ``auth.uid()`` vinculado a um operador
-    responsável) na cláusula USING — o isolamento multi-tenant depende
-    inteiramente da camada FastAPI, que hoje nem exige autenticação nestas
-    rotas (AUD-CONF-02)."""
+    """FIX: as policies 'authenticated_read_<tabela>' não podem mais ser
+    ``USING (true)`` — o gate mínimo exige operador ativo (auth.uid()
+    presente na cláusula) e a migration 014 eleva o isolamento a posse por
+    projeto via is_project_member()."""
     sql = _sql(migration)
     m = re.search(
         rf'CREATE POLICY "authenticated_read_{tabela}"\s+ON viabilidade_graph\.{tabela}\s+FOR SELECT\s+TO authenticated\s+USING \(([^)]*)\)',
@@ -230,6 +338,10 @@ def test_AUD_CONF_03_leitura_authenticated_e_isolada_por_projeto(migration, tabe
     assert clausula != "true", (
         f"policy de leitura de {tabela} não restringe por projeto/operador "
         f"(USING ({clausula}) — leitura cross-tenant liberada para qualquer authenticated)"
+    )
+    assert "auth.uid" in clausula, (
+        f"policy de leitura de {tabela} não vincula a sessão a um operador "
+        f"(USING ({clausula})) — esperado gate por auth.uid()"
     )
 
 
