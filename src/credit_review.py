@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.checklist_documental import (
@@ -56,8 +57,18 @@ DISCLAIMER_PARECER = (
     "de crédito gerada pela plataforma Desenvolve TO. Não substitui a análise "
     "e a decisão do gestor da linha de fomento nem constitui compromisso de "
     "concessão de crédito. Confirme cada verificação e gap documental com o "
-    "proponente antes do protocolo."
+    "proponente antes do protocolo. Projetos cujo comprometimento do lucro "
+    "operacional excede o teto oficial da linha (FNO 70% / PRONAF 80%, "
+    "CRÍTICA!AB13) e cujo DSCR mínimo é inferior a 1,00 recebem o parecer "
+    "\"NÃO PROTOCOLAR\"; com DSCR entre 1,00 e o equivalente ao teto, a "
+    "verificação é uma ressalva forte."
 )
+
+# Feature flag (padrão ligada): AUD-MET-11 — comprometimento > teto E DSCR < 1
+# vira bloqueador. Defina CREDIT_REVIEW_TRAVA_INSOLVENCIA=0 para restaurar o
+# comportamento anterior (apenas ressalva) sem alterar fluxos existentes.
+_FLAG_TRAVA_INSOLVENCIA = "CREDIT_REVIEW_TRAVA_INSOLVENCIA"
+_VALORES_FLAG_DESLIGADA = {"0", "false", "off", "no", "nao", "não"}
 
 # Ordem de apresentação das fases do processo de crédito nos gaps de evidência.
 _ORDEM_FASES = ("cadastro", "projeto", "garantia", "licenciamento", "contratacao")
@@ -197,6 +208,16 @@ def _elegivel_para_fase(
 # Builders de severidade
 # ---------------------------------------------------------------------------
 
+def _trava_insolvencia_ativa() -> bool:
+    return os.environ.get(_FLAG_TRAVA_INSOLVENCIA, "1").strip().lower() not in _VALORES_FLAG_DESLIGADA
+
+
+def _comprometimento_excede_teto(checkup: Optional[Dict[str, Any]]) -> bool:
+    ck = _as_dict(checkup)
+    comp, teto = ck.get("comprometimento_maximo_pct"), ck.get("teto_comprometimento_pct")
+    return _num(comp) and _num(teto) and comp > teto
+
+
 def _achado_trava_nao_conforme(trava: Dict[str, Any]) -> Dict[str, str]:
     """Achado para trava Check_up ``NAO_CONFORME`` (garantias: MOTOR-OFICIAL §6.1 #02 / §6.2)."""
     codigo = str(trava.get("codigo") or "")
@@ -306,6 +327,30 @@ def _build_bloqueadores(
             como_resolver=(
                 "Revisar premissas de receita/custos e renegociar prazo, "
                 "carência ou alavancagem antes de qualquer protocolo."
+            ),
+        ))
+
+    dscr_min = _as_dict(solv.get("politica")).get("dscr_minimo_observado")
+    if (
+        tem_divida and _trava_insolvencia_ativa() and _num(dscr_min) and dscr_min < 1.0
+        and _comprometimento_excede_teto(checkup)
+    ):
+        ck = _as_dict(checkup)
+        itens.append(_achado(
+            item=(
+                "Insolvência: comprometimento do lucro operacional acima do teto "
+                "oficial e DSCR mínimo < 1,00 — projeto não paga a dívida."
+            ),
+            por_que_importa=(
+                f"Comprometimento máximo de {_fmt_num(ck.get('comprometimento_maximo_pct'))}% "
+                f"(teto {_fmt_num(ck.get('teto_comprometimento_pct'), 0)}%, "
+                f"CRÍTICA!AB13) com DSCR mínimo de {_fmt_num(dscr_min)}× — a "
+                "trava de aprovação do Check_up oficial reprova e o fluxo de "
+                "caixa não cobre o serviço da dívida em ao menos um exercício."
+            ),
+            como_resolver=(
+                "Revisar preço, volume e custos, alongar prazo/carência ou "
+                "reduzir o financiamento até comprometimento ≤ teto e DSCR ≥ 1,00."
             ),
         ))
 
@@ -506,8 +551,14 @@ def _build_verificacoes(
     if tem_divida and trava_comp.get("veredito") == "Insatisfatório":
         teto_comp = _as_dict(checkup).get("teto_comprometimento_pct", 70.0)
         dscr_eq = _as_dict(checkup).get("dscr_minimo_basa_equivalente", 1.43)
+        dscr_obs = politica.get("dscr_minimo_observado")
+        forte = (
+            _trava_insolvencia_ativa() and _num(dscr_obs) and dscr_obs >= 1.0
+            and _comprometimento_excede_teto(checkup)
+        )
         itens.append(_achado(
             item=(
+                f"{'RESSALVA FORTE — ' if forte else ''}"
                 f"Check_up BASA — Comprometimento da disponibilidade bruta "
                 f"({trava_comp.get('valor_formatado', '—')}) Insatisfatório "
                 f"(acima do teto oficial de {_fmt_num(teto_comp, 0)}% / DSCR ≥ {_fmt_num(dscr_eq)}×)."

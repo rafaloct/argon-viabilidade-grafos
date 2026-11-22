@@ -21,6 +21,7 @@ from src.checkup_basa import (
 from src.credit_review import (
     PARECER_RESSALVAS,
     PARECER_SEGUIR,
+    PARECER_TRAVAR,
     build_credit_review,
     render_parecer_markdown,
 )
@@ -149,7 +150,8 @@ def test_travas_giro_capital_social_redito_tir_pn_historico_e_garantias():
     inp_giro, res_giro = _eval(pct_capital_giro_associado=1.20)
     assert res_giro["checkup_basa"]["travas_por_codigo"]["capital_giro_financiamento"]["veredito"] == "Acima Limite FNO"
     rev_giro = build_credit_review(res_giro, inp_giro)
-    assert rev_giro["parecer"] == PARECER_RESSALVAS
+    # FIX-MET-11: giro 120% leva a DSCR 0,88 / comprometimento 122% (> teto) => travar
+    assert rev_giro["parecer"] == PARECER_TRAVAR
     assert any("Acima Limite FNO" in v["item"] for v in rev_giro["verificacoes_prioritarias"])
 
     _, res_finame = _eval(programa_fomento="BNDES FINAME", pct_capital_giro_associado=0.55)

@@ -373,7 +373,6 @@ def test_AUD_MET_11_dscr_1_30_a_1_42_nao_e_aprovado_quando_checkup_e_insatisfato
     )
 
 
-@xfail_aud("AUD-MET-12")
 def test_AUD_MET_12_parecer_trava_quando_comprometimento_excede_teto_oficial():
     """MOTOR §4.2 (CRÍTICA!AB13): comprometimento > 70% é trava de aprovação.
     Hoje projeto com VPL<0, TIR<0, comprometimento 120% e ICSD<1 sai como

@@ -940,3 +940,9 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Implementação**: novo `src/numparse.py` (`parse_number` estrito + `to_float` tolerante com `errors`); reutilizado por `endividamento_scr._to_float`, `participantes_societario._to_float/_to_optional_float` e `ai_flows._parse_num`. Entrada não parseável gera `avisos_parse`/`alertas_parse` no SCR e achado em `verificacoes_prioritarias` do `credit_review` (em vez de 0.0 silencioso). Taxas/percentuais usam `dot_thousands=False`.
 - **Testes**: removidos 3 xfails AUD-MET-04; `tests/test_numparse.py` (+18). `pytest -q` → 1442 passed, 57 xfailed; `python -m src.cli --self-test` → golden master intacto.
 - **Consumo AWS do ciclo**: `US$ 0,00`.
+
+## Ciclo auto-dev — FIX-MET-11 Parecer trava em insolvência/comprometimento (`2026-11-22`)
+- **Frente (Fila FIX-MET-11 — P0 `#backend`)**: AUD-MET-11 — projeto com VPL<0, TIR<0 e comprometimento 120 % (teto 70 %, MOTOR §4.2 CRÍTICA!AB13) saía como `seguir_com_ressalvas`.
+- **Implementação**: `src/credit_review.py` — bloqueador "Insolvência: comprometimento ..." quando há dívida, `comprometimento_maximo_pct > teto_comprometimento_pct` **e** `dscr_minimo_observado < 1,00` (→ `travar`); com DSCR >= 1,00 a verificação do Check_up #12 passa a "RESSALVA FORTE". Feature flag `CREDIT_REVIEW_TRAVA_INSOLVENCIA` (padrão ligada; `0/false/off/no/nao` restaura o comportamento anterior). `DISCLAIMER_PARECER` atualizado.
+- **Testes**: removido xfail `test_AUD_MET_12_parecer_trava_...`; +7 em `tests/test_credit_review.py` (travar 120 %, ressalva forte DSCR 1,32, flag off, caso saudável, disclaimer). `test_checkup_basa` (giro 120 % ⇒ DSCR 0,88) passa a esperar `travar`. `pytest -q` → 1454 passed, 55 xfailed; `python -m src.cli --self-test` → exit 0 (Golden Master intacto).
+- **Consumo AWS do ciclo**: `US$ 0,00`.

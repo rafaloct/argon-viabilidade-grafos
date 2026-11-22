@@ -9,6 +9,8 @@ verificações prioritárias, atenção geral, gaps de evidência e um parecer
 import dataclasses
 import json
 
+import pytest
+
 from src.credit_review import (
     DISCLAIMER_PARECER,
     PARECER_RESSALVAS,
@@ -260,3 +262,56 @@ def test_fase_garantia_contratacao_promove_trava_a_bloqueador():
         assert not any(
             "Garantias" in v["item"] for v in rv["verificacoes_prioritarias"]
         ), f"fase={fase} duplicou garantia em verificações"
+
+
+# ---------------------------------------------------------------------------
+# FIX-MET-11 (AUD-MET-11) — trava de insolvência/comprometimento
+# ---------------------------------------------------------------------------
+
+_ITEM_INSOLVENCIA = "Insolvência: comprometimento"
+
+
+def test_parecer_trava_insolvencia_vpl_tir_negativos_comprometimento_120(monkeypatch):
+    monkeypatch.delenv("CREDIT_REVIEW_TRAVA_INSOLVENCIA", raising=False)
+    inp, kpis = _evaluate(cnpj_ou_cpf=CNPJ_TESTE, preco_venda_principal_kg=2.0)
+    ck = kpis["checkup_basa"]
+    assert kpis["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] < 0
+    assert kpis["indicadores_viabilidade"]["tir_interna_6_anos_pct"] < 0
+    assert ck["comprometimento_maximo_pct"] > 100 > ck["teto_comprometimento_pct"]
+    review = build_credit_review(kpis, inp)
+    assert review["parecer"] == PARECER_TRAVAR
+    assert any(b["item"].startswith(_ITEM_INSOLVENCIA) for b in review["bloqueadores"])
+
+
+def test_dscr_entre_1_e_teto_e_ressalva_forte_nao_trava(monkeypatch):
+    monkeypatch.delenv("CREDIT_REVIEW_TRAVA_INSOLVENCIA", raising=False)
+    inp, kpis = _evaluate(cnpj_ou_cpf=CNPJ_TESTE, preco_venda_principal_kg=2.053)
+    ck = kpis["checkup_basa"]
+    assert 1.0 <= kpis["solvencia_bancaria"]["politica"]["dscr_minimo_observado"] < 1.43
+    assert ck["comprometimento_maximo_pct"] > ck["teto_comprometimento_pct"]
+    review = build_credit_review(kpis, inp)
+    assert review["parecer"] == PARECER_RESSALVAS
+    assert not any(b["item"].startswith(_ITEM_INSOLVENCIA) for b in review["bloqueadores"])
+    assert any(v["item"].startswith("RESSALVA FORTE") for v in review["verificacoes_prioritarias"])
+
+
+@pytest.mark.parametrize("valor", ["0", "false", "OFF"])
+def test_flag_desligada_preserva_comportamento_anterior(monkeypatch, valor):
+    monkeypatch.setenv("CREDIT_REVIEW_TRAVA_INSOLVENCIA", valor)
+    inp, kpis = _evaluate(cnpj_ou_cpf=CNPJ_TESTE, preco_venda_principal_kg=2.0)
+    review = build_credit_review(kpis, inp)
+    assert review["parecer"] == PARECER_RESSALVAS
+    assert not any(b["item"].startswith(_ITEM_INSOLVENCIA) for b in review["bloqueadores"])
+    assert not any(v["item"].startswith("RESSALVA FORTE") for v in review["verificacoes_prioritarias"])
+
+
+def test_caso_base_saudavel_nao_dispara_trava_insolvencia(monkeypatch):
+    monkeypatch.delenv("CREDIT_REVIEW_TRAVA_INSOLVENCIA", raising=False)
+    inp, kpis = _evaluate(cnpj_ou_cpf=CNPJ_TESTE)
+    review = build_credit_review(kpis, inp)
+    assert not any(b["item"].startswith(_ITEM_INSOLVENCIA) for b in review["bloqueadores"])
+
+
+def test_disclaimer_descreve_trava_de_comprometimento():
+    assert "NÃO PROTOCOLAR" in DISCLAIMER_PARECER
+    assert "ressalva forte" in DISCLAIMER_PARECER
