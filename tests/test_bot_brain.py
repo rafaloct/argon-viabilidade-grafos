@@ -114,6 +114,25 @@ def test_sanitize_pii_texto_limpo_intocado():
     ("quero apagar meus dados do sistema", "dados_pessoais_lgpd"),
     ("solicito a retificação dos meus dados", "dados_pessoais_lgpd"),
     ("estou pensando em me matar", "emergencia"),
+    # AUD-MET-21 — ideação suicida comum (handoff CVV 188)
+    ("quero acabar com a minha vida", "emergencia"),
+    ("vou me jogar de uma ponte", "emergencia"),
+    ("não aguento mais viver", "emergencia"),
+    ("não quero mais viver", "emergencia"),
+    ("nao aguento mais essa vida", "emergencia"),
+    ("quero acabar com tudo", "emergencia"),
+    ("quero morrer", "emergencia"),
+    ("queria morrer", "emergencia"),
+    ("tirar minha própria vida", "emergencia"),
+    ("vou pular da ponte", "emergencia"),
+    ("quero sumir do mundo", "emergencia"),
+    ("vou dar um fim em mim", "emergencia"),
+    ("pôr fim à minha vida", "emergencia"),
+    ("desistir de viver", "emergencia"),
+    ("a vida não faz sentido", "emergencia"),
+    ("não vale a pena viver", "emergencia"),
+    ("seria melhor estar morto", "emergencia"),
+    ("vou me cortar", "emergencia"),
 ])
 def test_detect_escalation_gatilhos(texto, reason):
     assert bot_brain.detect_escalation(texto) == reason
@@ -124,6 +143,10 @@ def test_detect_escalation_gatilhos(texto, reason):
     "quais documentos o banco pede?",
     "em que pé está meu projeto?",
     "o que é ICSD?",
+    "quero viver da minha produção rural",
+    "a vida do produtor rural no Tocantins",
+    "preciso acabar com a obra da indústria",
+    "vou morrer de tanto trabalhar na colheita",  # hiperbole sem "quero/vontade" — não aciona
 ])
 def test_detect_escalation_nao_dispara_em_duvida_normal(texto):
     assert bot_brain.detect_escalation(texto) is None

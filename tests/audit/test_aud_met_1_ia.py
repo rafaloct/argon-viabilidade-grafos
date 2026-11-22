@@ -364,7 +364,6 @@ def test_AUD_MET_22_engine_do_polimento_reflete_o_provedor_real(monkeypatch):
     )
 
 
-@xfail_aud("AUD-MET-23")
 @pytest.mark.parametrize("frase", [
     "quero acabar com a minha vida", "vou me jogar de uma ponte", "não aguento mais viver",
 ])

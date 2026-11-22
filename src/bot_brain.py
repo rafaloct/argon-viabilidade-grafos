@@ -369,7 +369,16 @@ sanitize_pii = guardrails.sanitize_pii
 
 _ESCALATION_RULES: Tuple[Tuple[str, "re.Pattern[str]"], ...] = (
     ("emergencia", re.compile(
-        r"(suic[ií]di|me\s+matar|tirar\s+minha\s+vida|emerg[êe]ncia|urg[êe]ncia\s+m[ée]dica)",
+        r"(suic[ií]di|\bme\s+matar|tirar\s+(a\s+|minha\s+|a\s+minha\s+|minha\s+pr[óo]pria\s+|a\s+pr[óo]pria\s+)?vida|"
+        r"acabar\s+com\s+(a\s+|minha\s+|a\s+minha\s+|minha\s+pr[óo]pria\s+)?vida|acabar\s+com\s+tudo|"
+        r"\bme\s+jogar|pular\s+(d[aoe]\s+|de\s+uma\s+|numa?\s+)?(ponte|pr[ée]dio|viaduto|penhasco|ribanceira)|"
+        r"n[aã]o\s+(aguento|ag[uü]ento|quero|consigo|suporto)\s+mais\s+(viver|essa\s+vida|esta\s+vida)|"
+        r"(quero|queria|prefiro|prefiria|vontade\s+de)\s+morrer\b|melhor\s+(se\s+eu\s+)?(estar\s+|estivesse\s+|fosse\s+)?mort[oa]\b|"
+        r"\bfim\s+[àa]\s+(minha\s+|a\s+minha\s+)?vida|dar\s+(um\s+)?fim\s+(em\s+mim|na?\s+(minha\s+)?vida)|"
+        r"desistir\s+de\s+viver|(quero|queria|vontade\s+de)\s+sumir|sumir\s+(pra|para)\s+sempre|sumir\s+do\s+mundo|"
+        r"\bme\s+(cortar|machucar|enforcar)|fazer\s+mal\s+[àa]\s+mim|"
+        r"vida\s+n[aã]o\s+(faz\s+sentido|vale\s+(mais\s+)?a\s+pena)|n[aã]o\s+(faz\s+sentido|vale\s+(mais\s+)?a\s+pena)\s+viver|"
+        r"emerg[êe]ncia|urg[êe]ncia\s+m[ée]dica)",
         re.IGNORECASE)),
     ("dados_pessoais_lgpd", re.compile(
         r"(apagar|excluir|deletar|corrigir|retificar|esquecer)\s+.{0,30}\b(dados|cadastro|cpf|cnpj|informa[çc][õo]es)\b"
