@@ -350,7 +350,6 @@ def test_AUD_MET_21_interpretar_retorno_valida_enums_e_tipos(monkeypatch):
     assert out["tipo"] != "deferimento", "classificação 'deferimento' para texto com 'NÃO foi deferido'"
 
 
-@xfail_aud("AUD-MET-22")
 def test_AUD_MET_22_engine_do_polimento_reflete_o_provedor_real(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "k")
     monkeypatch.setenv("AWS_BEARER_TOKEN_BEDROCK", "t")

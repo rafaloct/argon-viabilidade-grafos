@@ -19,7 +19,7 @@ import re
 import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Callable, Dict, List, Literal, Optional
+from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
@@ -1084,10 +1084,13 @@ _POLISH_DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
 # Cache do polimento LLM: ``texto_tokens`` é template estático por ``kind``,
 # então cada seção só precisa ser polida 1× por processo — os documentos
 # (Carta Consulta/Projeto Definitivo) chamam ``polish_narrative_llm`` a cada
-# render e, sem cache, pagavam 1 chamada OpenRouter sequencial por seção
+# render e, sem cache, pagavam 1 chamada LLM sequencial por seção
 # (~30-80s por documento). Só resultados validados são cacheados — falhas
-# transitórias de provider não ficam "grudadas".
-_POLISH_CACHE: Dict[str, str] = {}
+# transitórias de provider não ficam "grudadas". O valor é o par
+# ``(texto_polido, engine_tag)``: o provider que produziu o texto viaja com
+# o hit para a trilha de auditoria nunca rotular o provedor errado
+# (AUD-MET-22).
+_POLISH_CACHE: Dict[str, Tuple[str, str]] = {}
 _POLISH_CACHE_LOCK = threading.Lock()
 
 
@@ -1264,13 +1267,16 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
 
     Fallback por seção: cada ``NarrativeSection`` que falhar na chamada ou na
     validação (tokens ≠ ou dígito livre) mantém o texto determinístico e fica
-    com ``polished=False``. ``engine`` do bundle resultante:
+    com ``polished=False``. ``engine`` do bundle resultante reflete o provider
+    que de fato produziu cada seção (Bedrock tem prioridade sobre OpenRouter):
 
-    - ``openrouter:<modelo>`` quando TODAS as seções foram polidas e aceitas;
-    - ``openrouter:<modelo>:parcial`` quando só parte passou (auditoria lê
+    - ``bedrock:<modelo>`` / ``openrouter:<modelo>`` quando as seções polidas
+      vieram do mesmo provider;
+    - ``tag1+tag2`` quando providers distintos poliram seções diferentes;
+    - sufixo ``:parcial`` quando só parte das seções passou (auditoria lê
       ``polished`` seção a seção);
-    - retorna ``None`` quando não há chave, o provider falha ou nenhuma seção
-      passou na validação — os callers seguem com o bundle original.
+    - retorna ``None`` quando não há provider, o provider falha ou nenhuma
+      seção passou na validação — os callers seguem com o bundle original.
     """
     cfg = _polish_llm_config()
     has_bedrock = aws_bedrock.bedrock_configured()
@@ -1278,31 +1284,34 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
         return None
     if cfg is not None:
         url, key, model = cfg
-        provider_prefix = "openrouter"
+        cache_ns = "openrouter"
     else:
         url, key, model = "", "", aws_bedrock.bedrock_models()[0][1]
-        provider_prefix = "bedrock"
+        cache_ns = "bedrock"
 
     import logging
     log = logging.getLogger(__name__)
 
-    def _polish_section(s: NarrativeSection) -> Optional[str]:
-        ck = hashlib.sha256(f"{provider_prefix}:{model}\x00{s.texto_tokens}".encode()).hexdigest()
+    def _polish_section(s: NarrativeSection) -> Optional[Tuple[str, str]]:
+        ck = hashlib.sha256(f"{cache_ns}:{model}\x00{s.texto_tokens}".encode()).hexdigest()
         with _POLISH_CACHE_LOCK:
             hit = _POLISH_CACHE.get(ck)
         if hit is not None:
             return hit
         candidate: Optional[str] = None
+        candidate_engine = ""
         if has_bedrock:
-            txt_b, _eng_b = aws_bedrock.invoke_bedrock_messages([
+            txt_b, eng_b = aws_bedrock.invoke_bedrock_messages([
                 {"role": "system", "content": _POLISH_PROMPT},
                 {"role": "user", "content": s.texto_tokens},
             ], temperature=0.3, task_tier="reasoning")
             if txt_b:
                 candidate = txt_b.strip()
+                candidate_engine = eng_b or "bedrock"
         if candidate is None and cfg is not None:
             try:
                 candidate = _polish_text_llm(url, key, model, s.texto_tokens)
+                candidate_engine = f"openrouter:{model}"
             except Exception as exc:
                 log.warning(
                     "narrative-polish: LLM %s falhou na seção %s (%s: %s) — texto determinístico",
@@ -1324,21 +1333,25 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
                 s.secao_id,
             )
             return None
+        result = (candidate, candidate_engine)
         with _POLISH_CACHE_LOCK:
-            _POLISH_CACHE[ck] = candidate
-        return candidate
+            _POLISH_CACHE[ck] = result
+        return result
 
     secoes_out: List[NarrativeSection] = []
     polished_count = 0
+    engines: set = set()
     with ThreadPoolExecutor(max_workers=min(4, len(bundle.secoes))) as pool:
         candidates = list(pool.map(_polish_section, bundle.secoes))
-    for s, candidate in zip(bundle.secoes, candidates):
-        if candidate is not None:
+    for s, result in zip(bundle.secoes, candidates):
+        if result is not None:
+            candidate, eng = result
             secoes_out.append(NarrativeSection(
                 secao_id=s.secao_id, titulo=s.titulo,
                 texto_tokens=candidate, polished=True,
             ))
             polished_count += 1
+            engines.add(eng)
         else:
             secoes_out.append(NarrativeSection(
                 secao_id=s.secao_id, titulo=s.titulo,
@@ -1348,10 +1361,11 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
     if polished_count == 0:
         return None
 
+    base = "+".join(sorted(engines))
     engine = (
-        f"{provider_prefix}:{model}"
+        base
         if polished_count == len(secoes_out)
-        else f"{provider_prefix}:{model}:parcial"
+        else f"{base}:parcial"
     )
     out = NarrativeBundle(kind=bundle.kind, secoes=secoes_out, engine=engine)
     out.leaks = [
