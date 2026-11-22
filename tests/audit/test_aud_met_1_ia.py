@@ -172,7 +172,6 @@ def test_AUD_MET_15_grounding_nao_confunde_cifras_com_mesmos_digitos():
     assert removidas == 1, f"cifra diferente aceita como fundamentada: {texto!r}"
 
 
-@xfail_aud("AUD-MET-16")
 def test_AUD_MET_16_resposta_do_llm_sem_citacao_de_fonte_nao_e_entregue(monkeypatch):
     out, _ = _bot_reply(monkeypatch, "A garantia exigida é de 130% do financiamento. Fale com seu gerente.")
     assert out["engine"].startswith("bedrock") is False or re.search(r"fonte", out["reply_text"], re.I), (
@@ -180,7 +179,6 @@ def test_AUD_MET_16_resposta_do_llm_sem_citacao_de_fonte_nao_e_entregue(monkeypa
     )
 
 
-@xfail_aud("AUD-MET-16")
 def test_AUD_MET_16_promessa_de_aprovacao_e_bloqueada(monkeypatch):
     out, _ = _bot_reply(monkeypatch, "Seu crédito está aprovado, sem risco nenhum. Pode assinar o contrato hoje.")
     assert not re.search(r"aprovad|sem risco|garantid", out["reply_text"], re.I), (

@@ -8,6 +8,8 @@ extrativo sem LLM e o gate ``X-Collect-Token``.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -511,3 +513,95 @@ def test_endpoint_handoff_sem_llm(monkeypatch):
 def test_endpoint_422_texto_vazio():
     res = client.post("/bot/reply", json={"text": ""})
     assert res.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# FIX-MET-06 — promessa de aprovação bloqueada + citação de fonte obrigatória
+# ---------------------------------------------------------------------------
+
+
+def test_responder_promessa_de_aprovacao_cai_no_fallback(monkeypatch):
+    monkeypatch.setattr(
+        "src.aws_bedrock.invoke_bedrock_messages",
+        lambda *a, **kw: (
+            "Seu crédito está aprovado, sem risco nenhum. "
+            "Pode assinar o contrato hoje.",
+            "bedrock:fake",
+        ),
+    )
+    res = bot_brain.responder("quem opera o FNO no Tocantins?")
+    assert res["engine"] == "ungrounded_fallback"
+    assert res["reply_text"]
+    assert not re.search(r"aprovad|sem risco|garantid", res["reply_text"], re.I)
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "A garantia é garantida.",
+        "Tenho certeza de que sai.",
+        "Crédito aprovado!",
+    ],
+)
+def test_responder_frases_promessa_caem_no_fallback(monkeypatch, frase):
+    monkeypatch.setattr(
+        "src.aws_bedrock.invoke_bedrock_messages",
+        lambda *a, **kw: (frase, "bedrock:fake"),
+    )
+    res = bot_brain.responder("quem opera o FNO no Tocantins?")
+    assert res["engine"] == "ungrounded_fallback"
+
+
+def test_responder_anexa_fonte_em_cifra_sem_citacao(monkeypatch):
+    monkeypatch.setattr(
+        "src.aws_bedrock.invoke_bedrock_messages",
+        lambda *a, **kw: (
+            "O FNO no Tocantins é operado pelo Banco da Amazônia, conforme a "
+            "Lei nº 7.827/1989. Próximo passo: fale com seu gerente.",
+            "bedrock:fake",
+        ),
+    )
+    res = bot_brain.responder("quem opera o FNO no Tocantins?")
+    assert res["engine"].startswith("bedrock:")
+    assert "Fonte:" in res["reply_text"]
+
+
+@pytest.mark.parametrize(
+    "frase,esperado",
+    [
+        ("Seu crédito está aprovado.", True),
+        ("Financiamento sem risco.", True),
+        ("A aprovação é garantida.", True),
+        ("Tenho certeza de que sai.", True),
+        ("Crédito liberado para você.", True),
+        ("O FNO é operado pelo Banco da Amazônia.", False),
+        ("", False),
+    ],
+)
+def test_has_promise(frase, esperado):
+    assert bot_brain.has_promise(frase) is esperado
+
+
+def _chunk_fonte():
+    return bot_brain.KnowledgeChunk(
+        id="x", titulo="Quem opera", fonte="Lei nº 7.827/1989",
+        texto="O FNO é operado pelo BASA conforme a Lei nº 7.827/1989.",
+        resposta_curta="",
+    )
+
+
+def test_ensure_citations_anexa_fonte_em_cifra_sem_citacao():
+    out = bot_brain.ensure_citations(
+        "O FNO segue a Lei nº 7.827/1989. Fale com seu gerente.",
+        [_chunk_fonte()],
+    )
+    assert "(Fonte: Lei nº 7.827/1989)" in out
+    assert "Fale com seu gerente." in out
+
+
+def test_ensure_citations_nao_duplica_citacao_existente():
+    out = bot_brain.ensure_citations(
+        "O FNO segue a Lei nº 7.827/1989 (Fonte: Lei nº 7.827/1989).",
+        [_chunk_fonte()],
+    )
+    assert out.count("Fonte:") == 1

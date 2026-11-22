@@ -660,6 +660,42 @@ SYSTEM_PROMPT = (
     "7. Termine sempre com a próxima ação prática em 1 frase."
 )
 
+_PROMISE_RE = re.compile(
+    r"\baprovad[oa]s?\b|\bsem\s+(?:nenhum\s+)?riscos?\b|\bgarantid[oa]s?\b"
+    r"|\bcerteza\b|\bcr[eé]dito\s+(?:liberado|assegurado)\b",
+    re.IGNORECASE,
+)
+_HAS_FONTE_RE = re.compile(r"fonte\s*:", re.IGNORECASE)
+
+
+def has_promise(text: str) -> bool:
+    """True se o texto promete aprovação/garantia/ausência de risco (regra 4)."""
+    return bool(_PROMISE_RE.search(text or ""))
+
+
+def ensure_citations(text: str, chunks: List[KnowledgeChunk]) -> str:
+    """Regra 3 imposta por código: toda sentença com cifra termina com
+    ``(Fonte: ...)``; se o LLM omitiu, anexa a fonte do chunk que melhor cobre
+    os átomos da sentença."""
+    out: List[str] = []
+    for sent in _SENTENCE_SPLIT_RE.split(text or ""):
+        sent = sent.strip()
+        if not sent:
+            continue
+        atoms = _extract_atoms(sent)
+        if atoms and not _HAS_FONTE_RE.search(sent) and chunks:
+            best = max(
+                chunks,
+                key=lambda ch: sum(
+                    _atom_grounded(a, _extract_atoms(
+                        f"{ch.titulo} {ch.fonte} {ch.texto} {ch.resposta_curta}"))
+                    for a in atoms),
+            )
+            sent = f"{sent.rstrip()} (Fonte: {best.fonte})"
+        out.append(sent)
+    return " ".join(out)
+
+
 _MAX_REPLY_CHARS = 1100
 _THINK_RE = re.compile(r"<think>[\s\S]*?</think>", re.IGNORECASE)
 
@@ -765,10 +801,18 @@ def responder(
     if txt:
         txt = _THINK_RE.sub("", txt).strip()
         grounded, removed = ground_reply(txt, chunks)
-        if grounded and (removed == 0 or len(grounded) >= 60):
-            reply = grounded[:_MAX_REPLY_CHARS]
+        if has_promise(txt) or has_promise(grounded):
+            engine = "ungrounded_fallback"  # promessa de aprovação/garantia
+            reply = (
+                "Não posso prometer o resultado do seu financiamento — quem "
+                "decide é o banco, na análise do projeto. Posso te explicar o "
+                "que o banco avalia ou conectar você com a equipe do "
+                "Desenvolve TO."
+            )
+        elif grounded and (removed == 0 or len(grounded) >= 60):
+            reply = ensure_citations(grounded, chunks)[:_MAX_REPLY_CHARS]
         else:
-            engine = ""  # força fallback extrativo — resposta desancorada
+            engine = "ungrounded_fallback"  # resposta desancorada
 
     # 4) Fallback honesto (Bedrock off/falhou/saída desancorada).
     if not reply:
