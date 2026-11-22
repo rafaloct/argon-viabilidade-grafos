@@ -925,5 +925,20 @@
   "evidencias": "pytest -q => 1600 passed, 35 xfailed; python -m src.cli --self-test => exit 0 (Golden Master legado 351.712,47 / 224.900,92 / 809.125,53 / 457.413,06; corrigido VPL 417.339,34 / TIR 42,42% — intactos); 2 xfails AUD-MET-07 removidos; contrato proxy leituras-inp vs deps declaradas em baseline+modais; injecao manual de ciclo => ValueError",
   "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; motor deterministico)",
   "commit": "f48e48d"
+ },
+ "fix_met_15_domain_fco_pendente_avaliacao_e_ge0": {
+  "escopo": "FIX-MET-15 (fila, P0 #backend) — AUD-MET-15: classify_guarantee_evaluation(NaN|0|-10, IMOVEL_RURAL) => DISPENSADO_NAO_IMOVEL; modelos FCO aceitavam valores negativos/NaN.",
+  "causa_raiz": [
+   "max(0.0, float(v or 0.0)) colapsava valor ausente/NaN/negativo para 0 e dispensava o imovel da escada ROV/Laudo/BASA",
+   "nenhum Field(ge=0) nos 12 modelos — appraised_value=-5e6|NaN era aceito"
+  ],
+  "entregue": [
+   "domain_fco: novo GuaranteeEvaluationType.PENDENTE_AVALIACAO; classify devolve PENDENTE para imovel com valor <=0, NaN, inf ou nao numerico (fail-closed)",
+   "domain_fco: Field(ge=0, allow_inf_nan=False) nos campos numericos de todos os modelos FCO; excecao: lucro_liquido_atual_rs/patrimonio_liquido_atual_rs so allow_inf_nan=False (prejuizo/PL a descoberto sao legitimos)",
+   "fronteiras 500k/1M preservadas (controle escada intacto)"
+  ],
+  "evidencias": "pytest -q => 1602 passed, 33 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto, corrigido VPL 417.339,34 / TIR 42,42%); 2 xfails AUD-MET-09 removidos (NaN|0|-10 => PENDENTE_AVALIACAO; appraised_value=-5e6|NaN => ValidationError)",
+  "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; motor deterministico)",
+  "commit": "57d34e1"
  }
 }
