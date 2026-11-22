@@ -454,31 +454,95 @@ def test_consulta_de_papel_fallback_jwt_operador_controle(monkeypatch):
     assert base.used and ctx.papel == "operador"
 
 
-@xfail_aud("AUD-CONF-06")
 def test_AUD_CONF_06_spa_possui_helper_de_escape_html():
-    """A SPA (``static_index.html``, ~9800 linhas) interpola dados vindos do
-    backend (nome de processo, responsável, observações, razão social) em
-    template literals atribuídos a ``innerHTML`` em dezenas de pontos, e
-    não existe nenhuma função de escape HTML (``escapeHtml``/``esc``/``h``)
-    em todo o arquivo. Combinado com o JWT de sessão (access_token +
-    refresh_token) guardado em ``localStorage`` (não httpOnly), qualquer
-    XSS armazenado via um campo de texto livre do projeto persiste a
-    captura do token da sessão do operador."""
+    """AUD-CONF-06 (corrigido): a SPA tem UM helper canônico ``escapeHtml``
+    (idempotente), a template-tag ``html`` que escapa toda interpolação e o
+    marcador ``rawHtml`` para fragmentos de markup intencional — nenhum dado
+    dinâmico deve ir para ``innerHTML`` por fora dessas construções."""
     texto = STATIC_INDEX.read_text(encoding="utf-8", errors="ignore")
-    tem_helper = bool(re.search(r"function\s+(escapeHtml|escHtml|esc|sanitizeHtml)\s*\(", texto))
-    assert tem_helper, "nenhum helper de escape HTML encontrado em static_index.html"
-
-
-@xfail_aud("AUD-CONF-06")
-def test_AUD_CONF_06_token_de_sessao_nao_deveria_ir_para_localstorage():
-    """Tokens de longa duração (refresh_token) em ``localStorage`` são
-    legíveis por qualquer script que rode no mesmo documento (XSS) e
-    persistem entre sessões — o padrão mais seguro é cookie httpOnly
-    (fora do alcance de JS) ou, no mínimo, sessionStorage apenas para o
-    access_token de curta duração, nunca o refresh_token."""
-    texto = STATIC_INDEX.read_text(encoding="utf-8", errors="ignore")
-    m = re.search(r"localStorage\.setItem\('dto_auth',\s*JSON\.stringify\(\{([^}]*)\}\)", texto)
-    assert m, "padrão de armazenamento de sessão não encontrado (ajustar o teste se renomeado)"
-    assert "refresh_token" not in m.group(1), (
-        "refresh_token do Supabase Auth gravado em localStorage (acessível a qualquer XSS)"
+    assert re.search(r"function\s+escapeHtml\s*\(", texto), (
+        "helper canônico escapeHtml() não encontrado em static_index.html"
     )
+    assert re.search(r"function\s+html\s*\(\s*strings", texto), (
+        "template-tag html`...` (auto-escape) não encontrada"
+    )
+    assert re.search(r"function\s+rawHtml\s*\(", texto), (
+        "marcador rawHtml() de fragmento confiável não encontrado"
+    )
+
+
+def test_AUD_CONF_06_token_de_sessao_nao_deveria_ir_para_localstorage():
+    """AUD-CONF-06 (corrigido): a sessão ``dto_auth`` mora em
+    ``sessionStorage`` (morre com a aba) e persiste só o ``access_token``
+    de curta duração — ``refresh_token`` nunca é gravado; a cópia legada em
+    ``localStorage`` é removida na primeira leitura."""
+    texto = STATIC_INDEX.read_text(encoding="utf-8", errors="ignore")
+    assert not re.search(r"localStorage\.setItem\('dto_auth'", texto), (
+        "dto_auth ainda gravado em localStorage (persistente + legível por XSS)"
+    )
+    m = re.search(r"sessionStorage\.setItem\('dto_auth',\s*JSON\.stringify\(\{([^}]*)\}\)", texto)
+    assert m, "gravação da sessão em sessionStorage não encontrada"
+    assert "refresh_token" not in m.group(1), (
+        "refresh_token do Supabase Auth persistido no browser"
+    )
+
+
+def test_AUD_CONF_06_escapehtml_semantica_xss():
+    """Espelho Python do helper ``escapeHtml`` da SPA: verifica que payloads
+    XSS clássicos viram texto inerte (e que o escape é idempotente, para ser
+    seguro aplicar também em valor já escapado). As expressões regulares
+    abaixo reproduzem as cadeias .replace() do helper no JS — se o helper
+    mudar, este espelho deve ser revisto junto."""
+    texto = STATIC_INDEX.read_text(encoding="utf-8", errors="ignore")
+
+    def escape_html(s):
+        s = "" if s is None else str(s)
+        s = re.sub(r"&(?!amp;|lt;|gt;|quot;|#39;)", "&amp;", s)
+        return (s.replace("<", "&lt;").replace(">", "&gt;")
+                 .replace('"', "&quot;").replace("'", "&#39;"))
+
+    for payload in (
+        '<img src=x onerror=alert(1)>',
+        '<script>alert(document.cookie)</script>',
+        '"><svg onload=alert(1)>',
+        "';alert(1);//",
+        '<a href="javascript:alert(1)">x</a>',
+    ):
+        esc = escape_html(payload)
+        assert "<" not in esc and ">" not in esc, payload
+        assert '"' not in esc and "'" not in esc, payload
+        assert escape_html(esc) == esc, "escape não é idempotente: " + esc
+
+    # o espelho só é válido se o helper JS continuar cobrindo os 5 caracteres
+    for ent in ("&amp;", "&lt;", "&gt;", "&quot;", "&#39;"):
+        assert ent in texto, "escapeHtml() não produz a entidade " + ent
+
+
+def test_AUD_CONF_06_innerhtml_nao_aceita_template_cru():
+    """Nenhum ``innerHTML``/``insertAdjacentHTML`` pode receber um template
+    literal cru (sem a tag ``html```), porque a interpolação ${...} injetaria
+    dado sem escape. Produtores permitidos: html`...`, rawHtml(...),
+    funções *_HTML()/linhaDoc()/_docStatusSel()/_loginHtml(), variáveis de
+    fragmento montadas com html`...` ou literais/escapeHtml."""
+    texto = STATIC_INDEX.read_text(encoding="utf-8", errors="ignore")
+    assert not re.search(r"innerHTML\s*\+?=\s*`", texto), (
+        "innerHTML recebendo template literal sem a tag html`...`"
+    )
+    assert not re.search(r"insertAdjacentHTML\([^,]+,\s*`", texto), (
+        "insertAdjacentHTML recebendo template literal sem a tag html`...`"
+    )
+    # interpolação crua de dados do backend em concat de string também é sink:
+    # `innerHTML = '...' + x.campo` sem escapeHtml() ao redor
+    for m in re.finditer(r"innerHTML\s*\+?=\s*'[^'\n]*'\s*\+\s*([a-zA-Z_][\w.]*\([^)]*\)|[a-zA-Z_][\w.]*)", texto):
+        rhs = m.group(1)
+        ok = rhs.startswith(("escapeHtml", "dtoIco", "fmtBRL", "fmtNum", "rawHtml", "html"))
+        ok = ok or rhs.split("(", 1)[0] in {
+            # produtores de fragmento já escapado internamente
+            "_loginHtml", "_renderAgencyDispatchHTML", "_execucaoHTML",
+            "linhaDoc", "_docStatusSel", "_oppCardHTML", "_oppDetalhesHTML",
+            # variáveis de fragmento montadas com html`...`
+            "headerE2E", "engineBadge", "chipsHtml", "htmlFrag",
+        }
+        assert ok, (
+            f"concat de innerHTML sem escape: {rhs} (linha ~{texto[:m.start()].count(chr(10)) + 1})"
+        )
