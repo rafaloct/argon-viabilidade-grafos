@@ -337,6 +337,13 @@ def build_checkup_basa(
     # Trava 4 — Capital Social / Endividamento (≥ 30%)
     # ------------------------------------------------------------------
     cap_social_raw = inputs_dict.get("capital_social_integralizado_rs")
+    if not _num(cap_social_raw):
+        cap_soc_dict = _as_dict(inputs_dict.get("capital_social"))
+        cap_social_raw = (
+            cap_soc_dict.get("integralizado_rs")
+            if cap_soc_dict.get("integralizado_rs") is not None
+            else cap_soc_dict.get("capital_social_integralizado_rs")
+        )
     if fin_total <= 0.01 and _num(fin_total_raw):
         trava_4 = _make_trava(
             4, "capital_social_endividamento", "Capital Social / Endividamento",

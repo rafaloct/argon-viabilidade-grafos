@@ -527,6 +527,7 @@ def projects_evaluate(
         if java_res is not None:
             scr_py = result.get("endividamento_scr") or {}
             deducao_scr_py = bool(scr_py.get("deduzir_divida_previa_cfads"))
+            est_py = result.get("estrutura_societaria") or {}
             result = {
                 **java_res,
                 "solvencia_bancaria": (
@@ -540,6 +541,7 @@ def projects_evaluate(
                     else (java_res.get("checkup_basa") or result.get("checkup_basa"))
                 ),
                 "endividamento_scr": java_res.get("endividamento_scr") or scr_py,
+                "estrutura_societaria": java_res.get("estrutura_societaria") or est_py,
                 "_engine": "java-core",
             }
         else:

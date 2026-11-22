@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities, regional_policies
+from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities, participantes_societario, regional_policies
 
 
 
@@ -310,24 +310,74 @@ def _plural(n: Any, singular: str, plural: str) -> str:
     return singular if n == 1 else plural
 
 
-def _identificacao_html(inp: Any) -> str:
+def _identificacao_html(inp: Any, result: Optional[Dict[str, Any]] = None) -> str:
+    est = (result or {}).get("estrutura_societaria") or {}
+    if not est and any(
+        getattr(inp, k, None)
+        for k in ("capital_social", "capital_social_integralizado_rs", "data_constituicao", "telefone_contato", "rating_externo")
+    ):
+        est = participantes_societario.avaliar_estrutura_societaria(inp, result)
+    id_comp = est.get("identificacao_complementar") or {}
+    cap_soc = est.get("capital_social") or {}
+
     intro = _narrativa(
         f"O presente projeto de viabilidade econômica e financeira refere-se à implantação de "
         f"{_esc(inp.razao_social)}, unidade produtiva de {_esc(inp.produto_principal)} sediada no "
         f"município de {_esc(inp.municipio)}/{_esc(inp.uf)}, inserida no vetor estratégico "
         f"{_esc(inp.vetor_tocantins_2045_code)} do Tocantins 2045."
     )
-    return intro + _ficha(
-        [
-            ("Razão Social", inp.razao_social),
-            ("Município / UF", f"{inp.municipio}/{inp.uf}"),
-            ("Setor", inp.setor),
-            ("Produto Principal", inp.produto_principal),
-            ("Subproduto", inp.subproduto_nome),
-            ("CNPJ/CPF", inp.cnpj_ou_cpf or "—"),
-            ("Vetor Estratégico TO-2045", inp.vetor_tocantins_2045_code),
-        ],
-    )
+    ficha_pairs: List[tuple] = [
+        ("Razão Social", inp.razao_social),
+        ("Município / UF", f"{inp.municipio}/{inp.uf}"),
+        ("Setor", inp.setor),
+        ("Produto Principal", inp.produto_principal),
+        ("Subproduto", inp.subproduto_nome),
+        ("CNPJ/CPF", inp.cnpj_ou_cpf or "—"),
+        ("Vetor Estratégico TO-2045", inp.vetor_tocantins_2045_code),
+    ]
+    if id_comp.get("data_constituicao"):
+        ficha_pairs.append(("Data de Constituição", id_comp["data_constituicao"]))
+    if id_comp.get("telefone_contato"):
+        ficha_pairs.append(("Telefone de Contato", id_comp["telefone_contato"]))
+    if id_comp.get("lucro_liquido_atual_rs") is not None:
+        ficha_pairs.append(("Lucro Líquido Atual", _brl(id_comp["lucro_liquido_atual_rs"])))
+    if id_comp.get("patrimonio_liquido_atual_rs") is not None:
+        ficha_pairs.append(("Patrimônio Líquido Atual", _brl(id_comp["patrimonio_liquido_atual_rs"])))
+    rating_ext = id_comp.get("rating_externo") or {}
+    if rating_ext.get("nota"):
+        ficha_pairs.append((
+            "Avaliação de Risco Externa (Bloco 13)",
+            f"{rating_ext.get('agencia', 'Agência')} — {rating_ext.get('nota')}"
+            + (f" ({rating_ext['data_referencia']})" if rating_ext.get("data_referencia") else ""),
+        ))
+
+    cap_html = ""
+    if cap_soc.get("informado"):
+        cap_rows = [
+            ["Capital Social Autorizado", _brl(cap_soc["autorizado_rs"]) if cap_soc.get("autorizado_rs") is not None else "—"],
+            ["Capital Social Subscrito", _brl(cap_soc["subscrito_rs"]) if cap_soc.get("subscrito_rs") is not None else "—"],
+            ["Capital Social Integralizado", _brl(cap_soc["integralizado_rs"]) if cap_soc.get("integralizado_rs") is not None else "—"],
+            ["Capital a Integralizar", _brl(cap_soc["a_integralizar_rs"]) if cap_soc.get("a_integralizar_rs") is not None else "—"],
+        ]
+        if cap_soc.get("tipo_participacao"):
+            cap_rows.append(["Tipo de Participação (Quotas / Ações)", str(cap_soc["tipo_participacao"])])
+        if cap_soc.get("quantidade_quotas_acoes") is not None:
+            cap_rows.append(["Quantidade de Quotas / Ações", _milhar(cap_soc["quantidade_quotas_acoes"])])
+        if cap_soc.get("valor_unitario_rs") is not None:
+            cap_rows.append(["Valor Unitário da Quota / Ação", _brl(cap_soc["valor_unitario_rs"])])
+        if cap_soc.get("cobertura_endividamento_pct") is not None:
+            cap_rows.append([
+                "Cobertura Capital Integralizado / Endividamento (Trava #4 >= 30%)",
+                f"{_pct(cap_soc['cobertura_endividamento_pct'])} ({'Atende' if cap_soc.get('atende_piso_checkup_30pct') else 'Insuficiente'})",
+            ])
+        cap_html = "<h3>Capital Social da Empresa (Bloco 1 — Carta Consulta)</h3>" + _table(
+            ["Componente do Capital Social", "Valor / Especificação"],
+            cap_rows,
+        )
+        for al in cap_soc.get("alertas") or []:
+            cap_html += f'<div class="alert">{_esc(al)}</div>'
+
+    return intro + _ficha(ficha_pairs) + cap_html
 
 
 def _usos_e_fontes_html(result: Dict[str, Any]) -> str:
@@ -1558,9 +1608,184 @@ def _memorial_ia_html(result: Dict[str, Any], inp: Any, kind: str = "carta_consu
     return "".join(parts)
 
 
+def _participantes_societario_html(result: Dict[str, Any], inp: Any) -> str:
+    """Blocos 2 e 3 do Roteiro Carta Consulta BASA 2021 + Outorga Conjugal e Carta de Anuência."""
+    est = result.get("estrutura_societaria")
+    if not isinstance(est, dict):
+        est = participantes_societario.avaliar_estrutura_societaria(inp, result)
+
+    parts = est.get("participantes") or []
+    grupo = est.get("grupo_economico") or {}
+    empresas_grupo = grupo.get("empresas") or []
+    outorgas = (est.get("outorga_conjugal") or {}).get("itens") or []
+    anuencia = est.get("carta_anuencia") or {}
+    nao_serv = est.get("declaracao_nao_servidor_federal") or []
+
+    blocos: List[str] = []
+
+    # Bloco 2: Direção, Controle Societário e Multi-Participantes
+    blocos.append("<h3>Direção, Controle Societário e Multi-Participantes (Bloco 2 — Carta Consulta)</h3>")
+    if parts:
+        rows_part = []
+        for p in parts:
+            part_txt = "—"
+            if p.get("participacao_pct") is not None and p.get("participacao_rs") is not None:
+                part_txt = f"{_pct(p['participacao_pct'])} ({_brl(p['participacao_rs'])})"
+            elif p.get("participacao_pct") is not None:
+                part_txt = _pct(p["participacao_pct"])
+            elif p.get("participacao_rs") is not None:
+                part_txt = _brl(p["participacao_rs"])
+            ec_rb = p.get("estado_civil") or "—"
+            if p.get("regime_bens"):
+                ec_rb += f" ({p['regime_bens']})"
+            formal_flags = []
+            if p.get("conjuge_nome"):
+                formal_flags.append(f"Cônjuge: {p['conjuge_nome']}")
+            if p.get("outorga_conjugal_obtida") is True:
+                formal_flags.append("Outorga conjugal: Obtida")
+            elif p.get("outorga_conjugal_obtida") is False:
+                formal_flags.append("Outorga conjugal: AUSENTE")
+            elif p.get("exige_outorga_conjugal"):
+                formal_flags.append("Outorga conjugal: Pendente")
+            if p.get("carta_anuencia_assinada") is True:
+                formal_flags.append("Anuência (An.12): Assinada")
+            elif p.get("carta_anuencia_assinada") is False:
+                formal_flags.append("Anuência (An.12): AUSENTE")
+            if p.get("nao_servidor_federal") is True:
+                formal_flags.append("NP438 An.10: Não servidor")
+            elif p.get("nao_servidor_federal") is False:
+                formal_flags.append("NP438 An.10: SERVIDOR FEDERAL (VEDADO)")
+            rows_part.append([
+                p.get("nome") or "—",
+                p.get("papel_label") or p.get("papel") or "—",
+                p.get("cpf_cnpj") or "—",
+                p.get("cargo_funcao") or "—",
+                p.get("telefone") or "—",
+                part_txt,
+                ec_rb,
+                "; ".join(formal_flags) if formal_flags else "—",
+            ])
+        blocos.append(
+            _table(
+                ["Nome / Razão Social", "Papel", "CPF / CNPJ", "Cargo / Função", "Telefone", "Participação", "Estado Civil / Regime", "Conformidade / Outorga"],
+                rows_part,
+            )
+        )
+        if est.get("soma_participacao_societaria_pct") is not None:
+            blocos.append(
+                _narrativa(f"Total de participação societária declarada na direção/sócios: {_pct(est['soma_participacao_societaria_pct'])}.")
+            )
+    else:
+        blocos.append(
+            _narrativa(
+                "Nenhum participante adicional (sócios-administradores, cônjuges, avalistas ou proprietários anuentes) "
+                "informado até o momento — preencher quadro societário completo antes do protocolo da Carta Consulta."
+            )
+        )
+
+    if outorgas:
+        rows_out = [
+            [
+                o.get("nome") or "—",
+                o.get("papel") or "—",
+                o.get("estado_civil") or "Não informado",
+                o.get("regime_bens") or "—",
+                "Sim" if o.get("exige_outorga") else ("Verificar" if o.get("exige_outorga") is None else "Não"),
+                o.get("status") or "—",
+            ]
+            for o in outorgas
+        ]
+        blocos.append(
+            "<h3>Outorga Conjugal (Avalistas, Garantidores e Anuentes)</h3>"
+            + _table(["Participante", "Papel", "Estado Civil", "Regime de Bens", "Exige Outorga", "Situação"], rows_out)
+        )
+
+    if anuencia.get("aplicavel"):
+        rows_an = [
+            [
+                it.get("nome") or "—",
+                it.get("cpf_cnpj") or "—",
+                "Sim" if it.get("carta_anuencia_assinada") else ("Não" if it.get("carta_anuencia_assinada") is False else "Pendente"),
+                "Sim" if it.get("outorga_conjugal_obtida") else ("Não" if it.get("outorga_conjugal_obtida") is False else "Pendente"),
+                "CONFORME" if it.get("conforme") else "PENDENTE / BLOQUEADO",
+            ]
+            for it in (anuencia.get("itens") or [])
+        ]
+        blocos.append(
+            "<h3>Carta de Anuência (Anexo 12 BASA — Imóvel de Terceiros)</h3>"
+            + _table(["Anuente / Garantia", "CPF/CNPJ", "Anuência Assinada", "Assinatura do Cônjuge", "Situação"], rows_an)
+        )
+
+    if nao_serv:
+        rows_ns = [
+            [
+                s.get("nome") or "—",
+                s.get("cpf_cnpj") or "—",
+                "Não é servidor federal (OK)" if s.get("nao_servidor_federal") is True else (
+                    "SERVIDOR FEDERAL (VEDADO FNO)" if s.get("nao_servidor_federal") is False else "Pendente declaração"
+                ),
+            ]
+            for s in nao_serv
+        ]
+        blocos.append(
+            "<h3>Declaração de Sócio-Administrador (NP 438 — Anexo 10 FNO)</h3>"
+            + _table(["Sócio-Administrador", "CPF", "Situação NP 438 Anexo 10"], rows_ns)
+        )
+
+    # Bloco 3: Árvore Societária do Grupo Econômico (>= 10% ou ingerência)
+    blocos.append("<h3>Árvore Societária do Grupo Econômico — ≥ 10% ou Ingerência (Bloco 3 — Carta Consulta)</h3>")
+    if empresas_grupo:
+        rows_grp = [
+            [
+                e.get("razao_social") or "—",
+                e.get("cnpj") or "—",
+                _pct(e.get("pct_participacao") or 0.0),
+                "Sim" if e.get("ingerencia") else "Não",
+                e.get("vinculo_societario") or "—",
+                _brl(e.get("rob_anual_rs") or 0.0),
+                "Soma no Grupo (>= 10% / ingerência)" if ((e.get("pct_participacao") or 0.0) >= 10.0 or e.get("ingerencia")) else "Abaixo de 10% sem ingerência",
+            ]
+            for e in empresas_grupo
+        ]
+        blocos.append(
+            _table(
+                ["Empresa Coligada / Interligada", "CNPJ", "Participação %", "Ingerência", "Vínculo", "ROB Anual (R$)", "Critério BASA"],
+                rows_grp,
+                numeric_cols={2, 5},
+            )
+        )
+        blocos.append(
+            _narrativa(
+                f"ROB da proponente: {_brl(grupo.get('rob_proponente_rs'))} · "
+                f"ROB das coligadas qualificadas ({grupo.get('empresas_consideradas_qtd', 0)}): {_brl(grupo.get('rob_coligadas_qualificadas_rs'))} · "
+                f"ROB efetiva do Grupo Econômico: {_brl(grupo.get('rob_grupo_efetivo_rs'))}."
+            )
+        )
+    else:
+        blocos.append(
+            _narrativa(
+                "Nenhuma empresa coligada ou interligada informada (participação >= 10% ou função de ingerência). "
+                "Confirmar ausência de grupo econômico antes do protocolo (causa #1 de reenquadramento de porte)."
+            )
+        )
+
+    for bloq in est.get("bloqueios") or []:
+        blocos.append(
+            '<div class="alert" style="background:#FEF2F2;border-color:#B91C1C;color:#7F1D1D;">'
+            f"<strong>BLOQUEIO SOCIETÁRIO / FORMALIZAÇÃO:</strong> {_esc(bloq)}</div>"
+        )
+    for pend in est.get("pendencias") or []:
+        blocos.append(
+            '<div class="alert" style="background:#FFFBEB;border-color:#B45309;color:#78350F;">'
+            f"<strong>Pendência Societária:</strong> {_esc(pend)}</div>"
+        )
+
+    return "".join(blocos)
+
+
 def _shared_sections(result: Dict[str, Any], inp: Any) -> List[Tuple[str, str]]:
     return [
-        ("Identificação do Empreendimento", _identificacao_html(inp)),
+        ("Identificação do Empreendimento", _identificacao_html(inp, result=result)),
         ("Usos e Fontes", _usos_e_fontes_html(result)),
         ("Quadro de Financiamento", _financiamento_html(result, inp)),
         ("Investimentos a Realizar (Orçamento Discriminado)", _orcamento_capex_html(result, inp)),
@@ -1724,11 +1949,18 @@ def _page_definitivo(title: str, inp: Any, capa: str, sumario: str, sections_htm
 
 
 def render_carta_consulta(result: Dict[str, Any], inp: Any) -> str:
-    """HTML autocontido da Carta Consulta (resumo de viabilidade + fomento)."""
+    """HTML autocontido da Carta Consulta (resumo de viabilidade + fomento + Blocos 1-3 e 12)."""
     # UX-8: a Carta Consulta não tem capa formal — a folha "como usar no
     # banco" abre o documento orientando o proponente antes das seções.
     sections = [_guia_banco_html(result, inp, "Carta Consulta")]
-    sections += [f"<h2>{_esc(t)}</h2>{b}" for t, b in _shared_sections(result, inp)]
+    shared = _shared_sections(result, inp)
+    # Inserir Blocos 2 e 3 (Direção/Participantes e Grupo Econômico) logo após Bloco 1 (Identificação + Capital Social)
+    sections.append(f"<h2>{_esc(shared[0][0])}</h2>{shared[0][1]}")
+    sections.append(
+        f"<h2>Direção, Controle Societário e Grupo Econômico (Blocos 2 e 3)</h2>"
+        f"{_participantes_societario_html(result, inp)}"
+    )
+    sections += [f"<h2>{_esc(t)}</h2>{b}" for t, b in shared[1:]]
     gar_cc = _garantias_html(result, inp, carta_consulta=True)
     if gar_cc:
         sections.append(f"<h2>Garantias Oferecidas (Estimativa — Bloco 12)</h2>{gar_cc}")
@@ -1995,6 +2227,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         ("Revisão Trabalhista, Cofre de Arquivos e Despacho para Agências", _despacho_agencia_html(result, inp)),
         ("Check_up BASA — 12 Travas Oficiais de Crédito", _checkup_basa_html(result, inp)),
         ("Quadro de Endividamento — SCR e Restritivos", _endividamento_scr_html(result, inp)),
+        ("Quadro Societário, Multi-Participantes e Grupo Econômico", _participantes_societario_html(result, inp)),
     ]
     return _page_definitivo(
         "Projeto Definitivo — Análise de Viabilidade Econômico-Financeira",
@@ -2091,6 +2324,35 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     lines.append(f"Produto: {inp.produto_principal} | Subproduto: {inp.subproduto_nome}")
     lines.append(f"CNPJ/CPF: {inp.cnpj_ou_cpf or '-'}")
     lines.append(f"Vetor estrategico: {inp.vetor_tocantins_2045_code}")
+    est_soc = result.get("estrutura_societaria")
+    if not isinstance(est_soc, dict):
+        est_soc = participantes_societario.avaliar_estrutura_societaria(inp, result)
+    if est_soc.get("ativo"):
+        cap_soc = est_soc.get("capital_social") or {}
+        grp = est_soc.get("grupo_economico") or {}
+        lines.append("")
+        lines.append("== CAPITAL SOCIAL, PARTICIPANTES E GRUPO ECONOMICO ==")
+        if cap_soc.get("informado"):
+            lines.append(
+                f"Capital Social — Autorizado: R$ {_num(cap_soc.get('autorizado_rs'))} | "
+                f"Subscrito: R$ {_num(cap_soc.get('subscrito_rs'))} | "
+                f"Integralizado: R$ {_num(cap_soc.get('integralizado_rs'))}"
+            )
+        for p in (est_soc.get("participantes") or []):
+            lines.append(
+                f"- [{p.get('papel')}] {p.get('nome')} ({p.get('cpf_cnpj') or '-'}) | "
+                f"Part: {p.get('participacao_pct') if p.get('participacao_pct') is not None else '-'}% | "
+                f"EC: {p.get('estado_civil') or '-'} | "
+                f"Outorga conjugal: {p.get('outorga_conjugal_obtida')}"
+            )
+        for eg in (grp.get("empresas") or []):
+            lines.append(
+                f"- [Grupo >=10%/Ingerencia] {eg.get('razao_social')} ({eg.get('cnpj') or '-'}) | "
+                f"Part: {eg.get('pct_participacao')}% | Ingerencia: {eg.get('ingerencia')} | "
+                f"ROB: R$ {_num(eg.get('rob_anual_rs'))}"
+            )
+        for bloq in (est_soc.get("bloqueios") or []):
+            lines.append(f"  [BLOQUEIO SOCIETARIO] {bloq}")
     lines.append("")
     lines.append("== USOS E FONTES ==")
     uf = result.get("usos_e_fontes", {})
@@ -3107,6 +3369,21 @@ def efno_pendencias_documento(cnpj_ou_cpf: Any) -> List[str]:
     return []
 
 
+def generate_fip_controper_participantes(
+    result: Dict[str, Any],
+    inp: Any,
+) -> Dict[str, Any]:
+    """Gera o bloco de participantes no contrato JSON oficial ``FIP_CONTROPER``
+    (``titularPrincipal``, ``proprietarios[]``, ``demaisParticipantes[]``)."""
+    est = (result or {}).get("estrutura_societaria")
+    if isinstance(est, dict) and isinstance(est.get("fip_controper_participantes"), dict):
+        bloco = dict(est["fip_controper_participantes"])
+    else:
+        bloco = participantes_societario.build_fip_controper_participantes(inp)
+    bloco.pop("_titular_nome_referencia", None)
+    return bloco
+
+
 def generate_efno_payload(
     result: Dict[str, Any],
     inp: Any,
@@ -3224,6 +3501,8 @@ def generate_efno_payload(
             data_protocolo_ref=getattr(inp, "data_documento", None) or None,
             deduzir_divida_previa_cfads=bool(getattr(inp, "deduzir_divida_previa_cfads", True)),
         ),
+        "estrutura_societaria": result.get("estrutura_societaria") or participantes_societario.avaliar_estrutura_societaria(inp, result),
+        "fip_controper_participantes": generate_fip_controper_participantes(result, inp),
         "condicoes_financiamento": _efno_condicoes_financiamento(result, inp),
         "indicadores_bancarios": _efno_indicadores_bancarios(result),
         "usos_fontes_split_realizado": result.get("usos_fontes_split_realizado", {}),

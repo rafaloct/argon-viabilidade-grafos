@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from src import checkup_basa as _checkup_basa
 from src import endividamento_scr as _endividamento_scr
 from src import legal
+from src import participantes_societario as _participantes_societario
 from src import rtc_fonte as _rtc_fonte
 from src import rtc_tables
 
@@ -377,6 +378,30 @@ class MinimumViableProjectInputs:
     dividas_existentes_scr: List[Dict[str, Any]] = field(default_factory=list)
     restritivos: Dict[str, Any] = field(default_factory=dict)
     deduzir_divida_previa_cfads: bool = True
+
+    # Cluster 16: Multi-Participantes, Árvore Societária (Grupo Econômico) e
+    # Capital Social (GAP-06 — opt-in; defaults vazios preservam o Golden Master).
+    # ``participantes``: [{"cpf_cnpj", "nome", "tipo_pessoa": "PF|PJ",
+    #  "papel": "TITULAR|SOCIO_ADMINISTRADOR|SOCIO|CONJUGE|AVALISTA|COEMITENTE|
+    #   GARANTIDOR|PROPRIETARIO_IMOVEL|ASSISTENCIA_TECNICA|CONDOMINO",
+    #  "cargo_funcao", "telefone", "participacao_pct", "participacao_rs",
+    #  "estado_civil", "regime_bens", "conjuge_nome", "conjuge_cpf",
+    #  "outorga_conjugal_obtida", "carta_anuencia_assinada",
+    #  "nao_servidor_federal", "id_pessoa_basa", "imoveis"}]
+    # ``grupo_economico``: [{"cnpj", "razao_social", "pct_participacao",
+    #  "ingerencia", "rob_anual_rs", "vinculo_societario"}]
+    # ``capital_social``: {"autorizado_rs", "subscrito_rs", "integralizado_rs",
+    #  "tipo_participacao": "QUOTAS|ACOES_ON|ACOES_PN",
+    #  "quantidade_quotas_acoes", "valor_unitario_rs"}
+    participantes: List[Dict[str, Any]] = field(default_factory=list)
+    grupo_economico: List[Dict[str, Any]] = field(default_factory=list)
+    capital_social: Dict[str, Any] = field(default_factory=dict)
+    data_constituicao: Optional[str] = None
+    telefone_contato: Optional[str] = None
+    lucro_liquido_atual_rs: Optional[float] = None
+    patrimonio_liquido_atual_rs: Optional[float] = None
+    dados_bancarios: Dict[str, Any] = field(default_factory=dict)
+    rating_externo: Dict[str, Any] = field(default_factory=dict)
 
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
@@ -1814,7 +1839,10 @@ class FinancialViabilityDAG:
                 possui_inovacao_pdi=inp.possui_inovacao_pdi,
                 rob_ano1=rob[0],
                 rob_grupo_economico_rs=inp.rob_grupo_economico_rs,
-                empresas_grupo_economico=inp.empresas_grupo_economico,
+                empresas_grupo_economico=_participantes_societario.merge_grupo_economico(
+                    inp.grupo_economico,
+                    inp.empresas_grupo_economico,
+                ),
                 atividade_rural_rabap=inp.atividade_rural_rabap,
                 atividade_rural_redutor_50=inp.atividade_rural_redutor_50,
                 outras_receitas_rurais_rs=inp.outras_receitas_rurais_rs,
@@ -1876,6 +1904,9 @@ class FinancialViabilityDAG:
             checkup["travas_por_codigo"]["comprometimento_disponibilidade_bruta"]["veredito"]
         )
         out["checkup_basa"] = checkup
+        # GAP-06 (aditivo/opt-in): Multi-participantes, árvore societária,
+        # capital social, outorga conjugal, Carta de Anuência e FIP_CONTROPER.
+        out["estrutura_societaria"] = _participantes_societario.avaliar_estrutura_societaria(inp, out)
         return out
 
     def build_graph_payload(self, result: Dict[str, Any]) -> Dict[str, Any]:

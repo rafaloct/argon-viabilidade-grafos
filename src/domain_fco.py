@@ -127,6 +127,17 @@ class RoleType(str, Enum):
 # 12 Entidades Relacionais
 # ------------------------------------------------------------------------------
 
+class ShareCapitalModel(BaseModel):
+    """Estrutura do Capital Social (Carta Consulta BASA Bloco 1 — GAP-06)."""
+
+    autorizado_rs: Optional[float] = None
+    subscrito_rs: Optional[float] = None
+    integralizado_rs: Optional[float] = None
+    tipo_participacao: Optional[str] = None  # QUOTAS | ACOES_ON | ACOES_PN
+    quantidade_quotas_acoes: Optional[float] = None
+    valor_unitario_rs: Optional[float] = None
+
+
 class ProjectFCOModel(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     company_name: str = "Duty Indústria e Comércio de Charque e Derivados de Carne Ltda."
@@ -139,6 +150,16 @@ class ProjectFCOModel(BaseModel):
     status: ProjectStatus = ProjectStatus.DRAFT
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
+    # Campos societários e cadastrais complementares (GAP-06 — aditivos/opcionais)
+    data_constituicao: Optional[str] = None
+    telefone_contato: Optional[str] = None
+    lucro_liquido_atual_rs: Optional[float] = None
+    patrimonio_liquido_atual_rs: Optional[float] = None
+    capital_social: Optional[ShareCapitalModel] = None
+    codigo_agencia_conta: Optional[str] = None
+    numero_conta_corrente: Optional[str] = None
+    debito_automatico: Optional[bool] = None
+    rating_externo: Optional[Dict[str, Any]] = None
 
 
 class FixedAssetItemModel(BaseModel):
@@ -357,6 +378,91 @@ class ProjectRestrictivesModel(BaseModel):
     observacoes: Optional[str] = None
 
 
+class ParticipantRole(str, Enum):
+    """Papéis oficiais de multi-participantes BASA (Frm_Participantes.frm / GAP-06)."""
+
+    TITULAR = "TITULAR"
+    SOCIO_ADMINISTRADOR = "SOCIO_ADMINISTRADOR"
+    SOCIO = "SOCIO"
+    CONJUGE = "CONJUGE"
+    AVALISTA = "AVALISTA"
+    COEMITENTE = "COEMITENTE"
+    GARANTIDOR = "GARANTIDOR"
+    PROPRIETARIO_IMOVEL = "PROPRIETARIO_IMOVEL"
+    ASSISTENCIA_TECNICA = "ASSISTENCIA_TECNICA"
+    CONDOMINO = "CONDOMINO"
+
+
+class MaritalStatus(str, Enum):
+    SOLTEIRO = "SOLTEIRO"
+    CASADO = "CASADO"
+    UNIAO_ESTAVEL = "UNIAO_ESTAVEL"
+    DIVORCIADO = "DIVORCIADO"
+    SEPARADO = "SEPARADO"
+    VIUVO = "VIUVO"
+
+
+class PropertyRegime(str, Enum):
+    COMUNHAO_PARCIAL = "COMUNHAO_PARCIAL"
+    COMUNHAO_UNIVERSAL = "COMUNHAO_UNIVERSAL"
+    SEPARACAO_TOTAL = "SEPARACAO_TOTAL"
+    PARTICIPACAO_FINAL_AQUESTOS = "PARTICIPACAO_FINAL_AQUESTOS"
+    NAO_INFORMADO = "NAO_INFORMADO"
+
+
+class ProjectParticipantModel(BaseModel):
+    """Entidade multi-participante BASA (titular, sócios, cônjuge, avalistas, anuentes — GAP-06)."""
+
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    project_id: str
+    cpf_cnpj: str = ""
+    nome: str
+    tipo_pessoa: str = "PF"  # PF | PJ
+    papel: ParticipantRole = ParticipantRole.SOCIO
+    cargo_funcao: Optional[str] = None
+    telefone: Optional[str] = None
+    email: Optional[str] = None
+    participacao_pct: Optional[float] = None
+    participacao_rs: Optional[float] = None
+    estado_civil: Optional[MaritalStatus] = None
+    regime_bens: Optional[PropertyRegime] = None
+    conjuge_nome: Optional[str] = None
+    conjuge_cpf: Optional[str] = None
+    conjuge_de_cpf_cnpj: Optional[str] = None
+    outorga_conjugal_obtida: Optional[bool] = None
+    carta_anuencia_assinada: Optional[bool] = None
+    imovel_terceiros: bool = False
+    registro_cartorio_ok: Optional[bool] = None
+    nao_servidor_federal: Optional[bool] = None
+    endividamento_autorizado: Optional[bool] = None
+    codigo_agencia_conta: Optional[str] = None
+    numero_conta_corrente: Optional[str] = None
+    debito_automatico: Optional[bool] = None
+    numero_dap_caf: Optional[str] = None
+    codigo_tipo_beneficiario_sicor: Optional[int] = None
+    id_pessoa_basa: Optional[int] = None
+    codigo_tipo_participacao_controper: Optional[int] = None
+    imoveis: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class EconomicGroupMemberModel(BaseModel):
+    """Empresa integrante da Árvore Societária do Grupo Econômico (GAP-06 / Bloco 3)."""
+
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    project_id: str
+    cnpj: str = ""
+    razao_social: str
+    pct_participacao: float = 0.0
+    ingerencia: bool = False
+    rob_anual_rs: float = 0.0
+    vinculo_societario: Optional[str] = None
+    participantes_vinculados: List[str] = Field(default_factory=list)
+
+    @property
+    def qualificada_grupo(self) -> bool:
+        return (float(self.pct_participacao or 0.0) >= 10.0) or bool(self.ingerencia)
+
+
 # ------------------------------------------------------------------------------
 # Construtor de Template Baseline (Caso Duty Charque Ltda.)
 # ------------------------------------------------------------------------------
@@ -494,6 +600,29 @@ def compile_entities_to_dag_inputs(entities: Dict[str, Any], legacy_mode: bool =
         for g in guarantees_list
     ]
 
+    participants_list: List[Any] = entities.get("participants") or []
+    participantes_dicts = [
+        p.model_dump() if isinstance(p, ProjectParticipantModel) else dict(p)
+        for p in participants_list
+    ]
+    econ_group_list: List[Any] = entities.get("economic_group") or []
+    grupo_economico_dicts = [
+        e.model_dump() if isinstance(e, EconomicGroupMemberModel) else dict(e)
+        for e in econ_group_list
+    ]
+    cap_social_dict = (
+        project.capital_social.model_dump()
+        if isinstance(project.capital_social, ShareCapitalModel)
+        else (dict(project.capital_social) if isinstance(project.capital_social, dict) else {})
+    )
+    dados_bancarios_dict: Dict[str, Any] = {}
+    if project.codigo_agencia_conta:
+        dados_bancarios_dict["codigo_agencia_conta"] = project.codigo_agencia_conta
+    if project.numero_conta_corrente:
+        dados_bancarios_dict["numero_conta_corrente"] = project.numero_conta_corrente
+    if project.debito_automatico is not None:
+        dados_bancarios_dict["debito_automatico"] = project.debito_automatico
+
     return MinimumViableProjectInputs(
         razao_social=project.company_name,
         cnpj_ou_cpf=project.cnpj_cpf,
@@ -518,5 +647,14 @@ def compile_entities_to_dag_inputs(entities: Dict[str, Any], legacy_mode: bool =
         taxa_juros_anual_pos_carencia=fin.interest_annual,
         tma_desconto_anual=project.tma_rate,
         garantias_estruturadas=garantias_estruturadas,
+        participantes=participantes_dicts,
+        grupo_economico=grupo_economico_dicts,
+        capital_social=cap_social_dict,
+        data_constituicao=project.data_constituicao,
+        telefone_contato=project.telefone_contato,
+        lucro_liquido_atual_rs=project.lucro_liquido_atual_rs,
+        patrimonio_liquido_atual_rs=project.patrimonio_liquido_atual_rs,
+        dados_bancarios=dados_bancarios_dict,
+        rating_externo=dict(project.rating_externo or {}),
         corrigir_bugs_planilha_legada=not legacy_mode,
     )

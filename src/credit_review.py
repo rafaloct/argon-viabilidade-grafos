@@ -37,6 +37,7 @@ from src.engine import (
     detect_missing_human_inputs,
     detect_template_default_inheritance,
 )
+from src.participantes_societario import avaliar_estrutura_societaria
 
 PARECER_SEGUIR = "seguir"
 PARECER_RESSALVAS = "seguir_com_ressalvas"
@@ -170,6 +171,7 @@ def _build_bloqueadores(
     tem_resultado: bool,
     tem_divida: bool,
     endiv_scr: Optional[Dict[str, Any]] = None,
+    estrutura_soc: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
 
@@ -326,6 +328,33 @@ def _build_bloqueadores(
             ),
         ))
 
+    # GAP-06: Bloqueios societários (servidor federal em FNO, outorga conjugal
+    # recusada/ausente para avalistas/anuentes e Carta de Anuência Anexo 12).
+    est_soc = _as_dict(estrutura_soc)
+    for bloq_msg in _as_list(est_soc.get("bloqueios")):
+        txt_bloq = str(bloq_msg or "").strip()
+        if not txt_bloq:
+            continue
+        if "servidor público federal" in txt_bloq.lower():
+            por_que = (
+                "A NP 438 Anexo 10 veda a contratação com recursos do FNO quando sócio-administrador "
+                "ocupa cargo ou função como servidor público federal."
+            )
+            como = "Alterar o quadro de administração societária ou substituir a fonte de financiamento."
+        elif "anuência" in txt_bloq.lower() or "anuencia" in txt_bloq.lower():
+            por_que = (
+                "A Carta de Anuência (Anexo 12 BASA) em imóvel de terceiros exige assinatura do "
+                "proprietário e assinatura obrigatória do cônjuge/companheiro(a) — a ausência invalida o documento."
+            )
+            como = "Colher Carta de Anuência assinada pelo proprietário e pelo cônjuge, com registro em cartório."
+        else:
+            por_que = (
+                "Nos termos do Art. 1.647 do Código Civil e das normas operacionais BASA, avalistas, "
+                "garantidores e anuentes casados (exceto separação absoluta) exigem outorga conjugal."
+            )
+            como = "Colher outorga conjugal (assinatura do cônjuge/companheiro) nos instrumentos de garantia/aval."
+        itens.append(_achado(item=txt_bloq, por_que_importa=por_que, como_resolver=como))
+
     return _dedupe_achados(itens)
 
 
@@ -339,6 +368,7 @@ def _build_verificacoes(
     checkup: Optional[Dict[str, Any]] = None,
     tem_divida: bool = True,
     endiv_scr: Optional[Dict[str, Any]] = None,
+    estrutura_soc: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
 
@@ -599,6 +629,34 @@ def _build_verificacoes(
             ),
         ))
 
+    # GAP-06: Pendências e inconsistências societárias (outorga conjugal pendente,
+    # Carta de Anuência Anexo 12 pendente, NP 438 Anexo 10, capital social).
+    est_soc = _as_dict(estrutura_soc)
+    for pend in _as_list(est_soc.get("pendencias")):
+        txt_pend = str(pend or "").strip()
+        if not txt_pend:
+            continue
+        itens.append(_achado(
+            item=txt_pend,
+            por_que_importa=(
+                "Exigência cadastral e jurídica de formalização do BASA (Roteiro Carta Consulta "
+                "Blocos 1–3, NP 438 Anexo 10 e Anexo 12 Carta de Anuência / outorga conjugal)."
+            ),
+            como_resolver="Completar o dado/declaração dos participantes antes do protocolo bancário.",
+        ))
+    for alerta in _as_list(est_soc.get("alertas")):
+        txt_al = str(alerta or "").strip()
+        if not txt_al:
+            continue
+        itens.append(_achado(
+            item=f"Estrutura societária / Capital Social: {txt_al}",
+            por_que_importa=(
+                "Divergências entre capital autorizado/subscrito/integralizado ou soma de "
+                "quotas diferente de 100% geram devolução na conferência do Contrato Social."
+            ),
+            como_resolver="Conferir a última alteração do Contrato/Estatuto Social e alinhar os valores.",
+        ))
+
     return _dedupe_achados(itens)
 
 
@@ -608,6 +666,7 @@ def _build_atencao(
     usos: Dict[str, Any],
     checkup: Optional[Dict[str, Any]] = None,
     endiv_scr: Optional[Dict[str, Any]] = None,
+    estrutura_soc: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
 
@@ -741,6 +800,25 @@ def _build_atencao(
             ),
         ))
 
+    # GAP-06: Empresas do Grupo Econômico (>= 10% ou ingerência) exigem anexos contábeis.
+    est_soc = _as_dict(estrutura_soc)
+    grupo_ec = _as_list(_as_dict(est_soc.get("grupo_economico")).get("empresas_consideradas"))
+    if grupo_ec:
+        itens.append(_achado(
+            item=(
+                f"Grupo Econômico com {len(grupo_ec)} coligada(s) qualificada(s) (≥ 10% ou ingerência) "
+                "— juntar 3 últimos Balanços/DRE e Balancete ≤ 60 dias das coligadas."
+            ),
+            por_que_importa=(
+                "Os itens 34–37 do Projeto Empresarial BASA (aba Indice) e o Anexo 1 da Carta Consulta "
+                "exigem demonstrações contábeis completas e Quadro SCR de todas as empresas do Grupo Econômico."
+            ),
+            como_resolver=(
+                "Reunir Contrato Social, quadro de composição de capital e 3 últimos Balanços/DRE + "
+                "balancete ≤ 60 dias de cada coligada qualificada."
+            ),
+        ))
+
     return _dedupe_achados(itens)
 
 
@@ -869,16 +947,25 @@ def build_credit_review(
             deduzir_divida_previa_cfads=bool(inputs_dict.get("deduzir_divida_previa_cfads", True)),
         )
     )
+    estrutura_soc = (
+        result.get("estrutura_societaria")
+        if isinstance(result.get("estrutura_societaria"), dict)
+        else avaliar_estrutura_societaria(inputs_dict, result)
+    )
 
     bloqueadores = _build_bloqueadores(
         missing, solv, enq_presente, enq, razao_social, cnpj,
-        tem_resultado, tem_divida, endiv_scr=endiv_scr,
+        tem_resultado, tem_divida, endiv_scr=endiv_scr, estrutura_soc=estrutura_soc,
     )
     verificacoes = _build_verificacoes(
         solv, politica, indic, usos, aud, template,
         checkup=checkup_basa, tem_divida=tem_divida, endiv_scr=endiv_scr,
+        estrutura_soc=estrutura_soc,
     )
-    atencao = _build_atencao(solv, indic, usos, checkup=checkup_basa, endiv_scr=endiv_scr)
+    atencao = _build_atencao(
+        solv, indic, usos, checkup=checkup_basa, endiv_scr=endiv_scr,
+        estrutura_soc=estrutura_soc,
+    )
 
     gaps, chaves_garantia = _build_gaps(checklist)
 
@@ -965,6 +1052,17 @@ def build_credit_review(
         "scr_vencido_prejuizo_rs": float(_as_dict(_as_dict(endiv_scr).get("resumo")).get("soma_vencido_prejuizo_rs") or 0.0),
         "scr_rating_risco_basa": _as_dict(_as_dict(endiv_scr).get("restritivos")).get("rating_risco_basa"),
         "scr_bloqueado_protocolo": bool(_as_dict(_as_dict(endiv_scr).get("restritivos")).get("bloqueado_protocolo")),
+        "societario_ativo": bool(_as_dict(estrutura_soc).get("ativo")),
+        "qtd_participantes": int(_as_dict(estrutura_soc).get("qtd_participantes") or 0),
+        "qtd_grupo_economico_qualificadas": int(
+            _as_dict(_as_dict(estrutura_soc).get("grupo_economico")).get("empresas_consideradas_qtd") or 0
+        ),
+        "outorga_conjugal_conforme": bool(
+            _as_dict(_as_dict(estrutura_soc).get("outorga_conjugal")).get("todas_conformes", True)
+        ),
+        "carta_anuencia_conforme": bool(
+            _as_dict(_as_dict(estrutura_soc).get("carta_anuencia")).get("conforme", True)
+        ),
     }
 
     parecer = (
@@ -982,6 +1080,7 @@ def build_credit_review(
         "atencao_geral": atencao,
         "checkup_basa": checkup_basa,
         "endividamento_scr": endiv_scr,
+        "estrutura_societaria": estrutura_soc,
         "gaps_evidencia": gaps,
         "complementos_solicitados": complementos,
         "perguntas_cliente": perguntas,
@@ -1097,6 +1196,28 @@ def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
             f"Rating BASA `{scr_rest.get('rating_risco_basa') or '—'}` · "
             f"SCR_SN `{scr_rest.get('scr_sn', 'Não')}` · "
             f"Bloqueado: `{'SIM' if scr_rest.get('bloqueado_protocolo') else 'NÃO'}`"
+        )
+        lines.append("")
+
+    est_soc = _as_dict(review.get("estrutura_societaria"))
+    if est_soc.get("ativo"):
+        cap_soc = _as_dict(est_soc.get("capital_social"))
+        grp = _as_dict(est_soc.get("grupo_economico"))
+        lines.append("## Multi-Participantes, Grupo Econômico e Capital Social")
+        lines.append(
+            f"- Participantes cadastrados: {est_soc.get('qtd_participantes', 0)} · "
+            f"Coligadas Grupo Econômico (≥ 10% / ingerência): {grp.get('empresas_consideradas_qtd', 0)} · "
+            f"ROB Grupo Efetiva: R$ {_brl(grp.get('rob_grupo_efetivo_rs'))}"
+        )
+        if cap_soc.get("informado"):
+            lines.append(
+                f"- Capital Social — Autorizado: R$ {_brl(cap_soc.get('autorizado_rs'))} · "
+                f"Subscrito: R$ {_brl(cap_soc.get('subscrito_rs'))} · "
+                f"Integralizado: R$ {_brl(cap_soc.get('integralizado_rs'))}"
+            )
+        lines.append(
+            f"- Outorga conjugal conforme: `{'SIM' if _as_dict(est_soc.get('outorga_conjugal')).get('todas_conformes', True) else 'PENDENTE/BLOQUEADA'}` · "
+            f"Carta de Anuência (Anexo 12): `{'CONFORME' if _as_dict(est_soc.get('carta_anuencia')).get('conforme', True) else 'PENDENTE/BLOQUEADA'}`"
         )
         lines.append("")
 
