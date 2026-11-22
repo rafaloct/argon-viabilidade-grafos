@@ -914,3 +914,11 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Testes e Validação**: `.venv/bin/python -m src.cli --self-test` → exit 0 (Golden Master intacto: VPL legado `R$ 457.413,06`, VPL corrigido `R$ 417.339,34`, TIR `42,42%`, Usos == Fontes); `.venv/bin/python -m pytest -q` → **1353 passed** (1336 anteriores + 17 novos); `cd backend-java && ./mvnw test -q` → verde.
 - **Consumo AWS do ciclo**: `US$ 0,00` — processamento 100% determinístico/local. Acumulado do projeto: `US$ 0,0084` de `US$ 200,00`.
 - **Próxima frente candidata**: `GAP-08` (Portfólio completo das 9 linhas BASA no enquadramento — PRONAF, Plano Safra/PRONAMP, BNDES Rural/Urbano/FINAME, FDA/SUDAM, FMM e FUNGETUR).
+
+
+## Ciclo auto-dev — FIX-MET-01 Domínio de entrada fail-closed no motor (`2026-11-22`)
+- **Frente (Fila FIX-MET-01 — P0 `#backend`)**: AUD-MET-01 — o núcleo aceitava entradas impossíveis (preço negativo, pct fora de 0..1, ocupação 500 %, preço 1e300, TMA=-1) e chegava a emitir parecer `seguir`.
+- **Implementação**: `MinimumViableProjectInputs.validate()` (`src/engine.py`) chamado em `FinancialViabilityDAG.evaluate()`: `isfinite` em todo número, preço/capacidade/coef. matéria-prima `> 0`, frações `0..1`, ocupação `0..1`, juros `0..10`, TMA `> -1` e `<= 10`, tetos de sanidade por campo, curva `>= 2` anos; `ValueError` lista campo+faixa. `src/api.py::_parse_inputs` mapeia `ValueError` → 422. `pct_capital_giro_associado` aceita até 10 (pode exceder 100 % dos itens financiados; exigido por `test_checkup_basa`).
+- **Testes**: removidos xfails AUD-MET-01, AUD-MET-02 (NaN de entrada) e AUD-MET-08 (erros tipados, FIX-MET-24 coberto); `tests/test_engine_domain_validation.py` (+24). `pytest -q` → 1406 passed, 61 xfailed; `python -m src.cli --self-test` → exit 0 (Golden Master intacto).
+- **Consumo AWS do ciclo**: `US$ 0,00`.
+- **Próxima frente candidata**: `FIX-MET-02` (NaN/∞ no parecer de `credit_review`).

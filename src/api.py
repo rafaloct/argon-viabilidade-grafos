@@ -365,6 +365,10 @@ def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
                 f"{CURVA_MAX_LEN} anos (recebido: {len(curva)})"
             ),
         )
+    try:
+        inp.validate()
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return inp
 
 

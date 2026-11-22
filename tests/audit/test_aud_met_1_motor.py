@@ -142,7 +142,6 @@ def test_rating_bloqueado_d_a_h_controle():
 # ---------------------------------------------------------------------------
 
 
-@xfail_aud("AUD-MET-01")
 @pytest.mark.parametrize(
     "campo,valor",
     [
@@ -164,7 +163,6 @@ def test_AUD_MET_01_dominio_de_entrada_negativo_ou_absurdo_nao_gera_seguir(campo
     )
 
 
-@xfail_aud("AUD-MET-01")
 @pytest.mark.parametrize("campo,valor", [
     ("preco_venda_principal_kg", -5.0), ("capacidade_instalada_anual_kg", -1000.0),
 ])
@@ -178,7 +176,6 @@ def test_AUD_MET_01_valor_negativo_impossivel_e_rejeitado_explicitamente(campo, 
     raise AssertionError(f"{campo}={valor!r} aceito sem erro (KPIs calculados normalmente)")
 
 
-@xfail_aud("AUD-MET-01")
 def test_AUD_MET_01_curva_ocupacao_fora_de_0_1_rejeitada():
     for curva in ([5.0] * 6, [-1.0] * 6):
         try:
@@ -192,7 +189,6 @@ def test_AUD_MET_01_curva_ocupacao_fora_de_0_1_rejeitada():
         )
 
 
-@xfail_aud("AUD-MET-02")
 @pytest.mark.parametrize("campo", ["preco_venda_principal_kg", "capacidade_instalada_anual_kg", "tma_desconto_anual"])
 def test_AUD_MET_02_nan_nunca_resulta_em_seguir(campo):
     """NaN no insumo contamina VPL/DSCR; o parecer tem de falhar fechado."""
@@ -280,7 +276,7 @@ def test_AUD_MET_06_tir_indefinida_nao_e_zero():
 
 @xfail_aud("AUD-MET-06")
 def test_AUD_MET_06_payback_nunca_se_paga_nao_igual_ao_horizonte():
-    _, res = _ev(preco_venda_principal_kg=0.0)
+    _, res = _ev(preco_venda_principal_kg=0.01)
     pb = res["indicadores_viabilidade"]["payback_descontado_anos"]
     assert pb is None or pb > 6.0 or (isinstance(pb, float) and math.isnan(pb)), (
         f"payback={pb!r} para projeto sem receita (reportado como se pagasse no último ano)"
@@ -317,7 +313,6 @@ def test_AUD_MET_07_ordem_de_registro_respeita_dependencias_declaradas():
     assert not viol, f"{len(viol)} dependências registradas DEPOIS do dependente: {sorted(viol)[:5]}"
 
 
-@xfail_aud("AUD-MET-08")
 def test_AUD_MET_08_nucleo_levanta_valueerror_e_nao_excecao_crua():
     for kw in ({"tma_desconto_anual": -1.0}, {"curva_ocupacao_capacidade": []}):
         try:

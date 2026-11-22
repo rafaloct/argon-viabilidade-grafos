@@ -9,6 +9,7 @@ byte-for-byte equivalente ao script legado em legacy/.
 
 from __future__ import annotations
 import dataclasses
+import math
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
@@ -406,6 +407,91 @@ class MinimumViableProjectInputs:
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 
+    def validate(self) -> None:
+        """Valida o domínio econômico dos nós-raiz (fail-closed, AUD-MET-01).
+
+        Levanta ``ValueError`` listando campo+faixa de todas as violações.
+        Os defaults (Golden Master) satisfazem todas as faixas.
+        """
+        erros: List[str] = []
+        for f in dataclasses.fields(self):
+            v = getattr(self, f.name)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and not math.isfinite(v):
+                erros.append(f"{f.name}={v!r} não é finito (NaN/∞)")
+
+        def _faixa(nome: str, lo: float, hi: float, lo_aberto: bool = False) -> None:
+            v = getattr(self, nome)
+            if v is None or isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                return
+            if (v <= lo if lo_aberto else v < lo) or v > hi:
+                erros.append(f"{nome}={v!r} fora da faixa {'(' if lo_aberto else '['}{lo:g}, {hi:g}]")
+
+        for nome, hi in _DOMINIO_POSITIVOS.items():
+            _faixa(nome, 0.0, hi, lo_aberto=True)
+        for nome, hi in _DOMINIO_NAO_NEGATIVOS.items():
+            _faixa(nome, 0.0, hi)
+        for nome in _DOMINIO_FRACOES:
+            _faixa(nome, 0.0, 1.0)
+        for nome, hi in _DOMINIO_TAXAS.items():
+            _faixa(nome, 0.0, hi)
+        _faixa("tma_desconto_anual", -1.0, _TETO_TAXA_ANUAL, lo_aberto=True)
+
+        curva = self.curva_ocupacao_capacidade
+        if not isinstance(curva, (list, tuple)) or len(curva) < 2:
+            erros.append("curva_ocupacao_capacidade deve ter ao menos 2 anos")
+        else:
+            for i, o in enumerate(curva, 1):
+                if isinstance(o, bool) or not isinstance(o, (int, float)) or not math.isfinite(o) or not 0.0 <= o <= 1.0:
+                    erros.append(f"curva_ocupacao_capacidade[ano {i}]={o!r} fora da faixa [0, 1]")
+        if erros:
+            raise ValueError("Entradas fora do domínio econômico: " + "; ".join(erros))
+
+
+_TETO_RS = 1e13
+_TETO_TAXA_ANUAL = 10.0
+_DOMINIO_POSITIVOS: Dict[str, float] = {
+    "capacidade_instalada_anual_kg": 1e12,
+    "preco_venda_principal_kg": 1e6,
+    "coef_materia_prima_por_kg": 1e3,
+}
+_DOMINIO_NAO_NEGATIVOS: Dict[str, float] = {
+    "preco_venda_subproduto_kg": 1e6,
+    "coef_mat_secundario_por_kg": 1e3,
+    "preco_materia_prima_kg": 1e6,
+    "preco_mat_secundario_kg": 1e6,
+    "consumo_energia_cap_plena_kwh": 1e12,
+    "tarifa_energia_kwh": 1e3,
+    "pct_capital_giro_associado": 10.0,  # razão giro/fixo financiado — pode exceder 100% (trava BASA #3)
+    "obras_civis_m2": 1e9,
+    "prazo_medio_vendas_dias": 3650.0,
+    "prazo_estoque_mp_dias": 3650.0,
+    "prazo_estoque_ms_dias": 3650.0,
+    "prazo_estoque_pa_dias": 3650.0,
+    "prazo_caixa_minimo_dias": 3650.0,
+    "prazo_fornecedores_dias": 3650.0,
+    "prazo_desconto_duplicatas_dias": 3650.0,
+    **{n: _TETO_RS for n in (
+        "terreno_realizado_rs", "obras_civis_total_rs", "maquinas_equipamentos_total_rs",
+        "moveis_utensilios_total_rs", "folha_direta_anual_rs", "folha_indireta_anual_rs",
+        "pro_labore_mensal_total_rs", "veiculo_total_rs", "instalacoes_total_rs",
+        "montagem_engenharia_total_rs", "ensaios_operacionais_total_rs", "treinamento_total_rs",
+        "outros_indiretos_adicionais_anual_rs",
+    )},
+}
+_DOMINIO_FRACOES: Tuple[str, ...] = (
+    "aliquota_icms_energia", "taxa_elaboracao_projeto_pct_fin", "aliquota_icms_vendas",
+    "aliquota_pis_cofins_vendas", "pct_financiamento_fomento",
+    "pct_vendas_a_prazo", "aliquota_referencia_iva", "pct_cbs_sobre_iva_ref",
+    "pct_ibs_mun_sobre_ibs", "pct_rob_desconto_duplicatas", "pct_vendas_interestaduais",
+    "aliquota_irpj_efetiva", "capex_gera_credito_icms_pct", "aliquota_icms_interestadual",
+)
+_DOMINIO_TAXAS: Dict[str, float] = {
+    "encargos_sociais_pct": 5.0,
+    "taxa_juros_anual_pos_carencia": _TETO_TAXA_ANUAL,
+    "premio_risco_selic": _TETO_TAXA_ANUAL,
+    "custo_equity_anual": _TETO_TAXA_ANUAL,
+}
+
 
 # ==============================================================================
 # 3. MOTOR DE GRAFO DIRECIONADO ACÍCLICO (DAG) ECONÔMICO-FINANCEIRO
@@ -466,6 +552,7 @@ class FinancialViabilityDAG:
         return dataclasses.replace(inp, **totais) if totais else inp
 
     def evaluate(self, include_stress: bool = True) -> Dict[str, Any]:
+        self.inp.validate()
         inp = self._resolve_itemized_inputs(self.inp)
         n_years = len(inp.curva_ocupacao_capacidade)
 
