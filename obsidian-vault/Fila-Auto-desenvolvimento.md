@@ -109,7 +109,7 @@ Cada tarefa é uma linha neste padrão:
 
 ## Bloqueadas — exigem humano (#manual)
 
-- [ ] Infra CI/staging — Runner self-hosted `ec2-argon` reporta `busy` sem nenhum run `in_progress` (job zumbi; fila com 8+ runs `queued` desde ~10:50 UTC de 2026-11-22) — reiniciar o serviço `actions-runner-*` no EC2. Em paralelo: `staging-dto` e `desenvolveto` respondem 401 `Basic realm="traefik"` na borda (gate fora da app) — revisar Basic Auth do Traefik para liberar smoke test automatizado. Bloqueia o merge autônomo do PR #82 há 12 ciclos (FIX-MET-07/13/14/15/16/17/18/19/20/21/22/23) #manual #P0 #infra
+- [ ] Infra CI/staging — Runner self-hosted `ec2-argon` reporta `busy` sem nenhum run `in_progress` (job zumbi; runs `queued` acumulando desde ~10:50 UTC de 2026-11-22, head atual `746d72a`) — reiniciar o serviço `actions-runner-*` no EC2. Em paralelo: `staging-dto` e `desenvolveto` respondem 401 `Basic realm="traefik"` na borda (gate fora da app, re-verificado 2026-11-22 ~14:35 UTC) — revisar Basic Auth do Traefik para liberar smoke test automatizado. Bloqueia o merge autônomo do PR #82 há 14 ciclos (FIX-MET-07/13..23 + FIX-CONF-01/02) #manual #P0 #infra
 - [ ] Rotacao de segredos (SUPABASE_SERVICE_ROLE_KEY, OpenRouter, chave-api-dados) — AUD-CONF-08 confirma Dokploy/Codespaces ainda usam chave anon como SUPABASE_KEY: gerar service_role real, atualizar env Dokploy staging+prod e Codespaces secrets, validar RLS deny anon #manual #P0 #segredos
 - [ ] AUD-CONF-07 Processual: migration 002 concede DML padrao a anon/authenticated em ALL TABLES + ALTER DEFAULT PRIVILEGES — criar checklist/gate de revisao de GRANTs em migrations novas (docs + opcional lint script) antes de aplicar em producao #manual #P1 #docs
 
