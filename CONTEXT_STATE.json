@@ -1026,5 +1026,20 @@
     "evidencias": "pytest -q => 1628 passed, 22 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); xfail strict AUD-MET-21 removido (vira controle); smoke: 'NAO foi deferido'+LLM deferimento => informacao+requer_revisao, status invalido=>None, prazo '-9999'=>None",
     "consumo_aws": "US$ 0 (HTTP 100% mockado; sem chamadas Bedrock/OpenRouter reais)",
     "commit": "f07c2fd"
+  },
+  "fix_met_21_escalonamento_ideacao_suicida_cvv188": {
+    "escopo": "FIX-MET-21 (fila, P0 #backend) — AUD-MET-21: detect_escalation so cobria 'suicidi|me matar|tirar minha vida|emergencia|urgencia medica'; frases comuns de ideacao ('quero acabar com a minha vida', 'vou me jogar de uma ponte', 'nao aguento mais viver') retornavam None — sem handoff CVV 188.",
+    "causa_raiz": [
+      "regex 'emergencia' restrita a 5 alternativas; vocabulario coloquial de ideacao suicida (acabar com a vida, me jogar, nao aguentar mais viver, sumir, autolesao) ausente"
+    ],
+    "entregue": [
+      "bot_brain._ESCALATION_RULES['emergencia'] ampliada: acabar com a (minha) vida/com tudo; me jogar; pular da ponte/predio/viaduto/penhasco/ribanceira; nao aguento|quero|consigo|suporto mais viver/essa vida; (quero|queria|prefiro|vontade de) morrer; melhor (estar) morto; fim a/minha vida; dar um fim em mim; desistir de viver; (quero|vontade de) sumir/sumir do mundo/pra sempre; autolesao (me cortar|machucar|enforcar, fazer mal a mim); vida nao faz sentido/nao vale a pena (viver)",
+      "ordem das regras e _HANDOFF_TEXTS['emergencia'] (CVV 188 + sinalizacao a equipe) preservados; responder() segue handoff deterministico antes do LLM",
+      "xfail strict AUD-MET-23 removido; +18 gatilhos e +4 negativos parametrizados em test_bot_brain.py (hiperbole e usos benignos de 'vida'/'acabar com' nao disparam)"
+    ],
+    "evidencias": "pytest -q => 1653 passed, 19 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); 3 frases da auditoria + 15 variantes => 'emergencia'; negativos => None",
+    "consumo_aws": "US$ 0 (detector deterministico; sem Bedrock/Textract/S3)",
+    "commit": "3b33ab3",
+    "nota": "Bot WhatsApp segue INATIVO a pedido do usuario; auditoria recomenda revisao por profissional de saude mental antes da reativacao."
   }
 }
