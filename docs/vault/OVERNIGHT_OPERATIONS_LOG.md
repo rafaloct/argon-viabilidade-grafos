@@ -946,3 +946,9 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
 - **Implementação**: `src/credit_review.py` — bloqueador "Insolvência: comprometimento ..." quando há dívida, `comprometimento_maximo_pct > teto_comprometimento_pct` **e** `dscr_minimo_observado < 1,00` (→ `travar`); com DSCR >= 1,00 a verificação do Check_up #12 passa a "RESSALVA FORTE". Feature flag `CREDIT_REVIEW_TRAVA_INSOLVENCIA` (padrão ligada; `0/false/off/no/nao` restaura o comportamento anterior). `DISCLAIMER_PARECER` atualizado.
 - **Testes**: removido xfail `test_AUD_MET_12_parecer_trava_...`; +7 em `tests/test_credit_review.py` (travar 120 %, ressalva forte DSCR 1,32, flag off, caso saudável, disclaimer). `test_checkup_basa` (giro 120 % ⇒ DSCR 0,88) passa a esperar `travar`. `pytest -q` → 1454 passed, 55 xfailed; `python -m src.cli --self-test` → exit 0 (Golden Master intacto).
 - **Consumo AWS do ciclo**: `US$ 0,00`.
+
+## Ciclo auto-dev — FIX-MET-05 Grounding do bot com átomos tipados (`2026-11-22`)
+- **Frente (Fila FIX-MET-05 — P0 `#backend`)**: AUD-MET-05 — `ground_reply` comparava dígitos concatenados: ignorava 1 dígito ("9 anos"), por extenso ("três por cento") e colidia `R$ 1.000.000` com `R$ 10.000,00`.
+- **Implementação**: `src/bot_brain.py` — átomos `(unidade, Decimal)` (R$ com mil/milhão/bilhão, %, x/vezes, meses com anos×12, dias, ref normativa, número nu ≥2 dígitos) via `numparse`; por extenso→dígitos (só com unidade) antes do match; allowlist normativa vale só como número nu/ref (`R$ 1.700`, `2045%` não passam).
+- **Testes**: removidos 2 xfails AUD-MET-15; +12 testes de grounding e `test_words_value` em `tests/test_bot_brain.py`. `pytest -q` → 1475 passed, 53 xfailed; `python -m src.cli --self-test` → exit 0 (golden master intacto).
+- **Consumo AWS do ciclo**: `US$ 0,00`.
