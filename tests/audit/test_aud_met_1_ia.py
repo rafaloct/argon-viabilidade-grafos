@@ -266,7 +266,6 @@ def test_AUD_MET_18_resposta_bloqueada_pelo_guardrail_nao_vira_resposta_valida(b
     assert txt is None, f"texto de bloqueio devolvido como resposta do modelo: {txt!r}"
 
 
-@xfail_aud("AUD-MET-19")
 @pytest.mark.parametrize("orcamento", ["nan", "inf"])
 def test_AUD_MET_19_orcamento_invalido_falha_fechado(bedrock_on, monkeypatch, orcamento):
     monkeypatch.setenv("AWS_PROJECT_BUDGET_USD", orcamento)
@@ -277,7 +276,6 @@ def test_AUD_MET_19_orcamento_invalido_falha_fechado(bedrock_on, monkeypatch, or
     assert txt is None, f"gasto US$ 500 com orçamento={orcamento!r} e a chamada seguiu"
 
 
-@xfail_aud("AUD-MET-19")
 def test_AUD_MET_19_orcamento_nao_numerico_nao_derruba_o_fluxo(bedrock_on, monkeypatch):
     monkeypatch.setenv("AWS_PROJECT_BUDGET_USD", "abc")
     try:
@@ -286,7 +284,6 @@ def test_AUD_MET_19_orcamento_nao_numerico_nao_derruba_o_fluxo(bedrock_on, monke
         raise AssertionError(f"ValueError propagado ao chamador (HTTP 500 no bot): {exc}") from exc
 
 
-@xfail_aud("AUD-MET-19")
 def test_AUD_MET_19_custo_estimado_cobre_cache_write_e_modelo_desconhecido():
     est = aws_bedrock._estimate_cost_usd
     # modelo não mapeado não pode custar menos que o mais barato conhecido
@@ -295,7 +292,6 @@ def test_AUD_MET_19_custo_estimado_cobre_cache_write_e_modelo_desconhecido():
     )
 
 
-@xfail_aud("AUD-MET-19")
 def test_AUD_MET_19_textract_respeita_trava_de_orcamento(monkeypatch):
     for k in _BEDROCK_ENV:
         monkeypatch.delenv(k, raising=False)
