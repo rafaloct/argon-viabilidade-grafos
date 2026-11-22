@@ -250,7 +250,7 @@ def test_checkup_basa_em_api_documentos_html_pdf_e_xlsx():
     r_rev = client.post("/projects/credit-review", json={"inputs": {"cnpj_ou_cpf": CNPJ_TESTE}})
     assert r_rev.status_code == 200
     body_rev = r_rev.json()
-    assert body_rev["parecer"] == PARECER_SEGUIR
+    assert body_rev["parecer"] == PARECER_RESSALVAS  # AUD-MET-04: garantias Check_up NAO_CONFORME
     assert body_rev["checkup_basa"]["total_travas"] == 12
 
     # HTML Projeto Definitivo: seção 26 preservada + seção Check_up BASA renderizada

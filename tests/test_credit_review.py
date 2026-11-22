@@ -7,6 +7,7 @@ verificações prioritárias, atenção geral, gaps de evidência e um parecer
 """
 
 import dataclasses
+import json
 
 from src.credit_review import (
     DISCLAIMER_PARECER,
@@ -31,17 +32,21 @@ def _evaluate(produto="Charque (kg)", **kw):
     return inp, FinancialViabilityDAG(inp).evaluate()
 
 
-def test_parecer_seguir_projeto_completo():
+def test_parecer_ressalvas_projeto_completo_garantia_abaixo_piso():
     """Caso-base calibrado com os 7 nós-raiz preenchidos (cnpj incluído).
 
     Valores pinados do motor: media_icsd_cfads=6.04, vpl=417339.34,
-    tir_6_anos=42.42% > TMA 12% — nenhuma regra de severidade dispara.
+    tir_6_anos=42.42% > TMA 12% — nenhum bloqueador dispara, mas as travas
+    de garantia do Check_up BASA (inicial 42,96% / final 102,64% < 130%)
+    são NAO_CONFORME e viram verificações prioritárias (AUD-MET-04).
     """
     inp, kpis = _evaluate(cnpj_ou_cpf=CNPJ_TESTE)
     review = build_credit_review(kpis, inp)
-    assert review["parecer"] == PARECER_SEGUIR
+    assert review["parecer"] == PARECER_RESSALVAS
     assert review["bloqueadores"] == []
-    assert review["verificacoes_prioritarias"] == []
+    assert review["verificacoes_prioritarias"]
+    assert all("motor" not in v["item"].lower() for v in review["verificacoes_prioritarias"])
+    assert any("Garantias" in v["item"] for v in review["verificacoes_prioritarias"])
     assert review["disclaimer"]
     assert review["proponente"] == "Charque Teste"
     assert review["resumo"]["media_icsd_cfads"] == 6.04
@@ -153,8 +158,11 @@ def test_travar_resultado_motor_parcial():
     assert review["parecer"] == PARECER_TRAVAR
     assert any("motor de viabilidade ausente" in b["item"]
                for b in review["bloqueadores"])
-    # e o resultado completo do motor segue emitindo 'seguir'
-    assert build_credit_review(kpis, inp)["parecer"] == PARECER_SEGUIR
+    # e o resultado completo do motor segue sem bloqueadores (ressalvas
+    # apenas pelas garantias NAO_CONFORME do Check_up — AUD-MET-04)
+    rv_ok = build_credit_review(kpis, inp)
+    assert rv_ok["parecer"] == PARECER_RESSALVAS
+    assert rv_ok["bloqueadores"] == []
 
 
 def test_autofinanciado_sem_bloqueador_icsd():
@@ -198,3 +206,57 @@ def test_template_inheritance_vai_para_verificacao():
     assert any("REQUIRES_CONFIRMATION" in str(v) for v in verif)
     assert not any("REQUIRES_CONFIRMATION" in str(b) for b in review["bloqueadores"])
     assert review["resumo"]["campos_requires_confirmation"] > 0
+
+
+def _achados_json(review) -> str:
+    return json.dumps(
+        [review["bloqueadores"], review["verificacoes_prioritarias"],
+         review["atencao_geral"]],
+        ensure_ascii=False,
+    )
+
+
+def test_toda_trava_nao_conforme_tem_achado_no_parecer():
+    """AUD-MET-04: nenhuma trava Check_up NAO_CONFORME fica invisível —
+    seu indicador ou valor formatado deve aparecer em algum achado."""
+    inp, kpis = _evaluate(cnpj_ou_cpf=CNPJ_TESTE)
+    review = build_credit_review(kpis, inp)
+    texto = _achados_json(review)
+    faltantes = []
+    for codigo, trava in review["checkup_basa"]["travas_por_codigo"].items():
+        if trava.get("status") != "NAO_CONFORME":
+            continue
+        indicador = str(trava.get("indicador") or "")
+        valor = str(trava.get("valor_formatado") or "")
+        if (indicador and indicador in texto) or (valor and valor in texto):
+            continue
+        faltantes.append(codigo)
+    assert not faltantes, f"travas NAO_CONFORME sem achado: {faltantes}"
+
+
+def test_caso_base_parecer_ressalvas_garantia_final_102():
+    """AUD-MET-04: garantia final 102,64% (< 130%) não pode emitir 'seguir'."""
+    inp, kpis = _evaluate(cnpj_ou_cpf=CNPJ_TESTE)
+    review = build_credit_review(kpis, inp)
+    trava = review["checkup_basa"]["travas_por_codigo"]["garantia_final_financiamento"]
+    assert trava["status"] == "NAO_CONFORME" and trava["valor"] < 130.0
+    assert review["parecer"] != PARECER_SEGUIR
+    texto = _achados_json(review)
+    assert "102,64%" in texto and "Garantias" in texto
+
+
+def test_fase_garantia_contratacao_promove_trava_a_bloqueador():
+    """AUD-MET-04: na fase de garantia/contratação, garantia NAO_CONFORME
+    vira bloqueador (travar); sem fase informada permanece ressalva."""
+    inp, kpis = _evaluate(cnpj_ou_cpf=CNPJ_TESTE)
+    payload = dataclasses.asdict(inp)
+    assert build_credit_review(kpis, payload)["parecer"] == PARECER_RESSALVAS
+    for fase in ("garantia", "contratacao"):
+        rv = build_credit_review(kpis, {**payload, "fase_processo": fase})
+        assert rv["parecer"] == PARECER_TRAVAR, f"fase={fase} → {rv['parecer']!r}"
+        texto = json.dumps(rv["bloqueadores"], ensure_ascii=False)
+        assert "Garantias" in texto, f"fase={fase} sem bloqueador de garantia"
+        # promovida a bloqueador: não duplica como verificação
+        assert not any(
+            "Garantias" in v["item"] for v in rv["verificacoes_prioritarias"]
+        ), f"fase={fase} duplicou garantia em verificações"

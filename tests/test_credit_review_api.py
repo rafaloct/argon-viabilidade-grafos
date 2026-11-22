@@ -66,7 +66,7 @@ def test_post_credit_review_json(client):
     assert res.status_code == 200
     body = res.json()
     assert body["parecer"] in PARECERES
-    assert body["parecer"] == PARECER_SEGUIR
+    assert body["parecer"] == PARECER_RESSALVAS  # AUD-MET-04: garantias Check_up NAO_CONFORME
     assert body["disclaimer"]
     assert body["proponente"] == "Charque Teste"
     assert body["municipio"] == "Palmas"
@@ -108,7 +108,7 @@ def test_get_credit_review_persisted(client, monkeypatch):
     assert res.status_code == 200
     body = res.json()
     assert body["parecer"] in PARECERES
-    assert body["parecer"] == PARECER_SEGUIR
+    assert body["parecer"] == PARECER_RESSALVAS  # AUD-MET-04: garantias Check_up NAO_CONFORME
     assert body["disclaimer"]
     assert body["proponente"] == "Charque Teste"
 

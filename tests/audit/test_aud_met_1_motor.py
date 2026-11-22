@@ -208,7 +208,6 @@ def test_AUD_MET_02_resultado_com_nan_nos_kpis_trava_parecer():
     assert credit_review.build_credit_review(res, inp)["parecer"] == credit_review.PARECER_TRAVAR
 
 
-@xfail_aud("AUD-MET-03")
 def test_AUD_MET_03_parecer_nao_ignora_garantia_final_abaixo_do_piso():
     inp, res = _ev()
     trava = res["checkup_basa"]["travas_por_codigo"]["garantia_final_financiamento"]

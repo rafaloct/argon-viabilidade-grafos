@@ -70,6 +70,10 @@ _TOLERANCIA_RESIDUO_USOS_FONTES = 0.01
 # que o projeto não foi efetivamente avaliado (fail-visible, nunca "seguir").
 _SECOES_MOTOR = ("solvencia_bancaria", "indicadores_viabilidade", "usos_e_fontes")
 
+# Fases do processo em que garantia abaixo do piso deixa de ser ressalva e vira bloqueador.
+_FASES_GARANTIA_BLOQUEANTE = ("garantia", "contratacao")
+_CODIGOS_GARANTIA = ("garantia_inicial_financiamento", "garantia_final_financiamento")
+
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -193,6 +197,31 @@ def _elegivel_para_fase(
 # Builders de severidade
 # ---------------------------------------------------------------------------
 
+def _achado_trava_nao_conforme(trava: Dict[str, Any]) -> Dict[str, str]:
+    """Achado para trava Check_up ``NAO_CONFORME`` (garantias: MOTOR-OFICIAL §6.1 #02 / §6.2)."""
+    codigo = str(trava.get("codigo") or "")
+    garantia = codigo in _CODIGOS_GARANTIA
+    return _achado(
+        item=(
+            f"Check_up BASA — {trava.get('indicador', codigo)} "
+            f"({trava.get('valor_formatado', '—')}): {trava.get('veredito')}"
+            + (f" — critério {trava.get('criterio_oficial')}." if trava.get("criterio_oficial") else ".")
+        ),
+        por_que_importa=(
+            "Garantias abaixo do piso oficial (130% inicial / 167% total no FNO; regra PRONAF própria) "
+            "levam à crítica 'APRESENTAR OUTRAS GARANTIAS' na análise do BASA."
+            if garantia else
+            str(trava.get("observacao") or "Trava oficial da aba Check_up do BASA não atendida.")
+        ),
+        como_resolver=(
+            "Ofertar garantia real adicional (bens preexistentes), aval FGI/FGO/FAMPE ou "
+            "fundo garantidor até atingir o piso da linha."
+            if garantia else
+            str(trava.get("observacao") or "Regularizar o indicador até enquadrar no critério oficial.")
+        ),
+    )
+
+
 def _build_bloqueadores(
     missing: List[Dict[str, str]],
     solv: Dict[str, Any],
@@ -206,8 +235,17 @@ def _build_bloqueadores(
     estrutura_soc: Optional[Dict[str, Any]] = None,
     socio_packet: Optional[Dict[str, Any]] = None,
     kpis_nao_finitos: Optional[List[str]] = None,
+    checkup: Optional[Dict[str, Any]] = None,
+    fase_processo: str = "",
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
+
+    if fase_processo in _FASES_GARANTIA_BLOQUEANTE:
+        travas_map = _as_dict(_as_dict(checkup).get("travas_por_codigo"))
+        for cod in _CODIGOS_GARANTIA:
+            tr = _as_dict(travas_map.get(cod))
+            if tr.get("status") == "NAO_CONFORME":
+                itens.append(_achado_trava_nao_conforme(tr))
 
     if kpis_nao_finitos:
         itens.append(_achado(
@@ -435,6 +473,7 @@ def _build_verificacoes(
     endiv_scr: Optional[Dict[str, Any]] = None,
     estrutura_soc: Optional[Dict[str, Any]] = None,
     socio_packet: Optional[Dict[str, Any]] = None,
+    fase_processo: str = "",
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
 
@@ -754,6 +793,28 @@ def _build_verificacoes(
             como_resolver="Adequar o anexo/declaração socioambiental antes do envio eletrônico.",
         ))
 
+    # AUD-MET-04: varredura residual — nenhuma trava Check_up NAO_CONFORME pode
+    # ficar sem achado no parecer (fail-visible). Travas já cobertas por item
+    # específico acima (ou promovidas a bloqueador na fase de garantia) são
+    # ignoradas para não duplicar.
+    for codigo, trava in travas_map.items():
+        tr = _as_dict(trava)
+        if tr.get("status") != "NAO_CONFORME":
+            continue
+        coberta = False
+        if codigo == "capital_giro_financiamento":
+            coberta = True
+        elif codigo == "comprometimento_disponibilidade_bruta":
+            coberta = tem_divida and tr.get("veredito") == "Insatisfatório"
+        elif codigo == "capital_social_endividamento":
+            coberta = tr.get("veredito") == "Insuficiente"
+        elif codigo == "redito_receita":
+            coberta = tr.get("veredito") == "Insatisfatório"
+        elif codigo in _CODIGOS_GARANTIA and fase_processo in _FASES_GARANTIA_BLOQUEANTE:
+            coberta = True
+        if not coberta:
+            itens.append(_achado_trava_nao_conforme(tr))
+
     return _dedupe_achados(itens)
 
 
@@ -1058,15 +1119,19 @@ def build_credit_review(
         else None
     )
 
+    fase_processo = str(inputs_dict.get("fase_processo") or "").strip().lower()
+
     bloqueadores = _build_bloqueadores(
         missing, solv, enq_presente, enq, razao_social, cnpj,
         tem_resultado, tem_divida, endiv_scr=endiv_scr, estrutura_soc=estrutura_soc,
         socio_packet=socio_packet, kpis_nao_finitos=_kpis_nao_finitos(result),
+        checkup=checkup_basa, fase_processo=fase_processo,
     )
     verificacoes = _build_verificacoes(
         solv, politica, indic, usos, aud, template,
         checkup=checkup_basa, tem_divida=tem_divida, endiv_scr=endiv_scr,
         estrutura_soc=estrutura_soc, socio_packet=socio_packet,
+        fase_processo=fase_processo,
     )
     atencao = _build_atencao(
         solv, indic, usos, checkup=checkup_basa, endiv_scr=endiv_scr,
