@@ -1058,5 +1058,24 @@
     "evidencias": "pytest -q => 1654 passed, 18 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto: legado 351.712,47/224.900,92/809.125,53/457.413,06; corrigido VPL 417.339,34 / TIR 42,42%); testes openrouter-only existentes preservados (engine 'openrouter:vendor/polish:free', ':parcial')",
     "consumo_aws": "US$ 0 (HTTP 100% mockado; sem chamadas Bedrock/OpenRouter reais)",
     "commit": "bb76c3b"
+  },
+  "fix_met_23_ocr_sinaliza_truncamento": {
+    "escopo": "FIX-MET-23 (fila, P0 #backend) — AUD-MET-23: ocr_local truncava em 12.000 caracteres / 5 paginas sem sinalizacao; documentos longos (CNDT, matricula) eram tratados como completos por anexo_analise/capex_extract.",
+    "causa_raiz": [
+      "ocr_imagem/ocr_pdf devolviam Optional[str] puro — o corte silencioso dos caps _MAX_TEXTO/_MAX_PAGINAS_OCR nao chegava ao chamador",
+      "anexo_analise._extrair_texto (pypdf/texto) tinha o mesmo corte silencioso (5 paginas + 12k chars)",
+      "nenhum consumidor tinha como distinguir leitura completa de parcial"
+    ],
+    "entregue": [
+      "OcrResult(str) em ocr_local: preserva contrato Optional[str] (==, in, slicing, truthiness) e carrega truncado/paginas_lidas/paginas_total — equivalente a tupla via as_tuple()",
+      "MARCADOR_LEITURA_PARCIAL anexado ao proprio texto truncado (visivel ate no prompt do classificador); ocr_pdf consolida marcador de pagina em um so no final",
+      "aviso_leitura_parcial(res): mensagem 'leitura parcial do documento (N/M paginas|texto truncado)' tolerante a str pura/None",
+      "anexo_analise: _extrair_texto marca truncamento tambem nas vias pypdf/texto/texto_inferido; analise ganha inconsistencia 'leitura parcial' (bloqueia auto-vinculo -> doc em_andamento) + campo leitura_parcial",
+      "capex_extract: payload ganha aviso 'leitura parcial ... confira os itens manualmente' + flag leitura_parcial",
+      "xfail strict AUD-MET-24 removido (vira controle e passa); +5 testes de regressao em test_ocr_local.py (imagem truncada, PDF 5/7, helper, anexo inconsistente, capex avisado)"
+    ],
+    "evidencias": "pytest -q => 1660 passed, 17 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); test_AUD_MET_24_ocr_sinaliza_truncamento passa sem xfail",
+    "consumo_aws": "US$ 0 (tesseract/pdfium locais; testes 100% mockados)",
+    "commit": "487decb"
   }
 }
