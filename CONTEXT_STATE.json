@@ -940,5 +940,22 @@
   "evidencias": "pytest -q => 1602 passed, 33 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto, corrigido VPL 417.339,34 / TIR 42,42%); 2 xfails AUD-MET-09 removidos (NaN|0|-10 => PENDENTE_AVALIACAO; appraised_value=-5e6|NaN => ValidationError)",
   "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; motor deterministico)",
   "commit": "57d34e1"
+ },
+ "fix_met_16_restritivos_scr_fail_closed": {
+  "escopo": "FIX-MET-16 (fila, P0 #backend) — AUD-MET-16: avaliar_restritivos_protocolo falhava aberto — total_vencido_rs=NaN zerava a trava §5.2 em silencio; string pt-BR ('R$ 1.500') estourava TypeError (HTTP 500); data_consulta invalida ou futura passava sem consulta_vencida nem alerta.",
+  "causa_raiz": [
+   "soma_vp usava float() cru nos kwargs total_vencido_rs/total_prejuizo_rs — TypeError/ValueError nao tratado e NaN produzia soma 0.0 (fail-open)",
+   "_parse_date retornava None para data invalida e o codigo tratava como 'nao informada' (sem alerta)",
+   "consulta_vencida = (dias_defasagem > 0) ignorava defasagem negativa (consulta no futuro)"
+  ],
+  "entregue": [
+   "endividamento_scr: totais vencido/prejuizo normalizados via numparse.to_float (FIX-MET-03) — 'R$ 1.500' parseia 1.500,00 e dispara a trava real SCR_SN='Sim'; NaN/inf/nao parseavel => dados_vp_invalidos => bloqueado_protocolo + motivos_bloqueio + alerta 'revalidar consulta SCR' (fail-closed)",
+   "endividamento_scr: data_consulta nao parseavel => data_consulta_invalida=True + consulta_vencida=True + alerta; data futura (defasagem < 0) => consulta_vencida=True + alerta especifico",
+   "endividamento_scr: novos campos aditivos data_consulta_invalida e totais_vencido_prejuizo_invalidos",
+   "credit_review/documents: texto de defasagem da consulta robusto a dias_defasagem None (invalida) e negativo (futura) — sem 'None dia(s)' no parecer nem no Definitivo"
+  ],
+  "evidencias": "pytest -q => 1603 passed, 32 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); 1 xfail AUD-MET-10 removido; smoke: NaN => bloqueio+alerta, 'R$ 1.500' => trava ativa, '22/13/2026' => consulta_vencida, futura => consulta_vencida",
+  "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; motor deterministico)",
+  "commit": "4a10883"
  }
 }
