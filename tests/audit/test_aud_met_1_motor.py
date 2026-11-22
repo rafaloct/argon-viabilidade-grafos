@@ -19,6 +19,7 @@ Nenhum teste faz rede nem altera o motor.
 from __future__ import annotations
 
 import copy
+import dataclasses
 import hashlib
 import json
 import math
@@ -28,7 +29,7 @@ import pytest
 
 from src import checkup_basa, credit_review, domain_fco, endividamento_scr
 from src import participantes_societario as ps
-from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
+from src.engine import GRAPH_DEP_ALIASES, FinancialViabilityDAG, MinimumViableProjectInputs
 
 CNPJ_OK = "11222333000181"
 
@@ -282,26 +283,89 @@ def test_AUD_MET_06_multiplas_raizes_sinalizadas():
     )
 
 
-@xfail_aud("AUD-MET-07")
 def test_AUD_MET_07_grafo_com_ciclo_e_rejeitado_pelo_consumidor():
     d = FinancialViabilityDAG(MinimumViableProjectInputs())
     d.evaluate()
-    d._add_node("aud_a", 1, ["aud_b"])
-    d._add_node("aud_b", 2, ["aud_a"])  # ciclo a→b→a
+    d._add_node("aud_a", 1, ["rob"])  # aresta legítima rob→aud_a
+    d.edges.append(("aud_a", "rob"))  # back-edge fecha o ciclo rob→aud_a→rob
     try:
         d.build_graph_payload({})
     except Exception:
         return  # rejeição explícita do ciclo
-    raise AssertionError("build_graph_payload aceitou ciclo aud_a→aud_b→aud_a (sem validação de aciclicidade)")
+    raise AssertionError("build_graph_payload aceitou ciclo rob→aud_a→rob (sem validação de aciclicidade)")
 
 
-@xfail_aud("AUD-MET-07")
+def test_AUD_MET_07_add_node_rejeita_duplicata_e_dep_inexistente():
+    """_add_node é o único ponto de mutação do grafo: nome duplicado,
+    dependência inexistente (nem nó calculado nem raiz de entrada MVPS)
+    e auto-loop devem levantar ValueError."""
+    d = FinancialViabilityDAG(MinimumViableProjectInputs())
+    d.evaluate()
+    with pytest.raises(ValueError, match="duplicad"):
+        d._add_node("rob", 0.0)  # 'rob' já registrado por evaluate()
+    with pytest.raises(ValueError, match="inexist|desconhec"):
+        d._add_node("aud_novo", 1, ["nao_existe_como_no_nem_input"])
+    with pytest.raises(ValueError):
+        d._add_node("aud_self", 1, ["aud_self"])  # auto-loop = ciclo de 1
+    # dep de raiz de entrada (campo MVPS ou alias conhecido) segue aceitável
+    d._add_node("aud_ok", 1, ["preco_venda_principal_kg", "maquinas"])
+    assert "aud_ok" in d.nodes
+
+
 def test_AUD_MET_07_ordem_de_registro_respeita_dependencias_declaradas():
     d = FinancialViabilityDAG(MinimumViableProjectInputs())
     d.evaluate()
     pos = {n: i for i, n in enumerate(d.nodes)}
     viol = [(a, b) for a, b in set(d.edges) if a in pos and b in pos and pos[a] > pos[b]]
     assert not viol, f"{len(viol)} dependências registradas DEPOIS do dependente: {sorted(viol)[:5]}"
+
+
+def test_AUD_MET_07_contrato_leituras_inp_vs_deps_declaradas():
+    """Contrato de linhagem (AUD-MET-14 iii): instrumenta as leituras de
+    ``inp`` via proxy ``__getattr__`` e compara com as deps declaradas.
+    Toda dep que resolve (via GRAPH_DEP_ALIASES) para um campo MVPS deve
+    constar entre os atributos efetivamente lidos durante evaluate(); e
+    toda dep deve resolver para um nó calculado ou uma raiz de entrada."""
+    class _ReadProxy:
+        """Envolve o dataclass MVPS e registra cada atributo lido."""
+
+        def __init__(self, alvo):
+            object.__setattr__(self, "_alvo", alvo)
+            object.__setattr__(self, "lidos", set())
+
+        def __getattr__(self, nome):
+            lidos = object.__getattribute__(self, "lidos")
+            lidos.add(nome)
+            return getattr(object.__getattribute__(self, "_alvo"), nome)
+
+        def __setattr__(self, nome, valor):
+            setattr(object.__getattribute__(self, "_alvo"), nome, valor)
+
+    field_names = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
+    configs = (
+        {},  # convenção legada (defaults do Golden Master)
+        {  # todos os caminhos modais ativos (L7, transição IVA, ICMS-ST)
+            "icms_credito_detalhado": True,
+            "regime_consumo": "iva_dual_transicao",
+            "aplicar_icms_st": True,
+        },
+    )
+    for cfg in configs:
+        proxy = _ReadProxy(MinimumViableProjectInputs(**cfg))
+        d = FinancialViabilityDAG(proxy)
+        # include_stress=False: os cenários de estresse usam dataclasses.replace
+        # (incompatível com proxy) e instâncias novas do DAG — o conjunto de
+        # nós/arestas do grafo auditado é idêntico.
+        d.evaluate(include_stress=False)
+        deps_canon = {GRAPH_DEP_ALIASES.get(dep, dep) for dep, _ in set(d.edges)}
+        fantasmas = sorted(deps_canon - set(d.nodes) - field_names)
+        assert not fantasmas, (
+            f"cfg={cfg}: deps que não são nó calculado nem raiz MVPS: {fantasmas}"
+        )
+        nao_lidos = sorted((deps_canon & field_names) - proxy.lidos)
+        assert not nao_lidos, (
+            f"cfg={cfg}: deps de input declaradas sem leitura real: {nao_lidos}"
+        )
 
 
 def test_AUD_MET_08_nucleo_levanta_valueerror_e_nao_excecao_crua():
