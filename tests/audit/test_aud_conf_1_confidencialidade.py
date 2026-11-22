@@ -162,7 +162,6 @@ def test_mercadopago_public_key_e_a_unica_chave_mp_exposta_controle(client):
 # ---------------------------------------------------------------------------
 
 
-@xfail_aud("AUD-CONF-01")
 def test_AUD_CONF_01_config_public_nao_vaza_secret_key_formato_novo(client, monkeypatch):
     """``_public_anon_key`` só sabe reconhecer JWT clássico do Supabase Auth
     (3 partes separadas por ponto com claim 'role'). As novas chaves do

@@ -855,18 +855,27 @@ def _public_anon_key() -> str:
     ).strip()
     if not key:
         return ""
+    # Deny by default (AUD-CONF-01): só expõe o que comprova ser anon.
+    if key.startswith("sb_publishable_"):
+        return key  # formato novo do Supabase = equivalente da anon key
     try:
-        payload = key.split(".")[1]
-        payload += "=" * (-len(payload) % 4)
+        parts = key.split(".")
+        if len(parts) != 3:
+            raise ValueError("não é JWT de 3 partes")
+        payload = parts[1] + "=" * (-len(parts[1]) % 4)
         role = json.loads(base64.urlsafe_b64decode(payload)).get("role")
-        if role != "anon":
-            logger.error(
-                "/config/public: chave Supabase com role=%r não é anon — não exposta",
-                role,
-            )
-            return ""
     except Exception:
-        pass  # não-JWT: expõe como está (compat)
+        logger.error(
+            "/config/public: chave Supabase em formato não reconhecido como "
+            "anon (JWT role=anon ou sb_publishable_*) — não exposta"
+        )
+        return ""
+    if role != "anon":
+        logger.error(
+            "/config/public: chave Supabase com role=%r não é anon — não exposta",
+            role,
+        )
+        return ""
     return key
 
 
