@@ -5,6 +5,9 @@
 --         docs/design/MOTOR-OFICIAL-BASA.md §5 e §6.1/§6.3;
 --         docs/design/GAP-ANALYSIS-FONTES-2026.md §4 GAP-05.
 -- Segurança: RLS habilitado; escrita restrita a service_role (padrão pós-M10).
+-- AUD-CONF-03: leitura `authenticated` restrita a operadores ativos da equipe
+-- (gate mínimo); a migration 014 substitui por posse por projeto
+-- (viabilidade_graph.project_operadores + is_project_member).
 
 CREATE SCHEMA IF NOT EXISTS viabilidade_graph;
 
@@ -80,7 +83,12 @@ CREATE POLICY "authenticated_read_project_debts_scr"
     ON viabilidade_graph.project_debts_scr
     FOR SELECT
     TO authenticated
-    USING (true);
+    USING (EXISTS (
+        SELECT 1
+        FROM viabilidade_graph.operadores o
+        WHERE o.user_id = auth.uid()
+          AND o.ativo
+    ));
 
 DROP POLICY IF EXISTS "service_role_full_access_project_debts_scr" ON viabilidade_graph.project_debts_scr;
 CREATE POLICY "service_role_full_access_project_debts_scr"
@@ -95,7 +103,12 @@ CREATE POLICY "authenticated_read_project_restrictives"
     ON viabilidade_graph.project_restrictives
     FOR SELECT
     TO authenticated
-    USING (true);
+    USING (EXISTS (
+        SELECT 1
+        FROM viabilidade_graph.operadores o
+        WHERE o.user_id = auth.uid()
+          AND o.ativo
+    ));
 
 DROP POLICY IF EXISTS "service_role_full_access_project_restrictives" ON viabilidade_graph.project_restrictives;
 CREATE POLICY "service_role_full_access_project_restrictives"

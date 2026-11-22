@@ -226,8 +226,17 @@ def _slide_kpis(prs, result, inp):
         ("Recursos próprios", _mi(uf.get("recursos_proprios_rs")), "contra-partida do proponente"),
         ("VPL líquido (12% a.a.)", _mi(ind.get("vpl_liquido_12aa_rs")), "valor presente líquido do projeto"),
         ("TIR do projeto", _pct(ind.get("tir_interna_6_anos_pct")), "retorno interno em 6 anos"),
-        ("Payback descontado", f"{ind.get('payback_descontado_anos', 0):.1f} anos".replace(".", ","),
-         f"{ind.get('payback_descontado_meses', 0)} meses a TMA 12% a.a.".replace(".", ",")),
+        ("Payback descontado",
+         (
+             f"{ind['payback_descontado_anos']:.1f} anos".replace(".", ",")
+             if isinstance(ind.get("payback_descontado_anos"), (int, float))
+             else "não alcançado"
+         ),
+         (
+             f"{ind['payback_descontado_meses']} meses a TMA 12% a.a.".replace(".", ",")
+             if isinstance(ind.get("payback_descontado_meses"), (int, float))
+             else "fora do horizonte projetado"
+         )),
     ]
     x0, y0, w, h, gx, gy = Inches(0.55), Inches(1.55), Inches(3.95), Inches(1.35), Inches(0.2), Inches(0.25)
     for i, (label, valor, det) in enumerate(kpis):

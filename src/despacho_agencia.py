@@ -33,17 +33,18 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from src import checklist_documental
-
-_PISO_COBERTURA_GARANTIAS_FNO_PCT = 130.0
-_PISO_COBERTURA_CUSTEIO_HIPOTECA_PCT = 100.0
-_PISO_COBERTURA_OUTRAS_FONTES_PCT = 167.0
+from src.legal import (
+    LIMIAR_INADIMPLENCIA_MUNICIPIO_PRONAF_PCT as _LIMIAR_INADIMP_MUNICIPIO_PRONAF_PCT,
+    LIMIAR_PRONAF_FAIXA1_RS as _LIMIAR_PRONAF_FAIXA1_RS,
+    LIMIAR_PRONAF_FAIXA2_RS as _LIMIAR_PRONAF_FAIXA2_RS,
+    PISO_COBERTURA_GARANTIA_CUSTEIO_HIPOTECA_PCT as _PISO_COBERTURA_CUSTEIO_HIPOTECA_PCT,
+    PISO_COBERTURA_GARANTIA_FNO_PCT as _PISO_COBERTURA_GARANTIAS_FNO_PCT,
+    PISO_COBERTURA_GARANTIA_OUTRAS_FONTES_PCT as _PISO_COBERTURA_OUTRAS_FONTES_PCT,
+)
 _FATOR_DEDUCAO_EM_SER_BASA = 1.30
 _TETO_COBERTURA_FUNDO_GARANTIDOR_PCT = 80.0
 _LIMIAR_ROV_MAX_RS = 500_000.0
 _LIMIAR_VALIDACAO_BASA_RS = 1_000_000.0
-_LIMIAR_PRONAF_FAIXA1_RS = 30_000.0
-_LIMIAR_PRONAF_FAIXA2_RS = 60_000.0
-_LIMIAR_INADIMP_MUNICIPIO_PRONAF_PCT = 8.0
 
 _TIPOS_GARANTIA_IMOVEL = {
     "TERRENO",
@@ -348,10 +349,11 @@ def avaliar_conformidade_trabalhista_e_plano(
 
     sensibilidade_solvencia = simular_sensibilidade_solvencia_estresse(inp, kpis)
     if not sensibilidade_solvencia.get("resiliente_todos_choques", True):
+        piso_sens = float(sensibilidade_solvencia.get("piso_dscr_politica") or 1.30)
         pontos_revisao_plano.append({
-            "eixo": "Alerta de Estresse de Solvência (ICSD < 1,30x sob Choque)",
+            "eixo": f"Alerta de Estresse de Solvência (ICSD < {piso_sens:.2f}x sob Choque)",
             "diagnostico": sensibilidade_solvencia.get("diagnostico_comite", ""),
-            "acao_recomendada": "Avaliar alongamento de carência/prazo ou reforço de capital de giro próprio para preservar ICSD >= 1,30x mesmo sob queda de 10% na receita ou alta de 10% na matéria-prima.",
+            "acao_recomendada": f"Avaliar alongamento de carência/prazo ou reforço de capital de giro próprio para preservar ICSD >= {piso_sens:.2f}x mesmo sob queda de 10% na receita ou alta de 10% na matéria-prima.",
             "impacto_agencia": "Antecipa questionamento da análise de risco de crédito do BASA/BNDES.",
         })
 
@@ -381,7 +383,8 @@ def simular_sensibilidade_solvencia_estresse(inp: Any, kpis: Dict[str, Any]) -> 
     from .engine import FinancialViabilityDAG, MinimumViableProjectInputs
 
     solv_base = kpis.get("solvencia_bancaria") or {}
-    piso_politica = float((solv_base.get("politica") or {}).get("piso_dscr_aplicado") or 1.30)
+    pol_base = solv_base.get("politica") or {}
+    piso_politica = float(pol_base.get("piso_dscr") or pol_base.get("piso_dscr_aplicado") or 1.30)
     dscr_base = float(
         (solv_base.get("politica") or {}).get("dscr_minimo_observado")
         or solv_base.get("icsd_minimo_operacional")
@@ -1639,20 +1642,35 @@ def auditar_prazos_carencia_e_payback(
         carencia_cobre_rampup_70pct = False
         hiato_carencia_rampup_meses = None
 
-    payback_descontado_anos = round(float(ind.get("payback_descontado_anos") or 0.0), 2)
-    payback_descontado_meses = round(
-        float(ind.get("payback_descontado_meses") or (payback_descontado_anos * 12.0)),
-        1,
+    # AUD-MET-13: payback_descontado_anos=None => investimento não recuperado
+    # no horizonte (payback_status="nao_recupera") — não tratar como 0,0 anos.
+    _pb_raw = ind.get("payback_descontado_anos")
+    payback_descontado_anos: Optional[float] = (
+        round(float(_pb_raw), 2) if isinstance(_pb_raw, (int, float)) else None
     )
-    folga_quitacao_anos = round(prazo_total_anos - payback_descontado_anos, 2)
-    folga_quitacao_meses = round(prazo_total_meses - payback_descontado_meses, 1)
+    _pbm_raw = ind.get("payback_descontado_meses")
+    payback_descontado_meses: Optional[float] = (
+        round(float(_pbm_raw), 1)
+        if isinstance(_pbm_raw, (int, float))
+        else (round(payback_descontado_anos * 12.0, 1) if payback_descontado_anos is not None else None)
+    )
     payback_dentro_prazo_financiamento = (
-        prazo_total_anos > 0.0 and payback_descontado_anos <= prazo_total_anos
+        payback_descontado_anos is not None
+        and prazo_total_anos > 0.0
+        and payback_descontado_anos <= prazo_total_anos
     )
-    razao_payback_prazo_pct = (
+    folga_quitacao_anos: Optional[float] = (
+        round(prazo_total_anos - payback_descontado_anos, 2)
+        if payback_descontado_anos is not None else None
+    )
+    folga_quitacao_meses: Optional[float] = (
+        round(prazo_total_meses - payback_descontado_meses, 1)
+        if payback_descontado_meses is not None else None
+    )
+    razao_payback_prazo_pct: Optional[float] = (
         round((payback_descontado_anos / prazo_total_anos) * 100.0, 2)
-        if prazo_total_anos > 0.0
-        else 0.0
+        if payback_descontado_anos is not None and prazo_total_anos > 0.0
+        else None
     )
 
     recomendacoes: List[str] = []
@@ -1675,7 +1693,13 @@ def auditar_prazos_carencia_e_payback(
             f"de ocupação (Ano {ano_atinge_70pct}), preservando o caixa na partida operacional."
         )
 
-    if not payback_dentro_prazo_financiamento:
+    if payback_descontado_anos is None:
+        recomendacoes.append(
+            "Payback descontado não alcançado no horizonte projetado — o investimento não se paga "
+            "com os fluxos descontados. Revisar premissas de receita/CAPEX antes do protocolo; "
+            "prazo de financiamento não é o fator limitante."
+        )
+    elif not payback_dentro_prazo_financiamento:
         recomendacoes.append(
             f"Payback descontado ({payback_descontado_anos:.2f} anos / {payback_descontado_meses:.1f} meses) "
             f"supera o prazo total do financiamento ({prazo_total_anos:.2f} anos / {prazo_total_meses:.0f} meses; "
@@ -1833,7 +1857,7 @@ def gerar_despachos_por_entidade(pacote: Dict[str, Any]) -> List[Dict[str, str]]
                 f"Atesta-se para fins de instrução bancária e priorização de fomento regional que o projeto de {proj['produto_principal']} "
                 f"do proponente {proj['razao_social']} em {proj['municipio']}/{proj['uf']} foi submetido à modelagem determinística no Grafo DAG "
                 f"da Plataforma Desenvolve TO, apresentando fechamento contábil exato (Usos ≡ Fontes = {proj['usos_total_fmt']}), "
-                f"VPL de {proj['vpl_fmt']}, TIR de {proj['tir_pct']:.2f}% a.a. e ICSD mínimo de {proj['icsd_min']:.2f}x.\n"
+                f"VPL de {proj['vpl_fmt']}, TIR de {proj['tir_fmt']} e ICSD mínimo de {proj['icsd_min']:.2f}x.\n"
                 f"- Vetor Estratégico da Tabela Inicial: {ciclo['vetor_tabela_inicial']['code']} ({ciclo['vetor_tabela_inicial']['title']})\n"
                 f"- Linhagem Fundacional 1993: {ciclo['linhagem_historica_1993']['title']}\n"
                 f"- Impacto Social e Trabalhista: {trab['empregos_diretos_formais']} empregos diretos + {trab['empregos_indiretos_estimados_to1993']} indiretos estimados.\n\n"
@@ -2103,6 +2127,8 @@ def _fechamento_ciclo_tabela_inicial(
         or (kpis.get("solvencia_bancaria") or {}).get("icsd_minimo_operacional")
         or 0.0
     )
+    pol_etapa2 = (kpis.get("solvencia_bancaria") or {}).get("politica") or {}
+    piso_etapa2 = float(pol_etapa2.get("piso_dscr") or pol_etapa2.get("piso_dscr_aplicado") or 1.30)
     status_proc = (proc or {}).get("status") or "em_preparacao"
 
     etapas = [
@@ -2116,8 +2142,8 @@ def _fechamento_ciclo_tabela_inicial(
         {
             "etapa": 2,
             "nome": "Engenharia Financeira Determinística no Grafo DAG (Usos ≡ Fontes)",
-            "referencia_tabela_inicial": f"VPL {_fmt_brl(vpl)} | ICSD Mínimo {icsd:.2f}x (piso 1,30x)",
-            "concluida": vpl > 0 and icsd >= 1.30,
+            "referencia_tabela_inicial": f"VPL {_fmt_brl(vpl)} | ICSD Mínimo {icsd:.2f}x (piso política {piso_etapa2:.2f}x)",
+            "concluida": vpl > 0 and icsd >= piso_etapa2,
         },
         {
             "etapa": 3,
@@ -2167,7 +2193,7 @@ def calcular_score_prontidao_protocolo(
     """Calcula o Score de Prontidão para Protocolo Bancário (0 a 100 pontos),
     decomposto em 4 pilares auditáveis pelos 5 Cs do Crédito:
       1) Fechamento Contábil e Viabilidade DAG (`Usos == Fontes` e `VPL > 0`): 25 pts
-      2) Solvência e Cobertura da Dívida (`ICSD-CFADS >= 1,30x` + Folga Bodmer): 25 pts
+      2) Solvência e Cobertura da Dívida (`ICSD-CFADS >= piso da política` + Folga Bodmer): 25 pts
       3) Conformidade Trabalhista e Previdenciária (Quadro + CNDT/FGTS/RFB): 25 pts
       4) Acúmulo de Arquivos Obrigatórios no Cofre Documental: 25 pts
     """
@@ -2187,7 +2213,8 @@ def calcular_score_prontidao_protocolo(
         or solv.get("icsd_minimo_operacional")
         or 0.0
     )
-    piso_dscr = float((solv.get("politica") or {}).get("piso_dscr_aplicado") or 1.30)
+    pol_score = solv.get("politica") or {}
+    piso_dscr = float(pol_score.get("piso_dscr") or pol_score.get("piso_dscr_aplicado") or 1.30)
     if icsd_min >= piso_dscr:
         pts_solvencia = 25.0
     elif icsd_min >= 1.0:
@@ -2251,7 +2278,7 @@ def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
         f"- **Vetor da Tabela Inicial (`strategic_vectors`)**: `{ciclo['vetor_tabela_inicial']['code']}` — {ciclo['vetor_tabela_inicial']['title']}",
         f"- **Fundo Constitucional / Linha Competente**: {proj['fundo_competente']}",
         f"- **Investimento Total (Usos ≡ Fontes)**: {proj['usos_total_fmt']} (Financiamento pleiteado: {proj['financiamento_fmt']})",
-        f"- **Indicadores Auditados no Grafo DAG**: VPL {proj['vpl_fmt']} | TIR {proj['tir_pct']:.2f}% a.a. | ICSD Mínimo {proj['icsd_min']:.2f}x (Folga de Caixa Tolerável Bodmer: {proj.get('folga_caixa_toleravel_bodmer_pct', 0.0):.2f}%)",
+        f"- **Indicadores Auditados no Grafo DAG**: VPL {proj['vpl_fmt']} | TIR {proj['tir_fmt']} | ICSD Mínimo {proj['icsd_min']:.2f}x (Folga de Caixa Tolerável Bodmer: {proj.get('folga_caixa_toleravel_bodmer_pct', 0.0):.2f}%)",
         "",
         "## 2. REVISÃO DO PLANO E CONFORMIDADE TRABALHISTA / PREVIDENCIÁRIA",
         "",
@@ -2362,6 +2389,20 @@ def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
             if aud_prazos.get("atinge_70pct_no_horizonte")
             else "Não atinge 70% no horizonte"
         )
+        _pb_anos_aud = aud_prazos.get("payback_descontado_anos")
+        _pb_meses_aud = aud_prazos.get("payback_descontado_meses")
+        payback_audit_txt = (
+            f"**{_pb_anos_aud:.2f} anos** ({_pb_meses_aud:.1f} meses)"
+            if isinstance(_pb_anos_aud, (int, float)) and isinstance(_pb_meses_aud, (int, float))
+            else "**não alcançado no horizonte**"
+        )
+        _folga_anos = aud_prazos.get("folga_quitacao_anos")
+        _folga_meses = aud_prazos.get("folga_quitacao_meses")
+        folga_audit_txt = (
+            f"**{_folga_anos:.2f} anos** ({_folga_meses:.1f} meses)"
+            if isinstance(_folga_anos, (int, float)) and isinstance(_folga_meses, (int, float))
+            else "**não se aplica**"
+        )
         linhas += [
             "",
             "### 2.7 Auditoria de Carência, Amortização FNO e Payback Descontado vs. Ramp-Up",
@@ -2369,11 +2410,11 @@ def render_minuta_despacho_agencia_md(pacote: Dict[str, Any]) -> str:
             f"- **Carência vs. Ramp-Up (>= 70%)**: Carência de **{aud_prazos.get('carencia_meses', 0.0):.0f} meses** "
             f"({aud_prazos.get('carencia_anos', 0.0):.1f} ano(s)) frente ao marco de 70% em **{marco_70_txt}** "
             f"— Cobre ramp-up: **{'SIM' if aud_prazos.get('carencia_cobre_rampup_70pct') else 'NÃO (requer atenção na Carta Consulta)'}**",
-            f"- **Payback Descontado vs. Prazo Total**: **{aud_prazos.get('payback_descontado_anos', 0.0):.2f} anos** "
-            f"({aud_prazos.get('payback_descontado_meses', 0.0):.1f} meses) contra prazo total de "
+            f"- **Payback Descontado vs. Prazo Total**: {payback_audit_txt} "
+            f"contra prazo total de "
             f"**{aud_prazos.get('prazo_total_financiamento_anos', 0.0):.2f} anos** "
             f"({aud_prazos.get('prazo_total_financiamento_meses', 0.0):.0f} meses) — Folga de quitação: "
-            f"**{aud_prazos.get('folga_quitacao_anos', 0.0):.2f} anos** ({aud_prazos.get('folga_quitacao_meses', 0.0):.1f} meses) "
+            f"{folga_audit_txt} "
             f"[Status: `{aud_prazos.get('status_auditoria_prazos')}`]",
         ]
         for rec in aud_prazos.get("recomendacoes_carta_consulta") or []:
@@ -2491,7 +2532,7 @@ def render_resumo_whatsapp_portador(pacote: Dict[str, Any]) -> str:
         (
             f"💰 *Investimento (Usos ≡ Fontes):* {proj['usos_total_fmt']} "
             f"(Financiamento: {proj['financiamento_fmt']}) · "
-            f"VPL: {proj['vpl_fmt']} · TIR: {proj['tir_pct']:.1f}% a.a. · "
+            f"VPL: {proj['vpl_fmt']} · TIR: {proj['tir_fmt']} · "
             f"DSCR mín.: {proj['icsd_min']:.2f}x (Folga Bodmer: {proj['folga_caixa_toleravel_bodmer_pct']:.1f}%)"
         ),
         (
@@ -2581,7 +2622,16 @@ def build_agency_dispatch_package(
         "financiamento_fmt": _fmt_brl(usos.get("financiamento_fomento_rs") or 0.0),
         "vpl_rs": float(ind.get("vpl_liquido_12aa_rs") or 0.0),
         "vpl_fmt": _fmt_brl(ind.get("vpl_liquido_12aa_rs") or 0.0),
-        "tir_pct": float(ind.get("tir_interna_6_anos_pct") or 0.0),
+        "tir_pct": (
+            float(ind["tir_interna_6_anos_pct"])
+            if isinstance(ind.get("tir_interna_6_anos_pct"), (int, float))
+            else None
+        ),
+        "tir_fmt": (
+            f"{float(ind['tir_interna_6_anos_pct']):.2f}% a.a."
+            if isinstance(ind.get("tir_interna_6_anos_pct"), (int, float))
+            else "indefinida/ambígua (decisão pelo VPL)"
+        ),
         "icsd_min": icsd_min,
         "folga_caixa_toleravel_bodmer_pct": folga_bodmer_pct,
     }

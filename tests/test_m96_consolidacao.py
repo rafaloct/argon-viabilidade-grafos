@@ -14,6 +14,8 @@ from fastapi.testclient import TestClient
 from src import ai_flows, anexo_analise, capex_extract, opportunities_feed
 from src.api import app
 
+pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
+
 _STATIC_HTML = (
     Path(__file__).resolve().parent.parent / "src" / "static_index.html"
 ).read_text(encoding="utf-8")
@@ -149,10 +151,10 @@ def test_extrator_llm_json_nao_dict_degrada_honesto(monkeypatch):
 # ---- hardening de copy/XSS na Trilha --------------------------------------------
 
 def test_cards_oportunidade_escapados_e_href_allowlist():
-    assert "_oppHref" in _STATIC_HTML
-    assert "escHTML(o.titulo)" in _STATIC_HTML
-    assert "escHTML(o.categoria)" in _STATIC_HTML
-    assert "_oppHref(o.link_oficial)" in _STATIC_HTML
+    assert "_safeHref" in _STATIC_HTML
+    assert "escapeHtml(o.titulo)" in _STATIC_HTML
+    assert "escapeHtml(o.categoria)" in _STATIC_HTML
+    assert "_safeHref(o.link_oficial)" in _STATIC_HTML
 
 
 def test_retry_execucao_e_capex_presentes():

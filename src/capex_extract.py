@@ -346,6 +346,7 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
         "attempts": [], "engine": None, "error": None,
     })
     texto, metodo = anexo_analise._extrair_texto(conteudo, mime or "")
+    aviso_parcial = ocr_local.aviso_leitura_parcial(texto)
 
     out: Dict[str, Any] = {
         "itens": [],
@@ -355,6 +356,7 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
         "total_extraido_rs": 0.0,
         "total_declarado": None,
         "disponivel": False,
+        "leitura_parcial": False,
     }
 
     if not ai_flows._llm_models() and not aws_bedrock.bedrock_configured():
@@ -382,6 +384,7 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
                 ocr_txt = ocr_local.ocr_imagem(conteudo)
                 if ocr_txt:
                     metodo_efetivo = "imagem_ocr"
+                    aviso_parcial = ocr_local.aviso_leitura_parcial(ocr_txt)
                     llm_json, engine = _extrair_via_texto(ocr_txt, nome_arquivo)
     elif metodo == "pdf_sem_texto":
         ocr_txt = aws_bedrock.textract_detect_text(conteudo)
@@ -392,6 +395,7 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
             ocr_txt = ocr_local.ocr_pdf(conteudo)
             if ocr_txt:
                 metodo_efetivo = "pdf_ocr"
+                aviso_parcial = ocr_local.aviso_leitura_parcial(ocr_txt)
                 llm_json, engine = _extrair_via_texto(ocr_txt, nome_arquivo)
             else:
                 ilegivel = True
@@ -413,6 +417,9 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
         return out
 
     itens, avisos = _normalizar_itens(llm_json)
+    if aviso_parcial:
+        # AUD-MET-23: orçamento cortado não é apresentado como completo.
+        avisos = [aviso_parcial + " — confira os itens manualmente."] + avisos
     total = sum(i["quantidade"] * i["valor_unitario"] for i in itens)
     out.update({
         "itens": itens,
@@ -421,6 +428,7 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
         "total_extraido_rs": round(total, 2) if math.isfinite(total) else 0.0,
         "total_declarado": _num_finito(llm_json.get("total_declarado")),
         "disponivel": True,
+        "leitura_parcial": bool(aviso_parcial),
     })
     if out["total_declarado"] is not None and out["total_declarado"] <= 0:
         out["total_declarado"] = None

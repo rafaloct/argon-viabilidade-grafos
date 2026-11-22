@@ -18,8 +18,11 @@ Invariante Golden Master:
 from __future__ import annotations
 
 import math
+import unicodedata
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Tuple
+
+from src import numparse
 
 # 12 colunas oficiais do Quadro de Endividamento — SCR (Quadro_de_endividamento_SCR.xlsx)
 COLUNAS_QUADRO_SCR_OFICIAIS: Tuple[str, ...] = (
@@ -59,6 +62,17 @@ RATING_RISCO_BASA_REDUTOR: Dict[str, float] = {
 }
 RATINGS_BLOQUEADOS = frozenset({"D", "E", "F", "G", "H"})
 
+# Escala numérica PIOR_RISCO do motor oficial (1=AA … 9=H — MOTOR §6.1/§6.3)
+RATING_RISCO_BASA_NUMERICO: Dict[int, str] = {
+    i + 1: letra for i, letra in enumerate(RATING_RISCO_BASA_ORDEM)
+}
+
+# Textos que o BASA registra quando o titular ainda não tem risco calculado
+# (normalização sem acento/caixa — MOTOR §6.1 #09/#25).
+_RATINGS_SEM_RISCO_TXT = frozenset({
+    "s/r", "src", "nc", "n/c", "nao calculado", "sem rating", "sem classificacao",
+})
+
 PERIODICIDADE_PARCELAS_ANO: Dict[str, int] = {
     "mensal": 12,
     "bimestral": 6,
@@ -76,27 +90,14 @@ FONTE_NORMATIVA_SCR = (
 )
 
 
-def _to_float(val: Any, default: float = 0.0) -> float:
-    if val is None or isinstance(val, bool):
-        return default
-    if isinstance(val, (int, float)):
-        return float(val) if val == val else default
-    txt = str(val).strip().replace("R$", "").replace("%", "").strip()
-    if not txt:
-        return default
-    # Suporta formatos pt-BR ("1.234,56") e en-US ("1234.56")
-    if "," in txt and "." in txt:
-        if txt.rfind(",") > txt.rfind("."):
-            txt = txt.replace(".", "").replace(",", ".")
-        else:
-            txt = txt.replace(",", "")
-    elif "," in txt:
-        txt = txt.replace(",", ".")
-    try:
-        out = float(txt)
-        return out if out == out else default
-    except ValueError:
-        return default
+def _to_float(
+    val: Any,
+    default: float = 0.0,
+    errors: Optional[List[str]] = None,
+    campo: str = "",
+    **kw: Any,
+) -> float:
+    return numparse.to_float(val, default, errors=errors, campo=campo, **kw)
 
 
 def _to_int(val: Any, default: int = 0) -> int:
@@ -119,6 +120,45 @@ def _to_optional_bool(val: Any) -> Optional[bool]:
     if txt in ("false", "0", "nao", "não", "n", "no", "restricao", "restrição", "irregular"):
         return False
     return None
+
+
+def _classificar_rating_basa(raw: Any) -> Tuple[str, Optional[str]]:
+    """Classifica o rating BASA informado.
+
+    Retorna ``(status, letra)`` com ``status`` em
+    ``{"ok", "ausente", "invalido", "sem_risco_calculado"}`` e ``letra`` a
+    letra normalizada ``AA..H`` quando ``status == "ok"`` (``None`` demais).
+
+    Aceita letras ``AA..H`` (case-insensitive) e a escala numérica oficial
+    ``PIOR_RISCO 1..9`` (int, float inteiro como ``7.0`` ou string ``"7"``).
+    Rejeita ``bool``, ``0``, ``10``, ``7.5`` e textos fora da escala.
+    """
+    if raw is None:
+        return "ausente", None
+    if isinstance(raw, bool):
+        return "invalido", None
+    if isinstance(raw, int):
+        letra = RATING_RISCO_BASA_NUMERICO.get(raw)
+        return ("ok", letra) if letra else ("invalido", None)
+    if isinstance(raw, float):
+        if raw.is_integer():
+            letra = RATING_RISCO_BASA_NUMERICO.get(int(raw))
+            if letra:
+                return "ok", letra
+        return "invalido", None
+    txt = str(raw).strip()
+    if not txt:
+        return "ausente", None
+    norm = unicodedata.normalize("NFKD", txt).encode("ascii", "ignore").decode().lower().strip()
+    if "sem risco" in norm or norm in _RATINGS_SEM_RISCO_TXT:
+        return "sem_risco_calculado", None
+    up = txt.upper()
+    if up in RATING_RISCO_BASA_REDUTOR:
+        return "ok", up
+    if txt.isdigit():
+        letra = RATING_RISCO_BASA_NUMERICO.get(int(txt))
+        return ("ok", letra) if letra else ("invalido", None)
+    return "invalido", None
 
 
 def _parse_date(val: Any) -> Optional[date]:
@@ -240,15 +280,22 @@ def _projetar_servico_contrato(
 def normalizar_divida_scr(raw: Dict[str, Any], n_years: int = 6) -> Dict[str, Any]:
     """Normaliza uma linha do Quadro de Endividamento SCR (12 colunas oficiais + BASA)."""
     d = raw if isinstance(raw, dict) else {}
+    errors: List[str] = []
 
     banco = str(d.get("banco") or d.get("instituicao") or "").strip()
     num_contrato = str(d.get("num_contrato") or d.get("numero_contrato") or "").strip()
     valor_contratado_rs = round(
-        max(0.0, _to_float(d.get("valor_contratado_rs", d.get("valor_rs", 0.0)))),
+        max(0.0, _to_float(
+            d.get("valor_contratado_rs", d.get("valor_rs", 0.0)),
+            errors=errors, campo="valor_contratado_rs",
+        )),
         2,
     )
     taxa_juros = round(
-        max(0.0, _to_float(d.get("taxa_juros", d.get("taxa_juros_aa", 0.0)))),
+        max(0.0, _to_float(
+            d.get("taxa_juros", d.get("taxa_juros_aa", 0.0)),
+            errors=errors, campo="taxa_juros", dot_thousands=False,
+        )),
         4,
     )
     finalidade = str(d.get("finalidade") or "").strip()
@@ -256,19 +303,31 @@ def normalizar_divida_scr(raw: Dict[str, Any], n_years: int = 6) -> Dict[str, An
     garantias_vinculadas = str(d.get("garantias_vinculadas") or "").strip()
     num_parcelas = _to_int(d.get("num_parcelas", d.get("numero_parcelas", 0)))
     valor_parcela_rs = round(
-        max(0.0, _to_float(d.get("valor_parcela_rs", d.get("valor_parcela", 0.0)))),
+        max(0.0, _to_float(
+            d.get("valor_parcela_rs", d.get("valor_parcela", 0.0)),
+            errors=errors, campo="valor_parcela_rs",
+        )),
         2,
     )
     data_prox_parcela = str(d.get("data_prox_parcela") or "").strip()
     saldo_devedor_rs = round(
-        max(0.0, _to_float(d.get("saldo_devedor_rs", d.get("saldo_devedor", 0.0)))),
+        max(0.0, _to_float(
+            d.get("saldo_devedor_rs", d.get("saldo_devedor", 0.0)),
+            errors=errors, campo="saldo_devedor_rs",
+        )),
         2,
     )
     data_vencimento_final = str(d.get("data_vencimento_final") or "").strip()
 
     basa_sn = _infer_basa_sn(banco, d.get("basa_sn"))
-    vencido_rs = round(max(0.0, _to_float(d.get("vencido_rs", 0.0))), 2)
-    prejuizo_rs = round(max(0.0, _to_float(d.get("prejuizo_rs", 0.0))), 2)
+    vencido_rs = round(
+        max(0.0, _to_float(d.get("vencido_rs", 0.0), errors=errors, campo="vencido_rs")),
+        2,
+    )
+    prejuizo_rs = round(
+        max(0.0, _to_float(d.get("prejuizo_rs", 0.0), errors=errors, campo="prejuizo_rs")),
+        2,
+    )
 
     periodicidade_raw = str(d.get("periodicidade_parcela") or "mensal").strip().lower()
     periodicidade = periodicidade_raw if periodicidade_raw in PERIODICIDADE_PARCELAS_ANO else "mensal"
@@ -310,6 +369,8 @@ def normalizar_divida_scr(raw: Dict[str, Any], n_years: int = 6) -> Dict[str, An
         "servico_anual_rs": servico_ano,
         "juros_anuais_rs": juros_ano,
         "amortizacao_anual_rs": amort_ano,
+        # Mensagens de parsing monetário (AUD-MET-04)
+        "avisos_parse": errors,
     }
 
 
@@ -320,6 +381,7 @@ def avaliar_restritivos_protocolo(
     total_prejuizo_rs: float = 0.0,
     autorizacao_scr_assinada: Optional[bool] = None,
     data_protocolo_ref: Optional[str] = None,
+    fase_processo: str = "",
 ) -> Dict[str, Any]:
     """Avalia restritivos cadastrais (SERASA/CADIN/CIOB/SCR), regra de consulta
     na data do protocolo e trava de rating de risco BASA (AA..H).
@@ -334,10 +396,32 @@ def avaliar_restritivos_protocolo(
        reconsulta no dia da geração/protocolo — ``Frm_GerarProposta.frm`` L28856).
     """
     r = restritivos if isinstance(restritivos, dict) else {}
-    informado = bool(r) or total_vencido_rs > 0.0 or total_prejuizo_rs > 0.0
+
+    # AUD-MET-16 (fail-closed): os totais vencido/prejuízo podem chegar como
+    # string pt-BR ("R$ 1.500"), NaN/inf ou tipo inesperado. Passam pelo parser
+    # único (numparse, AUD-MET-03); dado não finito/não parseável não pode zerar
+    # a trava §5.2 silenciosamente nem estourar TypeError/500 — vira bloqueio
+    # com alerta "revalidar consulta".
+    parse_errors_vp: List[str] = []
+    vencido_rs = round(
+        max(0.0, numparse.to_float(
+            total_vencido_rs, 0.0, errors=parse_errors_vp, campo="total_vencido_rs",
+        )),
+        2,
+    )
+    prejuizo_rs = round(
+        max(0.0, numparse.to_float(
+            total_prejuizo_rs, 0.0, errors=parse_errors_vp, campo="total_prejuizo_rs",
+        )),
+        2,
+    )
+    dados_vp_invalidos = bool(parse_errors_vp)
+
+    informado = bool(r) or vencido_rs > 0.0 or prejuizo_rs > 0.0 or dados_vp_invalidos
 
     data_consulta_raw = str(r.get("data_consulta") or "").strip() or None
     dt_consulta = _parse_date(data_consulta_raw)
+    data_consulta_invalida = bool(data_consulta_raw) and dt_consulta is None
 
     dt_protocolo = (
         _parse_date(r.get("data_protocolo"))
@@ -352,21 +436,33 @@ def avaliar_restritivos_protocolo(
     if dt_consulta is not None:
         dias_defasagem = (dt_protocolo - dt_consulta).days
         consulta_na_data = (dias_defasagem == 0)
-        consulta_vencida = (dias_defasagem > 0)
+        # AUD-MET-16: defasagem negativa (consulta no futuro) também é dado
+        # inconsistente — exige revalidação, não só consulta no passado.
+        consulta_vencida = (dias_defasagem != 0)
+    elif data_consulta_invalida:
+        # AUD-MET-16: data informada mas não parseável → fail-closed.
+        consulta_vencida = True
+        consulta_na_data = False
 
     serasa_ok = _to_optional_bool(r.get("serasa_ok"))
     cadin_ok = _to_optional_bool(r.get("cadin_ok"))
     ciob_ok = _to_optional_bool(r.get("ciob_ok"))
     scr_ok_input = _to_optional_bool(r.get("scr_ok"))
 
-    soma_vp = round(max(0.0, float(total_vencido_rs)) + max(0.0, float(total_prejuizo_rs)), 2)
+    soma_vp = round(vencido_rs + prejuizo_rs, 2)
     trava_vencido_prejuizo_ativa = soma_vp > 0.0
     scr_sn = "Sim" if trava_vencido_prejuizo_ativa or scr_ok_input is False else "Não"
     scr_ok = False if trava_vencido_prejuizo_ativa else scr_ok_input
 
-    rating_raw = str(r.get("rating_risco_basa") or r.get("rating") or "").strip().upper()
-    rating_valido = rating_raw if rating_raw in RATING_RISCO_BASA_REDUTOR else None
-    rating_invalido = bool(rating_raw and rating_valido is None)
+    # Rating lido de ``rating_risco_basa`` ou, se ausente/vazio, de ``rating``
+    # (None-check explícito: 0 é inválido, não ausente).
+    raw_rating = r.get("rating_risco_basa")
+    if raw_rating is None or (isinstance(raw_rating, str) and not raw_rating.strip()):
+        raw_rating = r.get("rating")
+    rating_status, rating_valido = _classificar_rating_basa(raw_rating)
+    rating_pendente = rating_status != "ok"
+    rating_raw = str(raw_rating).strip().upper() if raw_rating is not None else ""
+    rating_invalido = rating_status == "invalido"
     rating_redutor_fator = RATING_RISCO_BASA_REDUTOR.get(rating_valido) if rating_valido else None
     rating_redutor_pct = round(rating_redutor_fator * 100.0, 1) if rating_redutor_fator is not None else None
     trava_rating_bloqueado = bool(rating_valido in RATINGS_BLOQUEADOS)
@@ -388,14 +484,49 @@ def avaliar_restritivos_protocolo(
     elif scr_ok is False:
         restricoes_ativas.append("SCR")
 
+    # Em fase de contratação, titular sem rating calculável bloqueia o
+    # protocolo (MOTOR §6.1 #09/#25 — "titular sem risco calculado"); antes
+    # disso é pendência/alerta explícito, nunca silêncio.
+    fase = str(fase_processo or "").strip().lower()
+    trava_rating_ausente_contratacao = bool(rating_pendente and fase == "contratacao")
+
     bloqueado_cadastral = bool(restricoes_cadastrais or (scr_ok is False and not trava_vencido_prejuizo_ativa)) and not tratamento_atendido
     bloqueado_protocolo = (
         trava_vencido_prejuizo_ativa
         or trava_rating_bloqueado
         or bloqueado_cadastral
+        or trava_rating_ausente_contratacao
+        or dados_vp_invalidos
     )
 
+    pendencias_rating: List[str] = []
+    if rating_pendente and not trava_rating_ausente_contratacao and informado:
+        if rating_status == "sem_risco_calculado":
+            pendencias_rating.append(
+                "Titular consta 'sem risco calculado' no rating BASA — "
+                "solicitar o cálculo do rating de risco (AA..H / 1..9) junto à "
+                "agência antes da contratação (MOTOR §6.1 #09/#25)."
+            )
+        elif rating_status == "invalido":
+            pendencias_rating.append(
+                f"Rating de risco BASA '{rating_raw}' inválido — corrigir para a "
+                "escala oficial AA..H (ou 1..9) antes da contratação (MOTOR §6.1 #09/#25)."
+            )
+        else:
+            pendencias_rating.append(
+                "Rating de risco BASA do titular não informado — pendente antes "
+                "da contratação: informar rating AA..H (ou 1..9) junto à agência "
+                "(MOTOR §6.1 #09/#25)."
+            )
+
     motivos_bloqueio: List[str] = []
+    if dados_vp_invalidos:
+        motivos_bloqueio.append(
+            "Totais de vencido/prejuízo SCR com dado inválido ou não finito "
+            f"({'; '.join(parse_errors_vp)}) — a trava oficial "
+            "(vencido + prejuízo) > 0 (MOTOR §5.2) não pôde ser verificada; "
+            "fail-closed: revalidar a consulta SCR junto ao banco."
+        )
     if trava_vencido_prejuizo_ativa:
         motivos_bloqueio.append(
             f"SCR com saldo vencido/prejuízo ativo (R$ {soma_vp:,.2f} > 0 — SCR_SN='Sim', trava BASA M_ProcessarSCR)."
@@ -409,9 +540,41 @@ def avaliar_restritivos_protocolo(
         motivos_bloqueio.append(
             f"Restritivo cadastral ativo ({nomes}) sem tratamento formal 'ATENDIDO' na data do protocolo."
         )
+    if trava_rating_ausente_contratacao:
+        if rating_status == "sem_risco_calculado":
+            motivos_bloqueio.append(
+                "Titular sem risco calculado no rating BASA (MOTOR §6.1 #09/#25) — "
+                "contratação bloqueada até o cálculo do rating de risco."
+            )
+        elif rating_status == "invalido":
+            motivos_bloqueio.append(
+                f"Rating de risco BASA '{rating_raw}' inválido (fora da escala oficial "
+                "AA..H / 1..9) — contratação bloqueada (MOTOR §6.1 #09/#25)."
+            )
+        else:
+            motivos_bloqueio.append(
+                "Titular sem risco calculado — rating de risco BASA ausente "
+                "(MOTOR §6.1 #09/#25); contratação bloqueada até informar rating AA..H (1..9)."
+            )
 
     alertas: List[str] = []
-    if consulta_vencida and dt_consulta is not None:
+    if dados_vp_invalidos:
+        alertas.append(
+            "Totais de vencido/prejuízo SCR inválidos — revalidar a consulta "
+            "SCR antes de concluir a análise (MOTOR §5.2)."
+        )
+    if data_consulta_invalida:
+        alertas.append(
+            f"Data de consulta de restritivos inválida ('{data_consulta_raw}') — não foi "
+            "possível confirmar a reconsulta no dia do protocolo; revalidar SERASA/CADIN/CIOB/SCR."
+        )
+    elif consulta_vencida and dt_consulta is not None and (dias_defasagem or 0) < 0:
+        alertas.append(
+            f"Data de consulta de restritivos no futuro ({dt_consulta.isoformat()} vs protocolo "
+            f"{data_protocolo_iso}) — dado inconsistente; revalidar consulta SERASA/CADIN/CIOB/SCR "
+            "no dia do protocolo."
+        )
+    elif consulta_vencida and dt_consulta is not None:
         alertas.append(
             f"Consulta de restritivos desatualizada ({dt_consulta.isoformat()} vs protocolo {data_protocolo_iso}; "
             f"{dias_defasagem} dia(s) de defasagem) — BASA exige reconsulta SERASA/CADIN/CIOB/SCR no dia do protocolo."
@@ -428,6 +591,7 @@ def avaliar_restritivos_protocolo(
         alertas.append(
             f"Rating de risco BASA '{rating_valido}' aplica redutor normativo de teto de crédito para {rating_redutor_pct:.0f}% (FCR::PRINCIP!A436:D446)."
         )
+    alertas.extend(pendencias_rating)
 
     return {
         "informado": informado,
@@ -436,12 +600,16 @@ def avaliar_restritivos_protocolo(
         "dias_defasagem_consulta": dias_defasagem,
         "consulta_na_data_protocolo": consulta_na_data,
         "consulta_vencida": consulta_vencida,
+        "data_consulta_invalida": data_consulta_invalida,
+        "totais_vencido_prejuizo_invalidos": dados_vp_invalidos,
         "serasa_ok": serasa_ok,
         "cadin_ok": cadin_ok,
         "ciob_ok": ciob_ok,
         "scr_ok": scr_ok,
         "scr_sn": scr_sn,
         "rating_risco_basa": rating_valido,
+        "rating_status": rating_status,
+        "rating_pendente": rating_pendente,
         "rating_informado_raw": rating_raw or None,
         "rating_redutor_fator": rating_redutor_fator,
         "rating_redutor_pct": rating_redutor_pct,
@@ -449,6 +617,8 @@ def avaliar_restritivos_protocolo(
         "restricoes_ativas": restricoes_ativas,
         "trava_vencido_prejuizo_ativa": trava_vencido_prejuizo_ativa,
         "trava_rating_bloqueado": trava_rating_bloqueado,
+        "trava_rating_ausente_contratacao": trava_rating_ausente_contratacao,
+        "pendencias_rating": pendencias_rating,
         "bloqueado_por_restritivo_cadastral": bloqueado_cadastral,
         "bloqueado_protocolo": bloqueado_protocolo,
         "motivos_bloqueio": motivos_bloqueio,
@@ -466,6 +636,7 @@ def avaliar_endividamento_scr(
     n_years: int = 6,
     data_protocolo_ref: Optional[str] = None,
     deduzir_divida_previa_cfads: bool = True,
+    fase_processo: str = "",
 ) -> Dict[str, Any]:
     """Consolida o Quadro de Endividamento SCR (12 colunas oficiais), projeção do
     serviço anual da dívida prévia para CFADS/CAPAG e avaliação de restritivos BASA."""
@@ -506,6 +677,7 @@ def avaliar_endividamento_scr(
         total_prejuizo_rs=total_prejuizo,
         autorizacao_scr_assinada=autorizacao_scr_assinada,
         data_protocolo_ref=data_protocolo_ref,
+        fase_processo=fase_processo,
     )
 
     scr_db = str(scr_data_base or "").strip() or None
@@ -517,7 +689,14 @@ def avaliar_endividamento_scr(
     )
     deducao_efetiva = bool(deduzir_divida_previa_cfads and any(v > 0.0 for v in servico_anual))
 
+    alertas_parse = [
+        f"Contrato {i + 1} ({d['banco'] or 'banco não informado'}): {msg}"
+        for i, d in enumerate(dividas)
+        for msg in (d.get("avisos_parse") or [])
+    ]
+
     return {
+        "alertas_parse": alertas_parse,
         "ativo": ativo,
         "deduzir_divida_previa_cfads": deducao_efetiva,
         "scr_data_base": scr_db,

@@ -15,6 +15,8 @@ from fastapi.testclient import TestClient
 from src import gdocs_export as gdoc
 from src.api import app
 
+pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
+
 PROJECT_ID = "11111111-2222-3333-4444-555555555555"
 GOOGLE_ENV = {
     "GOOGLE_OAUTH_CLIENT_ID": "cid-teste.apps.googleusercontent.com",
@@ -259,6 +261,19 @@ def test_export_sem_credenciais_propaga_503():
     assert out["ok"] is False and out["status"] == 503
 
 
+def test_export_default_share_e_restricted(google_env, monkeypatch):
+    """AUD-CONF-04: sem ``share`` explícito o export NÃO concede permissão
+    pública — o Doc fica restrito à conta Google da equipe (nenhuma chamada
+    a /permissions)."""
+    import inspect
+    assert inspect.signature(gdoc.export_html_to_google_doc).parameters["share"].default == "restricted"
+    calls = []
+    monkeypatch.setattr(gdoc.httpx, "post", _fake_google_ok(calls))
+    out = gdoc.export_html_to_google_doc("t", "<html/>")
+    assert out["ok"] and out["share"] == "restricted"
+    assert not [c for c in calls if "/permissions" in c["url"]]
+
+
 def test_export_falha_permissao_retorna_doc_restrito(google_env, monkeypatch):
     def fake_post(url, **kw):
         if url == gdoc.GOOGLE_TOKEN_URL:
@@ -270,7 +285,7 @@ def test_export_falha_permissao_retorna_doc_restrito(google_env, monkeypatch):
         raise AssertionError(url)
 
     monkeypatch.setattr(gdoc.httpx, "post", fake_post)
-    out = gdoc.export_html_to_google_doc("t", "<html/>")
+    out = gdoc.export_html_to_google_doc("t", "<html/>", share="anyone_writer")
     assert out["ok"] is True
     assert out["document_id"] == "doc-9"
     assert out["share"] == "restricted"
@@ -298,9 +313,27 @@ def test_endpoint_direto_200(google_env, monkeypatch, client):
     assert data["ok"] and data["document_id"] == "doc-123"
     assert data["kind"] == "carta_consulta"
     assert "Carta Consulta" in data["titulo"]
+    # AUD-CONF-04: sem share explícito o endpoint defaulta a restricted —
+    # nenhuma chamada a /permissions.
+    assert data["share"] == "restricted"
+    assert not [c for c in calls if "/permissions" in c["url"]]
     # Upload carrega o HTML oficial da Carta Consulta
     up = [c for c in calls if c["url"] == gdoc.GOOGLE_DRIVE_UPLOAD_URL][0]
     assert "Carta Consulta" in up["content"].decode("utf-8")
+
+
+def test_endpoint_direto_anyone_writer_apenas_optin(google_env, monkeypatch, client):
+    """``share=anyone_writer`` continua disponível, mas somente por opt-in
+    explícito na query — nunca como default (AUD-CONF-04)."""
+    calls = []
+    monkeypatch.setattr(gdoc.httpx, "post", _fake_google_ok(calls))
+    resp = client.post("/projects/export/google-doc?share=anyone_writer",
+                       json={"inputs": {}})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["ok"] and data["share"] == "anyone_writer"
+    perm = [c for c in calls if "/permissions" in c["url"]][0]
+    assert perm["json"] == {"type": "anyone", "role": "writer"}
 
 
 def test_endpoint_direto_valida_kind_e_share(client):
@@ -341,6 +374,9 @@ def test_endpoint_persistido_200(google_env, monkeypatch, client):
     assert data["kind"] == "definitivo"
     assert data["project_id"] == PROJECT_ID
     assert PROJECT_ID[:8] in data["titulo"]
+    # AUD-CONF-04: default restricted — sem chamada a /permissions.
+    assert data["share"] == "restricted"
+    assert not [c for c in calls if "/permissions" in c["url"]]
     up = [c for c in calls if c["url"] == gdoc.GOOGLE_DRIVE_UPLOAD_URL][0]
     assert "Projeto Definitivo" in up["content"].decode("utf-8")
 

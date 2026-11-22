@@ -2,14 +2,18 @@
 
 Sessão: JWT emitido pelo Supabase Auth (e-mail/senha). O backend valida o
 token em ``/auth/v1/user`` e busca o papel do operador na tabela
-``operadores``. Os dados de processos passam a ser acessados com o **JWT do
-próprio operador** (RLS authenticated) — não mais com a chave anon.
+``operadores`` com **service_role** (a tabela não é legível por ``anon`` —
+AUD-CONF-05); sem a chave privilegiada, o JWT do próprio operador
+(``authenticated``) é o fallback, coberto pela policy ``operadores_api``.
+Os dados de processos são acessados com o **JWT do próprio operador**
+(RLS authenticated) — não mais com a chave anon.
 
 Papéis (hierarquia crescente): leitor < operador < supervisor < admin.
 """
 
 from __future__ import annotations
 
+import functools
 import os
 from dataclasses import dataclass
 from typing import Optional
@@ -67,6 +71,7 @@ class AuthCtx:
         return self.operador.get("papel", "leitor")
 
 
+@functools.lru_cache(maxsize=None)
 def require_role(min_role: str):
     """Dependência FastAPI: exige sessão válida e papel >= ``min_role``."""
     async def dep(authorization: Optional[str] = Header(None)) -> AuthCtx:
@@ -89,8 +94,12 @@ def require_role(min_role: str):
             raise HTTPException(status_code=401,
                                 detail="Sessão inválida ou expirada — faça login novamente.")
         client = base.with_token(token)
+        # AUD-CONF-05: 'operadores' não é mais legível por anon — a consulta
+        # de papel usa service_role quando configurada; sem a chave, o JWT do
+        # próprio operador (authenticated) basta via policy operadores_api.
+        lookup = db.get_service_role_client() or client
         try:
-            ops = client.select("operadores", {
+            ops = lookup.select("operadores", {
                 "user_id": f"eq.{user['id']}", "ativo": "eq.true"})
         except httpx.HTTPError as exc:
             raise HTTPException(status_code=502,

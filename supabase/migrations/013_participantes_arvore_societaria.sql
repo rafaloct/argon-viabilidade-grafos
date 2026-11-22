@@ -7,6 +7,9 @@
 --         conhecimento/06-declaracoes-termos-comprovacao-e-dossie-spdoc.md §2;
 --         docs/design/MODELO-DADOS-OFICIAL-BASA.md §4.1 & §5.2.
 -- Segurança: RLS habilitado; escrita restrita a service_role (padrão pós-M10).
+-- AUD-CONF-03: leitura `authenticated` restrita a operadores ativos da equipe
+-- (gate mínimo); a migration 014 substitui por posse por projeto
+-- (viabilidade_graph.project_operadores + is_project_member).
 
 CREATE SCHEMA IF NOT EXISTS viabilidade_graph;
 
@@ -122,7 +125,12 @@ CREATE POLICY "authenticated_read_project_capital_structure"
     ON viabilidade_graph.project_capital_structure
     FOR SELECT
     TO authenticated
-    USING (true);
+    USING (EXISTS (
+        SELECT 1
+        FROM viabilidade_graph.operadores o
+        WHERE o.user_id = auth.uid()
+          AND o.ativo
+    ));
 
 DROP POLICY IF EXISTS "service_role_full_access_project_capital_structure" ON viabilidade_graph.project_capital_structure;
 CREATE POLICY "service_role_full_access_project_capital_structure"
@@ -137,7 +145,12 @@ CREATE POLICY "authenticated_read_project_participants"
     ON viabilidade_graph.project_participants
     FOR SELECT
     TO authenticated
-    USING (true);
+    USING (EXISTS (
+        SELECT 1
+        FROM viabilidade_graph.operadores o
+        WHERE o.user_id = auth.uid()
+          AND o.ativo
+    ));
 
 DROP POLICY IF EXISTS "service_role_full_access_project_participants" ON viabilidade_graph.project_participants;
 CREATE POLICY "service_role_full_access_project_participants"
@@ -152,7 +165,12 @@ CREATE POLICY "authenticated_read_project_economic_group"
     ON viabilidade_graph.project_economic_group
     FOR SELECT
     TO authenticated
-    USING (true);
+    USING (EXISTS (
+        SELECT 1
+        FROM viabilidade_graph.operadores o
+        WHERE o.user_id = auth.uid()
+          AND o.ativo
+    ));
 
 DROP POLICY IF EXISTS "service_role_full_access_project_economic_group" ON viabilidade_graph.project_economic_group;
 CREATE POLICY "service_role_full_access_project_economic_group"

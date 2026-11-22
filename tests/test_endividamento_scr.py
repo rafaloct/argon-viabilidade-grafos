@@ -94,7 +94,7 @@ def test_golden_master_intacto_com_defaults_vazios_scr():
     assert scr["restritivos"]["bloqueado_protocolo"] is False
 
     review = build_credit_review(res_cor, inp_cor)
-    assert review["parecer"] == PARECER_SEGUIR
+    assert review["parecer"] == PARECER_RESSALVAS  # AUD-MET-04: garantias Check_up NAO_CONFORME
     assert review["resumo"]["scr_ativo"] is False
     assert review["resumo"]["scr_bloqueado_protocolo"] is False
 
@@ -282,7 +282,7 @@ def test_ratings_aa_a_c_elegiveis_com_redutor_oficial(rating_ok, redutor_esperad
     assert rest["rating_redutor_fator"] == redutor_esperado
 
     review = build_credit_review(res, inp)
-    assert review["parecer"] == PARECER_SEGUIR
+    assert review["parecer"] == PARECER_RESSALVAS  # AUD-MET-04: garantias Check_up NAO_CONFORME
     if rating_ok in ("A", "B", "C"):
         assert any("reduz teto financiável" in a["item"] for a in review["atencao_geral"])
 

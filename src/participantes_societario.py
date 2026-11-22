@@ -25,7 +25,7 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
-from src import legal
+from src import legal, numparse
 
 # Códigos oficiais de participação (Frm_Participantes.frm / PesquisaCodParticControper)
 PAPEIS_CONTROPER_CODIGO: Dict[str, int] = {
@@ -150,37 +150,17 @@ def _only_digits(value: Any) -> str:
     return re.sub(r"\D", "", str(value or ""))
 
 
-def _to_float(val: Any, default: float = 0.0) -> float:
-    if val is None or isinstance(val, bool):
-        return default
-    if isinstance(val, (int, float)):
-        return float(val) if val == val else default
-    txt = str(val).strip().replace("R$", "").replace("%", "").strip()
-    if not txt:
-        return default
-    if "," in txt and "." in txt:
-        if txt.rfind(",") > txt.rfind("."):
-            txt = txt.replace(".", "").replace(",", ".")
-        else:
-            txt = txt.replace(",", "")
-    elif "," in txt:
-        txt = txt.replace(",", ".")
-    try:
-        out = float(txt)
-        return out if out == out else default
-    except ValueError:
-        return default
+def _to_float(val: Any, default: float = 0.0, **kw: Any) -> float:
+    return numparse.to_float(val, default, **kw)
 
 
-def _to_optional_float(val: Any) -> Optional[float]:
+def _to_optional_float(val: Any, **kw: Any) -> Optional[float]:
     if val is None or val == "" or isinstance(val, bool):
         return None
-    if isinstance(val, (int, float)):
-        return float(val) if val == val else None
-    txt = str(val).strip().replace("R$", "").replace("%", "").strip()
-    if not txt:
+    try:
+        return numparse.parse_number(val, **kw)
+    except ValueError:
         return None
-    return _to_float(txt, 0.0)
 
 
 def _to_optional_bool(val: Any) -> Optional[bool]:
@@ -262,7 +242,8 @@ def normalizar_participante(raw: Any, idx: int = 0) -> Dict[str, Any]:
     nao_servidor_federal = _to_optional_bool(d.get("nao_servidor_federal"))
 
     part_pct = _to_optional_float(
-        d.get("participacao_pct") if d.get("participacao_pct") is not None else d.get("pct_participacao")
+        d.get("participacao_pct") if d.get("participacao_pct") is not None else d.get("pct_participacao"),
+        dot_thousands=False,
     )
     part_rs = _to_optional_float(
         d.get("participacao_rs") if d.get("participacao_rs") is not None else d.get("valor_participacao_rs")
@@ -341,7 +322,7 @@ def merge_grupo_economico(
             continue
         if chave:
             vistos.add(chave)
-        pct = _to_float(d.get("pct_participacao"), 0.0)
+        pct = _to_float(d.get("pct_participacao"), 0.0, dot_thousands=False)
         ingerencia = bool(d.get("ingerencia") or d.get("ingerencia_bool") or False)
         rob = max(0.0, _to_float(d.get("rob_anual_rs") or d.get("rob_rs"), 0.0))
         combinado.append(

@@ -17,6 +17,13 @@ def _no_supabase_key(monkeypatch):
     monkeypatch.delenv("SUPABASE_KEY", raising=False)
 
 
+@pytest.fixture(autouse=True)
+def _allow_free_tier_pii(monkeypatch):
+    # Estes testes exercitam o contrato HTTP/STT, não a fronteira de PII;
+    # a recusa de :free a áudio é coberta em tests/test_pii_llm_boundary.py.
+    monkeypatch.setenv("AI_ALLOW_FREE_TIER_PII", "true")
+
+
 @pytest.fixture()
 def client():
     return TestClient(app)
@@ -98,8 +105,10 @@ def test_transcribe_audio_ok_sends_input_audio(monkeypatch):
     ("audio/webm", "webm"),
     ("audio/ogg", "ogg"),
     ("audio/webm;codecs=opus", "webm"),
-    ("application/octet-stream", "wav"),
-    ("", "wav"),
+    ("application/octet-stream", None),
+    ("audio/aac", None),
+    ("audio/mp4", None),
+    ("", None),
 ])
 def test_audio_format_for_media_type(media_type, fmt):
     assert audio_transcribe.audio_format_for_media_type(media_type) == fmt
@@ -198,6 +207,23 @@ def test_voice_extract_audio_too_large_returns_413(client, monkeypatch):
         "media_type": "audio/wav",
     })
     assert res.status_code == 413
+
+
+def test_voice_extract_audio_mime_desconhecido_returns_415(client, monkeypatch):
+    """AUD-MET-18: MIME fora da allowlist nunca vira wav silencioso — 415."""
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    chamadas = []
+    monkeypatch.setattr(
+        "httpx.post",
+        lambda *a, **kw: chamadas.append(1) or _FakeResp("x"),
+    )
+    for mt in ("audio/aac", "audio/mp4", "application/octet-stream"):
+        res = client.post("/ai/voice-extract-audio", json={
+            "audio_base64": base64.b64encode(b"fake").decode(),
+            "media_type": mt,
+        })
+        assert res.status_code == 415, (mt, res.status_code)
+    assert not chamadas, "STT chamado com media_type fora da allowlist"
 
 
 def test_voice_extract_audio_bad_base64_returns_422(client, monkeypatch):

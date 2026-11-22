@@ -20,6 +20,8 @@ from src.api import app
 from src.engine import MinimumViableProjectInputs
 from src.socioambiental import DISCLAIMER_PRE_CHECK
 
+pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
+
 PROJECT_ID = "11111111-2222-3333-4444-555555555555"
 CNPJ_TESTE = "12.345.678/0001-90"
 

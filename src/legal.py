@@ -84,6 +84,69 @@ PERCENTUAL_MINIMO_COLIGADA_GRUPO = 10.0  # >= 10% do capital social ou ingerênc
 FATOR_REDUTOR_RABAP_50 = 0.50
 LIMIAR_COOPERATIVA_PCT = 70.0  # >= 70% do quadro social ativo; 1 Grande contamina
 
+# ---------------------------------------------------------------------------
+# Padrões oficiais de capacidade de pagamento (DSCR / comprometimento) e de
+# cobertura de garantias — fonte normativa única por linha de crédito
+# (MOTOR-OFICIAL-BASA.md §4.2 Cap_Pag!V27 / CRÍTICA!AB13, §6.2 PRINCIP!C402:D418
+# e PRONAF Consolidado V1.1 p. 26). Consumidos por engine.py, checkup_basa.py,
+# despacho_agencia.py, credit_review.py e pelos textos de ajuda (coach /
+# contextual_help) — nenhum texto deve afirmar um único número como regra geral.
+# ---------------------------------------------------------------------------
+
+# Política interna da plataforma (praxe FNO/BNDES — input dscr_minimo_politica)
+PISO_DSCR_POLITICA_INTERNA_PADRAO = 1.30
+
+# Comprometimento máximo da disponibilidade bruta (trava oficial Check_up)
+TETO_COMPROMETIMENTO_DISPONIBILIDADE_FNO_PCT = 70.0
+TETO_COMPROMETIMENTO_DISPONIBILIDADE_PRONAF_PCT = 80.0
+DSCR_MINIMO_EQUIVALENTE_FNO = round(100.0 / TETO_COMPROMETIMENTO_DISPONIBILIDADE_FNO_PCT, 2)  # 1,43
+DSCR_MINIMO_EQUIVALENTE_PRONAF = round(100.0 / TETO_COMPROMETIMENTO_DISPONIBILIDADE_PRONAF_PCT, 2)  # 1,25
+
+# Pisos de cobertura de garantias por linha (MOTOR §6.2)
+PISO_COBERTURA_GARANTIA_FNO_PCT = 130.0
+PISO_COBERTURA_GARANTIA_CUSTEIO_HIPOTECA_PCT = 100.0
+PISO_COBERTURA_GARANTIA_OUTRAS_FONTES_PCT = 167.0
+LIMIAR_PRONAF_FAIXA1_RS = 30_000.0
+LIMIAR_PRONAF_FAIXA2_RS = 60_000.0
+PISO_PRONAF_FAIXA2_PCT = 50.0
+PISO_PRONAF_FAIXA3_PCT = 65.0
+PISO_PRONAF_ALIENACAO_OU_INADIMP_PCT = 100.0
+LIMIAR_INADIMPLENCIA_MUNICIPIO_PRONAF_PCT = 8.0
+
+RESUMO_PISOS_COBERTURA_GARANTIA_LINHAS = (
+    f"{PISO_COBERTURA_GARANTIA_FNO_PCT:.0f}% do saldo devedor no FNO em geral, "
+    f"{PISO_COBERTURA_GARANTIA_CUSTEIO_HIPOTECA_PCT:.0f}% no custeio com hipoteca "
+    f"integral, {PISO_COBERTURA_GARANTIA_OUTRAS_FONTES_PCT:.0f}% em fontes não-FNO "
+    "e faixas de 0% a 100% no PRONAF conforme o valor da operação"
+)
+
+
+def resumo_piso_cobertura_garantia_linha(programa_fomento: str = "") -> str:
+    """Texto pt-BR do piso de cobertura de garantia da linha informada.
+
+    Parametriza os textos de ajuda pela linha de crédito em vez de afirmar
+    um único número (AUD-MET-17): FNO geral 130%, custeio com hipoteca
+    integral 100%, fontes não-FNO 167%, PRONAF por faixa de valor.
+    """
+    prog = (programa_fomento or "").strip().upper()
+    if "PRONAF" in prog:
+        faixa1 = f"R$ {LIMIAR_PRONAF_FAIXA1_RS:,.0f}".replace(",", ".")
+        faixa2 = f"R$ {LIMIAR_PRONAF_FAIXA2_RS:,.0f}".replace(",", ".")
+        return (
+            f"0% (dispensa até {faixa1}), "
+            f"{PISO_PRONAF_FAIXA2_PCT:.0f}% até {faixa2}, "
+            f"{PISO_PRONAF_FAIXA3_PCT:.0f}% acima disso, ou "
+            f"{PISO_PRONAF_ALIENACAO_OU_INADIMP_PCT:.0f}% com alienação fiduciária/"
+            f"inadimplência municipal >= {LIMIAR_INADIMPLENCIA_MUNICIPIO_PRONAF_PCT:.0f}%"
+        )
+    if not prog or "FNO" in prog:
+        return (
+            f"{PISO_COBERTURA_GARANTIA_FNO_PCT:.0f}% do saldo devedor "
+            f"({PISO_COBERTURA_GARANTIA_CUSTEIO_HIPOTECA_PCT:.0f}% no custeio com "
+            "hipoteca que cobre integralmente o financiamento)"
+        )
+    return f"{PISO_COBERTURA_GARANTIA_OUTRAS_FONTES_PCT:.0f}% do saldo devedor (fontes não-FNO)"
+
 FONTE_NORMATIVA_ENQUADRAMENTO = (
     "conhecimento/01-linhas-fomento-basa-elegibilidade.md §2.1–2.2 e §3; "
     "MOTOR-OFICIAL-BASA.md §6.3 (1-AmazoniaRural.xlsm::PRINCIP!B528:I560, C194); "

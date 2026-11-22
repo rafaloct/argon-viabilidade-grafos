@@ -208,6 +208,7 @@ def test_contrato_audio_endpoint_para_ui(client, monkeypatch):
         return resp
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
+    monkeypatch.setenv("AI_ALLOW_FREE_TIER_PII", "true")
     monkeypatch.setattr(httpx, "post", _fake_post)
     res = client.post("/ai/voice-extract-audio", json={
         "audio_base64": base64.b64encode(b"fake").decode(),

@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import uuid
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from src.domain_fco import (
@@ -31,7 +31,7 @@ from src.domain_fco import (
     compile_entities_to_dag_inputs,
 )
 from src.engine import FinancialViabilityDAG
-from src import documents
+from src import auth, documents
 
 router = APIRouter(prefix="/api/v1", tags=["FCO Ponta a Ponta (API v1)"])
 
@@ -84,7 +84,7 @@ class SubmitProjectRequest(BaseModel):
     bank_name: str = "Banco da Amazônia (BASA) / FNO ou Banco do Brasil (FCO)"
 
 
-@router.post("/projects")
+@router.post("/projects", dependencies=[Depends(auth.require_role("operador"))])
 def create_project(body: CreateProjectRequest) -> Dict[str, Any]:
     """Cria um novo projeto empresarial ou clona um template setorial calibrado."""
     pid = str(uuid.uuid4())
@@ -126,7 +126,7 @@ def create_project(body: CreateProjectRequest) -> Dict[str, Any]:
     }
 
 
-@router.get("/projects/{project_id}")
+@router.get("/projects/{project_id}", dependencies=[Depends(auth.require_role("leitor"))])
 def get_project(project_id: str) -> Dict[str, Any]:
     """Retorna os dados completos do projeto e suas entidades relacionais."""
     entities = _PROJECTS_STORE.get(project_id)
@@ -151,7 +151,7 @@ def get_project(project_id: str) -> Dict[str, Any]:
     }
 
 
-@router.put("/projects/{project_id}/participants")
+@router.put("/projects/{project_id}/participants", dependencies=[Depends(auth.require_role("operador"))])
 def update_participants_and_group(project_id: str, body: UpdateParticipantsRequest) -> Dict[str, Any]:
     """Atualiza multi-participantes, árvore do grupo econômico e capital social (GAP-06)."""
     entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
@@ -179,7 +179,7 @@ def update_participants_and_group(project_id: str, body: UpdateParticipantsReque
     }
 
 
-@router.put("/projects/{project_id}/capex-items")
+@router.put("/projects/{project_id}/capex-items", dependencies=[Depends(auth.require_role("operador"))])
 def update_capex_items(project_id: str, body: UpdateCapexRequest) -> Dict[str, Any]:
     """CRUD em lote de itens de CAPEX (Obras, Máquinas, Móveis e Terreno)."""
     entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
@@ -189,7 +189,7 @@ def update_capex_items(project_id: str, body: UpdateCapexRequest) -> Dict[str, A
     return {"project_id": project_id, "total_items": len(body.items), "status": "updated"}
 
 
-@router.put("/projects/{project_id}/bom-and-ramp")
+@router.put("/projects/{project_id}/bom-and-ramp", dependencies=[Depends(auth.require_role("operador"))])
 def update_bom_and_ramp(project_id: str, body: UpdateBOMAndRampRequest) -> Dict[str, Any]:
     """Atualiza produtos, ficha técnica (BOM), curva de rampa e embalagens."""
     entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
@@ -202,7 +202,7 @@ def update_bom_and_ramp(project_id: str, body: UpdateBOMAndRampRequest) -> Dict[
     return {"project_id": project_id, "status": "updated"}
 
 
-@router.put("/projects/{project_id}/labor-and-taxes")
+@router.put("/projects/{project_id}/labor-and-taxes", dependencies=[Depends(auth.require_role("operador"))])
 def update_labor_and_taxes(project_id: str, body: UpdateLaborAndTaxesRequest) -> Dict[str, Any]:
     """Atualiza quadro de pessoal (MOD/MOI/Pró-labore) e alíquotas tributárias."""
     entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
@@ -213,7 +213,7 @@ def update_labor_and_taxes(project_id: str, body: UpdateLaborAndTaxesRequest) ->
     return {"project_id": project_id, "status": "updated"}
 
 
-@router.put("/projects/{project_id}/working-capital")
+@router.put("/projects/{project_id}/working-capital", dependencies=[Depends(auth.require_role("operador"))])
 def update_working_capital(project_id: str, body: UpdateWorkingCapitalRequest) -> Dict[str, Any]:
     """Atualiza prazos médios operacionais e parâmetros de capital de giro."""
     entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
@@ -223,7 +223,7 @@ def update_working_capital(project_id: str, body: UpdateWorkingCapitalRequest) -
     return {"project_id": project_id, "status": "updated"}
 
 
-@router.post("/projects/{project_id}/calculate")
+@router.post("/projects/{project_id}/calculate", dependencies=[Depends(auth.require_role("operador"))])
 def calculate_project_dag(
     project_id: str,
     legacy_mode: bool = Query(False, description="Se True, reproduz as 7 distorções da planilha legada"),
@@ -267,7 +267,7 @@ def calculate_project_dag(
     }
 
 
-@router.post("/projects/{project_id}/submit")
+@router.post("/projects/{project_id}/submit", dependencies=[Depends(auth.require_role("operador"))])
 def submit_project(project_id: str, body: SubmitProjectRequest) -> Dict[str, Any]:
     """
     Transiciona a máquina de estados (DRAFT -> VALIDATED -> CARTA_CONSULTA_READY -> SUBMITTED),

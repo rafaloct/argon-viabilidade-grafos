@@ -94,6 +94,7 @@ def _warm_opportunities_feed() -> None:
 
 @asynccontextmanager
 async def _lifespan(app: FastAPI):
+    aws_bedrock.assert_guardrail_policy()
     threading.Thread(target=_warm_opportunities_feed, daemon=True).start()
     yield
 
@@ -365,6 +366,10 @@ def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
                 f"{CURVA_MAX_LEN} anos (recebido: {len(curva)})"
             ),
         )
+    try:
+        inp.validate()
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return inp
 
 
@@ -651,7 +656,7 @@ def projects_evaluate(
     return result
 
 
-@app.delete("/projects/{project_id}")
+@app.delete("/projects/{project_id}", dependencies=[Depends(auth.require_role("supervisor"))])
 def delete_project(project_id: str) -> dict:
     client = db.get_client()
     if client is None:
@@ -669,7 +674,7 @@ def delete_project(project_id: str) -> dict:
     return {"deleted": True, "project_id": project_id}
 
 
-@app.get("/projects/{project_id}/documents")
+@app.get("/projects/{project_id}/documents", dependencies=[Depends(auth.require_role("leitor"))])
 def project_documents(
     project_id: str,
     kind: str = Query("carta_consulta"),
@@ -781,7 +786,7 @@ def _documentacao_payload(project_id: str, row: dict) -> dict:
     }
 
 
-@app.get("/projects/{project_id}/documentacao")
+@app.get("/projects/{project_id}/documentacao", dependencies=[Depends(auth.require_role("leitor"))])
 def project_documentacao(project_id: str) -> dict:
     """Dossiê de protocolo do projeto: o que falta, como obter cada documento
     (canal, custo, prazo, quem preenche), o que a plataforma já gerou e o
@@ -798,7 +803,7 @@ def project_documentacao(project_id: str) -> dict:
     return _documentacao_payload(project_id, rows[0])
 
 
-@app.post("/projects/{project_id}/documentacao")
+@app.post("/projects/{project_id}/documentacao", dependencies=[Depends(auth.require_role("operador"))])
 def project_documentacao_status(project_id: str, body: DocStatusRequest) -> dict:
     """Atualiza o status de um documento do dossiê (pendente → em_andamento
     → pronto | dispensado), persistido em ``documentacao_status``."""
@@ -850,18 +855,27 @@ def _public_anon_key() -> str:
     ).strip()
     if not key:
         return ""
+    # Deny by default (AUD-CONF-01): só expõe o que comprova ser anon.
+    if key.startswith("sb_publishable_"):
+        return key  # formato novo do Supabase = equivalente da anon key
     try:
-        payload = key.split(".")[1]
-        payload += "=" * (-len(payload) % 4)
+        parts = key.split(".")
+        if len(parts) != 3:
+            raise ValueError("não é JWT de 3 partes")
+        payload = parts[1] + "=" * (-len(parts[1]) % 4)
         role = json.loads(base64.urlsafe_b64decode(payload)).get("role")
-        if role != "anon":
-            logger.error(
-                "/config/public: chave Supabase com role=%r não é anon — não exposta",
-                role,
-            )
-            return ""
     except Exception:
-        pass  # não-JWT: expõe como está (compat)
+        logger.error(
+            "/config/public: chave Supabase em formato não reconhecido como "
+            "anon (JWT role=anon ou sb_publishable_*) — não exposta"
+        )
+        return ""
+    if role != "anon":
+        logger.error(
+            "/config/public: chave Supabase com role=%r não é anon — não exposta",
+            role,
+        )
+        return ""
     return key
 
 
@@ -1858,6 +1872,15 @@ async def ai_voice_extract_audio(request: Request) -> dict:
             )
         media_type = str(body.get("media_type") or "audio/wav")
 
+    if audio_transcribe.audio_format_for_media_type(media_type) is None:
+        raise HTTPException(
+            status_code=415,
+            detail=(
+                f"Tipo de mídia de áudio não suportado para transcrição: "
+                f"{media_type!r}. Envie um de: audio/wav, audio/mpeg, "
+                "audio/mp3, audio/webm, audio/ogg."
+            ),
+        )
     if not audio_bytes:
         raise HTTPException(status_code=422, detail="Payload de áudio vazio.")
     if len(audio_bytes) > _AUDIO_MAX_BYTES:
@@ -2454,7 +2477,7 @@ def _efno_422(exc: documents.EFNOPendenciaCadastral) -> HTTPException:
     })
 
 
-@app.get("/projects/{project_id}/export/e-fno")
+@app.get("/projects/{project_id}/export/e-fno", dependencies=[Depends(auth.require_role("leitor"))])
 def project_export_efno(project_id: str, confirmar_sem_cnpj: bool = False) -> dict:
     """Exportador oficial compatível com e-FNO do Banco da Amazônia para projeto persistido (Milestone M14)."""
     client = db.get_client()
@@ -2495,7 +2518,7 @@ def projects_export_efno_direct(body: EvaluateRequest, confirmar_sem_cnpj: bool 
         raise _efno_422(exc)
 
 
-@app.get("/projects/{project_id}/export/xlsx")
+@app.get("/projects/{project_id}/export/xlsx", dependencies=[Depends(auth.require_role("leitor"))])
 def project_export_xlsx(project_id: str):
     """Exporta dossiê completo de viabilidade em planilha Excel (.xlsx) com as 9 seções do documento legado em abas auditadas."""
     client = db.get_client()
@@ -2525,7 +2548,7 @@ def project_export_xlsx(project_id: str):
     )
 
 
-@app.get("/projects/{project_id}/export/pacote")
+@app.get("/projects/{project_id}/export/pacote", dependencies=[Depends(auth.require_role("leitor"))])
 def project_export_pacote(project_id: str):
     """Pacote completo de export (ZIP): workbook .xlsx + deck .pptx +
     Projeto Definitivo/Carta Consulta .pdf + Carta Consulta .html +
@@ -2622,10 +2645,12 @@ def _gdoc_html_and_titulo(kpis: Dict[str, Any], inp: Any, kind: str,
 def projects_export_google_doc_direct(
     body: EvaluateRequest,
     kind: Literal["carta_consulta", "definitivo"] = Query("definitivo"),
-    share: Literal["anyone_writer", "anyone_reader", "restricted"] = Query("anyone_writer"),
+    share: Literal["anyone_writer", "anyone_reader", "restricted"] = Query("restricted"),
 ) -> dict:
-    """Gera a Carta Consulta ou o Projeto Definitivo como Google Doc editável
-    com link compartilhável, a partir de inputs diretos do simulador.
+    """Gera a Carta Consulta ou o Projeto Definitivo como Google Doc,
+    a partir de inputs diretos do simulador. Compartilhamento padrão:
+    ``restricted``; ``anyone_writer`` somente por opt-in explícito
+    (AUD-CONF-04).
 
     Registrado antes de ``/projects/{project_id}/export/google-doc`` para que
     o segmento fixo ``export`` não seja capturado como project_id.
@@ -2642,14 +2667,16 @@ def projects_export_google_doc_direct(
     return exp
 
 
-@app.post("/projects/{project_id}/export/google-doc")
+@app.post("/projects/{project_id}/export/google-doc", dependencies=[Depends(auth.require_role("operador"))])
 def project_export_google_doc(
     project_id: str,
     kind: Literal["carta_consulta", "definitivo"] = Query("definitivo"),
-    share: Literal["anyone_writer", "anyone_reader", "restricted"] = Query("anyone_writer"),
+    share: Literal["anyone_writer", "anyone_reader", "restricted"] = Query("restricted"),
 ) -> dict:
     """Gera a Carta Consulta ou o Projeto Definitivo de um projeto persistido
-    como Google Doc editável com link compartilhável (pipeline projeto → Drive)."""
+    como Google Doc (pipeline projeto → Drive). Compartilhamento padrão:
+    ``restricted``; ``anyone_writer`` somente por opt-in explícito
+    (AUD-CONF-04)."""
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)
@@ -2731,7 +2758,7 @@ def projects_credit_review_direct(
     return review
 
 
-@app.get("/projects/{project_id}/credit-review")
+@app.get("/projects/{project_id}/credit-review", dependencies=[Depends(auth.require_role("leitor"))])
 def project_credit_review(project_id: str, formato: Literal["json", "md"] = Query("json")):
     """Parecer pré-protocolo de due diligence de crédito para projeto persistido.
 
@@ -2798,7 +2825,7 @@ def projects_socioambiental_pre_check_direct(
     return packet
 
 
-@app.get("/projects/{project_id}/socioambiental-pre-check")
+@app.get("/projects/{project_id}/socioambiental-pre-check", dependencies=[Depends(auth.require_role("leitor"))])
 def project_socioambiental_pre_check(project_id: str, formato: Literal["json", "md"] = Query("json")):
     """Pré-checklist socioambiental para projeto persistido.
 
@@ -2880,6 +2907,8 @@ def projects_run_e2e_cycle(body: E2ECycleRequest) -> dict:
         models_used["extraction"] = ext.engine
         extraction_result = ext.model_dump()
         for node in ext.extracted_nodes:
+            if node.requer_confirmacao:
+                continue  # valor sem lastro no relato — não entra no motor sem confirmação
             if node.node_key not in merged_inputs or merged_inputs.get(node.node_key) in (None, ""):
                 merged_inputs[node.node_key] = node.extracted_value
         if ext.detected_sector and "setor" not in merged_inputs:
@@ -3013,7 +3042,7 @@ def projects_agency_dispatch_direct(
     return pkg
 
 
-@app.get("/projects/{project_id}/agency-dispatch")
+@app.get("/projects/{project_id}/agency-dispatch", dependencies=[Depends(auth.require_role("leitor"))])
 def project_agency_dispatch(
     project_id: str,
     formato: Literal["json", "md", "whatsapp"] = Query("json"),

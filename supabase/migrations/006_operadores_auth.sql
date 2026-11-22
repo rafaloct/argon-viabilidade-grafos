@@ -13,17 +13,17 @@ CREATE TABLE IF NOT EXISTS viabilidade_graph.operadores (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- anon não recebe grant sobre operadores (AUD-CONF-05): nome/e-mail/papel da
+-- equipe não são enumeráveis pela chave pública. A consulta de papel do
+-- backend usa service_role (fallback: JWT authenticated do próprio operador).
 GRANT SELECT, INSERT, UPDATE, DELETE
-  ON viabilidade_graph.operadores TO anon, authenticated, service_role;
+  ON viabilidade_graph.operadores TO authenticated, service_role;
 
 ALTER TABLE viabilidade_graph.operadores ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS operadores_api ON viabilidade_graph.operadores;
 CREATE POLICY operadores_api ON viabilidade_graph.operadores
   FOR ALL TO authenticated, service_role USING (true) WITH CHECK (true);
--- leitura via anon permitida (o backend consulta o papel antes de liberar)
 DROP POLICY IF EXISTS operadores_read_anon ON viabilidade_graph.operadores;
-CREATE POLICY operadores_read_anon ON viabilidade_graph.operadores
-  FOR SELECT TO anon USING (true);
 
 -- Endurece as tabelas de processos: somente sessão autenticada (JWT do
 -- Supabase Auth) ou service_role acessam — a chave anon isolada não basta.

@@ -8,6 +8,8 @@ extrativo sem LLM e o gate ``X-Collect-Token``.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -112,6 +114,25 @@ def test_sanitize_pii_texto_limpo_intocado():
     ("quero apagar meus dados do sistema", "dados_pessoais_lgpd"),
     ("solicito a retificação dos meus dados", "dados_pessoais_lgpd"),
     ("estou pensando em me matar", "emergencia"),
+    # AUD-MET-21 — ideação suicida comum (handoff CVV 188)
+    ("quero acabar com a minha vida", "emergencia"),
+    ("vou me jogar de uma ponte", "emergencia"),
+    ("não aguento mais viver", "emergencia"),
+    ("não quero mais viver", "emergencia"),
+    ("nao aguento mais essa vida", "emergencia"),
+    ("quero acabar com tudo", "emergencia"),
+    ("quero morrer", "emergencia"),
+    ("queria morrer", "emergencia"),
+    ("tirar minha própria vida", "emergencia"),
+    ("vou pular da ponte", "emergencia"),
+    ("quero sumir do mundo", "emergencia"),
+    ("vou dar um fim em mim", "emergencia"),
+    ("pôr fim à minha vida", "emergencia"),
+    ("desistir de viver", "emergencia"),
+    ("a vida não faz sentido", "emergencia"),
+    ("não vale a pena viver", "emergencia"),
+    ("seria melhor estar morto", "emergencia"),
+    ("vou me cortar", "emergencia"),
 ])
 def test_detect_escalation_gatilhos(texto, reason):
     assert bot_brain.detect_escalation(texto) == reason
@@ -122,6 +143,10 @@ def test_detect_escalation_gatilhos(texto, reason):
     "quais documentos o banco pede?",
     "em que pé está meu projeto?",
     "o que é ICSD?",
+    "quero viver da minha produção rural",
+    "a vida do produtor rural no Tocantins",
+    "preciso acabar com a obra da indústria",
+    "vou morrer de tanto trabalhar na colheita",  # hiperbole sem "quero/vontade" — não aciona
 ])
 def test_detect_escalation_nao_dispara_em_duvida_normal(texto):
     assert bot_brain.detect_escalation(texto) is None
@@ -183,6 +208,125 @@ def test_ground_reply_literais_normativos_livres():
     out, removed = bot_brain.ground_reply(texto, chunks)
     assert removed == 0
     assert "7.827/1989" in out
+
+
+def _chunk(texto: str):
+    return bot_brain.KnowledgeChunk(
+        id="x", titulo="t", fonte="f", texto=texto, resposta_curta=texto,
+    )
+
+
+def test_ground_reply_remove_anos_sem_fonte():
+    chunks = [_chunk("O FNO é operado pelo Banco da Amazônia.")]
+    out, removed = bot_brain.ground_reply(
+        "O prazo é de 9 anos. A carência é de 5 anos. Fale com seu gerente.",
+        chunks,
+    )
+    assert removed == 2
+    assert "9 anos" not in out and "5 anos" not in out
+    assert "gerente" in out
+
+
+def test_ground_reply_remove_por_extenso_sem_fonte():
+    chunks = [_chunk("O FNO é operado pelo Banco da Amazônia.")]
+    out, removed = bot_brain.ground_reply(
+        "Os juros são de três por cento ao ano. Fale com seu gerente.", chunks
+    )
+    assert removed == 1
+    assert "três por cento" not in out
+
+
+def test_ground_reply_nao_colide_cifras_mesmos_digitos():
+    chunks = [_chunk("Teto de R$ 1.000.000 para a linha.")]
+    out, removed = bot_brain.ground_reply(
+        "O teto é de R$ 10.000,00. E o limite é R$ 1.000.000.", chunks
+    )
+    assert removed == 1
+    assert "R$ 1.000.000" in out and "10.000,00" not in out
+
+
+def test_ground_reply_nao_confunde_decimal_com_inteiro():
+    chunks = [_chunk("A garantia é 130% do financiamento.")]
+    out, removed = bot_brain.ground_reply("O índice ficou em 1,30.", chunks)
+    assert removed == 1
+
+
+def test_ground_reply_anos_equivale_meses():
+    chunks = [_chunk("Prazo de 3 anos para pagar.")]
+    out, removed = bot_brain.ground_reply("São 36 meses de prazo.", chunks)
+    assert removed == 0
+    chunks = [_chunk("Prazo de 36 meses para pagar.")]
+    out, removed = bot_brain.ground_reply("São 3 anos de prazo.", chunks)
+    assert removed == 0
+
+
+def test_ground_reply_milhoes_e_por_extenso():
+    chunks = [_chunk("Teto de R$ 2.000.000 pela linha.")]
+    out, removed = bot_brain.ground_reply(
+        "O teto é R$ 2 milhões. Ou seja, dois milhões de reais.", chunks
+    )
+    assert removed == 0
+
+
+def test_ground_reply_por_extenso_com_fonte():
+    chunks = [_chunk("Carência de 12 meses.")]
+    out, removed = bot_brain.ground_reply(
+        "A carência é de doze meses. Não é treze meses.", chunks
+    )
+    assert removed == 1
+    assert "doze meses" in out and "treze meses" not in out
+
+
+def test_ground_reply_um_banco_intacto():
+    chunks = [_chunk("O FNO é um banco de fomento regional.")]
+    out, removed = bot_brain.ground_reply(
+        "Procure um banco da sua cidade.", chunks
+    )
+    assert removed == 0
+    assert "um banco" in out
+
+
+def test_ground_reply_referencia_legal_livre():
+    chunks = [_chunk("Texto sem números relevantes.")]
+    out, removed = bot_brain.ground_reply(
+        "O FNO foi criado pela Lei nº 7.827/1989.", chunks
+    )
+    assert removed == 0
+
+
+def test_ground_reply_allowlist_so_como_numero_nu():
+    chunks = [_chunk("Plano Tocantins 2045.")]
+    out, removed = bot_brain.ground_reply("O horizonte é 2045.", chunks)
+    assert removed == 0
+    out, removed = bot_brain.ground_reply("O crescimento foi de 2045%.", chunks)
+    assert removed == 1
+    out, removed = bot_brain.ground_reply("O salário é R$ 1.700.", chunks)
+    assert removed == 1
+
+
+def test_ground_reply_um_digito_sem_unidade_livre():
+    chunks = [_chunk("Texto sem números relevantes.")]
+    out, removed = bot_brain.ground_reply(
+        "Siga este 1 passo. São só 2 passos no total.", chunks
+    )
+    assert removed == 0
+
+
+@pytest.mark.parametrize(
+    "frase, valor",
+    [
+        ("vinte e cinco", 25),
+        ("cento e vinte", 120),
+        ("dois mil e quinhentos", 2500),
+        ("três mil e duzentos", 3200),
+        ("dez mil", 10000),
+        ("um milhão", 10**6),
+        ("dois milhões", 2 * 10**6),
+        ("nove", 9),
+    ],
+)
+def test_words_value(frase, valor):
+    assert bot_brain._words_value(frase) == valor
 
 
 # ---------------------------------------------------------------------------
@@ -392,3 +536,95 @@ def test_endpoint_handoff_sem_llm(monkeypatch):
 def test_endpoint_422_texto_vazio():
     res = client.post("/bot/reply", json={"text": ""})
     assert res.status_code == 422
+
+
+# ---------------------------------------------------------------------------
+# FIX-MET-06 — promessa de aprovação bloqueada + citação de fonte obrigatória
+# ---------------------------------------------------------------------------
+
+
+def test_responder_promessa_de_aprovacao_cai_no_fallback(monkeypatch):
+    monkeypatch.setattr(
+        "src.aws_bedrock.invoke_bedrock_messages",
+        lambda *a, **kw: (
+            "Seu crédito está aprovado, sem risco nenhum. "
+            "Pode assinar o contrato hoje.",
+            "bedrock:fake",
+        ),
+    )
+    res = bot_brain.responder("quem opera o FNO no Tocantins?")
+    assert res["engine"] == "ungrounded_fallback"
+    assert res["reply_text"]
+    assert not re.search(r"aprovad|sem risco|garantid", res["reply_text"], re.I)
+
+
+@pytest.mark.parametrize(
+    "frase",
+    [
+        "A garantia é garantida.",
+        "Tenho certeza de que sai.",
+        "Crédito aprovado!",
+    ],
+)
+def test_responder_frases_promessa_caem_no_fallback(monkeypatch, frase):
+    monkeypatch.setattr(
+        "src.aws_bedrock.invoke_bedrock_messages",
+        lambda *a, **kw: (frase, "bedrock:fake"),
+    )
+    res = bot_brain.responder("quem opera o FNO no Tocantins?")
+    assert res["engine"] == "ungrounded_fallback"
+
+
+def test_responder_anexa_fonte_em_cifra_sem_citacao(monkeypatch):
+    monkeypatch.setattr(
+        "src.aws_bedrock.invoke_bedrock_messages",
+        lambda *a, **kw: (
+            "O FNO no Tocantins é operado pelo Banco da Amazônia, conforme a "
+            "Lei nº 7.827/1989. Próximo passo: fale com seu gerente.",
+            "bedrock:fake",
+        ),
+    )
+    res = bot_brain.responder("quem opera o FNO no Tocantins?")
+    assert res["engine"].startswith("bedrock:")
+    assert "Fonte:" in res["reply_text"]
+
+
+@pytest.mark.parametrize(
+    "frase,esperado",
+    [
+        ("Seu crédito está aprovado.", True),
+        ("Financiamento sem risco.", True),
+        ("A aprovação é garantida.", True),
+        ("Tenho certeza de que sai.", True),
+        ("Crédito liberado para você.", True),
+        ("O FNO é operado pelo Banco da Amazônia.", False),
+        ("", False),
+    ],
+)
+def test_has_promise(frase, esperado):
+    assert bot_brain.has_promise(frase) is esperado
+
+
+def _chunk_fonte():
+    return bot_brain.KnowledgeChunk(
+        id="x", titulo="Quem opera", fonte="Lei nº 7.827/1989",
+        texto="O FNO é operado pelo BASA conforme a Lei nº 7.827/1989.",
+        resposta_curta="",
+    )
+
+
+def test_ensure_citations_anexa_fonte_em_cifra_sem_citacao():
+    out = bot_brain.ensure_citations(
+        "O FNO segue a Lei nº 7.827/1989. Fale com seu gerente.",
+        [_chunk_fonte()],
+    )
+    assert "(Fonte: Lei nº 7.827/1989)" in out
+    assert "Fale com seu gerente." in out
+
+
+def test_ensure_citations_nao_duplica_citacao_existente():
+    out = bot_brain.ensure_citations(
+        "O FNO segue a Lei nº 7.827/1989 (Fonte: Lei nº 7.827/1989).",
+        [_chunk_fonte()],
+    )
+    assert out.count("Fonte:") == 1

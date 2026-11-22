@@ -14,14 +14,16 @@ o contrato de saída idêntico para quando o backend real for conectado.
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 import threading
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor
-from typing import Any, Callable, Dict, List, Literal, Optional
+from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
-from src import aws_bedrock, guardrails
+from src import aws_bedrock, guardrails, numparse
 
 BACKEND_ID = "mock_deterministic"
 
@@ -38,6 +40,12 @@ class ExtractedFieldConfidence(BaseModel):
     conversion_memory: str = ""
     confidence: float = Field(ge=0.0, le=1.0)
     verbatim_quote: str = ""
+    requer_confirmacao: bool = Field(
+        default=False,
+        description="Valor extraído sem lastro literal no relato (ou fora da "
+                    "faixa plausível) — não pode entrar no motor sem "
+                    "confirmação humana (AUD-MET-18).",
+    )
 
 
 class VoiceMvpsExtractionSchema(BaseModel):
@@ -68,19 +76,7 @@ _NUM = r"(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)"
 
 def _parse_num(raw: str) -> float:
     """Converte string numérica pt-BR (``1.234,56``) ou US (``1,234.56``) para float."""
-    s = raw.strip()
-    if "," in s and "." in s:
-        if s.rfind(",") > s.rfind("."):
-            s = s.replace(".", "").replace(",", ".")
-        else:
-            s = s.replace(",", "")
-    elif re.fullmatch(r"\d{1,3}(\.\d{3})+", s):
-        s = s.replace(".", "")
-    elif re.fullmatch(r"\d{1,3}(,\d{3})+", s):
-        s = s.replace(",", "")
-    elif "," in s:
-        s = s.replace(",", ".")
-    return float(s)
+    return numparse.parse_number(raw, us_thousands=True)
 
 
 def _find_number_near(text: str, keywords: List[str], window: int = 40) -> Optional[tuple]:
@@ -92,30 +88,47 @@ def _find_number_near(text: str, keywords: List[str], window: int = 40) -> Optio
     """
     for kw in keywords:
         for m in re.finditer(kw, text):
-            inner = re.search(_NUM, m.group(0))
-            if inner:
-                span = text[max(0, m.start() - 15): m.end() + 15]
-                return _parse_num(inner.group(1)), span.strip()
-            after = re.search(_NUM, text[m.end(): m.end() + window])
-            if after:
-                span = text[max(0, m.start() - window): m.end() + window]
-                return _parse_num(after.group(1)), span.strip()
-            before = re.search(
-                _NUM + r"[^\d]*$", text[max(0, m.start() - window): m.start()]
-            )
-            if before:
-                span = text[max(0, m.start() - window): m.end() + window]
-                return _parse_num(before.group(1)), span.strip()
+            try:
+                inner = re.search(_NUM, m.group(0))
+                if inner:
+                    span = text[max(0, m.start() - 15): m.end() + 15]
+                    return _parse_num(inner.group(1)), span.strip()
+                after = re.search(_NUM, text[m.end(): m.end() + window])
+                if after:
+                    span = text[max(0, m.start() - window): m.end() + window]
+                    return _parse_num(after.group(1)), span.strip()
+                before = re.search(
+                    _NUM + r"[^\d]*$", text[max(0, m.start() - window): m.start()]
+                )
+                if before:
+                    span = text[max(0, m.start() - window): m.end() + window]
+                    return _parse_num(before.group(1)), span.strip()
+            except ValueError:
+                continue
     return None
+
+
+# Palavras que encerram o nome do produto — evita captura de lixo como
+# "Queijo Por" ("queijo por ano") ou "rapadura em" ("rapadura em Palmas").
+_PRODUTO_STOPWORDS = (
+    r"de|do|da|em|no|na|por|para|pra|com|sem|ao|aos|a|o|e|um|uma|"
+    r"reais|real|kg|quilo|litro|ano|m[êe]s|dia|semana|vez|vezes|mil"
+)
+_PROD_CONT = r"(?:\s+(?!%(stop)s\b)[a-zA-ZÀ-ú]+)?" % {"stop": _PRODUTO_STOPWORDS}
+_PROD_CONT_DE = (
+    r"(?:\s+de\s+[a-zA-ZÀ-ú]+|\s+(?!%(stop)s\b)[a-zA-ZÀ-ú]+)?"
+    % {"stop": _PRODUTO_STOPWORDS}
+)
 
 
 def _find_product(text: str) -> Optional[str]:
     m = re.search(
-        r"(queijo(?:\s+\w+)?|charque|carne de bode|tambaqui|til[aá]pia|"
+        r"(queijo%(cont)s|charque|carne de bode|tambaqui|til[aá]pia|"
         r"polpa de \w+|mel\b|artesanato de \w+|arroz|milho|soja|"
         r"farinha(?:\s+de\s+\w+)?|mandioca|banana|caf[eé]|marmelada|geleia|"
         r"sorvete|doce de \w+|suco de \w+|cacha[cç]a|cerveja|sabonete|"
-        r"energia solar|\w+(?=\s+(?:por quilo|por kg|por litro)))",
+        r"energia solar|\w+(?=\s+(?:por quilo|por kg|por litro)))"
+        % {"cont": _PROD_CONT},
         text,
     )
     if m:
@@ -126,7 +139,7 @@ def _find_product(text: str) -> Optional[str]:
         r"(?:produz(?:o|ir|imos|e)?\s+(?:de\s+)?|f[aá]brica\s+de\s+|"
         r"cria[cç][aã]o\s+de\s+|cultivo\s+de\s+|beneficiamento\s+de\s+|"
         r"processamento\s+de\s+|vendo\s+)"
-        r"([a-zA-ZÀ-ú]+(?:\s+(?:de\s+)?[a-zA-ZÀ-ú]+)?)",
+        r"([a-zA-ZÀ-ú]+%(cont)s)" % {"cont": _PROD_CONT_DE},
         text,
     )
     if m and len(m.group(1)) > 2:
@@ -169,15 +182,15 @@ def extract_mvps_from_transcript(
 
     specs = [
         ("capacidade_instalada_anual_kg",
-         [r"\d+(?:[.,]\d+)?\s*(?:kg|quilos?|ton(?:eladas)?|unid(?:ades)?)?[^,;.]{0,30}?por ano"], 0.75),
+         [_NUM + r"\s*(?:kg|quilos?|ton(?:eladas)?|unid(?:ades)?)?[^,;.]{0,30}?por ano"], 0.75),
         ("preco_venda_principal_kg",
-         [r"\d+(?:[.,]\d+)?\s*reais\s*o\s*(?:quilo|kg|litro|cada|unidade)",
-          r"vend\w*\s*a\s*\d+", r"por\s+\d+[.,]?\d*\s*reais"], 0.7),
+         [_NUM + r"\s*reais\s*o\s*(?:quilo|kg|litro|cada|unidade)",
+          r"vend\w*\s*a\s*" + _NUM, r"por\s+" + _NUM + r"\s*reais"], 0.7),
         ("preco_materia_prima_kg",
-         [r"pago\s+\d+", r"custa\s+\d+", r"custo\s+de\s+\d+"], 0.65),
+         [r"pago\s+" + _NUM, r"custa\s+" + _NUM, r"custo\s+de\s+" + _NUM], 0.65),
         ("capacidade_instalada_anual_kg",
-         [r"\d+(?:[.,]\d+)?\s*(?:kg|quilos?|unid(?:ades)?)?[^,;.]{0,30}?por m[êe]s",
-          r"\d+(?:[.,]\d+)?[^,;.]{0,20}?mensal"], 0.7),
+         [_NUM + r"\s*(?:kg|quilos?|unid(?:ades)?)?[^,;.]{0,30}?por m[êe]s",
+          _NUM + r"[^,;.]{0,20}?mensal"], 0.7),
     ]
     seen = {n.node_key for n in nodes}
     for node_key, kws, conf in specs:
@@ -314,50 +327,173 @@ def _llm_models() -> List[tuple]:
     return out
 
 
+# ---------------------------------------------------------------------------
+# Lastro/proveniência da extração LLM (AUD-MET-18)
+#
+# Um número devolvido pelo LLM só vira nó-raiz "confiável" quando (a) é finito,
+# (b) cabe na faixa plausível do nó e (c) aparece literalmente no relato
+# (em qualquer grafia pt-BR usual: 30 | 30,50 | 1.500 | 6 mil | 3 milhões).
+# Quando a checagem falha o nó é preservado com ``confidence ≤ 0.3`` +
+# ``requer_confirmacao=True`` — nunca entra no motor sem confirmação.
+# Campos de texto sem citação literal no relato são descartados (alucinação).
+# ``verbatim_quote`` passa a ser o trecho que contém o valor — nunca o início
+# do relato (proveniência fictícia).
+# ---------------------------------------------------------------------------
+
+# (mínimo exclusivo, máximo inclusivo) por nó numérico — plausibilidade FNO.
+_LLM_NUMERIC_RANGES = {
+    "capacidade_instalada_anual_kg": (0.0, 1e9),
+    "preco_venda_principal_kg": (0.0, 1e6),
+    "preco_materia_prima_kg": (0.0, 1e6),
+}
+
+_LLM_CONFIDENCE_SEM_LASTRO = 0.3
+
+_ACCENT_FOLD = {
+    "a": "aàáâãä", "e": "eèéêë", "i": "iìíîï", "o": "oòóôõö",
+    "u": "uùúûü", "c": "cç", "n": "nñ",
+}
+
+
+def _folded_regex(literal: str) -> str:
+    """Regex do literal cobrindo variantes acentuadas (``araguaina`` casa
+    ``Araguaína``) — usado para conferir a citação no relato."""
+    out = []
+    for ch in literal.lower():
+        fold = _ACCENT_FOLD.get(ch)
+        out.append(f"[{re.escape(fold)}]" if fold else re.escape(ch))
+    return "".join(out)
+
+
+def _literal_number_patterns(valor: float) -> List[str]:
+    """Grafias textuais de ``valor`` com fronteira de dígito — ``30`` não casa
+    dentro de ``130`` nem de ``30,50`` (``(?<![\\d.,])…(?![\\d.,])``)."""
+    v = float(valor)
+    cands = {f"{v:g}", f"{v:.2f}".rstrip("0").rstrip(".")}
+    if v.is_integer():
+        iv = int(v)
+        cands.update({str(iv), f"{iv:,}".replace(",", "."), f"{iv:,}"})
+    else:
+        inteiro, _, frac = f"{v:.10g}".partition(".")
+        if inteiro.isdigit() and frac:
+            milhar = f"{int(inteiro):,}".replace(",", ".")
+            cands.add(f"{milhar},{frac}")
+        cands.add(f"{v:.2f}".replace(".", ","))
+    pats = [
+        rf"(?<![\d.,]){re.escape(c)}(?![\d.,])"
+        for c in sorted(cands, key=len, reverse=True)
+        if c and "e" not in c.lower()
+    ]
+    # Escalas por extenso abreviadas: "6 mil" → 6000, "3 milhões" → 3.000.000.
+    if v.is_integer():
+        iv = int(v)
+        if iv % 1_000_000 == 0 and iv > 0:
+            q = iv // 1_000_000
+            pats.append(rf"(?<![\d.,]){q}(?![\d.,])\s*milh(?:[aã]o|ões)\b")
+        if iv % 1000 == 0 and iv > 0:
+            q = iv // 1000
+            pats.append(rf"(?<![\d.,]){q}(?![\d.,])\s*mil\b")
+    return pats
+
+
+def _quote_containing(text: str, pattern: str, window: int = 50) -> str:
+    """Trecho do relato contendo o match (±``window`` chars) — o verbatim de
+    verdade. ``""`` quando o padrão não aparece (sem lastro)."""
+    m = re.search(pattern, text or "", re.IGNORECASE)
+    if not m:
+        return ""
+    start = max(0, m.start() - window)
+    end = min(len(text), m.end() + window)
+    return text[start:end].strip()
+
+
+def _string_quote(text: str, value: str) -> str:
+    """Citação literal de ``value`` (fronteira de palavra, acentos flexíveis)."""
+    pat = rf"(?<![\wÀ-ú]){_folded_regex(value)}(?![\wÀ-ú])"
+    return _quote_containing(text, pat)
+
+
 def _nodes_from_llm_json(data: Dict[str, Any], transcript: str) -> List[ExtractedFieldConfidence]:
     """Converte o JSON estruturado do LLM em nós-raiz tipados, com a mesma
-    normalização de unidade do extrator determinístico (mensal ×12)."""
+    normalização de unidade do extrator determinístico (mensal ×12) e a
+    validação de lastro/proveniência do AUD-MET-18."""
     nodes: List[ExtractedFieldConfidence] = []
-    quote = (transcript or "")[:160]
+    text = transcript or ""
 
     def _num(v):
+        if isinstance(v, bool) or v is None:
+            return None
         try:
-            return float(v) if v is not None else None
+            f = float(v)
         except (TypeError, ValueError):
             return None
+        return f if math.isfinite(f) else None
+
+    def _numeric_node(node_key: str, val: float, conf: float,
+                    unit: str, conv: str) -> ExtractedFieldConfidence:
+        lo, hi = _LLM_NUMERIC_RANGES[node_key]
+        quote = ""
+        for pat in _literal_number_patterns(val):
+            quote = _quote_containing(text, pat)
+            if quote:
+                break
+        lastro_ok = lo < val <= hi and bool(quote)
+        return ExtractedFieldConfidence(
+            node_key=node_key, extracted_value=val, unit_mentioned=unit,
+            conversion_memory=conv,
+            confidence=conf if lastro_ok else _LLM_CONFIDENCE_SEM_LASTRO,
+            verbatim_quote=quote,
+            requer_confirmacao=not lastro_ok,
+        )
 
     produto = data.get("produto_principal")
     if isinstance(produto, str) and produto.strip():
-        nodes.append(ExtractedFieldConfidence(
-            node_key="produto_principal", extracted_value=produto.strip().title(),
-            unit_mentioned="texto", confidence=0.85, verbatim_quote=quote,
-        ))
+        p = produto.strip()
+        quote = _string_quote(text, p)
+        conf, req = 0.85, False
+        if not quote:
+            # LLM normalizou ("queijo coalho" p/ relato "queijo"): aceita
+            # palavra significativa como lastro parcial, marcando confirmação.
+            for word in p.split():
+                if len(word) >= 3:
+                    quote = _string_quote(text, word)
+                    if quote:
+                        conf, req = _LLM_CONFIDENCE_SEM_LASTRO, True
+                        break
+        if quote:
+            nodes.append(ExtractedFieldConfidence(
+                node_key="produto_principal", extracted_value=p.title(),
+                unit_mentioned="texto", confidence=conf,
+                verbatim_quote=quote, requer_confirmacao=req,
+            ))
 
     cap = _num(data.get("capacidade_instalada_anual_kg"))
     if cap is not None and cap > 0:
         monthly = str(data.get("capacidade_periodo") or "").lower() == "mes"
-        nodes.append(ExtractedFieldConfidence(
-            node_key="capacidade_instalada_anual_kg",
-            extracted_value=cap * 12 if monthly else cap,
-            unit_mentioned="kg/mês" if monthly else "kg/ano",
-            conversion_memory=f"{cap} × 12 = {cap * 12}" if monthly else f"{cap} mantido",
-            confidence=0.8, verbatim_quote=quote,
-        ))
+        node = _numeric_node(
+            "capacidade_instalada_anual_kg", cap, 0.8,
+            "kg/mês" if monthly else "kg/ano",
+            f"{cap} × 12 = {cap * 12}" if monthly else f"{cap} mantido",
+        )
+        if monthly:
+            node.extracted_value = cap * 12
+        nodes.append(node)
 
     for key in ("preco_venda_principal_kg", "preco_materia_prima_kg"):
         val = _num(data.get(key))
         if val is not None and val > 0:
-            nodes.append(ExtractedFieldConfidence(
-                node_key=key, extracted_value=val, unit_mentioned="R$/unidade",
-                confidence=0.8, verbatim_quote=quote,
-            ))
+            nodes.append(_numeric_node(key, val, 0.8, "R$/unidade", ""))
 
     municipio = data.get("municipio")
     if isinstance(municipio, str) and municipio.strip():
-        nodes.append(ExtractedFieldConfidence(
-            node_key="municipio", extracted_value=municipio.strip().title(),
-            unit_mentioned="texto", confidence=0.7, verbatim_quote=quote,
-        ))
+        m = municipio.strip()
+        quote = _string_quote(text, m)
+        if quote:
+            nodes.append(ExtractedFieldConfidence(
+                node_key="municipio", extracted_value=m.title(),
+                unit_mentioned="texto", confidence=0.7,
+                verbatim_quote=quote,
+            ))
     return nodes
 
 
@@ -383,8 +519,15 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
     if not (transcript or "").strip():
         LLM_STATUS["error"] = "transcript vazio"
         return None
+    clean, pii = guardrails.sanitize_pii(transcript, max_len=6000)
     cfgs = _llm_models()
     has_bedrock = aws_bedrock.bedrock_configured()
+    if pii and not guardrails.free_tier_pii_allowed():
+        cfgs = [c for c in cfgs if not guardrails.is_free_model(c[2])]
+        if not cfgs and not has_bedrock:
+            LLM_STATUS["configured"] = True
+            LLM_STATUS["error"] = "provedor :free bloqueado: PII detectada"
+            return None
     if not cfgs and not has_bedrock:
         LLM_STATUS["error"] = "OPENROUTER_API_KEY e AWS Bedrock não configurados"
         return None
@@ -394,7 +537,7 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
     if has_bedrock:
         txt_b, eng_b = aws_bedrock.invoke_bedrock_messages([
             {"role": "system", "content": _LLM_PROMPT},
-            {"role": "user", "content": transcript},
+            {"role": "user", "content": clean},
         ], temperature=0.0, task_tier="extraction")
         if txt_b:
             try:
@@ -411,6 +554,10 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
                  "error": aws_bedrock.BEDROCK_GOVERNANCE_STATE.get("last_error") or "sem resposta"})
     import httpx
     if data is None:
+        blocked = aws_bedrock.bedrock_fallback_blocked() if has_bedrock else None
+        if blocked:
+            LLM_STATUS["error"] = f"fallback OpenRouter bloqueado: {blocked}"
+            return None
         for url, key, model in cfgs:
             try:
                 resp = httpx.post(
@@ -422,7 +569,7 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
                         "response_format": {"type": "json_object"},
                         "messages": [
                             {"role": "system", "content": _LLM_PROMPT},
-                            {"role": "user", "content": transcript},
+                            {"role": "user", "content": clean},
                         ],
                     },
                     timeout=20.0,
@@ -450,7 +597,7 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
     sector = str(data.get("detected_sector") or "").upper()
     if sector not in ("INDUSTRIA", "AGROPECUARIA", "COMERCIO", "SERVICOS", "TURISMO"):
         sector = "INDUSTRIA"
-    nodes = _nodes_from_llm_json(data, transcript)
+    nodes = _nodes_from_llm_json(data, clean)
     produto = data.get("produto_principal") or ""
     defaults_to_clear = []
     if produto and "charque" not in str(produto).lower():
@@ -511,6 +658,73 @@ _PROMPT_ANDAMENTO = (
     "doc_ids_relacionados SÓ com IDs da lista de documentos exigidos recebida."
 )
 
+_TIPOS_ANDAMENTO = ("exigencia", "deferimento", "indeferimento",
+                    "complemento", "informacao")
+
+_STATUS_ANDAMENTO_ALLOWLIST = frozenset({
+    "em_analise", "aguardando_documentos", "em_montagem",
+    "pronto_despacho", "despachado", "devolvido", "concluido",
+})
+
+# Contra-checagem determinística (AUD-MET-20): negação ("não", "sem")
+# próxima de deferimento/aprovação no texto do gestor contradiz uma
+# classificação 'deferimento' do LLM — "NÃO foi deferido" não vira
+# deferimento. Radicais cobrem deferido/deferida/deferimento/deferiu e
+# aprovado/aprovada/aprovação/aprovou nas duas ordens (mesma cláusula).
+_NEGACAO_DEFERIMENTO_RE = re.compile(
+    r"(?:\bn[aã]o\b|\bsem\b)[^.;!]{0,40}?\b(?:deferi|aprova)\w*"
+    r"|\b(?:deferi|aprova)\w*[^.;!]{0,40}?(?:\bn[aã]o\b|\bsem\b)",
+    re.IGNORECASE,
+)
+
+
+def _prazo_dias_inteiro(valor: Any) -> Optional[int]:
+    """``prazo_dias`` vindo do LLM: só inteiro em [0, 365]; o resto vira None."""
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, int):
+        dias = valor
+    elif isinstance(valor, float) and valor.is_integer():
+        dias = int(valor)
+    elif isinstance(valor, str) and re.fullmatch(r"\d{1,3}", valor.strip()):
+        dias = int(valor.strip())
+    else:
+        return None
+    return dias if 0 <= dias <= 365 else None
+
+
+def _resultado_retorno_gestor(data: Dict[str, Any],
+                              docs: Optional[List[Dict[str, Any]]],
+                              texto_limpo: str,
+                              engine: str) -> Dict[str, Any]:
+    """Normaliza e valida a saída do LLM (AUD-MET-20): allowlists de
+    ``tipo``/``status_sugerido``, ``prazo_dias`` inteiro 0–365, doc_ids
+    restritos ao checklist e contra-checagem de negação no texto."""
+    tipo = str(data.get("tipo") or "informacao").lower()
+    if tipo not in _TIPOS_ANDAMENTO:
+        tipo = "informacao"
+    requer_revisao = False
+    if tipo == "deferimento" and _NEGACAO_DEFERIMENTO_RE.search(texto_limpo or ""):
+        tipo = "informacao"
+        requer_revisao = True
+    status = str(data.get("status_sugerido") or "").strip().lower()
+    ids_validos = {d["doc_id"] for d in (docs or [])}
+    return {
+        "tipo": tipo,
+        "resumo": str(data.get("resumo") or "")[:500],
+        "protocolo": data.get("protocolo"),
+        "prazo_dias": _prazo_dias_inteiro(data.get("prazo_dias")),
+        "itens_exigidos": [str(i)[:300] for i in
+                           (data.get("itens_exigidos") or [])][:10],
+        "doc_ids_relacionados": [
+            d for d in (data.get("doc_ids_relacionados") or [])
+            if d in ids_validos],
+        "status_sugerido": (
+            status if status in _STATUS_ANDAMENTO_ALLOWLIST else None),
+        "requer_revisao": requer_revisao,
+        "engine": engine,
+    }
+
 
 def interpretar_retorno_gestor(texto: str,
                                docs: Optional[List[Dict[str, Any]]] = None
@@ -527,8 +741,15 @@ def interpretar_retorno_gestor(texto: str,
     if not (texto or "").strip():
         LLM_STATUS["error"] = "texto vazio"
         return None
+    clean, pii = guardrails.sanitize_pii(texto, max_len=6000)
     cfgs = _llm_models()
     has_bedrock = aws_bedrock.bedrock_configured()
+    if pii and not guardrails.free_tier_pii_allowed():
+        cfgs = [c for c in cfgs if not guardrails.is_free_model(c[2])]
+        if not cfgs and not has_bedrock:
+            LLM_STATUS["configured"] = True
+            LLM_STATUS["error"] = "provedor :free bloqueado: PII detectada"
+            return None
     if not cfgs and not has_bedrock:
         LLM_STATUS["error"] = "OPENROUTER_API_KEY e AWS Bedrock não configurados"
         return None
@@ -536,7 +757,7 @@ def interpretar_retorno_gestor(texto: str,
     lista_docs = "\n".join(f"- {d['doc_id']} :: {d.get('nome', d['doc_id'])}"
                            for d in (docs or []))
     user = (f"DOCUMENTOS EXIGIDOS DO PROCESSO:\n{lista_docs}\n\n"
-            f"RETORNO DO GESTOR:\n\"\"\"\n{texto.strip()[:6000]}\n\"\"\"\n\n"
+            f"RETORNO DO GESTOR:\n\"\"\"\n{clean.strip()}\n\"\"\"\n\n"
             "Responda APENAS o JSON de classificação.")
     if has_bedrock:
         txt_b, eng_b = aws_bedrock.invoke_bedrock_messages([
@@ -548,28 +769,15 @@ def interpretar_retorno_gestor(texto: str,
                 data_b = _parse_llm_json(txt_b)
                 LLM_STATUS["attempts"].append({"model": eng_b, "ok": True})
                 LLM_STATUS["engine"] = eng_b
-                tipo = str(data_b.get("tipo") or "informacao").lower()
-                if tipo not in ("exigencia", "deferimento", "indeferimento",
-                                "complemento", "informacao"):
-                    tipo = "informacao"
-                ids_validos = {d["doc_id"] for d in (docs or [])}
-                return {
-                    "tipo": tipo,
-                    "resumo": str(data_b.get("resumo") or "")[:500],
-                    "protocolo": data_b.get("protocolo"),
-                    "prazo_dias": data_b.get("prazo_dias"),
-                    "itens_exigidos": [str(i)[:300] for i in
-                                       (data_b.get("itens_exigidos") or [])][:10],
-                    "doc_ids_relacionados": [
-                        d for d in (data_b.get("doc_ids_relacionados") or [])
-                        if d in ids_validos],
-                    "status_sugerido": data_b.get("status_sugerido"),
-                    "engine": eng_b,
-                }
+                return _resultado_retorno_gestor(data_b, docs, clean, eng_b)
             except Exception as exc:
                 LLM_STATUS["attempts"].append(
                     {"model": eng_b, "ok": False, "error": f"{type(exc).__name__}: {exc}"})
     import httpx
+    blocked = aws_bedrock.bedrock_fallback_blocked() if has_bedrock else None
+    if blocked:
+        LLM_STATUS["error"] = f"fallback OpenRouter bloqueado: {blocked}"
+        return None
     for url, key, model in cfgs:
         try:
             resp = httpx.post(
@@ -600,24 +808,8 @@ def interpretar_retorno_gestor(texto: str,
             continue
         LLM_STATUS["attempts"].append({"model": model, "ok": True})
         LLM_STATUS["engine"] = f"openrouter:{model}"
-        tipo = str(data.get("tipo") or "informacao").lower()
-        if tipo not in ("exigencia", "deferimento", "indeferimento",
-                        "complemento", "informacao"):
-            tipo = "informacao"
-        ids_validos = {d["doc_id"] for d in (docs or [])}
-        return {
-            "tipo": tipo,
-            "resumo": str(data.get("resumo") or "")[:500],
-            "protocolo": data.get("protocolo"),
-            "prazo_dias": data.get("prazo_dias"),
-            "itens_exigidos": [str(i)[:300] for i in
-                               (data.get("itens_exigidos") or [])][:10],
-            "doc_ids_relacionados": [
-                d for d in (data.get("doc_ids_relacionados") or [])
-                if d in ids_validos],
-            "status_sugerido": data.get("status_sugerido"),
-            "engine": f"openrouter:{model}",
-        }
+        return _resultado_retorno_gestor(
+            data, docs, clean, f"openrouter:{model}")
     return None
 
 
@@ -756,9 +948,8 @@ def compose_narrative_tokens(
                 "financiamento de {{KPI:usos_e_fontes.financiamento_fomento_rs}} e recursos "
                 "próprios/terceiros, com a invariante Usos ≡ Fontes verificada centavo a "
                 "centavo. O VPL a {{NODE:tma_desconto_anual}} de TMA atinge "
-                "{{KPI:indicadores_viabilidade.vpl_liquido_12aa_rs}}, com TIR de "
-                "{{KPI:indicadores_viabilidade.tir_interna_6_anos_pct}} ao ano e payback "
-                "descontado de {{KPI:indicadores_viabilidade.payback_descontado_anos}} anos. "
+                "{{KPI:indicadores_viabilidade.vpl_liquido_12aa_rs}}, com "
+                "{{KPI:indicadores_viabilidade.tir_payback_descricao}}. "
                 "O ICSD mínimo observado é {{KPI:solvencia_bancaria.politica.dscr_minimo_observado}}x, "
                 "contra o piso normativo de {{NODE:dscr_minimo_politica}}x."
             ),
@@ -867,19 +1058,25 @@ def render_narrative(
 # Polimento LLM das seções narrativas (prosa bancária, tokens preservados)
 # ---------------------------------------------------------------------------
 #
-# O LLM apenas REESCREVE conectivos — nunca transporta cifra. Dupla validação
-# por seção: (a) o multiconjunto de tokens {{NODE:}}/{{KPI:}} deve ser idêntico
-# ao original (ordem pode mudar); (b) nenhum dígito fora de tokens e fora da
-# allowlist normativa de guardrails.py. Falha numa seção → aquela seção cai no
-# texto determinístico (fallback por seção, não global). Se nenhuma seção for
-# polida (sem chave, HTTP down, todas rejeitadas) → retorna None e o caller usa
-# o bundle original.
+# O LLM apenas REESCREVE conectivos — nunca transporta cifra nem afirmação
+# nova. Validação por seção (_polish_rejection_reason): (a) multiconjunto de
+# tokens {{NODE:}}/{{KPI:}} idêntico incluindo o rótulo (radical da última
+# palavra de conteúdo à esquerda de cada token) — VPL↔TIR trocados é rejeitado;
+# (b) sequência (kind,key) na mesma ordem do original; (c) delta de modais/
+# promessas/negações em lista negra não pode crescer; (d) comprimento dentro de
+# ±15% do original; (e) diff de radicais de conteúdo ≤ 30% em cada direção;
+# (f) nenhum dígito fora de tokens e fora da allowlist normativa de
+# guardrails.py. Falha numa seção → aquela seção cai no texto determinístico
+# (fallback por seção, não global). Se nenhuma seção for polida (sem chave,
+# HTTP down, todas rejeitadas) → retorna None e o caller usa o bundle original.
 
 _POLISH_PROMPT = (
     "Reescreva o texto para prosa bancária mais natural em pt-BR, MANTENDO "
-    "todos os tokens {{NODE:…}}/{{KPI:…}} intactos e na mesma posição "
-    "semântica. Proibido inserir qualquer número/cifra. Responda apenas o "
-    "texto reescrito."
+    "todos os tokens {{NODE:…}}/{{KPI:…}} intactos, na MESMA ordem e com a "
+    "MESMA palavra imediatamente anterior a cada token. Proibido inserir "
+    "qualquer número/cifra, modais (deve/pode/talvez), negações (não/nem/sem) "
+    "ou promessas (garantido/sem risco/aprovado). Mantenha tamanho similar ao "
+    "original. Responda apenas o texto reescrito."
 )
 
 _POLISH_DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
@@ -887,10 +1084,13 @@ _POLISH_DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
 # Cache do polimento LLM: ``texto_tokens`` é template estático por ``kind``,
 # então cada seção só precisa ser polida 1× por processo — os documentos
 # (Carta Consulta/Projeto Definitivo) chamam ``polish_narrative_llm`` a cada
-# render e, sem cache, pagavam 1 chamada OpenRouter sequencial por seção
+# render e, sem cache, pagavam 1 chamada LLM sequencial por seção
 # (~30-80s por documento). Só resultados validados são cacheados — falhas
-# transitórias de provider não ficam "grudadas".
-_POLISH_CACHE: Dict[str, str] = {}
+# transitórias de provider não ficam "grudadas". O valor é o par
+# ``(texto_polido, engine_tag)``: o provider que produziu o texto viaja com
+# o hit para a trilha de auditoria nunca rotular o provedor errado
+# (AUD-MET-22).
+_POLISH_CACHE: Dict[str, Tuple[str, str]] = {}
 _POLISH_CACHE_LOCK = threading.Lock()
 
 
@@ -906,18 +1106,137 @@ def _polish_llm_config() -> Optional[tuple]:
     return url, key, model
 
 
+_WORD_RE = re.compile(r"\w+")
+_SENTENCE_BOUNDARY_RE = re.compile(r"[.;:!?]")
+
+# Função gramatical (artigos, preposições, conjunções, pronomes, auxiliares) —
+# nunca carrega conteúdo semântico no diff de vocabulário nem no rótulo de token.
+_POLISH_STOPWORDS = frozenset({
+    "a", "o", "as", "os", "um", "uma", "uns", "umas",
+    "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
+    "por", "pelo", "pela", "pelos", "pelas", "com", "sem", "sob", "sobre",
+    "ate", "apos", "ante", "entre", "contra", "desde", "para", "pra",
+    "e", "ou", "mas", "nem", "que", "se", "como", "quando", "onde",
+    "porque", "pois", "portanto", "contudo", "todavia", "entretanto",
+    "ja", "ainda", "tambem", "so", "apenas", "mesmo", "muito", "mais",
+    "menos", "tao", "tanto", "cada", "todo", "toda", "todos", "todas",
+    "outro", "outra", "outros", "outras", "qual", "quais", "cujo", "cuja",
+    "eu", "tu", "ele", "ela", "nos", "vos", "eles", "elas",
+    "me", "te", "lhe", "meu", "minha", "seu", "sua", "nosso", "nossa",
+    "este", "esta", "isto", "esse", "essa", "isso", "aquele", "aquela", "aquilo",
+    "ao", "aos", "a", "ser", "ter", "estar", "foi", "sao", "era", "era",
+    "eh", "sera", "estao", "estava", "ha", "haver", "ano", "anos",
+    "lhe", "lo", "la", "lhes", "los", "las", "lho", "nesse", "nessa", "nisso",
+    "neste", "nesta", "nisto", "daquele", "daquela", "daquilo", "deste",
+    "desta", "disto", "num", "numa", "dum", "duma", "ali", "aqui", "la",
+    "the",  # segurança contra resposta bilíngue
+})
+
+# Padrões de modais/promessas/negação aplicados ao DELTA (ocorrências no
+# candidato > ocorrências no original → rejeita). Texto já normalizado.
+_POLISH_BLACKLIST_RE = [
+    re.compile(p) for p in (
+        r"garant\w*",
+        r"sem risco|risco zero|zero risco",
+        r"assegur\w*",
+        r"certeza|certamente",
+        r"aprovad\w*|aprovac\w*",
+        r"infalivel",
+        r"jamais|nunca|sempre",
+        r"obrigatori\w*",
+        r"\bdev(e|em|era|eria|eriam|eram)\b",
+        r"\bpod(e|em|era|eria|eriam)\b",
+        r"talvez|provavelmente|possivelmente",
+        r"independe\w*|nao depende\w*|dispensa\w*|isent\w*",
+        r"\bnao\b|\bnem\b|\bsem\b|\bnenhum\w*",
+    )
+]
+
+_POLISH_GROWTH_TOLERANCE = 0.15
+_POLISH_VOCAB_TOLERANCE = 0.30
+
+
+def _normalize_pt(text: str) -> str:
+    """Lowercase + remoção de acentos (NFKD sem marcas combinantes)."""
+    decomposed = unicodedata.normalize("NFKD", (text or "").lower())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
+
+
+def _content_radicals(text: str) -> List[str]:
+    """Radicais (5 primeiros chars normalizados) das palavras de conteúdo:
+    não-stopword com len >= 3."""
+    out = []
+    for w in _WORD_RE.findall(_normalize_pt(text)):
+        if len(w) >= 3 and w not in _POLISH_STOPWORDS:
+            out.append(w[:5])
+    return out
+
+
+def _token_label(segment: str) -> Optional[str]:
+    """Radical da última palavra de conteúdo dentro das 3 palavras
+    imediatamente à esquerda do token, no trecho após a última fronteira de
+    sentença. ``None`` quando não há palavra de conteúdo."""
+    tail = _SENTENCE_BOUNDARY_RE.split(segment)[-1]
+    window = _WORD_RE.findall(_normalize_pt(tail))[-3:]
+    for w in reversed(window):
+        if len(w) >= 3 and w not in _POLISH_STOPWORDS:
+            return w[:5]
+    return None
+
+
 def _token_multiset(text: str) -> List[tuple]:
-    """Lista ordenada de tokens (kind, key) — comparação multiconjunto permite
-    mudança de ordem, mas exige mesmos tokens com mesma multiplicidade."""
-    return sorted(guardrails.TOKEN_RE.findall(text or ""))
+    """Lista ordenada de ``(kind, key, label)`` por token. ``label`` âncora o
+    token à palavra de conteúdo imediatamente à sua esquerda — trocar o
+    substantivo que precede ``{{KPI:…}}`` (ex.: VPL↔TIR) muda o multiconjunto
+    mesmo com os mesmos tokens."""
+    out = []
+    prev_end = 0
+    for m in guardrails.TOKEN_RE.finditer(text or ""):
+        kind, key = m.group(1), m.group(2)
+        out.append((kind, key, _token_label((text or "")[prev_end:m.start()])))
+        prev_end = m.end()
+    return sorted(out, key=lambda t: (t[0], t[1], t[2] or ""))
+
+
+def _token_sequence(text: str) -> List[tuple]:
+    """Sequência ``(kind, key)`` na ordem em que os tokens aparecem."""
+    return [(k, key) for k, key in guardrails.TOKEN_RE.findall(text or "")]
+
+
+def _polish_rejection_reason(original: str, candidate: str) -> Optional[str]:
+    """Motivo curto da rejeição do polimento, ou ``None`` quando aceito.
+
+    Camadas (qualquer uma reprova): multiconjunto de tokens com rótulo de
+    vizinhança, ordem da sequência de tokens, delta de modais/promessas/
+    negações da lista negra, comprimento ±15%, diff de radicais de conteúdo
+    ≤30% (novidades e omissões)."""
+    if _token_multiset(candidate) != _token_multiset(original):
+        return "tokens ou rótulos de vizinhança divergentes"
+    if _token_sequence(candidate) != _token_sequence(original):
+        return "ordem dos tokens alterada"
+    orig_norm = _normalize_pt(original)
+    cand_norm = _normalize_pt(candidate)
+    for pat in _POLISH_BLACKLIST_RE:
+        if len(pat.findall(cand_norm)) > len(pat.findall(orig_norm)):
+            return f"modal/promessa/negação injetada ({pat.pattern})"
+    if len(candidate) > len(original) * (1 + _POLISH_GROWTH_TOLERANCE):
+        return "crescimento acima de +15%"
+    if len(candidate) < len(original) * (1 - _POLISH_GROWTH_TOLERANCE):
+        return "encolhimento além de -15%"
+    orig_vocab = set(_content_radicals(guardrails.TOKEN_RE.sub(" ", original)))
+    cand_vocab = set(_content_radicals(guardrails.TOKEN_RE.sub(" ", candidate)))
+    limite = _POLISH_VOCAB_TOLERANCE * len(orig_vocab)
+    if len(cand_vocab - orig_vocab) > limite:
+        return "vocabulário novo acima de 30%"
+    if len(orig_vocab - cand_vocab) > limite:
+        return "omissão de vocabulário acima de 30%"
+    return None
 
 
 def _has_free_digits(text: str) -> bool:
     """True se há dígito fora de tokens ``{{…}}`` e fora dos literais
     normativos allowlistados (Lei nº 7.827/1989, marcos 1993/2010/2045…)."""
-    residual = guardrails.TOKEN_RE.sub("", text or "")
-    for literal in guardrails.NORMATIVE_LITERAL_ALLOWLIST:
-        residual = residual.replace(literal, "")
+    residual = guardrails.strip_normative_literals(guardrails.TOKEN_RE.sub(" ", text or ""))
     return re.search(r"\d", residual) is not None
 
 
@@ -948,13 +1267,16 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
 
     Fallback por seção: cada ``NarrativeSection`` que falhar na chamada ou na
     validação (tokens ≠ ou dígito livre) mantém o texto determinístico e fica
-    com ``polished=False``. ``engine`` do bundle resultante:
+    com ``polished=False``. ``engine`` do bundle resultante reflete o provider
+    que de fato produziu cada seção (Bedrock tem prioridade sobre OpenRouter):
 
-    - ``openrouter:<modelo>`` quando TODAS as seções foram polidas e aceitas;
-    - ``openrouter:<modelo>:parcial`` quando só parte passou (auditoria lê
+    - ``bedrock:<modelo>`` / ``openrouter:<modelo>`` quando as seções polidas
+      vieram do mesmo provider;
+    - ``tag1+tag2`` quando providers distintos poliram seções diferentes;
+    - sufixo ``:parcial`` quando só parte das seções passou (auditoria lê
       ``polished`` seção a seção);
-    - retorna ``None`` quando não há chave, o provider falha ou nenhuma seção
-      passou na validação — os callers seguem com o bundle original.
+    - retorna ``None`` quando não há provider, o provider falha ou nenhuma
+      seção passou na validação — os callers seguem com o bundle original.
     """
     cfg = _polish_llm_config()
     has_bedrock = aws_bedrock.bedrock_configured()
@@ -962,31 +1284,34 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
         return None
     if cfg is not None:
         url, key, model = cfg
-        provider_prefix = "openrouter"
+        cache_ns = "openrouter"
     else:
         url, key, model = "", "", aws_bedrock.bedrock_models()[0][1]
-        provider_prefix = "bedrock"
+        cache_ns = "bedrock"
 
     import logging
     log = logging.getLogger(__name__)
 
-    def _polish_section(s: NarrativeSection) -> Optional[str]:
-        ck = hashlib.sha256(f"{provider_prefix}:{model}\x00{s.texto_tokens}".encode()).hexdigest()
+    def _polish_section(s: NarrativeSection) -> Optional[Tuple[str, str]]:
+        ck = hashlib.sha256(f"{cache_ns}:{model}\x00{s.texto_tokens}".encode()).hexdigest()
         with _POLISH_CACHE_LOCK:
             hit = _POLISH_CACHE.get(ck)
         if hit is not None:
             return hit
         candidate: Optional[str] = None
+        candidate_engine = ""
         if has_bedrock:
-            txt_b, _eng_b = aws_bedrock.invoke_bedrock_messages([
+            txt_b, eng_b = aws_bedrock.invoke_bedrock_messages([
                 {"role": "system", "content": _POLISH_PROMPT},
                 {"role": "user", "content": s.texto_tokens},
             ], temperature=0.3, task_tier="reasoning")
             if txt_b:
                 candidate = txt_b.strip()
+                candidate_engine = eng_b or "bedrock"
         if candidate is None and cfg is not None:
             try:
                 candidate = _polish_text_llm(url, key, model, s.texto_tokens)
+                candidate_engine = f"openrouter:{model}"
             except Exception as exc:
                 log.warning(
                     "narrative-polish: LLM %s falhou na seção %s (%s: %s) — texto determinístico",
@@ -995,10 +1320,11 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
                 return None
         if not candidate:
             return None
-        if _token_multiset(candidate) != _token_multiset(s.texto_tokens):
+        reason = _polish_rejection_reason(s.texto_tokens, candidate)
+        if reason is not None:
             log.warning(
-                "narrative-polish: seção %s rejeitada — conjunto de tokens divergente",
-                s.secao_id,
+                "narrative-polish: seção %s rejeitada — %s",
+                s.secao_id, reason,
             )
             return None
         if _has_free_digits(candidate):
@@ -1007,21 +1333,25 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
                 s.secao_id,
             )
             return None
+        result = (candidate, candidate_engine)
         with _POLISH_CACHE_LOCK:
-            _POLISH_CACHE[ck] = candidate
-        return candidate
+            _POLISH_CACHE[ck] = result
+        return result
 
     secoes_out: List[NarrativeSection] = []
     polished_count = 0
+    engines: set = set()
     with ThreadPoolExecutor(max_workers=min(4, len(bundle.secoes))) as pool:
         candidates = list(pool.map(_polish_section, bundle.secoes))
-    for s, candidate in zip(bundle.secoes, candidates):
-        if candidate is not None:
+    for s, result in zip(bundle.secoes, candidates):
+        if result is not None:
+            candidate, eng = result
             secoes_out.append(NarrativeSection(
                 secao_id=s.secao_id, titulo=s.titulo,
                 texto_tokens=candidate, polished=True,
             ))
             polished_count += 1
+            engines.add(eng)
         else:
             secoes_out.append(NarrativeSection(
                 secao_id=s.secao_id, titulo=s.titulo,
@@ -1031,10 +1361,11 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
     if polished_count == 0:
         return None
 
+    base = "+".join(sorted(engines))
     engine = (
-        f"{provider_prefix}:{model}"
+        base
         if polished_count == len(secoes_out)
-        else f"{provider_prefix}:{model}:parcial"
+        else f"{base}:parcial"
     )
     out = NarrativeBundle(kind=bundle.kind, secoes=secoes_out, engine=engine)
     out.leaks = [

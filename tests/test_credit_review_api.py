@@ -20,6 +20,8 @@ from src.credit_review import (
 )
 from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
 
+pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
+
 PROJECT_ID = "11111111-2222-3333-4444-555555555555"
 CNPJ_TESTE = "12.345.678/0001-90"
 
@@ -66,7 +68,7 @@ def test_post_credit_review_json(client):
     assert res.status_code == 200
     body = res.json()
     assert body["parecer"] in PARECERES
-    assert body["parecer"] == PARECER_SEGUIR
+    assert body["parecer"] == PARECER_RESSALVAS  # AUD-MET-04: garantias Check_up NAO_CONFORME
     assert body["disclaimer"]
     assert body["proponente"] == "Charque Teste"
     assert body["municipio"] == "Palmas"
@@ -108,7 +110,7 @@ def test_get_credit_review_persisted(client, monkeypatch):
     assert res.status_code == 200
     body = res.json()
     assert body["parecer"] in PARECERES
-    assert body["parecer"] == PARECER_SEGUIR
+    assert body["parecer"] == PARECER_RESSALVAS  # AUD-MET-04: garantias Check_up NAO_CONFORME
     assert body["disclaimer"]
     assert body["proponente"] == "Charque Teste"
 

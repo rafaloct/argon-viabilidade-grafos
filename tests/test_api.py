@@ -155,3 +155,22 @@ def test_config_public_anon_key_dedicada(client, monkeypatch):
     monkeypatch.setenv("SUPABASE_ANON_KEY", _jwt("anon"))
     body = client.get("/config/public").json()
     assert body["supabase_anon_key"].split(".")[1]
+
+
+@pytest.mark.parametrize("valor", [
+    "sb_secret_abcdefghijklmnopqrstuvwxyz0123456789",
+    "chave-opaca-desconhecida",
+    "a.b",
+    "a.b.c.d",
+])
+def test_config_public_nega_por_padrao_formato_nao_reconhecido(client, monkeypatch, valor):
+    """AUD-CONF-01: fail-closed — só JWT role=anon ou sb_publishable_* é exposto."""
+    monkeypatch.setenv("SUPABASE_KEY", valor)
+    monkeypatch.delenv("SUPABASE_ANON_KEY", raising=False)
+    assert client.get("/config/public").json()["supabase_anon_key"] == ""
+
+
+def test_config_public_expoe_sb_publishable(client, monkeypatch):
+    chave = "sb_publishable_abcdefghijklmnopqrstuvwxyz0123456789"
+    monkeypatch.setenv("SUPABASE_ANON_KEY", chave)
+    assert client.get("/config/public").json()["supabase_anon_key"] == chave

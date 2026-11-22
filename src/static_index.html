@@ -2538,7 +2538,7 @@
               </div>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que o Comitê de Crédito avalia:</span>
-                <p>Garante que a contrapartida mínima de 20% em capital próprio seja comprovada e que as garantias (alienação fiduciária das máquinas + aval/FGI) cubram no mínimo 130% do saldo devedor.</p>
+                <p>Garante que a contrapartida mínima de 20% em capital próprio seja comprovada e que as garantias (alienação fiduciária das máquinas + aval/FGI) cubram o piso de cobertura da linha contratada: 130% do saldo devedor no FNO em geral, 100% no custeio com hipoteca integral, 167% em fontes não-FNO e faixas próprias no PRONAF.</p>
               </div>
             </div>
 
@@ -2725,7 +2725,7 @@
               <div class="why-card" data-why="garantias">
                 <div class="why-title"><svg class="ico" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> Por que pedimos isso — Garantias — o que responde pela dívida</div>
                 <dl>
-                  <div><dt>Por que:</dt> <dd>É o que o banco pode retomar se a parcela não for paga — garantias bem listadas destravam a análise no comitê de crédito, que exige cobertura mínima de 130% do saldo devedor.</dd></div>
+                  <div><dt>Por que:</dt> <dd>É o que o banco pode retomar se a parcela não for paga — garantias bem listadas destravam a análise no comitê de crédito. A cobertura mínima depende da linha de crédito: 130% do saldo devedor no FNO em geral, 100% no custeio com hipoteca integral, 167% em fontes não-FNO e faixas de 0% a 100% no PRONAF conforme o valor da operação.</dd></div>
                   <div><dt>Onde encontrar:</dt> <dd>Some o valor dos bens da empresa (máquinas, veículo, imóvel) nas notas fiscais ou na escritura — o padrão aval dos sócios mais alienação dos bens financiados já costuma bastar.</dd></div>
                   <div class="why-ex"><dt>Exemplo:</dt> <dd>Ex.: Alienação fiduciária das máquinas; aval dos sócios; terreno da fábrica (matrícula 12.345).</dd></div>
                 </dl>
@@ -2741,8 +2741,13 @@
               <button type="button" class="btn btn-secondary" onclick="openDoc('definitivo', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 7h6M9 11h6"/></svg> Projeto Definitivo (PDF)</button>
               <button type="button" class="btn btn-accent" onclick="openDoc('apresentacao', 'pptx')"><svg class="ico" viewBox="0 0 24 24"><path d="M2 4h20v12H2zM8 20h8M12 16v4M7 11l3-3 3 3 4-4"/></svg> Apresentação Bancária (PPTX)</button>
               <button type="button" class="btn btn-primary" onclick="exportPacote()" title="ZIP com workbook + deck + PDFs + Carta Consulta + payload e-FNO + manifesto (pipeline projeto → vault)"><svg class="ico" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg> Pacote Completo de Export (.zip)</button>
-              <button type="button" class="btn btn-accent" id="btnGoogleDoc" onclick="exportGoogleDoc('definitivo')" title="Gera o Projeto Definitivo como Google Doc editável com link compartilhável (qualquer pessoa com o link pode editar)"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13l3 3 4-4"/></svg> Google Doc Editável (Definitivo)</button>
-              <button type="button" class="btn btn-secondary" onclick="exportGoogleDoc('carta_consulta')" title="Gera a Carta Consulta como Google Doc editável com link compartilhável"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6"/></svg> Google Doc Editável (Carta)</button>
+              <button type="button" class="btn btn-accent" id="btnGoogleDoc" onclick="exportGoogleDoc('definitivo')" title="Gera o Projeto Definitivo como Google Doc; o compartilhamento é escolhido no seletor ao lado"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13l3 3 4-4"/></svg> Google Doc (Definitivo)</button>
+              <button type="button" class="btn btn-secondary" onclick="exportGoogleDoc('carta_consulta')" title="Gera a Carta Consulta como Google Doc; o compartilhamento é escolhido no seletor ao lado"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6"/></svg> Google Doc (Carta)</button>
+              <select id="googleDocShare" title="Compartilhamento do Google Doc gerado" style="font-size: 0.8rem;">
+                <option value="anyone_reader" selected>Link público: somente leitura</option>
+                <option value="anyone_writer">Link público: qualquer um EDITA</option>
+                <option value="restricted">Restrito à conta Google da equipe</option>
+              </select>
               <span id="googleDocStatus" style="font-size: 0.8rem; color: var(--muted);"></span>
             </div>
             <div class="doc-actions" style="margin-top: 0.75rem; align-items: center;">
@@ -2977,7 +2982,7 @@
               </div>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que o Comitê de Crédito avalia:</span>
-                <p>ICSD médio &ge; 1,30x (atingimos 1,85x) e VPL &gt; 0 — condições mínimas de solvência que o banco avalia. Atingi-las fortalece o pedido, mas a aprovação do crédito sempre depende da análise do agente.</p>
+                <p>ICSD médio &ge; 1,30x (piso da política interna) e comprometimento da disponibilidade bruta &le; 70% no FNO (equivale a ICSD &ge; 1,43x na régua oficial do Check_up BASA; PRONAF &le; 80% = ICSD &ge; 1,25x), com VPL &gt; 0 — condições de solvência que o banco avalia. Atingi-las fortalece o pedido, mas a aprovação do crédito sempre depende da análise do agente.</p>
               </div>
             </div>
 
@@ -3594,10 +3599,45 @@
   </div>
 
   <script>
+    // AUD-CONF-06 — helper único de escape HTML. Idempotente de propósito:
+    // o '&' só é escapado quando não inicia uma entidade já produzida por este
+    // helper (&amp; &lt; &gt; &quot; &#39;), então texto já escapado pode ser
+    // reprocessado sem virar "&amp;lt;" — permite aplicar em todo dado
+    // dinâmico sem rastrear se já passou pelo escape.
+    function escapeHtml(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&(?!(amp|lt|gt|quot|#39);)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/\x22/g, '&quot;').replace(/\x27/g, '&#39;');
+    }
+
+    // Marca um fragmento como HTML intencional (ícones, trechos já escapados).
+    // A chave é Symbol: objetos vindos de JSON do backend não podem forjá-la.
+    const _RAW_HTML = Symbol('dtoRawHtml');
+    function rawHtml(s) {
+      const v = String(s === null || s === undefined ? '' : s);
+      return { [_RAW_HTML]: true, v, toString() { return v; } };
+    }
+
+    // Template tag de marcação segura: todo ${dado} é escapado por escapeHtml;
+    // só valores marcados com rawHtml() são injetados como markup.
+    // Uso: el.innerHTML = html`<td>${dado}</td>${rawHtml(fragmento)}`;
+    // NÃO usar em handlers inline (onclick="f(${x})") — ali o correto é
+    // JSON.stringify(x), porque o browser decodifica entidades antes de
+    // compilar o JS do atributo.
+    function html(strings, ...vals) {
+      let out = strings[0];
+      for (let i = 0; i < vals.length; i++) {
+        const v = vals[i];
+        out += (v !== null && typeof v === 'object' && v[_RAW_HTML] === true) ? v.v : escapeHtml(v);
+        out += strings[i + 1];
+      }
+      return out;
+    }
+
     // Iconografia SVG autoral (sprite inline #ico-* espelhando static/icons.svg — zero emojis)
     function dtoIco(name, extraClass) {
-      const cls = extraClass ? 'ico ' + extraClass : 'ico';
-      return '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-' + name + '"/></svg>';
+      const cls = 'ico' + (extraClass ? ' ' + escapeHtml(extraClass) : '');
+      return rawHtml('<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-' + escapeHtml(name) + '"/></svg>');
     }
     let activeProjectId = null;
     let lastCNPJData = null;
@@ -3901,14 +3941,14 @@
       }
       if (!m) { box.style.display = 'none'; return; }
       const teto = m.prioritario_fno ? 'até <strong>100%</strong>' : 'até <strong>80%</strong>';
-      box.innerHTML = '<strong>' + escHTML(m.nome) + '</strong> · ' + escHTML(m.regiao || 'TO') +
-        ' · PNDR <strong>' + escHTML(m.tipologia_pndr || 'não mapeado') + '</strong>' +
-        ' · vocação: ' + escHTML(m.vocacao_principal || '—') +
+      box.innerHTML = '<strong>' + escapeHtml(m.nome) + '</strong> · ' + escapeHtml(m.regiao || 'TO') +
+        ' · PNDR <strong>' + escapeHtml(m.tipologia_pndr || 'não mapeado') + '</strong>' +
+        ' · vocação: ' + escapeHtml(m.vocacao_principal || '—') +
         ' · FNO financia ' + teto + ' dos itens fixos.';
       box.style.display = 'block';
       const tetoHint = document.querySelector('[data-cond-hint="teto"]');
       if (tetoHint) {
-        tetoHint.innerHTML = escHTML(m.nome) + ': tipologia PNDR <b>' + escHTML(m.tipologia_pndr || 'n/d') +
+        tetoHint.innerHTML = escapeHtml(m.nome) + ': tipologia PNDR <b>' + escapeHtml(m.tipologia_pndr || 'n/d') +
           '</b> — teto FNO ' + (m.prioritario_fno ? '100%' : '80%') +
           ' dos itens financiáveis; o restante é contrapartida.';
         tetoHint.style.display = 'block';
@@ -4031,13 +4071,13 @@
           ? '<span class="wiz-rev-status warn">' + dtoIco('alert') + ' ' + pend.length + ' pendência' + (pend.length > 1 ? 's' : '') + '</span>'
           : '<span class="wiz-rev-status ok">' + dtoIco('check') + ' completo</span>';
         const pendHtml = pend.length
-          ? '<ul class="wiz-rev-pend">' + pend.map(p => '<li>' + escHTML(p.msg) + '</li>').join('') + '</ul>'
+          ? '<ul class="wiz-rev-pend">' + pend.map(p => '<li>' + escapeHtml(p.msg) + '</li>').join('') + '</ul>'
           : '';
         return '<div class="wiz-rev-group">' +
           '<div class="wiz-rev-head"><span><b>' + g.title + '</b>' + status + '</span>' +
           '<button type="button" class="wiz-rev-edit" onclick="wizGoTo(' + g.st + ')">editar</button></div>' +
           '<table class="wiz-rev-table">' +
-            g.rows.map(r => '<tr><td>' + escHTML(r[0]) + '</td><td>' + escHTML(r[1] || '—') + '</td></tr>').join('') +
+            g.rows.map(r => '<tr><td>' + escapeHtml(r[0]) + '</td><td>' + escapeHtml(r[1] || '—') + '</td></tr>').join('') +
           '</table>' + pendHtml + '</div>';
       }).join('');
 
@@ -4046,7 +4086,7 @@
         warn.innerHTML = pendencias.length
           ? '<div class="wiz-warn-box"><b>' + pendencias.length + ' pendência(s) antes de recalcular:</b>' +
             '<ul style="margin: 0.3rem 0 0 1.1rem; padding: 0;">' +
-            pendencias.map(p => '<li>' + escHTML(p.msg) + ' <a href="#" onclick="wizGoTo(' + p.st + '); return false;" style="color: var(--primary); font-weight: 700;">→ etapa ' + p.st + '</a></li>').join('') +
+            pendencias.map(p => '<li>' + escapeHtml(p.msg) + ' <a href="#" onclick="wizGoTo(' + p.st + '); return false;" style="color: var(--primary); font-weight: 700;">→ etapa ' + p.st + '</a></li>').join('') +
             '</ul></div>'
           : '<div class="wiz-ok-box">' + dtoIco('check-circle') + ' Resumo conferido — todos os pontos obrigatórios preenchidos. Pode recalcular o grafo.</div>';
       }
@@ -4063,7 +4103,7 @@
         itens.push('Toque em <b>Recalcular Viabilidade</b> — os resultados completos (DRE, fluxo de caixa, indicadores) aparecem logo abaixo.');
         itens.push('Confira os números-chave: <b>dinheiro que sobra (VPL)</b> positivo e <b>folga de caixa para o banco (ICSD)</b> acima do piso do comitê.');
         itens.push('Exporte a <b>Carta Consulta</b> e a <b>Planilha Excel</b> — ambos já saem com a folha "como usar no banco".');
-        itens.push('Leve os documentos à agência do <b>' + escHTML(inst) + '</b> mais próxima, junto com RG, CPF, comprovante de residência e documentos da empresa — o gestor confere e pode pedir complementos antes da análise.');
+        itens.push('Leve os documentos à agência do <b>' + escapeHtml(inst) + '</b> mais próxima, junto com RG, CPF, comprovante de residência e documentos da empresa — o gestor confere e pode pedir complementos antes da análise.');
         steps.innerHTML = '<div class="wiz-steps"><b>O que acontece depois — seus próximos passos:</b>' +
           '<div class="wiz-steps-prog">' + nEssOk + ' de 7 dados essenciais informados' +
           (pendencias.length
@@ -4077,9 +4117,9 @@
           ? lastEvaluatedResult.indicadores_viabilidade : null;
         kpi.innerHTML = ind
           ? '<div class="wiz-kpi-strip">' +
-            '<span>Último cálculo: VPL <b>' + escHTML(wizEl('kpiVPL') ? wizEl('kpiVPL').innerText : '—') + '</b></span>' +
-            '<span>TIR <b>' + escHTML(wizEl('kpiTIR') ? wizEl('kpiTIR').innerText : '—') + '</b></span>' +
-            '<span>Payback <b>' + escHTML(wizEl('kpiPayback') ? wizEl('kpiPayback').innerText : '—') + '</b></span>' +
+            '<span>Último cálculo: VPL <b>' + escapeHtml(wizEl('kpiVPL') ? wizEl('kpiVPL').innerText : '—') + '</b></span>' +
+            '<span>TIR <b>' + escapeHtml(wizEl('kpiTIR') ? wizEl('kpiTIR').innerText : '—') + '</b></span>' +
+            '<span>Payback <b>' + escapeHtml(wizEl('kpiPayback') ? wizEl('kpiPayback').innerText : '—') + '</b></span>' +
             '</div>'
           : '';
       }
@@ -4117,27 +4157,27 @@
 
     function _coachItemPendente(i) {
       return '<div class="coach-item">' +
-        '<div class="ci-t">' + dtoIco('pin') + ' ' + escHTML(i.titulo) + '</div>' +
-        '<div>' + escHTML(i.por_que) + '</div>' +
-        '<div><b>O que fazer:</b> ' + escHTML(i.o_que_fazer) + '</div>' +
-        '<div><span class="ci-doc">' + dtoIco('document') + ' ' + escHTML(i.documento) + '</span></div>' +
-        '<div class="ci-ex">' + escHTML(i.exemplo) + '</div>' +
+        '<div class="ci-t">' + dtoIco('pin') + ' ' + escapeHtml(i.titulo) + '</div>' +
+        '<div>' + escapeHtml(i.por_que) + '</div>' +
+        '<div><b>O que fazer:</b> ' + escapeHtml(i.o_que_fazer) + '</div>' +
+        '<div><span class="ci-doc">' + dtoIco('document') + ' ' + escapeHtml(i.documento) + '</span></div>' +
+        '<div class="ci-ex">' + escapeHtml(i.exemplo) + '</div>' +
         '</div>';
     }
 
     function _coachItemAlerta(a) {
       return '<div class="coach-item warn">' +
-        '<div class="ci-t">' + dtoIco('alert') + ' Confirmar ' + escHTML(a.rotulo || a.campo) + '</div>' +
-        '<div>' + escHTML(a.motivo || '') + '</div>' +
-        '<div><b>O que fazer:</b> ' + escHTML(a.o_que_fazer) + '</div>' +
+        '<div class="ci-t">' + dtoIco('alert') + ' Confirmar ' + escapeHtml(a.rotulo || a.campo) + '</div>' +
+        '<div>' + escapeHtml(a.motivo || '') + '</div>' +
+        '<div><b>O que fazer:</b> ' + escapeHtml(a.o_que_fazer) + '</div>' +
         '</div>';
     }
 
     function _coachItemKpi(k) {
       return '<div class="coach-item' + (k.severidade === 'alta' ? ' warn' : '') + '">' +
-        '<div class="ci-t">' + dtoIco('chart') + ' ' + escHTML(k.titulo) + '</div>' +
-        '<div>' + escHTML(k.detalhe || '') + '</div>' +
-        '<div><b>O que fazer:</b> ' + escHTML(k.o_que_fazer) + '</div>' +
+        '<div class="ci-t">' + dtoIco('chart') + ' ' + escapeHtml(k.titulo) + '</div>' +
+        '<div>' + escapeHtml(k.detalhe || '') + '</div>' +
+        '<div><b>O que fazer:</b> ' + escapeHtml(k.o_que_fazer) + '</div>' +
         '</div>';
     }
 
@@ -4165,7 +4205,7 @@
         }
         body.innerHTML = itens.length
           ? itens.join('')
-          : '<div class="coach-item ok"><div class="ci-t">' + dtoIco('check-circle') + ' Nada pendente nesta etapa</div><div>' + escHTML(resp.resumo || '') + '</div></div>';
+          : '<div class="coach-item ok"><div class="ci-t">' + dtoIco('check-circle') + ' Nada pendente nesta etapa</div><div>' + escapeHtml(resp.resumo || '') + '</div></div>';
         panel.style.display = 'block';
         // UX-8: a revisão WIC consome os alertas do coach (valores herdados
         // do modelo aguardando confirmação) — re-renderiza na etapa 6.
@@ -4206,7 +4246,7 @@
         console.error('Erro ao carregar seções da planilha:', e);
         if (status) {
           status.style.display = 'block';
-          status.innerHTML = `<div class="info-box" role="alert" style="border-color: rgba(217,78,31,0.45);">
+          status.innerHTML = html`<div class="info-box" role="alert" style="border-color: rgba(217,78,31,0.45);">
             <strong>Não foi possível carregar o painel da planilha.</strong> ${e.message}
             <div style="margin-top: 0.6rem;"><button class="btn btn-secondary" onclick="loadSheetSections(true)">Tentar novamente</button></div>
           </div>`;
@@ -4221,11 +4261,11 @@
       if (grid && sheetSectionsData.celulas_ancora) {
         grid.innerHTML = '';
         Object.entries(sheetSectionsData.celulas_ancora).forEach(([cell, info]) => {
-          grid.innerHTML += `
-            <div class="card" style="padding: 0.85rem; cursor: pointer; border-left: 3px solid var(--primary);" onclick="selectSheetSection('${info.secao_id}')">
+          grid.innerHTML += html`
+            <div class="card" style="padding: 0.85rem; cursor: pointer; border-left: 3px solid var(--primary);" onclick='selectSheetSection(${JSON.stringify(info.secao_id || '')})'>
               <div style="display: flex; justify-content: space-between; align-items: center;">
                 <code style="font-size: 1rem; font-weight: 700; color: var(--accent);">${cell}</code>
-                <span style="font-size: 0.72rem; color: var(--text-muted);">${info.status.includes('Corrigida') ? '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4m0 3h.01"/></svg> Anomalia Corrigida' : dtoIco('check-circle') + ' Auditada'}</span>
+                <span style="font-size: 0.72rem; color: var(--text-muted);">${rawHtml(info.status.includes('Corrigida') ? '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4m0 3h.01"/></svg> Anomalia Corrigida' : dtoIco('check-circle') + ' Auditada')}</span>
               </div>
               <div style="font-weight: 600; font-size: 0.85rem; margin-top: 0.3rem;">${info.nome}</div>
               <p style="font-size: 0.78rem; margin-top: 0.25rem;">${info.papel}</p>
@@ -4241,8 +4281,8 @@
           const isActive = sec.id === selectedSectionId;
           const bg = isActive ? 'var(--primary)' : 'var(--card-bg)';
           const color = isActive ? '#fdf8ea' : 'var(--text)';
-          pillsContainer.innerHTML += `
-            <button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; background: ${bg}; color: ${color}; border: 1px solid var(--card-border);" onclick="selectSheetSection('${sec.id}')">
+          pillsContainer.innerHTML += html`
+            <button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; background: ${bg}; color: ${color}; border: 1px solid var(--card-border);" onclick='selectSheetSection(${JSON.stringify(sec.id || '')})'>
               ${sec.nome_aba_virtual}
             </button>
           `;
@@ -4265,15 +4305,15 @@
 
       const hasAnomalia = sec.anomalias_relacionadas && sec.anomalias_relacionadas.length > 0;
       const anomaliaHtml = hasAnomalia
-        ? `<div class="info-box" style="background: rgba(165, 63, 39, 0.1); border-color: rgba(165, 63, 39, 0.3); color: #a8502f; margin-top: 0.75rem;">
+        ? html`<div class="info-box" style="background: rgba(165, 63, 39, 0.1); border-color: rgba(165, 63, 39, 0.3); color: #a8502f; margin-top: 0.75rem;">
             <strong><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4m0 3h.01"/></svg> Auditoria de Anomalia na Planilha Legada:</strong>
             <ul style="margin-left: 1.25rem; margin-top: 0.3rem;">
-              ${sec.anomalias_relacionadas.map(a => `<li>${a}</li>`).join('')}
+              ${rawHtml(sec.anomalias_relacionadas.map(a => html`<li>${a}</li>`).join(''))}
             </ul>
           </div>`
         : '';
 
-      container.innerHTML = `
+      container.innerHTML = html`
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem;">
           <div>
             <span class="badge badge-primary">Seção ${sec.numero} de 14</span>
@@ -4281,29 +4321,29 @@
             <h3 style="font-size: 1.3rem; color: var(--text); margin-top: 0.4rem;">${sec.titulo}</h3>
           </div>
           <div>
-            ${sec.celulas_ancora.map(c => `<code style="font-size: 0.85rem; color: var(--accent); background: #f1e9d2; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.25rem;">Âncora: ${c}</code>`).join('')}
+            ${rawHtml(sec.celulas_ancora.map(c => html`<code style="font-size: 0.85rem; color: var(--accent); background: #f1e9d2; padding: 0.25rem 0.5rem; border-radius: 4px; margin-left: 0.25rem;">Âncora: ${c}</code>`).join(''))}
           </div>
         </div>
         <p style="color: var(--text-muted); margin-top: 0.6rem; font-size: 0.95rem;">${sec.descricao}</p>
-        
+
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;">
           <div style="background: #f1e9d2; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--primary); font-weight: 700;">Inputs Humanos Requeridos (MVPS)</div>
             <div style="margin-top: 0.4rem; font-size: 0.85rem;">
-              ${sec.inputs_humanos_mvps.length > 0 
-                ? sec.inputs_humanos_mvps.map(i => `<span class="badge" style="background: rgba(27,77,79,0.1); color: #1B4D4F; font-family: monospace;">${i}</span>`).join(' ')
-                : '<span style="color: var(--text-muted); font-size: 0.8rem;">Nenhum (100% derivado do cálculo)</span>'}
+              ${rawHtml(sec.inputs_humanos_mvps.length > 0
+                ? sec.inputs_humanos_mvps.map(i => html`<span class="badge" style="background: rgba(27,77,79,0.1); color: #1B4D4F; font-family: monospace;">${i}</span>`).join(' ')
+                : '<span style="color: var(--text-muted); font-size: 0.8rem;">Nenhum (100% derivado do cálculo)</span>')}
             </div>
           </div>
           <div style="background: #f1e9d2; padding: 0.85rem; border-radius: 8px; border: 1px solid var(--card-border);">
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--accent); font-weight: 700;">KPIs e Variáveis Produzidas</div>
             <div style="margin-top: 0.4rem; font-size: 0.85rem;">
-              ${sec.kpis_produzidos.map(k => `<span class="badge" style="background: rgba(46,111,64,0.1); color: #2E6F40; font-family: monospace;">${k}</span>`).join(' ')}
+              ${rawHtml(sec.kpis_produzidos.map(k => html`<span class="badge" style="background: rgba(46,111,64,0.1); color: #2E6F40; font-family: monospace;">${k}</span>`).join(' '))}
             </div>
           </div>
         </div>
 
-        ${anomaliaHtml}
+        ${rawHtml(anomaliaHtml)}
 
         <div class="info-box" style="margin-top: 1rem;">
           <strong><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> O que esta seção mostra:</strong> ${sec.explicacao_didatica}
@@ -4319,13 +4359,13 @@
       lines.innerHTML = '';
 
       const now = new Date().toLocaleTimeString('pt-BR');
-      lines.innerHTML += `<div style="color: #8fc3c7; margin-bottom: 0.25rem;">[${now}] <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Iniciando motor de viabilidade e travessia da cadeia de cálculo...</div>`;
+      lines.innerHTML += html`<div style="color: #8fc3c7; margin-bottom: 0.25rem;">[${now}] <svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Iniciando motor de viabilidade e travessia da cadeia de cálculo...</div>`;
 
       (trilha || []).forEach(passo => {
-        lines.innerHTML += `<div>[${now}] <span style="color: #a9bf84;">${dtoIco('check')}</span> ${passo}</div>`;
+        lines.innerHTML += html`<div>[${now}] <span style="color: #a9bf84;">${dtoIco('check')}</span> ${passo}</div>`;
       });
 
-      lines.innerHTML += `<div style="color: #a9bf84; font-weight: bold; margin-top: 0.35rem;">[${now}] ${dtoIco('check-circle')} PROJETO AUDITADO: Invariante equilibrada a R$ 0,00 e parecer bancário favorável.</div>`;
+      lines.innerHTML += html`<div style="color: #a9bf84; font-weight: bold; margin-top: 0.35rem;">[${now}] ${dtoIco('check-circle')} PROJETO AUDITADO: Invariante equilibrada a R$ 0,00 e parecer bancário favorável.</div>`;
     }
 
     function switchStatementsTab(name) {
@@ -4354,11 +4394,11 @@
       const dre = data.dre_detalhada;
       const dreView = document.getElementById('statementViewDRE');
       if (dreView && dre) {
-        let h = `<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+        let h = html`<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
           <thead>
             <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
               <th style="text-align: left; padding: 0.5rem;">Demonstração do Resultado (DRE)</th>
-              ${dre.anos.map(a => `<th style="padding: 0.5rem;">Ano ${a}</th>`).join('')}
+              ${rawHtml(dre.anos.map(a => html`<th style="padding: 0.5rem;">Ano ${a}</th>`).join(''))}
             </tr>
           </thead>
           <tbody>`;
@@ -4378,12 +4418,12 @@
         ];
         rows.forEach(r => {
           const style = r.b ? `font-weight: 700; background: rgba(43,36,24,0.02); color: ${r.c || '#231B15'};` : 'color: var(--text-muted);';
-          h += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05); ${style}">
+          h += html`<tr style="border-bottom: 1px solid rgba(43,36,24,0.05); ${style}">
             <td style="text-align: left; padding: 0.4rem 0.5rem;">${r.l}</td>
-            ${r.v.map(val => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(val)}</td>`).join('')}
+            ${rawHtml(r.v.map(val => html`<td style="padding: 0.4rem 0.5rem;">${fmtBRL(val)}</td>`).join(''))}
           </tr>`;
         });
-        h += `</tbody></table>`;
+        h += html`</tbody></table>`;
         dreView.innerHTML = h;
       }
 
@@ -4391,33 +4431,33 @@
       const fc = data.fluxo_caixa_detalhado;
       const fcView = document.getElementById('statementViewFC');
       if (fcView && fc) {
-        let h = `<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+        let h = html`<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
           <thead>
             <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
               <th style="text-align: left; padding: 0.5rem;">Fluxo de Caixa Livre Operacional</th>
-              ${fc.anos.map(a => `<th style="padding: 0.5rem;">Ano ${a}</th>`).join('')}
+              ${rawHtml(fc.anos.map(a => html`<th style="padding: 0.5rem;">Ano ${a}</th>`).join(''))}
             </tr>
           </thead>
           <tbody>
             <tr style="border-bottom: 1px solid rgba(43,36,24,0.05); color: var(--text);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(+) Geração Operacional de Caixa</td>
-              ${fc.geracao_operacional_caixa_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
+              ${rawHtml(fc.geracao_operacional_caixa_rs.map(v => html`<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join(''))}
             </tr>
             <tr style="border-bottom: 1px solid rgba(43,36,24,0.05); color: var(--text-muted);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(+) Recebimentos Totais do FC</td>
-              ${fc.recebimentos_totais_fc_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
+              ${rawHtml(fc.recebimentos_totais_fc_rs.map(v => html`<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join(''))}
             </tr>
             <tr style="border-bottom: 1px solid rgba(43,36,24,0.05); color: var(--text-muted);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(-) Pagamentos Totais do FC</td>
-              ${fc.pagamentos_totais_fc_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
+              ${rawHtml(fc.pagamentos_totais_fc_rs.map(v => html`<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join(''))}
             </tr>
             <tr style="border-bottom: 1px solid rgba(43,36,24,0.05); font-weight: 700; color: #1B4D4F;">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(=) Saldo de Caixa Líquido Anual</td>
-              ${fc.saldo_caixa_liquido_anual_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
+              ${rawHtml(fc.saldo_caixa_liquido_anual_rs.map(v => html`<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join(''))}
             </tr>
             <tr style="font-weight: 700; color: #2E6F40; background: rgba(46,111,64,0.05);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">(=) Saldo de Caixa Acumulado</td>
-              ${fc.saldo_caixa_acumulado_rs.map(v => `<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join('')}
+              ${rawHtml(fc.saldo_caixa_acumulado_rs.map(v => html`<td style="padding: 0.4rem 0.5rem;">${fmtBRL(v)}</td>`).join(''))}
             </tr>
           </tbody></table>`;
         fcView.innerHTML = h;
@@ -4427,7 +4467,7 @@
       const div = data.cronograma_divida;
       const divView = document.getElementById('statementViewDivida');
       if (divView && div) {
-        let h = `<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+        let h = html`<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
           <thead>
             <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
               <th style="text-align: center; padding: 0.5rem;">Ano</th>
@@ -4440,7 +4480,7 @@
           </thead>
           <tbody>`;
         div.forEach(d => {
-          h += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
+          h += html`<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
             <td style="text-align: center; padding: 0.4rem 0.5rem; color: var(--text); font-weight: 700;">Ano ${d.ano}</td>
             <td style="padding: 0.4rem 0.5rem;">${fmtBRL(d.saldo_devedor_inicial_rs)}</td>
             <td style="padding: 0.4rem 0.5rem; color: var(--accent);">${fmtBRL(d.amortizacao_principal_rs)}</td>
@@ -4449,7 +4489,7 @@
             <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${d.saldo_devedor_final_rs === 0 ? '#2E6F40' : '#1B4D4F'};">${fmtBRL(d.saldo_devedor_final_rs)}</td>
           </tr>`;
         });
-        h += `</tbody></table>`;
+        h += html`</tbody></table>`;
 
         // Demonstrativo mensal consolidado por fase (bloco cronograma_mensal_divida — 72 meses).
         const cm = data.cronograma_mensal_divida;
@@ -4474,7 +4514,7 @@
           const chavesFases = ordemFases.filter(k => fases[k])
             .concat(Object.keys(fases).filter(k => ordemFases.indexOf(k) < 0));
           let totDes = 0, totJur = 0, totAmo = 0;
-          let hM = `<div style="margin-top: 1.25rem;">
+          let hM = html`<div style="margin-top: 1.25rem;">
             <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">Demonstrativo Mensal da Dívida — consolidado por fase (seção 3.1 do documento legado)</div>
             <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
               <thead>
@@ -4490,7 +4530,7 @@
           chavesFases.forEach(k => {
             const v = fases[k];
             totDes += v.des; totJur += v.jur; totAmo += v.amo;
-            hM += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
+            hM += html`<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
               <td style="text-align: left; padding: 0.4rem 0.5rem; color: var(--text);">${rotuloFase[k] || k}</td>
               <td style="text-align: center; padding: 0.4rem 0.5rem; color: var(--text-muted);">m${v.ini}–m${v.fim} (${v.n}m)</td>
               <td style="padding: 0.4rem 0.5rem;">${fmtBRL(v.des)}</td>
@@ -4499,7 +4539,7 @@
             </tr>`;
           });
           const saldoFinalMensal = Number(cm[cm.length - 1].saldo_devedor_rs) || 0;
-          hM += `<tr style="font-weight: 700; color: var(--text); background: rgba(43,36,24,0.03);">
+          hM += html`<tr style="font-weight: 700; color: var(--text); background: rgba(43,36,24,0.03);">
               <td style="text-align: left; padding: 0.4rem 0.5rem;">Total do contrato</td>
               <td style="text-align: center; padding: 0.4rem 0.5rem;">72m</td>
               <td style="padding: 0.4rem 0.5rem;">${fmtBRL(totDes)}</td>
@@ -4532,22 +4572,34 @@
           const polNota = polOk
             ? 'Política de crédito atendida em todos os anos do contrato.'
             : (anosRuins.length ? 'Anos abaixo do piso: ' + anosRuins.map(a => 'Ano ' + a).join(', ') : 'Política de crédito não atendida.');
-          politicaHtml = `
+          // AUD-MET-17: dois padrões de DSCR — veredito da política interna
+          // (piso parametrizável) e veredito oficial do Check_up BASA
+          // (comprometimento da disponibilidade bruta) em badges separados.
+          const basaVer = solv.comprometimento_basa_veredito;
+          const basaOk = pol.aprovado_checkup_basa === true || (!('aprovado_checkup_basa' in pol) && basaVer === 'OK');
+          const basaStyle = basaOk
+            ? 'background: rgba(46, 111, 64, 0.15); color: #2E6F40; border-color: rgba(46, 111, 64, 0.3);'
+            : 'background: rgba(138, 92, 14, 0.15); color: #8a5c0e; border-color: rgba(138, 92, 14, 0.35);';
+          const basaBadge = basaVer
+            ? html`<span class="badge" style="${basaStyle} margin: 0;" title="Régua oficial do Check_up BASA: comprometimento da disponibilidade bruta (70% FNO / 80% PRONAF).">Check_up BASA: ${escapeHtml(String(basaVer))} — comprometimento ${fmtNum(solv.comprometimento_disponibilidade_bruta_pct)}% (teto ${fmtNum(solv.comprometimento_basa_teto_pct)}% = ICSD ${fmtNum(solv.dscr_minimo_basa_equivalente)}x)</span>`
+            : '';
+          politicaHtml = html`
             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
-              <span class="badge" style="${polStyle} margin: 0;" title="DSCR — folga de caixa p/ banco: Mesma métrica do ICSD em sigla internacional: quantas vezes o caixa anual cobre a parcela do financiamento.">DSCR mín. observado ${fmtNum(pol.dscr_minimo_observado)} (piso ${fmtNum(pol.piso_dscr)})</span>
+              <span class="badge" style="${polStyle} margin: 0;" title="DSCR — folga de caixa p/ banco: Mesma métrica do ICSD em sigla internacional: quantas vezes o caixa anual cobre a parcela do financiamento.">DSCR mín. observado ${fmtNum(pol.dscr_minimo_observado)} (piso política ${fmtNum(pol.piso_dscr)})</span>
+              ${rawHtml(basaBadge)}
               <span style="font-size: 0.78rem; color: var(--text-muted);">${polNota}</span>
             </div>`;
         }
-        solvView.innerHTML = `
-          ${politicaHtml}
+        solvView.innerHTML = html`
+          ${rawHtml(politicaHtml)}
           <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 0;">
             <div class="kpi-card">
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div class="label" title="Quantas vezes o caixa gerado no ano cobre a parcela do financiamento — o banco exige no mínimo 1,30."><span class="pl-term">Folga de caixa p/ banco</span> (ICSD médio)</div>
+                <div class="label" title="Quantas vezes o caixa gerado no ano cobre a parcela do financiamento — o piso mínimo depende da linha de crédito."><span class="pl-term">Folga de caixa p/ banco</span> (ICSD médio)</div>
                 <button type="button" class="help-btn" onclick="toggleExplain('exp-icsd-solv')" title="O que é o ICSD?">!</button>
               </div>
-              <div class="value ${solv.media_icsd >= 1.3 ? '' : 'warn'}">${solv.media_icsd.toFixed(2)}x</div>
-              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Mínimo bancário: 1.30x</div>
+              <div class="value ${solv.media_icsd >= (pol && pol.piso_dscr ? pol.piso_dscr : 1.3) ? '' : 'warn'}">${solv.media_icsd.toFixed(2)}x</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Mínimo política: ${fmtNum(pol && pol.piso_dscr ? pol.piso_dscr : 1.3)}x · BASA: ICSD ${fmtNum(solv.dscr_minimo_basa_equivalente || 1.43)}x</div>
             </div>
             <div class="kpi-card">
               <div class="label" title="O dinheiro que a operação gera por ano antes de pagar banco, imposto de renda e o desgaste das máquinas."><span class="pl-term">Caixa gerado pela operação</span> (margem EBITDA)</div>
@@ -4570,7 +4622,7 @@
             <p>É o termômetro de risco do banqueiro. Mede quantas vezes a geração operacional de caixa líquida da fábrica (EBITDA) é capaz de cobrir o boleto anual do financiamento bancário (Amortização do Principal + Juros FNO).</p>
             <div class="explain-section">
               <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este valor:</span>
-              <p><code>ICSD = EBITDA / Serviço Anual da Dívida</code>. Se o ICSD for 1.0x, todo o caixa da empresa vai só para pagar o banco, sem sobrar nada. O Banco da Amazônia e o BNDES exigem ICSD mínimo de 1.30x (30% de margem de segurança). Nosso projeto atinge média de <strong>${solv.media_icsd.toFixed(2)}x</strong> — um sinal forte de solvência na análise do banco (a decisão de crédito continua sendo do agente financeiro).</p>
+              <p><code>ICSD = EBITDA / Serviço Anual da Dívida</code>. Se o ICSD for 1.0x, todo o caixa da empresa vai só para pagar o banco, sem sobrar nada. A política interna de crédito exige ICSD mínimo de ${fmtNum(pol && pol.piso_dscr ? pol.piso_dscr : 1.3)}x; a régua oficial do Check_up BASA limita o comprometimento da disponibilidade bruta a ${fmtNum(solv.comprometimento_basa_teto_pct || 70)}% no FNO (equivale a ICSD &ge; ${fmtNum(solv.dscr_minimo_basa_equivalente || 1.43)}x; no PRONAF o teto é 80%, ICSD &ge; 1,25x). Nosso projeto atinge média de <strong>${solv.media_icsd.toFixed(2)}x</strong> — um sinal forte de solvência na análise do banco (a decisão de crédito continua sendo do agente financeiro).</p>
             </div>
           </div>
           <div class="info-box" style="margin-top: 1rem; background: rgba(46,111,64,0.08); border-color: rgba(46,111,64,0.3); color: #2E6F40;">
@@ -4596,7 +4648,7 @@
           .filter(k => (Number(catPre[k]) || 0) > 0)
           .map(k => `${rotuloPreOp[k] || k} ${fmtBRL(catPre[k])}`);
         const preOpHtml = partesPreOp.length
-          ? `<div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.4rem; line-height: 1.5;">Inclui despesas pré-operacionais: ${partesPreOp.join(' &middot; ')}</div>`
+          ? html`<div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.4rem; line-height: 1.5;">Inclui despesas pré-operacionais: ${partesPreOp.join(' &middot; ')}</div>`
           : '';
         // Split realizado x a realizar (usos_fontes_split_realizado — investimento
         // já executado, ex.: terreno, vs. o que ainda será aplicado no projeto).
@@ -4605,7 +4657,7 @@
         if (splitUF && typeof splitUF === 'object' &&
             ['usos_realizado_rs', 'usos_a_realizar_rs', 'fontes_realizado_rs', 'fontes_a_realizar_rs']
               .some(k => splitUF[k] !== undefined && splitUF[k] !== null)) {
-          splitHtml = `<details class="disc-panel" style="margin-top: 0.75rem;">
+          splitHtml = html`<details class="disc-panel" style="margin-top: 0.75rem;">
             <summary>
               <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
               <span>Realizado x A Realizar &mdash; origem e aplicação dos recursos</span>
@@ -4634,7 +4686,7 @@
               </tbody>
             </table></div></details>`;
         }
-        ufView.innerHTML = `
+        ufView.innerHTML = html`
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem;">
             <div style="background: #f1e9d2; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
               <h5 style="color: var(--primary); font-size: 0.95rem; margin-bottom: 0.75rem;" title="Usos — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">1. Aplicação de Recursos (USOS)</h5>
@@ -4650,7 +4702,7 @@
                 <span>TOTAL DOS USOS:</span>
                 <span style="color: var(--primary);">${fmtBRL(uf.usos_total_rs)}</span>
               </div>
-              ${preOpHtml}
+              ${rawHtml(preOpHtml)}
             </div>
 
             <div style="background: #f1e9d2; padding: 1rem; border-radius: 8px; border: 1px solid var(--card-border);">
@@ -4676,7 +4728,7 @@
           <div style="margin-top: 1rem; text-align: center; font-size: 0.85rem; color: #2E6F40; font-weight: 600;">
             ${dtoIco('check-circle')} Balanço Fechado: Total de Usos (${fmtBRL(uf.usos_total_rs)}) ≡ Total de Fontes (${fmtBRL(uf.fontes_total_rs)}) &bull; Resíduo: R$ 0,00
           </div>
-          ${splitHtml}
+          ${rawHtml(splitHtml)}
         `;
       }
 
@@ -4688,9 +4740,14 @@
         const indAv = data.indicadores_viabilidade || {};
         let hA = '';
 
+        // AUD-MET-13: alertas metodológicos de TIR indefinida/ambígua e payback não alcançado.
+        (Array.isArray(indAv.alertas_viabilidade) ? indAv.alertas_viabilidade : []).forEach(a => {
+          hA += html`<div style="padding:0.55rem 0.8rem; margin:0 0 0.6rem 0; border-left:4px solid var(--warning); background:rgba(217,119,6,0.07); border-radius:6px; font-size:0.8rem; color:var(--text);">${dtoIco('alert')} ${escapeHtml(a)}</div>`;
+        });
+
         // TIR do projeto (desalavancada, FCFF) × TIR do acionista (alavancada, FCFE) — metodologia UNIDO/COMFAR.
         if (indAv.tir_projeto_fcff_pct !== undefined && indAv.tir_projeto_fcff_pct !== null) {
-          hA += `
+          hA += html`
             <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 0 0 1rem 0;">
               <div class="kpi-card">
                 <div class="label" title="Rentabilidade do empreendimento: Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação.">TIR do Projeto &mdash; desalavancada (FCFF)</div>
@@ -4708,7 +4765,7 @@
         // TIR por horizonte de análise (quadro "T.I.R. PERÍODO / ANUAL / MENSAL" do legado).
         const tirH = Array.isArray(indAv.tir_por_horizonte) ? indAv.tir_por_horizonte : [];
         if (tirH.length) {
-          hA += `
+          hA += html`
             <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 0.5rem 0 0.4rem 0;" title="Rentabilidade (TIR): Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação.">Rentabilidade (TIR) por Horizonte de Análise</div>
             <div style="overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
@@ -4725,7 +4782,7 @@
               </thead>
               <tbody>`;
           tirH.forEach(t => {
-            hA += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
+            hA += html`<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
               <td style="text-align: left; padding: 0.4rem 0.5rem; font-weight: 700; color: var(--text);">${t.horizonte_anos} anos</td>
               <td style="padding: 0.4rem 0.5rem;">${fmtPct(t.tir_periodo_pct)}</td>
               <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: var(--primary);">${fmtPct(t.tir_anual_pct)}</td>
@@ -4735,7 +4792,7 @@
               <td style="padding: 0.4rem 0.5rem; color: var(--text-muted);">${fmtPct(t.tir_descontada_mensal_pct)}</td>
             </tr>`;
           });
-          hA += `</tbody></table></div>`;
+          hA += html`</tbody></table></div>`;
         }
 
         // Cenários de estresse determinísticos (analise_estresse — choques de receita, CAPEX, MP e ramp-up).
@@ -4750,7 +4807,7 @@
         const estKeys = ordemEst.filter(k => est[k] !== undefined)
           .concat(Object.keys(est).filter(k => ordemEst.indexOf(k) < 0));
         if (estKeys.length) {
-          hA += `
+          hA += html`
             <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 1rem 0 0.4rem 0;">Cenários de Estresse (choques determinísticos sobre o cálculo completo)</div>
             <div style="overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
@@ -4768,7 +4825,7 @@
             const v = est[k];
             const rotulo = rotuloEst[k] || k;
             if (!v || typeof v !== 'object') {
-              hA += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
+              hA += html`<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <td style="text-align: left; padding: 0.4rem 0.5rem; color: var(--text);">${rotulo}</td>
                 <td style="padding: 0.4rem 0.5rem;">—</td>
                 <td style="padding: 0.4rem 0.5rem;">—</td>
@@ -4777,16 +4834,16 @@
               </tr>`;
             } else {
               const viavel = !!v.viavel;
-              hA += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
+              hA += html`<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <td style="text-align: left; padding: 0.4rem 0.5rem; color: var(--text);">${rotulo}</td>
                 <td style="padding: 0.4rem 0.5rem; font-weight: 700; color: ${viavel ? 'var(--accent)' : 'var(--danger)'};">${fmtBRL(v.vpl_liquido_rs)}</td>
                 <td style="padding: 0.4rem 0.5rem;">${fmtPct(v.tir_pct)}</td>
-                <td style="padding: 0.4rem 0.5rem;">${fmtNum(v.payback_descontado_anos)} anos</td>
-                <td style="padding: 0.4rem 0.5rem; text-align: center; font-weight: 700; color: ${viavel ? '#2E6F40' : 'var(--danger)'};">${viavel ? dtoIco('check') + ' Sim' : dtoIco('x') + ' Não'}</td>
+                <td style="padding: 0.4rem 0.5rem;">${v.payback_descontado_anos != null ? fmtNum(v.payback_descontado_anos) + ' anos' : 'não rec.'}</td>
+                <td style="padding: 0.4rem 0.5rem; text-align: center; font-weight: 700; color: ${viavel ? '#2E6F40' : 'var(--danger)'};">${rawHtml(viavel ? dtoIco('check') + ' Sim' : dtoIco('x') + ' Não')}</td>
               </tr>`;
             }
           });
-          hA += `</tbody></table></div>`;
+          hA += html`</tbody></table></div>`;
         }
 
         advView.innerHTML = hA;
@@ -4812,7 +4869,7 @@
           ];
           const nAnos = Math.max(0, ...linhasNcg.map(([k]) => Array.isArray(ncg[k]) ? ncg[k].length : 0));
           if (nAnos > 0) {
-            hN = `<details class="disc-panel">
+            hN = html`<details class="disc-panel">
               <summary>
                 <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
                 <span title="NCG — dinheiro parado no giro: É o dinheiro que fica parado no estoque e nas vendas a prazo enquanto você paga fornecedor e salário antes de receber.">Memória do <span class="pl-term">dinheiro parado no giro</span> (NCG) &mdash; ano a ano</span>
@@ -4823,19 +4880,19 @@
                 <thead>
                   <tr>
                     <th>Componente</th>
-                    ${Array.from({ length: nAnos }, (_, i) => `<th style="text-align: right;">Ano ${i + 1}</th>`).join('')}
+                    ${rawHtml(Array.from({ length: nAnos }, (_, i) => html`<th style="text-align: right;">Ano ${i + 1}</th>`).join(''))}
                   </tr>
                 </thead>
                 <tbody>`;
             linhasNcg.forEach(([k, rotulo]) => {
               const serie = Array.isArray(ncg[k]) ? ncg[k] : [];
               const destaque = (k === 'capital_giro_proprio_rs');
-              hN += `<tr style="${destaque ? 'font-weight: 700; background: rgba(46,111,64,0.05);' : ''}">
+              hN += html`<tr style="${destaque ? 'font-weight: 700; background: rgba(46,111,64,0.05);' : ''}">
                 <td style="text-align: left;">${rotulo}</td>
-                ${Array.from({ length: nAnos }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join('')}
+                ${rawHtml(Array.from({ length: nAnos }, (_, i) => html`<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join(''))}
               </tr>`;
             });
-            hN += `</tbody></table></div></details>`;
+            hN += html`</tbody></table></div></details>`;
           }
         }
         ncgView.innerHTML = hN;
@@ -4855,7 +4912,7 @@
           let linhasCapex = '';
           itensCapex.forEach(it => {
             const tot = (Number(it.quantidade) || 0) * (Number(it.valor_unitario) || 0);
-            linhasCapex += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
+            linhasCapex += html`<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
               <td style="text-align: left;">${it.descricao || '—'}</td>
               <td style="text-align: left; color: var(--text-muted);">${String(it.categoria || '').replace(/_/g, ' ')}</td>
               <td style="text-align: right;">${fmtNum(it.quantidade, 0)}</td>
@@ -4863,7 +4920,7 @@
               <td style="text-align: right; font-weight: 700;">${fmtBRL(tot)}</td>
             </tr>`;
           });
-          hD += `<details class="disc-panel">
+          hD += html`<details class="disc-panel">
             <summary>
               <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
               <span>Orçamento Discriminado de Investimentos</span>
@@ -4880,7 +4937,7 @@
                   <th style="text-align: right;">Total</th>
                 </tr>
               </thead>
-              <tbody>${linhasCapex}
+              <tbody>${rawHtml(linhasCapex)}
                 <tr style="font-weight: 700; background: rgba(43,36,24,0.03);">
                   <td colspan="4" style="text-align: left;">Total orçado</td>
                   <td style="text-align: right;">${fmtBRL(totalItens)}</td>
@@ -4898,7 +4955,7 @@
             let linhasPes = '';
             itensPes.forEach(p => {
               const anual = (Number(p.quantidade) || 0) * (Number(p.salario_mensal) || 0) * 13.0;
-              linhasPes += `<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
+              linhasPes += html`<tr style="border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <td style="text-align: left;">${p.funcao || '—'}</td>
                 <td style="text-align: left; color: var(--text-muted);">${String(p.tipo || '').toUpperCase() === 'MOD' ? 'Direta (MOD)' : 'Indireta (MOI)'}</td>
                 <td style="text-align: right;">${fmtNum(p.quantidade, 0)}</td>
@@ -4906,7 +4963,7 @@
                 <td style="text-align: right; font-weight: 700;">${fmtBRL(anual)}</td>
               </tr>`;
             });
-            hD += `<details class="disc-panel">
+            hD += html`<details class="disc-panel">
               <summary>
                 <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
                 <span>Quadro de Pessoal &mdash; folha anual</span>
@@ -4925,7 +4982,7 @@
                 </div>
               </div>`;
             if (itensPes.length) {
-              hD += `<div style="overflow-x: auto; margin-top: 0.5rem;">
+              hD += html`<div style="overflow-x: auto; margin-top: 0.5rem;">
               <table class="disc-table">
                 <thead>
                   <tr>
@@ -4936,10 +4993,10 @@
                     <th style="text-align: right;">Anual (×13)</th>
                   </tr>
                 </thead>
-                <tbody>${linhasPes}</tbody>
+                <tbody>${rawHtml(linhasPes)}</tbody>
               </table></div>`;
             }
-            hD += `</details>`;
+            hD += html`</details>`;
           }
         }
         discView.innerHTML = hD;
@@ -4961,7 +5018,7 @@
           const nAnosI = Math.max(0, ...linhasIcms.map(([k]) => Array.isArray(icmsDet[k]) ? icmsDet[k].length : 0));
           if (nAnosI > 0) {
             const convencao = icmsDet.convencao === 'detalhado_l7' ? 'Detalhado L7 (crédito real + CIAP)' : 'Simplificado legado';
-            hI = `<details class="disc-panel">
+            hI = html`<details class="disc-panel">
               <summary>
                 <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
                 <span>Memória de Apuração do ICMS</span>
@@ -4973,19 +5030,19 @@
                 <thead>
                   <tr>
                     <th>Apuração ICMS</th>
-                    ${Array.from({ length: nAnosI }, (_, i) => `<th style="text-align: right;">Ano ${i + 1}</th>`).join('')}
+                    ${rawHtml(Array.from({ length: nAnosI }, (_, i) => html`<th style="text-align: right;">Ano ${i + 1}</th>`).join(''))}
                   </tr>
                 </thead>
                 <tbody>`;
             linhasIcms.forEach(([k, rotulo]) => {
               const serie = Array.isArray(icmsDet[k]) ? icmsDet[k] : [];
               const destaque = (k === 'recolher_rs');
-              hI += `<tr style="${destaque ? 'font-weight: 700; background: rgba(43,36,24,0.02);' : ''}">
+              hI += html`<tr style="${destaque ? 'font-weight: 700; background: rgba(43,36,24,0.02);' : ''}">
                 <td style="text-align: left;">${rotulo}</td>
-                ${Array.from({ length: nAnosI }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join('')}
+                ${rawHtml(Array.from({ length: nAnosI }, (_, i) => html`<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join(''))}
               </tr>`;
             });
-            hI += `</tbody></table></div></details>`;
+            hI += html`</tbody></table></div></details>`;
           }
         }
 
@@ -5011,31 +5068,31 @@
               aplicavelSt ? 'aplicável' : 'não aplicável (sem vendas interestaduais)'
             ];
             if (icmsSt.cnae_principal) hintSt.push(`CNAE ${icmsSt.cnae_principal}`);
-            hI += `<details class="disc-panel">
+            hI += html`<details class="disc-panel">
               <summary>
                 <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
                 <span>ICMS Substituição Tributária (Consultivo)</span>
                 <span class="disc-hint">${hintSt.join(' &bull; ')}</span>
               </summary>
-              ${icmsSt.observacao ? `<p class="disc-note">${icmsSt.observacao}</p>` : ''}
+              ${rawHtml(icmsSt.observacao ? html`<p class="disc-note">${icmsSt.observacao}</p>` : '')}
               <div style="overflow-x: auto;">
               <table class="disc-table" style="text-align: right;">
                 <thead>
                   <tr>
                     <th>Conta ICMS-ST</th>
-                    ${Array.from({ length: nAnosSt }, (_, i) => `<th style="text-align: right;">Ano ${i + 1}</th>`).join('')}
+                    ${rawHtml(Array.from({ length: nAnosSt }, (_, i) => html`<th style="text-align: right;">Ano ${i + 1}</th>`).join(''))}
                   </tr>
                 </thead>
                 <tbody>`;
             linhasSt.forEach(([k, rotulo]) => {
               const serie = Array.isArray(icmsSt[k]) ? icmsSt[k] : [];
               const destaque = (k === 'icms_st_a_recolher_rs');
-              hI += `<tr style="${destaque ? 'font-weight: 700; background: rgba(43,36,24,0.02);' : ''}">
+              hI += html`<tr style="${destaque ? 'font-weight: 700; background: rgba(43,36,24,0.02);' : ''}">
                 <td style="text-align: left;">${rotulo}</td>
-                ${Array.from({ length: nAnosSt }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join('')}
+                ${rawHtml(Array.from({ length: nAnosSt }, (_, i) => html`<td style="text-align: right;">${serie[i] !== undefined ? fmtBRL(serie[i]) : '—'}</td>`).join(''))}
               </tr>`;
             });
-            hI += `</tbody></table></div></details>`;
+            hI += html`</tbody></table></div></details>`;
           }
         }
         icmsView.innerHTML = hI;
@@ -5047,12 +5104,12 @@
         const capa = data.capa_documento;
         if (capa && typeof capa === 'object') {
           const partesCapa = [];
-          if (capa.programa_fomento) partesCapa.push(`<strong>Programa:</strong> ${capa.programa_fomento}`);
+          if (capa.programa_fomento) partesCapa.push(html`<strong>Programa:</strong> ${capa.programa_fomento}`);
           if (capa.local_documento || capa.data_documento) {
-            partesCapa.push(`<strong>Documento:</strong> ${[capa.local_documento, capa.data_documento].filter(Boolean).join(', ')}`);
+            partesCapa.push(html`<strong>Documento:</strong> ${[capa.local_documento, capa.data_documento].filter(Boolean).join(', ')}`);
           }
           const garantias = Array.isArray(capa.garantias_oferecidas) ? capa.garantias_oferecidas.filter(Boolean) : [];
-          if (garantias.length) partesCapa.push(`<strong>Garantias:</strong> ${garantias.join('; ')}`);
+          if (garantias.length) partesCapa.push(html`<strong>Garantias:</strong> ${garantias.join('; ')}`);
           capaLine.innerHTML = partesCapa.join(' &bull; ');
         } else {
           capaLine.innerHTML = '';
@@ -5078,11 +5135,11 @@
             ['ICMS detalhado (L7)', aud.icms_credito_detalhado]
           ];
           const convHtml = convencoes.map(([rot, ativo]) =>
-            `<span class="badge" style="margin: 0; ${ativo
+            html`<span class="badge" style="margin: 0; ${ativo
               ? 'background: rgba(46, 111, 64, 0.15); color: #2E6F40;'
               : 'background: rgba(43, 36, 24, 0.08); color: var(--text-muted);'}">${rot}: ${ativo ? 'ativo' : 'legado'}</span>`
           ).join(' ');
-          hC = `<details class="disc-panel">
+          hC = html`<details class="disc-panel">
             <summary>
               <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
               <span title="WACC — custo médio do dinheiro: Média ponderada do custo do dinheiro próprio e do emprestado, usada como taxa de desconto.">Custo de Capital &amp; Convenções de Auditoria</span>
@@ -5105,7 +5162,7 @@
                 <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">peso dívida ${fmtPct((Number(cc.peso_divida) || 0) * 100, 1)}</div>
               </div>
             </div>
-            <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.75rem;">${convHtml}
+            <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.75rem;">${rawHtml(convHtml)}
               <span class="badge" style="margin: 0; background: rgba(43, 36, 24, 0.08); color: var(--text-muted);">Pró-labore (L3): ${aud.pro_labore_classificacao === 'fixo' ? 'custo fixo' : 'variável (legado)'}</span>
               <span class="badge" style="margin: 0; background: rgba(43, 36, 24, 0.08); color: var(--text-muted);">Regime IR: ${aud.regime_tributario_efetivo || 'legado'} &bull; consumo: ${aud.regime_consumo_efetivo || 'legado'}</span>
               <span class="badge" style="margin: 0; background: rgba(43, 36, 24, 0.08); color: var(--text-muted);">Alíquota ICMS compras efetiva: ${fmtPct((Number(aud.aliquota_icms_compras_efetiva) || 0) * 100, 1)}</span>
@@ -5144,13 +5201,13 @@
           ];
           const nAnosR = Math.max(0, ...linhasReg.map(([k]) => Array.isArray(reg[k]) ? reg[k].length : 0));
           if (nAnosR > 0) {
-            hR = `<div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">IRPJ + CSLL por regime estatutário &mdash; carga anual comparada</div>
+            hR = html`<div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">IRPJ + CSLL por regime estatutário &mdash; carga anual comparada</div>
             <div style="overflow-x: auto;">
             <table class="disc-table" style="text-align: right;">
               <thead>
                 <tr>
                   <th>Regime tributário</th>
-                  ${Array.from({ length: nAnosR }, (_, i) => `<th style="text-align: right;">Ano ${i + 1}</th>`).join('')}
+                  ${rawHtml(Array.from({ length: nAnosR }, (_, i) => html`<th style="text-align: right;">Ano ${i + 1}</th>`).join(''))}
                 </tr>
               </thead>
               <tbody>`;
@@ -5162,12 +5219,12 @@
                 ? 'font-weight: 700; background: rgba(46,111,64,0.07);'
                 : (efetivo ? 'font-weight: 700; background: rgba(43,36,24,0.02);' : '');
               const fmt = tipo === 'pct' ? (v) => fmtPct(v) : (v) => fmtBRL(v);
-              hR += `<tr style="${estilo}">
-                <td style="text-align: left;">${rotulo}${selecionada ? ' <span class="badge" style="margin: 0 0 0 0.3rem; background: rgba(46,111,64,0.15); color: #2E6F40; font-size: 0.65rem;">em uso</span>' : ''}</td>
-                ${Array.from({ length: nAnosR }, (_, i) => `<td style="text-align: right;">${serie[i] !== undefined ? fmt(serie[i]) : '—'}</td>`).join('')}
+              hR += html`<tr style="${estilo}">
+                <td style="text-align: left;">${rotulo}${rawHtml(selecionada ? ' <span class="badge" style="margin: 0 0 0 0.3rem; background: rgba(46,111,64,0.15); color: #2E6F40; font-size: 0.65rem;">em uso</span>' : '')}</td>
+                ${rawHtml(Array.from({ length: nAnosR }, (_, i) => html`<td style="text-align: right;">${serie[i] !== undefined ? fmt(serie[i]) : '—'}</td>`).join(''))}
               </tr>`;
             });
-            hR += `</tbody></table></div>
+            hR += html`</tbody></table></div>
             <p class="disc-note" style="margin-top: 0.5rem;">Regime efetivo selecionado: <strong>${rotuloRegime[reg.regime_efetivo_selecionado] || reg.regime_efetivo_selecionado}</strong> &bull; consumo: <strong>${reg.regime_consumo_efetivo === 'iva_dual' ? 'IVA dual (IBS+CBS)' : 'Atual (ICMS + PIS/COFINS)'}</strong></p>
             <p class="disc-note">${reg.nota_metodologica || ''}</p>
             <p class="disc-note">${reg.observacao || ''}</p>`;
@@ -5187,7 +5244,7 @@
           const cesta = !!ref.produto_cesta_basica_nacional;
           const crono = Array.isArray(ref.cronograma_transicao) ? ref.cronograma_transicao : [];
           const fontes = Array.isArray(ref.fontes_primarias) ? ref.fontes_primarias : [];
-          hF = `<div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">Reforma Tributária do Consumo &mdash; sistema atual vs. IVA dual (IBS + CBS)</div>
+          hF = html`<div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">Reforma Tributária do Consumo &mdash; sistema atual vs. IVA dual (IBS + CBS)</div>
           <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 0;">
             <div class="kpi-card">
               <div class="label">Carga Atual sobre a ROB</div>
@@ -5211,7 +5268,7 @@
             </div>
           </div>`;
           if (crono.length) {
-            hF += `<div style="overflow-x: auto; margin-top: 0.75rem;">
+            hF += html`<div style="overflow-x: auto; margin-top: 0.75rem;">
             <table class="disc-table">
               <thead>
                 <tr>
@@ -5223,48 +5280,48 @@
               </thead>
               <tbody>`;
             crono.forEach(c => {
-              hF += `<tr>
+              hF += html`<tr>
                 <td style="font-weight: 700; white-space: nowrap;">${c.periodo || ''}</td>
                 <td>${c.cbs || ''}</td>
                 <td>${c.ibs || ''}</td>
                 <td>${c.icms_iss || ''}</td>
               </tr>`;
             });
-            hF += `</tbody></table></div>`;
+            hF += html`</tbody></table></div>`;
           }
-          hF += `<p class="disc-note" style="margin-top: 0.5rem;"><strong>Cesta Básica:</strong> ${ref.regra_cesta_basica || ''}</p>
+          hF += html`<p class="disc-note" style="margin-top: 0.5rem;"><strong>Cesta Básica:</strong> ${ref.regra_cesta_basica || ''}</p>
           <p class="disc-note"><strong>Alíquota de referência:</strong> estimativas ${aliStatus.estimativas_recentes_pct || '—'} &bull; cenário alto sugerido ${fmtPct(aliStatus.cenario_alto_sugerido_pct, 1)} &bull; ${aliStatus.detalhe_cbs_2027_2028 || ''}</p>
           <p class="disc-note"><strong>Não-cumulatividade plena:</strong> ${ref.nao_cumulatividade_plena || ''}</p>
           <p class="disc-note"><strong>Imposto Seletivo:</strong> ${ref.imposto_seletivo || ''}</p>
-          <p class="disc-note"><strong>Base legal:</strong> ${ref.base_legal || ''}${ref.fonte_oficial ? ` &bull; <a href="${ref.fonte_oficial}" target="_blank" rel="noopener" style="color: var(--primary);">fonte oficial</a>` : ''}</p>`;
+          <p class="disc-note"><strong>Base legal:</strong> ${ref.base_legal || ''}${rawHtml(ref.fonte_oficial ? html` &bull; <a href="${_safeHref(ref.fonte_oficial)}" target="_blank" rel="noopener" style="color: var(--primary);">fonte oficial</a>` : '')}</p>`;
           if (fontes.length) {
-            hF += `<details class="disc-panel" style="margin-top: 0.5rem;">
+            hF += html`<details class="disc-panel" style="margin-top: 0.5rem;">
             <summary>
               <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
               <span>Fontes Primárias Oficiais</span>
               <span class="disc-hint">${fontes.length} referências legislativas e técnicas</span>
             </summary>
             <ul style="margin: 0.5rem 0 0 1.1rem; font-size: 0.82rem; color: var(--text-muted); line-height: 1.7;">` +
-            fontes.map(f => `<li><a href="${f.url || '#'}" target="_blank" rel="noopener" style="color: var(--primary);">${f.nome || f.url}</a>${f.orgao ? ` <span style="color: var(--text-muted);">— ${f.orgao}</span>` : ''}</li>`).join('') +
-            `</ul></details>`;
+            fontes.map(f => html`<li><a href="${_safeHref(f.url || '#')}" target="_blank" rel="noopener" style="color: var(--primary);">${f.nome || f.url}</a>${rawHtml(f.orgao ? html` <span style="color: var(--text-muted);">— ${f.orgao}</span>` : '')}</li>`).join('') +
+            html`</ul></details>`;
           }
           // TRIB-3 — lastro oficial: calculadora RTC + hashes da Portaria Cotec 342/2026
           const rtcFonte = ref.rtc_fonte || {};
           const rtcComps = Array.isArray(rtcFonte.componentes) ? rtcFonte.componentes : [];
           const rtcPortaria = rtcFonte.portaria || {};
           if (rtcComps.length) {
-            hF += `<details class="disc-panel" style="margin-top: 0.5rem;">
+            hF += html`<details class="disc-panel" style="margin-top: 0.5rem;">
             <summary>
               <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
               <span>Motor de referência do Fisco — ${rtcPortaria.titulo || 'Portaria Cotec nº 342/2026'}</span>
               <span class="disc-hint">${rtcComps.length} repositórios oficiais (MIT) com hash de verificação</span>
             </summary>
             <ul style="margin: 0.5rem 0 0 1.1rem; font-size: 0.82rem; color: var(--text-muted); line-height: 1.7;">` +
-            rtcComps.map(c => `<li><a href="${c.url || '#'}" target="_blank" rel="noopener" style="color: var(--primary);">${c.repositorio || c.nome}</a> <span style="color: var(--text-muted);">v${c.versao || '—'} · commit ${c.sha1_commit || '—'}${c.em_escopo === false ? ' · fora de escopo' : ''}</span></li>`).join('') +
-            `</ul>
+            rtcComps.map(c => html`<li><a href="${_safeHref(c.url || '#')}" target="_blank" rel="noopener" style="color: var(--primary);">${c.repositorio || c.nome}</a> <span style="color: var(--text-muted);">v${c.versao || '—'} · commit ${c.sha1_commit || '—'}${c.em_escopo === false ? ' · fora de escopo' : ''}</span></li>`).join('') +
+            html`</ul>
             <p class="disc-note" style="margin-top: 0.4rem;"><strong>Verificação:</strong> ${rtcFonte.verificacao || ''}</p>` +
-            (rtcFonte.ncm_produto ? `<p class="disc-note"><strong>NCM do produto:</strong> ${rtcFonte.ncm_produto} — ${rtcFonte.ncm_produto_observacao || ''}</p>` : '') +
-            `</details>`;
+            (rtcFonte.ncm_produto ? html`<p class="disc-note"><strong>NCM do produto:</strong> ${rtcFonte.ncm_produto} — ${rtcFonte.ncm_produto_observacao || ''}</p>` : '') +
+            html`</details>`;
           }
         }
         refView.innerHTML = hF;
@@ -5355,7 +5412,7 @@
       const tbody = document.getElementById('tbodyItensInvestimento');
       if (!tbody) return;
       const tr = document.createElement('tr');
-      tr.innerHTML = `
+      tr.innerHTML = html`
         <td><input type="text" class="item-descricao" placeholder="Ex.: Câmara fria 20 m²"></td>
         <td>
           <select class="item-categoria">
@@ -5382,7 +5439,7 @@
       const tbody = document.getElementById('tbodyTrilhaItens');
       if (!tbody) return;
       const tr = document.createElement('tr');
-      tr.innerHTML = `
+      tr.innerHTML = html`
         <td><input type="text" class="item-descricao" placeholder="Ex.: Câmara fria 20 m²"></td>
         <td>
           <select class="item-categoria">
@@ -5616,7 +5673,7 @@
       const tbody = document.getElementById('tbodyQuadroPessoal');
       if (!tbody) return;
       const tr = document.createElement('tr');
-      tr.innerHTML = `
+      tr.innerHTML = html`
         <td><input type="text" class="pessoal-funcao" placeholder="Ex.: Operador de produção"></td>
         <td><input type="number" class="pessoal-quantidade" min="0" step="1" placeholder="1"></td>
         <td><input type="number" class="pessoal-salario" min="0" step="0.01" placeholder="0,00"></td>
@@ -5826,8 +5883,12 @@
         const proj = data.projecao_anual || {};
 
         document.getElementById('kpiVPL').innerText = fmtBRL(ind.vpl_liquido_12aa_rs);
-        document.getElementById('kpiTIR').innerText = (ind.tir_interna_6_anos_pct || 0).toFixed(1) + '% a.a.';
-        document.getElementById('kpiPayback').innerText = (ind.payback_descontado_anos || 0).toFixed(2) + ' anos';
+        document.getElementById('kpiTIR').innerText = (ind.tir_interna_6_anos_pct != null)
+          ? ind.tir_interna_6_anos_pct.toFixed(1) + '% a.a.'
+          : (ind.tir_status === 'multiplas_raizes' ? 'ambígua' : 'indefinida');
+        document.getElementById('kpiPayback').innerText = (ind.payback_descontado_anos != null)
+          ? ind.payback_descontado_anos.toFixed(2) + ' anos'
+          : 'não recupera';
         document.getElementById('kpiInvestimento').innerText = fmtBRL(uf.usos_total_rs);
         document.getElementById('kpiFinanciamento').innerText = fmtBRL(uf.financiamento_fomento_rs);
         
@@ -5842,11 +5903,11 @@
         const cont = data.avisos_contaminacao_template;
         if (cont && cont.campos_suspeitos && cont.campos_suspeitos.length) {
           const lista = cont.campos_suspeitos
-            .map(c => `<li><code>${c.campo}</code> — ${c.origem === 'AUSENTE_HERDADO' ? 'não informado (herdou o modelo)' : 'idêntico ao modelo base'}</li>`)
+            .map(c => html`<li><code>${c.campo}</code> — ${c.origem === 'AUSENTE_HERDADO' ? 'não informado (herdou o modelo)' : 'idêntico ao modelo base'}</li>`)
             .join('');
-          contAlert.innerHTML = `<strong>Atenção — parâmetros do modelo "Charque (kg)" pendentes de confirmação
+          contAlert.innerHTML = html`<strong>Atenção — parâmetros do modelo "Charque (kg)" pendentes de confirmação
             (produto: ${cont.produto_projeto || 'não informado'}):</strong>
-            <ul style="margin: 0.4rem 0 0.2rem 1.1rem; padding: 0;">${lista}</ul>
+            <ul style="margin: 0.4rem 0 0.2rem 1.1rem; padding: 0;">${rawHtml(lista)}</ul>
             <div style="font-size: 0.78rem;">${cont.recomendacao || ''}</div>`;
           contAlert.style.display = 'block';
         } else {
@@ -5875,7 +5936,7 @@
           const finamTxt = finam.elegivel ? ' &bull; <strong>FINAM/SUDAM:</strong> Elegível (Lucro Real: -75% IRPJ)' : '';
 
           document.getElementById('policyScoreBadge').innerText = `Score: ${score.score_total || 0}/100 — ${score.selo || ''}`;
-          document.getElementById('policyDetailsText').innerHTML = `
+          document.getElementById('policyDetailsText').innerHTML = html`
             <strong>Tipologia PNDR:</strong> ${polData.tipologia_pndr} (${polData.microrregiao}) &bull; 
             <strong>Teto FNO:</strong> até ${fno.teto_financiamento_fixos_pct}% dos fixos &bull; 
             <strong>Bônus Adimplência:</strong> ${fno.taxa_nominal_anual_pct}% &rarr; ${fno.taxa_com_bonus_adimplencia_pct}% a.a.<br/>
@@ -5902,13 +5963,37 @@
         alert('Por favor, avalie o projeto primeiro para obter o ID de persistência.');
         return;
       }
-      const a = document.createElement('a');
-      a.href = `/projects/${activeProjectId}/documents?kind=${kind}&format=${format}`;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      // AUD-CONF-02: a rota exige Bearer token — navegação por <a href> não envia
+      // header; baixa via authFetch e abre o blob.
+      _dtoFetchAuthed(`/projects/${activeProjectId}/documents?kind=${kind}&format=${format}`, {open: true});
+    }
+
+    async function _dtoFetchAuthed(url, opt) {
+      opt = opt || {};
+      const win = opt.open ? window.open('', '_blank') : null;
+      try {
+        if (!_auth()) throw new Error('Faça login na aba Gestão de Atendimento para acessar o dossiê do projeto.');
+        const resp = await authFetch(url);
+        if (!resp.ok) {
+          let det = 'HTTP ' + resp.status;
+          try { det = (await resp.json()).detail || det; } catch (e) {}
+          throw new Error(det);
+        }
+        const blob = await resp.blob();
+        const href = URL.createObjectURL(blob);
+        if (win) { win.location.href = href; }
+        else {
+          const cd = resp.headers.get('Content-Disposition') || '';
+          const m = /filename="?([^";]+)"?/i.exec(cd);
+          const a = document.createElement('a');
+          a.href = href; a.download = m ? m[1] : 'dossie';
+          document.body.appendChild(a); a.click(); a.remove();
+        }
+        setTimeout(() => URL.revokeObjectURL(href), 60000);
+      } catch (e) {
+        if (win) win.close();
+        alert(e.message || String(e));
+      }
     }
 
     function exportPacote() {
@@ -5916,18 +6001,17 @@
         alert('Por favor, avalie o projeto primeiro para obter o ID de persistência.');
         return;
       }
-      const a = document.createElement('a');
-      a.href = `/projects/${activeProjectId}/export/pacote`;
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      _dtoFetchAuthed(`/projects/${activeProjectId}/export/pacote`);
     }
 
-    // Exporta o documento oficial como Google Doc editável (link compartilhável)
+    // Exporta o documento oficial como Google Doc; modo de compartilhamento
+    // escolhido explicitamente no seletor #googleDocShare (AUD-CONF-04 —
+    // 'anyone_writer' jamais é o padrão; o backend defaulta a 'restricted').
     async function exportGoogleDoc(kind) {
       const status = document.getElementById('googleDocStatus');
       const btn = document.getElementById('btnGoogleDoc');
+      const shareSel = document.getElementById('googleDocShare');
+      const share = shareSel ? shareSel.value : 'restricted';
       if (!lastEvaluatedResult && !activeProjectId) {
         alert('Avalie o projeto primeiro — o Google Doc é gerado a partir dos seus dados.');
         return;
@@ -5937,9 +6021,9 @@
       try {
         let resp;
         if (activeProjectId) {
-          resp = await fetch(`/projects/${activeProjectId}/export/google-doc?kind=${kind}&share=anyone_writer`, { method: 'POST' });
+          resp = await authFetch(`/projects/${activeProjectId}/export/google-doc?kind=${kind}&share=${share}`, { method: 'POST' });
         } else {
-          resp = await fetch(`/projects/export/google-doc?kind=${kind}&share=anyone_writer`, {
+          resp = await fetch(`/projects/export/google-doc?kind=${kind}&share=${share}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ inputs: getSimulatorInputs() }),
@@ -5948,8 +6032,8 @@
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || 'falha ao gerar o Google Doc');
         const link = data.edit_link || data.web_view_link;
-        status.innerHTML = `${dtoIco('check-circle')} <a href="${link}" target="_blank" rel="noopener noreferrer">${link}</a>${data.aviso ? ' — ' + data.aviso : ''}`;
-        window.open(link, '_blank', 'noopener');
+        status.innerHTML = html`${dtoIco('check-circle')} <a href="${_safeHref(link)}" target="_blank" rel="noopener noreferrer">${link}</a>${data.aviso ? ' — ' + escapeHtml(data.aviso) : ''}`;
+        if (/^https?:\/\//i.test(String(link || ''))) window.open(link, '_blank', 'noopener');
       } catch (e) {
         status.innerText = 'Google Doc indisponível: ' + e.message;
       } finally {
@@ -5979,7 +6063,8 @@
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || 'falha ao criar o checkout');
         status.innerText = 'taxa: ' + fmtBRL(data.valor_cobrado_rs) + ' — checkout aberto em nova aba';
-        window.open(data.init_point || data.sandbox_init_point, '_blank', 'noopener');
+        const mpUrl = String(data.init_point || data.sandbox_init_point || '');
+        if (/^https?:\/\//i.test(mpUrl)) window.open(mpUrl, '_blank', 'noopener');
       } catch (e) {
         status.innerText = 'checkout indisponível: ' + e.message;
       } finally {
@@ -6001,16 +6086,16 @@
 
     function docRow(status, title, why) {
       const s = DOC_STATUS[status];
-      return `<div class="doc-row">
+      return html`<div class="doc-row">
         <span class="doc-badge"><span class="badge ${s.cls}">${s.label}</span></span>
-        <div><div>${title}</div>${why ? `<div class="doc-why">${why}</div>` : ''}</div>
+        <div><div>${title}</div>${rawHtml(why ? html`<div class="doc-why">${why}</div>` : '')}</div>
       </div>`;
     }
 
     function renderLiberacaoChecklist() {
       const box = document.getElementById('liberacaoContent');
       if (!lastEvaluatedResult) {
-        box.innerHTML = `<div class="dto-state dto-state--info">
+        box.innerHTML = html`<div class="dto-state dto-state--info">
           <svg class="dto-state-art" viewBox="0 0 48 48" fill="none" aria-hidden="true">
             <path d="M12 7h17l9 9v24a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="1.6"/>
             <path d="M29 7v9h9" stroke="currentColor" stroke-width="1.6"/>
@@ -6121,21 +6206,21 @@
         ['ICSD ≥ ' + piso.toFixed(2) + 'x', icsdOk, icsd != null ? Number(icsd).toFixed(2) + 'x' : '—'],
         ['Usos = Fontes', ufOk, ufOk ? 'equilibrado' : 'divergente'],
         ['Documentos pendentes', pendentes === 0, String(pendentes)],
-      ].map(([nome, ok, val]) => `
+      ].map(([nome, ok, val]) => html`
         <div class="kpi-card" style="min-width: 150px;">
           <div class="label">${nome}</div>
           <div class="value ${ok ? '' : 'warn'}" style="font-size: 1.1rem;">${val}</div>
         </div>`).join('');
 
-      box.innerHTML = `
+      box.innerHTML = html`
         <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.4rem;">
           <span class="badge ${cls}" style="font-size:0.9rem; padding:0.4rem 0.8rem;">${verdicto}</span>
         </div>
-        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.5rem;">${gates}</div>
-        <div class="doc-section-title">1. Identificação do proponente</div>${s1}
-        <div class="doc-section-title">2. Do empreendimento</div>${s2}
-        <div class="doc-section-title">3. Financeiro e garantias</div>${s3}
-        <div class="doc-section-title">4. Enquadramento nas linhas de crédito</div>${s4}
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.5rem;">${rawHtml(gates)}</div>
+        <div class="doc-section-title">1. Identificação do proponente</div>${rawHtml(s1)}
+        <div class="doc-section-title">2. Do empreendimento</div>${rawHtml(s2)}
+        <div class="doc-section-title">3. Financeiro e garantias</div>${rawHtml(s3)}
+        <div class="doc-section-title">4. Enquadramento nas linhas de crédito</div>${rawHtml(s4)}
         <p style="margin-top:0.8rem; font-size:0.78rem; color:var(--text-muted);">Checklist gerado automaticamente a partir da avaliação do projeto. Documentos externos (certidões, licenças, matrículas) devem ser providenciados pelo proponente junto aos órgãos competentes antes da contratação.</p>`;
 
       // Documentos bloqueantes de protocolo por linha elegível (base oficial do servidor)
@@ -6152,7 +6237,7 @@
 
     async function marcarDocStatus(docId, status, sel) {
       try {
-        const resp = await fetch(`/projects/${activeProjectId}/documentacao`, {
+        const resp = await authFetch(`/projects/${activeProjectId}/documentacao`, {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({doc_id: docId, status: status})
@@ -6184,37 +6269,37 @@
 
     function _docStatusSel(docId, status, plataforma) {
       if (plataforma) {
-        return `<span class="badge badge-accent">GERADO AUTO</span>`;
+        return html`<span class="badge badge-accent">GERADO AUTO</span>`;
       }
       const opts = ['pendente','em_andamento','pronto','dispensado'].map(s =>
-        `<option value="${s}" ${s === status ? 'selected' : ''}>${_DOC_STATUS_LABEL[s]}</option>`).join('');
-      return `<select class="doc-status" data-status="${status}" onchange="marcarDocStatus('${docId}', this.value, this)">${opts}</select>`;
+        html`<option value="${s}" ${s === status ? 'selected' : ''}>${_DOC_STATUS_LABEL[s]}</option>`).join('');
+      return html`<select class="doc-status" data-status="${status}" onchange='marcarDocStatus(${JSON.stringify(docId)}, this.value, this)'>${rawHtml(opts)}</select>`;
     }
 
     async function loadProtocoloInterativo(host) {
-      const resp = await fetch(`/projects/${activeProjectId}/documentacao`);
+      const resp = await authFetch(`/projects/${activeProjectId}/documentacao`);
       const data = await parseJsonResponse(resp);
       const r = data.resumo || {};
       const pronto = r.pronto_para_protocolo;
       const gerados = data.documentos_gerados_plataforma || {};
-      const botoesGerados = Object.entries(gerados).length ? `
+      const botoesGerados = Object.entries(gerados).length ? html`
         <div class="actions" style="margin-top:0.6rem;">
-          ${Object.entries(gerados).map(([k, url]) => {
+          ${rawHtml(Object.entries(gerados).map(([k, url]) => {
             const label = {carta_consulta_html:'Carta Consulta (HTML)', carta_consulta_pdf:'Carta Consulta (PDF)',
               projeto_definitivo_html:'Projeto Definitivo (HTML)', projeto_definitivo_pdf:'Projeto Definitivo (PDF)',
               apresentacao_pptx:'Apresentação Bancária (PPTX)'}[k] || k;
-            return `<a href="${url}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.78rem;">${dtoIco('download')} ${label}</a>`;
-          }).join('')}
+            return html`<a href="${_safeHref(url)}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.78rem;">${dtoIco('download')} ${label}</a>`;
+          }).join(''))}
         </div>` : '';
 
-      let html = `
+      let htmlFrag = html`
         <div class="proto-card">
           <span class="proto-gate ${pronto ? 'ok' : 'warn'}">
-            ${pronto ? `${dtoIco('check-circle')} Dossiê pronto para protocolo` : `${dtoIco('hourglass')} ${r.bloqueantes_pendentes} documento(s) bloqueante(s) ainda pendente(s) para protocolar`}
+            ${rawHtml(pronto ? `${dtoIco('check-circle')} Dossiê pronto para protocolo` : `${dtoIco('hourglass')} ${escapeHtml(r.bloqueantes_pendentes)} documento(s) bloqueante(s) ainda pendente(s) para protocolar`)}
           </span>
           <div class="proto-bar"><div class="proto-bar-fill" style="width:${r.pct_pronto || 0}%;"></div></div>
           <div class="proto-bar-label">${r.pronto || 0}/${r.total || 0} prontos — ${r.bloqueantes_pendentes || 0} bloqueante(s) pendente(s)</div>
-          ${botoesGerados}
+          ${rawHtml(botoesGerados)}
         </div>`;
 
       (data.checklist || []).forEach(c => {
@@ -6223,51 +6308,51 @@
         const linhaDoc = (d) => {
           const g = d.guia || {};
           const isPlat = g.origem === 'plataforma';
-          const dl = isPlat && d.download ? `
+          const dl = isPlat && d.download ? html`
             <div class="doc-meta">
-              ${Object.values(d.download).map(u => `<a href="${u}" target="_blank" rel="noopener" class="doc-link">${dtoIco('download')} ${u.includes('apresentacao') ? 'Apresentação PPTX' : u.includes('definitivo') ? (u.includes('pdf') ? 'Definitivo PDF' : 'Definitivo HTML') : (u.includes('pdf') ? 'Carta PDF' : 'Carta HTML')}</a>`).join('')}
+              ${rawHtml(Object.values(d.download).map(u => html`<a href="${_safeHref(u)}" target="_blank" rel="noopener" class="doc-link">${dtoIco('download')} ${u.includes('apresentacao') ? 'Apresentação PPTX' : u.includes('definitivo') ? (u.includes('pdf') ? 'Definitivo PDF' : 'Definitivo HTML') : (u.includes('pdf') ? 'Carta PDF' : 'Carta HTML')}</a>`).join(''))}
             </div>` : '';
-          const guiaHtml = !isPlat ? `
+          const guiaHtml = !isPlat ? html`
             <details class="doc-guia">
               <summary><svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span>Como obter</span></summary>
               <div class="doc-guia-body">
                 <div>${g.como_obter || ''}</div>
                 <div class="doc-meta">
-                  ${g.canal ? `<span>${dtoIco('pin')} ${g.canal}</span>` : ''}
-                  ${g.custo_estimado ? `<span>${dtoIco('currency')} ${g.custo_estimado}</span>` : ''}
-                  ${g.prazo_estimado ? `<span>${dtoIco('clock')} ${g.prazo_estimado}</span>` : ''}
-                  ${g.quem_preenche ? `<span>${dtoIco('user')} ${g.quem_preenche}</span>` : ''}
+                  ${rawHtml(g.canal ? html`<span>${dtoIco('pin')} ${g.canal}</span>` : '')}
+                  ${rawHtml(g.custo_estimado ? html`<span>${dtoIco('currency')} ${g.custo_estimado}</span>` : '')}
+                  ${rawHtml(g.prazo_estimado ? html`<span>${dtoIco('clock')} ${g.prazo_estimado}</span>` : '')}
+                  ${rawHtml(g.quem_preenche ? html`<span>${dtoIco('user')} ${g.quem_preenche}</span>` : '')}
                 </div>
-                ${g.url_oficial ? `<a href="${g.url_oficial}" target="_blank" rel="noopener" class="doc-link">Abrir portal oficial ${dtoIco('external')}</a>` : ''}
+                ${rawHtml(g.url_oficial ? html`<a href="${_safeHref(g.url_oficial)}" target="_blank" rel="noopener" class="doc-link">Abrir portal oficial ${dtoIco('external')}</a>` : '')}
               </div>
             </details>` : dl;
-          return `<div class="doc-row" data-docid="${d.doc_id}" data-status="${d.status || 'pendente'}" data-bloqueante="${d.bloqueia_protocolo ? 1 : 0}">
-            <span class="doc-badge">${_docStatusSel(d.doc_id, d.status || 'pendente', isPlat)}</span>
+          return html`<div class="doc-row" data-docid="${d.doc_id}" data-status="${d.status || 'pendente'}" data-bloqueante="${d.bloqueia_protocolo ? 1 : 0}">
+            <span class="doc-badge">${rawHtml(_docStatusSel(d.doc_id, d.status || 'pendente', isPlat))}</span>
             <div style="flex:1;">
-              <div style="font-weight:600; font-size:0.84rem;">${d.doc} ${d.bloqueia_protocolo ? '<span class="badge badge-danger">BLOQUEANTE</span>' : ''}</div>
+              <div style="font-weight:600; font-size:0.84rem;">${d.doc} ${rawHtml(d.bloqueia_protocolo ? '<span class="badge badge-danger">BLOQUEANTE</span>' : '')}</div>
               <div class="doc-why">${d.fase} · ${d.orgao_emissor || '—'}</div>
-              ${guiaHtml}
+              ${rawHtml(guiaHtml)}
             </div>
           </div>`;
         };
-        const roteiro = c.roteiro_despacho ? `
+        const roteiro = c.roteiro_despacho ? html`
           <div class="doc-section-title">Roteiro de despacho — ${c.roteiro_despacho.canal_protocolo || ''}</div>
           <ol class="roteiro-list">
-            ${(c.roteiro_despacho.passos || []).map(p => `<li><strong>${p.titulo}.</strong> <span class="muted">${p.detalhe}</span></li>`).join('')}
+            ${rawHtml((c.roteiro_despacho.passos || []).map(p => html`<li><strong>${p.titulo}.</strong> <span class="muted">${p.detalhe}</span></li>`).join(''))}
           </ol>
-          ${c.roteiro_despacho.url_canal ? `<a href="${c.roteiro_despacho.url_canal}" target="_blank" rel="noopener" class="doc-link">Abrir canal oficial do gestor ${dtoIco('external')}</a>` : ''}` : '';
-        html += `<details class="disc-panel">
+          ${rawHtml(c.roteiro_despacho.url_canal ? html`<a href="${_safeHref(c.roteiro_despacho.url_canal)}" target="_blank" rel="noopener" class="doc-link">Abrir canal oficial do gestor ${dtoIco('external')}</a>` : '')}` : '';
+        htmlFrag += html`<details class="disc-panel">
           <summary>
             <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
             <span>${c.nome}</span>
             <span class="disc-hint">${bloq.length} bloqueantes · ${c.documentos.length} documentos</span>
           </summary>
           <p class="disc-note" style="margin:0.4rem 0;">Gestor: ${c.gestor}. Marque o andamento de cada item — fica salvo no projeto.</p>
-          ${bloq.map(linhaDoc).join('')}${outros.map(linhaDoc).join('')}
-          ${roteiro}
+          ${rawHtml(bloq.map(linhaDoc).join(''))}${rawHtml(outros.map(linhaDoc).join(''))}
+          ${rawHtml(roteiro)}
         </details>`;
       });
-      host.innerHTML = html;
+      host.innerHTML = htmlFrag;
     }
 
     // ------------------------------------------------------------------
@@ -6285,8 +6370,17 @@
     let _filaSel = null;
     let _supaCfg = null;
 
+    // AUD-CONF-06 — sessão da equipe vai para sessionStorage (morre com a aba)
+    // e guarda só o access_token de curta vida: o refresh_token, que permite
+    // renovar a sessão indefinidamente, nunca é persistido — o usuário refaz
+    // login quando o access expira. Lê também (e apaga) uma eventual cópia
+    // legada em localStorage.
     function _auth() {
-      try { return JSON.parse(localStorage.getItem('dto_auth') || 'null'); } catch (e) { return null; }
+      try {
+        const legacy = localStorage.getItem('dto_auth');
+        if (legacy) localStorage.removeItem('dto_auth');
+        return JSON.parse(sessionStorage.getItem('dto_auth') || 'null');
+      } catch (e) { return null; }
     }
 
     async function authFetch(url, opts) {
@@ -6301,10 +6395,10 @@
       return resp;
     }
 
-    function _authClear() { localStorage.removeItem('dto_auth'); }
+    function _authClear() { sessionStorage.removeItem('dto_auth'); localStorage.removeItem('dto_auth'); }
 
     function _loginHtml(motivo) {
-      return `<div class="proc-panel" style="max-width:520px; background:var(--bg-surface-card); box-shadow:var(--shadow-sm);">
+      return html`<div class="proc-panel" style="max-width:520px; background:var(--bg-surface-card); box-shadow:var(--shadow-sm);">
         <div class="doc-section-title" style="margin-top:0; display:flex; align-items:center; gap:0.45rem;">${dtoIco('lock')} Acesso da equipe de apoio</div>
         <p class="proc-kv" style="margin-bottom:0.6rem;">${motivo || 'A gestão de processos é restrita à equipe. Entre com suas credenciais.'}</p>
         <div class="proc-form">
@@ -6334,7 +6428,7 @@
         });
         const d = await resp.json();
         if (!resp.ok || !d.access_token) { alert('Login recusado: ' + (d.error_description || d.msg || resp.status)); return; }
-        localStorage.setItem('dto_auth', JSON.stringify({access_token: d.access_token, refresh_token: d.refresh_token, email}));
+        sessionStorage.setItem('dto_auth', JSON.stringify({access_token: d.access_token, email}));
         await loadFilaProcessos();
       } catch (e) { alert('Falha no login: ' + e.message); }
     }
@@ -6369,27 +6463,27 @@
           });
         }
         const lista = data.processos || [];
-        tbl.innerHTML = lista.length ? `<table class="disc-table" style="width:100%;">
+        tbl.innerHTML = lista.length ? html`<table class="disc-table" style="width:100%;">
           <thead><tr><th>Processo</th><th>Projeto</th><th>Status</th><th>Responsável</th><th>Destino</th><th>Atualizado</th><th></th></tr></thead>
-          <tbody>${lista.map(p => `<tr>
+          <tbody>${rawHtml(lista.map(p => html`<tr>
             <td><strong>${p.numero || '—'}</strong></td>
             <td style="font-size:0.72rem;">${(p.project_id || '').slice(0, 8)}…</td>
             <td><span class="proc-status-pill" data-status="${p.status}">${_PROC_STATUS[p.status] || p.status}</span></td>
-            <td>${p.responsavel || `<span class="badge badge-accent">${dtoIco('inbox')} na fila</span>`}</td>
+            <td>${rawHtml(p.responsavel ? escapeHtml(p.responsavel) : html`<span class="badge badge-accent">${dtoIco('inbox')} na fila</span>`)}</td>
             <td style="font-size:0.78rem;">${p.orgao_destino || '—'}</td>
             <td style="font-size:0.74rem;">${(p.updated_at || '').slice(0, 16).replace('T', ' ')}</td>
-            <td><button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="filaAbrir('${p.id}')">abrir</button>
-              ${!p.responsavel ? `<button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="procAssumir('${p.id}')">assumir</button>` : ''}</td>
-          </tr>`).join('')}</tbody></table>`
+            <td><button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="filaAbrir(${JSON.stringify(p.id)})">abrir</button>
+              ${rawHtml(!p.responsavel ? html`<button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="procAssumir(${JSON.stringify(p.id)})">assumir</button>` : '')}</td>
+          </tr>`).join(''))}</tbody></table>`
           : '<div class="proc-empty">Nenhum processo na fila. Abra um processo a partir do passo Protocolo de um projeto avaliado.</div>';
         const a = _auth();
-        tbl.innerHTML = `<div class="proc-head" style="margin-bottom:0.4rem;">
+        tbl.innerHTML = html`<div class="proc-head" style="margin-bottom:0.4rem;">
             <span class="proc-kv">${dtoIco('user')} ${(a && a.email) || ''} <button class="doc-link" style="border:0;background:none;cursor:pointer;" onclick="doLogout()">sair</button></span>
           </div>` + tbl.innerHTML;
         if (selId) await filaAbrir(selId);
         else if (_filaSel && lista.some(p => p.id === _filaSel)) await filaAbrir(_filaSel);
       } catch (e) {
-        tbl.innerHTML = _auth() ? `<div class="proc-empty">Fila indisponível: ${e.message}</div>` : _loginHtml(e.message);
+        tbl.innerHTML = _auth() ? html`<div class="proc-empty">Fila indisponível: ${e.message}</div>` : _loginHtml(e.message);
       }
     }
 
@@ -6410,7 +6504,7 @@
       const host = document.getElementById('processosPanel');
       if (!host || !activeProjectId) return;
       if (!_auth()) {
-        host.innerHTML = `<div class="proc-panel">
+        host.innerHTML = html`<div class="proc-panel">
           <div class="doc-section-title">Atendimento do dossiê</div>
           <p class="proc-kv">Área restrita à equipe de apoio — faça login na aba <strong>Gestão de Atendimento</strong>.</p>
         </div>`;
@@ -6421,7 +6515,7 @@
         const data = await parseJsonResponse(resp);
         const lista = data.processos || [];
         if (!lista.length) {
-          host.innerHTML = `<div class="proc-panel">
+          host.innerHTML = html`<div class="proc-panel">
             <div class="doc-section-title">Atendimento do dossiê</div>
             <p class="proc-kv">Nenhum processo de acompanhamento aberto para este projeto.
             Abrir um processo registra cada movimentação da equipe de apoio até o despacho ao gestor.</p>
@@ -6442,35 +6536,35 @@
       const podeOperar = ['operador','supervisor','admin'].includes(p.seu_papel || 'operador');
       const podeSupervisionar = ['supervisor','admin'].includes(p.seu_papel || '');
       const transBotoes = podeOperar ? prox.map(s =>
-        `<button class="btn btn-secondary" onclick="procMudarStatus('${p.id}','${s}')">→ ${_PROC_STATUS[s] || s}</button>`).join('') : '';
-      const zipBtn = `<button class="btn btn-secondary" onclick="procBaixarZip('${p.id}')">${dtoIco('package')} ZIP do dossiê</button>`;
-      const memBtn = `<button class="btn btn-secondary" onclick="procMemorial('${p.id}')">${dtoIco('document')} Memorial contextual</button>`;
-      const despPrepBtn = `<button class="btn btn-secondary" onclick="procDespachoPreparado('${p.id}')">${dtoIco('building')} Despacho p/ Agência & Trabalhista</button>`;
+        html`<button class="btn btn-secondary" onclick="procMudarStatus(${JSON.stringify(p.id)},${JSON.stringify(s)})">→ ${_PROC_STATUS[s] || s}</button>`).join('') : '';
+      const zipBtn = html`<button class="btn btn-secondary" onclick="procBaixarZip(${JSON.stringify(p.id)})">${dtoIco('package')} ZIP do dossiê</button>`;
+      const memBtn = html`<button class="btn btn-secondary" onclick="procMemorial(${JSON.stringify(p.id)})">${dtoIco('document')} Memorial contextual</button>`;
+      const despPrepBtn = html`<button class="btn btn-secondary" onclick="procDespachoPreparado(${JSON.stringify(p.id)})">${dtoIco('building')} Despacho p/ Agência & Trabalhista</button>`;
       const loteAnexosBtn = podeOperar && anexos.length
-        ? `<button class="btn btn-secondary" onclick="procAnalisarLote('${p.id}')">${dtoIco('bolt')} Analisar anexos em lote (${anexos.length})</button>`
+        ? html`<button class="btn btn-secondary" onclick="procAnalisarLote(${JSON.stringify(p.id)})">${dtoIco('bolt')} Analisar anexos em lote (${anexos.length})</button>`
         : '';
       const posseBtn = !p.responsavel
-        ? `<button class="btn btn-secondary" onclick="procAssumir('${p.id}')">${dtoIco('hand')} Assumir processo</button>`
-        : `<button class="btn btn-secondary" onclick="procDevolver('${p.id}')">${dtoIco('undo')} Devolver à fila</button>`;
+        ? html`<button class="btn btn-secondary" onclick="procAssumir(${JSON.stringify(p.id)})">${dtoIco('hand')} Assumir processo</button>`
+        : html`<button class="btn btn-secondary" onclick="procDevolver(${JSON.stringify(p.id)})">${dtoIco('undo')} Devolver à fila</button>`;
       const pr = p.prontidao || {};
       const rz = pr.resumo || {};
-      const prontidaoHtml = rz.total ? `
+      const prontidaoHtml = rz.total ? html`
         <div class="proc-prontidao ${pr.pode_despachar ? 'ok' : 'pend'}" style="margin:0.5rem 0; padding:0.55rem 0.8rem; border-radius:8px; font-size:0.82rem; border:1px solid ${pr.pode_despachar ? 'var(--success,#1F7A44)' : 'var(--accent,#B3400F)'};">
-          ${pr.pode_despachar
-            ? `${dtoIco('check-circle')} <strong>Dossiê apto a despacho</strong> — ${rz.pronto || 0}/${rz.total || 0} documentos prontos`
-            : `${dtoIco('hourglass')} <strong>${rz.bloqueantes_pendentes || 0} documento(s) bloqueante(s) pendente(s)</strong> — ${rz.pronto || 0}/${rz.total || 0} prontos · ${pr.docs_com_anexo || 0} com anexo vinculado`}
-          ${(pr.anexos_suspeitos || []).length ? `<div style="margin-top:0.3rem; font-size:0.76rem; color:var(--danger,#B3400F);">${dtoIco('alert')} ${pr.anexos_suspeitos.length} anexo(s) com inconsistência apontada pela IA — revise antes do despacho</div>` : ''}
-          ${(pr.bloqueantes_sem_anexo || []).length ? `<div style="margin-top:0.3rem; font-size:0.76rem;">faltam anexar/verificar: ${pr.bloqueantes_sem_anexo.join(', ')}</div>` : ''}
+          ${rawHtml(pr.pode_despachar
+            ? html`${dtoIco('check-circle')} <strong>Dossiê apto a despacho</strong> — ${rz.pronto || 0}/${rz.total || 0} documentos prontos`
+            : html`${dtoIco('hourglass')} <strong>${rz.bloqueantes_pendentes || 0} documento(s) bloqueante(s) pendente(s)</strong> — ${rz.pronto || 0}/${rz.total || 0} prontos · ${pr.docs_com_anexo || 0} com anexo vinculado`)}
+          ${rawHtml((pr.anexos_suspeitos || []).length ? html`<div style="margin-top:0.3rem; font-size:0.76rem; color:var(--danger,#B3400F);">${dtoIco('alert')} ${pr.anexos_suspeitos.length} anexo(s) com inconsistência apontada pela IA — revise antes do despacho</div>` : '')}
+          ${rawHtml((pr.bloqueantes_sem_anexo || []).length ? html`<div style="margin-top:0.3rem; font-size:0.76rem;">faltam anexar/verificar: ${pr.bloqueantes_sem_anexo.join(', ')}</div>` : '')}
         </div>` : '';
       const acaoHtml = (pr.proxima_acao || {}).texto
-        ? `<div class="proc-acao" style="font-size:0.8rem; margin:0.4rem 0; color:var(--text-muted);">${dtoIco('chevron-right')} ${pr.proxima_acao.texto}</div>` : '';
-      const editForm = podeOperar ? `
+        ? html`<div class="proc-acao" style="font-size:0.8rem; margin:0.4rem 0; color:var(--text-muted);">${dtoIco('chevron-right')} ${pr.proxima_acao.texto}</div>` : '';
+      const editForm = podeOperar ? html`
         <div class="proc-form">
           <input id="editResp" placeholder="Responsável" value="${p.responsavel || ''}" style="flex:1;">
           <input id="editDest" placeholder="Órgão de destino" value="${p.orgao_destino || ''}" style="flex:2;">
-          <button class="btn btn-secondary" onclick="procSalvarDados('${p.id}')">Salvar dados</button>
+          <button class="btn btn-secondary" onclick="procSalvarDados(${JSON.stringify(p.id)})">Salvar dados</button>
         </div>` : '';
-      const despachoForm = p.status === 'pronto_despacho' && podeSupervisionar ? `
+      const despachoForm = p.status === 'pronto_despacho' && podeSupervisionar ? html`
         <div class="doc-section-title" style="margin-top:0.6rem;">Registrar despacho ao gestor</div>
         <div class="proc-form">
           <input id="despOrgao" placeholder="Órgão/banco de destino (ex.: BASA — Ag. Palmas)" style="flex:2;">
@@ -6481,79 +6575,79 @@
             <option value="email">E-mail institucional</option>
           </select>
           <input id="despProtocolo" placeholder="Nº protocolo (se houver)" style="flex:1;">
-          <button class="btn btn-secondary" onclick="procDespachar('${p.id}')">Despachar</button>
+          <button class="btn btn-secondary" onclick="procDespachar(${JSON.stringify(p.id)})">Despachar</button>
         </div>` : '';
-      const andamentoForm = podeOperar ? `
+      const andamentoForm = podeOperar ? html`
         <div class="doc-section-title" style="margin-top:0.6rem;">Andamento do protocolo</div>
         <div class="proc-form">
           <input id="andDescricao" placeholder="Retorno/exigência do gestor (ex.: BASA pediu complementação do orçamento)" style="flex:2;">
           <input id="andFonte" placeholder="Fonte (gestor BASA, e-FNO…)" style="flex:1;">
           <input id="andProtocolo" placeholder="Nº protocolo" style="flex:1;">
-          <button class="btn btn-secondary" onclick="procAndamento('${p.id}')">Registrar</button>
+          <button class="btn btn-secondary" onclick="procAndamento(${JSON.stringify(p.id)})">Registrar</button>
         </div>
         <div class="proc-form">
           <input id="andTextoGestor" placeholder="Cole aqui o retorno do gestor para a IA interpretar…" style="flex:3;">
-          <button class="btn btn-secondary" title="Classifica o retorno e sugere docs a reabrir" onclick="procInterpretar('${p.id}')">${dtoIco('bot')} interpretar</button>
+          <button class="btn btn-secondary" title="Classifica o retorno e sugere docs a reabrir" onclick="procInterpretar(${JSON.stringify(p.id)})">${dtoIco('bot')} interpretar</button>
         </div>
         <div id="andInterpretacao" style="font-size:0.78rem;"></div>` : '';
-      const movHtml = movs.length ? movs.map(m => `
+      const movHtml = movs.length ? movs.map(m => html`
         <div class="mov-item">
           <span class="mov-tipo" data-tipo="${m.tipo}">${_MOV_TIPO[m.tipo] || m.tipo}</span>
           <span class="mov-data">${(m.created_at || '').slice(0, 16).replace('T', ' ')}</span>
           <div>${m.descricao || ''}</div>
-          ${m.autor ? `<div class="mov-autor">por ${m.autor}</div>` : ''}
+          ${rawHtml(m.autor ? html`<div class="mov-autor">por ${m.autor}</div>` : '')}
         </div>`).join('') : '<div class="proc-empty">Sem movimentações.</div>';
       const anexosHtml = anexos.length ? anexos.map(a => {
         const an = a.analise || {};
         const anInc = (an.inconsistencias || []).length;
         const anBadge = an.analisado_em
-          ? `<div class="anexo-doc" style="color:${anInc ? 'var(--danger,#B3400F)' : 'var(--verde-folha,#2E7D32)'};">
+          ? html`<div class="anexo-doc" style="color:${anInc ? 'var(--danger,#B3400F)' : 'var(--verde-folha,#2E7D32)'};">
               ${anInc ? dtoIco('alert') : dtoIco('bot')} ${an.tipo_documento || 'analisado'}${an.confianca ? ' · ' + Math.round(an.confianca * 100) + '%' : ''}${anInc ? ' · ' + anInc + ' inconsistência(s)' : ''}
             </div>` : '';
-        return `
+        return html`
         <div class="anexo-item">
           <span>${dtoIco('paperclip')}</span>
           <div style="flex:1;">
             <div>${a.nome_arquivo}</div>
             <div class="anexo-doc">${a.doc_id ? 'doc: ' + a.doc_id + ' · ' : ''}${((a.tamanho || 0) / 1024).toFixed(0)} KB</div>
-            ${anBadge}
+            ${rawHtml(anBadge)}
           </div>
-          ${podeOperar ? `<a class="doc-link" href="javascript:void(0)" title="Ler o documento com IA" onclick="procAnalisarAnexo('${p.id}','${a.id}')">${dtoIco('search')} analisar</a>` : ''}
-          <a class="doc-link" href="javascript:void(0)" onclick="procBaixarAnexo('${p.id}','${a.id}')">abrir</a>
-          ${podeSupervisionar ? `<a class="doc-link" href="javascript:void(0)" style="color:var(--danger, #B3400F);" onclick="procRemoverAnexo('${p.id}','${a.id}')">remover</a>` : ''}
+          ${rawHtml(podeOperar ? html`<a class="doc-link" href="javascript:void(0)" title="Ler o documento com IA" onclick="procAnalisarAnexo(${JSON.stringify(p.id)},${JSON.stringify(a.id)})">${dtoIco('search')} analisar</a>` : '')}
+          <a class="doc-link" href="javascript:void(0)" onclick="procBaixarAnexo(${JSON.stringify(p.id)},${JSON.stringify(a.id)})">abrir</a>
+          ${rawHtml(podeSupervisionar ? html`<a class="doc-link" href="javascript:void(0)" style="color:var(--danger, #B3400F);" onclick="procRemoverAnexo(${JSON.stringify(p.id)},${JSON.stringify(a.id)})">remover</a>` : '')}
         </div>`;
       }).join('') : '<div class="proc-empty">Nenhum anexo ainda — suba os documentos obrigatórios recebidos do proponente.</div>';
-      host.innerHTML = `<div class="proc-panel">
+      host.innerHTML = html`<div class="proc-panel">
         <div class="proc-head">
           <span class="proc-numero">${p.numero || 'Processo'}</span>
           <span class="proc-status-pill" data-status="${p.status}">${_PROC_STATUS[p.status] || p.status}</span>
-          ${p.responsavel ? `<span class="proc-kv">responsável: ${p.responsavel}</span>` : `<span class="badge badge-accent">${dtoIco('inbox')} na fila — sem responsável</span>`}
-          ${p.orgao_destino ? `<span class="proc-kv">→ ${p.orgao_destino}</span>` : ''}
-          ${p.despacho_protocolo ? `<span class="badge badge-accent">protocolo ${p.despacho_protocolo}</span>` : ''}
+          ${rawHtml(p.responsavel ? html`<span class="proc-kv">responsável: ${p.responsavel}</span>` : html`<span class="badge badge-accent">${dtoIco('inbox')} na fila — sem responsável</span>`)}
+          ${rawHtml(p.orgao_destino ? html`<span class="proc-kv">→ ${p.orgao_destino}</span>` : '')}
+          ${rawHtml(p.despacho_protocolo ? html`<span class="badge badge-accent">protocolo ${p.despacho_protocolo}</span>` : '')}
         </div>
-        <div class="proc-transitions">${transBotoes}${zipBtn}${memBtn}${despPrepBtn}${loteAnexosBtn}${posseBtn}</div>
-        ${prontidaoHtml}
-        ${acaoHtml}
+        <div class="proc-transitions">${rawHtml(transBotoes)}${rawHtml(zipBtn)}${rawHtml(memBtn)}${rawHtml(despPrepBtn)}${rawHtml(loteAnexosBtn)}${rawHtml(posseBtn)}</div>
+        ${rawHtml(prontidaoHtml)}
+        ${rawHtml(acaoHtml)}
         <div id="proc-memorial"></div>
-        ${editForm}
-        ${despachoForm}
-        ${andamentoForm}
+        ${rawHtml(editForm)}
+        ${rawHtml(despachoForm)}
+        ${rawHtml(andamentoForm)}
         <div class="proc-grid">
           <div>
             <div class="proc-col-title">Anexos do dossiê</div>
-            ${anexosHtml}
+            ${rawHtml(anexosHtml)}
             <div class="proc-form">
               <input type="file" id="procFile" style="flex:1;">
               <select id="procDocId" style="flex:1;"><option value="">— vincular ao documento do checklist —</option></select>
-              <button class="btn btn-secondary" onclick="procUpload('${p.id}')">Anexar</button>
+              <button class="btn btn-secondary" onclick="procUpload(${JSON.stringify(p.id)})">Anexar</button>
             </div>
           </div>
           <div>
             <div class="proc-col-title">Histórico de movimentação</div>
-            ${movHtml}
+            ${rawHtml(movHtml)}
             <div class="proc-form">
               <textarea id="procNota" placeholder="Anotação interna (ex.: cliente vai entregar CND até sexta)"></textarea>
-              <button class="btn btn-secondary" onclick="procNota('${p.id}')">Registrar nota</button>
+              <button class="btn btn-secondary" onclick="procNota(${JSON.stringify(p.id)})">Registrar nota</button>
             </div>
           </div>
         </div>
@@ -6567,7 +6661,7 @@
       const sel = document.getElementById('procDocId');
       if (!sel || !projectId) return;
       try {
-        const data = await parseJsonResponse(await fetch(`/projects/${projectId}/documentacao`));
+        const data = await parseJsonResponse(await authFetch(`/projects/${projectId}/documentacao`));
         (data.checklist || []).forEach(c => {
           const grp = document.createElement('optgroup');
           grp.label = c.nome || c.linha || 'Linha';
@@ -6688,7 +6782,7 @@
         method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({texto}),
       });
-      if (!resp.ok) { out.innerHTML = 'Falha ao interpretar (HTTP ' + resp.status + ')'; return; }
+      if (!resp.ok) { out.innerHTML = 'Falha ao interpretar (HTTP ' + escapeHtml(resp.status) + ')'; return; }
       const d = await resp.json();
       const it = d.interpretacao;
       if (!it) {
@@ -6700,13 +6794,15 @@
                      indeferimento: dtoIco('ban') + ' Indeferimento', complemento: dtoIco('paperclip') + ' Complemento',
                      informacao: dtoIco('info') + ' Informação'};
       out.innerHTML =
-        `<b>${tipos[it.tipo] || it.tipo}</b> — ${it.resumo || ''}` +
-        (it.prazo_dias ? ` · prazo ${it.prazo_dias}d` : '') +
-        (it.protocolo ? ` · prot. ${it.protocolo}` : '') +
+        html`<b>${tipos[it.tipo] || it.tipo}</b> — ${it.resumo || ''}` +
+        (it.requer_revisao
+          ? html`<div style="color:var(--danger,#B3400F);">${dtoIco('alert')} classificação contradita pelo texto — revise manualmente.</div>` : '') +
+        (it.prazo_dias ? ` · prazo ${escapeHtml(it.prazo_dias)}d` : '') +
+        (it.protocolo ? ` · prot. ${escapeHtml(it.protocolo)}` : '') +
         (it.itens_exigidos && it.itens_exigidos.length
-          ? `<div>itens: ${it.itens_exigidos.join('; ')}</div>` : '') +
+          ? html`<div>itens: ${it.itens_exigidos.join('; ')}</div>` : '') +
         (_andDocsReabrir.length
-          ? `<div style="color:var(--danger,#B3400F);">ao registrar, reabre: ${_andDocsReabrir.join(', ')}</div>` : '');
+          ? html`<div style="color:var(--danger,#B3400F);">ao registrar, reabre: ${_andDocsReabrir.join(', ')}</div>` : '');
       const de = document.getElementById('andDescricao');
       if (de && !de.value.trim() && it.resumo) de.value = it.resumo;
       const pr = document.getElementById('andProtocolo');
@@ -6720,17 +6816,17 @@
       try {
         const r = await authFetch(`/processos/${procId}/memorial`);
         const d = await r.json();
-        if (!r.ok) { box.innerHTML = `<div class="error-msg">${d.detail || 'falha'}</div>`; return; }
+        if (!r.ok) { box.innerHTML = html`<div class="error-msg">${d.detail || 'falha'}</div>`; return; }
         const secs = (d.secoes_renderizadas || []).map(s =>
-          `<div class="memorial-secao"><h4>${s.titulo}</h4><p>${s.texto}</p></div>`).join('');
+          html`<div class="memorial-secao"><h4>${s.titulo}</h4><p>${s.texto}</p></div>`).join('');
         const aviso = (d.leaks || []).length
           ? '<div class="error-msg">' + dtoIco('alert') + ' tokens não resolvidos / vazamento numérico detectado — revise antes de usar.</div>' : '';
         const unres = (d.unresolved || []).length
-          ? `<div class="proc-kv">tokens sem valor: ${d.unresolved.join(', ')}</div>` : '';
-        box.innerHTML = `<div class="doc-item"><strong>${dtoIco('document')} Memorial contextual</strong>
-          <span class="proc-kv">evidências reais do dossiê + KPIs do grafo</span></div>${secs}${aviso}${unres}`;
+          ? html`<div class="proc-kv">tokens sem valor: ${d.unresolved.join(', ')}</div>` : '';
+        box.innerHTML = html`<div class="doc-item"><strong>${dtoIco('document')} Memorial contextual</strong>
+          <span class="proc-kv">evidências reais do dossiê + KPIs do grafo</span></div>${rawHtml(secs)}${rawHtml(aviso)}${rawHtml(unres)}`;
       } catch (e) {
-        box.innerHTML = `<div class="error-msg">Erro ao gerar memorial: ${e.message}</div>`;
+        box.innerHTML = html`<div class="error-msg">Erro ao gerar memorial: ${e.message}</div>`;
       }
     }
 
@@ -6741,10 +6837,10 @@
       try {
         const r = await authFetch(`/processos/${procId}/despacho-preparado`);
         const d = await r.json();
-        if (!r.ok) { box.innerHTML = `<div class="error-msg">${escHTML(d.detail || 'falha')}</div>`; return; }
+        if (!r.ok) { box.innerHTML = html`<div class="error-msg">${escapeHtml(d.detail || 'falha')}</div>`; return; }
         box.innerHTML = _renderAgencyDispatchHTML(d);
       } catch (e) {
-        box.innerHTML = `<div class="error-msg">Erro ao preparar despacho: ${escHTML(e.message)}</div>`;
+        box.innerHTML = html`<div class="error-msg">Erro ao preparar despacho: ${escapeHtml(e.message)}</div>`;
       }
     }
 
@@ -6758,60 +6854,60 @@
         ? ` · Folga de Caixa Tolerável (Bodmer): ${rproj.folga_caixa_toleravel_bodmer_pct.toFixed(1)}%`
         : '';
       const scoreTxt = typeof rproj.score_prontidao_protocolo_0_100 === 'number'
-        ? ` · Score Prontidão Bancária: <b>${rproj.score_prontidao_protocolo_0_100.toFixed(1)}/100</b>`
+        ? html` · Score Prontidão Bancária: <b>${rproj.score_prontidao_protocolo_0_100.toFixed(1)}/100</b>`
         : '';
       const obsHtml = (trab.obrigacoes_trabalhistas || []).map(o =>
-        `<li><b>${escHTML(o.codigo)}</b> — ${escHTML(o.titulo)} <span class="badge">${escHTML(o.status)}</span> · <a href="${_oppHref(o.url_emissao)}" target="_blank" rel="noopener">Emitir / Conferir</a></li>`
+        html`<li><b>${escapeHtml(o.codigo)}</b> — ${escapeHtml(o.titulo)} <span class="badge">${escapeHtml(o.status)}</span> · <a href="${_safeHref(o.url_emissao)}" target="_blank" rel="noopener">Emitir / Conferir</a></li>`
       ).join('');
       const revHtml = (trab.pontos_revisao_plano || []).map(pt =>
-        `<li><b>${escHTML(pt.eixo)}</b>: ${escHTML(pt.diagnostico)} → <i>${escHTML(pt.acao_recomendada)}</i></li>`
+        html`<li><b>${escapeHtml(pt.eixo)}</b>: ${escapeHtml(pt.diagnostico)} → <i>${escapeHtml(pt.acao_recomendada)}</i></li>`
       ).join('');
       const sens = trab.sensibilidade_solvencia_estresse || {};
       const sensHtml = sens.diagnostico_comite
-        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('shield')} Estresse de Solvência (Comitê):</b> ${escHTML(sens.diagnostico_comite)}</div>`
+        ? html`<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('shield')} Estresse de Solvência (Comitê):</b> ${escapeHtml(sens.diagnostico_comite)}</div>`
         : '';
       const gar = d.cobertura_garantias_bancarias || {};
       const garHtml = gar.parecer_comite_garantias
-        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('bank')} Garantias Reais (${(gar.indice_cobertura_garantias_pct || 0).toFixed(1)}% vs. piso 130%):</b> ${escHTML(gar.parecer_comite_garantias)}</div>`
+        ? html`<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('bank')} Garantias Reais (${(gar.indice_cobertura_garantias_pct || 0).toFixed(1)}% vs. piso ${fmtNum(gar.piso_normativo_fno_basa_pct || 130)}%${gar.piso_por_linha && gar.piso_por_linha.modalidade_linha ? ' ' + escapeHtml(gar.piso_por_linha.modalidade_linha) : ''}):</b> ${escapeHtml(gar.parecer_comite_garantias)}</div>`
         : '';
       const incEst = d.enquadramento_incentivos_estaduais_to || {};
       const incHtml = incEst.elegivel_incentivo_estadual
-        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('building')} Incentivos Fiscais TO (${escHTML((incEst.programas_elegiveis || []).join(' / '))}):</b> Tipologia PNDR <i>${escHTML(incEst.tipologia_pndr || '')}</i> · ICMS nominal ${(incEst.aliquota_icms_nominal_pct || 18).toFixed(1)}% → carga efetiva ${(incEst.aliquota_efetiva_recomendada_pct || 2).toFixed(1)}% (${fmtBRL(incEst.economia_icms_anual_estimada_rs || 0)}/ano).</div>`
+        ? html`<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('building')} Incentivos Fiscais TO (${escapeHtml((incEst.programas_elegiveis || []).join(' / '))}):</b> Tipologia PNDR <i>${escapeHtml(incEst.tipologia_pndr || '')}</i> · ICMS nominal ${(incEst.aliquota_icms_nominal_pct || 18).toFixed(1)}% → carga efetiva ${(incEst.aliquota_efetiva_recomendada_pct || 2).toFixed(1)}% (${fmtBRL(incEst.economia_icms_anual_estimada_rs || 0)}/ano).</div>`
         : '';
       const cgFl = d.ciclo_financeiro_capital_giro || {};
       const cgHtml = cgFl.ncg_ano1_fmt
-        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('sync')} Ciclo Financeiro Fleuriet:</b> NCG Ano 1 ${escHTML(cgFl.ncg_ano1_fmt)} → Maturidade ${escHTML(cgFl.ncg_maturidade_fmt)} (${(cgFl.dias_faturamento_cobertos_ano1 || 0).toFixed(1)} dias de faturamento · Ciclo financeiro ${(cgFl.ciclo_financeiro_dias || 0).toFixed(1)}d).</div>`
+        ? html`<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('sync')} Ciclo Financeiro Fleuriet:</b> NCG Ano 1 ${escapeHtml(cgFl.ncg_ano1_fmt)} → Maturidade ${escapeHtml(cgFl.ncg_maturidade_fmt)} (${(cgFl.dias_faturamento_cobertos_ano1 || 0).toFixed(1)} dias de faturamento · Ciclo financeiro ${(cgFl.ciclo_financeiro_dias || 0).toFixed(1)}d).</div>`
         : '';
       const audPrz = d.auditoria_prazos_carencia_payback || {};
       const przHtml = audPrz.status_auditoria_prazos
-        ? `<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('clock')} Auditoria Carência & Payback FNO:</b> Carência ${(audPrz.carencia_meses || 0).toFixed(0)}m vs. ramp-up 70% (${audPrz.ano_atinge_70pct ? 'Ano ' + audPrz.ano_atinge_70pct : 'N/A'}) · Payback ${(audPrz.payback_descontado_anos || 0).toFixed(2)}a vs. prazo total ${(audPrz.prazo_total_financiamento_anos || 0).toFixed(1)}a (folga ${(audPrz.folga_quitacao_anos || 0).toFixed(2)}a).</div>`
+        ? html`<div class="proc-kv" style="margin-top:0.35rem;"><b>${dtoIco('clock')} Auditoria Carência & Payback FNO:</b> Carência ${(audPrz.carencia_meses || 0).toFixed(0)}m vs. ramp-up 70% (${audPrz.ano_atinge_70pct ? 'Ano ' + audPrz.ano_atinge_70pct : 'N/A'}) · Payback ${(audPrz.payback_descontado_anos || 0).toFixed(2)}a vs. prazo total ${(audPrz.prazo_total_financiamento_anos || 0).toFixed(1)}a (folga ${(audPrz.folga_quitacao_anos || 0).toFixed(2)}a).</div>`
         : '';
       const agsHtml = ags.map(a =>
-        `<div class="memorial-secao" style="margin-top:0.5rem;">
-          <h4>Passo ${a.ordem} — ${escHTML(a.entidade_competente)}</h4>
-          <p class="proc-kv"><b>Onde ir:</b> ${escHTML(a.onde_ir)} · <b>Quem procurar:</b> ${escHTML(a.quem_procurar)}</p>
-          <p style="font-size:0.84rem;"><b>Demanda:</b> ${escHTML(a.demanda_a_resolver)}</p>
-          <p class="proc-kv"><b>Saída exigida:</b> ${escHTML(a.comprovante_saida)}</p>
+        html`<div class="memorial-secao" style="margin-top:0.5rem;">
+          <h4>Passo ${a.ordem} — ${escapeHtml(a.entidade_competente)}</h4>
+          <p class="proc-kv"><b>Onde ir:</b> ${escapeHtml(a.onde_ir)} · <b>Quem procurar:</b> ${escapeHtml(a.quem_procurar)}</p>
+          <p style="font-size:0.84rem;"><b>Demanda:</b> ${escapeHtml(a.demanda_a_resolver)}</p>
+          <p class="proc-kv"><b>Saída exigida:</b> ${escapeHtml(a.comprovante_saida)}</p>
         </div>`
       ).join('');
-      return `
+      return html`
         <div class="doc-item">
           <strong>${dtoIco('building')} Despacho Preparado para Agências Competentes & Revisão Trabalhista</strong>
-          <span class="proc-kv">Ciclo Tabela Inicial: ${ciclo.etapas_concluidas || 0}/${ciclo.total_etapas || 5} etapas · Acúmulo documental: ${cofre.indice_acumulo_pct || 0}% (${cofre.total_ja_acumulados || 0}/${cofre.total_documentos_mapeados || 0})${bodmerTxt}${scoreTxt}</span>
+          <span class="proc-kv">Ciclo Tabela Inicial: ${ciclo.etapas_concluidas || 0}/${ciclo.total_etapas || 5} etapas · Acúmulo documental: ${cofre.indice_acumulo_pct || 0}% (${cofre.total_ja_acumulados || 0}/${cofre.total_documentos_mapeados || 0})${bodmerTxt}${rawHtml(scoreTxt)}</span>
         </div>
         <div class="memorial-secao">
           <h4>${dtoIco('worker')} Conformidade Trabalhista e Geração de Empregos (${trab.empregos_diretos_formais || 0} diretos + ${trab.empregos_indiretos_estimados_to1993 || 0} indiretos Matriz 1993)</h4>
-          <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${obsHtml}</ul>
+          <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${rawHtml(obsHtml)}</ul>
           <h4 style="margin-top:0.5rem;">${dtoIco('search')} Revisão Preventiva do Plano</h4>
-          <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${revHtml}</ul>
-          ${sensHtml}
-          ${garHtml}
-          ${incHtml}
-          ${cgHtml}
-          ${przHtml}
+          <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${rawHtml(revHtml)}</ul>
+          ${rawHtml(sensHtml)}
+          ${rawHtml(garHtml)}
+          ${rawHtml(incHtml)}
+          ${rawHtml(cgHtml)}
+          ${rawHtml(przHtml)}
         </div>
-        ${agsHtml}
-        ${d.resumo_whatsapp_portador ? `<details style="margin-top:0.65rem;"><summary style="cursor:pointer; font-size:0.84rem; font-weight:600;">${dtoIco('whatsapp')} Resumo Mobile p/ WhatsApp do Portador</summary><pre style="white-space:pre-wrap; font-size:0.79rem; background:rgba(43,36,24,0.04); padding:0.65rem; border-radius:6px; margin-top:0.4rem;">${escHTML(d.resumo_whatsapp_portador)}</pre></details>` : ''}
+        ${rawHtml(agsHtml)}
+        ${rawHtml(d.resumo_whatsapp_portador ? html`<details style="margin-top:0.65rem;"><summary style="cursor:pointer; font-size:0.84rem; font-weight:600;">${dtoIco('whatsapp')} Resumo Mobile p/ WhatsApp do Portador</summary><pre style="white-space:pre-wrap; font-size:0.79rem; background:rgba(43,36,24,0.04); padding:0.65rem; border-radius:6px; margin-top:0.4rem;">${escapeHtml(d.resumo_whatsapp_portador)}</pre></details>` : '')}
       `;
     }
 
@@ -6828,12 +6924,12 @@
         });
         const d = await r.json();
         if (!r.ok) {
-          box.innerHTML = `<div class="error-msg">${escHTML(d.detail || 'Não foi possível gerar o despacho.')}</div>`;
+          box.innerHTML = html`<div class="error-msg">${escapeHtml(d.detail || 'Não foi possível gerar o despacho.')}</div>`;
           return;
         }
         box.innerHTML = _renderAgencyDispatchHTML(d);
       } catch (e) {
-        box.innerHTML = `<div class="error-msg">Falha de conexão ao gerar roteiro: ${escHTML(e.message)}</div>`;
+        box.innerHTML = html`<div class="error-msg">Falha de conexão ao gerar roteiro: ${escapeHtml(e.message)}</div>`;
       }
     }
 
@@ -6850,21 +6946,21 @@
         });
         const d = await r.json();
         if (!r.ok) {
-          box.innerHTML = `<div class="error-msg">${escHTML(d.detail || 'Falha no ciclo ponta a ponta.')}</div>`;
+          box.innerHTML = html`<div class="error-msg">${escapeHtml(d.detail || 'Falha no ciclo ponta a ponta.')}</div>`;
           return;
         }
         const tm = d.timings_ms || {};
         const md = d.models_used || {};
-        const headerE2E = `
+        const headerE2E = html`
           <div class="doc-item" style="background:var(--verdict-bg,#EDF6F3); padding:0.65rem 0.9rem; border-radius:8px; margin-bottom:0.6rem;">
             <strong>${dtoIco('bolt')} Ciclo Ponta a Ponta Concluído em ${tm.total_wall_clock_ms || 0} ms</strong>
-            <div class="proc-kv">Motor IA: <b>${escHTML(_rotuloMotorIA(md.narrative_reasoning))}</b> · cálculo: ${tm['2_dag_engine_ms'] || 0} ms · ZIP Paralelo (${((d.dossie_zip_size_bytes || 0)/1024).toFixed(1)} KB): ${tm['6_dossie_zip_parallel_ms'] || 0} ms</div>
-            ${d.s3_vault_uri ? `<div class="proc-kv">${dtoIco('lock')} Arquivado no Cofre S3 sa-east-1: <code>${escHTML(d.s3_vault_uri)}</code> (${tm['7_s3_vault_archive_ms'] || 0} ms)</div>` : ''}
+            <div class="proc-kv">Motor IA: <b>${escapeHtml(_rotuloMotorIA(md.narrative_reasoning))}</b> · cálculo: ${tm['2_dag_engine_ms'] || 0} ms · ZIP Paralelo (${((d.dossie_zip_size_bytes || 0)/1024).toFixed(1)} KB): ${tm['6_dossie_zip_parallel_ms'] || 0} ms</div>
+            ${rawHtml(d.s3_vault_uri ? html`<div class="proc-kv">${dtoIco('lock')} Arquivado no Cofre S3 sa-east-1: <code>${escapeHtml(d.s3_vault_uri)}</code> (${tm['7_s3_vault_archive_ms'] || 0} ms)</div>` : '')}
           </div>
         `;
         box.innerHTML = headerE2E + _renderAgencyDispatchHTML(d);
       } catch (e) {
-        box.innerHTML = `<div class="error-msg">Erro ao executar ciclo ponta a ponta: ${escHTML(e.message)}</div>`;
+        box.innerHTML = html`<div class="error-msg">Erro ao executar ciclo ponta a ponta: ${escapeHtml(e.message)}</div>`;
       }
     }
 
@@ -7043,31 +7139,31 @@
           if (!c) return '';
           const bloq = c.documentos.filter(d => d.bloqueia_protocolo);
           const outros = c.documentos.filter(d => !d.bloqueia_protocolo);
-          const fontes = (c.fontes_oficiais || []).map(f => `
+          const fontes = (c.fontes_oficiais || []).map(f => html`
             <div style="padding:0.35rem 0.5rem; border-bottom:1px solid #eee0c0; font-size:0.8rem;">
-              <a href="${f.url}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600; text-decoration:none;">${f.titulo} ${dtoIco('external')}</a>
+              <a href="${_safeHref(f.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600; text-decoration:none;">${f.titulo} ${dtoIco('external')}</a>
               <span class="badge" style="font-size:0.68rem; margin-left:0.4rem;">${f.tipo}</span>
-              ${f.contem ? `<div style="color:var(--text-muted); margin-top:0.15rem;">${f.contem}</div>` : ''}
+              ${rawHtml(f.contem ? html`<div style="color:var(--text-muted); margin-top:0.15rem;">${f.contem}</div>` : '')}
             </div>`).join('');
-          const blocoFontes = fontes ? `
+          const blocoFontes = fontes ? html`
             <div class="doc-section-title" style="margin-top:0.7rem;">Fontes oficiais e templates do fomentador</div>
-            <div style="border:1px solid #eee0c0; border-radius:6px; overflow:hidden;">${fontes}</div>` : '';
-          const linhaDoc = (d, bloqueante) => `<tr>
+            <div style="border:1px solid #eee0c0; border-radius:6px; overflow:hidden;">${rawHtml(fontes)}</div>` : '';
+          const linhaDoc = (d, bloqueante) => html`<tr>
             <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0;">${d.fase}</td>
             <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0;">${d.doc}</td>
             <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0; font-size:0.78rem;">${d.orgao_emissor || '—'}</td>
             <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0; font-size:0.78rem;">${d.base_legal || '—'}</td>
           </tr>`;
-          return `<details style="margin-top:0.6rem; border:1px solid var(--card-border); border-radius:8px; padding:0.5rem 0.8rem; background:var(--card-bg);">
+          return html`<details style="margin-top:0.6rem; border:1px solid var(--card-border); border-radius:8px; padding:0.5rem 0.8rem; background:var(--card-bg);">
             <summary style="cursor:pointer; font-weight:700;">${c.nome} — <span class="badge badge-danger">${bloq.length} docs bloqueantes</span> <span class="badge">${c.total_documentos} no total</span></summary>
             <p style="font-size:0.8rem; color:var(--text-muted); margin:0.4rem 0;">Gestor: ${c.gestor}. Itens marcados como bloqueantes impedem o protocolo (fases de cadastro e projeto).</p>
             <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
               <thead><tr style="text-align:left; color:var(--text-muted); font-size:0.75rem;">
                 <th style="padding:0.3rem 0.5rem;">Fase</th><th style="padding:0.3rem 0.5rem;">Documento</th><th style="padding:0.3rem 0.5rem;">Órgão</th><th style="padding:0.3rem 0.5rem;">Base legal</th>
               </tr></thead>
-              <tbody>${bloq.map(d => linhaDoc(d, true)).join('')}${outros.map(d => linhaDoc(d, false)).join('')}</tbody>
+              <tbody>${rawHtml(bloq.map(d => linhaDoc(d, true)).join(''))}${rawHtml(outros.map(d => linhaDoc(d, false)).join(''))}</tbody>
             </table>
-            ${blocoFontes}
+            ${rawHtml(blocoFontes)}
           </details>`;
         }).join('');
       } catch (e) {
@@ -7213,8 +7309,8 @@
         const total = data.summary ? data.summary.total_nodes : data.graph.nodes.length;
         const totalEdges = data.summary ? data.summary.total_edges : data.graph.edges.length;
         document.getElementById('grafoSubtitle').innerHTML = mode === 'executive'
-          ? `<strong>Visão Executiva</strong> — espinha dorsal da decisão: ${visibleCount} pontos-chave de ${total} (conexões tracejadas condensam cadeias de cálculo intermediárias).`
-          : `<strong>Mapa Completo</strong> — ${total} pontos e ${totalEdges} conexões para auditoria detalhada (use a busca e o zoom; rótulos aparecem ao aproximar).`;
+          ? html`<strong>Visão Executiva</strong> — espinha dorsal da decisão: ${visibleCount} pontos-chave de ${total} (conexões tracejadas condensam cadeias de cálculo intermediárias).`
+          : html`<strong>Mapa Completo</strong> — ${total} pontos e ${totalEdges} conexões para auditoria detalhada (use a busca e o zoom; rótulos aparecem ao aproximar).`;
 
         const isFull = mode === 'full';
         cyContainer.innerHTML = '';
@@ -7276,7 +7372,7 @@
         cyInstance.on('tap', 'node', function(evt) {
           const d = evt.target.data();
           document.getElementById('nodeDetailsBox').style.display = 'block';
-          document.getElementById('nodeDetailsContent').innerHTML = `
+          document.getElementById('nodeDetailsContent').innerHTML = html`
             <div><strong>Nó:</strong> ${d.id} <span class="badge" style="background: rgba(43,36,24,0.08);">${d.type}</span></div>
             <div><strong>Fórmula / Rótulo:</strong> ${d.formula}</div>
             <div><strong>Valor:</strong> ${d.value}</div>
@@ -7286,7 +7382,7 @@
       } catch (e) {
         cyInstance = null;      // próxima abertura da aba tenta renderizar de novo
         graphDataCache = null;  // retry refaz o fetch — não reusa dados ruins
-        cyContainer.innerHTML = `<div style="padding: 2rem; color: #D94E1F; text-align: center;">
+        cyContainer.innerHTML = html`<div style="padding: 2rem; color: #D94E1F; text-align: center;">
           Erro ao renderizar o grafo: ${e.message}
           <div style="margin-top: 0.9rem;"><button class="btn btn-secondary" onclick="renderGraphView(graphViewMode)">Tentar novamente</button></div>
         </div>`;
@@ -7345,7 +7441,7 @@
         const data = await parseJsonResponse(resp);
 
         document.getElementById('tornadoBaseVPL').innerText = fmtBRL(data.base.vpl_rs);
-        document.getElementById('tornadoBaseTIR').innerText = data.base.tir_pct + '%';
+        document.getElementById('tornadoBaseTIR').innerText = (data.base.tir_pct != null) ? fmtPct(data.base.tir_pct) : 'indefinida';
         
         const ranking = data.tornado_ranking || [];
         if (ranking.length > 0) {
@@ -7359,7 +7455,7 @@
         ranking.forEach(item => {
           const pctWidth = Math.min(100, (item.amplitude_vpl_rs / maxAmp) * 100);
           const cls = (item.vpl_min !== undefined && item.vpl_min < 0) ? 'tornado-bar-fill negativo' : 'tornado-bar-fill';
-          chartDiv.innerHTML += `
+          chartDiv.innerHTML += html`
             <div class="tornado-bar-container">
               <div class="tornado-label">${item.label}</div>
               <div class="tornado-bar-wrap">
@@ -7409,7 +7505,7 @@
         hist.forEach(b => {
           const heightPct = Math.min(100, (b.frequencia / maxFreq) * 100);
           const barCls = (b.faixa_inicio !== undefined && b.faixa_inicio < 0) ? 'hist-bar negativo' : 'hist-bar';
-          histContainer.innerHTML += `
+          histContainer.innerHTML += html`
             <div class="hist-col">
               <div style="font-size: 0.7rem; color: var(--text); margin-bottom: 2px;">${b.frequencia}</div>
               <div class="${barCls}" style="height: ${heightPct}%;"></div>
@@ -7623,13 +7719,13 @@
             ? '<span class="badge" style="background: rgba(46,111,64,0.15); color: #2E6F40;">FNO até 100% (PNDR)</span>'
             : '<span class="badge" style="background: rgba(27,77,79,0.15); color: #1B4D4F;">Pólo FNO (80%)</span>';
           
-          parts.push(`
+          parts.push(html`
             <div class="card">
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <h3>${m.nome}</h3>
                 <span style="font-size: 0.75rem; color: var(--text-muted);">${m.regiao}</span>
               </div>
-              <div style="margin: 0.35rem 0;">${priorBadge}</div>
+              <div style="margin: 0.35rem 0;">${rawHtml(priorBadge)}</div>
               <p style="font-size: 0.85rem; color: #5C4E42;"><strong>Vocação:</strong> ${m.vocacao_principal}</p>
               <div style="margin-top: 0.5rem; font-size: 0.78rem; color: #1B4D4F;">
                 Incentivos: ${(m.incentivos_estaduais || []).join(', ')}
@@ -7642,7 +7738,7 @@
         });
         grid.innerHTML = parts.join('');
       } catch (e) {
-        grid.innerHTML = `<div>Erro ao buscar municípios: ${e.message}</div>`;
+        grid.innerHTML = html`<div>Erro ao buscar municípios: ${e.message}</div>`;
       }
     }
 
@@ -7677,18 +7773,18 @@
         const [y, m, d] = String(v).slice(0, 10).split('-');
         return `${d}/${m}/${y}`;
       }
-      return escHTML(v);
+      return escapeHtml(v);
     }
 
-    function _oppHref(url) {
-      // href allowlist: só http/https — um "javascript:" ou "data:" do feed
-      // vira '#' em vez de executar.
+    function _safeHref(url) {
+      // href allowlist: http(s) ou caminho interno "/..." — um "javascript:",
+      // "data:" ou "//host" externo malicioso vira '#' em vez de executar.
       const s = String(url === null || url === undefined ? '' : url).trim();
-      return /^https?:\/\//i.test(s) ? escHTML(s) : '#';
+      return (/^https?:\/\//i.test(s) || (/^\//.test(s) && !/^\/\//.test(s))) ? escapeHtml(s) : '#';
     }
 
     function _oppDetRowHTML(label, valorHTML) {
-      return `<div style="display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.18rem 0; border-bottom: 1px dashed var(--card-border);"><span style="color: var(--text-muted);">${label}</span><span style="text-align: right; font-weight: 600; color: #4a4036;">${valorHTML}</span></div>`;
+      return html`<div style="display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.18rem 0; border-bottom: 1px dashed var(--card-border);"><span style="color: var(--text-muted);">${label}</span><span style="text-align: right; font-weight: 600; color: #4a4036;">${valorHTML}</span></div>`;
     }
 
     function _oppDetalhesHTML(o) {
@@ -7702,15 +7798,15 @@
       // linha, só dispara a consulta sob demanda ao endpoint de execução.
       const pid = parseInt(String(det.id_plano_acao), 10);
       const execTrigger = (Number.isFinite(pid) && pid > 0)
-        ? `<div class="opp-exec" style="margin-top: 0.35rem;">
+        ? html`<div class="opp-exec" style="margin-top: 0.35rem;">
             <button type="button" title="Consultar empenhos e plano de trabalho no Transferegov" onclick="_carregarExecucao(${pid}, this)" style="background: none; border: none; padding: 0.15rem 0; cursor: pointer; font-size: 0.74rem; font-weight: 700; color: var(--primary);">${dtoIco('chevron-right')} Execução financeira</button>
           </div>`
         : '';
       if (!rows && !execTrigger) return '';
-      return `<details style="margin-top: 0.6rem; font-size: 0.74rem;">
+      return html`<details style="margin-top: 0.6rem; font-size: 0.74rem;">
         <summary style="cursor: pointer; font-weight: 700; color: var(--primary); padding: 0.3rem 0;">Ficha do plano de ação — datas e identificadores</summary>
-        <div style="padding: 0.3rem 0 0.1rem;">${rows}</div>
-        ${execTrigger}
+        <div style="padding: 0.3rem 0 0.1rem;">${rawHtml(rows)}</div>
+        ${rawHtml(execTrigger)}
       </details>`;
     }
 
@@ -7722,15 +7818,15 @@
         const [y, m, d] = s.slice(0, 10).split('-');
         return `${d}/${m}/${y}`;
       }
-      return s ? escHTML(s) : '—';
+      return s ? escapeHtml(s) : '—';
     }
 
     function _execucaoHTML(d) {
       if (!d || typeof d !== 'object' || !d.disponivel) {
         const erro = (d && d.erro)
-          ? `<div style="font-size: 0.66rem; color: var(--text-muted);" title="${escHTML(d.erro)}">${escHTML(d.erro)}</div>`
+          ? html`<div style="font-size: 0.66rem; color: var(--text-muted);" title="${escapeHtml(d.erro)}">${escapeHtml(d.erro)}</div>`
           : '';
-        return `<div style="color: var(--text-muted); padding: 0.3rem 0;">Execução ainda não disponível para este plano.${erro}</div>`;
+        return html`<div style="color: var(--text-muted); padding: 0.3rem 0;">Execução ainda não disponível para este plano.${rawHtml(erro)}</div>`;
       }
       const emp = (d.empenhos && typeof d.empenhos === 'object') ? d.empenhos : {};
       const pt = (d.plano_trabalho && typeof d.plano_trabalho === 'object') ? d.plano_trabalho : {};
@@ -7739,25 +7835,25 @@
         const t = String(s === null || s === undefined ? '' : s).trim();
         if (t && situacoes.indexOf(t) === -1) situacoes.push(t);
       });
-      let html = '<div style="margin-top: 0.35rem; padding-top: 0.3rem; border-top: 1px solid var(--card-border);">';
-      html += _oppDetRowHTML('Total empenhado', _OPP_BRL_FMT.format(Number(emp.total_empenhado_rs) || 0));
-      html += _oppDetRowHTML('Empenhos emitidos', escHTML(emp.quantidade === undefined || emp.quantidade === null ? '0' : String(emp.quantidade)));
-      html += _oppDetRowHTML('Última emissão', _fmtExecData(emp.ultima_emissao));
-      if (situacoes.length) html += _oppDetRowHTML('Situação dos empenhos', escHTML(situacoes.join(' · ')));
+      let htmlFrag = '<div style="margin-top: 0.35rem; padding-top: 0.3rem; border-top: 1px solid var(--card-border);">';
+      htmlFrag += _oppDetRowHTML('Total empenhado', _OPP_BRL_FMT.format(Number(emp.total_empenhado_rs) || 0));
+      htmlFrag += _oppDetRowHTML('Empenhos emitidos', escapeHtml(emp.quantidade === undefined || emp.quantidade === null ? '0' : String(emp.quantidade)));
+      htmlFrag += _oppDetRowHTML('Última emissão', _fmtExecData(emp.ultima_emissao));
+      if (situacoes.length) htmlFrag += _oppDetRowHTML('Situação dos empenhos', escapeHtml(situacoes.join(' · ')));
       if (pt.inicio_execucao || pt.fim_execucao) {
-        html += _oppDetRowHTML('Período de execução (PT)', `${_fmtExecData(pt.inicio_execucao)} – ${_fmtExecData(pt.fim_execucao)}`);
+        htmlFrag += _oppDetRowHTML('Período de execução (PT)', `${_fmtExecData(pt.inicio_execucao)} – ${_fmtExecData(pt.fim_execucao)}`);
       }
       if (pt.prazo_meses !== null && pt.prazo_meses !== undefined) {
-        html += _oppDetRowHTML('Prazo de execução (PT)', `${escHTML(String(pt.prazo_meses))} meses`);
+        htmlFrag += _oppDetRowHTML('Prazo de execução (PT)', `${escapeHtml(String(pt.prazo_meses))} meses`);
       }
-      if (pt.situacao) html += _oppDetRowHTML('Situação do PT', escHTML(String(pt.situacao)));
+      if (pt.situacao) htmlFrag += _oppDetRowHTML('Situação do PT', escapeHtml(String(pt.situacao)));
       if (emp.truncado) {
-        html += `<div style="color: var(--text-muted); padding: 0.15rem 0; font-style: italic;">Listagem parcial — demais empenhos no portal Transferegov.</div>`;
+        htmlFrag += html`<div style="color: var(--text-muted); padding: 0.15rem 0; font-style: italic;">Listagem parcial — demais empenhos no portal Transferegov.</div>`;
       }
       if (d.erro) {
-        html += `<div style="font-size: 0.66rem; color: var(--text-muted); padding-top: 0.15rem;" title="${escHTML(d.erro)}">${escHTML(d.erro)}</div>`;
+        htmlFrag += html`<div style="font-size: 0.66rem; color: var(--text-muted); padding-top: 0.15rem;" title="${escapeHtml(d.erro)}">${escapeHtml(d.erro)}</div>`;
       }
-      return html + '</div>';
+      return htmlFrag + '</div>';
     }
 
     async function _carregarExecucao(idPlanoAcao, el) {
@@ -7769,25 +7865,25 @@
         box.innerHTML = _execucaoHTML(data);
       } catch (e) {
         box.innerHTML = '<span style="color: var(--text-muted);">Falha ao consultar execução </span>'
-          + `<button type="button" onclick="_carregarExecucao(${parseInt(String(idPlanoAcao), 10) || 0}, this)" style="background: none; border: none; padding: 0; cursor: pointer; font-size: 0.74rem; font-weight: 700; color: var(--primary);">tentar novamente</button>`;
+          + html`<button type="button" onclick="_carregarExecucao(${parseInt(String(idPlanoAcao), 10) || 0}, this)" style="background: none; border: none; padding: 0; cursor: pointer; font-size: 0.74rem; font-weight: 700; color: var(--primary);">tentar novamente</button>`;
       }
     }
 
     function _oppCardHTML(o) {
       const valFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global || 0);
-      return `
+      return html`
         <div class="card" style="border-left: 3px solid var(--primary); display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;">
-              <span class="badge badge-primary">${escHTML(o.categoria)}</span>
-              <span style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${escHTML(o.id)}</span>
+              <span class="badge badge-primary">${escapeHtml(o.categoria)}</span>
+              <span style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${escapeHtml(o.id)}</span>
             </div>
-            <h3 style="margin-top: 0.5rem; font-size: 0.98rem; color: var(--text);">${escHTML(o.titulo)}</h3>
-            <p style="font-size: 0.82rem; color: #6f6654; margin: 0.4rem 0;">${escHTML(o.descricao)}</p>
+            <h3 style="margin-top: 0.5rem; font-size: 0.98rem; color: var(--text);">${escapeHtml(o.titulo)}</h3>
+            <p style="font-size: 0.82rem; color: #6f6654; margin: 0.4rem 0;">${escapeHtml(o.descricao)}</p>
             <div style="font-size: 0.78rem; color: #5C4E42; margin-top: 0.5rem;">
-              <strong>Fonte / Órgão:</strong> ${escHTML(o.fonte)} &bull; ${escHTML(o.orgao_concessor)}
+              <strong>Fonte / Órgão:</strong> ${escapeHtml(o.fonte)} &bull; ${escapeHtml(o.orgao_concessor)}
             </div>
-            ${_oppDetalhesHTML(o)}
+            ${rawHtml(_oppDetalhesHTML(o))}
           </div>
 
           <div style="margin-top: 0.85rem; padding-top: 0.6rem; border-top: 1px solid var(--card-border);">
@@ -7796,10 +7892,10 @@
               <span style="font-weight: 700; color: var(--accent); font-size: 1rem;">${valFmt}</span>
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.6rem;">
-              <span>Status: <strong style="color: #1B4D4F;">${escHTML(o.status)}</strong></span>
-              <span>Contrapartida: <strong>${escHTML(o.contrapartida_minima_pct)}%</strong></span>
+              <span>Status: <strong style="color: #1B4D4F;">${escapeHtml(o.status)}</strong></span>
+              <span>Contrapartida: <strong>${escapeHtml(o.contrapartida_minima_pct)}%</strong></span>
             </div>
-            <a href="${_oppHref(o.link_oficial)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="display: block; text-align: center; font-size: 0.76rem; padding: 0.35rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg> Consultar no Portal Oficial</a>
+            <a href="${_safeHref(o.link_oficial)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="display: block; text-align: center; font-size: 0.76rem; padding: 0.35rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg> Consultar no Portal Oficial</a>
           </div>
         </div>
       `;
@@ -7847,7 +7943,7 @@
 
         renderOppBatch();
       } catch (e) {
-        grid.innerHTML = `<div>Erro ao buscar oportunidades: ${e.message}</div>`;
+        grid.innerHTML = html`<div>Erro ao buscar oportunidades: ${e.message}</div>`;
       }
     }
 
@@ -7857,7 +7953,7 @@
       const content = document.getElementById('drawerMunContent');
       
       drawer.style.display = 'block';
-      title.innerHTML = `<svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4.5 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M12 12h.01"/></svg> Oportunidades &amp; Emendas para ${escHTML(nome)} / TO`;
+      title.innerHTML = html`<svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4.5 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M12 12h.01"/></svg> Oportunidades &amp; Emendas para ${escapeHtml(nome)} / TO`;
       content.innerHTML = '<p style="color: var(--text-muted);">Consultando Diários Oficiais, Senado Federal e FNO 2026...</p>';
       drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
@@ -7871,15 +7967,15 @@
         const mun = data.municipio;
         const opps = data.oportunidades || [];
 
-        let html = `
+        let htmlFrag = html`
           <div class="kpi-grid" style="margin-bottom: 1rem;">
             <div class="kpi-card">
               <div class="label">Região</div>
-              <div class="value blue" style="font-size: 1.1rem;">${escHTML(mun.regiao)}</div>
+              <div class="value blue" style="font-size: 1.1rem;">${escapeHtml(mun.regiao)}</div>
             </div>
             <div class="kpi-card">
               <div class="label">Tipologia PNDR</div>
-              <div class="value" style="font-size: 1.1rem;">${escHTML(mun.tipologia_pndr || 'não mapeado')}</div>
+              <div class="value" style="font-size: 1.1rem;">${escapeHtml(mun.tipologia_pndr || 'não mapeado')}</div>
             </div>
             <div class="kpi-card">
               <div class="label" title="FNO — crédito barato do governo: Linha de financiamento com juros subsidiados do governo federal para empresas da Amazônia Legal, operada pelo Banco da Amazônia.">Teto FNO Financiável</div>
@@ -7890,31 +7986,31 @@
               <div class="value purple" style="font-size: 1.1rem;">${opps.length} Programas</div>
             </div>
           </div>
-          <p style="font-size: 0.88rem; color: #5C4E42; margin-bottom: 1rem;"><strong>Vocação Principal:</strong> ${escHTML(mun.vocacao_principal)}</p>
-          <h4 style="color: var(--text); font-size: 0.95rem; margin-bottom: 0.5rem;">Linhas, Emendas e Fomento Elegíveis para ${escHTML(nome)}:</h4>
+          <p style="font-size: 0.88rem; color: #5C4E42; margin-bottom: 1rem;"><strong>Vocação Principal:</strong> ${escapeHtml(mun.vocacao_principal)}</p>
+          <h4 style="color: var(--text); font-size: 0.95rem; margin-bottom: 0.5rem;">Linhas, Emendas e Fomento Elegíveis para ${escapeHtml(nome)}:</h4>
           <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
         `;
 
         opps.forEach(o => {
           const valFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global);
-          html += `
+          htmlFrag += html`
             <div class="card" style="border: 1px solid rgba(27, 77, 79, 0.2); background: #f3ecd7;">
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-                <span class="badge badge-primary">${escHTML(o.categoria)}</span>
-                <span style="font-size: 0.72rem; color: var(--text-muted);">${escHTML(o.fonte)}</span>
+                <span class="badge badge-primary">${escapeHtml(o.categoria)}</span>
+                <span style="font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(o.fonte)}</span>
               </div>
-              <h4 style="margin: 0.4rem 0; font-size: 0.92rem; color: var(--text);">${escHTML(o.titulo)}</h4>
-              <p style="font-size: 0.8rem; color: #6f6654;">${escHTML(o.descricao)}</p>
+              <h4 style="margin: 0.4rem 0; font-size: 0.92rem; color: var(--text);">${escapeHtml(o.titulo)}</h4>
+              <p style="font-size: 0.8rem; color: #6f6654;">${escapeHtml(o.descricao)}</p>
               <div style="margin-top: 0.5rem; font-size: 0.85rem; font-weight: 700; color: var(--accent);">Dotação: ${valFmt}</div>
-              <a href="${_oppHref(o.link_oficial)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.75rem; color: var(--primary); text-decoration: underline; margin-top: 0.4rem; display: inline-block;">Ver Detalhes Oficiais &rarr;</a>
+              <a href="${_safeHref(o.link_oficial)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.75rem; color: var(--primary); text-decoration: underline; margin-top: 0.4rem; display: inline-block;">Ver Detalhes Oficiais &rarr;</a>
             </div>
           `;
         });
 
-        html += `</div>`;
-        content.innerHTML = html;
+        htmlFrag += html`</div>`;
+        content.innerHTML = htmlFrag;
       } catch (err) {
-        content.innerHTML = `<p style="color: #D94E1F;">Erro ao consultar oportunidades: ${err.message}</p>`;
+        content.innerHTML = html`<p style="color: #D94E1F;">Erro ao consultar oportunidades: ${err.message}</p>`;
       }
     }
 
@@ -8225,7 +8321,7 @@
         const data = await parseJsonResponse(resp);
         const muns = (data.municipalities || []).slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
         if (!muns.length) return;
-        const opts = muns.map(m => `<option value="${m.nome}" ${m.nome === 'Palmas' ? 'selected' : ''}>${m.nome}</option>`).join('');
+        const opts = muns.map(m => html`<option value="${m.nome}" ${m.nome === 'Palmas' ? 'selected' : ''}>${m.nome}</option>`).join('');
         document.getElementById('trilhaMunicipio').innerHTML = opts;
         const modSel = document.getElementById('municipio');
         if (modSel) modSel.innerHTML = opts;
@@ -8246,17 +8342,17 @@
         trilhaMunProfile = m;
         const opps = data.oportunidades || [];
         const teto = m.prioritario_fno ? 'até <strong>100% do investimento</strong> pelo FNO' : 'até <strong>80% do investimento</strong> pelo FNO';
-        box.innerHTML = `
+        box.innerHTML = html`
           <strong>${m.nome}</strong> &bull; Região <strong>${m.regiao}</strong> &bull; Tipologia PNDR: <strong>${m.tipologia_pndr}</strong><br>
           Vocação: ${m.vocacao_principal}<br>
-          <svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> Seu município pode financiar ${teto} &bull; <svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4.5 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M12 12h.01"/></svg> <strong>${opps.length}</strong> linhas/emendas de fomento elegíveis agora.
+          <svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> Seu município pode financiar ${rawHtml(teto)} &bull; <svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4.5 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M12 12h.01"/></svg> <strong>${opps.length}</strong> linhas/emendas de fomento elegíveis agora.
         `;
         box.classList.add('open');
         // teto FNO por tipologia PNDR já refletido no módulo técnico
         const pctEl = document.getElementById('pctFinanciamento');
         if (pctEl) pctEl.value = m.prioritario_fno ? 100 : 80;
         const finBox = document.getElementById('trilhaFinInfo');
-        finBox.innerHTML = `Pelo perfil do seu município, o Banco da Amazônia pode financiar ${teto}. O restante é contrapartida sua (pode ser terreno, obra já feita ou dinheiro).`;
+        finBox.innerHTML = html`Pelo perfil do seu município, o Banco da Amazônia pode financiar ${rawHtml(teto)}. O restante é contrapartida sua (pode ser terreno, obra já feita ou dinheiro).`;
         finBox.classList.add('open');
       } catch (e) {
         box.classList.remove('open');
@@ -8377,9 +8473,9 @@
       const sel = document.getElementById('trilhaPreset');
       if (sel) {
         sel.innerHTML = '<option value="">Escolha um modelo da sua região…</option>' +
-          trilhaPresets.map(p =>
-            `<option value="${p.id}">${p.nome} — ${p.municipio}/TO</option>`
-          ).join('');
+          rawHtml(trilhaPresets.map(p =>
+            html`<option value="${p.id}">${p.nome} — ${p.municipio}/TO</option>`
+          ).join(''));
       }
       // Se o CNPJ já foi consultado antes dos presets carregarem, re-renderiza
       // o banner agora que a lista de modelos existe.
@@ -8398,8 +8494,8 @@
         && trilhaPresets.some(p => String(p.id) === String(s.preset_id));
       box.innerHTML = '<div class="cadeia-inner">' +
         '<div style="flex: 1; min-width: 220px;"><b>Cadeia produtiva identificada pelo seu CNPJ:</b> ' +
-          escHTML(s.cnae_descricao || s.cadeia_id || '') +
-          (s.preset_nome ? '<br>O modelo de referência mais próximo da sua atividade é <b>' + escHTML(s.preset_nome) + '</b>.' : '') +
+          escapeHtml(s.cnae_descricao || s.cadeia_id || '') +
+          (s.preset_nome ? '<br>O modelo de referência mais próximo da sua atividade é <b>' + escapeHtml(s.preset_nome) + '</b>.' : '') +
         '</div>' +
         '<div class="cadeia-actions">' +
           (hasPreset ? '<button type="button" class="btn btn-accent" onclick="aplicarCadeiaSugerida()">Usar este modelo</button>' : '') +
@@ -8484,9 +8580,9 @@
       if (box) {
         const src = (p.fontes || [])
           .map(f => {
-            const t = f.titulo || 'Referência';
-            const rot = f.orgao ? `${t} (${f.orgao})` : t;
-            return f.url ? `<a href="${f.url}" target="_blank" rel="noopener" style="color: var(--primary);">${rot}</a>` : rot;
+            const t = escapeHtml(f.titulo || 'Referência');
+            const rot = f.orgao ? t + ' (' + escapeHtml(f.orgao) + ')' : t;
+            return f.url ? '<a href="' + _safeHref(f.url) + '" target="_blank" rel="noopener" style="color: var(--primary);">' + rot + '</a>' : rot;
           })
           .join(' · ');
         box.innerHTML = '<b>Fonte:</b> ' + (src || 'Modelo de referência da plataforma') +
@@ -8658,7 +8754,7 @@
       if (cleared.length) {
         const box = document.getElementById('trilhaTemplateGuard');
         if (box) {
-          box.innerHTML = `<b>Mudou de cadeia produtiva:</b> removemos
+          box.innerHTML = html`<b>Mudou de cadeia produtiva:</b> removemos
             ${cleared.length} valor(es) de referência que não se aplicam a
             <b>${produto}</b> (${cleared.join(', ')}). Preencha com os números
             da sua produção — ou escolha um modelo da mesma cadeia acima.`;
@@ -8760,12 +8856,14 @@
       const tir = ind.tir_interna_6_anos_pct || 0;
       const payback = ind.payback_descontado_anos || 0;
       const icsd = solv.media_icsd || 0;
+      const pisoTrilha = (solv.politica && solv.politica.piso_dscr) || 1.3;
+      const dscrBasaTrilha = solv.dscr_minimo_basa_equivalente || 1.43;
 
-      const ok = vpl > 0 && tir >= 12 && (icsd === 0 || icsd >= 1.3);
+      const ok = vpl > 0 && tir >= 12 && (icsd === 0 || icsd >= pisoTrilha);
       const parcial = vpl > 0;
       const verdict = document.getElementById('trilhaVerdict');
       if (ok) {
-        verdict.innerHTML = `
+        verdict.innerHTML = html`
           <div class="verdict-card viavel">
             <div class="verdict-icon">${dtoIco('check-circle')}</div>
             <div>
@@ -8774,7 +8872,7 @@
             </div>
           </div>`;
       } else if (parcial) {
-        verdict.innerHTML = `
+        verdict.innerHTML = html`
           <div class="verdict-card ressalva">
             <div class="verdict-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4m0 3h.01"/></svg></div>
             <div>
@@ -8783,7 +8881,7 @@
             </div>
           </div>`;
       } else {
-        verdict.innerHTML = `
+        verdict.innerHTML = html`
           <div class="verdict-card ressalva">
             <div class="verdict-icon"></div>
             <div>
@@ -8793,7 +8891,7 @@
           </div>`;
       }
 
-      document.getElementById('trilhaKpis').innerHTML = `
+      document.getElementById('trilhaKpis').innerHTML = html`
         <div class="kpi-card"><div class="label" title="Usos e Fontes — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">Investimento total</div><div class="value purple">${fmtBRL(uf.usos_total_rs)}</div>
           <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">obras + máquinas + giro inicial</div></div>
         <div class="kpi-card"><div class="label" title="FNO — crédito barato do governo: Linha de financiamento com juros subsidiados do governo federal para empresas da Amazônia Legal, operada pelo Banco da Amazônia."><span class="pl-term">Crédito barato do governo</span> (FNO estimado)</div><div class="value blue">${fmtBRL(uf.financiamento_fomento_rs)}</div>
@@ -8802,8 +8900,8 @@
           <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">lucro em valor de hoje, a 12% a.a.</div></div>
         <div class="kpi-card"><div class="label" title="Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação."><span class="pl-term">Rentabilidade</span> (TIR)</div><div class="value warn">${tir.toFixed(1)}% a.a.</div>
           <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">payback em ${payback.toFixed(1)} anos</div></div>
-        <div class="kpi-card"><div class="label" title="Quantas vezes o caixa gerado no ano cobre a parcela do financiamento — o banco exige no mínimo 1,30."><span class="pl-term">Folga de caixa p/ banco</span> (ICSD)</div><div class="value ${icsd >= 1.3 ? '' : 'warn'}">${icsd ? icsd.toFixed(2) + 'x' : '—'}</div>
-          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">mínimo exigido: 1,30x</div></div>
+        <div class="kpi-card"><div class="label" title="Quantas vezes o caixa gerado no ano cobre a parcela do financiamento — o piso mínimo depende da linha de crédito."><span class="pl-term">Folga de caixa p/ banco</span> (ICSD)</div><div class="value ${icsd >= pisoTrilha ? '' : 'warn'}">${icsd ? icsd.toFixed(2) + 'x' : '—'}</div>
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">mínimo política: ${fmtNum(pisoTrilha)}x · BASA ${fmtNum(dscrBasaTrilha)}x</div></div>
       `;
     }
 
@@ -8815,12 +8913,6 @@
       seguir_com_ressalvas: { cls: 'badge-warn',   label: 'Seguir com ressalvas' },
       travar:               { cls: 'badge-danger', label: 'Não protocolar ainda' },
     };
-
-    function escHTML(s) {
-      return String(s === null || s === undefined ? '' : s)
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/\x22/g, '&quot;').replace(/\x27/g, '&#39;');
-    }
 
     // UXF-10 — o identificador interno do modelo (openrouter:..., bedrock,
     // mock_*) nunca vai para a tela: vira um rótulo neutro que o produtor e
@@ -8863,37 +8955,37 @@
 
       const liAchado = it => {
         if (!it) return '';
-        if (typeof it === 'string') return `<li>${escHTML(it)}</li>`;
-        return `<li><b>${escHTML(it.item)}</b>`
-          + (it.por_que_importa ? `<div class="cr-why">${escHTML(it.por_que_importa)}</div>` : '')
-          + (it.como_resolver ? `<div class="cr-how">Como resolver: ${escHTML(it.como_resolver)}</div>` : '')
-          + `</li>`;
+        if (typeof it === 'string') return html`<li>${escapeHtml(it)}</li>`;
+        return html`<li><b>${escapeHtml(it.item)}</b>`
+          + (it.por_que_importa ? html`<div class="cr-why">${escapeHtml(it.por_que_importa)}</div>` : '')
+          + (it.como_resolver ? html`<div class="cr-how">Como resolver: ${escapeHtml(it.como_resolver)}</div>` : '')
+          + html`</li>`;
       };
-      const liStr = s => `<li>${escHTML(s)}</li>`;
+      const liStr = s => html`<li>${escapeHtml(s)}</li>`;
 
       const achados = bloq.concat(verif);
       const top3 = achados.slice(0, 3).map(liAchado).join('');
       const resto = achados.slice(3).map(liAchado).join('');
 
       let det = '';
-      if (resto) det += `<div class="cr-sec"><h5>Demais bloqueadores e verificações</h5><ul class="cr-list">${resto}</ul></div>`;
-      if (atencao.length) det += `<div class="cr-sec"><h5>Atenção geral</h5><ul class="cr-list">${atencao.map(liAchado).join('')}</ul></div>`;
-      if (compl.length) det += `<div class="cr-sec"><h5>Documentos a providenciar</h5><ul class="cr-list">${compl.slice(0, 6).map(liStr).join('')}</ul></div>`;
-      if (perguntas.length) det += `<div class="cr-sec"><h5>Perguntas que o banco pode fazer</h5><ul class="cr-list">${perguntas.slice(0, 5).map(liStr).join('')}</ul></div>`;
-      if (mitig.length) det += `<div class="cr-sec"><h5>Como melhorar antes de protocolar</h5><ul class="cr-list">${mitig.map(liStr).join('')}</ul></div>`;
+      if (resto) det += html`<div class="cr-sec"><h5>Demais bloqueadores e verificações</h5><ul class="cr-list">${rawHtml(resto)}</ul></div>`;
+      if (atencao.length) det += html`<div class="cr-sec"><h5>Atenção geral</h5><ul class="cr-list">${rawHtml(atencao.map(liAchado).join(''))}</ul></div>`;
+      if (compl.length) det += html`<div class="cr-sec"><h5>Documentos a providenciar</h5><ul class="cr-list">${rawHtml(compl.slice(0, 6).map(liStr).join(''))}</ul></div>`;
+      if (perguntas.length) det += html`<div class="cr-sec"><h5>Perguntas que o banco pode fazer</h5><ul class="cr-list">${rawHtml(perguntas.slice(0, 5).map(liStr).join(''))}</ul></div>`;
+      if (mitig.length) det += html`<div class="cr-sec"><h5>Como melhorar antes de protocolar</h5><ul class="cr-list">${rawHtml(mitig.map(liStr).join(''))}</ul></div>`;
 
       const docsBlq = Number(resumo.documentos_bloqueantes_total) || 0;
-      panel.innerHTML = `
+      panel.innerHTML = html`
         <div class="cr-head">
           <h4>Como o banco vai avaliar seu projeto</h4>
           <span class="badge ${meta.cls}" style="margin: 0;">${meta.label}</span>
         </div>
-        <div class="cr-counts">${bloq.length} bloqueador(es) &middot; ${verif.length} verificação(ões) prioritária(s) &middot; ${atencao.length} ponto(s) de atenção${docsBlq ? ` &middot; ${docsBlq} documento(s) bloqueante(s)` : ''}</div>
-        ${top3
-          ? `<ul class="cr-list">${top3}</ul>`
-          : '<div class="cr-counts" style="margin-top: 0.55rem;">Nenhum bloqueador ou verificação prioritária identificado.</div>'}
-        ${det ? `<details><summary>Ver análise completa — verificações, documentos e perguntas do banco</summary>${det}</details>` : ''}
-        ${review.disclaimer ? `<div class="cr-foot">${escHTML(review.disclaimer)}</div>` : ''}`;
+        <div class="cr-counts">${bloq.length} bloqueador(es) &middot; ${verif.length} verificação(ões) prioritária(s) &middot; ${atencao.length} ponto(s) de atenção${rawHtml(docsBlq ? ' &middot; ' + docsBlq + ' documento(s) bloqueante(s)' : '')}</div>
+        ${rawHtml(top3
+          ? html`<ul class="cr-list">${rawHtml(top3)}</ul>`
+          : '<div class="cr-counts" style="margin-top: 0.55rem;">Nenhum bloqueador ou verificação prioritária identificado.</div>')}
+        ${rawHtml(det ? html`<details><summary>Ver análise completa — verificações, documentos e perguntas do banco</summary>${rawHtml(det)}</details>` : '')}
+        ${rawHtml(review.disclaimer ? html`<div class="cr-foot">${escapeHtml(review.disclaimer)}</div>` : '')}`;
       panel.hidden = false;
     }
 
@@ -8965,31 +9057,31 @@
       const itens = criterios.map(c => {
         if (!c || typeof c !== 'object') return '';
         const st = SOCIO_STATUS[c.status] || SOCIO_STATUS.pendente;
-        const cl = SOCIO_CLASSE[c.classe] || { cls: 'badge', label: escHTML(c.classe || '') };
-        return `<li${c.classe === 'restritivo' ? ' class="socio-restritivo"' : ''}>`
-          + `<div><b>${escHTML(c.titulo || c.codigo || '')}</b>`
-          + ` <span class="badge ${st.cls}">${st.label}</span>`
-          + ` <span class="badge ${cl.cls}">${cl.label}</span></div>`
-          + (c.detalhe ? `<div class="cr-why">${escHTML(c.detalhe)}</div>` : '')
-          + (c.onde_verificar ? `<div class="socio-where">Onde verificar: ${escHTML(c.onde_verificar)}</div>` : '')
-          + (c.fonte_legal ? `<div class="cr-why">Fonte: ${escHTML(c.fonte_legal)}</div>` : '')
-          + `</li>`;
+        const cl = SOCIO_CLASSE[c.classe] || { cls: 'badge', label: escapeHtml(c.classe || '') };
+        return html`<li${c.classe === 'restritivo' ? ' class="socio-restritivo"' : ''}>`
+          + html`<div><b>${escapeHtml(c.titulo || c.codigo || '')}</b>`
+          + html` <span class="badge ${st.cls}">${st.label}</span>`
+          + html` <span class="badge ${cl.cls}">${cl.label}</span></div>`
+          + (c.detalhe ? html`<div class="cr-why">${escapeHtml(c.detalhe)}</div>` : '')
+          + (c.onde_verificar ? html`<div class="socio-where">Onde verificar: ${escapeHtml(c.onde_verificar)}</div>` : '')
+          + (c.fonte_legal ? html`<div class="cr-why">Fonte: ${escapeHtml(c.fonte_legal)}</div>` : '')
+          + html`</li>`;
       }).join('');
       // O bloco autodeclarado só entra em mvps_inputs quando o evaluate roda
       // de novo (passthrough) — avisar para não sugerir que já está no dossiê.
       const notaPersist = Object.keys(socioDeclarado()).length > 0
-        ? `<div class="cr-counts" style="margin-top:0.55rem;">${escHTML('Suas respostas entram no dossiê na próxima vez que o projeto for calculado (ex.: ajustar cenário e ver o resultado).')}</div>`
+        ? html`<div class="cr-counts" style="margin-top:0.55rem;">${escapeHtml('Suas respostas entram no dossiê na próxima vez que o projeto for calculado (ex.: ajustar cenário e ver o resultado).')}</div>`
         : '';
-      box.innerHTML = `
+      box.innerHTML = html`
         <div class="cr-counts" style="margin-top:0.65rem;">
           ${Number(resumo.restritivos_abertos) || 0} restritivo(s) em aberto &middot;
           ${Number(resumo.condicionais_abertos) || 0} condicional(is) em aberto &middot;
-          enquadramento: <b>${escHTML(deriv.atividade_licenciamento || 'exige_provavel')}</b> &middot;
-          imóvel: <b>${escHTML(deriv.tipo_imovel || 'nao_declarado')}</b>
+          enquadramento: <b>${escapeHtml(deriv.atividade_licenciamento || 'exige_provavel')}</b> &middot;
+          imóvel: <b>${escapeHtml(deriv.tipo_imovel || 'nao_declarado')}</b>
         </div>
-        <ul class="cr-list socio-crit">${itens || '<li>Nenhum critério avaliado.</li>'}</ul>
-        ${notaPersist}
-        ${packet.disclaimer ? `<div class="cr-foot">${escHTML(packet.disclaimer)}</div>` : ''}`;
+        <ul class="cr-list socio-crit">${rawHtml(itens || '<li>Nenhum critério avaliado.</li>')}</ul>
+        ${rawHtml(notaPersist)}
+        ${rawHtml(packet.disclaimer ? html`<div class="cr-foot">${escapeHtml(packet.disclaimer)}</div>` : '')}`;
     }
 
     async function trilhaWhatsApp() {
@@ -9107,8 +9199,10 @@
         const uf = data.usos_e_fontes || {};
         const solv = data.solvencia_bancaria || {};
         const icsd = solv.media_icsd || 0;
+        const pisoLive = (solv.politica && solv.politica.piso_dscr) || 1.3;
+        const dscrBasaLive = solv.dscr_minimo_basa_equivalente || 1.43;
         const vpl = ind.vpl_liquido_12aa_rs || 0;
-        bar.innerHTML = `
+        bar.innerHTML = html`
           <div class="live-title"><span class="live-dot"></span> Prévia ao vivo do seu projeto
             <button type="button" class="live-toggle" onclick="trilhaLiveToggleMini()" aria-label="Recolher prévia">${dtoIco('chevron-down')}</button></div>
           <div class="live-mini">FNO <b>${fmtBRL(uf.financiamento_fomento_rs)}</b> · VPL <b>${fmtBRL(vpl)}</b> · TIR <b>${(ind.tir_interna_6_anos_pct || 0).toFixed(1)}%</b></div>
@@ -9118,7 +9212,7 @@
             <div class="lk">Dinheiro que sobra (VPL) <b>${fmtBRL(vpl)}</b></div>
             <div class="lk">Retorno ao ano (TIR) <b>${(ind.tir_interna_6_anos_pct || 0).toFixed(1)}%</b></div>
           </div>
-          <div class="live-note">Folga p/ banco (ICSD): <b>${icsd ? icsd.toFixed(2) + 'x' : '—'}</b> · mínimo 1,30x. Valores mudam conforme você digita — confirme no passo 4.</div>`;
+          <div class="live-note">Folga p/ banco (ICSD): <b>${icsd ? icsd.toFixed(2) + 'x' : '—'}</b> · mínimo ${fmtNum(pisoLive)}x (política) / ${fmtNum(dscrBasaLive)}x (BASA). Valores mudam conforme você digita — confirme no passo 4.</div>`;
         _trilhaLiveApplyState();
         updateTemplateGuard();
       } catch (e) {
@@ -9159,7 +9253,7 @@
         })
         .map(id => TRILHA_EST_LABELS[id]);
       if (produto && estimados.length) {
-        box.innerHTML = `<b>Confirme antes de protocolar:</b> seu produto é
+        box.innerHTML = html`<b>Confirme antes de protocolar:</b> seu produto é
           <b>${produto}</b>, mas ${estimados.length} valor(es) ainda vêm do modelo de
           referência: <b>${estimados.join(', ')}</b>. Toque em cada campo e ajuste à
           sua realidade — a prévia recalcula na hora.`;
@@ -9226,7 +9320,7 @@
         const baseVpl = ((lastEvaluatedResult || {}).indicadores_viabilidade || {}).vpl_liquido_12aa_rs || 0;
         const vpl = (data.indicadores_viabilidade || {}).vpl_liquido_12aa_rs || 0;
         const delta = vpl - baseVpl;
-        status.innerHTML = `Diferença no VPL vs. seu projeto: <b style="color:${delta >= 0 ? 'var(--agua)' : 'var(--ocre-deep)'}">${delta >= 0 ? '+' : ''}${fmtBRL(delta)}</b>. Toque em "Aplicar" para adotar este cenário.`;
+        status.innerHTML = html`Diferença no VPL vs. seu projeto: <b style="color:${delta >= 0 ? 'var(--agua)' : 'var(--ocre-deep)'}">${delta >= 0 ? '+' : ''}${fmtBRL(delta)}</b>. Toque em "Aplicar" para adotar este cenário.`;
       } catch (e) {
         if (seq !== _whatIfSeq) return;
         status.innerText = 'Não foi possível simular este cenário (' + e.message + ').';
@@ -9349,15 +9443,15 @@
             body: JSON.stringify({ inputs: trilhaInputsParcial(data.inputs_parciais) }),
           });
           if (nq && nq.done) {
-            reply.innerHTML += `<div class="ai-miss" style="color:var(--semantic-floresta-ok,#2E6F40);">${dtoIco('check-circle')} ${nq.mensagem}</div>`;
+            reply.innerHTML += html`<div class="ai-miss" style="color:var(--semantic-floresta-ok,#2E6F40);">${dtoIco('check-circle')} ${nq.mensagem}</div>`;
           } else if (nq && nq.pergunta) {
-            reply.innerHTML += `<div class="ai-miss"><b>Próxima pergunta (${nq.progresso}):</b> ${nq.pergunta} — responda aqui em cima que eu continuo preenchendo.</div>`;
+            reply.innerHTML += html`<div class="ai-miss"><b>Próxima pergunta (${nq.progresso}):</b> ${nq.pergunta} — responda aqui em cima que eu continuo preenchendo.</div>`;
           }
         } catch (e2) { /* pergunta é best-effort */ }
         updateTemplateGuard();
         scheduleTrilhaLive();
       } catch (e) {
-        reply.innerHTML = 'Não consegui analisar agora (' + e.message + '). Pode preencher os campos manualmente — funciona igual.';
+        reply.innerHTML = 'Não consegui analisar agora (' + escapeHtml(e.message) + '). Pode preencher os campos manualmente — funciona igual.';
       }
     }
 
@@ -9387,15 +9481,16 @@
       const ex = data.extraction || {};
       const nodes = ex.extracted_nodes || [];
       const porStep = {};
-      const addChip = (step, html) => { (porStep[step] = porStep[step] || []).push(html); };
+      const addChip = (step, frag) => { (porStep[step] = porStep[step] || []).push(frag); };
       let municipioOk = false;
       for (const n of nodes) {
         const conv = n.conversion_memory && n.conversion_memory.includes('×') ? ` (${n.conversion_memory})` : '';
         const conf = Math.round((n.confidence || 0) * 100);
+        const flagConf = n.requer_confirmacao ? ' · confirme' : '';
         if (n.node_key === 'municipio') {
           if (_aiApplyMunicipio(String(n.extracted_value || ''))) {
             municipioOk = true;
-            addChip(1, `<span class="ai-chip">município · ${conf}%</span>`);
+            addChip(1, html`<span class="ai-chip">município · ${conf}%${flagConf}</span>`);
           }
           continue;
         }
@@ -9407,7 +9502,7 @@
         markEst(fid, 'sugerido pela IA — confirme', 'ia', '');
         el.dispatchEvent(new Event('input', { bubbles: true }));
         addChip(AI_NODE_STEP[n.node_key] || 2,
-          `<span class="ai-chip">${AI_NODE_LABELS[n.node_key] || n.node_key}${conv} · ${conf}%</span>`);
+          html`<span class="ai-chip">${AI_NODE_LABELS[n.node_key] || n.node_key}${conv} · ${conf}%${flagConf}</span>`);
       }
       if (ex.detected_sector) {
         const s = document.getElementById('trilhaSetor');
@@ -9433,19 +9528,19 @@
       const engine = ex.engine || '';
       const llmOn = engine.startsWith('openrouter');
       const engineBadge = llmOn
-        ? `<div class="ai-miss" style="color:var(--semantic-floresta-ok,#2E6F40);">${dtoIco('chip')} IA real (${_rotuloMotorIA(engine)})</div>`
-        : `<div class="ai-miss">${dtoIco('sliders')} Extração local simplificada — a IA está indisponível neste ambiente${(data.ai_status || {}).error ? ` (${data.ai_status.error})` : ''}. Se algum dado ficou de fora, preencha nos campos.</div>`;
+        ? html`<div class="ai-miss" style="color:var(--semantic-floresta-ok,#2E6F40);">${dtoIco('chip')} IA real (${_rotuloMotorIA(engine)})</div>`
+        : html`<div class="ai-miss">${dtoIco('sliders')} Extração local simplificada — a IA está indisponível neste ambiente${(data.ai_status || {}).error ? ` (${escapeHtml(data.ai_status.error)})` : ''}. Se algum dado ficou de fora, preencha nos campos.</div>`;
       const steps = Object.keys(porStep).sort();
       const chipsHtml = steps.length
         ? steps.map(s =>
-            `<div class="ai-miss" style="margin-top:0.15rem;"><b>${AI_STEP_LABEL[s] || ('Etapa ' + s)}</b> — confira os campos marcados</div>` +
-            `<div class="ai-chips">${porStep[s].join('')}</div>`).join('')
+            html`<div class="ai-miss" style="margin-top:0.15rem;"><b>${AI_STEP_LABEL[s] || ('Etapa ' + s)}</b> — confira os campos marcados</div>` +
+            html`<div class="ai-chips">${rawHtml(porStep[s].join(''))}</div>`).join('')
         : '';
       reply.innerHTML =
-        `<div class="ai-msg">${ex.confirmation_message_whatsapp || 'Analisei seu relato e preenchi o que reconheci.'}</div>` +
+        html`<div class="ai-msg">${ex.confirmation_message_whatsapp || 'Analisei seu relato e preenchi o que reconheci.'}</div>` +
         engineBadge +
         chipsHtml +
-        (faltam.length ? `<div class="ai-miss">Nos próximos passos ainda vou precisar de: <b>${faltam.join(', ')}</b>.</div>` : '');
+        (faltam.length ? html`<div class="ai-miss">Nos próximos passos ainda vou precisar de: <b>${faltam.join(', ')}</b>.</div>` : '');
     }
 
     // ---- UX-7: entrada por voz por seção ------------------------------------
@@ -9657,7 +9752,7 @@
         updateTemplateGuard();
         scheduleTrilhaLive();
       } catch (e) {
-        reply.innerHTML = 'Não consegui analisar agora (' + e.message + '). Pode preencher os campos manualmente — funciona igual.';
+        reply.innerHTML = 'Não consegui analisar agora (' + escapeHtml(e.message) + '). Pode preencher os campos manualmente — funciona igual.';
       }
     }
 
@@ -9778,11 +9873,11 @@
         const secs = data.secoes_renderizadas || [];
         const leaks = data.leaks || [];
         const unres = data.unresolved || [];
-        body.innerHTML = secs.map(s => `<div class="ai-mem-sec"><h5>${s.titulo}</h5><p>${s.texto}</p></div>`).join('') +
-          `<div class="ai-mem-foot">${(data.bindings || []).length} cifras ligadas ao cálculo real · ${leaks.length} cifra(s) fora do grafo${leaks.length ? ' ' + dtoIco('alert') : ''} · ${_rotuloMotorIA(data.engine)}</div>` +
-          (unres.length ? `<div class="ai-miss">Tokens não resolvidos: ${unres.join(', ')}</div>` : '');
+        body.innerHTML = secs.map(s => html`<div class="ai-mem-sec"><h5>${s.titulo}</h5><p>${s.texto}</p></div>`).join('') +
+          html`<div class="ai-mem-foot">${(data.bindings || []).length} cifras ligadas ao cálculo real · ${leaks.length} cifra(s) fora do grafo${rawHtml(leaks.length ? ' ' + dtoIco('alert') : '')} · ${_rotuloMotorIA(data.engine)}</div>` +
+          (unres.length ? html`<div class="ai-miss">Tokens não resolvidos: ${unres.join(', ')}</div>` : '');
       } catch (e) {
-        body.innerHTML = '<div class="ai-mem-status">Não consegui gerar a prévia agora (' + e.message + ') — os documentos oficiais continuam disponíveis abaixo.</div>';
+        body.innerHTML = '<div class="ai-mem-status">Não consegui gerar a prévia agora (' + escapeHtml(e.message) + ') — os documentos oficiais continuam disponíveis abaixo.</div>';
       }
     }
 

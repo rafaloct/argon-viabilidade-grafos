@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
+import math
 import uuid
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
@@ -57,6 +58,7 @@ class GuaranteeEvaluationType(str, Enum):
     """Escada oficial BASA de avaliação de imóveis em garantia (COFIV 2017 / ROV / ABNT NBR 14.653)."""
 
     DISPENSADO_NAO_IMOVEL = "DISPENSADO_NAO_IMOVEL"
+    PENDENTE_AVALIACAO = "PENDENTE_AVALIACAO"
     ROV_ATE_500K = "ROV_ATE_500K"
     LAUDO_NBR_14653 = "LAUDO_NBR_14653"
     VALIDACAO_BASA_1M = "VALIDACAO_BASA_1M"
@@ -98,15 +100,19 @@ def classify_guarantee_evaluation(
 ) -> GuaranteeEvaluationType:
     """Determina o instrumento técnico obrigatório de avaliação conforme a escada BASA:
     - Não-imóvel (máquinas novas, veículos, aval): DISPENSADO_NAO_IMOVEL;
+    - Imóvel sem valor de avaliação válido (<= 0, NaN, inf ou não numérico): PENDENTE_AVALIACAO;
     - Imóvel rural <= R$ 500.000,00: ROV_ATE_500K (profissional com CREA);
     - Imóvel > R$ 500.000,00 e <= R$ 1.000.000,00 (ou urbano <= R$ 1M): LAUDO_NBR_14653;
     - Imóvel > R$ 1.000.000,00: VALIDACAO_BASA_1M (Laudo NBR 14.653 + validação técnica BASA).
     """
     if guarantee_type not in _GUARANTEE_TYPES_IMOVEL:
         return GuaranteeEvaluationType.DISPENSADO_NAO_IMOVEL
-    valor = max(0.0, float(appraised_value or 0.0))
-    if valor <= 0.0:
-        return GuaranteeEvaluationType.DISPENSADO_NAO_IMOVEL
+    try:
+        valor = float(appraised_value)
+    except (TypeError, ValueError):
+        valor = float("nan")
+    if not math.isfinite(valor) or valor <= 0.0:
+        return GuaranteeEvaluationType.PENDENTE_AVALIACAO
     if valor > LIMIAR_VALIDACAO_BASA_RS:
         return GuaranteeEvaluationType.VALIDACAO_BASA_1M
     if valor > LIMIAR_ROV_MAX_RS:
@@ -130,12 +136,12 @@ class RoleType(str, Enum):
 class ShareCapitalModel(BaseModel):
     """Estrutura do Capital Social (Carta Consulta BASA Bloco 1 — GAP-06)."""
 
-    autorizado_rs: Optional[float] = None
-    subscrito_rs: Optional[float] = None
-    integralizado_rs: Optional[float] = None
+    autorizado_rs: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    subscrito_rs: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    integralizado_rs: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
     tipo_participacao: Optional[str] = None  # QUOTAS | ACOES_ON | ACOES_PN
-    quantidade_quotas_acoes: Optional[float] = None
-    valor_unitario_rs: Optional[float] = None
+    quantidade_quotas_acoes: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    valor_unitario_rs: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
 
 
 class ProjectFCOModel(BaseModel):
@@ -145,16 +151,17 @@ class ProjectFCOModel(BaseModel):
     program_code: str = "FCO"  # FCO ou FNO
     city: str = "Palmas"
     state: str = "TO"
-    horizon_years: int = 6
-    tma_rate: float = 0.12  # 12% a.a.
+    horizon_years: int = Field(default=6, ge=0)
+    tma_rate: float = Field(default=0.12, ge=0, allow_inf_nan=False)  # 12% a.a.
     status: ProjectStatus = ProjectStatus.DRAFT
     created_at: Optional[str] = None
     updated_at: Optional[str] = None
     # Campos societários e cadastrais complementares (GAP-06 — aditivos/opcionais)
     data_constituicao: Optional[str] = None
     telefone_contato: Optional[str] = None
-    lucro_liquido_atual_rs: Optional[float] = None
-    patrimonio_liquido_atual_rs: Optional[float] = None
+    # Resultado contábil pode ser negativo (prejuízo / PL a descoberto); NaN/inf não.
+    lucro_liquido_atual_rs: Optional[float] = Field(default=None, allow_inf_nan=False)
+    patrimonio_liquido_atual_rs: Optional[float] = Field(default=None, allow_inf_nan=False)
     capital_social: Optional[ShareCapitalModel] = None
     codigo_agencia_conta: Optional[str] = None
     numero_conta_corrente: Optional[str] = None
@@ -167,9 +174,9 @@ class FixedAssetItemModel(BaseModel):
     project_id: str
     category: FixedAssetCategory
     description: str
-    qty: float = 1.0
+    qty: float = Field(default=1.0, ge=0, allow_inf_nan=False)
     unit: str = "UN"
-    unit_price: float = 0.0
+    unit_price: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     quote_file_url: Optional[str] = None
 
     @property
@@ -179,21 +186,21 @@ class FixedAssetItemModel(BaseModel):
 
 class FinancingRulesModel(BaseModel):
     project_id: str
-    own_share_pct: float = 0.20  # 20%
-    fco_share_pct: float = 0.80  # 80%
-    wc_cap_pct: float = 0.30     # 30% do fixo financiado
-    project_fee_pct: float = 0.02 # 2%
-    interest_annual: float = 0.08 # 8% a.a.
-    grace_months_fix: int = 24
-    amort_months_fix: int = 48
+    own_share_pct: float = Field(default=0.20, ge=0, allow_inf_nan=False)  # 20%
+    fco_share_pct: float = Field(default=0.80, ge=0, allow_inf_nan=False)  # 80%
+    wc_cap_pct: float = Field(default=0.30, ge=0, allow_inf_nan=False)     # 30% do fixo financiado
+    project_fee_pct: float = Field(default=0.02, ge=0, allow_inf_nan=False) # 2%
+    interest_annual: float = Field(default=0.08, ge=0, allow_inf_nan=False) # 8% a.a.
+    grace_months_fix: int = Field(default=24, ge=0)
+    amort_months_fix: int = Field(default=48, ge=0)
 
 
 class FinancingSchedulePeriod(BaseModel):
     period_code: str  # M1..M12, Y2..Y6
-    disbursement: float = 0.0
-    amortization: float = 0.0
-    interest: float = 0.0
-    balance: float = 0.0
+    disbursement: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+    amortization: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+    interest: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+    balance: float = Field(default=0.0, ge=0, allow_inf_nan=False)
 
 
 class ProjectGuaranteeModel(BaseModel):
@@ -201,14 +208,14 @@ class ProjectGuaranteeModel(BaseModel):
     project_id: str
     guarantee_type: GuaranteeType
     description: str
-    appraised_value: float = 0.0
+    appraised_value: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     deed_file_url: Optional[str] = None
     # Campos estruturados oficiais BASA (GAP-03 / DIV-03 — aditivos/opcionais)
     fase_garantia: Optional[GuaranteePhase] = None
     titular_cpf_cnpj: Optional[str] = None
     id_subtipo_garantia_bacen: Optional[str] = None
-    grau_garantia: int = 1
-    responsabilidades_em_ser_basa_rs: float = 0.0
+    grau_garantia: int = Field(default=1, ge=0)
+    responsabilidades_em_ser_basa_rs: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     imovel_rural: bool = True
     tipo_avaliacao: Optional[GuaranteeEvaluationType] = None
     matricula_registro: Optional[str] = None
@@ -263,26 +270,26 @@ class ProductBOMModel(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     project_id: str
     name: str = "Charque Bovina"
-    installed_cap_kg: float = 2_000_000.0
-    sale_price: float = 2.20
+    installed_cap_kg: float = Field(default=2_000_000.0, ge=0, allow_inf_nan=False)
+    sale_price: float = Field(default=2.20, ge=0, allow_inf_nan=False)
     is_byproduct: bool = False
-    raw_mat_ratio: float = 1.54  # kg Ponta de Agulha por kg charque
-    sec_mat_ratio: float = 0.02  # kg Sal Grosso por kg charque
+    raw_mat_ratio: float = Field(default=1.54, ge=0, allow_inf_nan=False)  # kg Ponta de Agulha por kg charque
+    sec_mat_ratio: float = Field(default=0.02, ge=0, allow_inf_nan=False)  # kg Sal Grosso por kg charque
 
 
 class CapacityRampYear(BaseModel):
-    year_num: int  # 1..6
-    utilization_pct: float  # 0.50, 0.60, 0.70, 0.80, 0.90, 0.90
-    produced_volume_kg: float = 0.0
+    year_num: int = Field(ge=0)  # 1..6
+    utilization_pct: float = Field(ge=0, allow_inf_nan=False)  # 0.50, 0.60, 0.70, 0.80, 0.90, 0.90
+    produced_volume_kg: float = Field(default=0.0, ge=0, allow_inf_nan=False)
 
 
 class PackagingSpecModel(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     project_id: str
     pack_name: str
-    share_prod_pct: float
-    cap_kg: float
-    unit_cost: float
+    share_prod_pct: float = Field(ge=0, allow_inf_nan=False)
+    cap_kg: float = Field(ge=0, allow_inf_nan=False)
+    unit_cost: float = Field(ge=0, allow_inf_nan=False)
 
 
 class LaborPositionModel(BaseModel):
@@ -290,35 +297,35 @@ class LaborPositionModel(BaseModel):
     project_id: str
     role_type: RoleType
     title: str
-    headcount: int = 1
-    monthly_wage: float = 0.0
-    months_year: int = 13
-    charges_pct: float = 0.60
+    headcount: int = Field(default=1, ge=0)
+    monthly_wage: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+    months_year: int = Field(default=13, ge=0)
+    charges_pct: float = Field(default=0.60, ge=0, allow_inf_nan=False)
 
 
 class IndirectTaxParamsModel(BaseModel):
     project_id: str
-    kwh_full_cap: float = 57_440.0
-    kwh_rate: float = 0.05236
-    icms_energy_pct: float = 0.33
-    icms_sales_pct: float = 0.17
-    pis_finsocial_pct: float = 0.0265
-    csll_eff_pct: float = 0.0909
-    irpj_base_pct: float = 0.25
-    irpj_excess_pct: float = 0.30
+    kwh_full_cap: float = Field(default=57_440.0, ge=0, allow_inf_nan=False)
+    kwh_rate: float = Field(default=0.05236, ge=0, allow_inf_nan=False)
+    icms_energy_pct: float = Field(default=0.33, ge=0, allow_inf_nan=False)
+    icms_sales_pct: float = Field(default=0.17, ge=0, allow_inf_nan=False)
+    pis_finsocial_pct: float = Field(default=0.0265, ge=0, allow_inf_nan=False)
+    csll_eff_pct: float = Field(default=0.0909, ge=0, allow_inf_nan=False)
+    irpj_base_pct: float = Field(default=0.25, ge=0, allow_inf_nan=False)
+    irpj_excess_pct: float = Field(default=0.30, ge=0, allow_inf_nan=False)
 
 
 class WorkingCapParamsModel(BaseModel):
     project_id: str
-    min_cash_days: float = 5.0
-    receivables_days: float = 20.0
-    credit_sales_pct: float = 0.30
-    mp_stock_days: float = 15.0
-    ms_stock_days: float = 15.0
-    pa_stock_days: float = 15.0
-    suppliers_days: float = 10.0
-    discount_days: float = 5.0
-    tax_days: float = 15.0
+    min_cash_days: float = Field(default=5.0, ge=0, allow_inf_nan=False)
+    receivables_days: float = Field(default=20.0, ge=0, allow_inf_nan=False)
+    credit_sales_pct: float = Field(default=0.30, ge=0, allow_inf_nan=False)
+    mp_stock_days: float = Field(default=15.0, ge=0, allow_inf_nan=False)
+    ms_stock_days: float = Field(default=15.0, ge=0, allow_inf_nan=False)
+    pa_stock_days: float = Field(default=15.0, ge=0, allow_inf_nan=False)
+    suppliers_days: float = Field(default=10.0, ge=0, allow_inf_nan=False)
+    discount_days: float = Field(default=5.0, ge=0, allow_inf_nan=False)
+    tax_days: float = Field(default=15.0, ge=0, allow_inf_nan=False)
 
 
 class ProjectSubmissionModel(BaseModel):
@@ -341,20 +348,20 @@ class ProjectDebtSCRModel(BaseModel):
     # 12 colunas oficiais (Quadro_de_endividamento_SCR.xlsx / conhecimento/05 §4)
     banco: str
     num_contrato: str = ""
-    valor_contratado_rs: float = 0.0
-    taxa_juros: float = 0.0
+    valor_contratado_rs: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+    taxa_juros: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     finalidade: str = ""
     imovel_objeto: str = ""
     garantias_vinculadas: str = ""
-    num_parcelas: int = 0
-    valor_parcela_rs: float = 0.0
+    num_parcelas: int = Field(default=0, ge=0)
+    valor_parcela_rs: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     data_prox_parcela: Optional[str] = None
-    saldo_devedor_rs: float = 0.0
+    saldo_devedor_rs: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     data_vencimento_final: Optional[str] = None
     # Campos BASA / SCR (MOTOR-OFICIAL-BASA §5)
     basa_sn: bool = False
-    vencido_rs: float = 0.0
-    prejuizo_rs: float = 0.0
+    vencido_rs: float = Field(default=0.0, ge=0, allow_inf_nan=False)
+    prejuizo_rs: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     periodicidade_parcela: str = "mensal"
     tipo_divida: str = "investimento"
     desconsiderar_analise: bool = False
@@ -422,8 +429,8 @@ class ProjectParticipantModel(BaseModel):
     cargo_funcao: Optional[str] = None
     telefone: Optional[str] = None
     email: Optional[str] = None
-    participacao_pct: Optional[float] = None
-    participacao_rs: Optional[float] = None
+    participacao_pct: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
+    participacao_rs: Optional[float] = Field(default=None, ge=0, allow_inf_nan=False)
     estado_civil: Optional[MaritalStatus] = None
     regime_bens: Optional[PropertyRegime] = None
     conjuge_nome: Optional[str] = None
@@ -439,9 +446,9 @@ class ProjectParticipantModel(BaseModel):
     numero_conta_corrente: Optional[str] = None
     debito_automatico: Optional[bool] = None
     numero_dap_caf: Optional[str] = None
-    codigo_tipo_beneficiario_sicor: Optional[int] = None
-    id_pessoa_basa: Optional[int] = None
-    codigo_tipo_participacao_controper: Optional[int] = None
+    codigo_tipo_beneficiario_sicor: Optional[int] = Field(default=None, ge=0)
+    id_pessoa_basa: Optional[int] = Field(default=None, ge=0)
+    codigo_tipo_participacao_controper: Optional[int] = Field(default=None, ge=0)
     imoveis: List[Dict[str, Any]] = Field(default_factory=list)
 
 
@@ -452,9 +459,9 @@ class EconomicGroupMemberModel(BaseModel):
     project_id: str
     cnpj: str = ""
     razao_social: str
-    pct_participacao: float = 0.0
+    pct_participacao: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     ingerencia: bool = False
-    rob_anual_rs: float = 0.0
+    rob_anual_rs: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     vinculo_societario: Optional[str] = None
     participantes_vinculados: List[str] = Field(default_factory=list)
 

@@ -389,17 +389,31 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     row_idx += 1
 
     vpl = indicadores.get("vpl_liquido_12aa_rs", 0.0)
-    tir_pct = indicadores.get("tir_interna_6_anos_pct", 0.0)
-    tir = tir_pct / 100.0
-    payback = indicadores.get("payback_descontado_anos", 0.0)
+    tir_pct = indicadores.get("tir_interna_6_anos_pct")
+    tir_status = indicadores.get("tir_status") or "ok"
+    tir = tir_pct / 100.0 if isinstance(tir_pct, (int, float)) else None
+    _TIR_STATUS_LABEL = {"indefinida": "INDEFINIDA", "multiplas_raizes": "AMBÍGUA (múltiplas raízes)"}
+    payback = indicadores.get("payback_descontado_anos")
     inv_total = resumo_inv.get("inv_total_empreendimento_rs", usos_fontes.get("usos_total_rs", 0.0))
     finan = usos_fontes.get("financiamento_fomento_rs", 0.0)
     proprio = usos_fontes.get("recursos_proprios_rs", 0.0)
 
     kpis_data = [
         ("Valor Presente Líquido (VPL a 12% a.a.)", vpl, "currency", "> R$ 0,00", "VIÁVEL (Excelente)" if vpl > 0 else "INVIÁVEL"),
-        ("Taxa Interna de Retorno (TIR Anual)", tir, "percent", "> Taxa FNO (~8,5% a.a.)", "SUPERIOR AO CUSTO" if tir > 0.085 else "INSUFICIENTE"),
-        ("Payback Descontado (Retorno do Capital)", f"{payback:.2f} anos", "text", "< 6 anos do horizonte", "DENTRO DO PRAZO" if payback <= 6 else "ALTO RISCO"),
+        (
+            ("Taxa Interna de Retorno (TIR Anual)", tir, "percent", "> Taxa FNO (~8,5% a.a.)",
+             "SUPERIOR AO CUSTO" if tir > 0.085 else "INSUFICIENTE")
+            if tir is not None
+            else ("Taxa Interna de Retorno (TIR Anual)", _TIR_STATUS_LABEL.get(tir_status, "INDEFINIDA"),
+                  "text", "> Taxa FNO (~8,5% a.a.)", "PREJUDICADO — decisão pelo VPL")
+        ),
+        (
+            ("Payback Descontado (Retorno do Capital)", f"{payback:.2f} anos", "text",
+             "< 6 anos do horizonte", "DENTRO DO PRAZO" if payback <= 6 else "ALTO RISCO")
+            if isinstance(payback, (int, float))
+            else ("Payback Descontado (Retorno do Capital)", "NÃO ALCANÇADO no horizonte",
+                  "text", "< 6 anos do horizonte", "ALTO RISCO")
+        ),
         ("Investimento Total do Projeto", inv_total, "currency", "100,0% do orçamento", "EQUILIBRADO"),
         ("Financiamento Solicitado FNO / BASA", finan, "currency", f"{(finan/inv_total*100) if inv_total else 0:.1f}% dos Usos", "CONFORME LIMITE"),
         ("Recursos Próprios (Contrapartida)", proprio, "currency", f"{(proprio/inv_total*100) if inv_total else 0:.1f}% dos Usos", "GARANTIDO"),
@@ -431,10 +445,11 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     residuo = solvencia.get("invariante_usos_fontes_residuo_rs", 0.0)
     parecer_box = ws_resumo.cell(row=row_idx, column=1)
     ws_resumo.merge_cells(f"A{row_idx}:G{row_idx+2}")
+    tir_txt_parecer = f" e TIR de {tir*100:.2f}% a.a." if tir is not None else " (TIR indefinida/ambígua — decisão pelo VPL)"
     if vpl > 0:
         parecer_texto = (
             f"PARECER BANCÁRIO FAVORÁVEL: O projeto apresenta viabilidade com VPL positivo de "
-            f"R$ {vpl:,.2f} e TIR de {tir*100:.2f}% a.a. "
+            f"R$ {vpl:,.2f}{tir_txt_parecer} "
             f"A invariante contábil fundamental (Usos == Fontes) foi verificada matematicamente com resíduo exato de R$ {residuo:.2f}. "
             f"Habilitado para tramitação no Banco da Amazônia (e-FNO), BNDES e Agência de Fomento do Tocantins."
         )
@@ -608,7 +623,11 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     _apply_text_cell(ws_fc.cell(row=curr_row + 1, column=1), "VP dos Fluxos Descontados à TMA:", bold=True)
     _apply_currency_cell(ws_fc.cell(row=curr_row + 1, column=2), indicadores.get("vp_fluxos_descontados_rs", 0.0), bold=True)
     _apply_text_cell(ws_fc.cell(row=curr_row + 2, column=1), "Payback Descontado:", bold=True)
-    _apply_number_cell(ws_fc.cell(row=curr_row + 2, column=2), indicadores.get("payback_descontado_anos", 0.0), number_format='0.00 "anos"', bold=True)
+    _pb_fc = indicadores.get("payback_descontado_anos")
+    if isinstance(_pb_fc, (int, float)):
+        _apply_number_cell(ws_fc.cell(row=curr_row + 2, column=2), _pb_fc, number_format='0.00 "anos"', bold=True)
+    else:
+        _apply_text_cell(ws_fc.cell(row=curr_row + 2, column=2), "não alcançado no horizonte", bold=True, align="right")
 
     _add_thin_borders(ws_fc, 3, curr_row - 1, 1, 1 + len(fc_anos))
     _auto_fit_columns(ws_fc)
@@ -1260,14 +1279,20 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     ws_tir.row_dimensions[3].height = 20
 
     curr_row = 4
+    def _pct_or_dash(cell, raw):
+        if isinstance(raw, (int, float)):
+            _apply_percent_cell(cell, raw / 100.0)
+        else:
+            _apply_text_cell(cell, "—", align="right")
+
     for t in indicadores.get("tir_por_horizonte", []):
         _apply_number_cell(ws_tir.cell(row=curr_row, column=1), t.get("horizonte_anos", 0), number_format="0", bold=True)
-        _apply_percent_cell(ws_tir.cell(row=curr_row, column=2), (t.get("tir_periodo_pct", 0.0) or 0.0) / 100.0)
-        _apply_percent_cell(ws_tir.cell(row=curr_row, column=3), (t.get("tir_anual_pct", 0.0) or 0.0) / 100.0)
-        _apply_percent_cell(ws_tir.cell(row=curr_row, column=4), (t.get("tir_mensal_pct", 0.0) or 0.0) / 100.0)
-        _apply_percent_cell(ws_tir.cell(row=curr_row, column=5), (t.get("tir_descontada_periodo_pct", 0.0) or 0.0) / 100.0)
-        _apply_percent_cell(ws_tir.cell(row=curr_row, column=6), (t.get("tir_descontada_anual_pct", 0.0) or 0.0) / 100.0)
-        _apply_percent_cell(ws_tir.cell(row=curr_row, column=7), (t.get("tir_descontada_mensal_pct", 0.0) or 0.0) / 100.0)
+        _pct_or_dash(ws_tir.cell(row=curr_row, column=2), t.get("tir_periodo_pct"))
+        _pct_or_dash(ws_tir.cell(row=curr_row, column=3), t.get("tir_anual_pct"))
+        _pct_or_dash(ws_tir.cell(row=curr_row, column=4), t.get("tir_mensal_pct"))
+        _pct_or_dash(ws_tir.cell(row=curr_row, column=5), t.get("tir_descontada_periodo_pct"))
+        _pct_or_dash(ws_tir.cell(row=curr_row, column=6), t.get("tir_descontada_anual_pct"))
+        _pct_or_dash(ws_tir.cell(row=curr_row, column=7), t.get("tir_descontada_mensal_pct"))
         curr_row += 1
 
     if curr_row > 4:
@@ -1275,7 +1300,11 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
 
     curr_row += 1
     _apply_text_cell(ws_tir.cell(row=curr_row, column=1), "Payback Descontado (horizonte 6 anos):", bold=True)
-    _apply_number_cell(ws_tir.cell(row=curr_row, column=2), indicadores.get("payback_descontado_anos", 0.0), number_format='0.00 "anos"', bold=True)
+    _pb_tir = indicadores.get("payback_descontado_anos")
+    if isinstance(_pb_tir, (int, float)):
+        _apply_number_cell(ws_tir.cell(row=curr_row, column=2), _pb_tir, number_format='0.00 "anos"', bold=True)
+    else:
+        _apply_text_cell(ws_tir.cell(row=curr_row, column=2), "não alcançado no horizonte", bold=True, align="right")
     curr_row += 1
     _apply_text_cell(ws_tir.cell(row=curr_row, column=1), "VPL Líquido (TMA 12% a.a.):", bold=True)
     _apply_currency_cell(ws_tir.cell(row=curr_row, column=2), indicadores.get("vpl_liquido_12aa_rs", 0.0), bold=True)
@@ -1306,8 +1335,16 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _apply_text_cell(ws_est.cell(row=curr_row, column=1), rotulos_cenario.get(nome, nome), bold=True)
         if isinstance(dados, dict):
             _apply_currency_cell(ws_est.cell(row=curr_row, column=2), dados.get("vpl_liquido_rs", 0.0))
-            _apply_percent_cell(ws_est.cell(row=curr_row, column=3), (dados.get("tir_pct", 0.0) or 0.0) / 100.0)
-            _apply_number_cell(ws_est.cell(row=curr_row, column=4), dados.get("payback_descontado_anos", 0.0), number_format="0.00")
+            _tir_est = dados.get("tir_pct")
+            if isinstance(_tir_est, (int, float)):
+                _apply_percent_cell(ws_est.cell(row=curr_row, column=3), _tir_est / 100.0)
+            else:
+                _apply_text_cell(ws_est.cell(row=curr_row, column=3), "—", align="right")
+            _pb_est = dados.get("payback_descontado_anos")
+            if isinstance(_pb_est, (int, float)):
+                _apply_number_cell(ws_est.cell(row=curr_row, column=4), _pb_est, number_format="0.00")
+            else:
+                _apply_text_cell(ws_est.cell(row=curr_row, column=4), "não rec.", align="right")
             viavel = bool(dados.get("viavel", False))
             _apply_text_cell(
                 ws_est.cell(row=curr_row, column=5),
@@ -1607,12 +1644,13 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         r_da += 1
         start_enq = r_da
         piso_gar = gar.get("piso_normativo_fno_basa_pct", 130.0)
+        linha_gar = (gar.get("piso_por_linha") or {}).get("modalidade_linha", "")
         aval_txt = (
             f"Exigido: {fg.get('aval_complementar_recomendado_fmt', 'R$ 0,00')} via "
             f"{fg.get('fundo_preferencial_sugerido', 'FGO / FGI / FAMPE')} "
             f"(Combinada: {fg.get('indice_cobertura_combinada_pct', 0.0):.2f}%)"
             if gar.get("exige_aval_fundo_garantidor")
-            else "Dispensado (cobertura real >= 130%)"
+            else f"Dispensado (cobertura real >= {piso_gar:.0f}%)"
         )
         finam_est = inc_est.get("incentivo_federal_finam_sudam") or {}
         if inc_est.get("elegivel_incentivo_estadual"):
@@ -1634,10 +1672,10 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
                 f"{score_pront.get('score_0_100', 0.0):.1f}/100 — {score_pront.get('faixa_prontidao', '-')}",
             ),
             (
-                f"Índice de Cobertura de Garantias Reais (vs. Piso {piso_gar:.0f}%)",
+                f"Índice de Cobertura de Garantias Reais (vs. Piso {piso_gar:.0f}% {linha_gar})",
                 f"{gar.get('indice_cobertura_garantias_pct', 0.0):.2f}% "
                 f"({gar.get('garantias_reais_totais_fmt', 'R$ 0,00')} / {gar.get('financiamento_pleiteado_fmt', 'R$ 0,00')}) — "
-                f"{'Atende piso >= 130%' if gar.get('atende_piso_130pct') else 'Abaixo do piso 130%'}",
+                f"{'Atende' if gar.get('atende_piso_130pct') else 'Abaixo do'} piso {piso_gar:.0f}%",
             ),
             (
                 "Aval Complementar (FGO / FGI / FAMPE)",

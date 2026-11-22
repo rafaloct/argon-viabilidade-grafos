@@ -161,7 +161,8 @@ def _kpi_insights(result: Mapping[str, Any]) -> List[Dict[str, Any]]:
 
     Regras v1 (nenhum cálculo novo — só leitura dos blocos do motor):
 
-    - política DSCR reprovada (piso 1,30 praxe FNO/BNDES);
+    - política DSCR reprovada (piso interno parametrizável, default 1,30,
+      ou régua oficial do Check_up BASA por comprometimento);
     - VPL líquido negativo;
     - resíduo Usos ≠ Fontes acima de R$ 0,01 (invariante contábil);
     - cenário de estresse ``receita_-10pct`` inviável.
@@ -172,6 +173,32 @@ def _kpi_insights(result: Mapping[str, Any]) -> List[Dict[str, Any]]:
     politica = solv.get("politica") or {}
     if politica.get("aprovado") is False:
         anos = politica.get("anos_abaixo_do_piso") or []
+        # AUD-MET-17: dois padrões de DSCR — o piso da política interna
+        # (parametrizável, default 1,30) e a régua oficial do Check_up BASA
+        # (comprometimento da disponibilidade bruta ≤ 70% FNO ≡ DSCR ≥ 1,43×;
+        # ≤ 80% PRONAF ≡ 1,25×). O texto distingue qual padrão reprovou.
+        piso_interno = politica.get("piso_dscr")
+        teto_basa = solv.get("comprometimento_basa_teto_pct") or 70.0
+        dscr_basa = solv.get("dscr_minimo_basa_equivalente") or 1.43
+        aprovado_interna = politica.get("aprovado_politica_interna", politica.get("aprovado"))
+        falha_basa = politica.get("aprovado_checkup_basa") is False
+        falha_interna = aprovado_interna is False
+        if falha_basa and not falha_interna:
+            regra_txt = (
+                f" — passa no piso interno de {piso_interno}x, mas fica Insatisfatório "
+                f"na régua oficial do BASA (comprometimento ≤ {teto_basa}% ≡ DSCR ≥ {dscr_basa}x)."
+            )
+        elif falha_basa and falha_interna:
+            regra_txt = (
+                f" — reprova nos dois padrões: piso interno {piso_interno}x e régua oficial "
+                f"do BASA (comprometimento ≤ {teto_basa}% ≡ DSCR ≥ {dscr_basa}x)."
+            )
+        else:
+            regra_txt = (
+                f" — abaixo do piso interno de {piso_interno}x"
+                + (f" (a régua oficial BASA, ICSD ≥ {dscr_basa}x, segue atendida)."
+                   if politica.get("aprovado_checkup_basa") is True else ".")
+            )
         insights.append({
             "tipo": "kpi",
             "kpi": "dscr",
@@ -182,7 +209,7 @@ def _kpi_insights(result: Mapping[str, Any]) -> List[Dict[str, Any]]:
             "detalhe": (
                 f"A folga (ICSD/DSCR) cai para {politica.get('dscr_minimo_observado')}x"
                 + (f" nos anos {', '.join(str(a) for a in anos)}" if anos else "")
-                + f" — o comitê exige pelo menos {politica.get('piso_dscr')}x."
+                + regra_txt
             ),
             "o_que_fazer": "Na etapa Financeiro, aumente a carência, reduza o % financiado ou revise preço e custos até a folga passar do piso.",
         })

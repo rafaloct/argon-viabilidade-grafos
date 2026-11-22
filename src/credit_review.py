@@ -24,6 +24,8 @@ e cada achado carrega ``por_que_importa`` + ``como_resolver``.
 from __future__ import annotations
 
 import dataclasses
+import math
+import os
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.checklist_documental import (
@@ -55,8 +57,18 @@ DISCLAIMER_PARECER = (
     "de crédito gerada pela plataforma Desenvolve TO. Não substitui a análise "
     "e a decisão do gestor da linha de fomento nem constitui compromisso de "
     "concessão de crédito. Confirme cada verificação e gap documental com o "
-    "proponente antes do protocolo."
+    "proponente antes do protocolo. Projetos cujo comprometimento do lucro "
+    "operacional excede o teto oficial da linha (FNO 70% / PRONAF 80%, "
+    "CRÍTICA!AB13) e cujo DSCR mínimo é inferior a 1,00 recebem o parecer "
+    "\"NÃO PROTOCOLAR\"; com DSCR entre 1,00 e o equivalente ao teto, a "
+    "verificação é uma ressalva forte."
 )
+
+# Feature flag (padrão ligada): AUD-MET-11 — comprometimento > teto E DSCR < 1
+# vira bloqueador. Defina CREDIT_REVIEW_TRAVA_INSOLVENCIA=0 para restaurar o
+# comportamento anterior (apenas ressalva) sem alterar fluxos existentes.
+_FLAG_TRAVA_INSOLVENCIA = "CREDIT_REVIEW_TRAVA_INSOLVENCIA"
+_VALORES_FLAG_DESLIGADA = {"0", "false", "off", "no", "nao", "não"}
 
 # Ordem de apresentação das fases do processo de crédito nos gaps de evidência.
 _ORDEM_FASES = ("cadastro", "projeto", "garantia", "licenciamento", "contratacao")
@@ -68,6 +80,10 @@ _TOLERANCIA_RESIDUO_USOS_FONTES = 0.01
 # Seções núcleo do resultado do motor — ausência de conteúdo em todas indica
 # que o projeto não foi efetivamente avaliado (fail-visible, nunca "seguir").
 _SECOES_MOTOR = ("solvencia_bancaria", "indicadores_viabilidade", "usos_e_fontes")
+
+# Fases do processo em que garantia abaixo do piso deixa de ser ressalva e vira bloqueador.
+_FASES_GARANTIA_BLOQUEANTE = ("garantia", "contratacao")
+_CODIGOS_GARANTIA = ("garantia_inicial_financiamento", "garantia_final_financiamento")
 
 
 # ---------------------------------------------------------------------------
@@ -90,7 +106,37 @@ def _inputs_dict(inp: Any) -> Dict[str, Any]:
 
 
 def _num(v: Any) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _nao_finito(v: Any) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and not math.isfinite(v)
+
+
+_KPIS_NUCLEO = (
+    ("indicadores_viabilidade", "vpl_liquido_12aa_rs"),
+    ("indicadores_viabilidade", "tir_interna_6_anos_pct"),
+    ("indicadores_viabilidade", "vp_fluxos_descontados_rs"),
+    ("solvencia_bancaria", "media_icsd_cfads"),
+    ("solvencia_bancaria", "invariante_usos_fontes_residuo_rs"),
+    ("usos_e_fontes", "financiamento_fomento_rs"),
+    ("usos_e_fontes", "usos_total_rs"),
+    ("usos_e_fontes", "fontes_total_rs"),
+)
+
+
+def _kpis_nao_finitos(result: Dict[str, Any]) -> List[str]:
+    achados: List[str] = []
+    for secao, chave in _KPIS_NUCLEO:
+        if _nao_finito(_as_dict(result.get(secao)).get(chave)):
+            achados.append(f"{secao}.{chave}")
+    solv = _as_dict(result.get("solvencia_bancaria"))
+    if _nao_finito(_as_dict(solv.get("politica")).get("dscr_minimo_observado")):
+        achados.append("solvencia_bancaria.politica.dscr_minimo_observado")
+    for chave in ("icsd_cfads_ano_a_ano", "icsd_ano_a_ano"):
+        if any(_nao_finito(v) for v in _as_list(solv.get(chave))):
+            achados.append(f"solvencia_bancaria.{chave}")
+    return achados
 
 
 def _as_dict(v: Any) -> Dict[str, Any]:
@@ -162,6 +208,41 @@ def _elegivel_para_fase(
 # Builders de severidade
 # ---------------------------------------------------------------------------
 
+def _trava_insolvencia_ativa() -> bool:
+    return os.environ.get(_FLAG_TRAVA_INSOLVENCIA, "1").strip().lower() not in _VALORES_FLAG_DESLIGADA
+
+
+def _comprometimento_excede_teto(checkup: Optional[Dict[str, Any]]) -> bool:
+    ck = _as_dict(checkup)
+    comp, teto = ck.get("comprometimento_maximo_pct"), ck.get("teto_comprometimento_pct")
+    return _num(comp) and _num(teto) and comp > teto
+
+
+def _achado_trava_nao_conforme(trava: Dict[str, Any]) -> Dict[str, str]:
+    """Achado para trava Check_up ``NAO_CONFORME`` (garantias: MOTOR-OFICIAL §6.1 #02 / §6.2)."""
+    codigo = str(trava.get("codigo") or "")
+    garantia = codigo in _CODIGOS_GARANTIA
+    return _achado(
+        item=(
+            f"Check_up BASA — {trava.get('indicador', codigo)} "
+            f"({trava.get('valor_formatado', '—')}): {trava.get('veredito')}"
+            + (f" — critério {trava.get('criterio_oficial')}." if trava.get("criterio_oficial") else ".")
+        ),
+        por_que_importa=(
+            "Garantias abaixo do piso oficial (130% inicial / 167% total no FNO; regra PRONAF própria) "
+            "levam à crítica 'APRESENTAR OUTRAS GARANTIAS' na análise do BASA."
+            if garantia else
+            str(trava.get("observacao") or "Trava oficial da aba Check_up do BASA não atendida.")
+        ),
+        como_resolver=(
+            "Ofertar garantia real adicional (bens preexistentes), aval FGI/FGO/FAMPE ou "
+            "fundo garantidor até atingir o piso da linha."
+            if garantia else
+            str(trava.get("observacao") or "Regularizar o indicador até enquadrar no critério oficial.")
+        ),
+    )
+
+
 def _build_bloqueadores(
     missing: List[Dict[str, str]],
     solv: Dict[str, Any],
@@ -174,8 +255,32 @@ def _build_bloqueadores(
     endiv_scr: Optional[Dict[str, Any]] = None,
     estrutura_soc: Optional[Dict[str, Any]] = None,
     socio_packet: Optional[Dict[str, Any]] = None,
+    kpis_nao_finitos: Optional[List[str]] = None,
+    checkup: Optional[Dict[str, Any]] = None,
+    fase_processo: str = "",
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
+
+    if fase_processo in _FASES_GARANTIA_BLOQUEANTE:
+        travas_map = _as_dict(_as_dict(checkup).get("travas_por_codigo"))
+        for cod in _CODIGOS_GARANTIA:
+            tr = _as_dict(travas_map.get(cod))
+            if tr.get("status") == "NAO_CONFORME":
+                itens.append(_achado_trava_nao_conforme(tr))
+
+    if kpis_nao_finitos:
+        itens.append(_achado(
+            item="Resultado do motor inválido (NaN/∞) em KPI núcleo.",
+            por_que_importa=(
+                "Valor não-finito em " + ", ".join(kpis_nao_finitos) + " — "
+                "toda comparação com NaN/∞ é falsa e nenhuma regra de crédito "
+                "dispararia; um 'seguir' seria erro silencioso convertido em aprovação."
+            ),
+            como_resolver=(
+                "Corrigir a entrada que gerou o valor inválido (divisão por zero, "
+                "preço/TMA não numéricos) e reavaliar o projeto no motor."
+            ),
+        ))
 
     if not tem_resultado:
         itens.append(_achado(
@@ -222,6 +327,30 @@ def _build_bloqueadores(
             como_resolver=(
                 "Revisar premissas de receita/custos e renegociar prazo, "
                 "carência ou alavancagem antes de qualquer protocolo."
+            ),
+        ))
+
+    dscr_min = _as_dict(solv.get("politica")).get("dscr_minimo_observado")
+    if (
+        tem_divida and _trava_insolvencia_ativa() and _num(dscr_min) and dscr_min < 1.0
+        and _comprometimento_excede_teto(checkup)
+    ):
+        ck = _as_dict(checkup)
+        itens.append(_achado(
+            item=(
+                "Insolvência: comprometimento do lucro operacional acima do teto "
+                "oficial e DSCR mínimo < 1,00 — projeto não paga a dívida."
+            ),
+            por_que_importa=(
+                f"Comprometimento máximo de {_fmt_num(ck.get('comprometimento_maximo_pct'))}% "
+                f"(teto {_fmt_num(ck.get('teto_comprometimento_pct'), 0)}%, "
+                f"CRÍTICA!AB13) com DSCR mínimo de {_fmt_num(dscr_min)}× — a "
+                "trava de aprovação do Check_up oficial reprova e o fluxo de "
+                "caixa não cobre o serviço da dívida em ao menos um exercício."
+            ),
+            como_resolver=(
+                "Revisar preço, volume e custos, alongar prazo/carência ou "
+                "reduzir o financiamento até comprometimento ≤ teto e DSCR ≥ 1,00."
             ),
         ))
 
@@ -309,6 +438,35 @@ def _build_bloqueadores(
             ),
         ))
 
+    # AUD-MET-12: em fase de contratação, rating ausente/inválido/"sem risco
+    # calculado" do titular bloqueia (MOTOR §6.1 #09/#25). O achado de
+    # trava_rating_bloqueado acima já cobre ratings válidos D..H; aqui só
+    # entram pendências (rating_pendente => status != "ok").
+    if fase_processo == "contratacao" and scr_rest.get("rating_pendente"):
+        status_rt = scr_rest.get("rating_status")
+        raw_rt = scr_rest.get("rating_informado_raw")
+        if status_rt == "sem_risco_calculado":
+            rotulo = "consta 'sem risco calculado' no rating BASA"
+        elif status_rt == "invalido":
+            rotulo = f"tem rating de risco BASA inválido ('{raw_rt}')"
+        else:
+            rotulo = "não tem rating de risco BASA informado"
+        itens.append(_achado(
+            item=(
+                f"Titular {rotulo} — contratação bloqueada "
+                "(MOTOR §6.1 #09/#25: 'titular sem risco calculado')."
+            ),
+            por_que_importa=(
+                "As travas oficiais BASA #09/#25 (PIOR_RISCO — MOTOR §6.1) bloqueiam a "
+                "contratação quando o titular está sem risco calculado ou com rating fora "
+                "da escala oficial AA..H (numérica 1..9), mesmo sem apontamento cadastral."
+            ),
+            como_resolver=(
+                "Obter/registrar o rating de risco do titular na escala AA..H (ou 1..9) "
+                "junto à agência BASA antes da contratação."
+            ),
+        ))
+
     if scr_rest.get("bloqueado_por_restritivo_cadastral"):
         ativos_cad = [
             x for x in _as_list(scr_rest.get("restricoes_ativas"))
@@ -389,6 +547,7 @@ def _build_verificacoes(
     endiv_scr: Optional[Dict[str, Any]] = None,
     estrutura_soc: Optional[Dict[str, Any]] = None,
     socio_packet: Optional[Dict[str, Any]] = None,
+    fase_processo: str = "",
 ) -> List[Dict[str, str]]:
     itens: List[Dict[str, str]] = []
 
@@ -421,8 +580,14 @@ def _build_verificacoes(
     if tem_divida and trava_comp.get("veredito") == "Insatisfatório":
         teto_comp = _as_dict(checkup).get("teto_comprometimento_pct", 70.0)
         dscr_eq = _as_dict(checkup).get("dscr_minimo_basa_equivalente", 1.43)
+        dscr_obs = politica.get("dscr_minimo_observado")
+        forte = (
+            _trava_insolvencia_ativa() and _num(dscr_obs) and dscr_obs >= 1.0
+            and _comprometimento_excede_teto(checkup)
+        )
         itens.append(_achado(
             item=(
+                f"{'RESSALVA FORTE — ' if forte else ''}"
                 f"Check_up BASA — Comprometimento da disponibilidade bruta "
                 f"({trava_comp.get('valor_formatado', '—')}) Insatisfatório "
                 f"(acima do teto oficial de {_fmt_num(teto_comp, 0)}% / DSCR ≥ {_fmt_num(dscr_eq)}×)."
@@ -540,6 +705,29 @@ def _build_verificacoes(
                     "Revisar premissas do fluxo de caixa antes de protocolar."
                 ),
             ))
+    elif indic.get("tir_status") in ("indefinida", "multiplas_raizes"):
+        _tir_status = indic["tir_status"]
+        _raizes = _as_list(indic.get("tir_raizes_pct"))
+        _raizes_txt = (
+            " — raízes em " + " e ".join(f"{_fmt_num(r, 2)}%" for r in _raizes)
+            if _raizes else ""
+        )
+        itens.append(_achado(
+            item=(
+                "TIR indefinida: o fluxo de caixa não admite taxa de retorno "
+                "(sem inversão de sinal ou sem raiz real)."
+                if _tir_status == "indefinida" else
+                f"TIR ambígua por múltiplas raízes{_raizes_txt} (fluxo não convencional)."
+            ),
+            por_que_importa=(
+                "Reportar 0% seria incorreto; o indicador foi suprimido e a "
+                "decisão de crédito deve se apoiar no VPL e no ICSD."
+            ),
+            como_resolver=(
+                "Fundamentar o parecer no VPL descontado à TMA e na "
+                "capacidade de pagamento (ICSD/DSCR), não na TIR."
+            ),
+        ))
 
     produto_base = template.get("produto_base_template") or "caso-base"
     for s in _as_list(template.get("campos_suspeitos")):
@@ -617,10 +805,17 @@ def _build_verificacoes(
         dt_cons = scr_rest.get("data_consulta") or "—"
         dt_prot = scr_rest.get("data_protocolo") or "—"
         dias_def = scr_rest.get("dias_defasagem_consulta")
+        if isinstance(dias_def, int):
+            defas_txt = (
+                f"; {dias_def} dia(s) de defasagem" if dias_def >= 0
+                else "; data da consulta POSTERIOR ao protocolo"
+            )
+        else:
+            defas_txt = "; data da consulta inválida/inconsistente"
         itens.append(_achado(
             item=(
                 f"Consulta de restritivos (SERASA/CADIN/CIOB/SCR) fora da data do protocolo "
-                f"({dt_cons} vs {dt_prot}; {dias_def} dia(s) de defasagem) — reconsulta obrigatória."
+                f"({dt_cons} vs {dt_prot}{defas_txt}) — reconsulta obrigatória."
             ),
             por_que_importa=(
                 "A regra oficial BASA (Frm_GerarProposta.frm L28856 / PRINCIP!C647: "
@@ -630,6 +825,26 @@ def _build_verificacoes(
             como_resolver=(
                 "Executar nova consulta consolidada (SERASA, CADIN, CIOB e SCR) na data do "
                 "protocolo e atualizar data_consulta antes do envio ao banco."
+            ),
+        ))
+
+    # AUD-MET-12: antes da contratação, rating ausente/inválido/"sem risco
+    # calculado" é pendência explícita de verificação (nunca silêncio).
+    if fase_processo != "contratacao" and scr_rest.get("rating_pendente") and scr_rest.get("informado"):
+        pend_rt = _as_list(scr_rest.get("pendencias_rating"))
+        itens.append(_achado(
+            item=(
+                "Rating de risco BASA do titular pendente — informar antes da "
+                "contratação (escala AA..H ou 1..9)."
+            ),
+            por_que_importa=(
+                str(pend_rt[0]) if pend_rt else
+                "MOTOR §6.1 #09/#25: titular sem risco calculado não contrata — "
+                "a pendência precisa estar resolvida na fase de contratação."
+            ),
+            como_resolver=(
+                "Obter/registrar o rating de risco do titular na escala AA..H "
+                "(ou 1..9) junto à agência BASA antes da contratação."
             ),
         ))
 
@@ -646,6 +861,22 @@ def _build_verificacoes(
             como_resolver=(
                 "Colher assinatura na Autorização de Consulta ao SCR (Res. CMN nº 5.037/2022) "
                 "e anexar ao dossiê de protocolo."
+            ),
+        ))
+
+    for msg_parse in _as_list(scr.get("alertas_parse")):
+        txt_parse = str(msg_parse or "").strip()
+        if not txt_parse:
+            continue
+        itens.append(_achado(
+            item=f"Valor monetário do Quadro SCR não interpretável ({txt_parse}).",
+            por_que_importa=(
+                "O campo não pôde ser convertido e entrou como zero: a dívida prévia pode "
+                "estar subestimada no cômputo de CAPAG/CFADS e no serviço anual da dívida."
+            ),
+            como_resolver=(
+                "Reinformar o valor no formato pt-BR 1.234,56 (ex.: R$ 250.000,00) "
+                "no Quadro de Endividamento SCR."
             ),
         ))
 
@@ -691,6 +922,28 @@ def _build_verificacoes(
             ),
             como_resolver="Adequar o anexo/declaração socioambiental antes do envio eletrônico.",
         ))
+
+    # AUD-MET-04: varredura residual — nenhuma trava Check_up NAO_CONFORME pode
+    # ficar sem achado no parecer (fail-visible). Travas já cobertas por item
+    # específico acima (ou promovidas a bloqueador na fase de garantia) são
+    # ignoradas para não duplicar.
+    for codigo, trava in travas_map.items():
+        tr = _as_dict(trava)
+        if tr.get("status") != "NAO_CONFORME":
+            continue
+        coberta = False
+        if codigo == "capital_giro_financiamento":
+            coberta = True
+        elif codigo == "comprometimento_disponibilidade_bruta":
+            coberta = tem_divida and tr.get("veredito") == "Insatisfatório"
+        elif codigo == "capital_social_endividamento":
+            coberta = tr.get("veredito") == "Insuficiente"
+        elif codigo == "redito_receita":
+            coberta = tr.get("veredito") == "Insatisfatório"
+        elif codigo in _CODIGOS_GARANTIA and fase_processo in _FASES_GARANTIA_BLOQUEANTE:
+            coberta = True
+        if not coberta:
+            itens.append(_achado_trava_nao_conforme(tr))
 
     return _dedupe_achados(itens)
 
@@ -751,6 +1004,19 @@ def _build_atencao(
             como_resolver=(
                 "Avaliar carência maior, reforço de garantias ou revisão "
                 "das premissas de ramp-up."
+            ),
+        ))
+    elif indic.get("payback_status") == "nao_recupera":
+        itens.append(_achado(
+            item="Payback descontado não alcançado no horizonte.",
+            por_que_importa=(
+                "Os fluxos descontados à TMA não devolvem o investimento "
+                "dentro do horizonte projetado — o projeto depende de "
+                "premissas fora do período analisado."
+            ),
+            como_resolver=(
+                "Revisar receita/CAPEX/ramp-up antes do protocolo; "
+                "fundamentar o parecer no VPL e na análise de estresse."
             ),
         ))
 
@@ -970,6 +1236,7 @@ def build_credit_review(
         checklist = {"linhas_resolvidas": [], "checklist": []}
 
     checkup_basa = build_checkup_basa(result, inp)
+    fase_processo = str(inputs_dict.get("fase_processo") or "").strip().lower()
     endiv_scr = (
         result.get("endividamento_scr")
         if isinstance(result.get("endividamento_scr"), dict)
@@ -980,6 +1247,7 @@ def build_credit_review(
             autorizacao_scr_assinada=inputs_dict.get("autorizacao_scr_assinada"),
             data_protocolo_ref=inputs_dict.get("data_documento") or None,
             deduzir_divida_previa_cfads=bool(inputs_dict.get("deduzir_divida_previa_cfads", True)),
+            fase_processo=fase_processo,
         )
     )
     estrutura_soc = (
@@ -987,6 +1255,7 @@ def build_credit_review(
         if isinstance(result.get("estrutura_societaria"), dict)
         else avaliar_estrutura_societaria(inputs_dict, result)
     )
+
     socio_decl = getattr(inp, "socioambiental", None)
     if not isinstance(socio_decl, dict) or not socio_decl:
         socio_decl = inputs_dict.get("socioambiental")
@@ -999,12 +1268,14 @@ def build_credit_review(
     bloqueadores = _build_bloqueadores(
         missing, solv, enq_presente, enq, razao_social, cnpj,
         tem_resultado, tem_divida, endiv_scr=endiv_scr, estrutura_soc=estrutura_soc,
-        socio_packet=socio_packet,
+        socio_packet=socio_packet, kpis_nao_finitos=_kpis_nao_finitos(result),
+        checkup=checkup_basa, fase_processo=fase_processo,
     )
     verificacoes = _build_verificacoes(
         solv, politica, indic, usos, aud, template,
         checkup=checkup_basa, tem_divida=tem_divida, endiv_scr=endiv_scr,
         estrutura_soc=estrutura_soc, socio_packet=socio_packet,
+        fase_processo=fase_processo,
     )
     atencao = _build_atencao(
         solv, indic, usos, checkup=checkup_basa, endiv_scr=endiv_scr,
@@ -1073,6 +1344,31 @@ def build_credit_review(
         else 0.0
     )
 
+    # AUD-MET-17: dois padrões de DSCR expostos separados — política interna
+    # (piso parametrizável, default 1,30) × Check_up BASA oficial
+    # (comprometimento ≤ 70% FNO ≡ DSCR ≥ 1,43×; ≤ 80% PRONAF ≡ 1,25×).
+    trava_comp_resumo = _as_dict(
+        _as_dict(checkup_basa.get("travas_por_codigo")).get("comprometimento_disponibilidade_bruta")
+    )
+    if "aprovado_politica_interna" in politica:
+        aprovado_politica_interna = bool(politica.get("aprovado_politica_interna"))
+    else:
+        # payload sem o flag novo (motor antigo/dict externo): 'aprovado'
+        # carregava o veredito da política interna isolada.
+        aprovado_politica_interna = bool(politica.get("aprovado"))
+    aprovado_checkup_basa = trava_comp_resumo.get("status") == "OK"
+    dscr_vereditos = {
+        "dscr_minimo_observado": dscr_min_val,
+        "piso_dscr_politica_interna": piso,
+        "aprovado_politica_interna": aprovado_politica_interna,
+        "comprometimento_maximo_pct": checkup_basa.get("comprometimento_maximo_pct"),
+        "comprometimento_basa_teto_pct": checkup_basa.get("teto_comprometimento_pct"),
+        "dscr_minimo_basa_equivalente": checkup_basa.get("dscr_minimo_basa_equivalente"),
+        "veredito_checkup_basa": trava_comp_resumo.get("veredito"),
+        "aprovado_checkup_basa": aprovado_checkup_basa,
+        "aprovado_consolidado": bool(aprovado_politica_interna and aprovado_checkup_basa),
+    }
+
     resumo = {
         "fundo_competente": enq.get("fundo_constitucional_competente"),
         "gestor": gestor,
@@ -1082,6 +1378,7 @@ def build_credit_review(
         "tir_6_anos_pct": tir,
         "media_icsd_cfads": media_icsd,
         "folga_caixa_toleravel_bodmer_pct": folga_bodmer_pct,
+        "dscr_vereditos": dscr_vereditos,
         "comprometimento_maximo_pct": checkup_basa.get("comprometimento_maximo_pct"),
         "checkup_basa_status": checkup_basa.get("status_geral"),
         "checkup_basa_nao_conformes": checkup_basa["contadores"]["nao_conforme"],
@@ -1179,6 +1476,19 @@ def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
         f"- ICSD-CFADS médio: {_fmt_num(resumo.get('media_icsd_cfads'))}",
         f"- Comprometimento máximo da disponibilidade bruta (BASA): "
         f"{_fmt_num(resumo.get('comprometimento_maximo_pct'))}%",
+        *(
+            [
+                f"- Vereditos DSCR — política interna (piso "
+                f"{_fmt_num(_as_dict(resumo.get('dscr_vereditos')).get('piso_dscr_politica_interna'))}×): "
+                f"{'ATENDE' if _as_dict(resumo.get('dscr_vereditos')).get('aprovado_politica_interna') else 'NÃO ATENDE'} · "
+                f"Check_up BASA (comprometimento ≤ "
+                f"{_fmt_num(_as_dict(resumo.get('dscr_vereditos')).get('comprometimento_basa_teto_pct'), 0)}% "
+                f"≡ DSCR ≥ {_fmt_num(_as_dict(resumo.get('dscr_vereditos')).get('dscr_minimo_basa_equivalente'))}×): "
+                f"{_as_dict(resumo.get('dscr_vereditos')).get('veredito_checkup_basa') or '—'}"
+            ]
+            if resumo.get("dscr_vereditos")
+            else []
+        ),
         f"- Documentos bloqueantes de protocolo: "
         f"{resumo.get('documentos_bloqueantes_total', 0)}",
         f"- Campos REQUIRES_CONFIRMATION: "

@@ -313,14 +313,62 @@ def test_guardrail_on_sends_config_and_counts_intervention(monkeypatch):
         [{"role": "user", "content": "CPF 123.456.789-00"}],
         task_tier="reasoning",
     )
-    assert text == "Conteúdo anonimizado conforme LGPD."
-    assert engine == "bedrock:mistral.mistral-large-3-675b-instruct"
+    assert text is None and engine == ""
+    assert aws_bedrock.BEDROCK_GOVERNANCE_STATE["last_error"]
+    assert aws_bedrock.BEDROCK_GOVERNANCE_STATE["fallback_blocked"] == "guardrail"
+    assert len(seen_payloads) == 1
     assert seen_payloads[0]["guardrailConfig"] == {
         "guardrailIdentifier": "leizat77ge1c",
         "guardrailVersion": "2",
         "trace": "enabled",
     }
     assert aws_bedrock.BEDROCK_GOVERNANCE_STATE["guardrail_interventions"] == 1
+
+
+def test_governance_status_reflects_real_guardrail_env(monkeypatch):
+    monkeypatch.delenv("AWS_BEDROCK_GUARDRAIL_ID", raising=False)
+    gov = aws_bedrock.build_aws_governance_status()["bedrock_governance"]
+    assert gov["guardrail_applied"] is False and gov["guardrail_id"] is None
+    monkeypatch.setenv("AWS_BEDROCK_GUARDRAIL_ID", "gr-real")
+    gov = aws_bedrock.build_aws_governance_status()["bedrock_governance"]
+    assert gov["guardrail_applied"] is True and gov["guardrail_id"] == "gr-real"
+
+
+def test_production_without_guardrail_fails_fast_and_refuses_invoke(monkeypatch):
+    _enable_sigv4(monkeypatch)
+    monkeypatch.delenv("AWS_BEDROCK_GUARDRAIL_ID", raising=False)
+    monkeypatch.setenv("APP_ENV", "production")
+    with pytest.raises(RuntimeError):
+        aws_bedrock.assert_guardrail_policy()
+    called = []
+    monkeypatch.setattr(aws_bedrock._HTTP_CLIENT, "post", lambda *a, **k: called.append(1))
+    assert aws_bedrock.invoke_bedrock_messages([{"role": "user", "content": "oi"}]) == (None, "")
+    assert not called
+    assert aws_bedrock.bedrock_live_block() == "guardrail"
+    monkeypatch.setenv("AWS_BEDROCK_GUARDRAIL_ID", "gr-real")
+    aws_bedrock.assert_guardrail_policy()
+    monkeypatch.setenv("APP_ENV", "staging")
+    monkeypatch.delenv("AWS_BEDROCK_GUARDRAIL_ID")
+    aws_bedrock.assert_guardrail_policy()
+
+
+def test_openrouter_fallback_does_not_bypass_guardrail_or_budget(monkeypatch):
+    from src import ai_flows, audio_transcribe
+    import httpx
+    _enable_sigv4(monkeypatch)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.setenv("AI_EXTRACT_MODEL", "openai/gpt-4o-mini")
+    monkeypatch.setenv("AI_STT_MODEL", "openai/gpt-4o-audio-preview")
+    sent = []
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: sent.append(1))
+    monkeypatch.setattr(aws_bedrock, "invoke_bedrock_messages", lambda *a, **k: (None, ""))
+    monkeypatch.setitem(aws_bedrock.BEDROCK_GOVERNANCE_STATE, "fallback_blocked", "guardrail")
+    assert ai_flows.extract_with_llm("vendo queijo em Palmas") is None
+    assert "bloqueado" in ai_flows.LLM_STATUS["error"] and not sent
+    monkeypatch.setitem(aws_bedrock.BEDROCK_GOVERNANCE_STATE, "fallback_blocked", None)
+    monkeypatch.setitem(aws_bedrock.BEDROCK_GOVERNANCE_STATE, "estimated_spend_usd", 199.0)
+    assert audio_transcribe.transcribe_audio(b"abc", "audio/wav") is None
+    assert not sent
 
 
 # ---------------------------------------------------------------------------
@@ -365,6 +413,92 @@ def test_budget_gate_blocks_at_limit_and_allows_below(monkeypatch):
     assert engine_blk == ""
     assert http_called["count"] == 1
     assert "98%" in (aws_bedrock.BEDROCK_GOVERNANCE_STATE["last_error"] or "")
+
+
+@pytest.mark.parametrize("raw", ["nan", "NaN", "inf", "-inf", "abc", "200usd", "1,5"])
+def test_budget_env_invalid_falls_back_to_200_fail_closed(monkeypatch, raw):
+    """``AWS_PROJECT_BUDGET_USD`` inválido (NaN/inf/texto) nunca pode desligar a
+    trava nem derrubar o fluxo: fallback para US$ 200 com log (fail-closed)."""
+    monkeypatch.setenv("AWS_PROJECT_BUDGET_USD", raw)
+    assert aws_bedrock._budget_limit_usd() == 200.0
+    _enable_sigv4(monkeypatch)
+    # Gasto acima de 98% do fallback => bloqueado (nunca "segue" com orçamento inválido)
+    aws_bedrock.BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] = 500.0
+    assert aws_bedrock._budget_ok() is False
+    assert aws_bedrock.bedrock_live_block() == "budget"
+    # Gasto baixo => segue normalmente como se o orçamento fosse US$ 200
+    aws_bedrock.BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] = 0.0
+    assert aws_bedrock._budget_ok() is True
+    status = aws_bedrock.build_aws_governance_status()["finops_budget_200usd"]
+    assert status["budget_total_usd"] == 200.0
+    assert status["budget_source"] == "fallback_invalid_env"
+
+
+def test_spend_persists_to_disk_and_survives_restart(monkeypatch, tmp_path):
+    """O contador FinOps é persistido em arquivo: um processo novo (reinício ou
+    outro worker uvicorn) retoma o gasto acumulado em vez de zerar."""
+    state_file = tmp_path / "aws_spend_state.json"
+    monkeypatch.setenv("AWS_SPEND_STATE_PATH", str(state_file))
+    aws_bedrock._record_spend(1.2345)
+    assert aws_bedrock.BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] == pytest.approx(1.2345)
+    assert state_file.exists()
+
+    # Simula reinício: memória zera, disco é reconciliado
+    monkeypatch.setitem(aws_bedrock.BEDROCK_GOVERNANCE_STATE, "estimated_spend_usd", 0.0)
+    assert aws_bedrock.reconcile_spend_with_disk() == pytest.approx(1.2345)
+    assert aws_bedrock.BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] == pytest.approx(1.2345)
+
+
+def test_estimate_cost_covers_cache_write_and_unknown_model_is_conservative():
+    est = aws_bedrock._estimate_cost_usd
+    base = est(1000, 100, "deepseek.v3.2")
+    with_cache = est(1000, 100, "deepseek.v3.2", cache_read_tokens=100, cache_write_tokens=100)
+    assert with_cache > base, "cache write (1,25x) e cache read (0,10x) ignorados no custo"
+    # Modelo desconhecido é cobrado pela MAIOR tarifa conhecida (nunca a mais barata)
+    assert est(1000, 1000, "anthropic.claude-opus-9") >= est(1000, 1000, "global.anthropic.claude-sonnet-4-6")
+
+
+def test_s3_put_respects_budget_gate_and_records_spend(monkeypatch):
+    _enable_sigv4(monkeypatch)
+    monkeypatch.setenv("AWS_S3_DOSSIE_BUCKET", "desenvolveto-dossies-vault-test")
+    monkeypatch.setenv("AWS_PROJECT_BUDGET_USD", "200")
+    aws_bedrock.BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] = 199.99
+    calls: List[int] = []
+    monkeypatch.setattr(aws_bedrock._HTTP_CLIENT, "put", lambda *a, **k: calls.append(1))
+    assert aws_bedrock.s3_put_dossie_object("dossies/p1/doc.zip", b"PK\x03\x04") is None
+    assert not calls, "S3 PUT executado com orçamento >= 98% consumido (trava fora do Bedrock)"
+    assert aws_bedrock.BEDROCK_GOVERNANCE_STATE["fallback_blocked"] == "budget"
+
+    # Abaixo da trava: PUT segue e o custo estimado entra no contador FinOps
+    aws_bedrock.BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] = 0.0
+    req = httpx.Request("PUT", "https://x")
+    monkeypatch.setattr(
+        aws_bedrock._HTTP_CLIENT, "put",
+        lambda *a, **k: httpx.Response(200, request=req),
+    )
+    assert aws_bedrock.s3_put_dossie_object("d/p1.zip", b"PK\x03\x04") is not None
+    assert aws_bedrock.BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] > 0
+
+
+def test_cost_explorer_reconcile_merges_real_account_spend(monkeypatch):
+    """Com ``AWS_CE_RECONCILE_USD=1`` o governance-status reconcilia a estimativa
+    local com o faturamento real do mês (UNBLENDED_COST da conta inteira)."""
+    _enable_sigv4(monkeypatch)
+    monkeypatch.setenv("AWS_CE_RECONCILE_USD", "1")
+
+    def fake_post(url: str, headers=None, content=None, timeout=None):
+        assert "ce.us-east-1.amazonaws.com" in url
+        req = httpx.Request("POST", url)
+        return httpx.Response(
+            200,
+            request=req,
+            json={"ResultsByTime": [{"Total": {"UnblendedCost": {"Amount": "42.50", "Unit": "USD"}}}]},
+        )
+
+    monkeypatch.setattr(aws_bedrock._HTTP_CLIENT, "post", fake_post)
+    finops = aws_bedrock.build_aws_governance_status()["finops_budget_200usd"]
+    assert finops["cost_explorer_mtd_usd"] == pytest.approx(42.5)
+    assert aws_bedrock.BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] == pytest.approx(42.5)
 
 
 # ---------------------------------------------------------------------------

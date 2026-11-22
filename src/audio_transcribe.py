@@ -10,6 +10,10 @@ ausente, timeout, erro HTTP, formato recusado pelo modelo ou resposta vazia
 retornam ``None`` com ``logging.warning``. O endpoint
 ``POST /ai/voice-extract-audio`` converte ``None`` em HTTP 501 orientando o
 cliente ao fallback ``POST /ai/voice-extract`` (texto já transcrito).
+
+LGPD: áudio não é sanitizável, logo é PII presumida — modelos ``:free`` só
+recebem áudio quando ``AI_ALLOW_FREE_TIER_PII`` está explicitamente ativa;
+caso contrário ``transcribe_audio`` retorna ``None`` sem chamar o provider.
 """
 
 from __future__ import annotations
@@ -18,6 +22,8 @@ import base64
 import logging
 import os
 from typing import Optional, Tuple
+
+from src import aws_bedrock, guardrails
 
 logger = logging.getLogger(__name__)
 
@@ -44,10 +50,13 @@ _MEDIA_TYPE_TO_FORMAT = {
 }
 
 
-def audio_format_for_media_type(media_type: str) -> str:
-    """Deriva o ``format`` (wav|mp3|webm|ogg) do content-type; default ``wav``."""
+def audio_format_for_media_type(media_type: str) -> Optional[str]:
+    """Deriva o ``format`` (wav|mp3|webm|ogg) do content-type; ``None`` para
+    MIME não mapeado — nunca adivinhar ``wav`` (AUD-MET-18: ``audio/aac`` e
+    ``application/octet-stream`` viravam wav silenciosamente). O endpoint
+    converte ``None`` em HTTP 415."""
     mt = (media_type or "").split(";")[0].strip().lower()
-    return _MEDIA_TYPE_TO_FORMAT.get(mt, "wav")
+    return _MEDIA_TYPE_TO_FORMAT.get(mt)
 
 
 def _stt_config() -> Optional[Tuple[str, str, str]]:
@@ -74,7 +83,9 @@ def transcribe_audio(audio_bytes: bytes, media_type: str) -> Optional[str]:
 
     Retorna o texto transcrito ou ``None`` em qualquer falha (sem exceção):
     provider não configurado, payload vazio, erro de rede/HTTP ou resposta
-    sem conteúdo. O chamador decide o fallback (501 → ``/ai/voice-extract``).
+    sem conteúdo. Áudio é PII presumida: modelo ``:free`` é recusado salvo
+    ``AI_ALLOW_FREE_TIER_PII`` ativa. O chamador decide o fallback
+    (501 → ``/ai/voice-extract``).
     """
     cfg = _stt_config()
     if cfg is None:
@@ -86,8 +97,28 @@ def transcribe_audio(audio_bytes: bytes, media_type: str) -> Optional[str]:
         logger.warning("voice-extract-audio: payload de áudio vazio")
         return None
 
+    blocked = aws_bedrock.bedrock_live_block()
+    if blocked:
+        logger.warning(
+            "voice-extract-audio: STT OpenRouter bloqueado pela governança Bedrock (%s)", blocked
+        )
+        return None
+
     url, key, model = cfg
+    if guardrails.is_free_model(model) and not guardrails.free_tier_pii_allowed():
+        logger.warning(
+            "voice-extract-audio: modelo :free recusado para áudio (PII "
+            "presumida) — configure AI_STT_MODEL pago ou ative "
+            "AI_ALLOW_FREE_TIER_PII"
+        )
+        return None
     fmt = audio_format_for_media_type(media_type)
+    if fmt is None:
+        logger.warning(
+            "voice-extract-audio: media_type não suportado %r — recusando "
+            "(o endpoint devolve 415)", media_type,
+        )
+        return None
     import httpx
     try:
         resp = httpx.post(

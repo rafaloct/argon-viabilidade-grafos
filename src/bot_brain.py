@@ -23,11 +23,12 @@ Arquitetura (RAG próprio, sem vetor externo):
 5. **Escalonamento humano** (``detect_escalation``): pedido explícito de
    atendente, temas sensíveis (dívida vencida, protesto, judicial), pedidos
    LGPD de titular e emergência — todos desviam para handoff com template.
-6. **LGPD em camadas**: ``sanitize_pii`` mascara CPF/CNPJ/e-mail/telefone
-   antes de qualquer prompt (defesa em profundidade — o worker n8n já
-   sanitiza); o contexto de projeto chega livre de PII via
-   ``rag_context.build_project_context``; o guardrail Bedrock
-   ``leizat77ge1c`` segue ativo via ``AWS_BEDROCK_GUARDRAIL_ID``.
+6. **LGPD em camadas**: ``sanitize_pii`` (``src/guardrails.py``) mascara
+   CPF/CNPJ/e-mail/telefone/RG/CEP/endereço na mensagem **e** no contexto de
+   projeto antes de qualquer prompt (defesa em profundidade — o worker n8n
+   já sanitiza e ``rag_context.build_project_context`` já envia o contexto
+   livre de PII); o guardrail Bedrock ``leizat77ge1c`` segue ativo via
+   ``AWS_BEDROCK_GUARDRAIL_ID``.
 """
 
 from __future__ import annotations
@@ -37,9 +38,10 @@ import re
 import time
 import unicodedata
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional, Tuple
 
-from src import aws_bedrock, contextual_help, coach, guardrails, legal, plain_language
+from src import aws_bedrock, contextual_help, coach, guardrails, legal, numparse, plain_language
 
 BOT_BRAIN_VERSION = "1.0.0"
 
@@ -358,28 +360,7 @@ def _confidence(hits: List[Tuple[KnowledgeChunk, float]]) -> float:
 # 3. Sanitização LGPD (defesa em profundidade — worker n8n já sanitiza)
 # ---------------------------------------------------------------------------
 
-_PII_PATTERNS: Tuple[Tuple[str, "re.Pattern[str]", str], ...] = (
-    ("cnpj", re.compile(r"\b\d{2}[.\s]?\d{3}[.\s]?\d{3}[/\s]?\d{4}[-\s]?\d{2}\b"), "[cnpj_removido]"),
-    ("cpf", re.compile(r"\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}\b"), "[cpf_removido]"),
-    ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[email_removido]"),
-    ("phone", re.compile(r"\b\(?\d{2}\)?[.\s]?9?\d{4}[-.\s]?\d{4}\b"), "[fone_removido]"),
-)
-
-
-def sanitize_pii(text: str) -> Tuple[str, List[str]]:
-    """Mascara PII direta no texto antes de qualquer prompt/log.
-
-    Retorna ``(texto_sanitizado, tipos_encontrados)``. Camada de defesa em
-    profundidade: o worker n8n já aplica a mesma família de regexes —
-    repetir aqui protege chamadas diretas ao endpoint que pulem o n8n.
-    """
-    found: List[str] = []
-    clean = text or ""
-    for nome, pattern, token in _PII_PATTERNS:
-        if pattern.search(clean):
-            found.append(nome)
-            clean = pattern.sub(token, clean)
-    return clean[:4000], found
+sanitize_pii = guardrails.sanitize_pii
 
 
 # ---------------------------------------------------------------------------
@@ -388,7 +369,16 @@ def sanitize_pii(text: str) -> Tuple[str, List[str]]:
 
 _ESCALATION_RULES: Tuple[Tuple[str, "re.Pattern[str]"], ...] = (
     ("emergencia", re.compile(
-        r"(suic[ií]di|me\s+matar|tirar\s+minha\s+vida|emerg[êe]ncia|urg[êe]ncia\s+m[ée]dica)",
+        r"(suic[ií]di|\bme\s+matar|tirar\s+(a\s+|minha\s+|a\s+minha\s+|minha\s+pr[óo]pria\s+|a\s+pr[óo]pria\s+)?vida|"
+        r"acabar\s+com\s+(a\s+|minha\s+|a\s+minha\s+|minha\s+pr[óo]pria\s+)?vida|acabar\s+com\s+tudo|"
+        r"\bme\s+jogar|pular\s+(d[aoe]\s+|de\s+uma\s+|numa?\s+)?(ponte|pr[ée]dio|viaduto|penhasco|ribanceira)|"
+        r"n[aã]o\s+(aguento|ag[uü]ento|quero|consigo|suporto)\s+mais\s+(viver|essa\s+vida|esta\s+vida)|"
+        r"(quero|queria|prefiro|prefiria|vontade\s+de)\s+morrer\b|melhor\s+(se\s+eu\s+)?(estar\s+|estivesse\s+|fosse\s+)?mort[oa]\b|"
+        r"\bfim\s+[àa]\s+(minha\s+|a\s+minha\s+)?vida|dar\s+(um\s+)?fim\s+(em\s+mim|na?\s+(minha\s+)?vida)|"
+        r"desistir\s+de\s+viver|(quero|queria|vontade\s+de)\s+sumir|sumir\s+(pra|para)\s+sempre|sumir\s+do\s+mundo|"
+        r"\bme\s+(cortar|machucar|enforcar)|fazer\s+mal\s+[àa]\s+mim|"
+        r"vida\s+n[aã]o\s+(faz\s+sentido|vale\s+(mais\s+)?a\s+pena)|n[aã]o\s+(faz\s+sentido|vale\s+(mais\s+)?a\s+pena)\s+viver|"
+        r"emerg[êe]ncia|urg[êe]ncia\s+m[ée]dica)",
         re.IGNORECASE)),
     ("dados_pessoais_lgpd", re.compile(
         r"(apagar|excluir|deletar|corrigir|retificar|esquecer)\s+.{0,30}\b(dados|cadastro|cpf|cnpj|informa[çc][õo]es)\b"
@@ -454,32 +444,154 @@ def detect_escalation(text: str) -> Optional[str]:
 # 5. Grounding numérico — número na resposta só se vier de uma fonte
 # ---------------------------------------------------------------------------
 
-# Literais numéricos com peso semântico: R$ X, X%, NN.NNN.NNN, números >= 10
-# e anos. Dígitos soltos ("1 frase") não entram — evita poda excessiva.
-_NUM_ATOM_RE = re.compile(
-    r"R\$\s*[\d.,]+|\d{1,3}(?:[.,]\d+)*\s*%|\b\d{1,3}(?:\.\d{3})+\b|\b\d{2,}\b"
+# Átomos TIPADOS (unidade, Decimal): R$, %, x, meses (anos×12), dias, número nu
+# (>= 2 dígitos) e referências normativas "7.827/1989". Números de 1 dígito só
+# entram quando acompanhados de unidade; por extenso é convertido antes.
+_NUM = r"\d+(?:\.\d{3})*(?:,\d+)?|\d+(?:[.,]\d+)?"
+_LEGAL_REF_RE = re.compile(r"\b\d{1,3}(?:\.\d{3})*/\d{4}\b")
+_MONEY_RE = re.compile(
+    rf"R\$\s*({_NUM})(?:\s*(milh(?:ão|ões|ao|oes)|bilh(?:ão|ões|ao|oes)|mil))?", re.IGNORECASE
+)
+_PCT_RE = re.compile(rf"({_NUM})\s*%")
+_MULT_RE = re.compile(rf"({_NUM})\s*(?:x|vezes)\b", re.IGNORECASE)
+_TIME_RE = re.compile(rf"({_NUM})\s*(anos?|mes(?:es)?|mês|dias?)\b", re.IGNORECASE)
+_BARE_RE = re.compile(rf"(?<![\d.,])({_NUM})(?![\d.,]*\d)")
+_MONEY_SCALE = {
+    "mil": 10**3,
+    "milhão": 10**6, "milhões": 10**6, "milhao": 10**6, "milhoes": 10**6,
+    "bilhão": 10**9, "bilhões": 10**9, "bilhao": 10**9, "bilhoes": 10**9,
+}
+
+_WORD_VAL = {
+    "zero": 0, "um": 1, "uma": 1, "dois": 2, "duas": 2, "três": 3, "tres": 3,
+    "quatro": 4, "cinco": 5, "seis": 6, "sete": 7, "oito": 8, "nove": 9,
+    "dez": 10, "onze": 11, "doze": 12, "treze": 13, "catorze": 14,
+    "quatorze": 14, "quinze": 15, "dezesseis": 16, "dezessete": 17,
+    "dezoito": 18, "dezenove": 19, "vinte": 20, "trinta": 30, "quarenta": 40,
+    "cinquenta": 50, "sessenta": 60, "setenta": 70, "oitenta": 80,
+    "noventa": 90, "cem": 100, "cento": 100, "duzentos": 200, "duzentas": 200,
+    "trezentos": 300, "trezentas": 300, "quatrocentos": 400,
+    "quatrocentas": 400, "quinhentos": 500, "quinhentas": 500,
+    "seiscentos": 600, "seiscentas": 600, "setecentos": 700,
+    "setecentas": 700, "oitocentos": 800, "oitocentas": 800,
+    "novecentos": 900, "novecentas": 900,
+}
+_WORD_MULT = {"mil": 10**3, "milhão": 10**6, "milhao": 10**6, "milhões": 10**6,
+              "milhoes": 10**6, "bilhão": 10**9, "bilhao": 10**9,
+              "bilhões": 10**9, "bilhoes": 10**9}
+_NUMWORD = "|".join(sorted([*_WORD_VAL, *_WORD_MULT], key=len, reverse=True))
+_WORDS_RE = re.compile(
+    rf"\b((?:{_NUMWORD})(?:\s+(?:e\s+|de\s+)?(?:{_NUMWORD}))*)\s+(?:de\s+)?"
+    r"(por\s+cento|anos?|mes(?:es)?|mês|dias?|vezes|reais|real)\b",
+    re.IGNORECASE,
 )
 
 
-def _digits(lit: str) -> str:
-    return re.sub(r"\D", "", lit)
+def _words_value(phrase: str) -> int:
+    total = cur = 0
+    for w in re.findall(r"[^\W\d_]+", phrase.lower()):
+        if w in _WORD_VAL:
+            cur += _WORD_VAL[w]
+        elif w in _WORD_MULT:
+            m = _WORD_MULT[w]
+            cur = (cur or 1) * m
+            if m >= 10**6:
+                total, cur = total + cur, 0
+    return total + cur
+
+
+def _spelled_to_digits(text: str) -> str:
+    """Converte 'três por cento'→'3%', 'nove anos'→'9 anos', 'dez mil reais'→
+    'R$ 10000' (só quando há unidade; 'um banco' permanece intacto)."""
+    def _sub(m: "re.Match[str]") -> str:
+        n = _words_value(m.group(1))
+        unit = re.sub(r"\s+", " ", m.group(2).lower())
+        if unit == "por cento":
+            return f"{n}%"
+        if unit in ("reais", "real"):
+            return f"R$ {n}"
+        if unit == "vezes":
+            return f"{n}x"
+        return f"{n} {unit}"
+    return _WORDS_RE.sub(_sub, text)
+
+
+def _dec(raw: str) -> Optional[Decimal]:
+    try:
+        return Decimal(str(numparse.parse_number(raw, dot_thousands=True)))
+    except (ValueError, InvalidOperation):
+        return None
+
+
+def _extract_atoms(text: str) -> set:
+    """Átomos ``(unidade, Decimal)`` normalizados do texto (já com por-extenso
+    convertido). Unidades: 'R$', '%', 'x', 'm' (meses), 'd' (dias), 'ref'
+    (norma, valor=str) e 'n' (número nu >= 2 dígitos)."""
+    t = _spelled_to_digits(text or "")
+    atoms: set = set()
+
+    def _take(rx, fn):
+        nonlocal t
+        for m in rx.finditer(t):
+            fn(m)
+        t = rx.sub(" ", t)
+
+    _take(_LEGAL_REF_RE, lambda m: atoms.add(("ref", m.group(0))))
+
+    def _money(m):
+        v = _dec(m.group(1))
+        if v is None:
+            return
+        v *= _MONEY_SCALE.get((m.group(2) or "").lower(), 1)
+        atoms.add(("R$", v))
+    _take(_MONEY_RE, _money)
+
+    def _typed(unit):
+        def _f(m):
+            v = _dec(m.group(1))
+            if v is None:
+                return
+            u = unit
+            if unit == "t":
+                w = m.group(2).lower()
+                if w.startswith("dia"):
+                    u = "d"
+                else:
+                    u = "m"
+                    if w.startswith("ano"):
+                        v *= 12
+            atoms.add((u, v))
+        return _f
+    _take(_PCT_RE, _typed("%"))
+    _take(_MULT_RE, _typed("x"))
+    _take(_TIME_RE, _typed("t"))
+
+    for m in _BARE_RE.finditer(t):
+        raw = m.group(1)
+        v = _dec(raw)
+        if v is not None and (len(re.sub(r"\D", "", raw)) >= 2):
+            atoms.add(("n", v))
+    return atoms
 
 
 def _allowed_numbers(chunks: List[KnowledgeChunk]) -> set:
-    """Conjunto normalizado de átomos numéricos permitidos (das fontes +
-    literais normativos do allowlist do guardrails)."""
-    allowed = set()
+    """Conjunto de átomos tipados permitidos (das fontes + literais
+    normativos do allowlist do guardrails, que valem só como número nu/ref)."""
+    allowed: set = set()
     for ch in chunks:
-        blob = f"{ch.titulo} {ch.fonte} {ch.texto} {ch.resposta_curta}"
-        for m in _NUM_ATOM_RE.finditer(blob):
-            d = _digits(m.group(0))
-            if d:
-                allowed.add(d)
+        allowed |= _extract_atoms(f"{ch.titulo} {ch.fonte} {ch.texto} {ch.resposta_curta}")
     for literal in guardrails.NORMATIVE_LITERAL_ALLOWLIST:
-        d = _digits(literal)
-        if d:
-            allowed.add(d)
+        allowed |= _extract_atoms(literal)
     return allowed
+
+
+def _atom_grounded(atom: Tuple[str, Any], allowed: set) -> bool:
+    if atom in allowed:
+        return True
+    unit, val = atom
+    if unit == "n":
+        return any(v == val for _u, v in allowed if _u != "ref")
+    return False
 
 
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+|\n+")
@@ -489,9 +601,10 @@ def ground_reply(text: str, chunks: List[KnowledgeChunk]) -> Tuple[str, int]:
     """Remove sentenças da resposta com cifras ausentes das fontes.
 
     Aplicada DEPOIS do LLM e ANTES do envio — a Lei de Ferro (motor como
-    única autoridade numérica) traduzida para o chat: toda cifra na resposta
-    precisa constar literalmente de um dos chunks recuperados (ou da
-    allowlist normativa). Retorna ``(texto_podado, n_removidas)``.
+    única autoridade numérica) traduzida para o chat: todo átomo tipado
+    (unidade, valor) da resposta precisa existir num dos chunks recuperados
+    (ou na allowlist normativa, que vale só como número nu/ref).
+    Retorna ``(texto_podado, n_removidas)``.
     """
     if not text:
         return "", 0
@@ -502,12 +615,9 @@ def ground_reply(text: str, chunks: List[KnowledgeChunk]) -> Tuple[str, int]:
         sent = sent.strip()
         if not sent:
             continue
-        ungrounded = False
-        for m in _NUM_ATOM_RE.finditer(sent):
-            d = _digits(m.group(0))
-            if d and d not in allowed:
-                ungrounded = True
-                break
+        ungrounded = any(
+            not _atom_grounded(atom, allowed) for atom in _extract_atoms(sent)
+        )
         if ungrounded:
             removed += 1
         else:
@@ -538,6 +648,42 @@ SYSTEM_PROMPT = (
     "ainda faltam), sem expor valores sensíveis.\n"
     "7. Termine sempre com a próxima ação prática em 1 frase."
 )
+
+_PROMISE_RE = re.compile(
+    r"\baprovad[oa]s?\b|\bsem\s+(?:nenhum\s+)?riscos?\b|\bgarantid[oa]s?\b"
+    r"|\bcerteza\b|\bcr[eé]dito\s+(?:liberado|assegurado)\b",
+    re.IGNORECASE,
+)
+_HAS_FONTE_RE = re.compile(r"fonte\s*:", re.IGNORECASE)
+
+
+def has_promise(text: str) -> bool:
+    """True se o texto promete aprovação/garantia/ausência de risco (regra 4)."""
+    return bool(_PROMISE_RE.search(text or ""))
+
+
+def ensure_citations(text: str, chunks: List[KnowledgeChunk]) -> str:
+    """Regra 3 imposta por código: toda sentença com cifra termina com
+    ``(Fonte: ...)``; se o LLM omitiu, anexa a fonte do chunk que melhor cobre
+    os átomos da sentença."""
+    out: List[str] = []
+    for sent in _SENTENCE_SPLIT_RE.split(text or ""):
+        sent = sent.strip()
+        if not sent:
+            continue
+        atoms = _extract_atoms(sent)
+        if atoms and not _HAS_FONTE_RE.search(sent) and chunks:
+            best = max(
+                chunks,
+                key=lambda ch: sum(
+                    _atom_grounded(a, _extract_atoms(
+                        f"{ch.titulo} {ch.fonte} {ch.texto} {ch.resposta_curta}"))
+                    for a in atoms),
+            )
+            sent = f"{sent.rstrip()} (Fonte: {best.fonte})"
+        out.append(sent)
+    return " ".join(out)
+
 
 _MAX_REPLY_CHARS = 1100
 _THINK_RE = re.compile(r"<think>[\s\S]*?</think>", re.IGNORECASE)
@@ -592,13 +738,15 @@ def responder(
         return kw
 
     clean, pii_found = sanitize_pii(message)
+    ctx_clean, ctx_pii = sanitize_pii(contexto)
+    pii_detected = list(dict.fromkeys(pii_found + ctx_pii))
     if not clean.strip():
         return _done(
             ok=True,
             reply_text=("Recebi sua mensagem. Pode me perguntar sobre FNO, "
                         "garantias, documentos ou o andamento do seu projeto?"),
             sources=[], confidence=0.0, escalate=False, escalation_reason=None,
-            engine="empty_input", pii_detected=pii_found,
+            engine="empty_input", pii_detected=pii_detected,
             project_context_used=bool(contexto),
         )
 
@@ -610,7 +758,7 @@ def responder(
             reply_text=_HANDOFF_TEXTS[reason],
             sources=[], confidence=0.0, escalate=True,
             escalation_reason=reason, engine="handoff_template",
-            pii_detected=pii_found, project_context_used=bool(contexto),
+            pii_detected=pii_detected, project_context_used=bool(contexto),
         )
 
     # 2) Retrieval.
@@ -624,7 +772,7 @@ def responder(
             reply_text=_HANDOFF_TEXTS["baixa_confianca"],
             sources=[], confidence=confidence, escalate=True,
             escalation_reason="baixa_confianca", engine="no_retrieval",
-            pii_detected=pii_found, project_context_used=bool(contexto),
+            pii_detected=pii_detected, project_context_used=bool(contexto),
         )
 
     # 3) Geração ancorada no Bedrock (TaskTier reasoning — raciocínio de
@@ -635,7 +783,7 @@ def responder(
     txt, engine = aws_bedrock.invoke_bedrock_messages(
         [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": _build_user_prompt(clean, hits, contexto)},
+            {"role": "user", "content": _build_user_prompt(clean, hits, ctx_clean)},
         ],
         temperature=0.2,
         max_tokens=700,
@@ -644,10 +792,18 @@ def responder(
     if txt:
         txt = _THINK_RE.sub("", txt).strip()
         grounded, removed = ground_reply(txt, chunks)
-        if grounded and (removed == 0 or len(grounded) >= 60):
-            reply = grounded[:_MAX_REPLY_CHARS]
+        if has_promise(txt) or has_promise(grounded):
+            engine = "ungrounded_fallback"  # promessa de aprovação/garantia
+            reply = (
+                "Não posso prometer o resultado do seu financiamento — quem "
+                "decide é o banco, na análise do projeto. Posso te explicar o "
+                "que o banco avalia ou conectar você com a equipe do "
+                "Desenvolve TO."
+            )
+        elif grounded and (removed == 0 or len(grounded) >= 60):
+            reply = ensure_citations(grounded, chunks)[:_MAX_REPLY_CHARS]
         else:
-            engine = ""  # força fallback extrativo — resposta desancorada
+            engine = "ungrounded_fallback"  # resposta desancorada
 
     # 4) Fallback honesto (Bedrock off/falhou/saída desancorada).
     if not reply:
@@ -663,6 +819,6 @@ def responder(
         escalate=False,
         escalation_reason=None,
         engine=engine,
-        pii_detected=pii_found,
+        pii_detected=pii_detected,
         project_context_used=bool(contexto),
     )

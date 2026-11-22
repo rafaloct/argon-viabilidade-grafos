@@ -17,7 +17,16 @@ documentos HTML/PDF e planilha XLSX.
 from __future__ import annotations
 
 import dataclasses
+import math
 from typing import Any, Dict, List, Optional
+
+from src.legal import (
+    DSCR_MINIMO_EQUIVALENTE_FNO,
+    DSCR_MINIMO_EQUIVALENTE_PRONAF,
+    PISO_COBERTURA_GARANTIA_FNO_PCT,
+    TETO_COMPROMETIMENTO_DISPONIBILIDADE_FNO_PCT,
+    TETO_COMPROMETIMENTO_DISPONIBILIDADE_PRONAF_PCT,
+)
 
 # Limiares normativos oficiais (BASA / Planilha Projeto Econômico / PRONAF V1.1)
 TETO_GIRO_FNO_PCT = 50.0
@@ -32,12 +41,12 @@ RECEITA_HIST_MIN = 1.0
 RECEITA_HIST_MAX = 1.2
 LAIR_HIST_MIN = 0.8
 LAIR_HIST_MAX = 1.2
-PISO_GARANTIA_INICIAL_PCT = 130.0
-PISO_GARANTIA_FINAL_PCT = 130.0
-TETO_COMPROMETIMENTO_FNO_PCT = 70.0
-DSCR_MINIMO_BASA_FNO = round(100.0 / TETO_COMPROMETIMENTO_FNO_PCT, 2)  # 1.43
-TETO_COMPROMETIMENTO_PRONAF_PCT = 80.0
-DSCR_MINIMO_BASA_PRONAF = round(100.0 / TETO_COMPROMETIMENTO_PRONAF_PCT, 2)  # 1.25
+PISO_GARANTIA_INICIAL_PCT = PISO_COBERTURA_GARANTIA_FNO_PCT
+PISO_GARANTIA_FINAL_PCT = PISO_COBERTURA_GARANTIA_FNO_PCT
+TETO_COMPROMETIMENTO_FNO_PCT = TETO_COMPROMETIMENTO_DISPONIBILIDADE_FNO_PCT
+DSCR_MINIMO_BASA_FNO = DSCR_MINIMO_EQUIVALENTE_FNO  # 1.43
+TETO_COMPROMETIMENTO_PRONAF_PCT = TETO_COMPROMETIMENTO_DISPONIBILIDADE_PRONAF_PCT
+DSCR_MINIMO_BASA_PRONAF = DSCR_MINIMO_EQUIVALENTE_PRONAF  # 1.25
 TETO_CUSTO_RECEITA_PRONAF_PCT = 60.0
 
 FONTE_NORMATIVA_CHECKUP = (
@@ -47,7 +56,7 @@ FONTE_NORMATIVA_CHECKUP = (
 
 
 def _num(v: Any) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def _as_dict(v: Any) -> Dict[str, Any]:
@@ -435,12 +444,16 @@ def build_checkup_basa(
     # ------------------------------------------------------------------
     tir_raw = indic.get("tir_interna_6_anos_pct")
     if not _num(tir_raw):
+        _tir_status_obs = {
+            "indefinida": "TIR indefinida: fluxo de caixa sem taxa que zere o VPL — não reportar como 0%.",
+            "multiplas_raizes": "TIR ambígua: múltiplas raízes no fluxo não convencional — decisão pelo VPL.",
+        }.get(indic.get("tir_status"), "TIR ausente no resultado do motor.")
         trava_6 = _make_trava(
             6, "tir", "T.I.R. (Taxa Interna de Retorno)",
             None, "—",
             f"Entre {TIR_FAIXA_MIN_PCT:.0f}% e {TIR_FAIXA_MAX_PCT:.0f}% a.a.",
             "Prejudicado", "PREJUDICADO",
-            "TIR ausente no resultado do motor.",
+            _tir_status_obs,
         )
     else:
         tir_val = round(float(tir_raw), 2)

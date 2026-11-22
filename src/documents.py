@@ -566,12 +566,25 @@ def _kpis_html(result: Dict[str, Any], inp: Any) -> str:
         f"{_brl(ind.get('vp_fluxos_descontados_rs'))}, apresentando diferença de "
         f"{_brl(ind.get('vpl_liquido_12aa_rs'))} para os investimentos deste projeto."
     )
+    payback_anos = ind.get("payback_descontado_anos")
+    payback_txt = (
+        f"{payback_anos} anos" if isinstance(payback_anos, (int, float))
+        else "não alcançado no horizonte"
+    )
+    alertas_html = ""
+    alertas_viab = [a for a in (ind.get("alertas_viabilidade") or []) if a]
+    if alertas_viab:
+        alertas_html = (
+            "<div class='alerta-metodologico' style='margin-top:0.6rem'>"
+            + "<br/>".join(f"ATENÇÃO — {_esc(a)}" for a in alertas_viab)
+            + "</div>"
+        )
     return intro + _kpi_cards([
         ("VPL Líquido (12% a.a.)", _brl(ind.get("vpl_liquido_12aa_rs"))),
         ("TIR (6 anos)", _pct(ind.get("tir_interna_6_anos_pct"))),
-        ("Payback descontado", f"{ind.get('payback_descontado_anos', '—')} anos"),
+        ("Payback descontado", payback_txt),
         ("VP dos fluxos descontados", _brl(ind.get("vp_fluxos_descontados_rs"))),
-    ])
+    ]) + alertas_html
 
 
 def _projecao_html(result: Dict[str, Any], inp: Any) -> str:
@@ -1134,11 +1147,14 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
     tabela = _table(headers, rows, numeric_cols=set(range(1, n + 2)))
     pol = sol.get("politica") or {}
     anos_abaixo = pol.get("anos_abaixo_do_piso") or []
+    # AUD-MET-17: veredito da política interna explicitado; o consolidado só
+    # aparece quando o bloco carrega os dois padrões (politica + Check_up BASA).
+    ver_pol = pol.get("aprovado_politica_interna", pol.get("aprovado"))
     rows_pol = [
-        ["Piso de DSCR exigido (política FNO/BNDES)", _idx(pol.get("piso_dscr"))],
+        ["Piso de DSCR exigido (política interna FNO/BNDES)", _idx(pol.get("piso_dscr"))],
         ["DSCR mínimo observado na série", _idx(pol.get("dscr_minimo_observado"))],
         ["Anos abaixo do piso", ", ".join(f"Ano {a}" for a in anos_abaixo) if anos_abaixo else "Nenhum"],
-        ["Resultado da política de crédito", "Aprovado" if pol.get("aprovado") else "Em análise"],
+        ["Resultado — política interna de crédito (piso DSCR)", "Aprovado" if ver_pol else "Em análise"],
     ]
     comp_basa = sol.get("comprometimento_disponibilidade_bruta_pct")
     if isinstance(comp_basa, (int, float)):
@@ -1149,6 +1165,11 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
             f"Comprometimento máximo da disponibilidade bruta (BASA ≤ {teto_basa:.0f}% / DSCR ≥ {dscr_eq:.2f}×)",
             f"{_pct(comp_basa)} — {ver_basa}",
         ])
+        if "aprovado_checkup_basa" in pol:
+            rows_pol.append([
+                "Resultado consolidado (política interna + Check_up BASA)",
+                "Aprovado" if pol.get("aprovado") else "Em análise",
+            ])
     rows_pol.extend([
         ["Margem EBITDA média sobre a ROB", _pct(sol.get("margem_ebitda_media_pct"))],
         ["Margem líquida média sobre a ROB", _pct(sol.get("margem_liquida_media_pct"))],
@@ -1379,8 +1400,9 @@ def _estresse_html(result: Dict[str, Any]) -> str:
         if "erro" in v:
             rows.append([rotulo.get(k, k), "—", "—", "—", "Erro"])
         else:
+            pb = v.get("payback_descontado_anos")
             rows.append([rotulo.get(k, k), _brl(v.get("vpl_liquido_rs")), _pct(v.get("tir_pct")),
-                         v.get("payback_descontado_anos"), "Sim" if v.get("viavel") else "Não"])
+                         pb if isinstance(pb, (int, float)) else "não rec.", "Sim" if v.get("viavel") else "Não"])
     return intro + _table(["Cenário", "VPL", "TIR", "Payback (anos)", "Viável"], rows, numeric_cols={1, 2, 3})
 
 
@@ -1549,9 +1571,7 @@ def _rendered_free_digits(rendered: Dict[str, Any]) -> int:
         for val in by_sec.get(s.get("secao_id"), []):
             if val:
                 residual = residual.replace(val, "", 1)
-        residual = guardrails.TOKEN_RE.sub("", residual)
-        for literal in guardrails.NORMATIVE_LITERAL_ALLOWLIST:
-            residual = residual.replace(literal, "")
+        residual = guardrails.strip_normative_literals(guardrails.TOKEN_RE.sub(" ", residual))
         total += len(_re.findall(r"\d", residual))
     return total
 
@@ -2152,7 +2172,13 @@ def _endividamento_scr_html(result: Dict[str, Any], inp: Any) -> str:
     if rest.get("consulta_na_data_protocolo") is True:
         vig_txt = "Sim (consulta na data do protocolo)"
     elif rest.get("consulta_vencida"):
-        vig_txt = f"NÃO — defasagem de {rest.get('dias_defasagem_consulta')} dia(s) (reconsultar no dia)"
+        _dd = rest.get("dias_defasagem_consulta")
+        if isinstance(_dd, int) and _dd >= 0:
+            vig_txt = f"NÃO — defasagem de {_dd} dia(s) (reconsultar no dia)"
+        elif isinstance(_dd, int):
+            vig_txt = "NÃO — data da consulta posterior ao protocolo (revalidar)"
+        else:
+            vig_txt = "NÃO — data da consulta inválida (revalidar)"
     else:
         vig_txt = "Não informada"
 
@@ -2564,8 +2590,20 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     lines += _oportunidades_linhas_texto(inp)
     lines.append("== INDICADORES DE VIABILIDADE (KPIs) ==")
     lines.append(f"VPL Liquido (12% a.a.): R$ {_num(ind.get('vpl_liquido_12aa_rs'))}")
-    lines.append(f"TIR (6 anos): {_num(ind.get('tir_interna_6_anos_pct'))}%")
-    lines.append(f"Payback descontado: {_num(ind.get('payback_descontado_anos'))} anos")
+    tir_txt = (
+        f"{_num(ind.get('tir_interna_6_anos_pct'))}%"
+        if isinstance(ind.get("tir_interna_6_anos_pct"), (int, float))
+        else f"indefinida ({ind.get('tir_status', '—')})"
+    )
+    lines.append(f"TIR (6 anos): {tir_txt}")
+    payback_txt = (
+        f"{_num(ind.get('payback_descontado_anos'))} anos"
+        if isinstance(ind.get("payback_descontado_anos"), (int, float))
+        else "nao alcancado no horizonte"
+    )
+    lines.append(f"Payback descontado: {payback_txt}")
+    for alerta in ind.get("alertas_viabilidade") or []:
+        lines.append(f"Alerta: {alerta}")
     lines.append(f"VP dos fluxos descontados: R$ {_num(ind.get('vp_fluxos_descontados_rs'))}")
     lines.append(
         f"O valor atual do fluxo de caixa descontado, a {inp.tma_desconto_anual * 100:.0f}% a.a., "
@@ -2719,11 +2757,12 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             pol = sol.get("politica") or {}
             if pol:
                 anos_abaixo = pol.get("anos_abaixo_do_piso") or []
+                ver_pol = pol.get("aprovado_politica_interna", pol.get("aprovado"))
                 lines.append(
-                    f"Politica de credito: piso DSCR {_num(pol.get('piso_dscr'))} | "
+                    f"Politica de credito interna: piso DSCR {_num(pol.get('piso_dscr'))} | "
                     f"minimo observado {_num(pol.get('dscr_minimo_observado'))} | "
                     f"anos abaixo do piso: {', '.join(str(a) for a in anos_abaixo) if anos_abaixo else 'nenhum'} | "
-                    f"{'aprovado' if pol.get('aprovado') else 'em analise'}"
+                    f"{'aprovado' if ver_pol else 'em analise'} na politica interna"
                 )
             lines.append(f"Margem EBITDA media: {_num(sol.get('margem_ebitda_media_pct'))}% | "
                          f"Margem liquida media: {_num(sol.get('margem_liquida_media_pct'))}%")
@@ -2737,6 +2776,11 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                     f"DSCR >= {_num(sol.get('dscr_minimo_basa_equivalente', 1.43))}x) | "
                     f"Veredito: {sol.get('comprometimento_basa_veredito', '-')}"
                 )
+                if "aprovado" in pol and "aprovado_checkup_basa" in pol:
+                    lines.append(
+                        f"Veredito consolidado (politica interna + Check_up BASA): "
+                        f"{'aprovado' if pol.get('aprovado') else 'em analise'}"
+                    )
         lines.append("")
         lines.append("== PONTOS DE EQUILIBRIO E RETORNO ==")
         lines.append("PEO = custos fixos / margem de contribuicao; PEF acresce a amortizacao da divida.")

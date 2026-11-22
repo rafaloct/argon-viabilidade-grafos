@@ -9,6 +9,8 @@ byte-for-byte equivalente ao script legado em legacy/.
 
 from __future__ import annotations
 import dataclasses
+import math
+from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
@@ -406,6 +408,91 @@ class MinimumViableProjectInputs:
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 
+    def validate(self) -> None:
+        """Valida o domínio econômico dos nós-raiz (fail-closed, AUD-MET-01).
+
+        Levanta ``ValueError`` listando campo+faixa de todas as violações.
+        Os defaults (Golden Master) satisfazem todas as faixas.
+        """
+        erros: List[str] = []
+        for f in dataclasses.fields(self):
+            v = getattr(self, f.name)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and not math.isfinite(v):
+                erros.append(f"{f.name}={v!r} não é finito (NaN/∞)")
+
+        def _faixa(nome: str, lo: float, hi: float, lo_aberto: bool = False) -> None:
+            v = getattr(self, nome)
+            if v is None or isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                return
+            if (v <= lo if lo_aberto else v < lo) or v > hi:
+                erros.append(f"{nome}={v!r} fora da faixa {'(' if lo_aberto else '['}{lo:g}, {hi:g}]")
+
+        for nome, hi in _DOMINIO_POSITIVOS.items():
+            _faixa(nome, 0.0, hi, lo_aberto=True)
+        for nome, hi in _DOMINIO_NAO_NEGATIVOS.items():
+            _faixa(nome, 0.0, hi)
+        for nome in _DOMINIO_FRACOES:
+            _faixa(nome, 0.0, 1.0)
+        for nome, hi in _DOMINIO_TAXAS.items():
+            _faixa(nome, 0.0, hi)
+        _faixa("tma_desconto_anual", -1.0, _TETO_TAXA_ANUAL, lo_aberto=True)
+
+        curva = self.curva_ocupacao_capacidade
+        if not isinstance(curva, (list, tuple)) or len(curva) < 2:
+            erros.append("curva_ocupacao_capacidade deve ter ao menos 2 anos")
+        else:
+            for i, o in enumerate(curva, 1):
+                if isinstance(o, bool) or not isinstance(o, (int, float)) or not math.isfinite(o) or not 0.0 <= o <= 1.0:
+                    erros.append(f"curva_ocupacao_capacidade[ano {i}]={o!r} fora da faixa [0, 1]")
+        if erros:
+            raise ValueError("Entradas fora do domínio econômico: " + "; ".join(erros))
+
+
+_TETO_RS = 1e13
+_TETO_TAXA_ANUAL = 10.0
+_DOMINIO_POSITIVOS: Dict[str, float] = {
+    "capacidade_instalada_anual_kg": 1e12,
+    "preco_venda_principal_kg": 1e6,
+    "coef_materia_prima_por_kg": 1e3,
+}
+_DOMINIO_NAO_NEGATIVOS: Dict[str, float] = {
+    "preco_venda_subproduto_kg": 1e6,
+    "coef_mat_secundario_por_kg": 1e3,
+    "preco_materia_prima_kg": 1e6,
+    "preco_mat_secundario_kg": 1e6,
+    "consumo_energia_cap_plena_kwh": 1e12,
+    "tarifa_energia_kwh": 1e3,
+    "pct_capital_giro_associado": 10.0,  # razão giro/fixo financiado — pode exceder 100% (trava BASA #3)
+    "obras_civis_m2": 1e9,
+    "prazo_medio_vendas_dias": 3650.0,
+    "prazo_estoque_mp_dias": 3650.0,
+    "prazo_estoque_ms_dias": 3650.0,
+    "prazo_estoque_pa_dias": 3650.0,
+    "prazo_caixa_minimo_dias": 3650.0,
+    "prazo_fornecedores_dias": 3650.0,
+    "prazo_desconto_duplicatas_dias": 3650.0,
+    **{n: _TETO_RS for n in (
+        "terreno_realizado_rs", "obras_civis_total_rs", "maquinas_equipamentos_total_rs",
+        "moveis_utensilios_total_rs", "folha_direta_anual_rs", "folha_indireta_anual_rs",
+        "pro_labore_mensal_total_rs", "veiculo_total_rs", "instalacoes_total_rs",
+        "montagem_engenharia_total_rs", "ensaios_operacionais_total_rs", "treinamento_total_rs",
+        "outros_indiretos_adicionais_anual_rs",
+    )},
+}
+_DOMINIO_FRACOES: Tuple[str, ...] = (
+    "aliquota_icms_energia", "taxa_elaboracao_projeto_pct_fin", "aliquota_icms_vendas",
+    "aliquota_pis_cofins_vendas", "pct_financiamento_fomento",
+    "pct_vendas_a_prazo", "aliquota_referencia_iva", "pct_cbs_sobre_iva_ref",
+    "pct_ibs_mun_sobre_ibs", "pct_rob_desconto_duplicatas", "pct_vendas_interestaduais",
+    "aliquota_irpj_efetiva", "capex_gera_credito_icms_pct", "aliquota_icms_interestadual",
+)
+_DOMINIO_TAXAS: Dict[str, float] = {
+    "encargos_sociais_pct": 5.0,
+    "taxa_juros_anual_pos_carencia": _TETO_TAXA_ANUAL,
+    "premio_risco_selic": _TETO_TAXA_ANUAL,
+    "custo_equity_anual": _TETO_TAXA_ANUAL,
+}
+
 
 # ==============================================================================
 # 3. MOTOR DE GRAFO DIRECIONADO ACÍCLICO (DAG) ECONÔMICO-FINANCEIRO
@@ -422,13 +509,58 @@ class FinancialViabilityDAG:
         self.inp = inputs
         self.nodes: Dict[str, Any] = {}
         self.edges: List[Tuple[str, str]] = []
+        self._input_roots = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
 
     def _add_node(self, name: str, value: Any, deps: Optional[List[str]] = None) -> Any:
+        """Registra um nó calculado e suas arestas de linhagem.
+
+        AUD-MET-14: o único ponto de mutação do grafo valida a estrutura —
+        rejeita nome duplicado e dependência que não seja um nó já registrado
+        ou uma raiz de entrada (campo MVPS, direto ou via GRAPH_DEP_ALIASES).
+        Auto-loop é rejeitado por construir um ciclo de um elemento.
+        """
+        if name in self.nodes:
+            raise ValueError(f"nó de grafo duplicado: {name!r}")
+        for dep in deps or []:
+            canon = GRAPH_DEP_ALIASES.get(dep, dep)
+            if canon == name or (canon not in self.nodes and canon not in self._input_roots):
+                raise ValueError(
+                    f"dependência inexistente {dep!r} declarada para o nó {name!r}: "
+                    "esperado nó calculado anterior ou campo raiz do MVPS"
+                )
         self.nodes[name] = value
-        if deps:
-            for d in deps:
-                self.edges.append((d, name))
+        for dep in deps or []:
+            self.edges.append((dep, name))
         return value
+
+    def assert_dag(self) -> None:
+        """Garante por Kahn que as arestas declaradas formam um DAG.
+
+        Raízes de entrada (deps que não são nós calculados) não têm entrantes
+        por construção — nunca podem participar de ciclo; só arestas nó→nó
+        contam. Levanta ValueError com os nós não drenados quando há ciclo.
+        """
+        adj: Dict[str, set] = {}
+        indeg: Dict[str, int] = {n: 0 for n in self.nodes}
+        for dep, name in set(self.edges):
+            if dep in self.nodes and name in self.nodes and name not in adj.get(dep, ()):
+                adj.setdefault(dep, set()).add(name)
+                indeg[name] += 1
+        fila = deque(n for n in self.nodes if indeg[n] == 0)
+        vistos = 0
+        while fila:
+            n = fila.popleft()
+            vistos += 1
+            for m in adj.get(n, ()):
+                indeg[m] -= 1
+                if indeg[m] == 0:
+                    fila.append(m)
+        if vistos != len(self.nodes):
+            nao_drenados = sorted(n for n in self.nodes if indeg[n] > 0)
+            raise ValueError(
+                "ciclo detectado no DAG financeiro — nós não drenados: "
+                + ", ".join(nao_drenados)
+            )
 
     def _resolve_itemized_inputs(self, inp: "MinimumViableProjectInputs") -> "MinimumViableProjectInputs":
         """Deriva os totais de CAPEX por categoria e a folha por cargo a partir
@@ -466,6 +598,11 @@ class FinancialViabilityDAG:
         return dataclasses.replace(inp, **totais) if totais else inp
 
     def evaluate(self, include_stress: bool = True) -> Dict[str, Any]:
+        self.inp.validate()
+        # AUD-MET-14: o grafo é reconstruído do zero a cada avaliação —
+        # re-execução na mesma instância não acumula nós/arestas duplicados.
+        self.nodes = {}
+        self.edges = []
         inp = self._resolve_itemized_inputs(self.inp)
         n_years = len(inp.curva_ocupacao_capacidade)
 
@@ -475,9 +612,7 @@ class FinancialViabilityDAG:
             + inp.ensaios_operacionais_total_rs + inp.treinamento_total_rs
         )
         inv_a_realizar = inp.maquinas_equipamentos_total_rs + inp.moveis_utensilios_total_rs + inp.obras_civis_total_rs + pre_operacional
-        self._add_node("inv_fixo_a_realizar", inv_a_realizar, ["maquinas", "moveis", "obras_civis"])
         inv_fixo_total = inp.terreno_realizado_rs + inv_a_realizar
-        self._add_node("inv_fixo_total", inv_fixo_total, ["terreno", "inv_fixo_a_realizar"])
 
         fin_obras = inp.obras_civis_total_rs * inp.pct_financiamento_fomento
         fin_maq = (inp.maquinas_equipamentos_total_rs + pre_operacional) * inp.pct_financiamento_fomento
@@ -485,12 +620,6 @@ class FinancialViabilityDAG:
         custo_projeto_total = inp.taxa_elaboracao_projeto_pct_fin * (fin_obras + fin_maq + fin_giro_assoc)
         fin_projeto = custo_projeto_total * inp.pct_financiamento_fomento
         fin_total = fin_obras + fin_maq + fin_giro_assoc + fin_projeto
-
-        self._add_node("fin_obras", fin_obras, ["obras_civis", "pct_fin"])
-        self._add_node("fin_maq", fin_maq, ["maquinas", "pct_fin"])
-        self._add_node("fin_giro_assoc", fin_giro_assoc, ["fin_obras", "fin_maq"])
-        self._add_node("custo_projeto_total", custo_projeto_total, ["fin_obras", "fin_maq", "fin_giro_assoc"])
-        self._add_node("fin_total", fin_total, ["fin_obras", "fin_maq", "fin_giro_assoc", "fin_projeto"])
 
         # Cronograma de Desembolso, Amortização e Juros (Anos 1 a 6)
         # No 1º ano: carência de principal; juros de implantação conforme planilha (R$ 13.220,32)
@@ -520,9 +649,6 @@ class FinancialViabilityDAG:
             amortizacao[t] = saldo_devedor[1] / 4.0
             juros_fin[t] = inp.taxa_juros_anual_pos_carencia * saldo_devedor[t - 1]
             saldo_devedor[t] = max(0.0, saldo_devedor[t - 1] - amortizacao[t])
-
-        self._add_node("amortizacao_anual", amortizacao, ["fin_total", "fin_giro_assoc"])
-        self._add_node("juros_financiamento_anual", juros_fin, ["fin_total", "juros_implantacao_ano1", "amortizacao_anual"])
 
         # Demonstrativo MENSAL da dívida (M32 — seção 3.1 do documento legado):
         # implantação com 3 desembolsos (m1, m3, m4) e juros de 0,643%/mês sobre
@@ -562,7 +688,6 @@ class FinancialViabilityDAG:
                 "amortizacao_rs": round(amort_m, 2),
                 "saldo_devedor_rs": round(saldo_m, 2),
             })
-        self._add_node("cronograma_mensal_divida", cronograma_mensal, ["fin_total", "amortizacao_anual"])
 
         # 2. Projeção de Produção, Custos Diretos e Indiretos (Seções 5.1 a 5.3)
         qtd_produzida = [inp.capacidade_instalada_anual_kg * cap for cap in inp.curva_ocupacao_capacidade]
@@ -619,11 +744,6 @@ class FinancialViabilityDAG:
         outros_indiretos = [0.01 * s + inp.outros_indiretos_adicionais_anual_rs for s in sub_indiretos]
         custos_indiretos = [sub_indiretos[t] + outros_indiretos[t] for t in range(n_years)]
         cpv_total = [custos_diretos[t] + custos_indiretos[t] for t in range(n_years)]
-
-        self._add_node("custo_mp", custo_mp, ["capacidade", "coef_mp", "preco_mp"])
-        self._add_node("custo_emb", custo_emb, ["capacidade"])
-        self._add_node("depreciacao", depreciacao, ["obras_civis", "maquinas", "moveis"])
-        self._add_node("cpv_total", cpv_total, ["custos_diretos", "custos_indiretos"])
 
         # 3. Receita Operacional Bruta (ROB), Tributos e DRE (Seções 5.4 e 5.5)
         rec_principal = [q * inp.preco_venda_principal_kg for q in qtd_produzida]
@@ -891,11 +1011,6 @@ class FinancialViabilityDAG:
             irpj = [val * 0.30 if val > 179_999.99 else val * 0.25 for val in llair]
         lucro_liquido = [llair[t] - irpj[t] for t in range(n_years)]
 
-        self._add_node("rob", rob, ["rec_principal", "rec_subproduto"])
-        self._add_node("deducoes_vendas", deducoes_vendas, ["icms_recolher", "pis_cofins"])
-        self._add_node("desp_operacionais", desp_operacionais, ["desp_comerciais", "desp_adm", "desp_fin"])
-        self._add_node("lucro_liquido", lucro_liquido, ["llair", "irpj"])
-
         # 4. Necessidades de Capital de Giro (Seção 5.6)
         caixa_minimo = [
             ((cpv_total[t] + desp_comerciais[t] + desp_adm[t] - depreciacao[t]) / 360.0) * inp.prazo_caixa_minimo_dias
@@ -946,7 +1061,6 @@ class FinancialViabilityDAG:
             var_cap_giro[t] = cap_giro_proprio[t] - cap_giro_proprio[t - 1] - fco_giro_recurso[t - 1]
 
         inv_total_empreendimento = inv_fixo_total + (var_cap_giro[0] + fin_giro_assoc) + custo_projeto_total
-        self._add_node("inv_total_empreendimento", inv_total_empreendimento, ["inv_fixo_total", "var_cap_giro", "fin_giro_assoc", "custo_projeto_total"])
 
         # 5. Fluxo de Caixa, PEO, PEF, VPL e TIR (Seção 5.7 e Seção V)
         auto_geracao_caixa = [lucro_liquido[t] + depreciacao[t] + irpj[t] for t in range(n_years)]
@@ -1037,7 +1151,6 @@ class FinancialViabilityDAG:
             tma = tma_selic_premio(inp.premio_risco_selic, fallback=inp.tma_desconto_anual)
         else:
             tma = inp.tma_desconto_anual
-        self._add_node("tma_efetiva", tma, ["tma_desconto_anual", "metodo_tma"])
 
         # VPL, TIR e Payback Descontado
         fluxo_descontado = [saldo_caixa[t] / ((1.0 + tma) ** (t + 1)) for t in range(n_years)]
@@ -1046,19 +1159,27 @@ class FinancialViabilityDAG:
 
         # Cálculo de TIR (Newton-Raphson com fallback de bisseção) para 6 anos.
         # Os fluxos são anuais, portanto a raiz de NPV(r)=0 já é a TIR anual.
+        # AUD-MET-13: tir=None quando a taxa é indefinida (fluxo sem inversão de
+        # sinal ou sem raiz real em r > -1) ou ambígua (múltiplas raízes —
+        # Hazen, 2003); o status explícito substitui o "0,00%" artificial.
         cashflows_6y = [-inv_total_empreendimento] + saldo_caixa
-        tir_periodo_6y = self._compute_irr(cashflows_6y)
-        tir_anual_6y = tir_periodo_6y if tir_periodo_6y > -1.0 else 0.0
+        tir_periodo_6y, tir_status, raizes_tir = self._irr_status(cashflows_6y)
+        tir_anual_6y = tir_periodo_6y if tir_periodo_6y is not None and tir_periodo_6y > -1.0 else None
 
-        # Payback Descontado exato por interpolação
+        # Payback Descontado exato por interpolação — None quando o investimento
+        # não é recuperado no horizonte (não confundir com "paga no último ano").
+        if inv_total_empreendimento <= 0.0:
+            payback_descontado_anos: Optional[float] = 0.0
+        else:
+            payback_descontado_anos = None
         acum_desc = -inv_total_empreendimento
-        payback_descontado_anos = float(n_years)
         for t, fd in enumerate(fluxo_descontado):
             prev = acum_desc
             acum_desc += fd
             if prev < 0 and acum_desc >= 0:
                 payback_descontado_anos = t + (abs(prev) / fd)
                 break
+        payback_status = "ok" if payback_descontado_anos is not None else "nao_recupera"
 
         # TIR por horizonte (3, 4, 5 e 6 anos), TIR descontada e TIR mensal —
         # reproduz o quadro "T.I.R PERÍODO / ANUAL / MENSAL" do documento legado.
@@ -1066,29 +1187,31 @@ class FinancialViabilityDAG:
         for h in (3, 4, 5, 6):
             if h > n_years:
                 break
-            tir_h = self._compute_irr([-inv_total_empreendimento] + saldo_caixa[:h])
+            tir_h, tir_h_status, _ = self._irr_status([-inv_total_empreendimento] + saldo_caixa[:h])
             # TIR descontada: IRR sobre os fluxos já descontados à TMA,
             # conforme o quadro "T.I.R. DESCONTADA" do documento legado.
-            tir_desc_h = self._compute_irr([-inv_total_empreendimento] + fluxo_descontado[:h])
+            tir_desc_h, tir_desc_h_status, _ = self._irr_status([-inv_total_empreendimento] + fluxo_descontado[:h])
             if inp.corrigir_bugs_planilha_legada:
                 # Correto: a IRR de fluxos anuais já é uma taxa anual — a planilha
                 # original re-derivava a taxa com (1+r)^(1/h)-1 nas colunas
                 # "anual"/"mensal", subestimando o retorno (anomalia auditada).
-                tir_h_anual = tir_h if tir_h > -1.0 else 0.0
-                tir_desc_anual = tir_desc_h if tir_desc_h > -1.0 else 0.0
+                tir_h_anual = tir_h if tir_h is not None and tir_h > -1.0 else None
+                tir_desc_anual = tir_desc_h if tir_desc_h is not None and tir_desc_h > -1.0 else None
             else:
-                tir_h_anual = ((1.0 + tir_h) ** (1.0 / h)) - 1.0 if tir_h > -1.0 else 0.0
-                tir_desc_anual = ((1.0 + tir_desc_h) ** (1.0 / h)) - 1.0 if tir_desc_h > -1.0 else 0.0
-            tir_h_mensal = ((1.0 + tir_h_anual) ** (1.0 / 12.0)) - 1.0 if tir_h_anual > -1.0 else 0.0
-            tir_desc_mensal = ((1.0 + tir_desc_anual) ** (1.0 / 12.0)) - 1.0 if tir_desc_anual > -1.0 else 0.0
+                tir_h_anual = ((1.0 + tir_h) ** (1.0 / h)) - 1.0 if tir_h is not None and tir_h > -1.0 else None
+                tir_desc_anual = ((1.0 + tir_desc_h) ** (1.0 / h)) - 1.0 if tir_desc_h is not None and tir_desc_h > -1.0 else None
+            tir_h_mensal = ((1.0 + tir_h_anual) ** (1.0 / 12.0)) - 1.0 if tir_h_anual is not None and tir_h_anual > -1.0 else None
+            tir_desc_mensal = ((1.0 + tir_desc_anual) ** (1.0 / 12.0)) - 1.0 if tir_desc_anual is not None and tir_desc_anual > -1.0 else None
             tir_por_horizonte.append({
                 "horizonte_anos": h,
-                "tir_periodo_pct": round(tir_h * 100.0, 2),
-                "tir_anual_pct": round(tir_h_anual * 100.0, 2),
-                "tir_mensal_pct": round(tir_h_mensal * 100.0, 2),
-                "tir_descontada_periodo_pct": round(tir_desc_h * 100.0, 2),
-                "tir_descontada_anual_pct": round(tir_desc_anual * 100.0, 2),
-                "tir_descontada_mensal_pct": round(tir_desc_mensal * 100.0, 2),
+                "tir_periodo_pct": round(tir_h * 100.0, 2) if tir_h is not None else None,
+                "tir_anual_pct": round(tir_h_anual * 100.0, 2) if tir_h_anual is not None else None,
+                "tir_mensal_pct": round(tir_h_mensal * 100.0, 2) if tir_h_mensal is not None else None,
+                "tir_descontada_periodo_pct": round(tir_desc_h * 100.0, 2) if tir_desc_h is not None else None,
+                "tir_descontada_anual_pct": round(tir_desc_anual * 100.0, 2) if tir_desc_anual is not None else None,
+                "tir_descontada_mensal_pct": round(tir_desc_mensal * 100.0, 2) if tir_desc_mensal is not None else None,
+                "tir_status": tir_h_status,
+                "tir_descontada_status": tir_desc_h_status,
             })
 
         # Equivalência física do ponto de equilíbrio (didática do documento
@@ -1107,14 +1230,25 @@ class FinancialViabilityDAG:
             for t in range(n_years)
         ]
 
-        self._add_node("peo_rs", peo_rs, ["peo_pct", "rob"])
-        self._add_node("pef_rs", pef_rs, ["pef_pct", "rob"])
-        self._add_node("vpl_liquido", vpl_liquido, ["vp_fluxos_descontados", "inv_total_empreendimento"])
-        self._add_node("tir_periodo_6y", tir_periodo_6y, ["inv_total_empreendimento", "saldo_caixa"])
+        # =====================================================================
+        # Manifesto do grafo — registro declarativo em ordem topológica.
+        # AUD-MET-14: TODOS os nós são registrados aqui, em ordem de
+        # dependência real (dep sempre registrada antes do dependente).
+        # _add_node rejeita duplicata e dep inexistente; assert_dag() (Kahn)
+        # valida a aciclicidade antes do retorno — a linhagem persistida em
+        # graph_nodes/graph_edges não pode divergir da dependência real sem
+        # levantar erro.
+        # =====================================================================
 
-        # Registro explícito dos intermediários antes implícitos (somente metadados
-        # de grafo: não altera nenhum valor calculado, apenas enriquece nodes/edges).
+        # Seções 3 e 4 — Investimento fixo, financiamento e cronograma da dívida
+        self._add_node("inv_fixo_a_realizar", inv_a_realizar, ["maquinas", "moveis", "obras_civis"])
+        self._add_node("inv_fixo_total", inv_fixo_total, ["terreno", "inv_fixo_a_realizar"])
+        self._add_node("fin_obras", fin_obras, ["obras_civis", "pct_fin"])
+        self._add_node("fin_maq", fin_maq, ["maquinas", "pct_fin"])
+        self._add_node("fin_giro_assoc", fin_giro_assoc, ["fin_obras", "fin_maq"])
+        self._add_node("custo_projeto_total", custo_projeto_total, ["fin_obras", "fin_maq", "fin_giro_assoc"])
         self._add_node("fin_projeto", fin_projeto, ["custo_projeto_total", "pct_financiamento_fomento"])
+        self._add_node("fin_total", fin_total, ["fin_obras", "fin_maq", "fin_giro_assoc", "fin_projeto"])
         self._add_node("w1", w1, ["fin_obras", "fin_projeto"])
         self._add_node("w2", w2, ["fin_obras", "fin_maq"])
         self._add_node("w3", w3, ["fin_maq", "fin_giro_assoc"])
@@ -1122,10 +1256,17 @@ class FinancialViabilityDAG:
         self._add_node("z4", z4, ["z3", "w2"])
         self._add_node("z5", z5, ["z4", "w3"])
         self._add_node("juros_implantacao_ano1", juros_ano1, ["z3", "z4", "z5"])
+        self._add_node("amortizacao_anual", amortizacao, ["fin_total", "fin_giro_assoc"])
+        self._add_node("juros_financiamento_anual", juros_fin, ["fin_total", "juros_implantacao_ano1", "amortizacao_anual"])
+        self._add_node("cronograma_mensal_divida", cronograma_mensal, ["fin_total", "amortizacao_anual"])
+
+        # Seções 5.1 a 5.3 — Produção, custos diretos e indiretos
         self._add_node("qtd_produzida", qtd_produzida, ["capacidade_instalada_anual_kg", "curva_ocupacao_capacidade"])
         self._add_node("mp_kg", mp_kg, ["qtd_produzida", "coef_materia_prima_por_kg"])
+        self._add_node("custo_mp", custo_mp, ["capacidade", "coef_mp", "preco_mp"])
         self._add_node("ms_kg", ms_kg, ["qtd_produzida", "coef_mat_secundario_por_kg"])
         self._add_node("custo_ms", custo_ms, ["ms_kg", "preco_mat_secundario_kg"])
+        self._add_node("custo_emb", custo_emb, ["capacidade"])
         self._add_node("mod_anual", mod_anual, ["folha_direta_anual_rs"])
         self._add_node("enc_mod_anual", enc_mod_anual, ["folha_direta_anual_rs", "encargos_sociais_pct"])
         self._add_node("custos_diretos", custos_diretos, ["custo_mp", "custo_ms", "custo_emb", "mod_anual", "enc_mod_anual"])
@@ -1135,16 +1276,29 @@ class FinancialViabilityDAG:
         self._add_node("custo_energia", custo_energia, ["energia_kwh", "tarifa_energia_kwh", "aliquota_icms_energia"])
         self._add_node("manutencao", manutencao, ["inv_fixo_total"])
         self._add_node("seguros", seguros, ["obras_civis_total_rs", "maquinas_equipamentos_total_rs"])
+        self._add_node("depreciacao", depreciacao, [
+            "obras_civis", "maquinas", "moveis",
+            "veiculo_total_rs", "instalacoes_total_rs", "montagem_engenharia_total_rs",
+        ])
         self._add_node("transporte", transporte)
         self._add_node("sub_indiretos", sub_indiretos, ["moi_anual", "enc_moi_anual", "custo_energia", "manutencao", "seguros", "depreciacao", "transporte"])
         self._add_node("outros_indiretos", outros_indiretos, ["sub_indiretos", "outros_indiretos_adicionais_anual_rs"])
         self._add_node("custos_indiretos", custos_indiretos, ["sub_indiretos", "outros_indiretos"])
+        self._add_node("cpv_total", cpv_total, ["custos_diretos", "custos_indiretos"])
+
+        # Seções 5.4 e 5.5 — ROB, tributos e DRE
         self._add_node("rec_principal", rec_principal, ["qtd_produzida", "preco_venda_principal_kg"])
         self._add_node("rec_subproduto", rec_subproduto, ["mp_kg", "qtd_produzida", "preco_venda_subproduto_kg"])
+        self._add_node("rob", rob, ["rec_principal", "rec_subproduto"])
         self._add_node("icms_debito", icms_debito, ["rob", "aliquota_icms_vendas"])
         self._add_node("gastos_gerais_icms", gastos_gerais_icms, ["custo_mp", "custo_ms", "custo_emb", "custo_energia"])
         self._add_node("icms_credito_entradas", icms_credito_entradas, ["gastos_gerais_icms", "aliquota_icms_compras", "aliquota_icms_vendas"])
-        self._add_node("icms_credito_ciap", icms_credito_ciap, ["inv_fixo_a_realizar", "capex_gera_credito_icms_pct", "aliquota_icms_compras"])
+        # Convenção simplificada (default): CIAP é zero — nó constante, sem deps
+        # de entrada; as deps refletem o cálculo efetivo de cada modo (L7).
+        self._add_node("icms_credito_ciap", icms_credito_ciap, (
+            ["inv_fixo_a_realizar", "capex_gera_credito_icms_pct", "aliquota_icms_compras"]
+            if inp.icms_credito_detalhado else []
+        ))
         self._add_node("icms_credito", icms_credito, ["icms_credito_entradas", "icms_credito_ciap"])
         self._add_node("icms_recolher", icms_recolher, ["icms_debito", "icms_credito"])
         self._add_node("saldo_credor_icms", saldo_credor_icms, ["icms_debito", "icms_credito"])
@@ -1152,11 +1306,15 @@ class FinancialViabilityDAG:
         if transicao_ativa:
             self._add_node("iva_debito", iva_debito, ["rob", "cenario_aliquota_iva", "ncm_produto", "produto_cesta_basica"])
             self._add_node("iva_credito_entradas", iva_credito_entradas, ["gastos_gerais_icms", "iva_debito"])
-            self._add_node("iva_credito_ativo", iva_credito_ativo, ["inv_fixo_a_realizar", "capex_gera_credito_icms_pct", "iva_debito"])
+            self._add_node("iva_credito_ativo", iva_credito_ativo, (
+                ["inv_fixo_a_realizar", "capex_gera_credito_icms_pct", "iva_debito"]
+                if inp.icms_credito_detalhado else ["iva_debito"]
+            ))
             self._add_node("iva_liquido", iva_liquido, ["iva_debito", "iva_credito_entradas", "iva_credito_ativo"])
             self._add_node("iva_saldo_credor", iva_saldo_credor, ["iva_debito", "iva_credito_entradas", "iva_credito_ativo"])
             self._add_node("icms_transicao_part", icms_part, ["icms_recolher", "ano_inicio_operacao"])
             self._add_node("pis_cofins_part", pis_part, ["pis_cofins", "ano_inicio_operacao"])
+        self._add_node("deducoes_vendas", deducoes_vendas, ["icms_recolher", "pis_cofins"])
         self._add_node("rol_receita_liquida", rol_receita_liquida, ["rob", "deducoes_vendas"])
         self._add_node("lucro_bruto", lucro_bruto, ["rol_receita_liquida", "cpv_total"])
         self._add_node("desp_comerciais", desp_comerciais, ["rob"])
@@ -1165,10 +1323,14 @@ class FinancialViabilityDAG:
         self._add_node("vendas_prazo", vendas_prazo, ["rob", "pct_vendas_a_prazo"])
         self._add_node("outras_desp_fin", outras_desp_fin, ["vendas_prazo"])
         self._add_node("desp_fin", desp_fin, ["juros_financiamento_anual", "outras_desp_fin"])
+        self._add_node("desp_operacionais", desp_operacionais, ["desp_comerciais", "desp_adm", "desp_fin"])
         self._add_node("lucro_op_liquido", lucro_op_liquido, ["lucro_bruto", "desp_operacionais"])
         self._add_node("csll", csll, ["lucro_op_liquido"])
         self._add_node("llair", llair, ["lucro_op_liquido", "csll"])
         self._add_node("irpj", irpj, ["llair"])
+        self._add_node("lucro_liquido", lucro_liquido, ["llair", "irpj"])
+
+        # Seção 5.6 — Necessidades de capital de giro
         self._add_node("caixa_minimo", caixa_minimo, ["cpv_total", "desp_comerciais", "desp_adm", "depreciacao", "prazo_caixa_minimo_dias"])
         self._add_node("financ_vendas", financ_vendas, ["vendas_prazo", "prazo_medio_vendas_dias"])
         self._add_node("estoque_mp", estoque_mp, ["custo_mp", "prazo_estoque_mp_dias"])
@@ -1182,10 +1344,13 @@ class FinancialViabilityDAG:
         self._add_node("recursos_giro", recursos_giro, ["cred_fornec", "desc_duplicatas", "impostos_giro", "fco_giro_recurso"])
         self._add_node("cap_giro_proprio", cap_giro_proprio, ["necessidades_giro", "recursos_giro"])
         self._add_node("var_cap_giro", var_cap_giro, ["cap_giro_proprio", "fco_giro_recurso"])
+        self._add_node("inv_total_empreendimento", inv_total_empreendimento, ["inv_fixo_total", "var_cap_giro", "fin_giro_assoc", "custo_projeto_total"])
+
+        # Seção 5.7 + V — Fluxo de caixa, PEO/PEF, VPL, TIR e Carta Consulta
+        self._add_node("auto_geracao_caixa", auto_geracao_caixa, ["lucro_liquido", "depreciacao", "irpj"])
         self._add_node("usos_totais", usos_totais, ["inv_fixo_total", "necessidades_giro", "custo_projeto_total"])
         self._add_node("rec_terceiros_giro", rec_terceiros_giro, ["recursos_giro", "fin_giro_assoc"])
         self._add_node("aporte_proprio_total", aporte_proprio_total, ["usos_totais", "fin_total", "rec_terceiros_giro"])
-        self._add_node("auto_geracao_caixa", auto_geracao_caixa, ["lucro_liquido", "depreciacao", "irpj"])
         self._add_node("recebimentos_fc", recebimentos_fc, ["auto_geracao_caixa", "fin_total", "fin_giro_assoc", "aporte_proprio_total"])
         self._add_node("ir_pago", ir_pago, ["irpj"])
         self._add_node("csll_pago", csll_pago, ["csll"])
@@ -1195,9 +1360,14 @@ class FinancialViabilityDAG:
         self._add_node("custos_variaveis_anual", custos_variaveis_anual, ["deducoes_vendas", "custo_mp", "custo_ms", "custo_energia", "custo_emb", "desp_operacionais", "outros_indiretos"])
         self._add_node("margem_contribuicao", margem_contribuicao, ["rob", "custos_variaveis_anual"])
         self._add_node("peo_pct", peo_pct, ["custos_fixos_anual", "margem_contribuicao"])
+        self._add_node("peo_rs", peo_rs, ["peo_pct", "rob"])
         self._add_node("pef_pct", pef_pct, ["custos_fixos_anual", "amortizacao_anual", "margem_contribuicao"])
+        self._add_node("pef_rs", pef_rs, ["pef_pct", "rob"])
+        self._add_node("tma_efetiva", tma, ["tma_desconto_anual", "metodo_tma"])
         self._add_node("fluxo_descontado", fluxo_descontado, ["saldo_caixa", "tma_efetiva"])
         self._add_node("vp_fluxos_descontados", vp_fluxos, ["fluxo_descontado"])
+        self._add_node("vpl_liquido", vpl_liquido, ["vp_fluxos_descontados", "inv_total_empreendimento"])
+        self._add_node("tir_periodo_6y", tir_periodo_6y, ["inv_total_empreendimento", "saldo_caixa"])
         self._add_node("payback_descontado_anos", payback_descontado_anos, ["fluxo_descontado", "inv_total_empreendimento"])
         self._add_node("tir_anual_6y", tir_anual_6y, ["tir_periodo_6y"])
         self._add_node("carta_consulta_total", inv_a_realizar + custo_projeto_total + fin_giro_assoc, ["inv_fixo_a_realizar", "custo_projeto_total", "fin_giro_assoc"])
@@ -1220,6 +1390,8 @@ class FinancialViabilityDAG:
 
         ebitda = [lucro_bruto[t] - (desp_comerciais[t] + desp_adm[t]) for t in range(n_years)]
         servico_divida = [amortizacao[t] + juros_fin[t] for t in range(n_years)]
+        self._add_node("ebitda", ebitda, ["lucro_bruto", "desp_comerciais", "desp_adm"])
+        self._add_node("servico_divida", servico_divida, ["amortizacao_anual", "juros_financiamento_anual"])
         icsd_list = []
         for t in range(n_years):
             if servico_divida[t] > 0.01:
@@ -1235,7 +1407,11 @@ class FinancialViabilityDAG:
 
         icsd_validos = [x for x in icsd_list if x is not None]
         media_icsd = round(sum(icsd_validos) / len(icsd_validos), 2) if icsd_validos else 0.0
-        status_aprovacao = "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito" if media_icsd >= 1.30 else "Em Análise de Risco pelo Comitê"
+        status_aprovacao = (
+            f"Alta Solvência (ICSD > {inp.dscr_minimo_politica:.2f}) — sinal positivo para a análise de crédito"
+            if media_icsd >= inp.dscr_minimo_politica
+            else "Em Análise de Risco pelo Comitê"
+        )
 
         # --- Aprimoramentos científicos (M27, aditivos): CFADS, TIR FCFF/FCFE ---
         # CFADS (Cash Flow Available for Debt Service): padrão-ouro de DSCR em project
@@ -1290,8 +1466,8 @@ class FinancialViabilityDAG:
         fcff = [-inv_total_empreendimento] + [
             auto_geracao_caixa[t] - max(0.0, var_cap_giro[t]) for t in range(n_years)
         ]
-        tir_projeto_fcff = self._compute_irr(fcff)
-        tir_acionista_fcfe = self._compute_irr([-aporte_proprio_total] + saldo_caixa) if aporte_proprio_total > 0.01 else 0.0
+        tir_projeto_fcff, _fcff_status, _fcff_raizes = self._irr_status(fcff)
+        tir_acionista_fcfe = self._compute_irr([-aporte_proprio_total] + saldo_caixa) if aporte_proprio_total > 0.01 else None
         self._add_node("tir_projeto_fcff", tir_projeto_fcff, ["inv_total_empreendimento", "auto_geracao_caixa", "var_cap_giro"])
         self._add_node("tir_acionista_fcfe", tir_acionista_fcfe, ["aporte_proprio_total", "saldo_caixa"])
         self._add_node("icsd_cfads", icsd_cfads_list, ["ebitda", "ir_pago", "var_cap_giro", "servico_divida"])
@@ -1697,6 +1873,44 @@ class FinancialViabilityDAG:
             "Passo 8: Análise consultiva — regimes tributários (Simples/LP/LR), Reforma Tributária EC 132/2023 + LC 214/2025, TIR FCFF/FCFE e DSCR sobre CFADS",
         ]
 
+        # AUD-MET-13 — alertas e descrição pt-BR dos casos degenerados de
+        # TIR/payback (consumidos pela UI, Carta Consulta, XLSX e narrativa IA).
+        def _fmt_pct_br(v: Optional[float]) -> str:
+            return f"{v:.2f}".replace(".", ",") + "%" if v is not None else "—"
+
+        alertas_viabilidade: List[str] = []
+        if tir_status == "indefinida":
+            alertas_viabilidade.append(
+                "TIR indefinida: o fluxo de caixa não admite taxa que zere o VPL "
+                "(sem inversão de sinal ou sem raiz real em r > -1). Indicador "
+                "suprimido — não reportar como 0%."
+            )
+            descr_tir = "TIR indefinida (fluxo de caixa sem taxa de retorno determinável)"
+        elif tir_status == "multiplas_raizes":
+            raizes_txt = " e ".join(
+                f"{r_ * 100.0:.2f}".replace(".", ",") + "%" for r_ in raizes_tir
+            )
+            alertas_viabilidade.append(
+                f"TIR ambígua: o fluxo de caixa não convencional admite "
+                f"{len(raizes_tir)} taxas internas de retorno ({raizes_txt} a.a.) — "
+                "múltiplas raízes (Hazen, 2003). A decisão deve se basear no VPL."
+            )
+            descr_tir = f"TIR ambígua (raízes em {raizes_txt} a.a. — Hazen, 2003)"
+        else:
+            descr_tir = f"TIR de {_fmt_pct_br(tir_periodo_6y * 100.0)} ao ano"
+        if payback_status == "nao_recupera":
+            alertas_viabilidade.append(
+                f"Payback descontado não alcançado: o investimento não é recuperado "
+                f"dentro do horizonte de {n_years} anos projetado."
+            )
+            descr_payback = f"payback descontado não alcançado no horizonte de {n_years} anos"
+        else:
+            descr_payback = (
+                f"payback descontado de "
+                f"{f'{payback_descontado_anos:.2f}'.replace('.', ',')} anos"
+            )
+        tir_payback_descricao = f"{descr_tir} e {descr_payback}"
+
         # Cenários de estresse determinísticos (M-aditivo): recalcula o DAG
         # completo com choques pontuais de receita, CAPEX, insumo e ramp-up.
         # Sub-avaliações rodam com include_stress=False (sem recursão).
@@ -1811,12 +2025,17 @@ class FinancialViabilityDAG:
             "indicadores_viabilidade": {
                 "vp_fluxos_descontados_rs": round(vp_fluxos, 2),
                 "vpl_liquido_12aa_rs": round(vpl_liquido, 2),
-                "tir_interna_6_anos_pct": round(tir_periodo_6y * 100.0, 2),
-                "tir_projeto_fcff_pct": round(tir_projeto_fcff * 100.0, 2),
-                "tir_acionista_fcfe_pct": round(tir_acionista_fcfe * 100.0, 2),
+                "tir_interna_6_anos_pct": round(tir_periodo_6y * 100.0, 2) if tir_periodo_6y is not None else None,
+                "tir_status": tir_status,
+                "tir_raizes_pct": [round(r_ * 100.0, 2) for r_ in raizes_tir],
+                "tir_projeto_fcff_pct": round(tir_projeto_fcff * 100.0, 2) if tir_projeto_fcff is not None else None,
+                "tir_acionista_fcfe_pct": round(tir_acionista_fcfe * 100.0, 2) if tir_acionista_fcfe is not None else None,
                 "tir_por_horizonte": tir_por_horizonte,
-                "payback_descontado_anos": round(payback_descontado_anos, 2),
-                "payback_descontado_meses": round(payback_descontado_anos * 12.0, 1),
+                "payback_descontado_anos": round(payback_descontado_anos, 2) if payback_descontado_anos is not None else None,
+                "payback_descontado_meses": round(payback_descontado_anos * 12.0, 1) if payback_descontado_anos is not None else None,
+                "payback_status": payback_status,
+                "alertas_viabilidade": alertas_viabilidade,
+                "tir_payback_descricao": tir_payback_descricao,
                 "peo_equivalente_kg_mes": peo_kg_mes,
                 "pef_equivalente_kg_mes": pef_kg_mes,
             },
@@ -1903,10 +2122,42 @@ class FinancialViabilityDAG:
         solvencia_bancaria["comprometimento_basa_veredito"] = (
             checkup["travas_por_codigo"]["comprometimento_disponibilidade_bruta"]["veredito"]
         )
+        # AUD-MET-17: dois padrões de DSCR convivem e ficam explícitos — o piso
+        # da política interna (dscr_minimo_politica, default 1,30) e a trava
+        # oficial do Check_up BASA (comprometimento ≤ 70% FNO ≡ DSCR ≥ 1,43×;
+        # ≤ 80% PRONAF ≡ 1,25×). 'aprovado' passa a ser o sinal consolidado:
+        # só é True quando os DOIS padrões aprovam (nunca 'aprovado' com
+        # comprometimento 'Insatisfatório' no Check_up oficial).
+        trava_comp = checkup["travas_por_codigo"]["comprometimento_disponibilidade_bruta"]
+        politica_dscr["aprovado_politica_interna"] = bool(politica_dscr["aprovado"])
+        politica_dscr["aprovado_checkup_basa"] = trava_comp["status"] == "OK"
+        politica_dscr["piso_dscr_basa_equivalente"] = checkup["dscr_minimo_basa_equivalente"]
+        politica_dscr["aprovado"] = (
+            politica_dscr["aprovado_politica_interna"]
+            and politica_dscr["aprovado_checkup_basa"]
+        )
+        # O parecer exibido na UI não pode sugerir que a política interna
+        # aprovada equivale a aprovação oficial: quando os dois padrões
+        # divergem, o texto nomeia cada veredito separadamente.
+        if politica_dscr["aprovado_politica_interna"] and not politica_dscr["aprovado_checkup_basa"]:
+            solvencia_bancaria["parecer_solvencia_comite"] = (
+                f"Política interna atendida (piso ICSD {politica_dscr['piso_dscr']:.2f}x), "
+                f"mas Check_up BASA {trava_comp['veredito']}: comprometimento "
+                f"{checkup['comprometimento_maximo_pct']}% > teto {checkup['teto_comprometimento_pct']}%"
+            )
+        elif not politica_dscr["aprovado_politica_interna"] and politica_dscr["aprovado_checkup_basa"]:
+            solvencia_bancaria["parecer_solvencia_comite"] = (
+                f"Check_up BASA OK (comprometimento {checkup['comprometimento_maximo_pct']}% "
+                f"≤ teto {checkup['teto_comprometimento_pct']}%), porém abaixo do piso da "
+                f"política interna (ICSD {politica_dscr['piso_dscr']:.2f}x) — Em Análise de Risco pelo Comitê"
+            )
         out["checkup_basa"] = checkup
         # GAP-06 (aditivo/opt-in): Multi-participantes, árvore societária,
         # capital social, outorga conjugal, Carta de Anuência e FIP_CONTROPER.
         out["estrutura_societaria"] = _participantes_societario.avaliar_estrutura_societaria(inp, out)
+        # AUD-MET-14: valida a aciclicidade (Kahn) das arestas declaradas antes
+        # de devolver — o resultado nunca sai com uma linhagem cíclica.
+        self.assert_dag()
         return out
 
     def build_graph_payload(self, result: Dict[str, Any]) -> Dict[str, Any]:
@@ -1920,6 +2171,7 @@ class FinancialViabilityDAG:
         - TERMINAL_KPI: nó calculado sem dependentes no conjunto de arestas.
         - LEGAL_RULE: nós de enquadramento legal derivados do resultado.
         """
+        self.assert_dag()  # AUD-MET-14: ciclo no grafo nunca vira payload persistido
         inp = self.inp
         field_names = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
         dep_names = {dep for dep, _ in self.edges}
@@ -1989,48 +2241,119 @@ class FinancialViabilityDAG:
         return {"nodes": nodes, "edges": edges}
 
     @staticmethod
-    def _compute_irr(cf: List[float], tol: float = 1e-7, max_iter: int = 200) -> float:
+    def _irr_roots(
+        cf: List[float],
+        tol: float = 1e-7,
+        max_iter: int = 200,
+        lo: float = -0.9999,
+        hi: float = 50.0,
+        step: float = 0.001,
+    ) -> List[float]:
+        """Todas as raízes reais de VPL(r) = 0 no domínio econômico r > -1.
+
+        Regra dos sinais de Descartes sobre o polinômio em x = 1/(1+r):
+        0 trocas de sinal na sequência de fluxos ⇒ nenhuma raiz; 1 troca ⇒
+        exatamente uma raiz (Newton-Raphson com varredura de bisseção como
+        fallback); ≥ 2 trocas ⇒ a raiz pode não ser única (fluxo não
+        convencional — Hazen, 2003), então a varredura completa conta todas
+        as raízes reais para detecção de multiplicidade.
+        """
+        cfs = [float(c) for c in cf]
+        if not any(c > 0 for c in cfs) or not any(c < 0 for c in cfs):
+            return []
+
         def npv(r: float) -> float:
-            return sum(c / ((1.0 + r) ** i) for i, c in enumerate(cf))
+            return sum(c / ((1.0 + r) ** i) for i, c in enumerate(cfs))
 
-        if not any(c < 0 for c in cf) or not any(c > 0 for c in cf):
-            return 0.0
+        def d_npv(r: float) -> float:
+            return sum(-i * c / ((1.0 + r) ** (i + 1)) for i, c in enumerate(cfs) if i > 0)
 
+        def _residuo_ok(r: float) -> bool:
+            return abs(npv(r)) < 1e-4 * max(1.0, abs(cfs[0]))
+
+        def _bissect(a: float, b: float, fa: float) -> float:
+            for _ in range(200):
+                mid = (a + b) / 2.0
+                fm = npv(mid)
+                if abs(b - a) < tol:
+                    return mid
+                if fm * fa < 0:
+                    b = mid
+                else:
+                    a, fa = mid, fm
+            return (a + b) / 2.0
+
+        def _scan() -> List[float]:
+            found: List[float] = []
+            prev_r, prev_v = lo, npv(lo)
+            r = lo
+            while r < hi:
+                r = prev_r + step
+                v = npv(r)
+                if v * prev_v < 0:
+                    found.append(_bissect(prev_r, r, prev_v))
+                prev_r, prev_v = r, v
+            return found
+
+        trocas_sinal = sum(1 for a, b in zip(cfs, cfs[1:]) if (a < 0) != (b < 0))
+
+        # Newton-Raphson: converge rapidamente para a raiz única (caso comum)
+        # ou para uma das raízes; a raiz só é aceita com o resíduo verificado.
         rate = 0.20
+        newton_root: Optional[float] = None
         for _ in range(max_iter):
             v = npv(rate)
-            d_npv = sum(-i * c / ((1.0 + rate) ** (i + 1)) for i, c in enumerate(cf) if i > 0)
-            if abs(d_npv) < 1e-12:
+            d = d_npv(rate)
+            if not math.isfinite(v) or abs(d) < 1e-12:
                 break
-            new_rate = rate - (v / d_npv)
+            new_rate = rate - (v / d)
+            if not math.isfinite(new_rate):
+                break
             if abs(new_rate - rate) < tol:
-                return new_rate
-            rate = max(-0.95, new_rate)
-        if abs(npv(rate)) < 1e-4 * max(1.0, abs(cf[0])):
-            return rate
+                if new_rate > -1.0 and _residuo_ok(new_rate):
+                    newton_root = new_rate
+                break
+            rate = max(-0.9999, new_rate)
+        else:
+            if _residuo_ok(rate):
+                newton_root = rate
 
-        # Fallback de bisseção: varredura de sinal para fluxos não convencionais
-        # (múltiplas raízes — Hazen, 2003) ou divergência do Newton-Raphson.
-        lo, hi, step = -0.95, 50.0, 0.001
-        prev_r, prev_v = lo, npv(lo)
-        r = lo
-        while r < hi:
-            r = prev_r + step
-            v = npv(r)
-            if v * prev_v < 0:
-                a, b, fa = prev_r, r, prev_v
-                for _ in range(200):
-                    mid = (a + b) / 2.0
-                    fm = npv(mid)
-                    if abs(b - a) < tol:
-                        return mid
-                    if fm * fa < 0:
-                        b = mid
-                    else:
-                        a, fa = mid, fm
-                return (a + b) / 2.0
-            prev_r, prev_v = r, v
-        return rate
+        if trocas_sinal == 1:
+            # Descartes: exatamente uma raiz real em r > -1.
+            if newton_root is not None:
+                return [newton_root]
+            return _scan()
+
+        # Fluxo não convencional (≥ 2 trocas de sinal): a varredura enumera
+        # todas as raízes reais para detectar multiplicidade.
+        roots = _scan()
+        if newton_root is not None and all(abs(newton_root - r) > 1e-6 for r in roots):
+            roots.append(newton_root)
+        return sorted(roots)
+
+    @staticmethod
+    def _irr_status(
+        cf: List[float], tol: float = 1e-7, max_iter: int = 200
+    ) -> Tuple[Optional[float], str, List[float]]:
+        """TIR + rótulo de diagnóstico.
+
+        Retorna ``(tir, status, raizes)`` com ``status`` em
+        ``{"ok", "indefinida", "multiplas_raizes"}``: ``tir`` é ``None``
+        quando a taxa não existe (fluxo sem inversão de sinal ou sem raiz
+        real em r > -1) ou é ambígua (múltiplas raízes — Hazen, 2003).
+        """
+        raizes = FinancialViabilityDAG._irr_roots(cf, tol=tol, max_iter=max_iter)
+        if len(raizes) == 1:
+            return raizes[0], "ok", raizes
+        if not raizes:
+            return None, "indefinida", raizes
+        return None, "multiplas_raizes", raizes
+
+    @staticmethod
+    def _compute_irr(cf: List[float], tol: float = 1e-7, max_iter: int = 200) -> Optional[float]:
+        """TIR dos fluxos; ``None`` quando indefinida ou ambígua (ver _irr_status)."""
+        tir, _status, _raizes = FinancialViabilityDAG._irr_status(cf, tol=tol, max_iter=max_iter)
+        return tir
 
     def sensitivity_analysis(
         self,
@@ -2087,8 +2410,8 @@ class FinancialViabilityDAG:
                     "variacao_pct": round(var * 100, 1),
                     "param_valor": round(new_val, 4),
                     "vpl_rs": round(vpl, 2),
-                    "tir_pct": round(tir, 2),
-                    "payback_anos": round(payback, 2),
+                    "tir_pct": round(tir, 2) if tir is not None else None,
+                    "payback_anos": round(payback, 2) if payback is not None else None,
                 })
                 vpls.append(vpl)
 
@@ -2120,8 +2443,8 @@ class FinancialViabilityDAG:
         return {
             "base": {
                 "vpl_rs": round(base_vpl, 2),
-                "tir_pct": round(base_tir, 2),
-                "payback_anos": round(base_payback, 2),
+                "tir_pct": round(base_tir, 2) if base_tir is not None else None,
+                "payback_anos": round(base_payback, 2) if base_payback is not None else None,
             },
             "tornado_ranking": tornado_data,
         }
@@ -2172,7 +2495,8 @@ class FinancialViabilityDAG:
                 vpl_s = r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
                 tir_s = r["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
                 vpl_samples.append(vpl_s)
-                tir_samples.append(tir_s)
+                if tir_s is not None:
+                    tir_samples.append(tir_s)
             except Exception:
                 pass
 

@@ -38,6 +38,24 @@ def test_leak_detector_allows_tokens_and_normative_literals():
     assert guardrails.scan_numeric_leaks(text) == []
 
 
+def test_leak_detector_controles_positivos_normativos_e_tokens():
+    text = ("Conforme Lei nº 7.827/1989, LC nº 214/2025, Res. CMN nº 4.889/2021, "
+            "IN RFB 1.700/2017 e horizonte 2010 a 2045.")
+    assert guardrails.scan_numeric_leaks(text) == []
+    assert ai_flows._has_free_digits(text) is False
+
+
+def test_leak_detector_controles_positivos_cifras_livres():
+    for frase in ("receita de R$ 1.700/mês", "retorno de R$ 2045 ao ano",
+                  "taxa de 1993%", "horizonte de 2045 anos"):
+        assert guardrails.scan_numeric_leaks(frase), f"não detectado: {frase!r}"
+
+
+def test_leak_detector_controles_positivos_apenas_tokens():
+    text = "Prazo de {{NODE:prazo_meses}} e VPL de {{KPI:a[0].b}} no período."
+    assert guardrails.scan_numeric_leaks(text) == []
+
+
 # ---- guardrails.bind_tokens -------------------------------------------------
 
 def test_bind_tokens_resolves_kpi_and_node():

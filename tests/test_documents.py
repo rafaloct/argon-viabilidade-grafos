@@ -9,6 +9,8 @@ from src import documents
 from src.api import app
 from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
 
+pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
+
 PROJECT_ID = "99999999-8888-7777-6666-555555555555"
 
 
