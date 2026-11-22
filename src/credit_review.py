@@ -805,10 +805,17 @@ def _build_verificacoes(
         dt_cons = scr_rest.get("data_consulta") or "—"
         dt_prot = scr_rest.get("data_protocolo") or "—"
         dias_def = scr_rest.get("dias_defasagem_consulta")
+        if isinstance(dias_def, int):
+            defas_txt = (
+                f"; {dias_def} dia(s) de defasagem" if dias_def >= 0
+                else "; data da consulta POSTERIOR ao protocolo"
+            )
+        else:
+            defas_txt = "; data da consulta inválida/inconsistente"
         itens.append(_achado(
             item=(
                 f"Consulta de restritivos (SERASA/CADIN/CIOB/SCR) fora da data do protocolo "
-                f"({dt_cons} vs {dt_prot}; {dias_def} dia(s) de defasagem) — reconsulta obrigatória."
+                f"({dt_cons} vs {dt_prot}{defas_txt}) — reconsulta obrigatória."
             ),
             por_que_importa=(
                 "A regra oficial BASA (Frm_GerarProposta.frm L28856 / PRINCIP!C647: "

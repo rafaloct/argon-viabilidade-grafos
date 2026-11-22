@@ -400,7 +400,6 @@ def test_AUD_MET_09_modelo_garantia_rejeita_valor_negativo_ou_nan():
         raise AssertionError(f"ProjectGuaranteeModel aceitou appraised_value={v!r}")
 
 
-@xfail_aud("AUD-MET-10")
 def test_AUD_MET_10_restritivos_falham_fechado_em_dado_invalido():
     f = endividamento_scr.avaliar_restritivos_protocolo
     o = f({}, total_vencido_rs=float("nan"), total_prejuizo_rs=0.0)

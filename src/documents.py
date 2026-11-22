@@ -2164,7 +2164,13 @@ def _endividamento_scr_html(result: Dict[str, Any], inp: Any) -> str:
     if rest.get("consulta_na_data_protocolo") is True:
         vig_txt = "Sim (consulta na data do protocolo)"
     elif rest.get("consulta_vencida"):
-        vig_txt = f"NÃO — defasagem de {rest.get('dias_defasagem_consulta')} dia(s) (reconsultar no dia)"
+        _dd = rest.get("dias_defasagem_consulta")
+        if isinstance(_dd, int) and _dd >= 0:
+            vig_txt = f"NÃO — defasagem de {_dd} dia(s) (reconsultar no dia)"
+        elif isinstance(_dd, int):
+            vig_txt = "NÃO — data da consulta posterior ao protocolo (revalidar)"
+        else:
+            vig_txt = "NÃO — data da consulta inválida (revalidar)"
     else:
         vig_txt = "Não informada"
 

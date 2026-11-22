@@ -396,10 +396,32 @@ def avaliar_restritivos_protocolo(
        reconsulta no dia da geração/protocolo — ``Frm_GerarProposta.frm`` L28856).
     """
     r = restritivos if isinstance(restritivos, dict) else {}
-    informado = bool(r) or total_vencido_rs > 0.0 or total_prejuizo_rs > 0.0
+
+    # AUD-MET-16 (fail-closed): os totais vencido/prejuízo podem chegar como
+    # string pt-BR ("R$ 1.500"), NaN/inf ou tipo inesperado. Passam pelo parser
+    # único (numparse, AUD-MET-03); dado não finito/não parseável não pode zerar
+    # a trava §5.2 silenciosamente nem estourar TypeError/500 — vira bloqueio
+    # com alerta "revalidar consulta".
+    parse_errors_vp: List[str] = []
+    vencido_rs = round(
+        max(0.0, numparse.to_float(
+            total_vencido_rs, 0.0, errors=parse_errors_vp, campo="total_vencido_rs",
+        )),
+        2,
+    )
+    prejuizo_rs = round(
+        max(0.0, numparse.to_float(
+            total_prejuizo_rs, 0.0, errors=parse_errors_vp, campo="total_prejuizo_rs",
+        )),
+        2,
+    )
+    dados_vp_invalidos = bool(parse_errors_vp)
+
+    informado = bool(r) or vencido_rs > 0.0 or prejuizo_rs > 0.0 or dados_vp_invalidos
 
     data_consulta_raw = str(r.get("data_consulta") or "").strip() or None
     dt_consulta = _parse_date(data_consulta_raw)
+    data_consulta_invalida = bool(data_consulta_raw) and dt_consulta is None
 
     dt_protocolo = (
         _parse_date(r.get("data_protocolo"))
@@ -414,14 +436,20 @@ def avaliar_restritivos_protocolo(
     if dt_consulta is not None:
         dias_defasagem = (dt_protocolo - dt_consulta).days
         consulta_na_data = (dias_defasagem == 0)
-        consulta_vencida = (dias_defasagem > 0)
+        # AUD-MET-16: defasagem negativa (consulta no futuro) também é dado
+        # inconsistente — exige revalidação, não só consulta no passado.
+        consulta_vencida = (dias_defasagem != 0)
+    elif data_consulta_invalida:
+        # AUD-MET-16: data informada mas não parseável → fail-closed.
+        consulta_vencida = True
+        consulta_na_data = False
 
     serasa_ok = _to_optional_bool(r.get("serasa_ok"))
     cadin_ok = _to_optional_bool(r.get("cadin_ok"))
     ciob_ok = _to_optional_bool(r.get("ciob_ok"))
     scr_ok_input = _to_optional_bool(r.get("scr_ok"))
 
-    soma_vp = round(max(0.0, float(total_vencido_rs)) + max(0.0, float(total_prejuizo_rs)), 2)
+    soma_vp = round(vencido_rs + prejuizo_rs, 2)
     trava_vencido_prejuizo_ativa = soma_vp > 0.0
     scr_sn = "Sim" if trava_vencido_prejuizo_ativa or scr_ok_input is False else "Não"
     scr_ok = False if trava_vencido_prejuizo_ativa else scr_ok_input
@@ -468,6 +496,7 @@ def avaliar_restritivos_protocolo(
         or trava_rating_bloqueado
         or bloqueado_cadastral
         or trava_rating_ausente_contratacao
+        or dados_vp_invalidos
     )
 
     pendencias_rating: List[str] = []
@@ -491,6 +520,13 @@ def avaliar_restritivos_protocolo(
             )
 
     motivos_bloqueio: List[str] = []
+    if dados_vp_invalidos:
+        motivos_bloqueio.append(
+            "Totais de vencido/prejuízo SCR com dado inválido ou não finito "
+            f"({'; '.join(parse_errors_vp)}) — a trava oficial "
+            "(vencido + prejuízo) > 0 (MOTOR §5.2) não pôde ser verificada; "
+            "fail-closed: revalidar a consulta SCR junto ao banco."
+        )
     if trava_vencido_prejuizo_ativa:
         motivos_bloqueio.append(
             f"SCR com saldo vencido/prejuízo ativo (R$ {soma_vp:,.2f} > 0 — SCR_SN='Sim', trava BASA M_ProcessarSCR)."
@@ -522,7 +558,23 @@ def avaliar_restritivos_protocolo(
             )
 
     alertas: List[str] = []
-    if consulta_vencida and dt_consulta is not None:
+    if dados_vp_invalidos:
+        alertas.append(
+            "Totais de vencido/prejuízo SCR inválidos — revalidar a consulta "
+            "SCR antes de concluir a análise (MOTOR §5.2)."
+        )
+    if data_consulta_invalida:
+        alertas.append(
+            f"Data de consulta de restritivos inválida ('{data_consulta_raw}') — não foi "
+            "possível confirmar a reconsulta no dia do protocolo; revalidar SERASA/CADIN/CIOB/SCR."
+        )
+    elif consulta_vencida and dt_consulta is not None and (dias_defasagem or 0) < 0:
+        alertas.append(
+            f"Data de consulta de restritivos no futuro ({dt_consulta.isoformat()} vs protocolo "
+            f"{data_protocolo_iso}) — dado inconsistente; revalidar consulta SERASA/CADIN/CIOB/SCR "
+            "no dia do protocolo."
+        )
+    elif consulta_vencida and dt_consulta is not None:
         alertas.append(
             f"Consulta de restritivos desatualizada ({dt_consulta.isoformat()} vs protocolo {data_protocolo_iso}; "
             f"{dias_defasagem} dia(s) de defasagem) — BASA exige reconsulta SERASA/CADIN/CIOB/SCR no dia do protocolo."
@@ -548,6 +600,8 @@ def avaliar_restritivos_protocolo(
         "dias_defasagem_consulta": dias_defasagem,
         "consulta_na_data_protocolo": consulta_na_data,
         "consulta_vencida": consulta_vencida,
+        "data_consulta_invalida": data_consulta_invalida,
+        "totais_vencido_prejuizo_invalidos": dados_vp_invalidos,
         "serasa_ok": serasa_ok,
         "cadin_ok": cadin_ok,
         "ciob_ok": ciob_ok,
