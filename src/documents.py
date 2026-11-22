@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities, participantes_societario, regional_policies
+from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities, participantes_societario, regional_policies, socioambiental
 
 
 
@@ -2194,6 +2194,157 @@ def _endividamento_scr_html(result: Dict[str, Any], inp: Any) -> str:
     return intro + tabela_dividas + bloco_servico + tabela_rest + alert_html + fonte
 
 
+def verificar_limite_pdf_basa_ambiental(
+    pdf_bytes: bytes,
+    nome: str = "documento.pdf",
+) -> Dict[str, Any]:
+    """Verifica se o PDF gerado respeita o teto de 3 MB do portal BASA Ambiental (GAP-07)."""
+    res = socioambiental.validar_anexos_basa_ambiental([
+        {"nome": nome, "tamanho_bytes": len(pdf_bytes or b""), "mime_type": "application/pdf"}
+    ])
+    item = (res.get("itens") or [{}])[0]
+    return {
+        "nome": nome,
+        "tamanho_bytes": len(pdf_bytes or b""),
+        "tamanho_mb": item.get("tamanho_mb", 0.0),
+        "limite_mb": socioambiental.LIMITE_UPLOAD_PDF_MB,
+        "limite_bytes": socioambiental.LIMITE_UPLOAD_PDF_BYTES,
+        "conforme": bool(res.get("todos_conformes", True)),
+        "alertas": list(res.get("alertas") or []),
+    }
+
+
+def _socioambiental_payload_from_inp(inp: Any) -> Dict[str, Any]:
+    import dataclasses
+    if dataclasses.is_dataclass(inp) and not isinstance(inp, type):
+        payload = dataclasses.asdict(inp)
+    elif isinstance(inp, dict):
+        payload = dict(inp)
+    else:
+        payload = {}
+    socio_decl = getattr(inp, "socioambiental", None)
+    if isinstance(socio_decl, dict) and socio_decl:
+        payload["socioambiental"] = socio_decl
+    return payload
+
+
+def _socioambiental_basa_html(result: Dict[str, Any], inp: Any) -> str:
+    """Seção Conformidade BASA Ambiental 2026, Geodésia SIRGAS2000 (NP 440) e ASG (NP 415) (GAP-07)."""
+    packet = socioambiental.build_pre_check_socioambiental(_socioambiental_payload_from_inp(inp))
+    conf = packet.get("conformidade_basa_2026") or {}
+    portal = conf.get("portal") or {}
+    proto = conf.get("protocolo_basa_ambiental") or {}
+    veg = conf.get("vegetacao_densa") or {}
+    car_det = conf.get("car_detalhado") or {}
+    lgpd = conf.get("lgpd") or {}
+    geo = conf.get("geodesia_sirgas2000") or {}
+    anexos = conf.get("anexos_pdf") or {}
+    asg = conf.get("formulario_asg") or {}
+    coprop = car_det.get("coproprietarios") or {}
+
+    intro = _narrativa(
+        f"Pré-enquadramento determinístico segundo as regras do portal BASA Ambiental "
+        f"(obrigatório desde {portal.get('obrigatorio_desde', '2026-07-06')} em substituição ao TERRAS; "
+        f"validade de {portal.get('validade_dias', 90)} dias no SICAR; upload exclusivo em PDF até "
+        f"{portal.get('limite_upload_pdf_mb', 3.0):.0f} MB; trava Desmatamento Zero para vegetação densa "
+        f"> {portal.get('limite_vegetacao_densa_ha', 0.5):.1f} ha), Declaração de Coordenadas Geodésicas "
+        "SIRGAS2000 (NP 440 / MCR 2-1-2) e Formulário ASG (NP 415 — Apêndice G)."
+    )
+
+    proto_txt = (
+        f"nº {proto.get('numero') or '—'} · Emissão {proto.get('data_emissao') or '—'} · "
+        + ("VENCIDO (> 90d)" if proto.get("vencido") else f"Válido ({proto.get('dias_restantes')}d restantes)" if proto.get("dias_restantes") is not None else "Sem data informada")
+        if proto.get("informado")
+        else "Não protocolado no BASA Ambiental"
+    )
+    veg_txt = (
+        "ACIMA DE 0,5 HA (bloqueio/contestação exigida)"
+        if veg.get("acima_limite_05ha")
+        else ("Conforme (<= 0,5 ha)" if veg.get("informado") else "Não declarada")
+    )
+    car_mod_txt = (
+        f"Dispensa oficial: {car_det['dispensa_car_tipo']}"
+        if car_det.get("dispensa_car_tipo")
+        else (f"CAR Coletivo: {car_det['car_coletivo_tipo']}" if car_det.get("car_coletivo_tipo") else "Regra geral (Recibo CAR individual)")
+    )
+    coprop_txt = (
+        f"{coprop.get('qtd_coproprietarios', 0)} coproprietário(s) — {'Conforme' if coprop.get('conforme') else 'Pendente/Bloqueado'}"
+        if coprop.get("informado")
+        else "Não informado (incluir todos os titulares listados no Recibo do CAR)"
+    )
+    lgpd_txt = (
+        f"{lgpd.get('assinantes_ok_qtd', 0)}/{lgpd.get('total_obrigatorio', 4)} assinaturas "
+        f"(faltantes: {', '.join(lgpd.get('faltantes') or []) or 'nenhuma'})"
+        if lgpd.get("informado")
+        else "Pendente (exige 4 assinaturas: proponente, projetista, proprietário do CAR e proprietário do imóvel)"
+    )
+    geo_txt = (
+        f"{'CONFORME' if geo.get('valido') else 'INVÁLIDO'} — {geo.get('total_glebas', 0)} gleba(s), "
+        f"{geo.get('total_vertices', 0)} vértice(s), SIRGAS2000 (>= 6 casas + altitude ortométrica + .shp)"
+        if geo.get("informado")
+        else "Não informado (exige SIRGAS2000, Grau Decimal >= 6 casas, altitude ortométrica e Shapefile .shp)"
+    )
+    asg_txt = (
+        f"Ativo — Aderência global {asg.get('score_aderencia_pct', 0.0):.1f}% (7 pilares NP 415)"
+        if asg.get("ativo")
+        else "Bloco opt-in ASG não preenchido"
+    )
+
+    tabela_basa = _table(
+        ["Dimensão BASA Ambiental / NP 440 / NP 415", "Situação Apurada"],
+        [
+            ["Portal BASA Ambiental (validade 90 dias)", proto_txt],
+            ["Vegetação Densa (> 0,5 ha — Desmatamento Zero)", veg_txt],
+            ["Regime de CAR (Geral / 3 Dispensas / 3 Coletivos)", car_mod_txt],
+            ["Coproprietários do Recibo do CAR", coprop_txt],
+            ["Declaração LGPD (LC 105/2001 + Lei 13.709/2018)", lgpd_txt],
+            ["Geodésia SIRGAS2000 (NP 440 / MCR 2-1-2)", geo_txt],
+            ["Anexos Digitais (PDF <= 3 MB)", f"{anexos.get('total_anexos', 0)} avaliado(s) · Rejeitados: {anexos.get('rejeitados_qtd', 0)}"],
+            ["Formulário ASG (NP 415 — 7 Pilares)", asg_txt],
+        ],
+    )
+
+    criterios_rows = [
+        [c.get("codigo", ""), c.get("titulo", ""), c.get("classe", ""), c.get("status", ""), c.get("detalhe", "")]
+        for c in (packet.get("criterios") or [])
+    ]
+    tabela_crit = "<h3>Pré-Check Socioambiental (10 Critérios)</h3>" + _table(
+        ["Código", "Critério", "Classe", "Status", "Detalhe"],
+        criterios_rows,
+    )
+
+    bloco_asg = ""
+    if asg.get("ativo"):
+        rows_asg = [
+            [
+                str(p.get("numero", "")),
+                str(p.get("titulo", "")),
+                str(p.get("status", "")),
+                f"{p.get('conformes', 0)}/{p.get('total_itens', 0)}",
+                str(p.get("base_legal", "")),
+            ]
+            for p in (asg.get("pilares") or [])
+        ]
+        bloco_asg = "<h3>Formulário ASG — 7 Pilares (NP 415 / Apêndice G)</h3>" + _table(
+            ["#", "Pilar ASG", "Status", "Conformidade", "Base Legal"],
+            rows_asg,
+        )
+
+    alerta_html = ""
+    if conf.get("bloqueios"):
+        alerta_html = (
+            '<div class="alert" style="background:#FEF2F2;border-color:#B91C1C;color:#7F1D1D;">'
+            f"<strong>BLOQUEIOS BASA AMBIENTAL / NP 440 / ASG:</strong> {_esc('; '.join(conf['bloqueios']))}</div>"
+        )
+    elif conf.get("alertas"):
+        alerta_html = (
+            '<div class="alert" style="background:#FFFBEB;border-color:#B45309;color:#78350F;">'
+            f"<strong>Alertas BASA Ambiental:</strong> {_esc('; '.join(conf['alertas']))}</div>"
+        )
+
+    return intro + tabela_basa + tabela_crit + bloco_asg + alerta_html
+
+
 def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
     """HTML autocontido do Projeto Definitivo no formato oficial imprimível:
     capa formal (programa, empreendimento, instituição, local/data), sumário
@@ -2228,6 +2379,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         ("Check_up BASA — 12 Travas Oficiais de Crédito", _checkup_basa_html(result, inp)),
         ("Quadro de Endividamento — SCR e Restritivos", _endividamento_scr_html(result, inp)),
         ("Quadro Societário, Multi-Participantes e Grupo Econômico", _participantes_societario_html(result, inp)),
+        ("Conformidade BASA Ambiental, Geodésia SIRGAS2000 e ASG", _socioambiental_basa_html(result, inp)),
     ]
     return _page_definitivo(
         "Projeto Definitivo — Análise de Viabilidade Econômico-Financeira",
@@ -2832,6 +2984,43 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         )
         for mot in (scr_rest.get("motivos_bloqueio") or []):
             lines.append(f"  [BLOQUEIO] {mot}")
+
+        socio_pkt = socioambiental.build_pre_check_socioambiental(_socioambiental_payload_from_inp(inp))
+        conf_2026 = socio_pkt.get("conformidade_basa_2026") or {}
+        proto_2026 = conf_2026.get("protocolo_basa_ambiental") or {}
+        veg_2026 = conf_2026.get("vegetacao_densa") or {}
+        car_2026 = conf_2026.get("car_detalhado") or {}
+        lgpd_2026 = conf_2026.get("lgpd") or {}
+        geo_2026 = conf_2026.get("geodesia_sirgas2000") or {}
+        asg_2026 = conf_2026.get("formulario_asg") or {}
+        lines.append("")
+        lines.append("== CONFORMIDADE BASA AMBIENTAL, GEODESIA SIRGAS2000 E ASG ==")
+        lines.append(
+            f"Portal BASA Ambiental: {socioambiental.PORTAL_BASA_AMBIENTAL_URL} | "
+            f"Validade: 90d | Limite PDF: <= 3 MB | Vegetacao densa: <= 0,5 ha"
+        )
+        if proto_2026.get("informado"):
+            lines.append(
+                f"Protocolo: {proto_2026.get('numero') or '-'} | Emissao: {proto_2026.get('data_emissao') or '-'} | "
+                f"Vencido: {'SIM' if proto_2026.get('vencido') else 'NAO'} | "
+                f"Dias restantes: {proto_2026.get('dias_restantes') if proto_2026.get('dias_restantes') is not None else '-'}"
+            )
+        lines.append(
+            f"Vegetacao densa > 0,5 ha: {'SIM (BLOQUEIO/CONTESTACAO)' if veg_2026.get('acima_limite_05ha') else 'Nao'} | "
+            f"CAR dispensa/coletivo: {car_2026.get('dispensa_car_tipo') or car_2026.get('car_coletivo_tipo') or 'Regra geral'} | "
+            f"LGPD 4 assinaturas: {lgpd_2026.get('assinantes_ok_qtd', 0)}/4"
+        )
+        if geo_2026.get("informado"):
+            lines.append(
+                f"Geodesia SIRGAS2000 (NP 440): {'CONFORME' if geo_2026.get('valido') else 'INVALIDO'} | "
+                f"Glebas: {geo_2026.get('total_glebas', 0)} | Vertices: {geo_2026.get('total_vertices', 0)}"
+            )
+        if asg_2026.get("ativo"):
+            lines.append(
+                f"Formulario ASG (NP 415 - 7 pilares): Ativo | Aderencia: {asg_2026.get('score_aderencia_pct', 0.0):.1f}%"
+            )
+        for bl in (conf_2026.get("bloqueios") or []):
+            lines.append(f"  [BLOQUEIO] {bl}")
 
     # Memorial Tecnico — narrativa auditavel da camada de IA (tokens ligados ao DAG)
     try:
@@ -3503,6 +3692,7 @@ def generate_efno_payload(
         ),
         "estrutura_societaria": result.get("estrutura_societaria") or participantes_societario.avaliar_estrutura_societaria(inp, result),
         "fip_controper_participantes": generate_fip_controper_participantes(result, inp),
+        "conformidade_socioambiental_basa": socioambiental.build_pre_check_socioambiental(_socioambiental_payload_from_inp(inp)),
         "condicoes_financiamento": _efno_condicoes_financiamento(result, inp),
         "indicadores_bancarios": _efno_indicadores_bancarios(result),
         "usos_fontes_split_realizado": result.get("usos_fontes_split_realizado", {}),

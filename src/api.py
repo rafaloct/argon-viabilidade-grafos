@@ -352,6 +352,10 @@ def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
         inp = _INPUTS_ADAPTER.validate_python(raw_inputs)
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors())
+    if isinstance(raw_inputs, dict):
+        for _k in _PASSTHROUGH_INPUT_KEYS:
+            if _k in raw_inputs:
+                setattr(inp, _k, raw_inputs[_k])
     curva = getattr(inp, "curva_ocupacao_capacidade", [])
     if not (CURVA_MIN_LEN <= len(curva) <= CURVA_MAX_LEN):
         raise HTTPException(
@@ -689,13 +693,18 @@ def project_documents(
         raise HTTPException(status_code=404, detail="Projeto não encontrado.")
     row = rows[0]
     kpis = row.get("calculated_kpis") or {}
+    mvps_stored = row.get("mvps_inputs") or {}
     try:
-        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
+        inp = _INPUTS_ADAPTER.validate_python(mvps_stored)
     except ValidationError as exc:
         raise HTTPException(
             status_code=500,
             detail=f"mvps_inputs armazenado é inválido ({exc.error_count()} erro(s))",
         )
+    if isinstance(mvps_stored, dict):
+        for _k in _PASSTHROUGH_INPUT_KEYS:
+            if _k in mvps_stored:
+                setattr(inp, _k, mvps_stored[_k])
     definitivo = kind == "definitivo"
     if kind == "apresentacao":
         if format != "pptx":
