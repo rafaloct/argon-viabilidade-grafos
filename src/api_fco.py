@@ -22,6 +22,9 @@ from src.domain_fco import (
     IndirectTaxParamsModel,
     WorkingCapParamsModel,
     ProjectFCOModel,
+    ProjectParticipantModel,
+    EconomicGroupMemberModel,
+    ShareCapitalModel,
     ProjectStatus,
     ProjectSubmissionModel,
     get_duty_charque_baseline_entities,
@@ -63,6 +66,17 @@ class UpdateLaborAndTaxesRequest(BaseModel):
 
 class UpdateWorkingCapitalRequest(BaseModel):
     working_cap: WorkingCapParamsModel
+
+
+class UpdateParticipantsRequest(BaseModel):
+    participants: List[ProjectParticipantModel] = Field(default_factory=list)
+    economic_group: List[EconomicGroupMemberModel] = Field(default_factory=list)
+    capital_social: Optional[ShareCapitalModel] = None
+    data_constituicao: Optional[str] = None
+    telefone_contato: Optional[str] = None
+    codigo_agencia_conta: Optional[str] = None
+    numero_conta_corrente: Optional[str] = None
+    debito_automatico: Optional[bool] = None
 
 
 class SubmitProjectRequest(BaseModel):
@@ -126,12 +140,42 @@ def get_project(project_id: str) -> Dict[str, Any]:
         "fixed_asset_items": entities.get("fixed_asset_items", []),
         "financing_rules": entities.get("financing_rules"),
         "guarantees": entities.get("guarantees", []),
+        "participants": entities.get("participants", []),
+        "economic_group": entities.get("economic_group", []),
         "products_and_bom": entities.get("products_and_bom", []),
         "capacity_ramp": entities.get("capacity_ramp", []),
         "packaging_specs": entities.get("packaging_specs", []),
         "labor_positions": entities.get("labor_positions", []),
         "indirect_tax_params": entities.get("indirect_tax_params"),
         "working_cap_params": entities.get("working_cap_params"),
+    }
+
+
+@router.put("/projects/{project_id}/participants")
+def update_participants_and_group(project_id: str, body: UpdateParticipantsRequest) -> Dict[str, Any]:
+    """Atualiza multi-participantes, árvore do grupo econômico e capital social (GAP-06)."""
+    entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
+    entities["participants"] = body.participants
+    entities["economic_group"] = body.economic_group
+    if body.capital_social is not None:
+        entities["project"].capital_social = body.capital_social
+    if body.data_constituicao is not None:
+        entities["project"].data_constituicao = body.data_constituicao
+    if body.telefone_contato is not None:
+        entities["project"].telefone_contato = body.telefone_contato
+    if body.codigo_agencia_conta is not None:
+        entities["project"].codigo_agencia_conta = body.codigo_agencia_conta
+    if body.numero_conta_corrente is not None:
+        entities["project"].numero_conta_corrente = body.numero_conta_corrente
+    if body.debito_automatico is not None:
+        entities["project"].debito_automatico = body.debito_automatico
+    entities["project"].status = ProjectStatus.DRAFT
+    _PROJECTS_STORE[project_id] = entities
+    return {
+        "project_id": project_id,
+        "total_participants": len(body.participants),
+        "total_economic_group": len(body.economic_group),
+        "status": "updated",
     }
 
 

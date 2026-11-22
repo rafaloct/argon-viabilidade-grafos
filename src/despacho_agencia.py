@@ -1075,6 +1075,29 @@ def avaliar_cobertura_garantias_bancarias(
             if av_imovel.get("trava_mensagem"):
                 travas_avaliacao.append(av_imovel["trava_mensagem"])
 
+    # GAP-06: cross-check de outorga conjugal para avalistas/garantidores/anuentes
+    # e Carta de Anuência (Anexo 12) quando `participantes[]` estiver presente.
+    raw_participantes = d.get("participantes") or []
+    if raw_participantes:
+        from src import participantes_societario as _ps
+
+        est_soc = _ps.avaliar_estrutura_societaria(d, kpis)
+        for out_it in (est_soc.get("outorga_conjugal") or {}).get("itens") or []:
+            st_out = out_it.get("status")
+            if st_out == "BLOQUEADO_SEM_OUTORGA":
+                alertas_formalizacao.append(
+                    f"{out_it.get('papel')} '{out_it.get('nome')}' sem outorga conjugal obrigatória."
+                )
+            elif st_out in ("PENDENTE_ASSINATURA", "PENDENTE_CONJUGE_E_OUTORGA"):
+                alertas_formalizacao.append(
+                    f"{out_it.get('papel')} '{out_it.get('nome')}' pendente de outorga conjugal."
+                )
+        for an_it in (est_soc.get("carta_anuencia") or {}).get("itens") or []:
+            if an_it.get("origem") == "participante" and an_it.get("carta_anuencia_assinada") is False:
+                alertas_formalizacao.append(
+                    f"Imóvel de terceiros ({an_it.get('nome')}) sem Carta de Anuência (Anexo 12 BASA)."
+                )
+
     # ------------------------------------------------------------------
     # 2. Dedução 1,3× Responsabilidades em Ser no BASA (aba Garant)
     # ------------------------------------------------------------------

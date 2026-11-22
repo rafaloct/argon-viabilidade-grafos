@@ -14,7 +14,9 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 from src import checkup_basa as _checkup_basa
+from src import endividamento_scr as _endividamento_scr
 from src import legal
+from src import participantes_societario as _participantes_societario
 from src import rtc_fonte as _rtc_fonte
 from src import rtc_tables
 
@@ -359,6 +361,47 @@ class MinimumViableProjectInputs:
     tipo_entidade_rural: str = "INDIVIDUAL"  # INDIVIDUAL | CONDOMINIO | PARCERIA | COOPERATIVA | ASSOCIACAO
     condominos_rba_rs: List[Any] = field(default_factory=list)
     quadro_associados_portes: Dict[str, int] = field(default_factory=dict)
+
+    # Cluster 15: Endividamento Prévio SCR (Quadro 12 colunas oficiais BASA) e
+    # Restritivos na Data do Protocolo (GAP-05 — opt-in; defaults vazios
+    # preservam integralmente o Golden Master).
+    # Itens em ``dividas_existentes_scr``:
+    # {"banco", "num_contrato", "valor_contratado_rs", "taxa_juros", "finalidade",
+    #  "imovel_objeto", "garantias_vinculadas", "num_parcelas", "valor_parcela_rs",
+    #  "data_prox_parcela", "saldo_devedor_rs", "data_vencimento_final",
+    #  "basa_sn", "vencido_rs", "prejuizo_rs", "periodicidade_parcela", "tipo_divida"}
+    # ``restritivos``:
+    # {"data_consulta", "data_protocolo", "serasa_ok", "cadin_ok", "ciob_ok",
+    #  "scr_ok", "rating_risco_basa" (AA..H), "tratamento_restricao", "observacoes"}
+    scr_data_base: Optional[str] = None
+    autorizacao_scr_assinada: Optional[bool] = None
+    dividas_existentes_scr: List[Dict[str, Any]] = field(default_factory=list)
+    restritivos: Dict[str, Any] = field(default_factory=dict)
+    deduzir_divida_previa_cfads: bool = True
+
+    # Cluster 16: Multi-Participantes, Árvore Societária (Grupo Econômico) e
+    # Capital Social (GAP-06 — opt-in; defaults vazios preservam o Golden Master).
+    # ``participantes``: [{"cpf_cnpj", "nome", "tipo_pessoa": "PF|PJ",
+    #  "papel": "TITULAR|SOCIO_ADMINISTRADOR|SOCIO|CONJUGE|AVALISTA|COEMITENTE|
+    #   GARANTIDOR|PROPRIETARIO_IMOVEL|ASSISTENCIA_TECNICA|CONDOMINO",
+    #  "cargo_funcao", "telefone", "participacao_pct", "participacao_rs",
+    #  "estado_civil", "regime_bens", "conjuge_nome", "conjuge_cpf",
+    #  "outorga_conjugal_obtida", "carta_anuencia_assinada",
+    #  "nao_servidor_federal", "id_pessoa_basa", "imoveis"}]
+    # ``grupo_economico``: [{"cnpj", "razao_social", "pct_participacao",
+    #  "ingerencia", "rob_anual_rs", "vinculo_societario"}]
+    # ``capital_social``: {"autorizado_rs", "subscrito_rs", "integralizado_rs",
+    #  "tipo_participacao": "QUOTAS|ACOES_ON|ACOES_PN",
+    #  "quantidade_quotas_acoes", "valor_unitario_rs"}
+    participantes: List[Dict[str, Any]] = field(default_factory=list)
+    grupo_economico: List[Dict[str, Any]] = field(default_factory=list)
+    capital_social: Dict[str, Any] = field(default_factory=dict)
+    data_constituicao: Optional[str] = None
+    telefone_contato: Optional[str] = None
+    lucro_liquido_atual_rs: Optional[float] = None
+    patrimonio_liquido_atual_rs: Optional[float] = None
+    dados_bancarios: Dict[str, Any] = field(default_factory=dict)
+    rating_externo: Dict[str, Any] = field(default_factory=dict)
 
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
@@ -1160,12 +1203,32 @@ class FinancialViabilityDAG:
         self._add_node("carta_consulta_total", inv_a_realizar + custo_projeto_total + fin_giro_assoc, ["inv_fixo_a_realizar", "custo_projeto_total", "fin_giro_assoc"])
 
         # Cálculo de EBITDA e Indicadores de Solvência Bancária (ICSD / DSCR)
+        # GAP-05 (opt-in): Endividamento Prévio SCR (Quadro 12 colunas) + Restritivos.
+        # Defaults vazios (dividas_existentes_scr=[], restritivos={}) produzem
+        # servico_divida_previa = [0.0]*n_years e preservam o Golden Master bit a bit.
+        endiv_scr = _endividamento_scr.avaliar_endividamento_scr(
+            inp.dividas_existentes_scr,
+            inp.restritivos,
+            scr_data_base=inp.scr_data_base,
+            autorizacao_scr_assinada=inp.autorizacao_scr_assinada,
+            n_years=n_years,
+            data_protocolo_ref=inp.data_documento or None,
+            deduzir_divida_previa_cfads=inp.deduzir_divida_previa_cfads,
+        )
+        servico_divida_previa = endiv_scr["resumo"]["servico_anual_total_rs"]
+        deducao_scr_ativa = bool(endiv_scr["deduzir_divida_previa_cfads"])
+
         ebitda = [lucro_bruto[t] - (desp_comerciais[t] + desp_adm[t]) for t in range(n_years)]
         servico_divida = [amortizacao[t] + juros_fin[t] for t in range(n_years)]
         icsd_list = []
         for t in range(n_years):
             if servico_divida[t] > 0.01:
-                icsd_val = (ebitda[t] - ir_pago[t]) / servico_divida[t]
+                caixa_ebitda = (
+                    (ebitda[t] - ir_pago[t] - servico_divida_previa[t])
+                    if deducao_scr_ativa
+                    else (ebitda[t] - ir_pago[t])
+                )
+                icsd_val = caixa_ebitda / servico_divida[t]
                 icsd_list.append(round(icsd_val, 2))
             else:
                 icsd_list.append(None)
@@ -1177,13 +1240,32 @@ class FinancialViabilityDAG:
         # --- Aprimoramentos científicos (M27, aditivos): CFADS, TIR FCFF/FCFE ---
         # CFADS (Cash Flow Available for Debt Service): padrão-ouro de DSCR em project
         # finance — inclui a variação de capital de giro (World Bank PPP Guide).
-        cfads = [ebitda[t] - ir_pago[t] - max(0.0, var_cap_giro[t]) for t in range(n_years)]
+        # Em modo opt-in GAP-05 (quando dividas_existentes_scr é informado com
+        # deduzir_divida_previa_cfads=True), o serviço da dívida prévia SCR é
+        # deduzido do CFADS / CAPAG antes de aferir a folga para a nova operação.
+        cfads_antes_scr = [ebitda[t] - ir_pago[t] - max(0.0, var_cap_giro[t]) for t in range(n_years)]
+        cfads = (
+            [cfads_antes_scr[t] - servico_divida_previa[t] for t in range(n_years)]
+            if deducao_scr_ativa
+            else list(cfads_antes_scr)
+        )
         icsd_cfads_list = [
             round(cfads[t] / servico_divida[t], 2) if servico_divida[t] > 0.01 else None
             for t in range(n_years)
         ]
         icsd_cfads_validos = [x for x in icsd_cfads_list if x is not None]
         media_icsd_cfads = round(sum(icsd_cfads_validos) / len(icsd_cfads_validos), 2) if icsd_cfads_validos else 0.0
+
+        icsd_capag_consolidado_list = (
+            [
+                round(cfads_antes_scr[t] / (servico_divida[t] + servico_divida_previa[t]), 2)
+                if (servico_divida[t] + servico_divida_previa[t]) > 0.01
+                else None
+                for t in range(n_years)
+            ]
+            if deducao_scr_ativa
+            else []
+        )
 
         # Política de crédito DSCR (M-aditivo): confronta a série ano a ano com o
         # piso exigido (default 1,30 — praxe FNO/BNDES). Usa a série ICSD-CFADS
@@ -1592,6 +1674,16 @@ class FinancialViabilityDAG:
             "margem_ebitda_media_pct": round(sum(margens_ebitda) / len(margens_ebitda) * 100.0, 1) if margens_ebitda else 0.0,
             "margem_liquida_media_pct": round(sum(margens_liquidas) / len(margens_liquidas) * 100.0, 1) if margens_liquidas else 0.0,
             "invariante_usos_fontes_residuo_rs": round(abs(usos_totais - (fin_total + rec_terceiros_giro + aporte_proprio_total)), 4),
+            **(
+                {
+                    "deducao_scr_ativa": True,
+                    "cfads_antes_scr_rs": [round(x, 2) for x in cfads_antes_scr],
+                    "servico_divida_previa_scr_rs": [round(x, 2) for x in servico_divida_previa],
+                    "icsd_capag_consolidado_ano_a_ano": icsd_capag_consolidado_list,
+                }
+                if deducao_scr_ativa
+                else {}
+            ),
         }
 
         trilha_auditoria = [
@@ -1747,7 +1839,10 @@ class FinancialViabilityDAG:
                 possui_inovacao_pdi=inp.possui_inovacao_pdi,
                 rob_ano1=rob[0],
                 rob_grupo_economico_rs=inp.rob_grupo_economico_rs,
-                empresas_grupo_economico=inp.empresas_grupo_economico,
+                empresas_grupo_economico=_participantes_societario.merge_grupo_economico(
+                    inp.grupo_economico,
+                    inp.empresas_grupo_economico,
+                ),
                 atividade_rural_rabap=inp.atividade_rural_rabap,
                 atividade_rural_redutor_50=inp.atividade_rural_redutor_50,
                 outras_receitas_rurais_rs=inp.outras_receitas_rurais_rs,
@@ -1796,6 +1891,8 @@ class FinancialViabilityDAG:
                 "arestas_ativas": len(self.edges),
             },
         }
+        # GAP-05 (aditivo/opt-in): Quadro SCR 12 colunas e restritivos na data do protocolo.
+        out["endividamento_scr"] = endiv_scr
         # GAP-02 (aditivo/consultivo): Check_up BASA com as 12 travas oficiais e
         # comprometimento da disponibilidade bruta (≤ 70% FNO / ≤ 80% PRONAF).
         # Não altera nenhum cálculo do Golden Master (piso_dscr=1,30 preservado).
@@ -1807,6 +1904,9 @@ class FinancialViabilityDAG:
             checkup["travas_por_codigo"]["comprometimento_disponibilidade_bruta"]["veredito"]
         )
         out["checkup_basa"] = checkup
+        # GAP-06 (aditivo/opt-in): Multi-participantes, árvore societária,
+        # capital social, outorga conjugal, Carta de Anuência e FIP_CONTROPER.
+        out["estrutura_societaria"] = _participantes_societario.avaliar_estrutura_societaria(inp, out)
         return out
 
     def build_graph_payload(self, result: Dict[str, Any]) -> Dict[str, Any]:

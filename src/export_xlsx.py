@@ -16,7 +16,7 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from src import checklist_documental, checkup_basa, despacho_agencia, guia_banco, opportunities
+from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities
 
 # Cores institucionais bancárias
 COLOR_HEADER_BG = "0D3B2E"  # Verde Petróleo escuro (FNO / Gov TO)
@@ -713,6 +713,20 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     )
     _add_thin_borders(ws_solv, row_basa - 1, row_basa, 1, 5)
 
+    if solvencia.get("deducao_scr_ativa"):
+        row_scr_note = row_basa + 2
+        ws_solv.merge_cells(f"A{row_scr_note}:E{row_scr_note}")
+        serv_prev = solvencia.get("servico_divida_previa_scr_rs") or []
+        _apply_text_cell(
+            ws_solv.cell(row=row_scr_note, column=1),
+            (
+                f"Nota SCR (GAP-05): Serviço anual da dívida prévia SCR deduzido do CFADS/CAPAG "
+                f"(total horizonte: R$ {sum(float(x or 0.0) for x in serv_prev):,.2f} — ver aba 'Quadro SCR')."
+            ),
+            bold=True,
+            color=COLOR_HEADER_BG,
+        )
+
     _auto_fit_columns(ws_solv)
 
     # 6b. ABA CHECK_UP BASA (12 Travas Oficiais — GAP-02)
@@ -795,6 +809,202 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     ws_ck.column_dimensions["B"].width = 38
     ws_ck.column_dimensions["D"].width = 40
     ws_ck.column_dimensions["F"].width = 60
+
+    # 6c. ABA QUADRO SCR — Endividamento Prévio (12 Colunas Oficiais) & Restritivos (GAP-05)
+    scr_data = result.get("endividamento_scr")
+    if not isinstance(scr_data, dict):
+        scr_data = endividamento_scr.avaliar_endividamento_scr(
+            getattr(inputs, "dividas_existentes_scr", None),
+            getattr(inputs, "restritivos", None),
+            scr_data_base=getattr(inputs, "scr_data_base", None),
+            autorizacao_scr_assinada=getattr(inputs, "autorizacao_scr_assinada", None),
+            data_protocolo_ref=getattr(inputs, "data_documento", None) or None,
+            deduzir_divida_previa_cfads=bool(getattr(inputs, "deduzir_divida_previa_cfads", True)),
+        )
+    scr_resumo = scr_data.get("resumo") or {}
+    scr_rest = scr_data.get("restritivos") or {}
+    scr_dividas = scr_data.get("dividas") or []
+
+    ws_scr = wb.create_sheet(title="Quadro SCR")
+    ws_scr.views.sheetView[0].showGridLines = True
+
+    ws_scr.merge_cells("A1:O1")
+    _apply_header_style(
+        ws_scr["A1"],
+        "QUADRO DE ENDIVIDAMENTO — SCR (12 COLUNAS OFICIAIS BASA) E RESTRITIVOS NA DATA DO PROTOCOLO",
+        bg_color=COLOR_HEADER_BG, font_size=12,
+    )
+    ws_scr.row_dimensions[1].height = 24
+
+    ws_scr.merge_cells("A2:O2")
+    _apply_header_style(
+        ws_scr["A2"],
+        (
+            f"Data-Base SCR: {scr_data.get('scr_data_base') or 'Não informada'} | "
+            f"Contratos: {scr_resumo.get('qtd_contratos', 0)} (BASA: {scr_resumo.get('qtd_contratos_basa', 0)}) | "
+            f"Saldo Devedor Total: R$ {float(scr_resumo.get('saldo_devedor_total_rs') or 0.0):,.2f} | "
+            f"Dedução CFADS/CAPAG: {'ATIVA' if scr_data.get('deduzir_divida_previa_cfads') else 'INATIVA'} | "
+            f"Restritivos: {'BLOQUEADO' if scr_rest.get('bloqueado_protocolo') else 'APTO'}"
+        ),
+        bg_color=COLOR_SUBHEADER_BG, font_size=10, bold=False,
+    )
+    ws_scr.row_dimensions[2].height = 20
+
+    scr_headers = [
+        "BANCO",
+        "Nº CONTRATO",
+        "VALOR (R$)",
+        "TAXA DE JUROS (% a.a.)",
+        "FINALIDADE",
+        "IMÓVEL OBJETO DO CRÉDITO",
+        "GARANTIAS VINCULADAS",
+        "NÚMERO DE PARCELAS",
+        "VALOR DA PARCELA (R$)",
+        "DATA PRÓX. PARCELA",
+        "SALDO DEVEDOR (R$)",
+        "DATA VENCIMENTO FINAL",
+        "BASA (S/N)",
+        "VENCIDO (R$)",
+        "PREJUÍZO (R$)",
+    ]
+    for col_i, h in enumerate(scr_headers, start=1):
+        _apply_header_style(ws_scr.cell(row=4, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=9)
+    ws_scr.row_dimensions[4].height = 22
+
+    scr_row = 5
+    if scr_dividas:
+        for d in scr_dividas:
+            _apply_text_cell(ws_scr.cell(row=scr_row, column=1), str(d.get("banco") or "-"), bold=True)
+            _apply_text_cell(ws_scr.cell(row=scr_row, column=2), str(d.get("num_contrato") or "-"), align="center")
+            _apply_currency_cell(ws_scr.cell(row=scr_row, column=3), float(d.get("valor_contratado_rs") or 0.0))
+            _apply_percent_cell(ws_scr.cell(row=scr_row, column=4), float(d.get("taxa_juros") or 0.0) / 100.0)
+            _apply_text_cell(ws_scr.cell(row=scr_row, column=5), str(d.get("finalidade") or "-"))
+            _apply_text_cell(ws_scr.cell(row=scr_row, column=6), str(d.get("imovel_objeto") or "-"))
+            _apply_text_cell(ws_scr.cell(row=scr_row, column=7), str(d.get("garantias_vinculadas") or "-"))
+            c_np = ws_scr.cell(row=scr_row, column=8)
+            c_np.value = int(d.get("num_parcelas") or 0)
+            c_np.alignment = Alignment(horizontal="center", vertical="center")
+            _apply_currency_cell(ws_scr.cell(row=scr_row, column=9), float(d.get("valor_parcela_rs") or 0.0))
+            _apply_text_cell(ws_scr.cell(row=scr_row, column=10), str(d.get("data_prox_parcela") or "-"), align="center")
+            _apply_currency_cell(ws_scr.cell(row=scr_row, column=11), float(d.get("saldo_devedor_rs") or 0.0), bold=True)
+            _apply_text_cell(ws_scr.cell(row=scr_row, column=12), str(d.get("data_vencimento_final") or "-"), align="center")
+            _apply_text_cell(
+                ws_scr.cell(row=scr_row, column=13),
+                "Sim" if d.get("basa_sn") else "Não",
+                bold=bool(d.get("basa_sn")),
+                align="center",
+            )
+            _apply_currency_cell(ws_scr.cell(row=scr_row, column=14), float(d.get("vencido_rs") or 0.0))
+            _apply_currency_cell(ws_scr.cell(row=scr_row, column=15), float(d.get("prejuizo_rs") or 0.0))
+            scr_row += 1
+        # Linha de Total
+        total_fill = PatternFill(start_color=COLOR_ACCENT_BG, end_color=COLOR_ACCENT_BG, fill_type="solid")
+        _apply_text_cell(ws_scr.cell(row=scr_row, column=1), "TOTAL GERAL SCR", bold=True)
+        for ci in (2, 4, 5, 6, 7, 8, 9, 10, 12):
+            _apply_text_cell(ws_scr.cell(row=scr_row, column=ci), "-", align="center")
+        _apply_currency_cell(ws_scr.cell(row=scr_row, column=3), float(scr_resumo.get("valor_contratado_total_rs") or 0.0), bold=True)
+        _apply_currency_cell(ws_scr.cell(row=scr_row, column=11), float(scr_resumo.get("saldo_devedor_total_rs") or 0.0), bold=True)
+        _apply_text_cell(ws_scr.cell(row=scr_row, column=13), f"BASA: {scr_resumo.get('qtd_contratos_basa', 0)}", bold=True, align="center")
+        _apply_currency_cell(ws_scr.cell(row=scr_row, column=14), float(scr_resumo.get("total_vencido_rs") or 0.0), bold=True)
+        _apply_currency_cell(ws_scr.cell(row=scr_row, column=15), float(scr_resumo.get("total_prejuizo_rs") or 0.0), bold=True)
+        for ci in range(1, 16):
+            ws_scr.cell(row=scr_row, column=ci).fill = total_fill
+        _add_thin_borders(ws_scr, 4, scr_row, 1, 15)
+    else:
+        ws_scr.merge_cells(f"A{scr_row}:O{scr_row}")
+        _apply_text_cell(
+            ws_scr.cell(row=scr_row, column=1),
+            "Nenhuma operação de crédito prévia declarada no SCR (R$ 0,00 em ser — confirmar com extrato SCR/Bacen na data do protocolo).",
+            align="center",
+        )
+        _add_thin_borders(ws_scr, 4, scr_row, 1, 15)
+
+    # Tabela 2: Projeção anual do serviço da dívida prévia SCR (CFADS/CAPAG)
+    scr_row += 2
+    serv_scr_anual = scr_resumo.get("servico_anual_total_rs") or []
+    juros_scr_anual = scr_resumo.get("juros_anuais_previos_rs") or []
+    amort_scr_anual = scr_resumo.get("amortizacao_anual_previa_rs") or []
+    if serv_scr_anual:
+        n_scr_y = len(serv_scr_anual)
+        ws_scr.merge_cells(start_row=scr_row, start_column=1, end_row=scr_row, end_column=n_scr_y + 2)
+        _apply_header_style(
+            ws_scr.cell(row=scr_row, column=1),
+            "PROJEÇÃO ANUAL DO SERVIÇO DA DÍVIDA PRÉVIA (SCR) — IMPACTO NO CFADS / CAPAG",
+            bg_color=COLOR_SUBHEADER_BG, font_size=10,
+        )
+        scr_row += 1
+        _apply_header_style(ws_scr.cell(row=scr_row, column=1), "Rubrica SCR (R$)", bg_color=COLOR_SUBHEADER_BG, font_size=9)
+        for ti in range(n_scr_y):
+            _apply_header_style(ws_scr.cell(row=scr_row, column=2 + ti), f"Ano {ti + 1}", bg_color=COLOR_SUBHEADER_BG, font_size=9)
+        _apply_header_style(ws_scr.cell(row=scr_row, column=2 + n_scr_y), "Total Horizonte", bg_color=COLOR_SUBHEADER_BG, font_size=9)
+        t2_start = scr_row
+        scr_row += 1
+        t2_fill = PatternFill(start_color=COLOR_ACCENT_BG, end_color=COLOR_ACCENT_BG, fill_type="solid")
+        for rot, serie in (
+            ("Juros de contratos prévios (CAPAG!R17)", juros_scr_anual),
+            ("Amortizações de contratos prévios (CAPAG!R30)", amort_scr_anual),
+            ("Serviço Total da Dívida Prévia (SCR)", serv_scr_anual),
+        ):
+            is_tot = rot.startswith("Serviço Total")
+            _apply_text_cell(ws_scr.cell(row=scr_row, column=1), rot, bold=is_tot)
+            for ti in range(n_scr_y):
+                _apply_currency_cell(ws_scr.cell(row=scr_row, column=2 + ti), float(serie[ti] if ti < len(serie) else 0.0), bold=is_tot)
+            _apply_currency_cell(ws_scr.cell(row=scr_row, column=2 + n_scr_y), float(sum(serie)), bold=True)
+            if is_tot:
+                for ci in range(1, n_scr_y + 3):
+                    ws_scr.cell(row=scr_row, column=ci).fill = t2_fill
+            scr_row += 1
+        _add_thin_borders(ws_scr, t2_start, scr_row - 1, 1, n_scr_y + 2)
+        scr_row += 1
+
+    # Tabela 3: Restritivos na Data do Protocolo & Rating BASA (AA..H)
+    ws_scr.merge_cells(f"A{scr_row}:E{scr_row}")
+    _apply_header_style(
+        ws_scr.cell(row=scr_row, column=1),
+        "RESTRITIVOS NA DATA DO PROTOCOLO E RATING DE RISCO BASA (AA–H)",
+        bg_color=COLOR_SUBHEADER_BG, font_size=10,
+    )
+    t3_start = scr_row
+    scr_row += 1
+
+    def _fmt_flag_xlsx(v: Any) -> str:
+        if v is True:
+            return "Nada Consta (OK)"
+        if v is False:
+            return "RESTRIÇÃO ATIVA"
+        return "Não informado"
+
+    rating_xl = scr_rest.get("rating_risco_basa") or "Não informado"
+    red_xl = scr_rest.get("rating_redutor_pct")
+    if isinstance(red_xl, (int, float)):
+        rating_xl = f"{rating_xl} (redutor {red_xl:.0f}%)"
+
+    rest_rows_xl = [
+        ("Data da Consulta Restritiva", str(scr_rest.get("data_consulta") or "Não informada")),
+        ("Data de Referência do Protocolo", str(scr_rest.get("data_protocolo") or "-")),
+        ("Consulta na Data do Protocolo", "Sim" if scr_rest.get("consulta_na_data_protocolo") is True else ("NÃO (reconsultar no dia)" if scr_rest.get("consulta_vencida") else "Não informada")),
+        ("SERASA", _fmt_flag_xlsx(scr_rest.get("serasa_ok"))),
+        ("CADIN", _fmt_flag_xlsx(scr_rest.get("cadin_ok"))),
+        ("CIOB", _fmt_flag_xlsx(scr_rest.get("ciob_ok"))),
+        ("SCR — Trava Vencido + Prejuízo > 0 (SCR_SN)", f"{scr_rest.get('scr_sn', 'Não')} (R$ {float(scr_resumo.get('soma_vencido_prejuizo_rs') or 0.0):,.2f})"),
+        ("Rating de Risco BASA (AA–H)", rating_xl),
+        ("Situação para Protocolo", "BLOQUEADO" if scr_rest.get("bloqueado_protocolo") else "APTO"),
+    ]
+    for lbl, val_txt in rest_rows_xl:
+        _apply_text_cell(ws_scr.cell(row=scr_row, column=1), lbl, bold=True)
+        ws_scr.merge_cells(f"B{scr_row}:E{scr_row}")
+        st_col = "EF4444" if ("BLOQUEADO" in val_txt or "RESTRIÇÃO" in val_txt or "Sim (" in val_txt) else (COLOR_GREEN_TXT if val_txt in ("APTO", "Nada Consta (OK)", "Sim") else "000000")
+        _apply_text_cell(ws_scr.cell(row=scr_row, column=2), val_txt, bold=(lbl == "Situação para Protocolo"), color=st_col)
+        scr_row += 1
+    _add_thin_borders(ws_scr, t3_start, scr_row - 1, 1, 5)
+
+    scr_row += 1
+    ws_scr.merge_cells(f"A{scr_row}:O{scr_row}")
+    c_scr_src = ws_scr.cell(row=scr_row, column=1)
+    c_scr_src.value = f"Fonte normativa: {scr_data.get('fonte_normativa', '')}"
+    c_scr_src.font = Font(name=FONT_NAME, size=9, italic=True)
+
+    _auto_fit_columns(ws_scr, max_cols=15)
 
     anos_dre = dre.get("anos", list(range(1, len(projecao.get("rob_rs", [])) + 1))) or [1, 2, 3, 4, 5, 6]
 
