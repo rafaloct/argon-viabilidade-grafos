@@ -957,5 +957,22 @@
   "evidencias": "pytest -q => 1603 passed, 32 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); 1 xfail AUD-MET-10 removido; smoke: NaN => bloqueio+alerta, 'R$ 1.500' => trava ativa, '22/13/2026' => consulta_vencida, futura => consulta_vencida",
   "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; motor deterministico)",
   "commit": "4a10883"
+ },
+ "fix_met_17_dois_dscrs_explicitos": {
+  "escopo": "FIX-MET-17 (fila, P0 #backend) — AUD-MET-17 + MOTOR §6.2: solvencia_bancaria.politica tinha um unico 'aprovado' (piso interno 1,30x) que podia ser True com Check_up BASA oficial 'Insatisfatorio' (DSCR 1,32 / comprometimento 75,76% > 70%); textos de ajuda/UI afirmavam '130%' e '1,30x' como regra unica.",
+  "causa_raiz": [
+   "politica['aprovado'] media so o piso interno; a trava oficial de comprometimento nunca entrava no veredito consolidado",
+   "constantes normativas duplicadas em checkup_basa/despacho_agencia e textos hardcoded em coach/contextual_help/plain_language/static_index/documents/export_xlsx",
+   "despacho_agencia lia a chave inexistente 'piso_dscr_aplicado' (fallback morto 1,30)"
+  ],
+  "entregue": [
+   "engine: politica ganha aprovado_politica_interna, aprovado_checkup_basa e piso_dscr_basa_equivalente; 'aprovado' vira sinal consolidado (AND); parecer_solvencia_comite nomeia os dois vereditos quando divergem; status_aprovacao parametrizado",
+   "legal: fonte unica de constantes (PISO_DSCR_POLITICA_INTERNA_PADRAO=1,30; tetos comprometimento FNO 70%/PRONAF 80%; DSCR equivalentes 1,43/1,25; pisos garantia 130%/100%/167%/faixas PRONAF) + resumo_piso_cobertura_garantia_linha(); aliases em checkup_basa e despacho_agencia",
+   "credit_review: resumo.dscr_vereditos (dois vereditos + consolidado) e linha 'Vereditos DSCR' no parecer markdown",
+   "coach: insight DSCR distingue qual padrao reprovou (interno, BASA ou ambos); contextual_help/plain_language/static_index/documents/export_xlsx: textos por linha; SPA mostra badges separados (politica x Check_up BASA); despacho le 'piso_dscr' real"
+  ],
+  "evidencias": "pytest -q => 1605 passed, 31 xfailed; python -m src.cli --self-test => exit 0 (Golden Master intacto); xfail strict AUD-MET-11 removido; smoke preco=2,053 => DSCR 1,32 / comprometimento 75,76% => interna True, BASA False, consolidado False (motor+resumo+markdown); card GARANTIAS e tooltip ICSD sem regra unica",
+  "consumo_aws": "US$ 0 (sem Bedrock/Textract/S3; motor deterministico)",
+  "commit": "c0d8b6b"
  }
 }
