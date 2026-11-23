@@ -3417,6 +3417,19 @@
         <div id="subViewMunicipalities">
           <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
             <input type="text" id="munSearchInput" placeholder="Buscar município ou vocação (ex: grãos, frigorífico, turismo)..." style="flex: 1;" oninput="filterMunicipalities()">
+            <select id="munVocacaoTagSelect" onchange="filterMunicipalities()" style="width: 230px;" aria-label="Filtrar por vocação produtiva">
+              <option value="">Todas as Vocações</option>
+              <option value="graos_soja_milho">Grãos e Fibras (MATOPIBA)</option>
+              <option value="pecuaria_corte_leite">Pecuária (Corte e Leite)</option>
+              <option value="piscicultura_pesca">Piscicultura e Pesca</option>
+              <option value="agroindustria_alimentos">Agroindústria e Alimentos</option>
+              <option value="irrigacao_fruticultura">Irrigação e Fruticultura</option>
+              <option value="silvicultura_bioeconomia">Silvicultura e Bioeconomia</option>
+              <option value="energia_solar_renovavel">Energia Solar e Renovável</option>
+              <option value="logistica_armazenagem">Logística e Armazenagem</option>
+              <option value="turismo_ecoturismo">Turismo e Ecoturismo</option>
+              <option value="industria_servicos_urbanos">Indústria, Comércio e Serviços</option>
+            </select>
             <select id="munRegionSelect" onchange="filterMunicipalities()" style="width: 200px;">
               <option value="">Todas as Regiões</option>
               <option value="Bico do Papagaio">Bico do Papagaio</option>
@@ -7687,28 +7700,62 @@
       }
     }
 
+    const VOCACAO_TAG_LABELS = {
+      graos_soja_milho: 'Grãos e Fibras (MATOPIBA)',
+      pecuaria_corte_leite: 'Pecuária (Corte e Leite)',
+      piscicultura_pesca: 'Piscicultura e Pesca',
+      agroindustria_alimentos: 'Agroindústria e Alimentos',
+      irrigacao_fruticultura: 'Irrigação e Fruticultura',
+      silvicultura_bioeconomia: 'Silvicultura e Bioeconomia',
+      energia_solar_renovavel: 'Energia Solar e Renovável',
+      logistica_armazenagem: 'Logística e Armazenagem',
+      turismo_ecoturismo: 'Turismo e Ecoturismo',
+      industria_servicos_urbanos: 'Indústria, Comércio e Serviços',
+    };
+
+    function _vocacaoTagsHtml(tags) {
+      if (!Array.isArray(tags) || !tags.length) return '';
+      return tags.map(t => {
+        const lbl = VOCACAO_TAG_LABELS[t] || t;
+        return html`<span class="badge" style="background: rgba(180,101,35,0.12); color: #7C4111; font-size: 0.7rem; margin: 0 0.25rem 0.25rem 0;">${lbl}</span>`;
+      }).join('');
+    }
+
     async function filterMunicipalities() {
       const reg = document.getElementById('munRegionSelect').value;
+      const vocSel = document.getElementById('munVocacaoTagSelect');
+      const vocTag = vocSel ? vocSel.value : '';
       const search = document.getElementById('munSearchInput').value;
       const grid = document.getElementById('municipalitiesGrid');
       
       let url = '/territorial/municipalities?';
       if (reg) url += `region=${encodeURIComponent(reg)}&`;
+      if (vocTag) url += `vocacao_tag=${encodeURIComponent(vocTag)}&`;
       if (search) url += `search=${encodeURIComponent(search)}&`;
 
       try {
         const resp = await fetch(url);
         const data = await parseJsonResponse(resp);
+        if (Array.isArray(data.vocacao_taxonomia)) {
+          data.vocacao_taxonomia.forEach(t => {
+            if (t && t.id && t.label) VOCACAO_TAG_LABELS[t.id] = t.label;
+          });
+        }
         grid.innerHTML = '';
 
         const muns = data.municipalities || [];
-        if (!reg && !search) {
+        if (!reg && !vocTag && !search) {
           const cov = data.cobertura || {};
           const totalMapeados = cov.mapeados_ricos ?? muns.length;
           const totalIbge = cov.total_ibge ?? 139;
           const prioritarios = muns.filter(m => m.prioritario_fno).length;
           document.getElementById('munCoverageKpi').innerText = `${totalMapeados}/${totalIbge} mapeados`;
           document.getElementById('munPrioritariosKpi').innerText = `${prioritarios} Municípios`;
+        }
+
+        if (!muns.length) {
+          grid.innerHTML = html`<div class="card" style="grid-column: 1 / -1; text-align: center; color: var(--text-muted);">Nenhum município encontrado para os filtros selecionados.</div>`;
+          return;
         }
 
         const parts = [];
@@ -7718,6 +7765,7 @@
             : m.prioritario_fno 
             ? '<span class="badge" style="background: rgba(46,111,64,0.15); color: #2E6F40;">FNO até 100% (PNDR)</span>'
             : '<span class="badge" style="background: rgba(27,77,79,0.15); color: #1B4D4F;">Pólo FNO (80%)</span>';
+          const vocTagsFrag = _vocacaoTagsHtml(m.vocacao_tags);
           
           parts.push(html`
             <div class="card">
@@ -7727,6 +7775,7 @@
               </div>
               <div style="margin: 0.35rem 0;">${rawHtml(priorBadge)}</div>
               <p style="font-size: 0.85rem; color: #5C4E42;"><strong>Vocação:</strong> ${m.vocacao_principal}</p>
+              ${vocTagsFrag ? rawHtml(html`<div style="margin-top: 0.35rem; display: flex; flex-wrap: wrap;">${rawHtml(vocTagsFrag)}</div>`) : ''}
               <div style="margin-top: 0.5rem; font-size: 0.78rem; color: #1B4D4F;">
                 Incentivos: ${(m.incentivos_estaduais || []).join(', ')}
               </div>
@@ -7986,7 +8035,8 @@
               <div class="value purple" style="font-size: 1.1rem;">${opps.length} Programas</div>
             </div>
           </div>
-          <p style="font-size: 0.88rem; color: #5C4E42; margin-bottom: 1rem;"><strong>Vocação Principal:</strong> ${escapeHtml(mun.vocacao_principal)}</p>
+          <p style="font-size: 0.88rem; color: #5C4E42; margin-bottom: 0.5rem;"><strong>Vocação Principal:</strong> ${escapeHtml(mun.vocacao_principal)}</p>
+          ${Array.isArray(mun.vocacao_tags) && mun.vocacao_tags.length ? rawHtml(html`<div style="margin-bottom: 1rem; display: flex; flex-wrap: wrap;">${rawHtml(_vocacaoTagsHtml(mun.vocacao_tags))}</div>`) : ''}
           <h4 style="color: var(--text); font-size: 0.95rem; margin-bottom: 0.5rem;">Linhas, Emendas e Fomento Elegíveis para ${escapeHtml(nome)}:</h4>
           <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
         `;
