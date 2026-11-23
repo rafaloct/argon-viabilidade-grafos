@@ -5,9 +5,12 @@ Fallback embutido: resumo dos vetores descritos no AGENTS.md, secao 2.
 """
 
 from __future__ import annotations
+from functools import lru_cache
+import json
+from pathlib import Path
 import time
 import unicodedata
-from typing import Optional
+from typing import Optional, Union
 
 import httpx
 
@@ -359,8 +362,68 @@ def _merge_municipios_ibge(
                 existente["codigo_ibge"] = item.get("id")
         else:
             novos.append(_registro_ibge_apenas(item, origem=origem))
+
+    # Completa codigo_ibge offline via ativo estatico versionado (zero fetch live)
+    geo_codes = _offline_codigo_ibge_by_key()
+    for rec in merged:
+        if rec.get("codigo_ibge") is None:
+            code = geo_codes.get(_chave_nome(rec["nome"]))
+            if code is not None:
+                rec["codigo_ibge"] = code
+
     merged.extend(sorted(novos, key=lambda r: r["nome"]))
     return merged
+
+
+# ==============================================================================
+# ATIVOS GEOGRÁFICOS ESTÁTICOS VERSIONADOS (IBGE Malhas v3 — zero fetch live)
+# ==============================================================================
+
+GEO_STATIC_DIR = Path(__file__).resolve().parent / "static" / "geo"
+TO_MUNICIPIOS_GEOJSON_PATH = GEO_STATIC_DIR / "to_municipios.geojson"
+TO_CENTROIDES_JSON_PATH = GEO_STATIC_DIR / "to_centroides.json"
+
+
+@lru_cache(maxsize=1)
+def load_to_centroides() -> dict:
+    """Carrega offline ``src/static/geo/to_centroides.json`` (zero fetch em runtime)."""
+    return json.loads(TO_CENTROIDES_JSON_PATH.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
+def load_to_municipios_geojson() -> dict:
+    """Carrega offline ``src/static/geo/to_municipios.geojson`` (zero fetch em runtime)."""
+    return json.loads(TO_MUNICIPIOS_GEOJSON_PATH.read_text(encoding="utf-8"))
+
+
+def _offline_codigo_ibge_by_key() -> dict[str, int]:
+    if not TO_CENTROIDES_JSON_PATH.is_file():
+        return {}
+    try:
+        payload = load_to_centroides()
+    except Exception:  # noqa: BLE001
+        return {}
+    return {
+        _chave_nome(item["nome"]): int(item["codigo_ibge"])
+        for item in payload.get("municipios", [])
+        if item.get("nome") and item.get("codigo_ibge") is not None
+    }
+
+
+def get_municipality_geo(codigo_ibge_or_name: Union[int, str]) -> Optional[dict]:
+    """Busca bbox e label_point oficiais de um município no ativo estático offline."""
+    payload = load_to_centroides()
+    municipios = payload.get("municipios", [])
+    target = str(codigo_ibge_or_name).strip()
+    if target.isdigit():
+        for item in municipios:
+            if str(item.get("codigo_ibge")) == target or item.get("codarea") == target:
+                return item
+    key = _chave_nome(target)
+    for item in municipios:
+        if _chave_nome(item.get("nome", "")) == key:
+            return item
+    return None
 
 
 def reset_municipios_cache() -> None:
