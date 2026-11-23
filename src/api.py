@@ -3158,14 +3158,19 @@ def processo_despacho_preparado(
 def territorial_municipalities(
     region: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
+    vocacao_tag: Optional[str] = Query(None),
 ) -> dict:
     """Observatório Territorial dos 139 municípios do Tocantins (Milestone M16)."""
-    items = territorial.get_municipalities(region=region, search=search)
+    items = territorial.get_municipalities(
+        region=region, search=search, vocacao_tag=vocacao_tag
+    )
     return {
         "total": len(items),
         "cobertura": territorial.get_municipalities_coverage(),
         "region_filter": region,
         "search_filter": search,
+        "vocacao_tag_filter": vocacao_tag,
+        "vocacao_taxonomia": territorial.list_vocacao_taxonomia(),
         "municipalities": items,
     }
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 from functools import lru_cache
 import json
 from pathlib import Path
+import re
 import time
 import unicodedata
 from typing import Optional, Union
@@ -249,6 +250,149 @@ MUNICIPALITIES_DATA: list[dict] = [
 
 
 # ==============================================================================
+# TAXONOMIA CONTROLADA DE VOCAÇÕES PRODUTIVAS (FILA-TAX-02, Spec §5.1)
+# ==============================================================================
+
+VOCACAO_TAXONOMIA: tuple[dict[str, str], ...] = (
+    {
+        "id": "graos_soja_milho",
+        "label": "Grãos e Fibras (MATOPIBA)",
+        "descricao": "Grãos e fibras — soja, milho, sorgo e arroz (eixo MATOPIBA)",
+    },
+    {
+        "id": "pecuaria_corte_leite",
+        "label": "Pecuária (Corte e Leite)",
+        "descricao": "Pecuária bovina de corte, leite, caprinocultura e avicultura",
+    },
+    {
+        "id": "piscicultura_pesca",
+        "label": "Piscicultura e Pesca",
+        "descricao": "Aquicultura (tambaqui/peixes nativos) e pesca",
+    },
+    {
+        "id": "agroindustria_alimentos",
+        "label": "Agroindústria e Alimentos",
+        "descricao": "Frigoríficos, laticínios, beneficiamento de grãos, mandioca e frutas",
+    },
+    {
+        "id": "irrigacao_fruticultura",
+        "label": "Irrigação e Fruticultura",
+        "descricao": "Polos irrigados (Formoso, Lagoa da Confusão, Manuel Alves) e fruticultura",
+    },
+    {
+        "id": "silvicultura_bioeconomia",
+        "label": "Silvicultura e Bioeconomia",
+        "descricao": "Florestas plantadas, extrativismo sustentável, iLPF e bioeconomia",
+    },
+    {
+        "id": "energia_solar_renovavel",
+        "label": "Energia Solar e Renovável",
+        "descricao": "GD fotovoltaica, biomassa, bioenergia/etanol e geração hidrelétrica",
+    },
+    {
+        "id": "logistica_armazenagem",
+        "label": "Logística e Armazenagem",
+        "descricao": "Silos, armazéns, terminais intermodais e transporte rodoviário/ferroviário/portuário",
+    },
+    {
+        "id": "turismo_ecoturismo",
+        "label": "Turismo e Ecoturismo",
+        "descricao": "Jalapão, Cantão, Serras Gerais, Ilha do Bananal, praias fluviais e patrimônio",
+    },
+    {
+        "id": "industria_servicos_urbanos",
+        "label": "Indústria, Comércio e Serviços",
+        "descricao": "Manufatura urbana, mineração, comércio, serviços, inovação e gestão pública",
+    },
+)
+
+VALID_VOCACAO_TAGS: frozenset[str] = frozenset(t["id"] for t in VOCACAO_TAXONOMIA)
+
+_VOCACAO_TAG_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "graos_soja_milho",
+        re.compile(r"\b(soja|milho|sorgo|graos|matopiba|arroz|arrozeira)\b"),
+    ),
+    (
+        "pecuaria_corte_leite",
+        re.compile(
+            r"\b(pecuaria|agropecuaria|bovina|bovino|leite|leiteira|caprina|gado|rebanho|confinamento)\b"
+        ),
+    ),
+    (
+        "piscicultura_pesca",
+        re.compile(r"\b(piscicultura|pesca|aquicultura|tanques-rede)\b"),
+    ),
+    (
+        "agroindustria_alimentos",
+        re.compile(
+            r"\b(agroindustria|agroindustrial|frigorificos?|laticinios?|queijos?|esmagamento|racoes|mel|derivados do leite|derivados de mandioca|mandiocultura|mandioca|bunge|farinha)\b"
+        ),
+    ),
+    (
+        "irrigacao_fruticultura",
+        re.compile(
+            r"\b(irrigad[oa]|irrigacao|fruticultura|abacaxi|melancia|cultivos de ciclo curto)\b"
+        ),
+    ),
+    (
+        "silvicultura_bioeconomia",
+        re.compile(
+            r"\b(silvicultura|extrativismo|extracao sustentavel|babacu|buriti|agroecologia|agrofloresta|capim dourado|xerente|kraho|quilombolas?|quilombos)\b"
+        ),
+    ),
+    (
+        "energia_solar_renovavel",
+        re.compile(
+            r"\b(energia|hidreletrica|uhe|etanol|sucroalcooleiro|solar|fotovoltaica|biomassa|bioenergia)\b"
+        ),
+    ),
+    (
+        "logistica_armazenagem",
+        re.compile(
+            r"\b(terminal|ferroviari[oa]|ferrovia|fns|silos|armazenagem|armazenamento|rodoviari[oa]|viario|logistica|logistico|distribuicao|ponte|patio integrador|transbordo|br-153|br-226|conexao com imperatriz)\b"
+        ),
+    ),
+    (
+        "turismo_ecoturismo",
+        re.compile(
+            r"\b(turismo|ecoturismo|jalapao|cantao|praias?|cachoeiras?|lazer fluvial|nautico|hotelaria|fervedouros|fosseis|patrimonio historico|cultura historica|cavalhadas|bananal)\b"
+        ),
+    ),
+    (
+        "industria_servicos_urbanos",
+        re.compile(
+            r"\b(comercio|servicos|universitari[oa]|educacional|medico|tecnologia|industria(?:\s+leve|\s+ceramica|\s+de)|ceramica|cimento|mineracao|calcario|aurifera|ourivesaria|calcados|artesanato|biotecnologia|zpe|fertilizantes|capital economica|hub comercial)\b"
+        ),
+    ),
+)
+
+
+def _sem_acentos_lower(texto: str) -> str:
+    nfkd = unicodedata.normalize("NFKD", texto.strip().lower())
+    return "".join(c for c in nfkd if not unicodedata.combining(c))
+
+
+def normalize_vocacao_tags(vocacao_principal: Optional[str]) -> list[str]:
+    """Normaliza ``vocacao_principal`` em lista ordenada na taxonomia fechada de 10 tags."""
+    if not vocacao_principal:
+        return []
+    texto = _sem_acentos_lower(vocacao_principal)
+    if not texto or texto == "nao mapeado":
+        return []
+    return [tag for tag, pat in _VOCACAO_TAG_PATTERNS if pat.search(texto)]
+
+
+def list_vocacao_taxonomia() -> list[dict[str, str]]:
+    """Retorna a taxonomia fechada das 10 tags de vocação produtiva (Spec §5.1)."""
+    return [dict(item) for item in VOCACAO_TAXONOMIA]
+
+
+for _mun in MUNICIPALITIES_DATA:
+    _mun["vocacao_tags"] = normalize_vocacao_tags(_mun.get("vocacao_principal"))
+
+
+# ==============================================================================
 # CONECTOR IBGE LOCALIDADES — cobertura oficial dos 139 municípios (UF 17)
 # ==============================================================================
 # A base embutida (MUNICIPALITIES_DATA) cobre ~119 dos 139 municípios com
@@ -328,6 +472,7 @@ def _registro_ibge_apenas(item: dict, origem: str = "ibge_apenas") -> dict:
         "regiao": "não mapeado",
         "tipologia_pndr": None,
         "vocacao_principal": "não mapeado",
+        "vocacao_tags": [],
         "prioritario_fno": None,
         "incentivos_estaduais": [],
         "dados_parciais": True,
@@ -349,6 +494,9 @@ def _merge_municipios_ibge(
     by_key: dict[str, dict] = {}
     for m in MUNICIPALITIES_DATA:
         rec = dict(m)
+        rec["vocacao_tags"] = list(
+            m.get("vocacao_tags") or normalize_vocacao_tags(m.get("vocacao_principal"))
+        )
         rec.setdefault("dados_parciais", False)
         rec.setdefault("cobertura", "base_enriquecida")
         merged.append(rec)
@@ -477,13 +625,20 @@ def get_municipalities_coverage() -> dict:
 def get_municipalities(
     region: Optional[str] = None,
     search: Optional[str] = None,
+    vocacao_tag: Optional[str] = None,
 ) -> list[dict]:
-    """Retorna municípios do Tocantins com filtros opcionais por região e busca."""
+    """Retorna municípios do Tocantins com filtros opcionais por região, busca e tag de vocação."""
     results = _municipalities_base()
-    if region:
+    if region and region.strip():
         reg_clean = region.strip().lower()
         results = [m for m in results if reg_clean in (m.get("regiao") or "").lower()]
-    if search:
+    if vocacao_tag and vocacao_tag.strip():
+        tag_clean = vocacao_tag.strip().lower()
+        results = [
+            m for m in results
+            if tag_clean in (m.get("vocacao_tags") or [])
+        ]
+    if search and search.strip():
         s_clean = search.strip().lower()
         results = [
             m for m in results
