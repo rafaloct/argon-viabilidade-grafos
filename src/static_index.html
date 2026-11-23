@@ -10,6 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <!-- Cytoscape.js para renderização do Grafo DAG (Milestone M12) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.2/cytoscape.min.js"></script>
+  <!-- MapLibre GL JS self-hosted (sem CDN, compatível com CSP — FILA-MAP-03) -->
+  <link rel="stylesheet" href="/static/vendor/maplibre/maplibre-gl.css">
+  <script src="/static/vendor/maplibre/maplibre-gl.js"></script>
   <style>
     :root {
       /* ===== DESIGN TOKENS OFICIAIS — LIGHT MODE CERRADO (Tocantins 2045 · Taste Skill) ===== */
@@ -1414,6 +1417,152 @@
       .tab-btn { padding: 0.45rem 0.68rem; font-size: 0.8rem; }
       .context-bar { padding: 0.5rem 0.7rem; }
       .dto-state { flex-direction: column; align-items: flex-start; gap: 0.65rem; }
+      #tab-cidades .dto-filter-row > * { width: 100% !important; min-width: 0; flex: 1 1 100%; }
+      #opportunitiesGrid, #municipalitiesGrid { grid-template-columns: minmax(0, 1fr) !important; }
+    }
+
+    /* ===== FILA-MAP-03 — Mapa Territorial Self-Hosted (MapLibre GL JS) ===== */
+    .dto-map-panel {
+      background: var(--bg-surface-card);
+      border: 1px solid var(--border-papel);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow-xs);
+    }
+    .dto-map-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+    .dto-map-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .dto-map-layers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+    .dto-map-layer-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-cerrado-papel);
+      color: var(--text-secondary);
+      border-radius: var(--radius-pill);
+      padding: 0.32rem 0.72rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .dto-map-layer-btn:hover {
+      background: var(--bg-table-hover);
+      color: var(--text-primary);
+    }
+    .dto-map-layer-btn.active,
+    .dto-map-layer-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+    .dto-map-stage {
+      position: relative;
+      width: 100%;
+    }
+    #toMapContainer {
+      width: 100%;
+      height: 440px;
+      min-height: 280px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-papel);
+      background: var(--bg-territorial);
+      overflow: hidden;
+      position: relative;
+    }
+    .dto-map-tooltip {
+      position: absolute;
+      z-index: 12;
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow-md);
+      padding: 0.55rem 0.75rem;
+      max-width: 265px;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--text-primary);
+      display: none;
+    }
+    .dto-map-tooltip-title {
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: var(--text-primary);
+      margin-bottom: 0.18rem;
+    }
+    .dto-map-tooltip-meta {
+      color: var(--text-secondary);
+      font-size: 0.73rem;
+    }
+    .dto-map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.95rem;
+      margin-top: 0.65rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+    .dto-map-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+    }
+    .dto-map-legend-swatch {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1px solid rgba(35, 27, 21, 0.24);
+      flex-shrink: 0;
+    }
+    .dto-map-caption {
+      margin-top: 0.45rem;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .dto-map-fallback {
+      padding: 1.2rem;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+    }
+    @media (max-width: 767px) {
+      #toMapContainer {
+        height: 42vh;
+        min-height: 260px;
+        max-height: 360px;
+      }
+      .dto-map-panel {
+        padding: 0.75rem 0.75rem;
+      }
+      .dto-map-tooltip {
+        max-width: 210px;
+      }
     }
   </style>
 </head>
@@ -3407,15 +3556,41 @@
           </div>
         </div>
 
+        <!-- MAPA TERRITORIAL SELF-HOSTED (139 MUNICÍPIOS · IBGE · FILA-MAP-03) -->
+        <div id="territorialMapPanel" class="dto-map-panel">
+          <div class="dto-map-toolbar">
+            <div class="dto-map-title">
+              <svg class="ico" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6zM9 4v14M15 6v14"/></svg>
+              <span>Mapa Territorial (139 Municípios · IBGE)</span>
+            </div>
+            <div class="dto-map-layers" id="mapLayerSelector" role="group" aria-label="Seletor de camada temática do mapa">
+              <button type="button" class="dto-map-layer-btn active" data-layer="regiao" aria-pressed="true" onclick="setTerritorialMapLayer('regiao')">Região</button>
+              <button type="button" class="dto-map-layer-btn" data-layer="pndr" aria-pressed="false" onclick="setTerritorialMapLayer('pndr')">PNDR III</button>
+              <button type="button" class="dto-map-layer-btn" data-layer="fno" aria-pressed="false" onclick="setTerritorialMapLayer('fno')">Prioritário FNO</button>
+              <button type="button" class="dto-map-layer-btn" data-layer="oportunidades" aria-pressed="false" onclick="setTerritorialMapLayer('oportunidades')">Oportunidades</button>
+              <button type="button" class="btn btn-secondary" id="btnMapResetView" onclick="resetTerritorialMapView()" style="padding: 0.28rem 0.62rem; font-size: 0.74rem;">Ver TO inteiro</button>
+            </div>
+          </div>
+          <div class="dto-map-stage">
+            <div id="toMapContainer" aria-label="Mapa interativo dos 139 municípios do Tocantins" data-map-ready="false" data-active-layer="regiao"></div>
+            <div id="mapTooltip" class="dto-map-tooltip" role="status" aria-live="polite"></div>
+          </div>
+          <div id="mapLegend" class="dto-map-legend" aria-label="Legenda da camada ativa"></div>
+          <div class="dto-map-caption">
+            <span>Malha oficial IBGE Malhas v3 (UF 17) · Clique em um município para abrir o detalhe e ajustar zoom.</span>
+            <span id="mapSelectionBadge"></span>
+          </div>
+        </div>
+
         <!-- SELEÇÃO DE SUB-VISÃO: MUNICÍPIOS OU RADAR DE OPORTUNIDADES -->
-        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem;">
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
           <button id="btnViewMun" class="btn btn-primary" onclick="setTerritorialSubView('mun')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 21V8l5-4v17M9 21v-9l6-3v12M15 21v-7l5-2v9M2 21h20"/></svg> Municípios e Vocações</button>
           <button id="btnViewOpp" class="btn btn-secondary" onclick="setTerritorialSubView('opp')"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4.5 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M12 12h.01"/></svg> Radar de Emendas &amp; Oportunidades</button>
         </div>
 
         <!-- SUB-VISÃO 1: MUNICÍPIOS -->
         <div id="subViewMunicipalities">
-          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
+          <div class="dto-filter-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
             <input type="text" id="munSearchInput" placeholder="Buscar município ou vocação (ex: grãos, frigorífico, turismo)..." style="flex: 1;" oninput="filterMunicipalities()">
             <select id="munVocacaoTagSelect" onchange="filterMunicipalities()" style="width: 230px;" aria-label="Filtrar por vocação produtiva">
               <option value="">Todas as Vocações</option>
@@ -3448,7 +3623,7 @@
 
         <!-- SUB-VISÃO 2: RADAR DE OPORTUNIDADES ORÇAMENTÁRIAS -->
         <div id="subViewOpportunities" style="display: none;">
-          <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
+          <div class="dto-filter-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
             <input type="text" id="oppSearchInput" placeholder="Buscar emenda, órgão, ministério ou palavra-chave (ex: agroindústria, estradas, solar)..." style="flex: 1;" oninput="filterOpportunities()">
             <select id="oppCategorySelect" onchange="filterOpportunities()" style="width: 230px;">
               <option value="">Todas as Categorias</option>
@@ -3770,6 +3945,9 @@
       if (name === 'cidades') {
         filterMunicipalities();
         filterOpportunities();
+        requestAnimationFrame(() => {
+          ensureTerritorialMap();
+        });
       }
       if (name === 'planilha') {
         loadSheetSections();
@@ -7677,8 +7855,525 @@
     }
 
     // ==========================================
-    // OBSERVATÓRIO 139 CIDADES & OPORTUNIDADES (Milestones M16 + M17)
+    // OBSERVATÓRIO 139 CIDADES & OPORTUNIDADES (Milestones M16 + M17 + FILA-MAP-03)
     // ==========================================
+    let _toMap = null;
+    let _toMapInitPromise = null;
+    let _toMapLoaded = false;
+    let _toGeoJson = null;
+    let _toCentroides = null;
+    let _toCentroidesByCode = {};
+    let _toCentroidesByKey = {};
+    let _toAllMunsByCode = {};
+    let _toAllMunsByKey = {};
+    let _toFilteredCodes = null;
+    let _toOppCountsByKey = {};
+    let _toStatewideOppCount = 0;
+    let _toActiveLayer = 'regiao';
+    let _toHoveredCode = null;
+    let _toSelectedCode = null;
+    const _TO_DEFAULT_BOUNDS = [[-50.85, -13.55], [-45.60, -5.05]];
+
+    const _TO_POLO_KEYS = new Set([
+      'palmas',
+      'araguaina',
+      'gurupi',
+      'porto nacional',
+      'paraiso do tocantins',
+      'araguatins',
+      'tocantinopolis',
+      'colinas do tocantins',
+      'guarai',
+      'dianopolis',
+      'pedro afonso',
+      'mateiros',
+      'formoso do araguaia',
+    ]);
+
+    const _MAP_REGION_COLORS = {
+      'Bico do Papagaio': '#2E6F40',
+      'Norte': '#1D4E89',
+      'Meio Norte': '#3B7A75',
+      'Vale do Araguaia': '#D49B2A',
+      'Central': '#1B4D4F',
+      'Jalapão': '#C9783B',
+      'Sul': '#7A5C3E',
+      'Sudeste': '#8E4A62',
+    };
+
+    const _MAP_PNDR_COLORS = {
+      'Baixa Renda e Baixo Dinamismo': '#B83B1D',
+      'Baixa Renda e Médio Dinamismo': '#D94E1F',
+      'Baixa Renda e Alto Dinamismo': '#E08A3C',
+      'Média Renda e Baixo Dinamismo': '#D49B2A',
+      'Média Renda e Médio Dinamismo': '#6B8E6E',
+      'Média Renda e Alto Dinamismo': '#2E6F40',
+      'Alta Renda': '#1D4E89',
+    };
+
+    function _normGeoName(s) {
+      return String(s || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    }
+
+    function _buildTerritorialMapStyle(geojsonData, centroidesGeoJson) {
+      return {
+        version: 8,
+        name: 'Desenvolve TO — Cerrado Self-Hosted',
+        sources: {
+          'to-municipios': {
+            type: 'geojson',
+            data: geojsonData,
+            promoteId: 'codarea',
+          },
+          'to-centroides': {
+            type: 'geojson',
+            data: centroidesGeoJson,
+            promoteId: 'codarea',
+          },
+        },
+        layers: [
+          {
+            id: 'bg-cerrado',
+            type: 'background',
+            paint: {
+              'background-color': '#F6F1E2',
+            },
+          },
+          {
+            id: 'mun-fill',
+            type: 'fill',
+            source: 'to-municipios',
+            paint: {
+              'fill-color': ['coalesce', ['feature-state', 'fillColor'], '#EAE2CE'],
+              'fill-opacity': [
+                'case',
+                ['boolean', ['feature-state', 'filteredOut'], false], 0.16,
+                ['boolean', ['feature-state', 'selected'], false], 0.94,
+                ['boolean', ['feature-state', 'hover'], false], 0.88,
+                0.76,
+              ],
+            },
+          },
+          {
+            id: 'mun-line',
+            type: 'line',
+            source: 'to-municipios',
+            paint: {
+              'line-color': [
+                'case',
+                ['boolean', ['feature-state', 'selected'], false], '#2C1D14',
+                ['boolean', ['feature-state', 'hover'], false], '#1B4D4F',
+                '#FFFFFF',
+              ],
+              'line-width': [
+                'case',
+                ['boolean', ['feature-state', 'selected'], false], 2.5,
+                ['boolean', ['feature-state', 'hover'], false], 1.75,
+                0.85,
+              ],
+            },
+          },
+          {
+            id: 'mun-opp-circles',
+            type: 'circle',
+            source: 'to-centroides',
+            paint: {
+              'circle-radius': ['coalesce', ['feature-state', 'oppRadius'], 0],
+              'circle-color': '#D94E1F',
+              'circle-opacity': [
+                'case',
+                ['boolean', ['feature-state', 'filteredOut'], false], 0.15,
+                0.80,
+              ],
+              'circle-stroke-color': '#FFFFFF',
+              'circle-stroke-width': [
+                'case',
+                ['>', ['coalesce', ['feature-state', 'oppRadius'], 0], 0], 1.4,
+                0,
+              ],
+            },
+          },
+          {
+            id: 'polo-dots',
+            type: 'circle',
+            source: 'to-centroides',
+            filter: ['==', ['get', 'is_polo'], true],
+            paint: {
+              'circle-radius': 3.2,
+              'circle-color': '#2C1D14',
+              'circle-stroke-color': '#FBF9F1',
+              'circle-stroke-width': 1.3,
+            },
+          },
+          {
+            id: 'polo-labels',
+            type: 'symbol',
+            source: 'to-centroides',
+            filter: ['==', ['get', 'is_polo'], true],
+            layout: {
+              'text-field': ['get', 'nome'],
+              'text-size': 11,
+              'text-offset': [0, 0.85],
+              'text-anchor': 'top',
+              'text-allow-overlap': false,
+              'text-optional': true,
+            },
+            paint: {
+              'text-color': '#231B15',
+              'text-halo-color': '#FBF9F1',
+              'text-halo-width': 1.6,
+            },
+          },
+        ],
+      };
+    }
+
+    function _computeOppCounts(opps) {
+      const counts = {};
+      let statewide = 0;
+      (opps || []).forEach(o => {
+        const eleg = Array.isArray(o.municipios_elegiveis) ? o.municipios_elegiveis : [];
+        const isAll = eleg.some(m => _normGeoName(m).includes('todos os 139'));
+        if (isAll) {
+          statewide += 1;
+          return;
+        }
+        const seen = new Set();
+        eleg.forEach(m => {
+          const k = _normGeoName(m);
+          if (k && !seen.has(k)) {
+            seen.add(k);
+            counts[k] = (counts[k] || 0) + 1;
+          }
+        });
+      });
+      _toOppCountsByKey = counts;
+      _toStatewideOppCount = statewide;
+    }
+
+    function _colorForMunicipality(mun, cod) {
+      if (!mun) return '#CFC6B0';
+      if (_toActiveLayer === 'regiao') {
+        return _MAP_REGION_COLORS[mun.regiao] || '#CFC6B0';
+      }
+      if (_toActiveLayer === 'pndr') {
+        if (mun.dados_parciais || !mun.tipologia_pndr) return '#CFC6B0';
+        return _MAP_PNDR_COLORS[mun.tipologia_pndr] || '#CFC6B0';
+      }
+      if (_toActiveLayer === 'fno') {
+        if (mun.dados_parciais) return '#CFC6B0';
+        return mun.prioritario_fno ? '#2E6F40' : '#D49B2A';
+      }
+      if (_toActiveLayer === 'oportunidades') {
+        const k = _normGeoName(mun.nome);
+        const c = _toOppCountsByKey[k] || 0;
+        if (c >= 3) return '#1B4D4F';
+        if (c === 2) return '#4A897A';
+        if (c === 1) return '#9CC5B3';
+        return '#EAE2CE';
+      }
+      return '#EAE2CE';
+    }
+
+    function _renderMapLegend() {
+      const el = document.getElementById('mapLegend');
+      if (!el) return;
+      let items = [];
+      if (_toActiveLayer === 'regiao') {
+        items = Object.keys(_MAP_REGION_COLORS).map(r => [r, _MAP_REGION_COLORS[r]]);
+      } else if (_toActiveLayer === 'pndr') {
+        items = [
+          ['Baixa Renda / Baixo Din.', '#B83B1D'],
+          ['Baixa Renda / Médio Din.', '#D94E1F'],
+          ['Baixa Renda / Alto Din.', '#E08A3C'],
+          ['Média Renda / Baixo Din.', '#D49B2A'],
+          ['Média Renda / Médio Din.', '#6B8E6E'],
+          ['Média Renda / Alto Din.', '#2E6F40'],
+          ['Alta Renda', '#1D4E89'],
+          ['Não auditado', '#CFC6B0'],
+        ];
+      } else if (_toActiveLayer === 'fno') {
+        items = [
+          ['Prioritário FNO (até 100%)', '#2E6F40'],
+          ['Pólo FNO (80%)', '#D49B2A'],
+          ['Apenas IBGE', '#CFC6B0'],
+        ];
+      } else if (_toActiveLayer === 'oportunidades') {
+        items = [
+          ['0 municipalizadas', '#EAE2CE'],
+          ['1 municipalizada', '#9CC5B3'],
+          ['2 municipalizadas', '#4A897A'],
+          ['3+ municipalizadas', '#1B4D4F'],
+          ['Círculo: volume local', '#D94E1F'],
+        ];
+      }
+      el.innerHTML = items.map(([label, color]) => html`
+        <span class="dto-map-legend-item">
+          <span class="dto-map-legend-swatch" style="background: ${color};"></span>
+          <span>${label}</span>
+        </span>
+      `).join('');
+    }
+
+    function applyTerritorialMapFeatureStates() {
+      if (!_toMap || !_toMapLoaded || !_toCentroides) return;
+      (_toCentroides.municipios || []).forEach(c => {
+        const cod = String(c.codarea || c.codigo_ibge);
+        const mun = _toAllMunsByCode[cod] || _toAllMunsByKey[_normGeoName(c.nome)];
+        const fillColor = _colorForMunicipality(mun, cod);
+        const filteredOut = _toFilteredCodes ? !_toFilteredCodes.has(cod) : false;
+        const oppCount = mun ? (_toOppCountsByKey[_normGeoName(mun.nome)] || 0) : 0;
+        const oppRadius = (_toActiveLayer === 'oportunidades' && oppCount > 0)
+          ? Math.min(20, 5 + oppCount * 3)
+          : 0;
+        _toMap.setFeatureState(
+          { source: 'to-municipios', id: cod },
+          { fillColor, filteredOut }
+        );
+        _toMap.setFeatureState(
+          { source: 'to-centroides', id: cod },
+          { oppRadius, oppCount, filteredOut }
+        );
+      });
+      _renderMapLegend();
+    }
+
+    function setTerritorialMapLayer(layer) {
+      _toActiveLayer = layer || 'regiao';
+      const container = document.getElementById('toMapContainer');
+      if (container) container.dataset.activeLayer = _toActiveLayer;
+      document.querySelectorAll('#mapLayerSelector .dto-map-layer-btn').forEach(btn => {
+        const active = btn.dataset.layer === _toActiveLayer;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      applyTerritorialMapFeatureStates();
+    }
+
+    function resetTerritorialMapView() {
+      if (_toMap && _toSelectedCode) {
+        _toMap.setFeatureState({ source: 'to-municipios', id: _toSelectedCode }, { selected: false });
+      }
+      _toSelectedCode = null;
+      const badge = document.getElementById('mapSelectionBadge');
+      if (badge) badge.textContent = '';
+      if (_toMap) {
+        _toMap.fitBounds(_TO_DEFAULT_BOUNDS, { padding: 18, duration: 400 });
+      }
+    }
+
+    function fitBoundsToMunicipality(codarea) {
+      if (!_toMap || !codarea) return;
+      const rec = _toCentroidesByCode[String(codarea)];
+      if (rec && Array.isArray(rec.bbox) && rec.bbox.length === 4) {
+        const [minx, miny, maxx, maxy] = rec.bbox;
+        _toMap.fitBounds([[minx, miny], [maxx, maxy]], { padding: 44, maxZoom: 10, duration: 450 });
+      }
+    }
+
+    function selectMunicipalityOnMap(codarea, nome) {
+      const cod = String(codarea || '');
+      if (!cod) return;
+      if (_toMap && _toMapLoaded) {
+        if (_toSelectedCode && _toSelectedCode !== cod) {
+          _toMap.setFeatureState({ source: 'to-municipios', id: _toSelectedCode }, { selected: false });
+        }
+        _toSelectedCode = cod;
+        _toMap.setFeatureState({ source: 'to-municipios', id: cod }, { selected: true });
+        fitBoundsToMunicipality(cod);
+      } else {
+        _toSelectedCode = cod;
+      }
+      const badge = document.getElementById('mapSelectionBadge');
+      if (badge) badge.textContent = nome ? `Selecionado: ${nome}` : '';
+    }
+
+    function _showMapTooltip(codarea, point) {
+      const tip = document.getElementById('mapTooltip');
+      const stage = tip ? tip.parentElement : null;
+      if (!tip || !stage) return;
+      const c = _toCentroidesByCode[String(codarea)];
+      const mun = _toAllMunsByCode[String(codarea)] || (c ? _toAllMunsByKey[_normGeoName(c.nome)] : null);
+      const nome = (mun && mun.nome) || (c && c.nome) || String(codarea);
+      const regiao = (mun && mun.regiao) || 'Tocantins';
+      const pndr = (mun && mun.tipologia_pndr) || 'Não auditado';
+      const fno = (mun && mun.dados_parciais)
+        ? 'Apenas IBGE'
+        : ((mun && mun.prioritario_fno) ? 'FNO até 100% (PNDR)' : 'Pólo FNO (80%)');
+      const voc = (mun && mun.vocacao_principal) || '—';
+      const munOpps = _toOppCountsByKey[_normGeoName(nome)] || 0;
+
+      tip.innerHTML = html`
+        <div class="dto-map-tooltip-title">${nome} · ${regiao}</div>
+        <div class="dto-map-tooltip-meta"><strong>PNDR III:</strong> ${pndr}</div>
+        <div class="dto-map-tooltip-meta"><strong>FNO:</strong> ${fno}</div>
+        <div class="dto-map-tooltip-meta"><strong>Oportunidades:</strong> ${munOpps} municipalizadas + ${_toStatewideOppCount} estaduais/FNO</div>
+        <div class="dto-map-tooltip-meta" style="margin-top: 0.2rem;">${voc}</div>
+      `;
+      tip.style.display = 'block';
+      const stageW = stage.clientWidth || 320;
+      const stageH = stage.clientHeight || 260;
+      const tipW = tip.offsetWidth || 220;
+      const tipH = tip.offsetHeight || 90;
+      const left = Math.max(8, Math.min((point ? point.x : 12) + 12, stageW - tipW - 8));
+      const top = Math.max(8, Math.min((point ? point.y : 12) + 12, stageH - tipH - 8));
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+
+    function _hideMapTooltip() {
+      const tip = document.getElementById('mapTooltip');
+      if (tip) tip.style.display = 'none';
+    }
+
+    async function ensureTerritorialMap() {
+      const container = document.getElementById('toMapContainer');
+      if (!container) return;
+      if (_toMap) {
+        try { _toMap.resize(); } catch (_) {}
+        return;
+      }
+      if (_toMapInitPromise) return _toMapInitPromise;
+
+      _toMapInitPromise = (async () => {
+        if (typeof maplibregl === 'undefined') {
+          container.innerHTML = '<div class="dto-map-fallback">Biblioteca de mapa indisponível no momento. Utilize a lista de municípios abaixo.</div>';
+          return;
+        }
+        try {
+          const [geoResp, centResp, munResp] = await Promise.all([
+            fetch('/static/geo/to_municipios.geojson'),
+            fetch('/static/geo/to_centroides.json'),
+            Object.keys(_toAllMunsByCode).length
+              ? Promise.resolve(null)
+              : fetch('/territorial/municipalities'),
+          ]);
+          _toGeoJson = await parseJsonResponse(geoResp);
+          _toCentroides = await parseJsonResponse(centResp);
+          if (munResp) {
+            const munData = await parseJsonResponse(munResp);
+            (munData.municipalities || []).forEach(m => {
+              if (m.codigo_ibge) _toAllMunsByCode[String(m.codigo_ibge)] = m;
+              if (m.nome) _toAllMunsByKey[_normGeoName(m.nome)] = m;
+            });
+          }
+
+          const centFeatures = [];
+          (_toCentroides.municipios || []).forEach(c => {
+            const cod = String(c.codarea || c.codigo_ibge);
+            _toCentroidesByCode[cod] = c;
+            _toCentroidesByKey[_normGeoName(c.nome)] = c;
+            if (Array.isArray(c.label_point) && c.label_point.length === 2) {
+              centFeatures.push({
+                type: 'Feature',
+                properties: {
+                  codarea: cod,
+                  codigo_ibge: c.codigo_ibge,
+                  nome: c.nome,
+                  is_polo: _TO_POLO_KEYS.has(_normGeoName(c.nome)),
+                },
+                geometry: {
+                  type: 'Point',
+                  coordinates: c.label_point,
+                },
+              });
+            }
+          });
+          const centroidesGeoJson = { type: 'FeatureCollection', features: centFeatures };
+
+          // Obrigatório antes de instanciar MapLibre em ambiente com CSP estrita
+          if (typeof maplibregl.setWorkerUrl === 'function') {
+            maplibregl.setWorkerUrl('/static/vendor/maplibre/maplibre-gl-csp-worker.js');
+          }
+
+          _toMap = new maplibregl.Map({
+            container: 'toMapContainer',
+            style: _buildTerritorialMapStyle(_toGeoJson, centroidesGeoJson),
+            bounds: _TO_DEFAULT_BOUNDS,
+            fitBoundsOptions: { padding: 18 },
+            attributionControl: false,
+            cooperativeGestures: true,
+            locale: {
+              'ScrollZoomBlocker.CtrlMessage': 'Use Ctrl + rolagem para ampliar o mapa',
+              'ScrollZoomBlocker.CmdMessage': 'Use ⌘ + rolagem para ampliar o mapa',
+              'TouchPanBlocker.Message': 'Use dois dedos para mover o mapa',
+            },
+          });
+          _toMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+          _toMap.on('load', () => {
+            _toMapLoaded = true;
+            container.dataset.mapReady = 'true';
+            container.dataset.activeLayer = _toActiveLayer;
+            applyTerritorialMapFeatureStates();
+            if (_toSelectedCode) {
+              _toMap.setFeatureState({ source: 'to-municipios', id: _toSelectedCode }, { selected: true });
+            }
+            window.__dtoMap = _toMap;
+            window.__dtoMapDebug = {
+              loaded: true,
+              featuresCount: (_toGeoJson && _toGeoJson.features) ? _toGeoJson.features.length : 0,
+              workerUrl: typeof maplibregl.getWorkerUrl === 'function' ? maplibregl.getWorkerUrl() : null,
+              getActiveLayer: () => _toActiveLayer,
+              getSelectedCode: () => _toSelectedCode,
+              selectByCode: (cod) => {
+                const c = _toCentroidesByCode[String(cod)];
+                if (!c) return false;
+                selectMunicipalityOnMap(cod, c.nome);
+                openMunicipalityOpportunities(c.nome);
+                return true;
+              },
+            };
+          });
+
+          const onHoverMove = (e) => {
+            if (!e.features || !e.features.length) return;
+            _toMap.getCanvas().style.cursor = 'pointer';
+            const cod = String(e.features[0].properties.codarea || e.features[0].id || '');
+            if (!cod) return;
+            if (_toHoveredCode && _toHoveredCode !== cod) {
+              _toMap.setFeatureState({ source: 'to-municipios', id: _toHoveredCode }, { hover: false });
+            }
+            _toHoveredCode = cod;
+            _toMap.setFeatureState({ source: 'to-municipios', id: cod }, { hover: true });
+            _showMapTooltip(cod, e.point);
+          };
+
+          const onHoverLeave = () => {
+            _toMap.getCanvas().style.cursor = '';
+            if (_toHoveredCode) {
+              _toMap.setFeatureState({ source: 'to-municipios', id: _toHoveredCode }, { hover: false });
+              _toHoveredCode = null;
+            }
+            _hideMapTooltip();
+          };
+
+          const onFeatureClick = (e) => {
+            if (!e.features || !e.features.length) return;
+            const props = e.features[0].properties || {};
+            const cod = String(props.codarea || e.features[0].id || '');
+            const c = _toCentroidesByCode[cod];
+            const nome = props.nome || (c && c.nome);
+            if (!cod || !nome) return;
+            selectMunicipalityOnMap(cod, nome);
+            openMunicipalityOpportunities(nome);
+          };
+
+          _toMap.on('mousemove', 'mun-fill', onHoverMove);
+          _toMap.on('mouseleave', 'mun-fill', onHoverLeave);
+          _toMap.on('click', 'mun-fill', onFeatureClick);
+          _toMap.on('click', 'mun-opp-circles', onFeatureClick);
+        } catch (err) {
+          container.innerHTML = html`<div class="dto-map-fallback">Não foi possível inicializar o mapa interativo (${err.message}). Utilize os cartões de municípios abaixo.</div>`;
+        }
+      })();
+      return _toMapInitPromise;
+    }
+
     function setTerritorialSubView(view) {
       const btnMun = document.getElementById('btnViewMun');
       const btnOpp = document.getElementById('btnViewOpp');
@@ -7745,13 +8440,23 @@
 
         const muns = data.municipalities || [];
         if (!reg && !vocTag && !search) {
+          muns.forEach(m => {
+            if (m.codigo_ibge) _toAllMunsByCode[String(m.codigo_ibge)] = m;
+            if (m.nome) _toAllMunsByKey[_normGeoName(m.nome)] = m;
+          });
+          _toFilteredCodes = null;
           const cov = data.cobertura || {};
           const totalMapeados = cov.mapeados_ricos ?? muns.length;
           const totalIbge = cov.total_ibge ?? 139;
           const prioritarios = muns.filter(m => m.prioritario_fno).length;
           document.getElementById('munCoverageKpi').innerText = `${totalMapeados}/${totalIbge} mapeados`;
           document.getElementById('munPrioritariosKpi').innerText = `${prioritarios} Municípios`;
+        } else {
+          _toFilteredCodes = new Set(
+            muns.map(m => String(m.codigo_ibge || (_toCentroidesByKey[_normGeoName(m.nome)] || {}).codarea || '')).filter(Boolean)
+          );
         }
+        applyTerritorialMapFeatureStates();
 
         if (!muns.length) {
           grid.innerHTML = html`<div class="card" style="grid-column: 1 / -1; text-align: center; color: var(--text-muted);">Nenhum município encontrado para os filtros selecionados.</div>`;
@@ -7981,6 +8686,8 @@
 
         _oppItems = data.opportunities || [];
         _oppRendered = 0;
+        _computeOppCounts(_oppItems);
+        applyTerritorialMapFeatureStates();
         document.getElementById('oppTotalBadge').innerText = `${_oppItems.length} Oportunidades`;
 
         const totalDotacao = _oppItems.reduce((acc, o) => acc + (o.valor_global || 0), 0);
@@ -8000,6 +8707,10 @@
       const drawer = document.getElementById('munDetailDrawer');
       const title = document.getElementById('drawerMunTitle');
       const content = document.getElementById('drawerMunContent');
+      const centRec = _toCentroidesByKey[_normGeoName(nome)];
+      if (centRec && centRec.codarea && String(_toSelectedCode || '') !== String(centRec.codarea)) {
+        selectMunicipalityOnMap(centRec.codarea, centRec.nome || nome);
+      }
       
       drawer.style.display = 'block';
       title.innerHTML = html`<svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4.5 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M12 12h.01"/></svg> Oportunidades &amp; Emendas para ${escapeHtml(nome)} / TO`;

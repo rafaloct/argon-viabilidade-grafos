@@ -193,6 +193,12 @@ def index() -> HTMLResponse:
 _STATIC_MANUAL_FILE = os.path.join(os.path.dirname(__file__), "static_manual.html")
 _STATIC_ICONS_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "icons.svg")
 _STATIC_GEO_DIR = os.path.join(os.path.dirname(__file__), "static", "geo")
+_STATIC_VENDOR_MAPLIBRE_DIR = os.path.join(os.path.dirname(__file__), "static", "vendor", "maplibre")
+_MAPLIBRE_VENDOR_MIME = {
+    "maplibre-gl.js": "application/javascript; charset=utf-8",
+    "maplibre-gl-csp-worker.js": "application/javascript; charset=utf-8",
+    "maplibre-gl.css": "text/css; charset=utf-8",
+}
 
 
 @app.get("/static/icons.svg")
@@ -205,6 +211,23 @@ def static_icons_svg() -> Response:
                 headers={"Cache-Control": "public, max-age=86400"},
             )
     raise HTTPException(status_code=404, detail="icons.svg não encontrado")
+
+
+@app.get("/static/vendor/maplibre/{asset_name}")
+def static_vendor_maplibre(asset_name: str) -> Response:
+    """Ativos self-hosted do MapLibre GL JS (sem CDN externa, compatível com CSP)."""
+    media_type = _MAPLIBRE_VENDOR_MIME.get(asset_name)
+    if not media_type:
+        raise HTTPException(status_code=404, detail="Asset MapLibre não encontrado")
+    path = os.path.join(_STATIC_VENDOR_MAPLIBRE_DIR, asset_name)
+    if os.path.isfile(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return Response(
+                content=f.read(),
+                media_type=media_type,
+                headers={"Cache-Control": "public, max-age=31536000, immutable"},
+            )
+    raise HTTPException(status_code=404, detail="Asset MapLibre ausente no servidor")
 
 
 @app.get("/static/geo/to_municipios.geojson")
