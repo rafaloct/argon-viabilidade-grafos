@@ -192,6 +192,7 @@ def index() -> HTMLResponse:
 
 _STATIC_MANUAL_FILE = os.path.join(os.path.dirname(__file__), "static_manual.html")
 _STATIC_ICONS_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "icons.svg")
+_STATIC_GEO_DIR = os.path.join(os.path.dirname(__file__), "static", "geo")
 
 
 @app.get("/static/icons.svg")
@@ -204,6 +205,34 @@ def static_icons_svg() -> Response:
                 headers={"Cache-Control": "public, max-age=86400"},
             )
     raise HTTPException(status_code=404, detail="icons.svg não encontrado")
+
+
+@app.get("/static/geo/to_municipios.geojson")
+def static_geo_municipios() -> Response:
+    """Malha oficial IBGE v3 dos 139 municípios do Tocantins (ativo estático offline)."""
+    path = os.path.join(_STATIC_GEO_DIR, "to_municipios.geojson")
+    if os.path.isfile(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return Response(
+                content=f.read(),
+                media_type="application/geo+json",
+                headers={"Cache-Control": "public, max-age=31536000, immutable"},
+            )
+    raise HTTPException(status_code=404, detail="to_municipios.geojson não encontrado")
+
+
+@app.get("/static/geo/to_centroides.json")
+def static_geo_centroides() -> Response:
+    """Centroides (bbox e label_point) dos 139 municípios do Tocantins (ativo estático offline)."""
+    path = os.path.join(_STATIC_GEO_DIR, "to_centroides.json")
+    if os.path.isfile(path):
+        with open(path, "r", encoding="utf-8") as f:
+            return Response(
+                content=f.read(),
+                media_type="application/json",
+                headers={"Cache-Control": "public, max-age=31536000, immutable"},
+            )
+    raise HTTPException(status_code=404, detail="to_centroides.json não encontrado")
 
 
 @app.get("/manual", response_class=HTMLResponse)

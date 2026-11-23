@@ -1,0 +1,2100 @@
+{
+  "_meta": {
+    "fonte": "IBGE Malhas Geográficas v3 + Localidades v1 (UF 17 — Tocantins)",
+    "url": "https://servicodados.ibge.gov.br/api/v3/malhas/estados/17?formato=application/vnd.geo+json&intrarregiao=municipio&qualidade=intermediaria",
+    "url_localidades": "https://servicodados.ibge.gov.br/api/v1/localidades/estados/17/municipios",
+    "uf": "17",
+    "total_municipios": 139,
+    "metodo_label_point": "deterministic_scanline_interior_point",
+    "alternativa_sem_shapely": "Varredura horizontal determinística (equivalente GEOS InteriorPointArea): pontos médios entre ordenadas Y distintas na faixa central (25%-75% da bbox), regra par-ímpar sobre anel externo e furos, seleção do maior segmento interno e verificação explícita point_in_polygon.",
+    "sha256_malha": "21a256b45c02d2a5429244f8baaaf1a54e29643fa524657374d4d52782252367",
+    "gerado_em": "2026-11-23T22:28:59+00:00"
+  },
+  "municipios": [
+    {
+      "codigo_ibge": 1700251,
+      "codarea": "1700251",
+      "nome": "Abreulândia",
+      "bbox": [
+        -49.7321,
+        -9.7705,
+        -48.8687,
+        -9.1504
+      ],
+      "label_point": [
+        -49.156466,
+        -9.5993
+      ]
+    },
+    {
+      "codigo_ibge": 1700301,
+      "codarea": "1700301",
+      "nome": "Aguiarnópolis",
+      "bbox": [
+        -47.6347,
+        -6.5881,
+        -47.4163,
+        -6.4157
+      ],
+      "label_point": [
+        -47.513412,
+        -6.4745
+      ]
+    },
+    {
+      "codigo_ibge": 1700350,
+      "codarea": "1700350",
+      "nome": "Aliança do Tocantins",
+      "bbox": [
+        -49.331,
+        -11.5546,
+        -48.5422,
+        -11.1622
+      ],
+      "label_point": [
+        -48.943571,
+        -11.2895
+      ]
+    },
+    {
+      "codigo_ibge": 1700400,
+      "codarea": "1700400",
+      "nome": "Almas",
+      "bbox": [
+        -47.5531,
+        -11.968,
+        -46.7043,
+        -10.9782
+      ],
+      "label_point": [
+        -47.11499,
+        -11.2645
+      ]
+    },
+    {
+      "codigo_ibge": 1700707,
+      "codarea": "1700707",
+      "nome": "Alvorada",
+      "bbox": [
+        -49.3339,
+        -12.6407,
+        -48.9024,
+        -12.177
+      ],
+      "label_point": [
+        -49.071397,
+        -12.319
+      ]
+    },
+    {
+      "codigo_ibge": 1701002,
+      "codarea": "1701002",
+      "nome": "Ananás",
+      "bbox": [
+        -48.4362,
+        -6.4422,
+        -47.9454,
+        -5.9476
+      ],
+      "label_point": [
+        -48.182245,
+        -6.26955
+      ]
+    },
+    {
+      "codigo_ibge": 1701051,
+      "codarea": "1701051",
+      "nome": "Angico",
+      "bbox": [
+        -48.0256,
+        -6.5699,
+        -47.8015,
+        -6.2787
+      ],
+      "label_point": [
+        -47.926313,
+        -6.4862
+      ]
+    },
+    {
+      "codigo_ibge": 1701101,
+      "codarea": "1701101",
+      "nome": "Aparecida do Rio Negro",
+      "bbox": [
+        -48.2276,
+        -10.1765,
+        -47.8194,
+        -9.7702
+      ],
+      "label_point": [
+        -48.0292,
+        -9.96105
+      ]
+    },
+    {
+      "codigo_ibge": 1701309,
+      "codarea": "1701309",
+      "nome": "Aragominas",
+      "bbox": [
+        -48.8726,
+        -7.3115,
+        -48.4237,
+        -6.6642
+      ],
+      "label_point": [
+        -48.707664,
+        -6.85795
+      ]
+    },
+    {
+      "codigo_ibge": 1701903,
+      "codarea": "1701903",
+      "nome": "Araguacema",
+      "bbox": [
+        -49.8514,
+        -9.2768,
+        -49.22,
+        -8.5413
+      ],
+      "label_point": [
+        -49.475096,
+        -8.89255
+      ]
+    },
+    {
+      "codigo_ibge": 1702000,
+      "codarea": "1702000",
+      "nome": "Araguaçu",
+      "bbox": [
+        -50.3108,
+        -13.2723,
+        -49.2352,
+        -12.4074
+      ],
+      "label_point": [
+        -49.771453,
+        -12.84115
+      ]
+    },
+    {
+      "codigo_ibge": 1702109,
+      "codarea": "1702109",
+      "nome": "Araguaína",
+      "bbox": [
+        -49.264,
+        -7.5625,
+        -48.0464,
+        -6.9409
+      ],
+      "label_point": [
+        -48.655978,
+        -7.36125
+      ]
+    },
+    {
+      "codigo_ibge": 1702158,
+      "codarea": "1702158",
+      "nome": "Araguanã",
+      "bbox": [
+        -48.6663,
+        -6.9838,
+        -48.3132,
+        -6.4914
+      ],
+      "label_point": [
+        -48.534893,
+        -6.8317
+      ]
+    },
+    {
+      "codigo_ibge": 1702208,
+      "codarea": "1702208",
+      "nome": "Araguatins",
+      "bbox": [
+        -48.453,
+        -6.0091,
+        -47.7593,
+        -5.2797
+      ],
+      "label_point": [
+        -48.02895,
+        -5.7464
+      ]
+    },
+    {
+      "codigo_ibge": 1702307,
+      "codarea": "1702307",
+      "nome": "Arapoema",
+      "bbox": [
+        -49.3423,
+        -7.8867,
+        -48.7412,
+        -7.5696
+      ],
+      "label_point": [
+        -49.040554,
+        -7.65405
+      ]
+    },
+    {
+      "codigo_ibge": 1702406,
+      "codarea": "1702406",
+      "nome": "Arraias",
+      "bbox": [
+        -47.5687,
+        -13.2886,
+        -46.5928,
+        -12.3505
+      ],
+      "label_point": [
+        -47.043467,
+        -12.9531
+      ]
+    },
+    {
+      "codigo_ibge": 1702554,
+      "codarea": "1702554",
+      "nome": "Augustinópolis",
+      "bbox": [
+        -48.078,
+        -5.669,
+        -47.8253,
+        -5.3799
+      ],
+      "label_point": [
+        -47.951433,
+        -5.4537
+      ]
+    },
+    {
+      "codigo_ibge": 1702703,
+      "codarea": "1702703",
+      "nome": "Aurora do Tocantins",
+      "bbox": [
+        -46.7057,
+        -12.771,
+        -46.1982,
+        -12.504
+      ],
+      "label_point": [
+        -46.48551,
+        -12.5991
+      ]
+    },
+    {
+      "codigo_ibge": 1702901,
+      "codarea": "1702901",
+      "nome": "Axixá do Tocantins",
+      "bbox": [
+        -47.8408,
+        -5.7699,
+        -47.678,
+        -5.5959
+      ],
+      "label_point": [
+        -47.775395,
+        -5.6438
+      ]
+    },
+    {
+      "codigo_ibge": 1703008,
+      "codarea": "1703008",
+      "nome": "Babaçulândia",
+      "bbox": [
+        -48.1392,
+        -7.4199,
+        -47.5471,
+        -6.9057
+      ],
+      "label_point": [
+        -47.882806,
+        -7.12215
+      ]
+    },
+    {
+      "codigo_ibge": 1703057,
+      "codarea": "1703057",
+      "nome": "Bandeirantes do Tocantins",
+      "bbox": [
+        -48.8488,
+        -8.4001,
+        -48.4983,
+        -7.5793
+      ],
+      "label_point": [
+        -48.690153,
+        -7.88705
+      ]
+    },
+    {
+      "codigo_ibge": 1703073,
+      "codarea": "1703073",
+      "nome": "Barra do Ouro",
+      "bbox": [
+        -47.7454,
+        -7.9922,
+        -47.4243,
+        -7.4334
+      ],
+      "label_point": [
+        -47.600463,
+        -7.79205
+      ]
+    },
+    {
+      "codigo_ibge": 1703107,
+      "codarea": "1703107",
+      "nome": "Barrolândia",
+      "bbox": [
+        -48.9723,
+        -10.0631,
+        -48.6251,
+        -9.73
+      ],
+      "label_point": [
+        -48.797624,
+        -9.82745
+      ]
+    },
+    {
+      "codigo_ibge": 1703206,
+      "codarea": "1703206",
+      "nome": "Bernardo Sayão",
+      "bbox": [
+        -49.182,
+        -8.132,
+        -48.786,
+        -7.8491
+      ],
+      "label_point": [
+        -48.989441,
+        -7.984
+      ]
+    },
+    {
+      "codigo_ibge": 1703305,
+      "codarea": "1703305",
+      "nome": "Bom Jesus do Tocantins",
+      "bbox": [
+        -48.1786,
+        -9.1836,
+        -47.5426,
+        -8.8212
+      ],
+      "label_point": [
+        -47.867129,
+        -8.97095
+      ]
+    },
+    {
+      "codigo_ibge": 1703602,
+      "codarea": "1703602",
+      "nome": "Brasilândia do Tocantins",
+      "bbox": [
+        -48.6369,
+        -8.423,
+        -48.2824,
+        -8.1256
+      ],
+      "label_point": [
+        -48.453595,
+        -8.33545
+      ]
+    },
+    {
+      "codigo_ibge": 1703701,
+      "codarea": "1703701",
+      "nome": "Brejinho de Nazaré",
+      "bbox": [
+        -48.8579,
+        -11.3923,
+        -48.3962,
+        -10.7509
+      ],
+      "label_point": [
+        -48.628517,
+        -10.92015
+      ]
+    },
+    {
+      "codigo_ibge": 1703800,
+      "codarea": "1703800",
+      "nome": "Buriti do Tocantins",
+      "bbox": [
+        -48.2513,
+        -5.4381,
+        -48.0548,
+        -5.257
+      ],
+      "label_point": [
+        -48.15284,
+        -5.3173
+      ]
+    },
+    {
+      "codigo_ibge": 1703826,
+      "codarea": "1703826",
+      "nome": "Cachoeirinha",
+      "bbox": [
+        -47.991,
+        -6.1836,
+        -47.6922,
+        -6.0096
+      ],
+      "label_point": [
+        -47.848508,
+        -6.07425
+      ]
+    },
+    {
+      "codigo_ibge": 1703842,
+      "codarea": "1703842",
+      "nome": "Campos Lindos",
+      "bbox": [
+        -47.1726,
+        -8.534,
+        -46.4657,
+        -7.8966
+      ],
+      "label_point": [
+        -46.825503,
+        -8.28985
+      ]
+    },
+    {
+      "codigo_ibge": 1703867,
+      "codarea": "1703867",
+      "nome": "Cariri do Tocantins",
+      "bbox": [
+        -49.4065,
+        -12.1585,
+        -48.9913,
+        -11.7354
+      ],
+      "label_point": [
+        -49.127511,
+        -11.9607
+      ]
+    },
+    {
+      "codigo_ibge": 1703883,
+      "codarea": "1703883",
+      "nome": "Carmolândia",
+      "bbox": [
+        -48.4688,
+        -7.152,
+        -48.2927,
+        -6.9224
+      ],
+      "label_point": [
+        -48.386277,
+        -7.07875
+      ]
+    },
+    {
+      "codigo_ibge": 1703891,
+      "codarea": "1703891",
+      "nome": "Carrasco Bonito",
+      "bbox": [
+        -48.0932,
+        -5.4228,
+        -47.9366,
+        -5.238
+      ],
+      "label_point": [
+        -48.015462,
+        -5.36185
+      ]
+    },
+    {
+      "codigo_ibge": 1703909,
+      "codarea": "1703909",
+      "nome": "Caseara",
+      "bbox": [
+        -50.0024,
+        -9.6852,
+        -49.6805,
+        -9.0637
+      ],
+      "label_point": [
+        -49.840535,
+        -9.5192
+      ]
+    },
+    {
+      "codigo_ibge": 1704105,
+      "codarea": "1704105",
+      "nome": "Centenário",
+      "bbox": [
+        -47.7277,
+        -9.3553,
+        -47.2179,
+        -8.7948
+      ],
+      "label_point": [
+        -47.473313,
+        -9.1832
+      ]
+    },
+    {
+      "codigo_ibge": 1704600,
+      "codarea": "1704600",
+      "nome": "Chapada de Areia",
+      "bbox": [
+        -49.4444,
+        -10.372,
+        -48.9795,
+        -9.9611
+      ],
+      "label_point": [
+        -49.220452,
+        -10.147
+      ]
+    },
+    {
+      "codigo_ibge": 1705102,
+      "codarea": "1705102",
+      "nome": "Chapada da Natividade",
+      "bbox": [
+        -48.1738,
+        -11.7606,
+        -47.5972,
+        -11.2696
+      ],
+      "label_point": [
+        -47.931723,
+        -11.62195
+      ]
+    },
+    {
+      "codigo_ibge": 1705508,
+      "codarea": "1705508",
+      "nome": "Colinas do Tocantins",
+      "bbox": [
+        -48.6615,
+        -8.2867,
+        -48.3786,
+        -7.8527
+      ],
+      "label_point": [
+        -48.503815,
+        -8.1305
+      ]
+    },
+    {
+      "codigo_ibge": 1705557,
+      "codarea": "1705557",
+      "nome": "Combinado",
+      "bbox": [
+        -46.6062,
+        -12.9358,
+        -46.418,
+        -12.7325
+      ],
+      "label_point": [
+        -46.489767,
+        -12.828
+      ]
+    },
+    {
+      "codigo_ibge": 1705607,
+      "codarea": "1705607",
+      "nome": "Conceição do Tocantins",
+      "bbox": [
+        -47.5676,
+        -12.4558,
+        -47.0567,
+        -11.8401
+      ],
+      "label_point": [
+        -47.336382,
+        -12.18875
+      ]
+    },
+    {
+      "codigo_ibge": 1706001,
+      "codarea": "1706001",
+      "nome": "Couto Magalhães",
+      "bbox": [
+        -49.3996,
+        -8.682,
+        -48.9569,
+        -8.1928
+      ],
+      "label_point": [
+        -49.189501,
+        -8.48995
+      ]
+    },
+    {
+      "codigo_ibge": 1706100,
+      "codarea": "1706100",
+      "nome": "Cristalândia",
+      "bbox": [
+        -49.7607,
+        -10.8383,
+        -48.9594,
+        -10.4389
+      ],
+      "label_point": [
+        -49.359868,
+        -10.549
+      ]
+    },
+    {
+      "codigo_ibge": 1706258,
+      "codarea": "1706258",
+      "nome": "Crixás do Tocantins",
+      "bbox": [
+        -49.4426,
+        -11.2525,
+        -48.7081,
+        -11.0524
+      ],
+      "label_point": [
+        -49.079035,
+        -11.1708
+      ]
+    },
+    {
+      "codigo_ibge": 1706506,
+      "codarea": "1706506",
+      "nome": "Darcinópolis",
+      "bbox": [
+        -48.1286,
+        -7.0167,
+        -47.4937,
+        -6.541
+      ],
+      "label_point": [
+        -47.739765,
+        -6.7242
+      ]
+    },
+    {
+      "codigo_ibge": 1707009,
+      "codarea": "1707009",
+      "nome": "Dianópolis",
+      "bbox": [
+        -47.2096,
+        -12.2196,
+        -46.0809,
+        -11.3716
+      ],
+      "label_point": [
+        -46.701884,
+        -11.5845
+      ]
+    },
+    {
+      "codigo_ibge": 1707108,
+      "codarea": "1707108",
+      "nome": "Divinópolis do Tocantins",
+      "bbox": [
+        -49.7292,
+        -9.9721,
+        -48.8875,
+        -9.3075
+      ],
+      "label_point": [
+        -49.226819,
+        -9.79845
+      ]
+    },
+    {
+      "codigo_ibge": 1707207,
+      "codarea": "1707207",
+      "nome": "Dois Irmãos do Tocantins",
+      "bbox": [
+        -49.4069,
+        -9.773,
+        -48.7483,
+        -8.8927
+      ],
+      "label_point": [
+        -49.084328,
+        -9.1513
+      ]
+    },
+    {
+      "codigo_ibge": 1707306,
+      "codarea": "1707306",
+      "nome": "Dueré",
+      "bbox": [
+        -49.8272,
+        -11.7597,
+        -48.9476,
+        -10.9961
+      ],
+      "label_point": [
+        -49.277201,
+        -11.50095
+      ]
+    },
+    {
+      "codigo_ibge": 1707405,
+      "codarea": "1707405",
+      "nome": "Esperantina",
+      "bbox": [
+        -48.7552,
+        -5.4298,
+        -48.3819,
+        -5.1921
+      ],
+      "label_point": [
+        -48.599979,
+        -5.3573
+      ]
+    },
+    {
+      "codigo_ibge": 1707553,
+      "codarea": "1707553",
+      "nome": "Fátima",
+      "bbox": [
+        -49.0147,
+        -10.9682,
+        -48.7683,
+        -10.6957
+      ],
+      "label_point": [
+        -48.896321,
+        -10.7747
+      ]
+    },
+    {
+      "codigo_ibge": 1707652,
+      "codarea": "1707652",
+      "nome": "Figueirópolis",
+      "bbox": [
+        -49.6514,
+        -12.537,
+        -48.9082,
+        -11.9418
+      ],
+      "label_point": [
+        -49.416807,
+        -12.25575
+      ]
+    },
+    {
+      "codigo_ibge": 1707702,
+      "codarea": "1707702",
+      "nome": "Filadélfia",
+      "bbox": [
+        -48.1061,
+        -7.7659,
+        -47.4782,
+        -7.2454
+      ],
+      "label_point": [
+        -47.83437,
+        -7.43505
+      ]
+    },
+    {
+      "codigo_ibge": 1708205,
+      "codarea": "1708205",
+      "nome": "Formoso do Araguaia",
+      "bbox": [
+        -50.722,
+        -12.8609,
+        -49.259,
+        -11.3786
+      ],
+      "label_point": [
+        -49.973877,
+        -11.99545
+      ]
+    },
+    {
+      "codigo_ibge": 1708254,
+      "codarea": "1708254",
+      "nome": "Tabocão",
+      "bbox": [
+        -48.7321,
+        -9.2385,
+        -48.3597,
+        -8.9324
+      ],
+      "label_point": [
+        -48.517746,
+        -9.0331
+      ]
+    },
+    {
+      "codigo_ibge": 1708304,
+      "codarea": "1708304",
+      "nome": "Goianorte",
+      "bbox": [
+        -49.2897,
+        -9.1981,
+        -48.7372,
+        -8.6413
+      ],
+      "label_point": [
+        -49.041747,
+        -8.85825
+      ]
+    },
+    {
+      "codigo_ibge": 1709005,
+      "codarea": "1709005",
+      "nome": "Goiatins",
+      "bbox": [
+        -47.9546,
+        -8.4934,
+        -47.0079,
+        -7.5472
+      ],
+      "label_point": [
+        -47.453582,
+        -8.10935
+      ]
+    },
+    {
+      "codigo_ibge": 1709302,
+      "codarea": "1709302",
+      "nome": "Guaraí",
+      "bbox": [
+        -48.7075,
+        -9.0091,
+        -48.1233,
+        -8.5195
+      ],
+      "label_point": [
+        -48.418315,
+        -8.717
+      ]
+    },
+    {
+      "codigo_ibge": 1709500,
+      "codarea": "1709500",
+      "nome": "Gurupi",
+      "bbox": [
+        -49.1756,
+        -11.9605,
+        -48.5699,
+        -11.3547
+      ],
+      "label_point": [
+        -48.946414,
+        -11.68285
+      ]
+    },
+    {
+      "codigo_ibge": 1709807,
+      "codarea": "1709807",
+      "nome": "Ipueiras",
+      "bbox": [
+        -48.5595,
+        -11.3067,
+        -48.2177,
+        -10.9272
+      ],
+      "label_point": [
+        -48.360378,
+        -11.2023
+      ]
+    },
+    {
+      "codigo_ibge": 1710508,
+      "codarea": "1710508",
+      "nome": "Itacajá",
+      "bbox": [
+        -48.0241,
+        -8.8381,
+        -47.2497,
+        -8.1655
+      ],
+      "label_point": [
+        -47.629356,
+        -8.52085
+      ]
+    },
+    {
+      "codigo_ibge": 1710706,
+      "codarea": "1710706",
+      "nome": "Itaguatins",
+      "bbox": [
+        -47.7593,
+        -5.9327,
+        -47.4379,
+        -5.6366
+      ],
+      "label_point": [
+        -47.587713,
+        -5.8555
+      ]
+    },
+    {
+      "codigo_ibge": 1710904,
+      "codarea": "1710904",
+      "nome": "Itapiratins",
+      "bbox": [
+        -48.162,
+        -8.6707,
+        -47.8838,
+        -7.9256
+      ],
+      "label_point": [
+        -48.027946,
+        -8.15815
+      ]
+    },
+    {
+      "codigo_ibge": 1711100,
+      "codarea": "1711100",
+      "nome": "Itaporã do Tocantins",
+      "bbox": [
+        -48.9198,
+        -8.6883,
+        -48.6279,
+        -8.1909
+      ],
+      "label_point": [
+        -48.778254,
+        -8.5202
+      ]
+    },
+    {
+      "codigo_ibge": 1711506,
+      "codarea": "1711506",
+      "nome": "Jaú do Tocantins",
+      "bbox": [
+        -48.8703,
+        -13.3177,
+        -48.4468,
+        -12.3991
+      ],
+      "label_point": [
+        -48.690905,
+        -12.80225
+      ]
+    },
+    {
+      "codigo_ibge": 1711803,
+      "codarea": "1711803",
+      "nome": "Juarina",
+      "bbox": [
+        -49.221,
+        -8.258,
+        -48.9781,
+        -8.0057
+      ],
+      "label_point": [
+        -49.097315,
+        -8.1935
+      ]
+    },
+    {
+      "codigo_ibge": 1711902,
+      "codarea": "1711902",
+      "nome": "Lagoa da Confusão",
+      "bbox": [
+        -50.7421,
+        -11.5836,
+        -49.4481,
+        -10.5128
+      ],
+      "label_point": [
+        -50.070983,
+        -10.81055
+      ]
+    },
+    {
+      "codigo_ibge": 1711951,
+      "codarea": "1711951",
+      "nome": "Lagoa do Tocantins",
+      "bbox": [
+        -47.6699,
+        -10.537,
+        -47.3031,
+        -10.1532
+      ],
+      "label_point": [
+        -47.498263,
+        -10.3886
+      ]
+    },
+    {
+      "codigo_ibge": 1712009,
+      "codarea": "1712009",
+      "nome": "Lajeado",
+      "bbox": [
+        -48.3792,
+        -9.9785,
+        -48.1889,
+        -9.696
+      ],
+      "label_point": [
+        -48.276126,
+        -9.9043
+      ]
+    },
+    {
+      "codigo_ibge": 1712157,
+      "codarea": "1712157",
+      "nome": "Lavandeira",
+      "bbox": [
+        -46.6249,
+        -12.9885,
+        -46.113,
+        -12.6547
+      ],
+      "label_point": [
+        -46.421849,
+        -12.77205
+      ]
+    },
+    {
+      "codigo_ibge": 1712405,
+      "codarea": "1712405",
+      "nome": "Lizarda",
+      "bbox": [
+        -47.3462,
+        -10.0726,
+        -46.4708,
+        -8.9234
+      ],
+      "label_point": [
+        -46.814526,
+        -9.55515
+      ]
+    },
+    {
+      "codigo_ibge": 1712454,
+      "codarea": "1712454",
+      "nome": "Luzinópolis",
+      "bbox": [
+        -47.9791,
+        -6.2886,
+        -47.7217,
+        -6.1421
+      ],
+      "label_point": [
+        -47.852142,
+        -6.19955
+      ]
+    },
+    {
+      "codigo_ibge": 1712504,
+      "codarea": "1712504",
+      "nome": "Marianópolis do Tocantins",
+      "bbox": [
+        -50.0298,
+        -10.0076,
+        -49.3955,
+        -9.5371
+      ],
+      "label_point": [
+        -49.737482,
+        -9.70095
+      ]
+    },
+    {
+      "codigo_ibge": 1712702,
+      "codarea": "1712702",
+      "nome": "Mateiros",
+      "bbox": [
+        -47.1237,
+        -11.2654,
+        -45.6993,
+        -10.149
+      ],
+      "label_point": [
+        -46.470539,
+        -10.43905
+      ]
+    },
+    {
+      "codigo_ibge": 1712801,
+      "codarea": "1712801",
+      "nome": "Maurilândia do Tocantins",
+      "bbox": [
+        -47.7672,
+        -6.1832,
+        -47.4289,
+        -5.8571
+      ],
+      "label_point": [
+        -47.567324,
+        -5.94495
+      ]
+    },
+    {
+      "codigo_ibge": 1713205,
+      "codarea": "1713205",
+      "nome": "Miracema do Tocantins",
+      "bbox": [
+        -48.8745,
+        -10.0907,
+        -48.3301,
+        -9.3409
+      ],
+      "label_point": [
+        -48.616137,
+        -9.7109
+      ]
+    },
+    {
+      "codigo_ibge": 1713304,
+      "codarea": "1713304",
+      "nome": "Miranorte",
+      "bbox": [
+        -48.8745,
+        -9.6132,
+        -48.5137,
+        -9.1741
+      ],
+      "label_point": [
+        -48.679645,
+        -9.5033
+      ]
+    },
+    {
+      "codigo_ibge": 1713601,
+      "codarea": "1713601",
+      "nome": "Monte do Carmo",
+      "bbox": [
+        -48.3083,
+        -11.1749,
+        -47.7411,
+        -10.2951
+      ],
+      "label_point": [
+        -48.016549,
+        -10.83345
+      ]
+    },
+    {
+      "codigo_ibge": 1713700,
+      "codarea": "1713700",
+      "nome": "Monte Santo do Tocantins",
+      "bbox": [
+        -49.3985,
+        -10.1519,
+        -48.8506,
+        -9.8281
+      ],
+      "label_point": [
+        -49.126286,
+        -9.97505
+      ]
+    },
+    {
+      "codigo_ibge": 1713809,
+      "codarea": "1713809",
+      "nome": "Palmeiras do Tocantins",
+      "bbox": [
+        -47.871,
+        -6.7222,
+        -47.4625,
+        -6.4504
+      ],
+      "label_point": [
+        -47.68428,
+        -6.57675
+      ]
+    },
+    {
+      "codigo_ibge": 1713957,
+      "codarea": "1713957",
+      "nome": "Muricilândia",
+      "bbox": [
+        -49.0376,
+        -7.282,
+        -48.5493,
+        -6.7491
+      ],
+      "label_point": [
+        -48.780591,
+        -6.9898
+      ]
+    },
+    {
+      "codigo_ibge": 1714203,
+      "codarea": "1714203",
+      "nome": "Natividade",
+      "bbox": [
+        -48.096,
+        -12.2128,
+        -47.3967,
+        -11.2424
+      ],
+      "label_point": [
+        -47.756719,
+        -11.7707
+      ]
+    },
+    {
+      "codigo_ibge": 1714302,
+      "codarea": "1714302",
+      "nome": "Nazaré",
+      "bbox": [
+        -47.9576,
+        -6.4268,
+        -47.5682,
+        -6.219
+      ],
+      "label_point": [
+        -47.79725,
+        -6.3084
+      ]
+    },
+    {
+      "codigo_ibge": 1714880,
+      "codarea": "1714880",
+      "nome": "Nova Olinda",
+      "bbox": [
+        -48.6009,
+        -7.8656,
+        -48.1386,
+        -7.4394
+      ],
+      "label_point": [
+        -48.376914,
+        -7.5483
+      ]
+    },
+    {
+      "codigo_ibge": 1715002,
+      "codarea": "1715002",
+      "nome": "Nova Rosalândia",
+      "bbox": [
+        -49.0773,
+        -10.6872,
+        -48.8053,
+        -10.3619
+      ],
+      "label_point": [
+        -48.938848,
+        -10.54575
+      ]
+    },
+    {
+      "codigo_ibge": 1715101,
+      "codarea": "1715101",
+      "nome": "Novo Acordo",
+      "bbox": [
+        -47.8609,
+        -10.4408,
+        -46.9487,
+        -9.8782
+      ],
+      "label_point": [
+        -47.38924,
+        -10.1528
+      ]
+    },
+    {
+      "codigo_ibge": 1715150,
+      "codarea": "1715150",
+      "nome": "Novo Alegre",
+      "bbox": [
+        -46.6354,
+        -12.9712,
+        -46.4459,
+        -12.8046
+      ],
+      "label_point": [
+        -46.548349,
+        -12.9271
+      ]
+    },
+    {
+      "codigo_ibge": 1715259,
+      "codarea": "1715259",
+      "nome": "Novo Jardim",
+      "bbox": [
+        -46.7885,
+        -12.042,
+        -46.1445,
+        -11.57
+      ],
+      "label_point": [
+        -46.538015,
+        -11.7134
+      ]
+    },
+    {
+      "codigo_ibge": 1715507,
+      "codarea": "1715507",
+      "nome": "Oliveira de Fátima",
+      "bbox": [
+        -48.9698,
+        -10.7614,
+        -48.7831,
+        -10.5625
+      ],
+      "label_point": [
+        -48.871841,
+        -10.69615
+      ]
+    },
+    {
+      "codigo_ibge": 1715705,
+      "codarea": "1715705",
+      "nome": "Palmeirante",
+      "bbox": [
+        -48.466,
+        -8.1651,
+        -47.8297,
+        -7.5261
+      ],
+      "label_point": [
+        -48.175316,
+        -7.83905
+      ]
+    },
+    {
+      "codigo_ibge": 1715754,
+      "codarea": "1715754",
+      "nome": "Palmeirópolis",
+      "bbox": [
+        -48.5631,
+        -13.2839,
+        -48.1286,
+        -12.7899
+      ],
+      "label_point": [
+        -48.344681,
+        -12.976
+      ]
+    },
+    {
+      "codigo_ibge": 1716109,
+      "codarea": "1716109",
+      "nome": "Paraíso do Tocantins",
+      "bbox": [
+        -49.1106,
+        -10.407,
+        -48.5976,
+        -10.0215
+      ],
+      "label_point": [
+        -48.899718,
+        -10.15555
+      ]
+    },
+    {
+      "codigo_ibge": 1716208,
+      "codarea": "1716208",
+      "nome": "Paranã",
+      "bbox": [
+        -48.3127,
+        -13.4682,
+        -47.2097,
+        -12.0393
+      ],
+      "label_point": [
+        -47.742746,
+        -12.60745
+      ]
+    },
+    {
+      "codigo_ibge": 1716307,
+      "codarea": "1716307",
+      "nome": "Pau D'Arco",
+      "bbox": [
+        -49.3841,
+        -7.7384,
+        -48.5143,
+        -7.3642
+      ],
+      "label_point": [
+        -48.966259,
+        -7.56935
+      ]
+    },
+    {
+      "codigo_ibge": 1716505,
+      "codarea": "1716505",
+      "nome": "Pedro Afonso",
+      "bbox": [
+        -48.3493,
+        -9.4533,
+        -47.6851,
+        -8.955
+      ],
+      "label_point": [
+        -48.015123,
+        -9.27655
+      ]
+    },
+    {
+      "codigo_ibge": 1716604,
+      "codarea": "1716604",
+      "nome": "Peixe",
+      "bbox": [
+        -49.0074,
+        -12.4982,
+        -48.0988,
+        -11.3625
+      ],
+      "label_point": [
+        -48.446214,
+        -12.1187
+      ]
+    },
+    {
+      "codigo_ibge": 1716653,
+      "codarea": "1716653",
+      "nome": "Pequizeiro",
+      "bbox": [
+        -49.1225,
+        -8.7157,
+        -48.7001,
+        -8.0842
+      ],
+      "label_point": [
+        -48.877915,
+        -8.24355
+      ]
+    },
+    {
+      "codigo_ibge": 1716703,
+      "codarea": "1716703",
+      "nome": "Colméia",
+      "bbox": [
+        -48.9358,
+        -9.1968,
+        -48.5956,
+        -8.5922
+      ],
+      "label_point": [
+        -48.743353,
+        -8.7796
+      ]
+    },
+    {
+      "codigo_ibge": 1717008,
+      "codarea": "1717008",
+      "nome": "Pindorama do Tocantins",
+      "bbox": [
+        -47.803,
+        -11.4475,
+        -47.3154,
+        -10.9481
+      ],
+      "label_point": [
+        -47.546315,
+        -11.16385
+      ]
+    },
+    {
+      "codigo_ibge": 1717206,
+      "codarea": "1717206",
+      "nome": "Piraquê",
+      "bbox": [
+        -48.3874,
+        -7.0339,
+        -48.1188,
+        -6.4371
+      ],
+      "label_point": [
+        -48.25788,
+        -6.6413
+      ]
+    },
+    {
+      "codigo_ibge": 1717503,
+      "codarea": "1717503",
+      "nome": "Pium",
+      "bbox": [
+        -50.6033,
+        -10.6598,
+        -48.9768,
+        -9.2311
+      ],
+      "label_point": [
+        -49.74375,
+        -10.2877
+      ]
+    },
+    {
+      "codigo_ibge": 1717800,
+      "codarea": "1717800",
+      "nome": "Ponte Alta do Bom Jesus",
+      "bbox": [
+        -46.9813,
+        -12.3772,
+        -46.1801,
+        -11.7557
+      ],
+      "label_point": [
+        -46.391609,
+        -11.9201
+      ]
+    },
+    {
+      "codigo_ibge": 1717909,
+      "codarea": "1717909",
+      "nome": "Ponte Alta do Tocantins",
+      "bbox": [
+        -47.8553,
+        -11.1642,
+        -46.7036,
+        -10.3407
+      ],
+      "label_point": [
+        -47.269373,
+        -10.9402
+      ]
+    },
+    {
+      "codigo_ibge": 1718006,
+      "codarea": "1718006",
+      "nome": "Porto Alegre do Tocantins",
+      "bbox": [
+        -47.154,
+        -11.7552,
+        -46.9166,
+        -11.3448
+      ],
+      "label_point": [
+        -47.017881,
+        -11.453
+      ]
+    },
+    {
+      "codigo_ibge": 1718204,
+      "codarea": "1718204",
+      "nome": "Porto Nacional",
+      "bbox": [
+        -48.8282,
+        -11.0865,
+        -48.1569,
+        -10.0183
+      ],
+      "label_point": [
+        -48.475086,
+        -10.6812
+      ]
+    },
+    {
+      "codigo_ibge": 1718303,
+      "codarea": "1718303",
+      "nome": "Praia Norte",
+      "bbox": [
+        -47.8662,
+        -5.6019,
+        -47.6804,
+        -5.3781
+      ],
+      "label_point": [
+        -47.785107,
+        -5.493
+      ]
+    },
+    {
+      "codigo_ibge": 1718402,
+      "codarea": "1718402",
+      "nome": "Presidente Kennedy",
+      "bbox": [
+        -48.6723,
+        -8.5959,
+        -48.2649,
+        -8.3335
+      ],
+      "label_point": [
+        -48.475162,
+        -8.46905
+      ]
+    },
+    {
+      "codigo_ibge": 1718451,
+      "codarea": "1718451",
+      "nome": "Pugmil",
+      "bbox": [
+        -48.9824,
+        -10.5439,
+        -48.7249,
+        -10.2973
+      ],
+      "label_point": [
+        -48.846752,
+        -10.40405
+      ]
+    },
+    {
+      "codigo_ibge": 1718501,
+      "codarea": "1718501",
+      "nome": "Recursolândia",
+      "bbox": [
+        -47.4042,
+        -9.0006,
+        -46.8461,
+        -8.3931
+      ],
+      "label_point": [
+        -47.15232,
+        -8.799
+      ]
+    },
+    {
+      "codigo_ibge": 1718550,
+      "codarea": "1718550",
+      "nome": "Riachinho",
+      "bbox": [
+        -48.3433,
+        -6.6025,
+        -47.965,
+        -6.3463
+      ],
+      "label_point": [
+        -48.112529,
+        -6.4423
+      ]
+    },
+    {
+      "codigo_ibge": 1718659,
+      "codarea": "1718659",
+      "nome": "Rio da Conceição",
+      "bbox": [
+        -46.9262,
+        -11.4801,
+        -46.553,
+        -11.1299
+      ],
+      "label_point": [
+        -46.743224,
+        -11.3739
+      ]
+    },
+    {
+      "codigo_ibge": 1718709,
+      "codarea": "1718709",
+      "nome": "Rio dos Bois",
+      "bbox": [
+        -48.5966,
+        -9.4278,
+        -48.2827,
+        -9.0504
+      ],
+      "label_point": [
+        -48.440992,
+        -9.22075
+      ]
+    },
+    {
+      "codigo_ibge": 1718758,
+      "codarea": "1718758",
+      "nome": "Rio Sono",
+      "bbox": [
+        -47.9369,
+        -10.0566,
+        -47.059,
+        -9.2316
+      ],
+      "label_point": [
+        -47.48976,
+        -9.629
+      ]
+    },
+    {
+      "codigo_ibge": 1718808,
+      "codarea": "1718808",
+      "nome": "Sampaio",
+      "bbox": [
+        -48.0147,
+        -5.4486,
+        -47.8275,
+        -5.2343
+      ],
+      "label_point": [
+        -47.888358,
+        -5.3867
+      ]
+    },
+    {
+      "codigo_ibge": 1718840,
+      "codarea": "1718840",
+      "nome": "Sandolândia",
+      "bbox": [
+        -50.2293,
+        -12.7055,
+        -49.5167,
+        -12.0587
+      ],
+      "label_point": [
+        -49.872881,
+        -12.5259
+      ]
+    },
+    {
+      "codigo_ibge": 1718865,
+      "codarea": "1718865",
+      "nome": "Santa Fé do Araguaia",
+      "bbox": [
+        -49.2174,
+        -7.282,
+        -48.667,
+        -6.8093
+      ],
+      "label_point": [
+        -48.930369,
+        -7.13165
+      ]
+    },
+    {
+      "codigo_ibge": 1718881,
+      "codarea": "1718881",
+      "nome": "Santa Maria do Tocantins",
+      "bbox": [
+        -48.13,
+        -8.9687,
+        -47.4735,
+        -8.6352
+      ],
+      "label_point": [
+        -47.805652,
+        -8.83905
+      ]
+    },
+    {
+      "codigo_ibge": 1718899,
+      "codarea": "1718899",
+      "nome": "Santa Rita do Tocantins",
+      "bbox": [
+        -49.7985,
+        -11.1869,
+        -48.8294,
+        -10.7399
+      ],
+      "label_point": [
+        -49.316616,
+        -11.00395
+      ]
+    },
+    {
+      "codigo_ibge": 1718907,
+      "codarea": "1718907",
+      "nome": "Santa Rosa do Tocantins",
+      "bbox": [
+        -48.4591,
+        -11.6193,
+        -47.7677,
+        -11.2037
+      ],
+      "label_point": [
+        -48.13081,
+        -11.32415
+      ]
+    },
+    {
+      "codigo_ibge": 1719004,
+      "codarea": "1719004",
+      "nome": "Santa Tereza do Tocantins",
+      "bbox": [
+        -47.8679,
+        -10.4178,
+        -47.5684,
+        -10.1639
+      ],
+      "label_point": [
+        -47.696851,
+        -10.24675
+      ]
+    },
+    {
+      "codigo_ibge": 1720002,
+      "codarea": "1720002",
+      "nome": "Santa Terezinha do Tocantins",
+      "bbox": [
+        -47.862,
+        -6.5687,
+        -47.5836,
+        -6.4043
+      ],
+      "label_point": [
+        -47.731663,
+        -6.4469
+      ]
+    },
+    {
+      "codigo_ibge": 1720101,
+      "codarea": "1720101",
+      "nome": "São Bento do Tocantins",
+      "bbox": [
+        -48.225,
+        -6.1573,
+        -47.6922,
+        -5.7493
+      ],
+      "label_point": [
+        -47.964728,
+        -6.00935
+      ]
+    },
+    {
+      "codigo_ibge": 1720150,
+      "codarea": "1720150",
+      "nome": "São Félix do Tocantins",
+      "bbox": [
+        -47.0943,
+        -10.2302,
+        -46.1949,
+        -9.8563
+      ],
+      "label_point": [
+        -46.716114,
+        -10.12025
+      ]
+    },
+    {
+      "codigo_ibge": 1720200,
+      "codarea": "1720200",
+      "nome": "São Miguel do Tocantins",
+      "bbox": [
+        -47.7484,
+        -5.6789,
+        -47.4769,
+        -5.4154
+      ],
+      "label_point": [
+        -47.613845,
+        -5.53605
+      ]
+    },
+    {
+      "codigo_ibge": 1720259,
+      "codarea": "1720259",
+      "nome": "São Salvador do Tocantins",
+      "bbox": [
+        -48.546,
+        -12.8452,
+        -48.2072,
+        -12.2353
+      ],
+      "label_point": [
+        -48.382729,
+        -12.68725
+      ]
+    },
+    {
+      "codigo_ibge": 1720309,
+      "codarea": "1720309",
+      "nome": "São Sebastião do Tocantins",
+      "bbox": [
+        -48.4872,
+        -5.3176,
+        -48.1711,
+        -5.1684
+      ],
+      "label_point": [
+        -48.343224,
+        -5.2367
+      ]
+    },
+    {
+      "codigo_ibge": 1720499,
+      "codarea": "1720499",
+      "nome": "São Valério",
+      "bbox": [
+        -48.4824,
+        -12.2309,
+        -47.7604,
+        -11.3068
+      ],
+      "label_point": [
+        -48.097993,
+        -11.90445
+      ]
+    },
+    {
+      "codigo_ibge": 1720655,
+      "codarea": "1720655",
+      "nome": "Silvanópolis",
+      "bbox": [
+        -48.319,
+        -11.3185,
+        -47.6913,
+        -10.9065
+      ],
+      "label_point": [
+        -48.022673,
+        -11.17715
+      ]
+    },
+    {
+      "codigo_ibge": 1720804,
+      "codarea": "1720804",
+      "nome": "Sítio Novo do Tocantins",
+      "bbox": [
+        -47.8404,
+        -5.7676,
+        -47.5897,
+        -5.5387
+      ],
+      "label_point": [
+        -47.660587,
+        -5.67035
+      ]
+    },
+    {
+      "codigo_ibge": 1720853,
+      "codarea": "1720853",
+      "nome": "Sucupira",
+      "bbox": [
+        -48.9909,
+        -12.3205,
+        -48.6265,
+        -11.8573
+      ],
+      "label_point": [
+        -48.80216,
+        -12.1752
+      ]
+    },
+    {
+      "codigo_ibge": 1720903,
+      "codarea": "1720903",
+      "nome": "Taguatinga",
+      "bbox": [
+        -46.9471,
+        -12.5984,
+        -46.1982,
+        -12.0975
+      ],
+      "label_point": [
+        -46.618541,
+        -12.37695
+      ]
+    },
+    {
+      "codigo_ibge": 1720937,
+      "codarea": "1720937",
+      "nome": "Taipas do Tocantins",
+      "bbox": [
+        -47.1451,
+        -12.3727,
+        -46.8421,
+        -11.9383
+      ],
+      "label_point": [
+        -46.977829,
+        -12.0479
+      ]
+    },
+    {
+      "codigo_ibge": 1720978,
+      "codarea": "1720978",
+      "nome": "Talismã",
+      "bbox": [
+        -49.3618,
+        -12.9569,
+        -48.7108,
+        -12.3855
+      ],
+      "label_point": [
+        -49.064256,
+        -12.71895
+      ]
+    },
+    {
+      "codigo_ibge": 1721000,
+      "codarea": "1721000",
+      "nome": "Palmas",
+      "bbox": [
+        -48.4226,
+        -10.4601,
+        -47.7933,
+        -9.9234
+      ],
+      "label_point": [
+        -48.109072,
+        -10.18425
+      ]
+    },
+    {
+      "codigo_ibge": 1721109,
+      "codarea": "1721109",
+      "nome": "Tocantínia",
+      "bbox": [
+        -48.405,
+        -9.9508,
+        -47.8951,
+        -9.2875
+      ],
+      "label_point": [
+        -48.158705,
+        -9.61215
+      ]
+    },
+    {
+      "codigo_ibge": 1721208,
+      "codarea": "1721208",
+      "nome": "Tocantinópolis",
+      "bbox": [
+        -47.7289,
+        -6.4514,
+        -47.3772,
+        -6.0118
+      ],
+      "label_point": [
+        -47.550442,
+        -6.2698
+      ]
+    },
+    {
+      "codigo_ibge": 1721257,
+      "codarea": "1721257",
+      "nome": "Tupirama",
+      "bbox": [
+        -48.3957,
+        -9.1403,
+        -48.1123,
+        -8.7409
+      ],
+      "label_point": [
+        -48.287093,
+        -8.95465
+      ]
+    },
+    {
+      "codigo_ibge": 1721307,
+      "codarea": "1721307",
+      "nome": "Tupiratins",
+      "bbox": [
+        -48.3537,
+        -8.5864,
+        -48.0812,
+        -8.1242
+      ],
+      "label_point": [
+        -48.188117,
+        -8.43565
+      ]
+    },
+    {
+      "codigo_ibge": 1722081,
+      "codarea": "1722081",
+      "nome": "Wanderlândia",
+      "bbox": [
+        -48.1976,
+        -7.1467,
+        -47.7345,
+        -6.6227
+      ],
+      "label_point": [
+        -47.936938,
+        -6.94695
+      ]
+    },
+    {
+      "codigo_ibge": 1722107,
+      "codarea": "1722107",
+      "nome": "Xambioá",
+      "bbox": [
+        -48.6417,
+        -6.8518,
+        -48.2746,
+        -6.345
+      ],
+      "label_point": [
+        -48.454905,
+        -6.4923
+      ]
+    }
+  ]
+}
