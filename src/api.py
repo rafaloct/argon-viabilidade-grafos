@@ -42,6 +42,7 @@ from src import (
     enrich,
     export_pacote,
     export_xlsx,
+    fomento_sources,
     gdocs_export,
     guardrails,
     java_bridge,
@@ -3306,18 +3307,21 @@ def territorial_opportunities(
     categoria: Optional[str] = Query(None),
     regiao: Optional[str] = Query(None),
     search: Optional[str] = Query(None),
+    vocacao_tag: Optional[str] = Query(None),
 ) -> dict:
-    """Oportunidades Municipais, Orçamentárias (Senado/Transferegov), Regulatórias e FNO 2026."""
+    """Oportunidades Municipais, Orçamentárias (Senado/Transferegov), Regulatórias e Fomento 2026."""
     items = opportunities.list_opportunities(
         categoria=categoria,
         regiao=regiao,
         search=search,
+        vocacao_tag=vocacao_tag,
     )
     return {
         "total": len(items),
         "categoria_filter": categoria,
         "regiao_filter": regiao,
         "search_filter": search,
+        "vocacao_tag_filter": vocacao_tag,
         "feed": opportunities_feed.get_feed_status(),
         "opportunities": items,
     }
@@ -3360,16 +3364,89 @@ def territorial_opportunities_refresh(request: Request) -> dict:
 
 @app.get("/territorial/municipalities/{name}/opportunities")
 def territorial_municipality_opportunities(name: str) -> dict:
-    """Perfil socioeconômico com oportunidades orçamentárias (Senado, Transferegov, FNO, DOE-TO) do município."""
+    """Perfil socioeconômico com oportunidades orçamentárias, fomento roteado e pendências do município."""
     profile = territorial.get_municipality_profile(name)
     if profile is None:
         raise HTTPException(status_code=404, detail=f"Município '{name}' não encontrado no Tocantins.")
     opps = opportunities.get_opportunities_for_municipality(name)
     return {
         "municipio": profile,
+        "vocacao_tags": list(profile.get("vocacao_tags") or []),
         "total_oportunidades": len(opps),
         "oportunidades": opps,
+        "fomento_roteado": opportunities.get_fomento_routed_for_municipality(name),
+        "pendencias_verificacao": fomento_sources.list_pendencias_verificacao(),
     }
+
+
+@app.get("/territorial/fomento")
+def territorial_fomento_sources(
+    vocacao_tag: Optional[str] = Query(None),
+    tipo_fomento: Optional[str] = Query(None),
+    esfera: Optional[str] = Query(None),
+    live: bool = Query(False),
+) -> dict:
+    """Tabela estática versionada de fontes de fomento + FAPTO vs FAPT-TO + pendências (FILA-FOM-05)."""
+    programas = fomento_sources.list_fomento_programs(
+        vocacao_tag=vocacao_tag,
+        tipo_fomento=tipo_fomento,
+        esfera=esfera,
+    )
+    coleta = (
+        fomento_sources.collect_fomento_sources()
+        if live
+        else fomento_sources.get_fomento_collect_status()
+    )
+    return {
+        "versao_tabela": fomento_sources.FOMENTO_TABLE_VERSION,
+        "atualizado_em": fomento_sources.FOMENTO_TABLE_UPDATED_AT,
+        "total": len(programas),
+        "vocacao_tag_filter": vocacao_tag,
+        "tipo_fomento_filter": tipo_fomento,
+        "esfera_filter": esfera,
+        "fapto_vs_fapt_to": fomento_sources.get_fapto_vs_fapt_to(),
+        "programas": programas,
+        "pendencias_verificacao": fomento_sources.list_pendencias_verificacao(),
+        "coleta": coleta,
+    }
+
+
+@app.get("/territorial/municipalities/{name}/credito-rural")
+def territorial_municipality_credito_rural(
+    name: str,
+    ano: Optional[int] = Query(None, ge=2013, le=2030),
+    refresh: bool = Query(False),
+) -> dict:
+    """Indicador de crédito rural realizado por município via BCB MDCR/SICOR OData (FILA-FOM-05)."""
+    profile = territorial.get_municipality_profile(name)
+    if profile is None:
+        raise HTTPException(status_code=404, detail=f"Município '{name}' não encontrado no Tocantins.")
+    try:
+        return fomento_sources.get_credito_rural_municipio(
+            profile["nome"],
+            ano=ano,
+            force_refresh=refresh,
+        )
+    except Exception as exc:  # noqa: BLE001 - falha upstream BCB nunca gera 5xx
+        return {
+            "municipio": profile["nome"],
+            "codigo_ibge": profile.get("codigo_ibge"),
+            "uf": "TO",
+            "ano_referencia": str(ano) if ano else None,
+            "disponivel": False,
+            "fonte": "BCB MDCR/SICOR (API OData)",
+            "dataset_url": fomento_sources.BCB_MDCR_DATASET_URL,
+            "total_custeio_rs": None,
+            "total_investimento_rs": None,
+            "total_credito_rural_rs": None,
+            "area_financiada_ha": None,
+            "qtd_registros_custeio": 0,
+            "qtd_registros_investimento": 0,
+            "principais_produtos": [],
+            "por_programa": [],
+            "stale_cache": False,
+            "erro": str(exc),
+        }
 
 
 @app.get("/territorial/planos-acao/{id_plano_acao}/execucao")

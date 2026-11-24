@@ -3788,13 +3788,33 @@
         <div id="subViewOpportunities" style="display: none;">
           <div class="dto-filter-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
             <input type="text" id="oppSearchInput" placeholder="Buscar emenda, órgão, ministério ou palavra-chave (ex: agroindústria, estradas, solar)..." style="flex: 1;" oninput="filterOpportunities()">
+            <select id="oppVocacaoTagSelect" onchange="filterOpportunities()" style="width: 220px;" aria-label="Filtrar oportunidades por vocação">
+              <option value="">Todas as Vocações</option>
+              <option value="graos_soja_milho">Grãos e Fibras (MATOPIBA)</option>
+              <option value="pecuaria_corte_leite">Pecuária (Corte e Leite)</option>
+              <option value="piscicultura_pesca">Piscicultura e Pesca</option>
+              <option value="agroindustria_alimentos">Agroindústria e Alimentos</option>
+              <option value="irrigacao_fruticultura">Irrigação e Fruticultura</option>
+              <option value="silvicultura_bioeconomia">Silvicultura e Bioeconomia</option>
+              <option value="energia_solar_renovavel">Energia Solar e Renovável</option>
+              <option value="logistica_armazenagem">Logística e Armazenagem</option>
+              <option value="turismo_ecoturismo">Turismo e Ecoturismo</option>
+              <option value="industria_servicos_urbanos">Indústria, Comércio e Serviços</option>
+            </select>
             <select id="oppCategorySelect" onchange="filterOpportunities()" style="width: 230px;">
               <option value="">Todas as Categorias</option>
               <option value="Emenda Parlamentar">Emenda Parlamentar Federal (Senado/Câmara)</option>
               <option value="Transferência Especial">Transferegov / Estradas Vicinais</option>
               <option value="Incentivo Fiscal">Incentivo Fiscal Estadual (DOE-TO)</option>
               <option value="Linha Constitucional">Linhas FNO 2026 (BASA)</option>
-              <option value="Fomento Científico">Consórcio Tripartite / FAPTO</option>
+              <option value="Plano Safra">Plano Safra 2026/27 (Pronaf/Pronamp/Proirriga)</option>
+              <option value="FINEP">FINEP (Inovacred / Centelha / Tecnova)</option>
+              <option value="BNDES Finame">BNDES Finame</option>
+              <option value="CEF FINISA">CEF FINISA (Municípios)</option>
+              <option value="SUDAM">SUDAM (FDA e IRPJ)</option>
+              <option value="Sistema S">Sistema S (SENAR / SENAI / SENAC)</option>
+              <option value="Fomento Científico">Consórcio Tripartite / FAPTO (Apoio ICT)</option>
+              <option value="FAPT-TO">FAPT-TO (FAP Estadual)</option>
             </select>
           </div>
 
@@ -9214,6 +9234,17 @@
       const scopeLabel = isStatewide
         ? 'Estadual / Federal (139 mun.)'
         : `Municipalizada (${(o.municipios_elegiveis || []).length} mun.)`;
+      const entBadge = o.entidade_distinta === 'fapto_fundacao_apoio'
+        ? '<span class="badge" style="background: rgba(107,70,193,0.12); color: #5B21B6; font-size: 0.68rem;">FAPTO · Apoio UFT/Unitins</span>'
+        : o.entidade_distinta === 'fapt_to_estadual'
+        ? '<span class="badge" style="background: rgba(184,59,29,0.12); color: #9A3412; font-size: 0.68rem;">FAPT-TO · FAP Estadual</span>'
+        : o.tipo_fomento === 'capacitacao_nao_financeira'
+        ? '<span class="badge" style="background: rgba(46,111,64,0.12); color: #2E6F40; font-size: 0.68rem;">Capacitação (não financeiro)</span>'
+        : '';
+      const pendBadge = Array.isArray(o.pendencias_verificacao) && o.pendencias_verificacao.length > 0
+        ? '<span class="badge" style="background: rgba(212,155,42,0.18); color: #78500A; font-size: 0.68rem;">Pendência de verificação</span>'
+        : '';
+      const vocTagsFrag = _vocacaoTagsHtml(o.vocacao_tags);
       return html`
         <div class="card" style="border-left: 3px solid var(--primary); display: flex; flex-direction: column; justify-content: space-between;">
           <div>
@@ -9221,11 +9252,13 @@
               <div style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
                 <span class="badge badge-primary">${escapeHtml(o.categoria)}</span>
                 <span class="badge" style="background: ${isStatewide ? 'rgba(27,77,79,0.12)' : 'rgba(217,78,31,0.12)'}; color: ${isStatewide ? '#1B4D4F' : '#9A3412'}; font-size: 0.68rem;">${scopeLabel}</span>
+                ${rawHtml(entBadge)}${rawHtml(pendBadge)}
               </div>
               <span style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${escapeHtml(o.id)}</span>
             </div>
             <h3 style="margin-top: 0.5rem; font-size: 0.98rem; color: var(--text);">${escapeHtml(o.titulo)}</h3>
             <p style="font-size: 0.82rem; color: #6f6654; margin: 0.4rem 0;">${escapeHtml(o.descricao)}</p>
+            ${vocTagsFrag ? rawHtml(html`<div style="margin: 0.4rem 0; display: flex; flex-wrap: wrap;">${rawHtml(vocTagsFrag)}</div>`) : ''}
             <div style="font-size: 0.78rem; color: #5C4E42; margin-top: 0.5rem;">
               <strong>Fonte / Órgão:</strong> ${escapeHtml(o.fonte)} &bull; ${escapeHtml(o.orgao_concessor)}
             </div>
@@ -9264,11 +9297,14 @@
 
     async function filterOpportunities() {
       const cat = document.getElementById('oppCategorySelect').value;
+      const vocSel = document.getElementById('oppVocacaoTagSelect');
+      const vocTag = vocSel ? vocSel.value : '';
       const search = document.getElementById('oppSearchInput').value;
       const grid = document.getElementById('opportunitiesGrid');
 
       let url = '/territorial/opportunities?';
       if (cat) url += `categoria=${encodeURIComponent(cat)}&`;
+      if (vocTag) url += `vocacao_tag=${encodeURIComponent(vocTag)}&`;
       if (search) url += `search=${encodeURIComponent(search)}&`;
 
       try {
@@ -9281,7 +9317,7 @@
         _toOppLoaded = true;
         _toOppFetchError = false;
         if (data.feed) _toFeedStatus = data.feed;
-        if (!cat && !search) _toAllOpportunities = _oppItems;
+        if (!cat && !vocTag && !search) _toAllOpportunities = _oppItems;
         _computeOppCounts(_oppItems);
         applyTerritorialMapFeatureStates();
         recomputeTerritorialKpis();
@@ -9406,7 +9442,68 @@
         });
 
         htmlFrag += html`</div>`;
+        htmlFrag += html`<div id="drawerBcbSicorBox" style="margin-top: 1rem; padding: 0.75rem; border: 1px solid var(--card-border); border-radius: 8px; background: #fffdf6;">
+          <div style="font-size: 0.85rem; font-weight: 700; color: var(--text);">Crédito Rural Realizado (BCB MDCR/SICOR)</div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;">Consultando API OData do Banco Central para ${escapeHtml(nome)}…</div>
+        </div>`;
+
+        const roteado = data.fomento_roteado && Array.isArray(data.fomento_roteado.linhas_financeiras)
+          ? data.fomento_roteado
+          : null;
+        if (roteado && (roteado.linhas_financeiras.length || (roteado.capacitacao_sistema_s || []).length)) {
+          const allRoteado = [...roteado.linhas_financeiras, ...(roteado.capacitacao_sistema_s || [])].slice(0, 6);
+          htmlFrag += html`<div style="margin-top: 1rem;">
+            <h4 style="color: var(--text); font-size: 0.92rem; margin-bottom: 0.45rem;">Fontes de Fomento Roteadas pela Vocação (${allRoteado.length}):</h4>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">`;
+          allRoteado.forEach(rf => {
+            const matchTags = (rf.vocacao_match || []).map(t => VOCACAO_TAG_LABELS[t] || t).join(', ');
+            htmlFrag += html`<a href="${_safeHref(rf.url_oficial)}" target="_blank" rel="noopener noreferrer" class="card" style="flex: 1 1 240px; padding: 0.55rem 0.7rem; text-decoration: none; border: 1px solid var(--card-border); background: #fffdf6;">
+              <div style="font-size: 0.78rem; font-weight: 700; color: var(--primary);">${escapeHtml(rf.programa)}</div>
+              <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.15rem;">Match: ${matchTags || 'Geral'} · ${escapeHtml(rf.status)}</div>
+            </a>`;
+          });
+          htmlFrag += html`</div></div>`;
+        }
+
         content.innerHTML = htmlFrag;
+
+        // Consulta lazy ao BCB MDCR/SICOR (fail-open, sem fabricar R$ 0,00 se indisponível)
+        fetch(`/territorial/municipalities/${encodeURIComponent(nome)}/credito-rural`)
+          .then(r => r.ok ? r.json() : null)
+          .then(bcb => {
+            const box = document.getElementById('drawerBcbSicorBox');
+            if (!box) return;
+            if (!bcb || !bcb.disponivel) {
+              const motivo = (bcb && bcb.erro) ? bcb.erro : 'fonte BCB OData indisponível';
+              box.innerHTML = html`
+                <div style="font-size: 0.85rem; font-weight: 700; color: var(--text);">Crédito Rural Realizado (BCB MDCR/SICOR)</div>
+                <div style="font-size: 0.78rem; color: #9A3412; margin-top: 0.25rem;">Indicador BCB MDCR/SICOR indisponível no momento (${escapeHtml(motivo)}).</div>
+              `;
+              return;
+            }
+            const brl = v => typeof v === 'number' && Number.isFinite(v)
+              ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
+              : 'Indisponível';
+            const prods = (bcb.principais_produtos || []).map(p => `${p.produto} (${brl(p.valor_rs)})`).join(' · ') || 'Sem contratos no exercício';
+            box.innerHTML = html`
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <span style="font-size: 0.85rem; font-weight: 700; color: var(--text);">Crédito Rural Realizado — BCB MDCR/SICOR (${escapeHtml(bcb.ano_referencia || '')})</span>
+                <span style="font-size: 0.72rem; color: var(--text-muted);">IBGE ${escapeHtml(bcb.codigo_ibge || '')}${bcb.stale_cache ? ' · cache' : ''}</span>
+              </div>
+              <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.35rem; font-size: 0.8rem;">
+                <span>Total: <strong>${brl(bcb.total_credito_rural_rs)}</strong></span>
+                <span>Custeio: <strong>${brl(bcb.total_custeio_rs)}</strong> (${bcb.qtd_registros_custeio || 0} reg.)</span>
+                <span>Investimento: <strong>${brl(bcb.total_investimento_rs)}</strong> (${bcb.qtd_registros_investimento || 0} reg.)</span>
+              </div>
+              <div style="font-size: 0.74rem; color: #5C4E42; margin-top: 0.25rem;">Principais produtos: ${prods}</div>
+            `;
+          })
+          .catch(() => {
+            const box = document.getElementById('drawerBcbSicorBox');
+            if (box) {
+              box.innerHTML = html`<div style="font-size: 0.85rem; font-weight: 700; color: var(--text);">Crédito Rural Realizado (BCB MDCR/SICOR)</div><div style="font-size: 0.78rem; color: #9A3412; margin-top: 0.25rem;">Fonte BCB MDCR/SICOR indisponível no momento.</div>`;
+            }
+          });
       } catch (err) {
         content.innerHTML = html`<p style="color: #D94E1F;">Fonte indisponível ao consultar oportunidades: ${err.message}</p>`;
       }

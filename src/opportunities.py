@@ -9,9 +9,10 @@ Fontes primárias verificadas:
 """
 
 from __future__ import annotations
+
 from typing import Optional
 
-from src import opportunities_feed
+from src import fomento_sources, opportunities_feed, territorial
 
 
 # ==============================================================================
@@ -36,6 +37,7 @@ OPPORTUNITIES_DATABASE: list[dict] = [
         "prazo_submissao": "Contínuo / Janela Transferegov 2026",
         "status": "Aberto para Adesão Municipal",
         "link_oficial": "https://www9.senado.leg.br/sigabrasil",
+        "vocacao_tags": ["agroindustria_alimentos", "irrigacao_fruticultura", "graos_soja_milho"],
     },
     {
         "id": "OPP-SEN-002",
@@ -51,6 +53,7 @@ OPPORTUNITIES_DATABASE: list[dict] = [
         "prazo_submissao": "Edital Semestral 2026",
         "status": "Em Execução / Seleção de Propriedades",
         "link_oficial": "https://www.finep.gov.br",
+        "vocacao_tags": ["graos_soja_milho", "pecuaria_corte_leite", "irrigacao_fruticultura", "industria_servicos_urbanos"],
     },
     {
         "id": "OPP-SEN-003",
@@ -66,6 +69,7 @@ OPPORTUNITIES_DATABASE: list[dict] = [
         "prazo_submissao": "Pacto Federativo 2026",
         "status": "Aberto para Convênios",
         "link_oficial": "https://www.fnde.gov.br",
+        "vocacao_tags": ["agroindustria_alimentos", "pecuaria_corte_leite", "silvicultura_bioeconomia"],
     },
 
     # --------------------------------------------------------------------------
@@ -85,6 +89,7 @@ OPPORTUNITIES_DATABASE: list[dict] = [
         "prazo_submissao": "Chamada Pública 2026",
         "status": "Cadastramento de Planos de Ação",
         "link_oficial": "https://www.transferegov.sistema.gov.br",
+        "vocacao_tags": ["logistica_armazenagem", "graos_soja_milho"],
     },
     {
         "id": "OPP-TGOV-005",
@@ -100,6 +105,7 @@ OPPORTUNITIES_DATABASE: list[dict] = [
         "prazo_submissao": "Janela Anual Março/Novembro",
         "status": "Aberto para Cooperativas e Prefeituras",
         "link_oficial": "https://www.gov.br/mpa",
+        "vocacao_tags": ["piscicultura_pesca", "agroindustria_alimentos"],
     },
 
     # --------------------------------------------------------------------------
@@ -119,6 +125,8 @@ OPPORTUNITIES_DATABASE: list[dict] = [
         "prazo_submissao": "Fluxo Contínuo / Reuniões Bimestrais CDE",
         "status": "Vigente / Protocolo Digital SICS (atenção à transição IBS 2029–2032)",
         "link_oficial": "https://www.to.gov.br/sics/incentivos-fiscais/6b9wypu38j6p",
+        "vocacao_tags": ["agroindustria_alimentos", "industria_servicos_urbanos"],
+        "pendencias_verificacao": ["PEND-SICS-LEIS-TO"],
     },
     {
         "id": "OPP-DOE-007",
@@ -134,6 +142,8 @@ OPPORTUNITIES_DATABASE: list[dict] = [
         "prazo_submissao": "Fluxo Contínuo",
         "status": "Vigente (Restrito ao Segmento de Turismo)",
         "link_oficial": "https://www.to.gov.br/sics/incentivos-fiscais/6b9wypu38j6p",
+        "vocacao_tags": ["turismo_ecoturismo"],
+        "pendencias_verificacao": ["PEND-SICS-LEIS-TO"],
     },
 
     # --------------------------------------------------------------------------
@@ -153,6 +163,8 @@ OPPORTUNITIES_DATABASE: list[dict] = [
         "prazo_submissao": "Exercício 2026 (Contínuo e-FNO)",
         "status": "Recursos Disponíveis para Contratação",
         "link_oficial": "https://www.bancoamazonia.com.br/fno",
+        "vocacao_tags": ["agroindustria_alimentos", "graos_soja_milho", "pecuaria_corte_leite", "logistica_armazenagem"],
+        "pendencias_verificacao": ["PEND-FNO-2026"],
     },
     {
         "id": "OPP-BASA-009",
@@ -168,38 +180,67 @@ OPPORTUNITIES_DATABASE: list[dict] = [
         "prazo_submissao": "Contínuo 2026",
         "status": "Disponível em Agências e Plataforma Digital",
         "link_oficial": "https://www.bancoamazonia.com.br/fno-verde",
+        "vocacao_tags": ["energia_solar_renovavel", "silvicultura_bioeconomia", "agroindustria_alimentos"],
+        "pendencias_verificacao": ["PEND-FNO-2026"],
     },
 
     # --------------------------------------------------------------------------
-    # 5. CONSÓRCIO TRIPARTITE & EDITAIS CIENTÍFICOS (UNITINS / UFT / FAPTO)
+    # 5. CONSÓRCIO TRIPARTITE & EDITAIS CIENTÍFICOS (FAPTO — DISTINTA DA FAPT-TO)
     # --------------------------------------------------------------------------
     {
         "id": "OPP-TRIP-010",
         "categoria": "Fomento Científico e Tecnológico Tripartite",
-        "fonte": "Consórcio Tocantins 2045: Governo do TO / Unitins / UFT / FAPTO",
-        "orgao_concessor": "FAPTO / Unitins / UFT / SICS",
-        "titulo": "Programa de Extensão Tecnológica e Incubação Industrial Tocantins 2045",
-        "descricao": "Bolsas de pesquisadores e assistência técnica especializada gratuita para empresas incubadas no Parque Tecnológico e polos universitários do interior do estado.",
+        "fonte": "Consórcio Tocantins 2045: Unitins / UFT / IFTO / FAPTO (Fundação de Apoio)",
+        "orgao_concessor": "FAPTO / Unitins / UFT / IFTO",
+        "titulo": "Programa de Extensão Tecnológica e Incubação Industrial Tocantins 2045 (FAPTO)",
+        "descricao": "Bolsas de pesquisadores e assistência técnica especializada gratuita operadas pela FAPTO (fundação de apoio a UFT/Unitins/IFTO, distinta da FAPT-TO) para empresas incubadas (INOVAFAPTO) e polos universitários.",
         "municipios_elegiveis": ["Palmas", "Porto Nacional", "Araguaína", "Gurupi", "Araguatins", "Dianópolis", "Tocantinópolis", "Paraíso do Tocantins"],
         "regioes": ["Central", "Vale do Araguaia", "Norte", "Meio Norte", "Sul", "Bico do Papagaio", "Sudeste"],
         "valor_global": 9800000.00,
         "contrapartida_minima_pct": 0.0,
-        "prazo_submissao": "Chamadas Semestrais FAPTO",
+        "prazo_submissao": "Chamadas Semestrais FAPTO (Editais 051–054/2026)",
         "status": "Inscrições Abertas",
-        "link_oficial": "https://www.fapto.org.br",
+        "link_oficial": "https://fapto.org.br/site/edital/vigentes",
+        "vocacao_tags": ["industria_servicos_urbanos", "agroindustria_alimentos", "silvicultura_bioeconomia", "energia_solar_renovavel"],
+        "entidade_distinta": "fapto_fundacao_apoio",
     },
 ]
+
+# Anexa fontes expandidas versionadas (FILA-FOM-05: FAPT-TO, Plano Safra 2026/27,
+# FINEP, BNDES Finame, CEF FINISA, SUDAM FDA/IRPJ, Sistema S e FNO AF MIDR),
+# preservando OPP-TRIP-010 dedicado à FAPTO sem duplicação de ID.
+_EXISTING_OPP_IDS = {o["id"] for o in OPPORTUNITIES_DATABASE}
+for _fom_rec in fomento_sources.to_opportunity_records():
+    if _fom_rec["id"] not in _EXISTING_OPP_IDS:
+        OPPORTUNITIES_DATABASE.append(_fom_rec)
+        _EXISTING_OPP_IDS.add(_fom_rec["id"])
+
+
+def _enrich_vocacao_tags(opp: dict) -> dict:
+    """Garante ``vocacao_tags`` em oportunidades (preservando tags curadas)."""
+    if opp.get("vocacao_tags"):
+        return opp
+    inferred = fomento_sources.infer_vocacao_tags_from_text(
+        opp.get("titulo"),
+        opp.get("descricao"),
+        opp.get("categoria"),
+        opp.get("orgao_concessor"),
+    )
+    out = dict(opp)
+    out["vocacao_tags"] = inferred
+    return out
 
 
 def _base_efetiva() -> list[dict]:
     """Base efetiva: snapshot estático + itens live (M85), com fallback garantido."""
-    return opportunities_feed.get_opportunities(OPPORTUNITIES_DATABASE)
+    return [_enrich_vocacao_tags(o) for o in opportunities_feed.get_opportunities(OPPORTUNITIES_DATABASE)]
 
 
 def list_opportunities(
     categoria: Optional[str] = None,
     regiao: Optional[str] = None,
     search: Optional[str] = None,
+    vocacao_tag: Optional[str] = None,
 ) -> list[dict]:
     """Lista oportunidades orçamentárias e regulatórias com filtros flexíveis."""
     results = _base_efetiva()
@@ -211,6 +252,12 @@ def list_opportunities(
         results = [
             o for o in results
             if any(reg_clean in r.lower() for r in o["regioes"])
+        ]
+    if vocacao_tag and vocacao_tag.strip():
+        tag_clean = vocacao_tag.strip().lower()
+        results = [
+            o for o in results
+            if tag_clean in (o.get("vocacao_tags") or [])
         ]
     if search:
         s_clean = search.strip().lower()
@@ -224,6 +271,24 @@ def list_opportunities(
             or any(s_clean in m.lower() for m in o["municipios_elegiveis"])
         ]
     return results
+
+
+def get_fomento_routed_for_municipality(municipio_nome: str) -> dict:
+    """Roteia programas da tabela versionada de fomento pelas ``vocacao_tags`` do município."""
+    profile = territorial.get_municipality_profile(municipio_nome)
+    mun_tags = list((profile or {}).get("vocacao_tags") or [])
+    routed = fomento_sources.route_fomento_by_vocacao(mun_tags, include_capacitacao=True)
+    return {
+        "municipio": (profile or {}).get("nome") or municipio_nome,
+        "vocacao_tags": mun_tags,
+        "total_roteados": len(routed),
+        "linhas_financeiras": [
+            r for r in routed if r.get("tipo_fomento") != "capacitacao_nao_financeira"
+        ],
+        "capacitacao_sistema_s": [
+            r for r in routed if r.get("tipo_fomento") == "capacitacao_nao_financeira"
+        ],
+    }
 
 
 def get_opportunities_for_municipality(municipio_nome: str) -> list[dict]:
@@ -307,14 +372,28 @@ def opportunities_for_project(payload: dict, limite: int = 8) -> dict:
 
     base = get_opportunities_for_municipality(municipio)
     tokens = _tokens_projeto(payload)
+    prof = territorial.get_municipality_profile(municipio)
+    mun_tags = set((prof or {}).get("vocacao_tags") or [])
+    proj_tags = set(
+        fomento_sources.infer_vocacao_tags_from_text(
+            payload.get("produto_principal"),
+            payload.get("subproduto_nome"),
+            payload.get("setor"),
+        )
+    )
+    target_tags = proj_tags or mun_tags
 
     scored = []
     for opp in base:
         texto_tit, texto_full = _texto_busca_opp(opp)
-        score = sum(
+        kw_score = sum(
             (2 if tok in texto_tit else 0) + (1 if tok in texto_full else 0)
             for tok in tokens
         )
+        opp_tags = set(opp.get("vocacao_tags") or [])
+        voc_score = len(opp_tags & target_tags) if target_tags else 0
+        # Mantém afinidade direta por keyword dominante; vocacao_tags reforça desempate
+        score = kw_score * 3 + voc_score
         valor = opp.get("valor_global") or 0.0
         scored.append((score, valor, opp))
     scored.sort(key=lambda t: (t[0], t[1]), reverse=True)
@@ -324,5 +403,6 @@ def opportunities_for_project(payload: dict, limite: int = 8) -> dict:
         "municipio": municipio,
         "total_municipio": len(base),
         "keywords": sorted(tokens),
+        "vocacao_tags": sorted(target_tags),
         "oportunidades": top,
     }
