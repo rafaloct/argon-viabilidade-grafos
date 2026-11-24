@@ -1408,13 +1408,13 @@
       .tornado-label { flex: 1 1 100%; margin-bottom: 0.2rem; }
       .tornado-val { flex: 0 0 auto; }
       /* DTO-UI-1: ritmo e densidade confortáveis em 360px–390px sem overflow */
-      .container { padding: 1rem 0.85rem; }
-      .trilha-card, .panel { padding: 1.25rem 1rem; }
+      .container { padding: 0.85rem 0.65rem; }
+      .trilha-card, .panel { padding: 1.15rem 0.9rem; }
       .module-panel { padding: 1rem 0.9rem; }
       .top-gov-bar { padding: 0.5rem 0.85rem; gap: 0.35rem 0.5rem; }
       .top-gov-bar .status-pill { width: 100%; justify-content: flex-start; }
-      .nav-tabs { padding: 0.32rem; gap: 0.28rem; }
-      .tab-btn { padding: 0.45rem 0.68rem; font-size: 0.8rem; }
+      .nav-tabs { padding: 0.3rem; gap: 0.24rem; margin-bottom: 0.95rem; max-width: 100%; min-width: 0; box-sizing: border-box; }
+      .tab-btn { padding: 0.36rem 0.52rem; font-size: 0.74rem; line-height: 1.2; gap: 0.28rem; white-space: normal; text-align: center; max-width: 100%; min-width: 0; flex: 1 1 auto; justify-content: center; }
       .context-bar { padding: 0.5rem 0.7rem; }
       .dto-state { flex-direction: column; align-items: flex-start; gap: 0.65rem; }
       #tab-cidades .dto-filter-row > * { width: 100% !important; min-width: 0; flex: 1 1 100%; }
@@ -1552,16 +1552,298 @@
       font-size: 0.84rem;
     }
     @media (max-width: 767px) {
+      .nav-tabs {
+        padding: 0.3rem;
+        gap: 0.24rem;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+      .tab-btn {
+        padding: 0.36rem 0.52rem;
+        font-size: 0.74rem;
+        line-height: 1.2;
+        white-space: normal;
+        text-align: center;
+        max-width: 100%;
+        min-width: 0;
+      }
+      .stepper-bar, .panel, .card, .top-gov-bar, .header-row, .context-bar {
+        max-width: 100%;
+        min-width: 0;
+      }
       #toMapContainer {
         height: 42vh;
         min-height: 260px;
         max-height: 360px;
       }
       .dto-map-panel {
-        padding: 0.75rem 0.75rem;
+        padding: 0.65rem;
       }
       .dto-map-tooltip {
         max-width: 210px;
+      }
+    }
+
+    /* ===== FILA-MOB-06 — Hardening Mobile 375px + Split-View >= 1024px ===== */
+    .dto-territorial-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .dto-territorial-map-col,
+    .dto-territorial-side-col {
+      min-width: 0;
+      width: 100%;
+    }
+    .dto-territorial-layout .dto-map-panel {
+      margin-bottom: 0;
+    }
+    .dto-filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.65rem;
+      align-items: center;
+    }
+    .dto-filter-chip {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-cerrado-papel);
+      color: var(--text-secondary);
+      border-radius: var(--radius-pill);
+      padding: 0.28rem 0.64rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .dto-filter-chip:hover {
+      background: var(--bg-table-hover);
+      color: var(--text-primary);
+    }
+    .dto-filter-chip.active,
+    .dto-filter-chip[aria-pressed="true"] {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+    .dto-active-chips {
+      display: none;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.65rem;
+      align-items: center;
+    }
+    .dto-active-chips.open {
+      display: flex;
+    }
+    .dto-active-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--radius-pill);
+      background: #EDF6F3;
+      border: 1px solid rgba(27, 77, 79, 0.28);
+      color: #1B4D4F;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .dto-filter-drawer {
+      border: 1px solid var(--border-papel);
+      border-radius: var(--radius-sm);
+      background: var(--bg-cerrado-papel);
+      padding: 0.55rem 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+    .dto-filter-drawer > summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .dto-filter-drawer > summary::-webkit-details-marker {
+      display: none;
+    }
+    .dto-filter-drawer[open] > summary {
+      margin-bottom: 0.65rem;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px dashed var(--border-papel);
+    }
+    .dto-filter-drawer-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .dto-filter-drawer-caret {
+      transition: transform 0.15s ease;
+      display: inline-flex;
+    }
+    .dto-filter-drawer[open] .dto-filter-drawer-caret {
+      transform: rotate(90deg);
+    }
+    .dto-filter-count-badge {
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 0.12rem 0.48rem;
+      border-radius: var(--radius-pill);
+      background: rgba(27, 77, 79, 0.12);
+      color: #1B4D4F;
+    }
+    .dto-sheet-backdrop {
+      display: none;
+    }
+    .dto-sheet-handle {
+      display: none;
+    }
+    @media (max-width: 767px) {
+      #tab-cidades > .panel {
+        padding: 0.95rem 0.72rem;
+      }
+      #territorialKpiGrid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.5rem;
+        margin: 0.65rem 0 !important;
+      }
+      #territorialKpiGrid .kpi-card {
+        padding: 0.62rem 0.68rem;
+        gap: 0.24rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      #territorialKpiGrid .dto-kpi-head {
+        flex-wrap: wrap;
+        gap: 0.2rem;
+      }
+      #territorialKpiGrid .label {
+        font-size: 0.64rem;
+        line-height: 1.25;
+      }
+      #territorialKpiGrid .value {
+        font-size: 1.02rem;
+        margin-top: 0.05rem;
+      }
+      #territorialKpiGrid .value.dto-kpi-empty-val {
+        font-size: 0.84rem !important;
+      }
+      #territorialKpiGrid .dto-kpi-sub,
+      #territorialKpiGrid .dto-kpi-split {
+        font-size: 0.66rem;
+        line-height: 1.3;
+      }
+      #territorialKpiGrid .dto-kpi-pill {
+        font-size: 0.6rem;
+        padding: 0.08rem 0.36rem;
+      }
+      #tab-cidades .dto-filter-row > * {
+        width: 100% !important;
+        min-width: 0;
+        flex: 1 1 100%;
+      }
+      #opportunitiesGrid,
+      #municipalitiesGrid {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      .dto-filter-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 0.2rem;
+        max-width: 100%;
+      }
+      .dto-filter-chips::-webkit-scrollbar {
+        display: none;
+      }
+      .dto-sheet-backdrop.open {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1190;
+        background: rgba(35, 27, 21, 0.45);
+      }
+      #munDetailDrawer {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1200;
+        max-height: 82vh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        margin: 0 !important;
+        border-radius: 18px 18px 0 0;
+        border-left: 1px solid var(--primary);
+        border-right: 1px solid var(--primary);
+        border-bottom: none;
+        box-shadow: 0 -10px 32px rgba(35, 27, 21, 0.28);
+        padding: 0.65rem 0.9rem 1.35rem;
+      }
+      #munDetailDrawer .dto-sheet-handle {
+        display: block;
+        width: 42px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--border-strong);
+        margin: 0 auto 0.55rem;
+      }
+      #munDetailDrawer .dto-sheet-header {
+        position: sticky;
+        top: -0.65rem;
+        background: #fdf8ea;
+        z-index: 2;
+        padding-top: 0.25rem;
+      }
+      #munDetailDrawer .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.5rem;
+      }
+      #munDetailDrawer .kpi-card {
+        padding: 0.6rem 0.65rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      #munDetailDrawer .kpi-card .value {
+        font-size: 0.92rem !important;
+      }
+      #munDetailDrawer .grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+    }
+    @media (min-width: 1024px) {
+      .dto-territorial-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
+        gap: 1.15rem;
+        align-items: start;
+      }
+      .dto-territorial-map-col {
+        position: sticky;
+        top: 0.85rem;
+      }
+      #toMapContainer {
+        height: 540px;
+        min-height: 440px;
+      }
+      #territorialSidePanel #municipalitiesGrid,
+      #territorialSidePanel #opportunitiesGrid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        margin-top: 0.85rem;
+      }
+      #munDetailDrawer {
+        margin-top: 0 !important;
+        margin-bottom: 1rem;
       }
     }
 
@@ -3719,116 +4001,171 @@
           <span><strong>Atualização das fontes:</strong> carregando status de coleta…</span>
         </div>
 
-        <!-- MAPA TERRITORIAL SELF-HOSTED (139 MUNICÍPIOS · IBGE · FILA-MAP-03) -->
-        <div id="territorialMapPanel" class="dto-map-panel">
-          <div class="dto-map-toolbar">
-            <div class="dto-map-title">
-              <svg class="ico" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6zM9 4v14M15 6v14"/></svg>
-              <span>Mapa Territorial (139 Municípios · IBGE)</span>
+        <!-- SPLIT-VIEW >=1024px (60% Mapa / 40% Painel) · STACK <768px (FILA-MOB-06) -->
+        <div id="territorialSplitLayout" class="dto-territorial-layout">
+          <div class="dto-territorial-map-col">
+            <!-- MAPA TERRITORIAL SELF-HOSTED (139 MUNICÍPIOS · IBGE · FILA-MAP-03) -->
+            <div id="territorialMapPanel" class="dto-map-panel">
+              <div class="dto-map-toolbar">
+                <div class="dto-map-title">
+                  <svg class="ico" viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6zM9 4v14M15 6v14"/></svg>
+                  <span>Mapa Territorial (139 Municípios · IBGE)</span>
+                </div>
+                <div class="dto-map-layers" id="mapLayerSelector" role="group" aria-label="Seletor de camada temática do mapa">
+                  <button type="button" class="dto-map-layer-btn active" data-layer="regiao" aria-pressed="true" onclick="setTerritorialMapLayer('regiao')">Região</button>
+                  <button type="button" class="dto-map-layer-btn" data-layer="pndr" aria-pressed="false" onclick="setTerritorialMapLayer('pndr')">PNDR III</button>
+                  <button type="button" class="dto-map-layer-btn" data-layer="fno" aria-pressed="false" onclick="setTerritorialMapLayer('fno')">Prioritário FNO</button>
+                  <button type="button" class="dto-map-layer-btn" data-layer="oportunidades" aria-pressed="false" onclick="setTerritorialMapLayer('oportunidades')">Oportunidades</button>
+                  <button type="button" class="btn btn-secondary" id="btnMapResetView" onclick="resetTerritorialMapView()" style="padding: 0.28rem 0.62rem; font-size: 0.74rem;">Ver TO inteiro</button>
+                </div>
+              </div>
+              <div class="dto-map-stage">
+                <div id="toMapContainer" aria-label="Mapa interativo dos 139 municípios do Tocantins" data-map-ready="false" data-active-layer="regiao" data-touch-pinch-only="false"></div>
+                <div id="mapTooltip" class="dto-map-tooltip" role="status" aria-live="polite"></div>
+              </div>
+              <div id="mapLegend" class="dto-map-legend" aria-label="Legenda da camada ativa"></div>
+              <div class="dto-map-caption">
+                <span>Malha oficial IBGE Malhas v3 (UF 17) · Toque/clique no município; use pinça (2 dedos) para zoom no celular.</span>
+                <span id="mapSelectionBadge"></span>
+              </div>
             </div>
-            <div class="dto-map-layers" id="mapLayerSelector" role="group" aria-label="Seletor de camada temática do mapa">
-              <button type="button" class="dto-map-layer-btn active" data-layer="regiao" aria-pressed="true" onclick="setTerritorialMapLayer('regiao')">Região</button>
-              <button type="button" class="dto-map-layer-btn" data-layer="pndr" aria-pressed="false" onclick="setTerritorialMapLayer('pndr')">PNDR III</button>
-              <button type="button" class="dto-map-layer-btn" data-layer="fno" aria-pressed="false" onclick="setTerritorialMapLayer('fno')">Prioritário FNO</button>
-              <button type="button" class="dto-map-layer-btn" data-layer="oportunidades" aria-pressed="false" onclick="setTerritorialMapLayer('oportunidades')">Oportunidades</button>
-              <button type="button" class="btn btn-secondary" id="btnMapResetView" onclick="resetTerritorialMapView()" style="padding: 0.28rem 0.62rem; font-size: 0.74rem;">Ver TO inteiro</button>
+          </div>
+
+          <div id="territorialSidePanel" class="dto-territorial-side-col">
+            <!-- BACKDROP + BOTTOM-SHEET (<768px) / PAINEL LATERAL (>=1024px) DO MUNICÍPIO -->
+            <div id="munDrawerBackdrop" class="dto-sheet-backdrop" onclick="closeMunDrawer()" aria-hidden="true"></div>
+            <div id="munDetailDrawer" class="panel" data-open="false" role="region" aria-label="Detalhes do município selecionado" style="display: none; margin-top: 0; background: #fdf8ea; border-color: var(--primary);">
+              <div class="dto-sheet-handle" aria-hidden="true"></div>
+              <div class="dto-sheet-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 0.75rem; margin-bottom: 1rem;">
+                <h3 id="drawerMunTitle" style="color: var(--text); margin: 0;">Oportunidades em Município</h3>
+                <button type="button" class="btn btn-secondary" onclick="closeMunDrawer()" aria-label="Fechar detalhes do município" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">&times; Fechar</button>
+              </div>
+              <div id="drawerMunContent"></div>
+            </div>
+
+            <!-- SELEÇÃO DE SUB-VISÃO: MUNICÍPIOS OU RADAR DE OPORTUNIDADES -->
+            <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap;">
+              <button id="btnViewMun" class="btn btn-primary" onclick="setTerritorialSubView('mun')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 21V8l5-4v17M9 21v-9l6-3v12M15 21v-7l5-2v9M2 21h20"/></svg> Municípios e Vocações</button>
+              <button id="btnViewOpp" class="btn btn-secondary" onclick="setTerritorialSubView('opp')"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4.5 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M12 12h.01"/></svg> Radar de Emendas &amp; Oportunidades</button>
+            </div>
+
+            <!-- CHIPS DE FILTROS ATIVOS REMOVÍVEIS -->
+            <div id="territorialActiveChips" class="dto-active-chips" aria-live="polite"></div>
+
+            <!-- SUB-VISÃO 1: MUNICÍPIOS -->
+            <div id="subViewMunicipalities">
+              <div id="munFilterChips" class="dto-filter-chips" role="group" aria-label="Filtros rápidos de municípios">
+                <button type="button" class="dto-filter-chip active" data-chip-kind="all" data-chip-val="" aria-pressed="true" onclick="applyMunQuickChip('all', '')">Todos (139)</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="region" data-chip-val="Central" aria-pressed="false" onclick="applyMunQuickChip('region', 'Central')">Central</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="region" data-chip-val="Norte" aria-pressed="false" onclick="applyMunQuickChip('region', 'Norte')">Norte</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="region" data-chip-val="Sul" aria-pressed="false" onclick="applyMunQuickChip('region', 'Sul')">Sul</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="region" data-chip-val="Jalapão" aria-pressed="false" onclick="applyMunQuickChip('region', 'Jalapão')">Jalapão</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="region" data-chip-val="Bico do Papagaio" aria-pressed="false" onclick="applyMunQuickChip('region', 'Bico do Papagaio')">Bico do Papagaio</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="vocacao" data-chip-val="graos_soja_milho" aria-pressed="false" onclick="applyMunQuickChip('vocacao', 'graos_soja_milho')">Grãos</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="vocacao" data-chip-val="pecuaria_corte_leite" aria-pressed="false" onclick="applyMunQuickChip('vocacao', 'pecuaria_corte_leite')">Pecuária</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="vocacao" data-chip-val="agroindustria_alimentos" aria-pressed="false" onclick="applyMunQuickChip('vocacao', 'agroindustria_alimentos')">Agroindústria</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="vocacao" data-chip-val="piscicultura_pesca" aria-pressed="false" onclick="applyMunQuickChip('vocacao', 'piscicultura_pesca')">Piscicultura</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="vocacao" data-chip-val="turismo_ecoturismo" aria-pressed="false" onclick="applyMunQuickChip('vocacao', 'turismo_ecoturismo')">Turismo</button>
+              </div>
+
+              <details id="munFilterDrawer" class="dto-filter-drawer" open>
+                <summary>
+                  <span class="dto-filter-drawer-title">
+                    <span class="dto-filter-drawer-caret" aria-hidden="true">&#9654;</span>
+                    <span>Busca e filtros de municípios</span>
+                  </span>
+                  <span id="munFilterCountBadge" class="dto-filter-count-badge">0 ativos</span>
+                </summary>
+                <div class="dto-filter-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0;">
+                  <input type="text" id="munSearchInput" placeholder="Buscar município ou vocação (ex: grãos, frigorífico, turismo)..." style="flex: 1;" oninput="filterMunicipalities()">
+                  <select id="munVocacaoTagSelect" onchange="filterMunicipalities()" style="width: 230px;" aria-label="Filtrar por vocação produtiva">
+                    <option value="">Todas as Vocações</option>
+                    <option value="graos_soja_milho">Grãos e Fibras (MATOPIBA)</option>
+                    <option value="pecuaria_corte_leite">Pecuária (Corte e Leite)</option>
+                    <option value="piscicultura_pesca">Piscicultura e Pesca</option>
+                    <option value="agroindustria_alimentos">Agroindústria e Alimentos</option>
+                    <option value="irrigacao_fruticultura">Irrigação e Fruticultura</option>
+                    <option value="silvicultura_bioeconomia">Silvicultura e Bioeconomia</option>
+                    <option value="energia_solar_renovavel">Energia Solar e Renovável</option>
+                    <option value="logistica_armazenagem">Logística e Armazenagem</option>
+                    <option value="turismo_ecoturismo">Turismo e Ecoturismo</option>
+                    <option value="industria_servicos_urbanos">Indústria, Comércio e Serviços</option>
+                  </select>
+                  <select id="munRegionSelect" onchange="filterMunicipalities()" style="width: 200px;">
+                    <option value="">Todas as Regiões</option>
+                    <option value="Bico do Papagaio">Bico do Papagaio</option>
+                    <option value="Norte">Norte (Araguaína)</option>
+                    <option value="Meio Norte">Meio Norte (Guaraí/Colinas)</option>
+                    <option value="Vale do Araguaia">Vale do Araguaia</option>
+                    <option value="Central">Central (Palmas)</option>
+                    <option value="Jalapão">Jalapão</option>
+                    <option value="Sul">Sul (Gurupi)</option>
+                    <option value="Sudeste">Sudeste (Dianópolis)</option>
+                  </select>
+                </div>
+              </details>
+
+              <div id="municipalitiesGrid" class="grid"></div>
+            </div>
+
+            <!-- SUB-VISÃO 2: RADAR DE OPORTUNIDADES ORÇAMENTÁRIAS -->
+            <div id="subViewOpportunities" style="display: none;">
+              <div id="oppFilterChips" class="dto-filter-chips" role="group" aria-label="Filtros rápidos de oportunidades">
+                <button type="button" class="dto-filter-chip active" data-chip-kind="all" data-chip-val="" aria-pressed="true" onclick="applyOppQuickChip('all', '')">Todas</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="categoria" data-chip-val="Linha Constitucional" aria-pressed="false" onclick="applyOppQuickChip('categoria', 'Linha Constitucional')">FNO 2026</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="categoria" data-chip-val="Plano Safra" aria-pressed="false" onclick="applyOppQuickChip('categoria', 'Plano Safra')">Plano Safra</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="categoria" data-chip-val="Emenda Parlamentar" aria-pressed="false" onclick="applyOppQuickChip('categoria', 'Emenda Parlamentar')">Emendas</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="categoria" data-chip-val="Transferência Especial" aria-pressed="false" onclick="applyOppQuickChip('categoria', 'Transferência Especial')">Transferegov</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="categoria" data-chip-val="FINEP" aria-pressed="false" onclick="applyOppQuickChip('categoria', 'FINEP')">FINEP</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="categoria" data-chip-val="SUDAM" aria-pressed="false" onclick="applyOppQuickChip('categoria', 'SUDAM')">SUDAM</button>
+                <button type="button" class="dto-filter-chip" data-chip-kind="categoria" data-chip-val="Sistema S" aria-pressed="false" onclick="applyOppQuickChip('categoria', 'Sistema S')">Sistema S</button>
+              </div>
+
+              <details id="oppFilterDrawer" class="dto-filter-drawer" open>
+                <summary>
+                  <span class="dto-filter-drawer-title">
+                    <span class="dto-filter-drawer-caret" aria-hidden="true">&#9654;</span>
+                    <span>Busca e filtros de oportunidades</span>
+                  </span>
+                  <span id="oppFilterCountBadge" class="dto-filter-count-badge">0 ativos</span>
+                </summary>
+                <div class="dto-filter-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0;">
+                  <input type="text" id="oppSearchInput" placeholder="Buscar emenda, órgão, ministério ou palavra-chave (ex: agroindústria, estradas, solar)..." style="flex: 1;" oninput="filterOpportunities()">
+                  <select id="oppVocacaoTagSelect" onchange="filterOpportunities()" style="width: 220px;" aria-label="Filtrar oportunidades por vocação">
+                    <option value="">Todas as Vocações</option>
+                    <option value="graos_soja_milho">Grãos e Fibras (MATOPIBA)</option>
+                    <option value="pecuaria_corte_leite">Pecuária (Corte e Leite)</option>
+                    <option value="piscicultura_pesca">Piscicultura e Pesca</option>
+                    <option value="agroindustria_alimentos">Agroindústria e Alimentos</option>
+                    <option value="irrigacao_fruticultura">Irrigação e Fruticultura</option>
+                    <option value="silvicultura_bioeconomia">Silvicultura e Bioeconomia</option>
+                    <option value="energia_solar_renovavel">Energia Solar e Renovável</option>
+                    <option value="logistica_armazenagem">Logística e Armazenagem</option>
+                    <option value="turismo_ecoturismo">Turismo e Ecoturismo</option>
+                    <option value="industria_servicos_urbanos">Indústria, Comércio e Serviços</option>
+                  </select>
+                  <select id="oppCategorySelect" onchange="filterOpportunities()" style="width: 230px;">
+                    <option value="">Todas as Categorias</option>
+                    <option value="Emenda Parlamentar">Emenda Parlamentar Federal (Senado/Câmara)</option>
+                    <option value="Transferência Especial">Transferegov / Estradas Vicinais</option>
+                    <option value="Incentivo Fiscal">Incentivo Fiscal Estadual (DOE-TO)</option>
+                    <option value="Linha Constitucional">Linhas FNO 2026 (BASA)</option>
+                    <option value="Plano Safra">Plano Safra 2026/27 (Pronaf/Pronamp/Proirriga)</option>
+                    <option value="FINEP">FINEP (Inovacred / Centelha / Tecnova)</option>
+                    <option value="BNDES Finame">BNDES Finame</option>
+                    <option value="CEF FINISA">CEF FINISA (Municípios)</option>
+                    <option value="SUDAM">SUDAM (FDA e IRPJ)</option>
+                    <option value="Sistema S">Sistema S (SENAR / SENAI / SENAC)</option>
+                    <option value="Fomento Científico">Consórcio Tripartite / FAPTO (Apoio ICT)</option>
+                    <option value="FAPT-TO">FAPT-TO (FAP Estadual)</option>
+                  </select>
+                </div>
+              </details>
+
+              <div id="opportunitiesGrid" class="grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));"></div>
+              <button id="oppLoadMoreBtn" class="btn btn-secondary" onclick="renderOppBatch()" style="display: none; margin: 1rem auto; width: 100%; max-width: 420px;">Carregar mais oportunidades</button>
             </div>
           </div>
-          <div class="dto-map-stage">
-            <div id="toMapContainer" aria-label="Mapa interativo dos 139 municípios do Tocantins" data-map-ready="false" data-active-layer="regiao"></div>
-            <div id="mapTooltip" class="dto-map-tooltip" role="status" aria-live="polite"></div>
-          </div>
-          <div id="mapLegend" class="dto-map-legend" aria-label="Legenda da camada ativa"></div>
-          <div class="dto-map-caption">
-            <span>Malha oficial IBGE Malhas v3 (UF 17) · Clique em um município para abrir o detalhe e ajustar zoom.</span>
-            <span id="mapSelectionBadge"></span>
-          </div>
-        </div>
-
-        <!-- SELEÇÃO DE SUB-VISÃO: MUNICÍPIOS OU RADAR DE OPORTUNIDADES -->
-        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
-          <button id="btnViewMun" class="btn btn-primary" onclick="setTerritorialSubView('mun')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 21V8l5-4v17M9 21v-9l6-3v12M15 21v-7l5-2v9M2 21h20"/></svg> Municípios e Vocações</button>
-          <button id="btnViewOpp" class="btn btn-secondary" onclick="setTerritorialSubView('opp')"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4.5 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M12 12h.01"/></svg> Radar de Emendas &amp; Oportunidades</button>
-        </div>
-
-        <!-- SUB-VISÃO 1: MUNICÍPIOS -->
-        <div id="subViewMunicipalities">
-          <div class="dto-filter-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
-            <input type="text" id="munSearchInput" placeholder="Buscar município ou vocação (ex: grãos, frigorífico, turismo)..." style="flex: 1;" oninput="filterMunicipalities()">
-            <select id="munVocacaoTagSelect" onchange="filterMunicipalities()" style="width: 230px;" aria-label="Filtrar por vocação produtiva">
-              <option value="">Todas as Vocações</option>
-              <option value="graos_soja_milho">Grãos e Fibras (MATOPIBA)</option>
-              <option value="pecuaria_corte_leite">Pecuária (Corte e Leite)</option>
-              <option value="piscicultura_pesca">Piscicultura e Pesca</option>
-              <option value="agroindustria_alimentos">Agroindústria e Alimentos</option>
-              <option value="irrigacao_fruticultura">Irrigação e Fruticultura</option>
-              <option value="silvicultura_bioeconomia">Silvicultura e Bioeconomia</option>
-              <option value="energia_solar_renovavel">Energia Solar e Renovável</option>
-              <option value="logistica_armazenagem">Logística e Armazenagem</option>
-              <option value="turismo_ecoturismo">Turismo e Ecoturismo</option>
-              <option value="industria_servicos_urbanos">Indústria, Comércio e Serviços</option>
-            </select>
-            <select id="munRegionSelect" onchange="filterMunicipalities()" style="width: 200px;">
-              <option value="">Todas as Regiões</option>
-              <option value="Bico do Papagaio">Bico do Papagaio</option>
-              <option value="Norte">Norte (Araguaína)</option>
-              <option value="Meio Norte">Meio Norte (Guaraí/Colinas)</option>
-              <option value="Vale do Araguaia">Vale do Araguaia</option>
-              <option value="Central">Central (Palmas)</option>
-              <option value="Jalapão">Jalapão</option>
-              <option value="Sul">Sul (Gurupi)</option>
-              <option value="Sudeste">Sudeste (Dianópolis)</option>
-            </select>
-          </div>
-
-          <div id="municipalitiesGrid" class="grid"></div>
-        </div>
-
-        <!-- SUB-VISÃO 2: RADAR DE OPORTUNIDADES ORÇAMENTÁRIAS -->
-        <div id="subViewOpportunities" style="display: none;">
-          <div class="dto-filter-row" style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem;">
-            <input type="text" id="oppSearchInput" placeholder="Buscar emenda, órgão, ministério ou palavra-chave (ex: agroindústria, estradas, solar)..." style="flex: 1;" oninput="filterOpportunities()">
-            <select id="oppVocacaoTagSelect" onchange="filterOpportunities()" style="width: 220px;" aria-label="Filtrar oportunidades por vocação">
-              <option value="">Todas as Vocações</option>
-              <option value="graos_soja_milho">Grãos e Fibras (MATOPIBA)</option>
-              <option value="pecuaria_corte_leite">Pecuária (Corte e Leite)</option>
-              <option value="piscicultura_pesca">Piscicultura e Pesca</option>
-              <option value="agroindustria_alimentos">Agroindústria e Alimentos</option>
-              <option value="irrigacao_fruticultura">Irrigação e Fruticultura</option>
-              <option value="silvicultura_bioeconomia">Silvicultura e Bioeconomia</option>
-              <option value="energia_solar_renovavel">Energia Solar e Renovável</option>
-              <option value="logistica_armazenagem">Logística e Armazenagem</option>
-              <option value="turismo_ecoturismo">Turismo e Ecoturismo</option>
-              <option value="industria_servicos_urbanos">Indústria, Comércio e Serviços</option>
-            </select>
-            <select id="oppCategorySelect" onchange="filterOpportunities()" style="width: 230px;">
-              <option value="">Todas as Categorias</option>
-              <option value="Emenda Parlamentar">Emenda Parlamentar Federal (Senado/Câmara)</option>
-              <option value="Transferência Especial">Transferegov / Estradas Vicinais</option>
-              <option value="Incentivo Fiscal">Incentivo Fiscal Estadual (DOE-TO)</option>
-              <option value="Linha Constitucional">Linhas FNO 2026 (BASA)</option>
-              <option value="Plano Safra">Plano Safra 2026/27 (Pronaf/Pronamp/Proirriga)</option>
-              <option value="FINEP">FINEP (Inovacred / Centelha / Tecnova)</option>
-              <option value="BNDES Finame">BNDES Finame</option>
-              <option value="CEF FINISA">CEF FINISA (Municípios)</option>
-              <option value="SUDAM">SUDAM (FDA e IRPJ)</option>
-              <option value="Sistema S">Sistema S (SENAR / SENAI / SENAC)</option>
-              <option value="Fomento Científico">Consórcio Tripartite / FAPTO (Apoio ICT)</option>
-              <option value="FAPT-TO">FAPT-TO (FAP Estadual)</option>
-            </select>
-          </div>
-
-          <div id="opportunitiesGrid" class="grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));"></div>
-          <button id="oppLoadMoreBtn" class="btn btn-secondary" onclick="renderOppBatch()" style="display: none; margin: 1rem auto; width: 100%; max-width: 420px;">Carregar mais oportunidades</button>
-        </div>
-
-        <!-- MODAL / GAVETA DE OPORTUNIDADES ESPECÍFICAS DO MUNICÍPIO -->
-        <div id="munDetailDrawer" class="panel" style="display: none; margin-top: 1.5rem; background: #fdf8ea; border-color: var(--primary);">
-          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--card-border); padding-bottom: 0.75rem; margin-bottom: 1rem;">
-            <h3 id="drawerMunTitle" style="color: var(--text); margin: 0;">Oportunidades em Município</h3>
-            <button class="btn btn-secondary" onclick="closeMunDrawer()" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">&times; Fechar</button>
-          </div>
-          <div id="drawerMunContent"></div>
         </div>
       </div>
     </div>
@@ -4126,6 +4463,8 @@
       if (bc && _TAB_LABELS[name]) bc.textContent = _TAB_LABELS[name];
 
       if (name === 'cidades') {
+        _syncFilterDrawersForViewport();
+        syncTerritorialFilterUI();
         filterMunicipalities();
         filterOpportunities();
         requestAnimationFrame(() => {
@@ -8345,6 +8684,177 @@
       applyTerritorialMapFeatureStates();
     }
 
+    function _isTouchPinchOnlyViewport() {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+      return window.matchMedia('(max-width: 767px)').matches || window.matchMedia('(pointer: coarse)').matches;
+    }
+
+    function _syncMapTouchZoomPolicy() {
+      const container = document.getElementById('toMapContainer');
+      const touchPinchOnly = _isTouchPinchOnlyViewport();
+      if (container) {
+        container.dataset.touchPinchOnly = touchPinchOnly ? 'true' : 'false';
+      }
+      if (!_toMap) return;
+      try {
+        if (_toMap.touchZoomRotate) {
+          _toMap.touchZoomRotate.enable();
+          if (typeof _toMap.touchZoomRotate.disableRotation === 'function') {
+            _toMap.touchZoomRotate.disableRotation();
+          }
+        }
+        if (_toMap.scrollZoom) {
+          if (touchPinchOnly) _toMap.scrollZoom.disable();
+          else _toMap.scrollZoom.enable();
+        }
+      } catch (_) {}
+    }
+
+    function _syncFilterDrawersForViewport() {
+      const isMobile = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(max-width: 767px)').matches
+        : false;
+      ['munFilterDrawer', 'oppFilterDrawer'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (!el.dataset.boundToggle) {
+          el.dataset.boundToggle = 'true';
+          const sum = el.querySelector('summary');
+          if (sum) {
+            sum.addEventListener('click', () => {
+              el.dataset.userToggled = 'true';
+            });
+          }
+        }
+        if (el.dataset.userToggled !== 'true') {
+          el.open = !isMobile;
+        }
+      });
+    }
+
+    let _toActiveSubView = 'mun';
+
+    function applyMunQuickChip(kind, val) {
+      const regSel = document.getElementById('munRegionSelect');
+      const vocSel = document.getElementById('munVocacaoTagSelect');
+      const searchIn = document.getElementById('munSearchInput');
+      if (kind === 'all') {
+        if (regSel) regSel.value = '';
+        if (vocSel) vocSel.value = '';
+        if (searchIn) searchIn.value = '';
+      } else if (kind === 'region' && regSel) {
+        regSel.value = (regSel.value === val) ? '' : val;
+      } else if (kind === 'vocacao' && vocSel) {
+        vocSel.value = (vocSel.value === val) ? '' : val;
+      }
+      filterMunicipalities();
+    }
+
+    function applyOppQuickChip(kind, val) {
+      const catSel = document.getElementById('oppCategorySelect');
+      const vocSel = document.getElementById('oppVocacaoTagSelect');
+      const searchIn = document.getElementById('oppSearchInput');
+      if (kind === 'all') {
+        if (catSel) catSel.value = '';
+        if (vocSel) vocSel.value = '';
+        if (searchIn) searchIn.value = '';
+      } else if (kind === 'categoria' && catSel) {
+        catSel.value = (catSel.value === val) ? '' : val;
+      } else if (kind === 'vocacao' && vocSel) {
+        vocSel.value = (vocSel.value === val) ? '' : val;
+      }
+      filterOpportunities();
+    }
+
+    function clearTerritorialFilterChip(kind) {
+      if (kind === 'map') {
+        resetTerritorialMapView();
+        return;
+      }
+      if (kind === 'munRegion') {
+        const el = document.getElementById('munRegionSelect');
+        if (el) el.value = '';
+        filterMunicipalities();
+      } else if (kind === 'munVocacao') {
+        const el = document.getElementById('munVocacaoTagSelect');
+        if (el) el.value = '';
+        filterMunicipalities();
+      } else if (kind === 'munSearch') {
+        const el = document.getElementById('munSearchInput');
+        if (el) el.value = '';
+        filterMunicipalities();
+      } else if (kind === 'oppCat') {
+        const el = document.getElementById('oppCategorySelect');
+        if (el) el.value = '';
+        filterOpportunities();
+      } else if (kind === 'oppVocacao') {
+        const el = document.getElementById('oppVocacaoTagSelect');
+        if (el) el.value = '';
+        filterOpportunities();
+      } else if (kind === 'oppSearch') {
+        const el = document.getElementById('oppSearchInput');
+        if (el) el.value = '';
+        filterOpportunities();
+      }
+    }
+
+    function syncTerritorialFilterUI() {
+      const regVal = (document.getElementById('munRegionSelect') || {}).value || '';
+      const munVocVal = (document.getElementById('munVocacaoTagSelect') || {}).value || '';
+      const munSearchVal = ((document.getElementById('munSearchInput') || {}).value || '').trim();
+      const catVal = (document.getElementById('oppCategorySelect') || {}).value || '';
+      const oppVocVal = (document.getElementById('oppVocacaoTagSelect') || {}).value || '';
+      const oppSearchVal = ((document.getElementById('oppSearchInput') || {}).value || '').trim();
+
+      document.querySelectorAll('#munFilterChips .dto-filter-chip').forEach(btn => {
+        const k = btn.dataset.chipKind;
+        const v = btn.dataset.chipVal || '';
+        const isActive = (k === 'all' && !regVal && !munVocVal && !munSearchVal)
+          || (k === 'region' && regVal === v)
+          || (k === 'vocacao' && munVocVal === v);
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+
+      document.querySelectorAll('#oppFilterChips .dto-filter-chip').forEach(btn => {
+        const k = btn.dataset.chipKind;
+        const v = btn.dataset.chipVal || '';
+        const isActive = (k === 'all' && !catVal && !oppVocVal && !oppSearchVal)
+          || (k === 'categoria' && catVal === v)
+          || (k === 'vocacao' && oppVocVal === v);
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+
+      const munCount = (regVal ? 1 : 0) + (munVocVal ? 1 : 0) + (munSearchVal ? 1 : 0);
+      const oppCount = (catVal ? 1 : 0) + (oppVocVal ? 1 : 0) + (oppSearchVal ? 1 : 0);
+      const munBadge = document.getElementById('munFilterCountBadge');
+      if (munBadge) munBadge.textContent = munCount === 1 ? '1 ativo' : `${munCount} ativos`;
+      const oppBadge = document.getElementById('oppFilterCountBadge');
+      if (oppBadge) oppBadge.textContent = oppCount === 1 ? '1 ativo' : `${oppCount} ativos`;
+
+      const activeChips = document.getElementById('territorialActiveChips');
+      if (activeChips) {
+        const chips = [];
+        if (_toSelectedCode) {
+          const selMun = _toAllMunsByCode[String(_toSelectedCode)] || _toCentroidesByCode[String(_toSelectedCode)];
+          const selNome = (selMun && selMun.nome) || String(_toSelectedCode);
+          chips.push(html`<button type="button" class="dto-active-chip" onclick="clearTerritorialFilterChip('map')">Mapa: ${selNome} &times;</button>`);
+        }
+        if (_toActiveSubView === 'mun') {
+          if (regVal) chips.push(html`<button type="button" class="dto-active-chip" onclick="clearTerritorialFilterChip('munRegion')">Região: ${regVal} &times;</button>`);
+          if (munVocVal) chips.push(html`<button type="button" class="dto-active-chip" onclick="clearTerritorialFilterChip('munVocacao')">Vocação: ${VOCACAO_TAG_LABELS[munVocVal] || munVocVal} &times;</button>`);
+          if (munSearchVal) chips.push(html`<button type="button" class="dto-active-chip" onclick="clearTerritorialFilterChip('munSearch')">Busca: "${munSearchVal}" &times;</button>`);
+        } else {
+          if (catVal) chips.push(html`<button type="button" class="dto-active-chip" onclick="clearTerritorialFilterChip('oppCat')">Categoria: ${catVal} &times;</button>`);
+          if (oppVocVal) chips.push(html`<button type="button" class="dto-active-chip" onclick="clearTerritorialFilterChip('oppVocacao')">Vocação: ${VOCACAO_TAG_LABELS[oppVocVal] || oppVocVal} &times;</button>`);
+          if (oppSearchVal) chips.push(html`<button type="button" class="dto-active-chip" onclick="clearTerritorialFilterChip('oppSearch')">Busca: "${oppSearchVal}" &times;</button>`);
+        }
+        activeChips.innerHTML = chips.join('');
+        activeChips.classList.toggle('open', chips.length > 0);
+      }
+    }
+
     function resetTerritorialMapView() {
       if (_toMap && _toSelectedCode) {
         _toMap.setFeatureState({ source: 'to-municipios', id: _toSelectedCode }, { selected: false });
@@ -8355,6 +8865,7 @@
       if (_toMap) {
         _toMap.fitBounds(_TO_DEFAULT_BOUNDS, { padding: 18, duration: 400 });
       }
+      syncTerritorialFilterUI();
       recomputeTerritorialKpis();
     }
 
@@ -8362,11 +8873,18 @@
       const regSel = document.getElementById('munRegionSelect');
       const vocSel = document.getElementById('munVocacaoTagSelect');
       const searchIn = document.getElementById('munSearchInput');
+      const oppCatSel = document.getElementById('oppCategorySelect');
+      const oppVocSel = document.getElementById('oppVocacaoTagSelect');
+      const oppSearchIn = document.getElementById('oppSearchInput');
       if (regSel) regSel.value = '';
       if (vocSel) vocSel.value = '';
       if (searchIn) searchIn.value = '';
+      if (oppCatSel) oppCatSel.value = '';
+      if (oppVocSel) oppVocSel.value = '';
+      if (oppSearchIn) oppSearchIn.value = '';
       resetTerritorialMapView();
       filterMunicipalities();
+      if (_toActiveSubView === 'opp') filterOpportunities();
     }
 
     function fitBoundsToMunicipality(codarea) {
@@ -8393,6 +8911,7 @@
       }
       const badge = document.getElementById('mapSelectionBadge');
       if (badge) badge.textContent = nome ? `Selecionado: ${nome}` : '';
+      syncTerritorialFilterUI();
       recomputeTerritorialKpis();
     }
 
@@ -8434,9 +8953,12 @@
       if (tip) tip.style.display = 'none';
     }
 
+    let _toMapResizeObs = null;
+
     async function ensureTerritorialMap() {
       const container = document.getElementById('toMapContainer');
       if (!container) return;
+      _syncMapTouchZoomPolicy();
       if (_toMap) {
         try { _toMap.resize(); } catch (_) {}
         return;
@@ -8494,6 +9016,7 @@
             maplibregl.setWorkerUrl('/static/vendor/maplibre/maplibre-gl-csp-worker.js');
           }
 
+          const touchPinchOnly = _isTouchPinchOnlyViewport();
           _toMap = new maplibregl.Map({
             container: 'toMapContainer',
             style: _buildTerritorialMapStyle(_toGeoJson, centroidesGeoJson),
@@ -8501,18 +9024,34 @@
             fitBoundsOptions: { padding: 18 },
             attributionControl: false,
             cooperativeGestures: true,
+            scrollZoom: !touchPinchOnly,
+            touchZoomRotate: true,
+            touchPitch: false,
+            dragRotate: false,
             locale: {
               'ScrollZoomBlocker.CtrlMessage': 'Use Ctrl + rolagem para ampliar o mapa',
               'ScrollZoomBlocker.CmdMessage': 'Use ⌘ + rolagem para ampliar o mapa',
-              'TouchPanBlocker.Message': 'Use dois dedos para mover o mapa',
+              'TouchPanBlocker.Message': 'Use dois dedos para mover ou pinçar o mapa',
             },
           });
+          _syncMapTouchZoomPolicy();
           _toMap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+
+          if (typeof ResizeObserver === 'function' && !_toMapResizeObs) {
+            _toMapResizeObs = new ResizeObserver(() => {
+              _syncMapTouchZoomPolicy();
+              if (_toMap) {
+                try { _toMap.resize(); } catch (_) {}
+              }
+            });
+            _toMapResizeObs.observe(container);
+          }
 
           _toMap.on('load', () => {
             _toMapLoaded = true;
             container.dataset.mapReady = 'true';
             container.dataset.activeLayer = _toActiveLayer;
+            _syncMapTouchZoomPolicy();
             applyTerritorialMapFeatureStates();
             if (_toSelectedCode) {
               _toMap.setFeatureState({ source: 'to-municipios', id: _toSelectedCode }, { selected: true });
@@ -8524,6 +9063,9 @@
               workerUrl: typeof maplibregl.getWorkerUrl === 'function' ? maplibregl.getWorkerUrl() : null,
               getActiveLayer: () => _toActiveLayer,
               getSelectedCode: () => _toSelectedCode,
+              isScrollZoomEnabled: () => !!(_toMap && _toMap.scrollZoom && _toMap.scrollZoom.isEnabled()),
+              isTouchZoomEnabled: () => !!(_toMap && _toMap.touchZoomRotate && _toMap.touchZoomRotate.isEnabled()),
+              isTouchPinchOnly: () => _isTouchPinchOnlyViewport(),
               selectByCode: (cod) => {
                 const c = _toCentroidesByCode[String(cod)];
                 if (!c) return false;
@@ -8583,18 +9125,21 @@
       const btnOpp = document.getElementById('btnViewOpp');
       const viewMun = document.getElementById('subViewMunicipalities');
       const viewOpp = document.getElementById('subViewOpportunities');
+      _toActiveSubView = view === 'opp' ? 'opp' : 'mun';
 
-      if (view === 'mun') {
+      if (_toActiveSubView === 'mun') {
         btnMun.className = 'btn btn-primary';
         btnOpp.className = 'btn btn-secondary';
         viewMun.style.display = 'block';
         viewOpp.style.display = 'none';
+        syncTerritorialFilterUI();
         filterMunicipalities();
       } else {
         btnMun.className = 'btn btn-secondary';
         btnOpp.className = 'btn btn-primary';
         viewMun.style.display = 'none';
         viewOpp.style.display = 'block';
+        syncTerritorialFilterUI();
         filterOpportunities();
       }
     }
@@ -9017,6 +9562,7 @@
       const vocTag = vocSel ? vocSel.value : '';
       const search = document.getElementById('munSearchInput').value;
       const grid = document.getElementById('municipalitiesGrid');
+      syncTerritorialFilterUI();
       
       let url = '/territorial/municipalities?';
       if (reg) url += `region=${encodeURIComponent(reg)}&`;
@@ -9301,6 +9847,7 @@
       const vocTag = vocSel ? vocSel.value : '';
       const search = document.getElementById('oppSearchInput').value;
       const grid = document.getElementById('opportunitiesGrid');
+      syncTerritorialFilterUI();
 
       let url = '/territorial/opportunities?';
       if (cat) url += `categoria=${encodeURIComponent(cat)}&`;
@@ -9342,6 +9889,7 @@
 
     async function openMunicipalityOpportunities(nome) {
       const drawer = document.getElementById('munDetailDrawer');
+      const backdrop = document.getElementById('munDrawerBackdrop');
       const title = document.getElementById('drawerMunTitle');
       const content = document.getElementById('drawerMunContent');
       const centRec = _toCentroidesByKey[_normGeoName(nome)];
@@ -9350,9 +9898,17 @@
       }
       
       drawer.style.display = 'block';
+      drawer.dataset.open = 'true';
+      if (backdrop) backdrop.classList.add('open');
       title.innerHTML = html`<svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 12m-4.5 0a4.5 4.5 0 1 0 9 0 4.5 4.5 0 1 0-9 0M12 12h.01"/></svg> Oportunidades &amp; Emendas para ${escapeHtml(nome)} / TO`;
       content.innerHTML = '<p style="color: var(--text-muted);">Consultando Diários Oficiais, Senado Federal e FNO 2026...</p>';
-      drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      const isMobile = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        && window.matchMedia('(max-width: 767px)').matches;
+      if (isMobile) {
+        drawer.scrollTop = 0;
+      } else {
+        drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
 
       try {
         const resp = await fetch(`/territorial/municipalities/${encodeURIComponent(nome)}/opportunities`);
@@ -9511,7 +10067,32 @@
 
     function closeMunDrawer() {
       const drawer = document.getElementById('munDetailDrawer');
-      if (drawer) drawer.style.display = 'none';
+      const backdrop = document.getElementById('munDrawerBackdrop');
+      if (drawer) {
+        drawer.style.display = 'none';
+        drawer.dataset.open = 'false';
+      }
+      if (backdrop) backdrop.classList.remove('open');
+    }
+
+    if (typeof window !== 'undefined') {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const drawer = document.getElementById('munDetailDrawer');
+          if (drawer && drawer.style.display !== 'none') closeMunDrawer();
+        }
+      });
+      let _mobResizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(_mobResizeTimer);
+        _mobResizeTimer = setTimeout(() => {
+          _syncFilterDrawersForViewport();
+          _syncMapTouchZoomPolicy();
+          if (_toMap) {
+            try { _toMap.resize(); } catch (_) {}
+          }
+        }, 120);
+      });
     }
 
     // ==========================================
