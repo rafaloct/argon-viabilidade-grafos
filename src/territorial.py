@@ -5,6 +5,7 @@ Fallback embutido: resumo dos vetores descritos no AGENTS.md, secao 2.
 """
 
 from __future__ import annotations
+from datetime import datetime, timezone
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -420,6 +421,7 @@ _municipios_cache: dict = {
     "expires_at": 0.0,
     "base": None,
     "fonte": None,
+    "atualizado_em": None,
 }
 
 
@@ -576,7 +578,7 @@ def get_municipality_geo(codigo_ibge_or_name: Union[int, str]) -> Optional[dict]
 
 def reset_municipios_cache() -> None:
     """Limpa o cache em memória da base de municípios (testes / refresh forçado)."""
-    _municipios_cache.update({"expires_at": 0.0, "base": None, "fonte": None})
+    _municipios_cache.update({"expires_at": 0.0, "base": None, "fonte": None, "atualizado_em": None})
 
 
 def _municipalities_base() -> list[dict]:
@@ -593,10 +595,12 @@ def _municipalities_base() -> list[dict]:
     cache = _municipios_cache
     if cache["base"] is not None and now < cache["expires_at"]:
         return cache["base"]
+    ts_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
     ibge_items = fetch_municipios_ibge()
     if ibge_items:
         cache["base"] = _merge_municipios_ibge(ibge_items)
         cache["fonte"] = "ibge+base_enriquecida"
+        cache["atualizado_em"] = ts_iso
     elif cache["base"] is None:
         snapshot_items = [
             {"id": None, "nome": nome} for nome in IBGE_COMPLEMENTO_SNAPSHOT
@@ -605,7 +609,8 @@ def _municipalities_base() -> list[dict]:
             snapshot_items, origem="ibge_snapshot"
         )
         cache["fonte"] = "snapshot_ibge+base_enriquecida"
-    # falha de fetch com cache anterior: preserva base e fonte já cacheadas
+        cache["atualizado_em"] = ts_iso
+    # falha de fetch com cache anterior: preserva base, fonte e timestamp já cacheados
     cache["expires_at"] = now + _MUNICIPIOS_CACHE_TTL_S
     return cache["base"]
 
@@ -619,6 +624,7 @@ def get_municipalities_coverage() -> dict:
         "total_ibge": TOTAL_MUNICIPIOS_TO,
         "total_base": len(base),
         "fonte": _municipios_cache.get("fonte") or "base_embutida",
+        "atualizado_em": _municipios_cache.get("atualizado_em"),
     }
 
 

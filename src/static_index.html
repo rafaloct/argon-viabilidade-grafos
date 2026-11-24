@@ -1564,6 +1564,123 @@
         max-width: 210px;
       }
     }
+
+    /* ===== FILA-KPI-04 — 6 KPIs Dinâmicos + Estados Vazios + Freshness ===== */
+    .dto-kpi-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.4rem;
+    }
+    .dto-kpi-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-top: 0.2rem;
+    }
+    .dto-kpi-sub strong {
+      color: var(--text-primary);
+    }
+    .dto-kpi-split {
+      display: flex;
+      flex-direction: column;
+      gap: 0.16rem;
+      margin-top: 0.22rem;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+    }
+    .dto-kpi-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.12rem 0.48rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.67rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dto-kpi-pill--ok { background: rgba(46, 111, 64, 0.13); color: #2E6F40; }
+    .dto-kpi-pill--warn { background: rgba(217, 78, 31, 0.14); color: #9A3412; }
+    .dto-kpi-pill--info { background: rgba(27, 77, 79, 0.12); color: #1B4D4F; }
+    .dto-kpi-pill--muted { background: rgba(92, 78, 66, 0.12); color: #5C4E42; }
+    .dto-kpi-empty-val {
+      font-size: 1.02rem !important;
+      line-height: 1.25;
+      color: var(--text-secondary) !important;
+      font-family: var(--font-sans) !important;
+    }
+    .dto-pndr-minibar {
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: #EAE2CE;
+      margin-top: 0.35rem;
+      border: 1px solid rgba(35, 27, 21, 0.08);
+    }
+    .dto-pndr-seg {
+      height: 100%;
+      min-width: 2px;
+      transition: width 0.2s ease;
+    }
+    .dto-freshness-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.45rem 0.75rem;
+      padding: 0.6rem 0.85rem;
+      margin: 0 0 1rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-papel);
+      background: var(--bg-cerrado-papel);
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+    .dto-freshness-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.38rem;
+      align-items: center;
+    }
+    .dto-freshness-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      padding: 0.2rem 0.56rem;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-papel);
+      background: #FFFFFF;
+      font-size: 0.71rem;
+      color: var(--text-secondary);
+    }
+    .dto-freshness-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dto-freshness-pill--ok .dto-freshness-dot { background: #2E6F40; }
+    .dto-freshness-pill--warn { border-color: rgba(217, 78, 31, 0.35); background: #FDF3EE; color: #7C2B10; }
+    .dto-freshness-pill--warn .dto-freshness-dot { background: #D94E1F; }
+    .dto-freshness-pill--muted .dto-freshness-dot { background: #9A8B7A; }
+    .dto-slice-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.5rem 0.8rem;
+      margin-bottom: 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(27, 77, 79, 0.25);
+      background: #EDF6F3;
+      color: #1B4D4F;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -3532,28 +3649,74 @@
           </div>
         </div>
 
-        <!-- KPI BAR DE OPORTUNIDADES -->
-        <div class="kpi-grid" style="margin: 1rem 0;">
-          <div class="kpi-card">
-            <div class="label">Total em Oportunidades &amp; Fomento</div>
-            <div class="value" id="oppTotalDotacao">—</div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Senado, FNO 2026 e SEFAZ-TO</div>
+        <!-- KPI BAR DINÂMICA DO OBSERVATÓRIO (6 KPIs · SPEC §4.2 · FILA-KPI-04) -->
+        <div id="territorialSliceBanner" class="dto-slice-banner" role="status" aria-live="polite">
+          <span id="territorialSliceText">Recorte: Estado inteiro (139 municípios)</span>
+          <button type="button" class="btn btn-secondary" onclick="resetTerritorialFiltersAndMap()" style="padding: 0.2rem 0.55rem; font-size: 0.72rem;">Limpar recorte</button>
+        </div>
+
+        <div id="territorialKpiGrid" class="kpi-grid" style="margin: 0.85rem 0;">
+          <div class="kpi-card" data-kpi="recorte-cobertura">
+            <div class="dto-kpi-head">
+              <div class="label">Municípios no Recorte &amp; Cobertura</div>
+              <span id="kpiRecorteBadge" class="dto-kpi-pill dto-kpi-pill--info">Radar ativo</span>
+            </div>
+            <div class="value blue" id="kpiRecorteCobertura">— / 139</div>
+            <div class="dto-kpi-sub" id="kpiRecorteSub">Carregando cobertura municipalizada…</div>
           </div>
-          <div class="kpi-card">
-            <div class="label">Municípios Monitorados</div>
-            <div class="value blue" id="munCoverageKpi">—</div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Cobertura do Observatório</div>
+
+          <div class="kpi-card" data-kpi="prioritarios-fno">
+            <div class="dto-kpi-head">
+              <div class="label" title="FNO — crédito barato do governo: Linha de financiamento com juros subsidiados do governo federal para empresas da Amazônia Legal, operada pelo Banco da Amazônia.">Prioritários FNO no Recorte</div>
+              <span class="dto-kpi-pill dto-kpi-pill--ok">Até 100%</span>
+            </div>
+            <div class="value purple" id="kpiPrioritariosFno">— / —</div>
+            <div class="dto-kpi-sub" id="kpiPrioritariosSub">PNDR Baixa e Média Renda</div>
           </div>
-          <div class="kpi-card">
-            <div class="label">Emendas &amp; Editais Ativos</div>
-            <div class="value warn" id="oppTotalBadge">—</div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Siga Brasil / Transferegov</div>
+
+          <div class="kpi-card" data-kpi="pndr-iii">
+            <div class="dto-kpi-head">
+              <div class="label">Distribuição PNDR III (Alta Prioridade)</div>
+              <span class="dto-kpi-pill dto-kpi-pill--muted">Port. 3.934/25</span>
+            </div>
+            <div class="value warn" id="kpiPndrAlta">—</div>
+            <div id="kpiPndrMiniBar" class="dto-pndr-minibar" aria-label="Distribuição proporcional PNDR III"></div>
+            <div class="dto-kpi-sub" id="kpiPndrSub">Baixa Renda ou Baixo Dinamismo</div>
           </div>
-          <div class="kpi-card">
-            <div class="label" title="FNO — crédito barato do governo: Linha de financiamento com juros subsidiados do governo federal para empresas da Amazônia Legal, operada pelo Banco da Amazônia.">Prioritários FNO (até 100%)</div>
-            <div class="value purple" id="munPrioritariosKpi">—</div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">PNDR Baixa e Média Renda</div>
+
+          <div class="kpi-card" data-kpi="media-oportunidades">
+            <div class="dto-kpi-head">
+              <div class="label">Média de Oportunidades / Mun. Coberto</div>
+              <span id="kpiMediaBadge" class="dto-kpi-pill dto-kpi-pill--info">Municipalizadas</span>
+            </div>
+            <div class="value" id="kpiMediaOportunidades">—</div>
+            <div class="dto-kpi-split" id="kpiMediaSub">
+              <span>Municipalizadas: — · Estaduais/Federais: —</span>
+            </div>
           </div>
+
+          <div class="kpi-card" data-kpi="ticket-emendas">
+            <div class="dto-kpi-head">
+              <div class="label">Ticket Médio de Emendas (Siga / Transferegov)</div>
+              <span id="kpiTicketBadge" class="dto-kpi-pill dto-kpi-pill--muted">autorizado</span>
+            </div>
+            <div class="value" id="kpiTicketEmendas">—</div>
+            <div class="dto-kpi-sub" id="kpiTicketSub">Base: 0 emendas com valor</div>
+          </div>
+
+          <div class="kpi-card" data-kpi="incentivos-vocacao">
+            <div class="dto-kpi-head">
+              <div class="label">Incentivos Estaduais / Vocação Líder</div>
+              <span class="dto-kpi-pill dto-kpi-pill--info">PROSPERAR/PROIND.</span>
+            </div>
+            <div class="value blue" id="kpiIncentivosVocacao">— / —</div>
+            <div class="dto-kpi-sub" id="kpiIncentivosSub">Vocação dominante no recorte</div>
+          </div>
+        </div>
+
+        <!-- FRESHNESS BAR POR FONTE (FILA-KPI-04) -->
+        <div id="territorialFreshnessBar" class="dto-freshness-bar" role="status" aria-live="polite">
+          <span><strong>Atualização das fontes:</strong> carregando status de coleta…</span>
         </div>
 
         <!-- MAPA TERRITORIAL SELF-HOSTED (139 MUNICÍPIOS · IBGE · FILA-MAP-03) -->
@@ -7855,7 +8018,7 @@
     }
 
     // ==========================================
-    // OBSERVATÓRIO 139 CIDADES & OPORTUNIDADES (Milestones M16 + M17 + FILA-MAP-03)
+    // OBSERVATÓRIO 139 CIDADES & OPORTUNIDADES (Milestones M16 + M17 + FILA-MAP-03 + FILA-KPI-04)
     // ==========================================
     let _toMap = null;
     let _toMapInitPromise = null;
@@ -7866,9 +8029,17 @@
     let _toCentroidesByKey = {};
     let _toAllMunsByCode = {};
     let _toAllMunsByKey = {};
+    let _toAllMunsList = [];
+    let _toLastMunicipalities = [];
+    let _toMunsLoaded = false;
+    let _toLastCobertura = null;
     let _toFilteredCodes = null;
     let _toOppCountsByKey = {};
     let _toStatewideOppCount = 0;
+    let _toAllOpportunities = [];
+    let _toOppLoaded = false;
+    let _toOppFetchError = false;
+    let _toFeedStatus = null;
     let _toActiveLayer = 'regiao';
     let _toHoveredCode = null;
     let _toSelectedCode = null;
@@ -8164,6 +8335,18 @@
       if (_toMap) {
         _toMap.fitBounds(_TO_DEFAULT_BOUNDS, { padding: 18, duration: 400 });
       }
+      recomputeTerritorialKpis();
+    }
+
+    function resetTerritorialFiltersAndMap() {
+      const regSel = document.getElementById('munRegionSelect');
+      const vocSel = document.getElementById('munVocacaoTagSelect');
+      const searchIn = document.getElementById('munSearchInput');
+      if (regSel) regSel.value = '';
+      if (vocSel) vocSel.value = '';
+      if (searchIn) searchIn.value = '';
+      resetTerritorialMapView();
+      filterMunicipalities();
     }
 
     function fitBoundsToMunicipality(codarea) {
@@ -8190,6 +8373,7 @@
       }
       const badge = document.getElementById('mapSelectionBadge');
       if (badge) badge.textContent = nome ? `Selecionado: ${nome}` : '';
+      recomputeTerritorialKpis();
     }
 
     function _showMapTooltip(codarea, point) {
@@ -8416,6 +8600,397 @@
       }).join('');
     }
 
+    function _isStatewideOpportunity(o) {
+      const eleg = Array.isArray(o && o.municipios_elegiveis) ? o.municipios_elegiveis : [];
+      if (!eleg.length) return true;
+      return eleg.some(m => _normGeoName(m).includes('todos os 139'));
+    }
+
+    function _isEmendaOrTransferencia(o) {
+      const cat = _normGeoName(o && o.categoria);
+      return cat.includes('emenda') || cat.includes('transferencia especial') || cat.includes('transferegov');
+    }
+
+    function _isPndrAltaPrioridade(tipologia) {
+      const t = _normGeoName(tipologia);
+      if (!t) return false;
+      return t.includes('baixa renda') || t.includes('baixo dinamismo') || t.includes('estagnado');
+    }
+
+    function _formatFreshnessDate(iso) {
+      if (!iso) return 'base local';
+      const dt = new Date(iso);
+      if (Number.isNaN(dt.getTime())) return String(iso).slice(0, 16);
+      return dt.toLocaleString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function _sourceHealthSummary(feed, cobertura) {
+      const fontes = (feed && feed.fontes && typeof feed.fontes === 'object') ? feed.fontes : {};
+      const keys = Object.keys(fontes);
+      const anyFailed = _toOppFetchError || keys.some(k => fontes[k] && fontes[k].status === 'falha');
+      const anyLiveOk = keys.some(k => fontes[k] && fontes[k].status === 'ok');
+      const allLiveUnavailable = _toOppFetchError || (keys.length > 0 && !anyLiveOk);
+      return { fontes, anyFailed, anyLiveOk, allLiveUnavailable, cobertura: cobertura || _toLastCobertura || {} };
+    }
+
+    function renderTerritorialFreshness() {
+      const bar = document.getElementById('territorialFreshnessBar');
+      if (!bar) return;
+      const health = _sourceHealthSummary(_toFeedStatus, _toLastCobertura);
+      const fontes = health.fontes;
+      const cov = health.cobertura;
+      const pills = [];
+
+      const ibgeLive = cov.fonte === 'ibge+base_enriquecida';
+      const ibgeTone = ibgeLive ? 'ok' : 'muted';
+      const ibgeLabel = ibgeLive ? 'IBGE live' : 'IBGE snapshot';
+      const ibgeDate = cov.atualizado_em ? _formatFreshnessDate(cov.atualizado_em) : 'embutido';
+      pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--${ibgeTone}" data-source="ibge"><span class="dto-freshness-dot"></span><strong>${ibgeLabel}:</strong> ${ibgeDate}</span>`);
+
+      const sourceLabels = [
+        ['transferegov', 'Transferegov'],
+        ['portal_transparencia', 'Siga / Transparência'],
+        ['doe_to', 'DOE-TO'],
+      ];
+      sourceLabels.forEach(([key, label]) => {
+        const info = fontes[key];
+        if (!info) {
+          const stTxt = _toOppFetchError ? 'indisponível' : (_toOppLoaded ? 'inicializando' : 'aguardando');
+          const tone = _toOppFetchError ? 'warn' : 'muted';
+          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--${tone}" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> ${stTxt}</span>`);
+          return;
+        }
+        const st = info.status;
+        const dt = _formatFreshnessDate(info.atualizado_em);
+        if (st === 'ok') {
+          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--ok" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> ${info.itens || 0} itens · ${dt}</span>`);
+        } else if (st === 'falha') {
+          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--warn" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> fonte indisponível (${dt})</span>`);
+        } else if (st === 'sem_chave') {
+          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--muted" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> sem chave CGU (${dt})</span>`);
+        } else if (st === 'nao_configurado') {
+          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--muted" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> não configurado (${dt})</span>`);
+        } else {
+          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--muted" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> ${st} (${dt})</span>`);
+        }
+      });
+
+      pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--ok" data-source="snapshot"><span class="dto-freshness-dot"></span><strong>FNO/SICS/Senado:</strong> base auditada</span>`);
+
+      let statusText = 'Fontes monitoradas';
+      if (_toOppFetchError) {
+        statusText = 'Erro ao consultar radar de oportunidades — fonte indisponível no momento.';
+      } else if (health.anyFailed && !health.anyLiveOk) {
+        statusText = 'Fontes externas degradadas/indisponíveis — exibindo snapshot auditado.';
+      } else if (health.anyFailed) {
+        statusText = 'Coleta parcial (ao menos 1 fonte externa indisponível).';
+      } else if (_toFeedStatus && _toFeedStatus.fonte === 'inicializando') {
+        statusText = 'Fontes externas em inicialização — snapshot ativo.';
+      }
+
+      bar.innerHTML = html`
+        <div style="font-weight: 600; color: ${health.anyFailed ? '#9A3412' : 'var(--text-primary)'};">${statusText}</div>
+        <div class="dto-freshness-pills">${rawHtml(pills.join(''))}</div>
+      `;
+    }
+
+    function _activeTerritorialSlice() {
+      const baseList = _toMunsLoaded ? _toLastMunicipalities : _toAllMunsList;
+      if (_toSelectedCode) {
+        const sel = _toAllMunsByCode[String(_toSelectedCode)]
+          || baseList.find(m => String(m.codigo_ibge || '') === String(_toSelectedCode));
+        if (sel) return { slice: [sel], selectedMun: sel };
+      }
+      return { slice: baseList, selectedMun: null };
+    }
+
+    function recomputeTerritorialKpis() {
+      const { slice, selectedMun } = _activeTerritorialSlice();
+      const cov = _toLastCobertura || {};
+      const totalIbge = Number(cov.total_ibge) || 139;
+      const nFiltrados = slice.length;
+      const sliceKeys = new Set(slice.map(m => _normGeoName(m.nome)).filter(Boolean));
+      const health = _sourceHealthSummary(_toFeedStatus, cov);
+
+      const activeOpps = (_oppItems && _oppItems.length) || !_toOppLoaded ? _oppItems : [];
+      const oppSourcePool = (_toOppLoaded && !_toOppFetchError) ? activeOpps : [];
+
+      const munOppsDistinct = [];
+      const statewideOpps = [];
+      const munOppAssignCounts = {};
+
+      oppSourcePool.forEach(o => {
+        if (_isStatewideOpportunity(o)) {
+          statewideOpps.push(o);
+          return;
+        }
+        const eleg = Array.isArray(o.municipios_elegiveis) ? o.municipios_elegiveis : [];
+        const matchedInSlice = new Set();
+        eleg.forEach(mNome => {
+          const k = _normGeoName(mNome);
+          if (k && sliceKeys.has(k) && !matchedInSlice.has(k)) {
+            matchedInSlice.add(k);
+            munOppAssignCounts[k] = (munOppAssignCounts[k] || 0) + 1;
+          }
+        });
+        if (matchedInSlice.size > 0) {
+          munOppsDistinct.push(o);
+        }
+      });
+
+      const nComOport = Object.keys(munOppAssignCounts).length;
+      const totalAssignMun = Object.values(munOppAssignCounts).reduce((a, b) => a + b, 0);
+
+      // Banner de recorte ativo
+      const banner = document.getElementById('territorialSliceBanner');
+      const bannerText = document.getElementById('territorialSliceText');
+      const regVal = (document.getElementById('munRegionSelect') || {}).value || '';
+      const vocVal = (document.getElementById('munVocacaoTagSelect') || {}).value || '';
+      const searchVal = (document.getElementById('munSearchInput') || {}).value || '';
+      const hasFilters = !!(selectedMun || regVal || vocVal || (searchVal && searchVal.trim()));
+      if (banner && bannerText) {
+        if (hasFilters) {
+          const parts = [];
+          if (selectedMun) parts.push(`Mapa: ${selectedMun.nome}`);
+          if (regVal) parts.push(`Região: ${regVal}`);
+          if (vocVal) parts.push(`Vocação: ${VOCACAO_TAG_LABELS[vocVal] || vocVal}`);
+          if (searchVal && searchVal.trim()) parts.push(`Busca: "${searchVal.trim()}"`);
+          bannerText.textContent = `Recorte ativo (${nFiltrados}/${totalIbge} mun.) · ${parts.join(' · ')}`;
+          banner.style.display = 'flex';
+        } else {
+          banner.style.display = 'none';
+        }
+      }
+
+      // KPI 1: Municípios no Recorte e Cobertura de Radar
+      const elK1 = document.getElementById('kpiRecorteCobertura');
+      const elK1Sub = document.getElementById('kpiRecorteSub');
+      const elK1Badge = document.getElementById('kpiRecorteBadge');
+      if (elK1 && elK1Sub && elK1Badge) {
+        elK1.textContent = `${nFiltrados} / ${totalIbge}`;
+        if (nFiltrados === 0) {
+          elK1Badge.className = 'dto-kpi-pill dto-kpi-pill--muted';
+          elK1Badge.textContent = 'Recorte vazio';
+          elK1Sub.innerHTML = html`0 de 0 (0%) · Ajuste os filtros para comparar municípios.`;
+        } else if (!_toOppLoaded && !_toOppFetchError) {
+          elK1Badge.className = 'dto-kpi-pill dto-kpi-pill--muted';
+          elK1Badge.textContent = 'Carregando';
+          elK1Sub.innerHTML = html`Calculando cobertura municipalizada…`;
+        } else if (_toOppFetchError) {
+          elK1Badge.className = 'dto-kpi-pill dto-kpi-pill--warn';
+          elK1Badge.textContent = 'Fonte indisponível';
+          elK1Sub.innerHTML = html`<span style="color: #9A3412;">Fonte de oportunidades indisponível (não significa 0 oportunidades).</span>`;
+        } else {
+          const pctCov = ((nComOport / nFiltrados) * 100).toFixed(1).replace('.', ',');
+          if (nComOport === 0) {
+            elK1Badge.className = 'dto-kpi-pill dto-kpi-pill--warn';
+            elK1Badge.textContent = 'Deserto de captação';
+            elK1Sub.innerHTML = html`<strong>0 de ${nFiltrados} (0%)</strong> com oportunidade municipalizada ativa${rawHtml(health.allLiveUnavailable ? ' · <span style="color:#9A3412;">fontes live indisponíveis</span>' : '')}`;
+          } else {
+            elK1Badge.className = 'dto-kpi-pill dto-kpi-pill--ok';
+            elK1Badge.textContent = `${pctCov}% coberto`;
+            elK1Sub.innerHTML = html`<strong>${nComOport} de ${nFiltrados} (${pctCov}%)</strong> com ≥ 1 oportunidade municipalizada`;
+          }
+        }
+      }
+
+      // KPI 2: Prioritários FNO no Recorte
+      const elK2 = document.getElementById('kpiPrioritariosFno');
+      const elK2Sub = document.getElementById('kpiPrioritariosSub');
+      if (elK2 && elK2Sub) {
+        const nPrior = slice.filter(m => m.prioritario_fno === true).length;
+        const nParciais = slice.filter(m => m.dados_parciais).length;
+        const pctPrior = nFiltrados ? ((nPrior / nFiltrados) * 100).toFixed(1).replace('.', ',') : '0,0';
+        elK2.textContent = nFiltrados ? `${nPrior} / ${nFiltrados} (${pctPrior}%)` : '0 / 0 (0%)';
+        elK2Sub.innerHTML = nFiltrados
+          ? html`Prioridade constitucional FNO no recorte${rawHtml(nParciais ? ` · ${nParciais} apenas IBGE` : '')}`
+          : html`Sem municípios no recorte atual`;
+      }
+
+      // KPI 3: Distribuição PNDR III (Alta Prioridade) + mini-barra
+      const elK3 = document.getElementById('kpiPndrAlta');
+      const elK3Bar = document.getElementById('kpiPndrMiniBar');
+      const elK3Sub = document.getElementById('kpiPndrSub');
+      if (elK3 && elK3Bar && elK3Sub) {
+        const comPndr = slice.filter(m => !m.dados_parciais && m.tipologia_pndr);
+        if (!comPndr.length) {
+          elK3.textContent = 'N/D';
+          elK3.classList.add('dto-kpi-empty-val');
+          elK3Bar.innerHTML = '';
+          elK3Sub.innerHTML = html`Tipologia PNDR III ausente no recorte (${nFiltrados} mun.)`;
+        } else {
+          elK3.classList.remove('dto-kpi-empty-val');
+          const nAltaPrio = comPndr.filter(m => _isPndrAltaPrioridade(m.tipologia_pndr)).length;
+          const pctPndr = ((nAltaPrio / comPndr.length) * 100).toFixed(1).replace('.', ',');
+          elK3.textContent = `${nAltaPrio} / ${comPndr.length} (${pctPndr}%)`;
+
+          const buckets = [
+            { label: 'Baixa Renda', color: '#B83B1D', count: 0 },
+            { label: 'Média Renda (Bx/Md Din.)', color: '#D49B2A', count: 0 },
+            { label: 'Média Renda (Alto Din.)', color: '#2E6F40', count: 0 },
+            { label: 'Alta Renda', color: '#1D4E89', count: 0 },
+            { label: 'Não auditado', color: '#CFC6B0', count: slice.length - comPndr.length },
+          ];
+          comPndr.forEach(m => {
+            const t = _normGeoName(m.tipologia_pndr);
+            if (t.includes('baixa renda')) buckets[0].count += 1;
+            else if (t.includes('alta renda')) buckets[3].count += 1;
+            else if (t.includes('alto dinamismo')) buckets[2].count += 1;
+            else buckets[1].count += 1;
+          });
+          const denomBar = Math.max(1, slice.length);
+          elK3Bar.innerHTML = buckets
+            .filter(b => b.count > 0)
+            .map(b => html`<span class="dto-pndr-seg" style="width: ${(b.count / denomBar) * 100}%; background: ${b.color};" title="${b.label}: ${b.count}/${denomBar}"></span>`)
+            .join('');
+          elK3Sub.innerHTML = html`BR: <strong>${buckets[0].count}</strong> · MR-BM: <strong>${buckets[1].count}</strong> · MR-AD: <strong>${buckets[2].count}</strong> · AR: <strong>${buckets[3].count}</strong>`;
+        }
+      }
+
+      // KPI 4: Média de Oportunidades por Município Coberto (Municipalizadas vs Estaduais/Federais)
+      const elK4 = document.getElementById('kpiMediaOportunidades');
+      const elK4Sub = document.getElementById('kpiMediaSub');
+      const elK4Badge = document.getElementById('kpiMediaBadge');
+      if (elK4 && elK4Sub && elK4Badge) {
+        if (_toOppFetchError) {
+          elK4.textContent = '—';
+          elK4Badge.className = 'dto-kpi-pill dto-kpi-pill--warn';
+          elK4Badge.textContent = 'Fonte indisponível';
+          elK4Sub.innerHTML = html`<span style="color: #9A3412;">Falha ao consultar radar de oportunidades.</span>`;
+        } else if (!_toOppLoaded) {
+          elK4.textContent = '—';
+          elK4Sub.innerHTML = html`<span>Carregando oportunidades…</span>`;
+        } else {
+          const mediaTxt = nComOport > 0
+            ? (totalAssignMun / nComOport).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            : '—';
+          elK4.textContent = mediaTxt;
+          if (nComOport === 0) {
+            elK4Badge.className = health.allLiveUnavailable ? 'dto-kpi-pill dto-kpi-pill--warn' : 'dto-kpi-pill dto-kpi-pill--muted';
+            elK4Badge.textContent = health.allLiveUnavailable ? 'Live indisponível' : '0 municipalizadas';
+            elK4Sub.innerHTML = html`
+              <span>Municipalizadas: <strong>0</strong> (0 / ${nFiltrados} mun.)</span>
+              <span>Estaduais/Federais (139 mun.): <strong>${statewideOpps.length}</strong></span>
+            `;
+          } else {
+            elK4Badge.className = 'dto-kpi-pill dto-kpi-pill--info';
+            elK4Badge.textContent = `${munOppsDistinct.length} mun. · ${statewideOpps.length} est/fed`;
+            elK4Sub.innerHTML = html`
+              <span>Municipalizadas: <strong>${munOppsDistinct.length}</strong> (${totalAssignMun} vínculos / ${nComOport} mun.)</span>
+              <span>Estaduais/Federais (139 mun.): <strong>${statewideOpps.length}</strong></span>
+            `;
+          }
+        }
+      }
+
+      // KPI 5: Ticket Médio de Emendas (Siga Brasil / Transferegov)
+      const elK5 = document.getElementById('kpiTicketEmendas');
+      const elK5Sub = document.getElementById('kpiTicketSub');
+      const elK5Badge = document.getElementById('kpiTicketBadge');
+      if (elK5 && elK5Sub && elK5Badge) {
+        const isFullStateView = !selectedMun && !regVal && !vocVal && !(searchVal && searchVal.trim()) && nFiltrados === totalIbge;
+        const emendasRecorte = oppSourcePool.filter(o => {
+          if (!_isEmendaOrTransferencia(o)) return false;
+          if (_isStatewideOpportunity(o)) return isFullStateView;
+          const eleg = Array.isArray(o.municipios_elegiveis) ? o.municipios_elegiveis : [];
+          return eleg.some(m => sliceKeys.has(_normGeoName(m)));
+        });
+        const emendasComValor = emendasRecorte.filter(o => typeof o.valor_global === 'number' && Number.isFinite(o.valor_global) && o.valor_global > 0);
+        const hasEmpenhado = emendasComValor.some(o => o.detalhes && typeof o.detalhes.valor_empenhado_rs === 'number' && o.detalhes.valor_empenhado_rs > 0);
+        const allEmpenhado = emendasComValor.length > 0 && emendasComValor.every(o => o.detalhes && typeof o.detalhes.valor_empenhado_rs === 'number' && o.detalhes.valor_empenhado_rs > 0);
+
+        if (_toOppFetchError) {
+          elK5.textContent = 'Fonte indisponível';
+          elK5.classList.add('dto-kpi-empty-val');
+          elK5Badge.className = 'dto-kpi-pill dto-kpi-pill--warn';
+          elK5Badge.textContent = 'indisponível';
+          elK5Sub.innerHTML = html`<span style="color: #9A3412;">Sem conexão com o radar de emendas.</span>`;
+        } else if (!emendasComValor.length) {
+          elK5.textContent = 'Sem emendas com valor no recorte';
+          elK5.classList.add('dto-kpi-empty-val');
+          elK5Badge.className = 'dto-kpi-pill dto-kpi-pill--muted';
+          elK5Badge.textContent = 'sem valor';
+          elK5Sub.innerHTML = emendasRecorte.length
+            ? html`0 de ${emendasRecorte.length} emendas com valor válido`
+            : html`0 emendas captadas no recorte (${nFiltrados} mun.)${rawHtml(health.allLiveUnavailable ? ' · fontes live indisponíveis' : '')}`;
+        } else {
+          elK5.classList.remove('dto-kpi-empty-val');
+          const soma = emendasComValor.reduce((acc, o) => acc + o.valor_global, 0);
+          const ticket = soma / emendasComValor.length;
+          const ticketFmt = ticket >= 1e6
+            ? `R$ ${(ticket / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Mi`
+            : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(ticket);
+          elK5.textContent = ticketFmt;
+          if (allEmpenhado) {
+            elK5Badge.className = 'dto-kpi-pill dto-kpi-pill--ok';
+            elK5Badge.textContent = 'empenhado';
+          } else if (hasEmpenhado) {
+            elK5Badge.className = 'dto-kpi-pill dto-kpi-pill--info';
+            elK5Badge.textContent = 'empenhado + autorizado';
+          } else {
+            elK5Badge.className = 'dto-kpi-pill dto-kpi-pill--muted';
+            elK5Badge.textContent = 'autorizado';
+          }
+          elK5Sub.innerHTML = html`Base: <strong>${emendasComValor.length} de ${emendasRecorte.length}</strong> emendas com valor (${nFiltrados} mun.)`;
+        }
+      }
+
+      // KPI 6: Incentivos Estaduais Ativos / Vocação Dominante
+      const elK6 = document.getElementById('kpiIncentivosVocacao');
+      const elK6Sub = document.getElementById('kpiIncentivosSub');
+      if (elK6 && elK6Sub) {
+        const nInc = slice.filter(m => Array.isArray(m.incentivos_estaduais) && m.incentivos_estaduais.length > 0).length;
+        const nProind = slice.filter(m => Array.isArray(m.incentivos_estaduais) && m.incentivos_estaduais.some(x => _normGeoName(x).includes('proindustria'))).length;
+        const pctInc = nFiltrados ? ((nInc / nFiltrados) * 100).toFixed(0) : '0';
+        elK6.textContent = nFiltrados ? `${nInc} / ${nFiltrados} (${pctInc}%)` : '0 / 0 (0%)';
+
+        const tagCounts = {};
+        slice.forEach(m => {
+          (Array.isArray(m.vocacao_tags) ? m.vocacao_tags : []).forEach(t => {
+            tagCounts[t] = (tagCounts[t] || 0) + 1;
+          });
+        });
+        const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+        if (!sortedTags.length) {
+          elK6Sub.innerHTML = html`Vocação não categorizada · PROINDÚSTRIA: <strong>${nProind}/${nFiltrados}</strong>`;
+        } else {
+          const [topTag, topCount] = sortedTags[0];
+          const topLabel = VOCACAO_TAG_LABELS[topTag] || topTag;
+          elK6Sub.innerHTML = html`Líder: <strong>${topLabel}</strong> (${topCount}/${nFiltrados}) · PROINDÚSTRIA: <strong>${nProind}/${nFiltrados}</strong>`;
+        }
+      }
+
+      // Badge no cabeçalho da aba
+      const headerBadge = document.getElementById('oppTotalDotacaoBadge');
+      if (headerBadge) {
+        if (_toOppFetchError) {
+          headerBadge.textContent = 'Radar indisponível';
+        } else if (!_toOppLoaded) {
+          headerBadge.textContent = 'Carregando radar…';
+        } else {
+          headerBadge.textContent = `${munOppsDistinct.length} municipalizadas · ${statewideOpps.length} estaduais/FNO`;
+        }
+      }
+
+      renderTerritorialFreshness();
+      window.__dtoTerritorialKpisDebug = {
+        nFiltrados,
+        totalIbge,
+        nComOport,
+        municipalizadasDistinct: munOppsDistinct.length,
+        municipalizadasVinculos: totalAssignMun,
+        estaduaisFederais: statewideOpps.length,
+        selectedCode: _toSelectedCode,
+        allLiveUnavailable: health.allLiveUnavailable,
+      };
+    }
+
     async function filterMunicipalities() {
       const reg = document.getElementById('munRegionSelect').value;
       const vocSel = document.getElementById('munVocacaoTagSelect');
@@ -8439,24 +9014,31 @@
         grid.innerHTML = '';
 
         const muns = data.municipalities || [];
+        _toLastMunicipalities = muns;
+        _toMunsLoaded = true;
+        if (data.cobertura) _toLastCobertura = data.cobertura;
         if (!reg && !vocTag && !search) {
+          _toAllMunsList = muns;
           muns.forEach(m => {
             if (m.codigo_ibge) _toAllMunsByCode[String(m.codigo_ibge)] = m;
             if (m.nome) _toAllMunsByKey[_normGeoName(m.nome)] = m;
           });
           _toFilteredCodes = null;
-          const cov = data.cobertura || {};
-          const totalMapeados = cov.mapeados_ricos ?? muns.length;
-          const totalIbge = cov.total_ibge ?? 139;
-          const prioritarios = muns.filter(m => m.prioritario_fno).length;
-          document.getElementById('munCoverageKpi').innerText = `${totalMapeados}/${totalIbge} mapeados`;
-          document.getElementById('munPrioritariosKpi').innerText = `${prioritarios} Municípios`;
         } else {
           _toFilteredCodes = new Set(
             muns.map(m => String(m.codigo_ibge || (_toCentroidesByKey[_normGeoName(m.nome)] || {}).codarea || '')).filter(Boolean)
           );
+          if (_toSelectedCode && !_toFilteredCodes.has(String(_toSelectedCode))) {
+            if (_toMap && _toMapLoaded) {
+              _toMap.setFeatureState({ source: 'to-municipios', id: _toSelectedCode }, { selected: false });
+            }
+            _toSelectedCode = null;
+            const badge = document.getElementById('mapSelectionBadge');
+            if (badge) badge.textContent = '';
+          }
         }
         applyTerritorialMapFeatureStates();
+        recomputeTerritorialKpis();
 
         if (!muns.length) {
           grid.innerHTML = html`<div class="card" style="grid-column: 1 / -1; text-align: center; color: var(--text-muted);">Nenhum município encontrado para os filtros selecionados.</div>`;
@@ -8624,12 +9206,22 @@
     }
 
     function _oppCardHTML(o) {
-      const valFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global || 0);
+      const temValor = typeof o.valor_global === 'number' && Number.isFinite(o.valor_global) && o.valor_global > 0;
+      const valFmt = temValor
+        ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global)
+        : 'Não informado na fonte';
+      const isStatewide = _isStatewideOpportunity(o);
+      const scopeLabel = isStatewide
+        ? 'Estadual / Federal (139 mun.)'
+        : `Municipalizada (${(o.municipios_elegiveis || []).length} mun.)`;
       return html`
         <div class="card" style="border-left: 3px solid var(--primary); display: flex; flex-direction: column; justify-content: space-between;">
           <div>
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;">
-              <span class="badge badge-primary">${escapeHtml(o.categoria)}</span>
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap;">
+              <div style="display: flex; gap: 0.3rem; flex-wrap: wrap;">
+                <span class="badge badge-primary">${escapeHtml(o.categoria)}</span>
+                <span class="badge" style="background: ${isStatewide ? 'rgba(27,77,79,0.12)' : 'rgba(217,78,31,0.12)'}; color: ${isStatewide ? '#1B4D4F' : '#9A3412'}; font-size: 0.68rem;">${scopeLabel}</span>
+              </div>
               <span style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">${escapeHtml(o.id)}</span>
             </div>
             <h3 style="margin-top: 0.5rem; font-size: 0.98rem; color: var(--text);">${escapeHtml(o.titulo)}</h3>
@@ -8643,7 +9235,7 @@
           <div style="margin-top: 0.85rem; padding-top: 0.6rem; border-top: 1px solid var(--card-border);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
               <span style="font-size: 0.75rem; color: var(--text-muted);">Dotação Global:</span>
-              <span style="font-weight: 700; color: var(--accent); font-size: 1rem;">${valFmt}</span>
+              <span style="font-weight: 700; color: ${temValor ? 'var(--accent)' : 'var(--text-muted)'}; font-size: ${temValor ? '1rem' : '0.82rem'};">${valFmt}</span>
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.6rem;">
               <span>Status: <strong style="color: #1B4D4F;">${escapeHtml(o.status)}</strong></span>
@@ -8686,20 +9278,29 @@
 
         _oppItems = data.opportunities || [];
         _oppRendered = 0;
+        _toOppLoaded = true;
+        _toOppFetchError = false;
+        if (data.feed) _toFeedStatus = data.feed;
+        if (!cat && !search) _toAllOpportunities = _oppItems;
         _computeOppCounts(_oppItems);
         applyTerritorialMapFeatureStates();
-        document.getElementById('oppTotalBadge').innerText = `${_oppItems.length} Oportunidades`;
+        recomputeTerritorialKpis();
 
-        const totalDotacao = _oppItems.reduce((acc, o) => acc + (o.valor_global || 0), 0);
-        const dotFmt = totalDotacao >= 1e9
-          ? `R$ ${(totalDotacao / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} Bi`
-          : `R$ ${(totalDotacao / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} Mi`;
-        document.getElementById('oppTotalDotacao').innerText = dotFmt;
-        document.getElementById('oppTotalDotacaoBadge').innerText = `${dotFmt} Mapeados`;
-
+        if (!_oppItems.length) {
+          const health = _sourceHealthSummary(_toFeedStatus, _toLastCobertura);
+          const msg = health.allLiveUnavailable
+            ? 'Nenhuma oportunidade retornada e as fontes externas estão indisponíveis no momento.'
+            : '0 oportunidades encontradas para os filtros selecionados.';
+          grid.innerHTML = html`<div class="card" style="grid-column: 1 / -1; text-align: center; color: var(--text-muted);">${msg}</div>`;
+          const btn = document.getElementById('oppLoadMoreBtn');
+          if (btn) btn.style.display = 'none';
+          return;
+        }
         renderOppBatch();
       } catch (e) {
-        grid.innerHTML = html`<div>Erro ao buscar oportunidades: ${e.message}</div>`;
+        _toOppFetchError = true;
+        recomputeTerritorialKpis();
+        grid.innerHTML = html`<div class="dto-state dto-state--error" style="grid-column: 1 / -1;"><div><div class="dto-state-title">Fonte de oportunidades indisponível</div><p class="dto-state-text">Não foi possível consultar o radar de oportunidades (${e.message}). Isso indica indisponibilidade da fonte, não ausência de recursos.</p></div></div>`;
       }
     }
 
@@ -8720,12 +9321,15 @@
       try {
         const resp = await fetch(`/territorial/municipalities/${encodeURIComponent(nome)}/opportunities`);
         if (!resp.ok) {
-          content.innerHTML = '<p>Falha ao carregar oportunidades.</p>';
+          content.innerHTML = '<p style="color: #9A3412;">Fonte indisponível ao consultar oportunidades do município (não significa 0 oportunidades).</p>';
           return;
         }
         const data = await parseJsonResponse(resp);
         const mun = data.municipio;
         const opps = data.oportunidades || [];
+        const munOpps = opps.filter(o => !_isStatewideOpportunity(o));
+        const estOpps = opps.filter(o => _isStatewideOpportunity(o));
+        const health = _sourceHealthSummary(_toFeedStatus, _toLastCobertura);
 
         let htmlFrag = html`
           <div class="kpi-grid" style="margin-bottom: 1rem;">
@@ -8743,26 +9347,59 @@
             </div>
             <div class="kpi-card">
               <div class="label">Oportunidades Abertas</div>
-              <div class="value purple" style="font-size: 1.1rem;">${opps.length} Programas</div>
+              <div class="value purple" style="font-size: 1.05rem;">${munOpps.length} municipalizadas + ${estOpps.length} est./fed.</div>
             </div>
           </div>
           <p style="font-size: 0.88rem; color: #5C4E42; margin-bottom: 0.5rem;"><strong>Vocação Principal:</strong> ${escapeHtml(mun.vocacao_principal)}</p>
           ${Array.isArray(mun.vocacao_tags) && mun.vocacao_tags.length ? rawHtml(html`<div style="margin-bottom: 1rem; display: flex; flex-wrap: wrap;">${rawHtml(_vocacaoTagsHtml(mun.vocacao_tags))}</div>`) : ''}
-          <h4 style="color: var(--text); font-size: 0.95rem; margin-bottom: 0.5rem;">Linhas, Emendas e Fomento Elegíveis para ${escapeHtml(nome)}:</h4>
-          <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+          <h4 style="color: var(--text); font-size: 0.95rem; margin-bottom: 0.5rem;">Oportunidades Municipalizadas para ${escapeHtml(nome)} (${munOpps.length}):</h4>
         `;
 
-        opps.forEach(o => {
-          const valFmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global);
+        if (!munOpps.length) {
+          const emptyMsg = health.allLiveUnavailable
+            ? `0 oportunidades municipalizadas no snapshot local para ${nome} — fontes externas de emendas/Transferegov indisponíveis ou sem coleta live.`
+            : `0 oportunidades municipalizadas captadas neste ciclo para ${nome} (deserto de captação local — elegível apenas aos programas estaduais/federais abaixo).`;
+          htmlFrag += html`<div class="dto-state dto-state--info" style="margin-bottom: 1rem;"><p class="dto-state-text" style="margin:0;">${emptyMsg}</p></div>`;
+        } else {
+          htmlFrag += html`<div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 1rem;">`;
+          munOpps.forEach(o => {
+            const temVal = typeof o.valor_global === 'number' && Number.isFinite(o.valor_global) && o.valor_global > 0;
+            const valFmt = temVal
+              ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global)
+              : 'Valor não informado na fonte';
+            htmlFrag += html`
+              <div class="card" style="border: 1px solid rgba(217, 78, 31, 0.28); background: #f3ecd7;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.4rem;">
+                  <span class="badge badge-primary">${escapeHtml(o.categoria)}</span>
+                  <span style="font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(o.fonte)}</span>
+                </div>
+                <h4 style="margin: 0.4rem 0; font-size: 0.92rem; color: var(--text);">${escapeHtml(o.titulo)}</h4>
+                <p style="font-size: 0.8rem; color: #6f6654;">${escapeHtml(o.descricao)}</p>
+                <div style="margin-top: 0.5rem; font-size: 0.85rem; font-weight: 700; color: ${temVal ? 'var(--accent)' : 'var(--text-muted)'};">Dotação: ${valFmt}</div>
+                <a href="${_safeHref(o.link_oficial)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.75rem; color: var(--primary); text-decoration: underline; margin-top: 0.4rem; display: inline-block;">Ver Detalhes Oficiais &rarr;</a>
+              </div>
+            `;
+          });
+          htmlFrag += html`</div>`;
+        }
+
+        htmlFrag += html`<h4 style="color: var(--text); font-size: 0.95rem; margin-bottom: 0.5rem;">Programas Estaduais e Federais Elegíveis (139 municípios — ${estOpps.length}):</h4>
+          <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">`;
+
+        estOpps.forEach(o => {
+          const temVal = typeof o.valor_global === 'number' && Number.isFinite(o.valor_global) && o.valor_global > 0;
+          const valFmt = temVal
+            ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(o.valor_global)
+            : 'Valor não informado na fonte';
           htmlFrag += html`
             <div class="card" style="border: 1px solid rgba(27, 77, 79, 0.2); background: #f3ecd7;">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.4rem;">
                 <span class="badge badge-primary">${escapeHtml(o.categoria)}</span>
                 <span style="font-size: 0.72rem; color: var(--text-muted);">${escapeHtml(o.fonte)}</span>
               </div>
               <h4 style="margin: 0.4rem 0; font-size: 0.92rem; color: var(--text);">${escapeHtml(o.titulo)}</h4>
               <p style="font-size: 0.8rem; color: #6f6654;">${escapeHtml(o.descricao)}</p>
-              <div style="margin-top: 0.5rem; font-size: 0.85rem; font-weight: 700; color: var(--accent);">Dotação: ${valFmt}</div>
+              <div style="margin-top: 0.5rem; font-size: 0.85rem; font-weight: 700; color: ${temVal ? 'var(--accent)' : 'var(--text-muted)'};">Dotação: ${valFmt}</div>
               <a href="${_safeHref(o.link_oficial)}" target="_blank" rel="noopener noreferrer" style="font-size: 0.75rem; color: var(--primary); text-decoration: underline; margin-top: 0.4rem; display: inline-block;">Ver Detalhes Oficiais &rarr;</a>
             </div>
           `;
@@ -8771,7 +9408,7 @@
         htmlFrag += html`</div>`;
         content.innerHTML = htmlFrag;
       } catch (err) {
-        content.innerHTML = html`<p style="color: #D94E1F;">Erro ao consultar oportunidades: ${err.message}</p>`;
+        content.innerHTML = html`<p style="color: #D94E1F;">Fonte indisponível ao consultar oportunidades: ${err.message}</p>`;
       }
     }
 
