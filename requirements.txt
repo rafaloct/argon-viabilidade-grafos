@@ -9,3 +9,4 @@ python-pptx>=1.0,<2
 pypdf>=4,<6
 pypdfium2>=4.30,<5
 validate-docbr==1.10.0
+num2words>=0.5.13,<1
