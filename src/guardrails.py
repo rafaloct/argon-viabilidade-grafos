@@ -19,7 +19,10 @@ Três barreiras implementadas aqui:
    tokens antes do envio ao modelo e reidratam localmente na montagem do
    documento; ``sanitize_pii`` mascara PII em texto livre e
    ``is_free_model``/``free_tier_pii_allowed`` impedem PII em provedores
-   ``:free``.
+   ``:free``. A detecção em si vive em ``src/pii_recognizers.py``
+   (PatternRecognizers BR com dígito verificador via ``validate-docbr``:
+   CPF, CNPJ, PIS, CNH, cartão Luhn; RG/placa Mercosul por formato; token
+   vault efêmero ``PiiTokenVault`` para re-hidratação local pós-LLM).
 """
 
 from __future__ import annotations
@@ -27,6 +30,8 @@ from __future__ import annotations
 import os
 import re
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Tuple
+
+from src import pii_recognizers
 
 # ---------------------------------------------------------------------------
 # 1. Token Binding
@@ -298,61 +303,38 @@ def rehydrate_pii(text: str, mapping: Mapping[str, str]) -> str:
 # 3. Sanitização LGPD de texto livre + fronteira de provedores :free
 # ---------------------------------------------------------------------------
 
-# Telefone (AUD-MET-25): exige contexto, para não mascarar valores monetários
-# de 10-11 dígitos ("financiamento de 1234567890 reais"). Três formas aceitas:
-#   1. palavra-chave (tel|fone|celular|whats|zap) + DDD válido + número;
-#   2. DDD entre parênteses ou seguido de separador + separador interno
-#      (``(63) 98450-5563``, ``63 3215-1234``, ``+55 63 98450-5563``);
-#   3. corrida sem separadores só com DDD válido + prefixo ``9`` (11 dígitos),
-#      fora de contexto monetário (``R$``, vírgula/ponto decimal).
-_DDD = r"(?:1[1-9]|2[12478]|3[1-578]|4[1-9]|5[1345]|6[1-9]|7[134579]|8[1-9]|9[1-9])"
-_PHONE_RE = re.compile(
-    rf"(?i:\b(?:tel(?:efone)?|fone|cel(?:ular)?|whats(?:app)?|zap)\b[\s:.\-nº°]*)"
-    rf"(?:\+?55[\s-]?)?\(?{_DDD}\)?[\s.-]?9?\d{{4}}[-.\s]?\d{{4}}(?![\d])"
-    rf"|(?<![\d.,])(?:\+?55[\s-]?)?(?:\({_DDD}\)[\s.-]?|{_DDD}[\s.-])"
-    rf"9?\d{{4}}[-.\s]\d{{4}}(?!\d)"
-    rf"|(?<![\d.,$])(?<!\$\s)(?:\+?55)?{_DDD}9\d{{8}}(?!\d|[.,]\d)"
-)
-
-_PII_PATTERNS: Tuple[Tuple[str, "re.Pattern[str]", str], ...] = (
-    ("cnpj", re.compile(r"\b\d{2}[.\s]?\d{3}[.\s]?\d{3}[/\s]?\d{4}[-\s]?\d{2}\b"), "[cnpj_removido]"),
-    ("cpf", re.compile(r"\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}\b"), "[cpf_removido]"),
-    ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[email_removido]"),
-    ("phone", _PHONE_RE, "[fone_removido]"),
-    ("rg", re.compile(
-        r"\b\d{1,2}\.\d{3}\.\d{3}-[\dXx]\b|\bRG[\s:nº°.]*\d[\d.\-Xx]{5,11}",
-        re.IGNORECASE), "[rg_removido]"),
-    ("cep", re.compile(
-        r"\b\d{5}-\d{3}\b|\bCEP[\s:nº°.]*\d{5}-?\d{3}",
-        re.IGNORECASE), "[cep_removido]"),
-    ("endereco", re.compile(
-        r"\b(?:Rua|Avenida|Av\.?|Travessa|Alameda|Quadra|Qd\.?|Rodovia)(?=\s)"
-        r"[^\d\n]{0,40}?\s\d+\b",
-        re.IGNORECASE), "[endereco_removido]"),
-)
+# A detecção de PII vive em ``src/pii_recognizers.py`` (FILA-PII-01):
+# PatternRecognizers BR — CPF/CNPJ/PIS/CNH com dígito verificador
+# (``validate-docbr``), cartão com Luhn, placa Mercosul/antiga, RG, CEP,
+# e-mail, telefone e endereço. Corridas de dígitos sem pontuação só entram
+# quando o DV confirma o documento (anti-falso-positivo/anti-reclassificação);
+# documentos pontuados entram mesmo com DV suspeito (lado seguro da LGPD).
+_PHONE_RE = pii_recognizers.PHONE_RE  # alias de compatibilidade
+detect_pii = pii_recognizers.detect_pii
+PiiTokenVault = pii_recognizers.PiiTokenVault
 
 
 def sanitize_pii(
     text: str,
     known_names: Optional[Iterable[str]] = None,
     max_len: int = 4000,
+    vault: Optional["pii_recognizers.PiiTokenVault"] = None,
 ) -> Tuple[str, List[str]]:
     """Mascara PII direta no texto antes de qualquer prompt/log.
 
-    Retorna ``(texto_sanitizado, tipos_encontrados)``. Cobre CNPJ, CPF,
-    e-mail, telefone, RG, CEP e endereço com número (logradouro sem número,
-    ex.: "Rodovia BR-235 liga…", não é mascarado); ``known_names`` mascara
-    nomes conhecidos de participantes como ``{{PII:nome}}`` (reportado como
-    tipo ``"nome"``). Camada de defesa em profundidade: o worker n8n já
-    aplica a mesma família de regexes — repetir aqui protege chamadas
-    diretas que pulem o n8n. Trunca em ``max_len``.
+    Retorna ``(texto_sanitizado, tipos_encontrados)``. Cobre CNPJ, CPF, PIS,
+    CNH, cartão, placa, e-mail, telefone, RG, CEP e endereço com número
+    (logradouro sem número, ex.: "Rodovia BR-235 liga…", não é mascarado);
+    ``known_names`` mascara nomes conhecidos de participantes como
+    ``{{PII:nome}}`` (reportado como tipo ``"nome"``). Com ``vault`` os
+    valores viram tokens efêmeros ``{{PII:<tipo>.<rand8>}}`` reversíveis por
+    ``vault.rehydrate`` (re-hidratação local pós-LLM); sem ``vault`` a
+    máscara ``[tipo_removido]`` é irreversível. Camada de defesa em
+    profundidade: o worker n8n já aplica a mesma família de regexes —
+    repetir aqui protege chamadas diretas que pulem o n8n. Trunca em
+    ``max_len``.
     """
-    found: List[str] = []
-    clean = text or ""
-    for nome, pattern, token in _PII_PATTERNS:
-        if pattern.search(clean):
-            found.append(nome)
-            clean = pattern.sub(token, clean)
+    clean, found = pii_recognizers.mask_pii(text or "", vault=vault)
     for nome_pessoa in known_names or ():
         nome_pessoa = (nome_pessoa or "").strip()
         if len(nome_pessoa) < 3:

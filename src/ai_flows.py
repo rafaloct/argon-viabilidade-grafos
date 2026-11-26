@@ -696,10 +696,15 @@ def _prazo_dias_inteiro(valor: Any) -> Optional[int]:
 def _resultado_retorno_gestor(data: Dict[str, Any],
                               docs: Optional[List[Dict[str, Any]]],
                               texto_limpo: str,
-                              engine: str) -> Dict[str, Any]:
+                              engine: str,
+                              vault: Optional["guardrails.PiiTokenVault"] = None
+                              ) -> Dict[str, Any]:
     """Normaliza e valida a saída do LLM (AUD-MET-20): allowlists de
     ``tipo``/``status_sugerido``, ``prazo_dias`` inteiro 0–365, doc_ids
-    restritos ao checklist e contra-checagem de negação no texto."""
+    restritos ao checklist e contra-checagem de negação no texto. Com
+    ``vault`` (FILA-PII-01), reidrata localmente os tokens ``{{PII:…}}``
+    ecoados pelo modelo nos campos de texto e descarta o cofre — o valor
+    real nunca saiu do backend."""
     tipo = str(data.get("tipo") or "informacao").lower()
     if tipo not in _TIPOS_ANDAMENTO:
         tipo = "informacao"
@@ -709,13 +714,21 @@ def _resultado_retorno_gestor(data: Dict[str, Any],
         requer_revisao = True
     status = str(data.get("status_sugerido") or "").strip().lower()
     ids_validos = {d["doc_id"] for d in (docs or [])}
+    resumo = str(data.get("resumo") or "")[:500]
+    protocolo = data.get("protocolo")
+    itens = [str(i)[:300] for i in (data.get("itens_exigidos") or [])][:10]
+    if vault is not None:
+        resumo = vault.rehydrate(resumo)
+        if isinstance(protocolo, str):
+            protocolo = vault.rehydrate(protocolo)
+        itens = [vault.rehydrate(i) for i in itens]
+        vault.discard()
     return {
         "tipo": tipo,
-        "resumo": str(data.get("resumo") or "")[:500],
-        "protocolo": data.get("protocolo"),
+        "resumo": resumo,
+        "protocolo": protocolo,
         "prazo_dias": _prazo_dias_inteiro(data.get("prazo_dias")),
-        "itens_exigidos": [str(i)[:300] for i in
-                           (data.get("itens_exigidos") or [])][:10],
+        "itens_exigidos": itens,
         "doc_ids_relacionados": [
             d for d in (data.get("doc_ids_relacionados") or [])
             if d in ids_validos],
@@ -741,7 +754,8 @@ def interpretar_retorno_gestor(texto: str,
     if not (texto or "").strip():
         LLM_STATUS["error"] = "texto vazio"
         return None
-    clean, pii = guardrails.sanitize_pii(texto, max_len=6000)
+    vault = guardrails.PiiTokenVault()
+    clean, pii = guardrails.sanitize_pii(texto, max_len=6000, vault=vault)
     cfgs = _llm_models()
     has_bedrock = aws_bedrock.bedrock_configured()
     if pii and not guardrails.free_tier_pii_allowed():
@@ -769,7 +783,8 @@ def interpretar_retorno_gestor(texto: str,
                 data_b = _parse_llm_json(txt_b)
                 LLM_STATUS["attempts"].append({"model": eng_b, "ok": True})
                 LLM_STATUS["engine"] = eng_b
-                return _resultado_retorno_gestor(data_b, docs, clean, eng_b)
+                return _resultado_retorno_gestor(
+                    data_b, docs, clean, eng_b, vault=vault)
             except Exception as exc:
                 LLM_STATUS["attempts"].append(
                     {"model": eng_b, "ok": False, "error": f"{type(exc).__name__}: {exc}"})
@@ -809,7 +824,7 @@ def interpretar_retorno_gestor(texto: str,
         LLM_STATUS["attempts"].append({"model": model, "ok": True})
         LLM_STATUS["engine"] = f"openrouter:{model}"
         return _resultado_retorno_gestor(
-            data, docs, clean, f"openrouter:{model}")
+            data, docs, clean, f"openrouter:{model}", vault=vault)
     return None
 
 
