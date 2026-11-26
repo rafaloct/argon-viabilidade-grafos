@@ -54,11 +54,12 @@ GRAPH_FORMULA_LABELS = {
     "icms_credito_entradas": "Crédito de ICMS das entradas (MP + material secundário/embalagem + energia)",
     "icms_credito_ciap": "CIAP — crédito de ICMS do ativo imobilizado em 48 avos (opt-in L7; zero no legado)",
     "saldo_credor_icms": "Excedente de créditos sobre débitos de ICMS (compensável; zero no legado)",
-    "iva_debito": "Débito do IVA dual (CBS + IBS-UF + IBS-Mun) sobre a ROB à alíquota efetiva do ano civil (opt-in transição)",
-    "iva_credito_entradas": "Crédito do IVA das entradas — espelho do ICMS (MP + material secundário/embalagem + energia)",
+    "iva_debito": "Débito do IVA dual (CBS + IBS-UF + IBS-Mun) cobrado por fora sobre a ROB à alíquota efetiva do ano civil (opt-in transição; passivo — fora da DRE)",
+    "iva_credito_entradas": "Crédito do IVA das entradas — espelho do ICMS (MP + material secundário/embalagem + energia); ativo recuperável fora do custo (OT CFC 1/2026)",
     "iva_credito_ativo": "Crédito do IVA do ativo imobilizado — espelho CIAP (1/48 avos × 12, anos 1-4; IVA real permite apropriação integral)",
-    "iva_liquido": "IVA dual líquido a recolher (débito − créditos; piso zero no modo detalhado)",
-    "iva_saldo_credor": "Excedente de créditos de IVA sobre débitos (compensável/devolvível; modo detalhado)",
+    "iva_liquido": "IVA dual líquido a recolher do ano (débito − créditos − estoque de créditos a apropriar; piso zero; passivo de giro, não dedução da DRE)",
+    "iva_saldo_credor": "Excedente de créditos de IVA gerado no ano (alimenta a conta de créditos a apropriar; compensável/devolvível)",
+    "iva_credito_apropriar": "Estoque de créditos de IVA a apropriar (conta de ativo separada — OT CFC 1/2026; imobiliza capital de giro até compensar débitos)",
     "icms_transicao_part": "Parcela de ICMS na dedução — ICMS a recolher × fator da fase de transição (90%→60% em 2029-32, zero 2033+)",
     "pis_cofins_part": "Parcela de PIS/COFINS na dedução — integral em 2026, extintos a partir de 2027",
     "icms_st_rob_interestadual": "Parcela da ROB destinada a outros UFs (ROB x pct_vendas_interestaduais; opt-in ICMS-ST)",
@@ -845,20 +846,27 @@ class FinancialViabilityDAG:
             saldo_credor_icms = [0.0] * n_years
         pis_cofins = [r * inp.aliquota_pis_cofins_vendas for r in rob]
 
-        # TRIB-5 / fatia F2 (plano RTC §7-F2 — OPT-IN): modo "iva_dual_transicao".
+        # TRIB-5 / fatia F2 (plano RTC §7-F2 — OPT-IN) + FILA-RTC-01 (por fora,
+        # OT CFC nº 1/2026): modo "iva_dual_transicao".
         # Cada ano t do horizonte ancora ao ano civil ano_inicio_operacao + t
         # e a dedução de vendas compõe, por fase da LC 214/2025 arts. 343-348:
-        #   deducoes[t] = icms_recolher×fator_icms + pis_cofins×fator_pis + iva_líquido
-        # com créditos de IVA ESPELHANDO a apuração do ICMS (G4: entradas à
-        # alíquota efetiva do ano + espelho do CIAP no modo detalhado, piso
-        # zero e saldo credor). O ano-teste 2026 (CBS 0,9% + IBS 0,1%) é
-        # integralmente compensável → efeito líquido nulo na dedução.
+        #   deducoes[t] = icms_recolher×fator_icms + pis_cofins×fator_pis
+        # O IVA NÃO entra na DRE: pela OT CFC nº 1/2026, IBS/CBS são cobrados
+        # POR FORA — o débito sobre a ROB é repassado ao adquirente (passivo a
+        # recolher) e os créditos de entradas/ativo são ativos recuperáveis,
+        # fora do custo de estoque/imobilizado. O excedente de créditos
+        # acumula na conta separada iva_credito_apropriar (imobiliza capital
+        # de giro até compensar débitos futuros) e iva_liquido permanece
+        # passivo espontâneo de giro (impostos a recolher). O ano-teste 2026
+        # (CBS 0,9% + IBS 0,1%) é integralmente compensável — e no modelo por
+        # fora todo o IVA já é transitório por construção.
         serie_transicao: List[Dict[str, Any]] = []
         iva_debito = [0.0] * n_years
         iva_credito_entradas = [0.0] * n_years
         iva_credito_ativo = [0.0] * n_years
         iva_liquido = [0.0] * n_years
         iva_saldo_credor = [0.0] * n_years
+        iva_credito_apropriar = [0.0] * n_years
         icms_part = list(icms_recolher)
         pis_part = list(pis_cofins)
         deducoes_transicao: Optional[List[float]] = None
@@ -917,29 +925,30 @@ class FinancialViabilityDAG:
                 # Crédito de entradas espelha a convenção do ICMS (G4): mesma
                 # base (MP + material secundário/embalagem + energia) à
                 # alíquota efetiva do ano. No modo detalhado entra também o
-                # espelho do CIAP (1/48 avos × 12, anos 1-4) + piso zero e
-                # saldo credor; na simplificada, apenas entradas sem piso —
-                # idêntico ao legado. Nota: o IVA real permite apropriação
-                # integral imediata do crédito do ativo — o espelho CIAP é
-                # deliberadamente conservador.
+                # espelho do CIAP (1/48 avos × 12, anos 1-4). Nota: o IVA real
+                # permite apropriação integral imediata do crédito do ativo —
+                # o espelho CIAP é deliberadamente conservador. O excedente
+                # de créditos não se perde: acumula na conta de créditos a
+                # apropriar (por fora — ver abaixo).
                 iva_credito_entradas[t] = gastos_gerais_icms[t] * iva_eff
-                if inp.icms_credito_detalhado:
-                    iva_credito_ativo[t] = (
-                        ciap_base * iva_eff / 48.0 * 12.0 if t < 4 else 0.0
-                    )
-                    apur = iva_debito[t] - iva_credito_entradas[t] - iva_credito_ativo[t]
-                    iva_liquido[t] = max(0.0, apur)
-                    iva_saldo_credor[t] = max(0.0, -apur)
-                else:
-                    iva_credito_ativo[t] = 0.0
-                    iva_liquido[t] = iva_debito[t] - iva_credito_entradas[t]
-                    iva_saldo_credor[t] = 0.0
-                # 2026: o IVA-teste é integralmente compensável com
-                # PIS/COFINS e ICMS devidos → efeito líquido nulo na dedução.
-                iva_na_deducao = 0.0 if ano <= 2026 else iva_liquido[t]
+                iva_credito_ativo[t] = (
+                    ciap_base * iva_eff / 48.0 * 12.0
+                    if (inp.icms_credito_detalhado and t < 4)
+                    else 0.0
+                )
+                # Apuração "por fora" (OT CFC nº 1/2026): débitos e créditos
+                # transitam por contas de passivo/ativo, nunca pela DRE.
+                # iva_liquido = a recolher do ano após consumir o estoque de
+                # créditos a apropriar; o excedente de créditos do ano (ou o
+                # saldo remanescente) permanece na conta separada.
+                apur = iva_debito[t] - iva_credito_entradas[t] - iva_credito_ativo[t]
+                saldo_ant = iva_credito_apropriar[t - 1] if t > 0 else 0.0
+                iva_liquido[t] = max(0.0, apur - saldo_ant)
+                iva_credito_apropriar[t] = max(0.0, saldo_ant - apur)
+                iva_saldo_credor[t] = max(0.0, -apur)
                 icms_part.append(icms_recolher[t] * fase["icms_fator"])
                 pis_part.append(pis_cofins[t] * fase["pis_cofins_fator"])
-                deducoes_transicao.append(icms_part[t] + pis_part[t] + iva_na_deducao)
+                deducoes_transicao.append(icms_part[t] + pis_part[t])
                 serie_transicao.append({
                     "ano_rel": t + 1,
                     "ano_civil": ano,
@@ -955,13 +964,15 @@ class FinancialViabilityDAG:
                     "iva_debito_rs": mq(iva_debito[t], 2),
                     "iva_credito_rs": mq(iva_credito_entradas[t] + iva_credito_ativo[t], 2),
                     "iva_liquido_rs": mq(iva_liquido[t], 2),
+                    "iva_credito_apropriar_rs": mq(iva_credito_apropriar[t], 2),
                     "deducao_total_rs": mq(deducoes_transicao[t], 2),
                 })
 
         # Tributo sobre o consumo efetivamente recolhido, conforme o regime de cálculo:
         # - simples_anexo_ii: DAS unificado substitui ICMS+PIS/COFINS (+IRPJ/CSLL/CPP)
         # - iva_dual: IBS+CBS do cenário pleno 2033 (0% cesta básica — Anexo I LC 214/2025)
-        # - iva_dual_transicao: blend ano a ano da transição (série acima)
+        # - iva_dual_transicao: blend ano a ano da transição (série acima;
+        #   IVA cobrado POR FORA fora da DRE — OT CFC nº 1/2026)
         # - legado: ICMS a recolher (débito−crédito) + PIS/COFINS (paridade planilha)
         if inp.regime_tributario == "simples_anexo_ii":
             deducoes_vendas = list(das_simples)
@@ -1026,8 +1037,11 @@ class FinancialViabilityDAG:
         estoque_mp = [(custo_mp[t] * inp.prazo_estoque_mp_dias) / 360.0 for t in range(n_years)]
         estoque_ms = [((custo_ms[t] + custo_emb[t]) * inp.prazo_estoque_ms_dias) / 360.0 for t in range(n_years)]
         estoque_pa = [((cpv_total[t] - depreciacao[t]) * inp.prazo_estoque_pa_dias) / 360.0 for t in range(n_years)]
+        # OT CFC nº 1/2026 (por fora): o estoque de créditos de IVA a
+        # apropriar é um ativo que imobiliza capital de giro até compensar
+        # débitos — entra nas necessidades (zero fora do modo transição).
         necessidades_giro = [
-            caixa_minimo[t] + financ_vendas[t] + estoque_mp[t] + estoque_ms[t] + estoque_pa[t]
+            caixa_minimo[t] + financ_vendas[t] + estoque_mp[t] + estoque_ms[t] + estoque_pa[t] + iva_credito_apropriar[t]
             for t in range(n_years)
         ]
 
@@ -1041,13 +1055,20 @@ class FinancialViabilityDAG:
             (rob[t] * inp.pct_rob_desconto_duplicatas * inp.prazo_desconto_duplicatas_dias) / 360.0
             for t in range(n_years)
         ]
+        # Impostos a recolher como fonte espontânea de giro. No modo por fora
+        # (transição), o IVA líquido a recolher do ano é passivo de giro à
+        # parte das deduções da DRE (que já excluem o IVA — OT CFC nº 1/2026).
         tributo_giro_base = (
-            deducoes_vendas
-            if (
-                inp.regime_consumo in ("iva_dual", "iva_dual_transicao")
-                or inp.regime_tributario == "simples_anexo_ii"
+            [deducoes_vendas[t] + iva_liquido[t] for t in range(n_years)]
+            if transicao_ativa
+            else (
+                deducoes_vendas
+                if (
+                    inp.regime_consumo in ("iva_dual", "iva_dual_transicao")
+                    or inp.regime_tributario == "simples_anexo_ii"
+                )
+                else icms_recolher
             )
-            else icms_recolher
         )
         impostos_giro = [(tributo_giro_base[t] * 15.0) / 360.0 for t in range(n_years)]
         fco_giro_recurso = [fin_giro_assoc if t == 0 else 0.0 for t in range(n_years)]
@@ -1313,9 +1334,26 @@ class FinancialViabilityDAG:
             ))
             self._add_node("iva_liquido", iva_liquido, ["iva_debito", "iva_credito_entradas", "iva_credito_ativo"])
             self._add_node("iva_saldo_credor", iva_saldo_credor, ["iva_debito", "iva_credito_entradas", "iva_credito_ativo"])
+            self._add_node("iva_credito_apropriar", iva_credito_apropriar, ["iva_debito", "iva_credito_entradas", "iva_credito_ativo"])
             self._add_node("icms_transicao_part", icms_part, ["icms_recolher", "ano_inicio_operacao"])
             self._add_node("pis_cofins_part", pis_part, ["pis_cofins", "ano_inicio_operacao"])
-        self._add_node("deducoes_vendas", deducoes_vendas, ["icms_recolher", "pis_cofins"])
+        # Linhagem das deduções reflete o regime efetivo: transição compõe as
+        # parcelas ICMS/PIS (IVA por fora fica fora da DRE); simples deriva do
+        # DAS sobre a ROB; iva_dual é a estimativa plena sobre a ROB.
+        _ded_deps = (
+            ["icms_transicao_part", "pis_cofins_part"]
+            if transicao_ativa
+            else (
+                ["rob"]
+                if inp.regime_tributario == "simples_anexo_ii"
+                else (
+                    ["rob", "aliquota_referencia_iva", "produto_cesta_basica"]
+                    if inp.regime_consumo == "iva_dual"
+                    else ["icms_recolher", "pis_cofins"]
+                )
+            )
+        )
+        self._add_node("deducoes_vendas", deducoes_vendas, _ded_deps)
         self._add_node("rol_receita_liquida", rol_receita_liquida, ["rob", "deducoes_vendas"])
         self._add_node("lucro_bruto", lucro_bruto, ["rol_receita_liquida", "cpv_total"])
         self._add_node("desp_comerciais", desp_comerciais, ["rob"])
@@ -1337,10 +1375,20 @@ class FinancialViabilityDAG:
         self._add_node("estoque_mp", estoque_mp, ["custo_mp", "prazo_estoque_mp_dias"])
         self._add_node("estoque_ms", estoque_ms, ["custo_ms", "custo_emb", "prazo_estoque_ms_dias"])
         self._add_node("estoque_pa", estoque_pa, ["cpv_total", "depreciacao", "prazo_estoque_pa_dias"])
-        self._add_node("necessidades_giro", necessidades_giro, ["caixa_minimo", "financ_vendas", "estoque_mp", "estoque_ms", "estoque_pa"])
+        self._add_node("necessidades_giro", necessidades_giro, ["caixa_minimo", "financ_vendas", "estoque_mp", "estoque_ms", "estoque_pa"] + (["iva_credito_apropriar"] if transicao_ativa else []))
         self._add_node("cred_fornec", cred_fornec, ["custo_mp", "custo_ms", "custo_energia", "manutencao", "prazo_fornecedores_dias"])
         self._add_node("desc_duplicatas", desc_duplicatas, ["rob"])
-        self._add_node("impostos_giro", impostos_giro, ["icms_recolher"])
+        _giro_deps = (
+            ["deducoes_vendas"]
+            if (
+                inp.regime_consumo in ("iva_dual", "iva_dual_transicao")
+                or inp.regime_tributario == "simples_anexo_ii"
+            )
+            else ["icms_recolher"]
+        )
+        if transicao_ativa:
+            _giro_deps.append("iva_liquido")
+        self._add_node("impostos_giro", impostos_giro, _giro_deps)
         self._add_node("fco_giro_recurso", fco_giro_recurso, ["fin_giro_assoc"])
         self._add_node("recursos_giro", recursos_giro, ["cred_fornec", "desc_duplicatas", "impostos_giro", "fco_giro_recurso"])
         self._add_node("cap_giro_proprio", cap_giro_proprio, ["necessidades_giro", "recursos_giro"])
@@ -1719,10 +1767,21 @@ class FinancialViabilityDAG:
                             "tabela": rtc_tables.ICMS_UF_MODAL_FONTE,
                         },
                         "classificacao_ncm": ncm_classif,
+                        "contabilizacao_iva": "por_fora_ot_cfc_1_2026",
+                        "nota_por_fora_ot_cfc": (
+                            "OT CFC nº 1/2026: IBS/CBS são cobrados POR FORA — o débito é "
+                            "repassado ao adquirente sobre a ROB (passivo a recolher) e não "
+                            "reduz a receita líquida; os créditos de entradas/ativo são "
+                            "ativos recuperáveis fora do custo de estoque/imobilizado e "
+                            "acumulam na conta separada iva_credito_apropriar (imobiliza "
+                            "capital de giro até compensar débitos). As deduções da DRE "
+                            "trazem apenas ICMS×fator da fase + PIS/COFINS×fator. Premissa: "
+                            "preço de venda é líquido de IVA (IVA repassado ao adquirente)."
+                        ),
                         "creditos_iva_espelham_icms": (
-                            "detalhado_l7 — entradas + espelho CIAP (conservador; o IVA permite apropriação integral do ativo) + piso zero/saldo credor"
+                            "detalhado_l7 — entradas + espelho CIAP (conservador; o IVA permite apropriação integral do ativo); excedente acumula na conta de créditos a apropriar"
                             if inp.icms_credito_detalhado
-                            else "simplificado_legado — entradas à alíquota efetiva, sem piso"
+                            else "simplificado — entradas à alíquota efetiva; excedente acumula na conta de créditos a apropriar"
                         ),
                         "nota_ano_teste_2026": "CBS 0,9% + IBS 0,1% integralmente compensáveis com PIS/COFINS e ICMS devidos — efeito líquido nulo na dedução.",
                         "nota_simples": (
@@ -2012,6 +2071,7 @@ class FinancialViabilityDAG:
                 "credito_fornecedores_rs": [mq(x, 2) for x in cred_fornec],
                 "desconto_duplicatas_rs": [mq(x, 2) for x in desc_duplicatas],
                 "impostos_a_recolher_rs": [mq(x, 2) for x in impostos_giro],
+                "iva_credito_apropriar_rs": [mq(x, 2) for x in iva_credito_apropriar],
                 "fco_capital_giro_associado_rs": [mq(x, 2) for x in fco_giro_recurso],
                 "capital_giro_proprio_rs": [mq(x, 2) for x in cap_giro_proprio],
             },
@@ -2087,6 +2147,7 @@ class FinancialViabilityDAG:
                 # IVA dual — alíquota de ICMS derivada da UF e blend por
                 # ano civil. Inativo: fonte registrada é o input manual.
                 "iva_transicao_ativa": transicao_ativa,
+                "iva_por_fora_ot_cfc": transicao_ativa,
                 "aliquota_icms_operacao_efetiva": mq(aliquota_icms_operacao, 4),
                 "fonte_aliquota_icms": fonte_aliquota_icms,
                 "ano_inicio_operacao": ano_inicio,
