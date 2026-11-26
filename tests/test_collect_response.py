@@ -358,7 +358,8 @@ def test_missing_inputs_webhook_payload_carries_routing(client, monkeypatch):
     sent = calls[0][1]["json"]
     assert sent["project_id"] == PROJECT_ID
     assert sent["inputs"]["produto_principal"] == "charque"
-    assert sent["callback_path"] == "/projects/collect-response"
+    # FILA-WA-01: o callback consolidado passa a ser o inbound com sessão.
+    assert sent["callback_path"] == "/whatsapp/collect/inbound"
 
 
 def test_missing_inputs_evolution_message_carries_metadata(client, monkeypatch):
@@ -384,7 +385,7 @@ def test_missing_inputs_evolution_message_carries_metadata(client, monkeypatch):
     assert res.status_code == 200
     sent = calls[0][1]["json"]
     assert sent["metadata"]["project_id"] == PROJECT_ID
-    assert sent["metadata"]["callback_path"] == "/projects/collect-response"
+    assert sent["metadata"]["callback_path"] == "/whatsapp/collect/inbound"
     assert f"Ref.: {PROJECT_ID}" in sent["text"]
 
 

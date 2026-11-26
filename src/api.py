@@ -47,6 +47,7 @@ from src import (
     guardrails,
     java_bridge,
     mercadopago_checkout,
+    numparse,
     opportunities,
     opportunities_feed,
     plain_language,
@@ -60,6 +61,7 @@ from src import (
     sheet_sections,
     socioambiental,
     territorial,
+    whatsapp_collection,
 )
 from src.engine import (
     FinancialViabilityDAG,
@@ -1675,14 +1677,19 @@ def _notify_missing_inputs(
     body: Dict[str, Any],
     project_id: Optional[str] = None,
     inputs: Optional[Dict[str, Any]] = None,
+    collection: Optional[Dict[str, Any]] = None,
 ) -> bool:
     """Dispara notificações best-effort (n8n webhook e/ou Evolution WhatsApp).
 
     O payload carrega ``project_id`` e ``inputs`` (snapshot original) para que o
     fluxo n8n propague a chave de roteamento até o callback inbound
-    ``POST /projects/collect-response``.
+    ``POST /whatsapp/collect/inbound`` (ou o legado
+    ``POST /projects/collect-response``). Quando há sessão de coleta aberta
+    (``collection``), o payload inclui ``collection.mensagens`` — as
+    perguntas já consolidadas em blocos de 3–5 — e o ``session_id``.
     """
     notified = False
+    mensagens = (collection or {}).get("mensagens") or []
     payload = {
         "missing": missing,
         "phone": body.get("phone"),
@@ -1690,7 +1697,8 @@ def _notify_missing_inputs(
         "origem": body.get("origem") or "desenvolveto-api",
         "project_id": project_id,
         "inputs": inputs if inputs is not None else _extract_inputs_snapshot(body),
-        "callback_path": "/projects/collect-response",
+        "callback_path": "/whatsapp/collect/inbound",
+        "collection": collection,
     }
     webhook = os.environ.get("N8N_MISSING_INPUTS_WEBHOOK", "").strip()
     if webhook:
@@ -1708,25 +1716,32 @@ def _notify_missing_inputs(
     evo_inst = os.environ.get("EVOLUTION_INSTANCE", "").strip()
     phone = body.get("phone")
     if evo_url and evo_key and evo_inst and phone:
+        # Sessão aberta → mensagens já consolidadas por bloco; legado →
+        # texto único com todas as pendências (comportamento pré-FILA-WA-01).
+        textos = mensagens or [
+            _format_missing_questions(missing, project_id=project_id)
+        ]
         try:
-            httpx.post(
-                f"{evo_url.rstrip('/')}/message/sendText/{evo_inst}",
-                headers={
-                    "apikey": evo_key,
-                    "Authorization": f"Bearer {evo_key}",
-                    "Content-Type": "application/json",
-                },
-                json={
-                    "number": phone,
-                    "text": _format_missing_questions(missing, project_id=project_id),
-                    "metadata": {
-                        "project_id": project_id,
-                        "origem": "desenvolveto-api",
-                        "callback_path": "/projects/collect-response",
+            for texto in textos:
+                httpx.post(
+                    f"{evo_url.rstrip('/')}/message/sendText/{evo_inst}",
+                    headers={
+                        "apikey": evo_key,
+                        "Authorization": f"Bearer {evo_key}",
+                        "Content-Type": "application/json",
                     },
-                },
-                timeout=5,
-            )
+                    json={
+                        "number": phone,
+                        "text": texto,
+                        "metadata": {
+                            "project_id": project_id,
+                            "session_id": (collection or {}).get("session_id"),
+                            "origem": "desenvolveto-api",
+                            "callback_path": "/whatsapp/collect/inbound",
+                        },
+                    },
+                    timeout=5,
+                )
             notified = True
         except Exception:
             pass
@@ -1753,6 +1768,11 @@ def projects_missing_inputs(body: Dict[str, Any], request: Request) -> dict:
         _attach_collection_context(project_id, missing, body)
     elif body.get("persist"):
         project_id = _persist_missing_inputs_project(inputs_snapshot, missing, body)
+    # FILA-WA-01: sessão de coleta persistida (janela 24h + TTL + blocos 3–5).
+    # Best-effort — indisponibilidade do store não impede o envio legado.
+    collection = (
+        _wa_open_session(project_id, body, missing) if project_id else None
+    )
     client_ip = request.client.host if request.client else ""
     rate_ok = _notify_rate_ok(str(body.get("phone") or ""), client_ip)
     if not rate_ok:
@@ -1761,7 +1781,8 @@ def projects_missing_inputs(body: Dict[str, Any], request: Request) -> dict:
             client_ip, re.sub(r"\D", "", str(body.get("phone") or ""))[-4:].rjust(4, "*"),
         )
     notified = rate_ok and _notify_missing_inputs(
-        missing, body, project_id=project_id, inputs=inputs_snapshot
+        missing, body, project_id=project_id, inputs=inputs_snapshot,
+        collection=collection,
     )
     if notified:
         logger.info("notify WhatsApp disparado — project_id=%s", project_id)
@@ -1771,6 +1792,7 @@ def projects_missing_inputs(body: Dict[str, Any], request: Request) -> dict:
         "project_id": project_id,
         "inputs": inputs_snapshot,
         "template_defaults": detect_template_default_inheritance(inputs_snapshot),
+        "collection": collection,
         "notified": notified,
         "notify_rate_limited": not rate_ok,
     }
@@ -2194,10 +2216,17 @@ def _fmt_valor_whatsapp(value: Any) -> str:
 
 
 def _validate_input_field(name: str, value: Any) -> Tuple[bool, Any]:
-    """Valida/coage um valor isolado contra o campo da dataclass MVPS."""
+    """Valida/coage um valor isolado contra o campo da dataclass MVPS.
+
+    Campos desconhecidos (pydantic descarta extras) também devolvem
+    ``(False, None)`` — sem o ``hasattr``, um ``getattr`` direto quebrava
+    com ``AttributeError`` quando o produtor enviava chave inválida dentro
+    de um dict de nó lógico (ex.: ``coeficientes_insumos.foo``)."""
     try:
         validated = _INPUTS_ADAPTER.validate_python({name: value})
     except ValidationError:
+        return False, None
+    if not hasattr(validated, name):
         return False, None
     return True, getattr(validated, name)
 
@@ -2361,6 +2390,442 @@ def projects_collect_response(body: CollectResponseRequest, request: Request) ->
         "respostas_para_revisao": list(dict.fromkeys(revisao)),
         "missing_restante": missing_restante,
         "resposta_whatsapp": _build_resposta_whatsapp(recebidos, revisao, missing_restante),
+    }
+
+
+# ---------------------------------------------------------------------------
+# FILA-WA-01 — Sessão de coleta WhatsApp (máquina de estados no Postgres)
+# ---------------------------------------------------------------------------
+
+
+def _wa_phone_digits(phone: Any) -> str:
+    return re.sub(r"\D", "", str(phone or ""))
+
+
+def _wa_operador_vinculado(store: Any, client: Any, project_id: str) -> Optional[bool]:
+    """Reconciliação project_id × project_operadores (gate de anexos).
+
+    Preferência: RPC ``wa_project_operador_count`` (migration 018) — funciona
+    com a chave anon atual porque a função é SECURITY DEFINER e só devolve a
+    contagem. Fallback: select direto (funciona com service_role). Falha de
+    leitura → ``None`` (indeterminado) e o gate bloqueia (fail-closed:
+    anexos são superfície nova — nada aceitava anexo antes desta tarefa)."""
+    try:
+        if hasattr(store, "operador_count"):
+            return store.operador_count(project_id) > 0
+    except Exception:
+        pass
+    try:
+        rows = client.select(
+            "project_operadores", {"project_id": f"eq.{project_id}", "limit": "1"}
+        )
+        return bool(rows)
+    except Exception:
+        return None
+
+
+def _wa_open_session(
+    project_id: str,
+    body: Dict[str, Any],
+    missing: List[Dict[str, str]],
+) -> Optional[Dict[str, Any]]:
+    """Best-effort: abre/retoma a sessão de coleta (nunca derruba o endpoint)."""
+    phone = _wa_phone_digits(body.get("phone"))
+    if not phone:
+        return None
+    try:
+        client = db.get_client()
+        store = whatsapp_collection.resolve_session_store(client)
+        meta = {"origem": body.get("origem") or "missing-inputs"}
+        if body.get("nome"):
+            meta["nome"] = body["nome"]
+        blocks = [
+            [m["node_id"] for m in blk]
+            for blk in whatsapp_collection.plan_question_blocks(missing)
+        ]
+        session = store.open_session(
+            project_id,
+            phone,
+            [m["node_id"] for m in missing],
+            blocks,
+            whatsapp_collection.WINDOW_S,
+            whatsapp_collection.TTL_S,
+            meta,
+            _wa_operador_vinculado(store, client, project_id),
+        )
+        mensagens = whatsapp_collection.build_open_messages(
+            session, missing, nome=str(body.get("nome") or "")
+        )
+        if mensagens and int(session.get("mensagens_enviadas") or 0) == 0:
+            session["mensagens_enviadas"] = len(mensagens)
+            session = store.save_session(session)
+        return {
+            "session_id": session.get("id"),
+            "mensagens": mensagens,
+            "flow": whatsapp_collection.build_flow_payload(session, missing),
+            "session": whatsapp_collection.session_summary(session),
+            "store": getattr(store, "name", "unknown"),
+        }
+    except Exception as exc:
+        logger.warning("wa session open falhou — project_id=%s (%s)", project_id, type(exc).__name__)
+        return None
+
+
+def _wa_find_project_row(client: Any, body: "WhatsAppInboundRequest") -> Optional[Dict[str, Any]]:
+    """Localiza o projeto da mensagem inbound: ``project_id`` direto ou o
+    mais recente vinculado ao telefone em ``_respostas_coletadas._meta.phone``
+    (mesmo caminho JSONB que o workflow n8n consultava)."""
+    params: Optional[Dict[str, str]] = None
+    if body.project_id:
+        params = {"id": f"eq.{body.project_id}", "limit": "1"}
+    else:
+        digits = _wa_phone_digits(body.phone)
+        if len(digits) >= 8:
+            params = {
+                "select": "id,mvps_inputs,missing_human_nodes",
+                "order": "created_at.desc",
+                "limit": "1",
+                "mvps_inputs->_respostas_coletadas->_meta->>phone": f"eq.{digits}",
+            }
+    if params is None:
+        return None
+    try:
+        rows = client.select("projects", params)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    return rows[0] if rows else None
+
+
+def _wa_gate_attachments(
+    session: Optional[Dict[str, Any]],
+    body: "WhatsAppInboundRequest",
+    store: Any,
+    client: Any,
+    project_id: str,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], Optional[str]]:
+    """Gate de anexos: só vínculo quando o projeto tem operador responsável
+    em ``project_operadores`` (reconciliação) — sem vínculo (ou vínculo
+    indeterminado), o anexo é bloqueado e registrado na sessão."""
+    recebidos: List[Dict[str, Any]] = []
+    bloqueados: List[Dict[str, Any]] = []
+    note: Optional[str] = None
+    if not body.attachments:
+        return recebidos, bloqueados, note
+    vinculo = (
+        session.get("operador_vinculado")
+        if session is not None and session.get("operador_vinculado") is not None
+        else _wa_operador_vinculado(store, client, project_id)
+    )
+    if session is not None and session.get("operador_vinculado") is None:
+        session["operador_vinculado"] = vinculo
+    for anexo in body.attachments:
+        item = {
+            "kind": (anexo or {}).get("kind") or "document",
+            "mime": (anexo or {}).get("mime"),
+            "file_name": (anexo or {}).get("file_name"),
+            "key_id": body.key_id,
+            "received_at": datetime.now(timezone.utc).isoformat(),
+        }
+        (recebidos if vinculo else bloqueados).append(item)
+    if bloqueados:
+        note = (
+            "Não consegui vincular seu anexo: o projeto ainda não tem um "
+            "responsável da equipe designado. Envie apenas texto por aqui — "
+            "quando a equipe assumir o projeto, os documentos serão recebidos."
+        )
+    return recebidos, bloqueados, note
+
+
+def _wa_normalize_respostas(respostas: Dict[str, Any]) -> Dict[str, Any]:
+    """Segunda chance numérica pt-BR para valores monetários informais.
+
+    Só coage strings que já FALHARAM a validação pydantic direta do campo
+    (``"30,50"`` → ``30.5``); strings válidas como estão (``"queijo"`` em
+    campo texto, CNPJ, UF) nunca passam pelo parser. Dicts de nós lógicos
+    (``coeficientes_insumos`` etc.) coagem componente a componente.
+    """
+    def _coerce(node: str, valor: Any) -> Any:
+        if not isinstance(valor, str):
+            return valor
+        ok, _ = _validate_input_field(node, valor)
+        if ok:
+            return valor
+        try:
+            return numparse.parse_number(valor, us_thousands=True)
+        except (ValueError, TypeError):
+            return valor
+
+    out: Dict[str, Any] = {}
+    for node_id, valor in respostas.items():
+        if isinstance(valor, dict):
+            out[node_id] = {k: _coerce(k, v) for k, v in valor.items()}
+        else:
+            out[node_id] = _coerce(node_id, valor)
+    return out
+
+
+class WhatsAppInboundRequest(BaseModel):
+    """Payload inbound consolidado do workflow n8n (Evolution webhook).
+
+    ``key_id`` = ``data.key.id`` do MESSAGES_UPSERT (idempotência);
+    ``text`` = mensagem crua (o parse chave:valor / numerado é feito
+    server-side — o n8n vira tubo burro); ``attachments`` = metadados de
+    mídia (documentos/fotos passam pelo gate de vínculo project_operadores)."""
+    project_id: Optional[str] = None
+    phone: Optional[str] = None
+    key_id: Optional[str] = None
+    text: Optional[str] = None
+    respostas: Dict[str, Any] = Field(default_factory=dict)
+    attachments: List[Dict[str, Any]] = Field(default_factory=list)
+    origem: Optional[str] = None
+    nome: Optional[str] = None
+
+
+@app.post("/whatsapp/collect/inbound")
+def whatsapp_collect_inbound(body: WhatsAppInboundRequest, request: Request) -> dict:
+    """INBOUND consolidado da coleta WhatsApp (FILA-WA-01).
+
+    Um único endpoint para o workflow n8n: idempotência por ``key.id``,
+    máquina de estados da sessão (janela Meta 24h + TTL + reengajamento),
+    gate de anexos por ``project_operadores``, parse server-side do texto,
+    mescla MVPS (reusa ``_merge_respostas``) e UMA ``resposta_whatsapp``
+    consolidada — confirmação por extenso + próximo bloco — em vez de um
+    reply por mensagem solta.
+
+    Quando ``COLLECT_RESPONSE_TOKEN`` está configurado, exige o header
+    ``X-Collect-Token`` (mesmo credencial do ``/projects/collect-response``).
+    """
+    token = os.environ.get("COLLECT_RESPONSE_TOKEN", "").strip()
+    if token and request.headers.get("X-Collect-Token", "") != token:
+        logger.warning(
+            "wa/collect inbound rejeitado — ip=%s project_id=%s",
+            request.client.host if request.client else "", body.project_id,
+        )
+        raise HTTPException(status_code=403, detail="X-Collect-Token inválido ou ausente")
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    store = whatsapp_collection.resolve_session_store(client)
+
+    # 1) Idempotência — claim atômico do key.id antes de qualquer trabalho.
+    kind = "attachment" if body.attachments else "text"
+    if body.key_id and not store.inbound_claim(
+        body.key_id,
+        project_id=body.project_id,
+        phone=_wa_phone_digits(body.phone) or None,
+        kind=kind,
+        payload={"origem": body.origem},
+    ):
+        logger.info("wa inbound duplicado — key_id=%s", body.key_id[:40])
+        return {
+            "duplicate": True,
+            "found": True,
+            "resposta_whatsapp": "",
+            "mensagens": [],
+            "session": None,
+            "store": getattr(store, "name", "unknown"),
+        }
+
+    # 2) Projeto — por id direto ou pelo telefone gravado na coleta.
+    project_row = _wa_find_project_row(client, body)
+    if project_row is None:
+        return {
+            "duplicate": False,
+            "found": False,
+            "resposta_whatsapp": (
+                "Não localizei um projeto em coleta para este número. "
+                "Responda CITANDO a mensagem com as perguntas (Ref.) ou fale "
+                "com a equipe Desenvolve TO."
+            ),
+            "mensagens": [],
+            "session": None,
+            "store": getattr(store, "name", "unknown"),
+        }
+
+    project_id = str(project_row.get("id"))
+    stored = project_row.get("mvps_inputs")
+    inputs = dict(stored) if isinstance(stored, dict) else {}
+
+    # 3) Sessão — retoma a viva ou abre uma implícita (inbound sem open).
+    #    Os pendentes vêm de detect_missing_human_inputs(inputs) — mais
+    #    fresco que missing_human_nodes persistido no projeto.
+    phone = _wa_phone_digits(body.phone)
+    missing_atual = detect_missing_human_inputs(inputs)
+    session = store.find_active(project_id=project_id, phone=phone or None)
+    if session is None and phone:
+        session = store.open_session(
+            project_id,
+            phone,
+            [m["node_id"] for m in missing_atual],
+            [[m["node_id"] for m in b] for b in whatsapp_collection.plan_question_blocks(missing_atual)],
+            whatsapp_collection.WINDOW_S,
+            whatsapp_collection.TTL_S,
+            {"origem": body.origem or "inbound", **({"nome": body.nome} if body.nome else {})},
+            _wa_operador_vinculado(store, client, project_id),
+        )
+    if session is not None:
+        whatsapp_collection.touch_inbound(session)
+        if body.key_id:
+            session["last_inbound_key_id"] = body.key_id
+
+    # 4) Anexos — gate por vínculo project_operadores.
+    anexos_ok, anexos_blk, anexos_note = _wa_gate_attachments(
+        session, body, store, client, project_id
+    )
+    if session is not None:
+        if anexos_ok:
+            session["anexos_recebidos"] = list(session.get("anexos_recebidos") or []) + anexos_ok
+        if anexos_blk:
+            session["anexos_bloqueados"] = list(session.get("anexos_bloqueados") or []) + anexos_blk
+
+    # 5) Respostas — dict pronto do n8n ou parse server-side do texto.
+    respostas = dict(body.respostas or {})
+    parsed_count = len(respostas)
+    if not respostas and body.text:
+        pending_ids = (
+            list(session.get("pending_node_ids") or [])
+            if session is not None
+            else [m["node_id"] for m in missing_atual]
+        )
+        respostas, parsed_count = whatsapp_collection.parse_respostas_texto(body.text, pending_ids)
+    respostas = _wa_normalize_respostas(respostas)
+
+    recebidos, revisao, coletadas = _merge_respostas(inputs, respostas)
+    if phone or body.origem:
+        meta = dict(coletadas.get("_meta") or {})
+        if phone:
+            meta["phone"] = phone
+        if body.origem:
+            meta["origem"] = body.origem
+        meta["ultima_resposta_em"] = datetime.now(timezone.utc).isoformat()
+        coletadas["_meta"] = meta
+    if coletadas:
+        inputs[_COLETA_RAW_KEY] = coletadas
+    else:
+        inputs.pop(_COLETA_RAW_KEY, None)
+
+    missing_restante = detect_missing_human_inputs(inputs)
+    if session is not None:
+        whatsapp_collection.advance_after_merge(session, missing_restante)
+
+    # 6) Persistência do projeto (mesma regra do collect-response legado).
+    atualizado = False
+    if respostas:
+        patch: Dict[str, Any] = {
+            "mvps_inputs": inputs,
+            "missing_human_nodes": missing_restante,
+        }
+        if not missing_restante:
+            patch["status"] = "INPUTS_COMPLETE"
+        try:
+            client.update("projects", {"id": f"eq.{project_id}"}, patch)
+            atualizado = True
+        except Exception as exc:
+            raise HTTPException(
+                status_code=502,
+                detail=f"Falha ao atualizar o projeto no Supabase: {exc}",
+            )
+
+    # 7) Confirmação por extenso (valores monetários/numéricos mesclados).
+    extenso: List[str] = []
+    for node_id, _display in recebidos:
+        valor = inputs.get(node_id)
+        if valor is None and node_id in _MVPS_COMPONENTS:
+            extenso.append(_short_label(node_id))
+            continue
+        extenso.append(whatsapp_collection.confirmacao_valor(_short_label(node_id), node_id, valor))
+    revisao_labels = [_short_label(n) for n in dict.fromkeys(revisao)]
+
+    # 8) Resposta consolidada — uma mensagem por evento (anexo bloqueado
+    # também nota; sessão completada + anexo → sem texto adicional de faltam).
+    reply = whatsapp_collection.build_collect_reply(
+        recebidos_extenso=extenso,
+        revisao_labels=revisao_labels,
+        missing_restante=missing_restante,
+        session=session,
+        anexos_note=anexos_note,
+    )
+
+    if session is not None:
+        session["mensagens_enviadas"] = int(session.get("mensagens_enviadas") or 0) + (1 if reply else 0)
+        try:
+            session = store.save_session(session)
+        except whatsapp_collection.SessionStoreError as exc:
+            logger.warning("wa session save falhou — %s", exc)
+
+    logger.info(
+        "wa inbound ok — project_id=%s session=%s parsed=%d anexos=%d blk=%d",
+        project_id, (session or {}).get("id"), parsed_count,
+        len(anexos_ok), len(anexos_blk),
+    )
+    return {
+        "duplicate": False,
+        "found": True,
+        "atualizado": atualizado,
+        "project_id": project_id,
+        "inputs": inputs,
+        "respostas_aplicadas": [node_id for node_id, _ in recebidos],
+        "respostas_para_revisao": list(dict.fromkeys(revisao)),
+        "missing_restante": missing_restante,
+        "resposta_whatsapp": reply,
+        "mensagens": [reply] if reply else [],
+        "anexos_recebidos": len(anexos_ok),
+        "anexos_bloqueados": len(anexos_blk),
+        "session": whatsapp_collection.session_summary(session) if session else None,
+        "store": getattr(store, "name", "unknown"),
+    }
+
+
+@app.get("/whatsapp/collect/sessions/{session_id}")
+def whatsapp_collect_session_get(session_id: str, request: Request) -> dict:
+    """Estado da sessão de coleta (inspeção operacional via n8n/suporte)."""
+    token = os.environ.get("COLLECT_RESPONSE_TOKEN", "").strip()
+    if token and request.headers.get("X-Collect-Token", "") != token:
+        raise HTTPException(status_code=403, detail="X-Collect-Token inválido ou ausente")
+    store = whatsapp_collection.resolve_session_store(db.get_client())
+    session = store.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Sessão não encontrada.")
+    return {"session": whatsapp_collection.session_summary(session), "store": getattr(store, "name", "unknown")}
+
+
+@app.post("/whatsapp/collect/reengagement-due")
+def whatsapp_collect_reengagement_due(request: Request, limit: int = Query(50)) -> dict:
+    """Sessões vivas fora da janela de 24h (precisam de template pago).
+
+    Marca ``reengagement_attempts += 1`` nas devolvidas (claim — o caller
+    deve enviar o template; idempotente por chamada, teto
+    ``REENGAGEMENT_MAX``). Também expira sessões cujo TTL passou."""
+    token = os.environ.get("COLLECT_RESPONSE_TOKEN", "").strip()
+    if token and request.headers.get("X-Collect-Token", "") != token:
+        raise HTTPException(status_code=403, detail="X-Collect-Token inválido ou ausente")
+    store = whatsapp_collection.resolve_session_store(db.get_client())
+    expired = store.expire_stale()
+    due = store.due_reengagement(limit=max(1, min(limit, 200)))
+    claimed: List[Dict[str, Any]] = []
+    for s in due:
+        s["reengagement_attempts"] = int(s.get("reengagement_attempts") or 0) + 1
+        s["mensagens_enviadas"] = int(s.get("mensagens_enviadas") or 0) + 1
+        try:
+            store.save_session(s)
+        except whatsapp_collection.SessionStoreError:
+            continue
+        missing_hint = [
+            {"node_id": n, "pergunta_ao_usuario": n.replace("_", " ")}
+            for n in whatsapp_collection.current_block(s)
+        ]
+        claimed.append(
+            {
+                "session": whatsapp_collection.session_summary(s),
+                "phone": s.get("phone"),
+                "template_text": whatsapp_collection.build_reengagement_text(s, missing_hint),
+            }
+        )
+    return {
+        "expired": int(expired),
+        "due": claimed,
+        "count": len(claimed),
+        "store": getattr(store, "name", "unknown"),
     }
 
 
