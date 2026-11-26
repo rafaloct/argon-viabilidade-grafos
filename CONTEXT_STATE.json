@@ -98,7 +98,8 @@
     "M176_GAP06_MULTI_PARTICIPANTES_ARVORE_SOCIETARIA",
     "M177_GAP07_BASA_AMBIENTAL_SIRGAS2000_ASG",
     "M178_FILA_FINOPS01_BUDGET_GATE_SHARED_STATE_FAIL_CLOSED",
-    "M179_FILA_XLSX01_CACHE_FORMULAS_SOFFICE_FAST_STANDARD"
+    "M179_FILA_XLSX01_CACHE_FORMULAS_SOFFICE_FAST_STANDARD",
+    "M180_FILA_WA01_WHATSAPP_COLLECTION_SESSIONS_STATE_MACHINE"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -1194,5 +1195,15 @@
     "consumo_aws": "US$ 0 (100% deterministico offline; postgres efemero via docker local; sem Bedrock/Textract/S3)",
     "commit": "fe083b3",
     "pr_merge": "PR #92 develop->main MERGED via squash 35ee5e9 em 2026-11-26 19:19 UTC — CI verde em fe083b3 e na head mergeada ed87368 (Python Gate 7m2s, Java 21 Core 24s, Docker Build); staging /health 200 ok; producao /health 200 ok pos-autodeploy. Conflito de squash-merge em CONTEXT_STATE/log resolvido mantendo develop (merge ed87368 -X ours)."
+  },
+  "fila_wa_01_whatsapp_collection_sessions": {
+    "status": "merged",
+    "commit": "3490c50",
+    "escopo": [
+      "whatsapp_collection_sessions Postgres (migration 018): janela 24h, TTL, reengagement, reconciliação project_operadores",
+      "POST /whatsapp/collect/inbound: dedupe key.id, parse server-side, gate de anexos, reply consolidado por extenso (num2words pt_BR)",
+      "blocos de 3-5 perguntas; menos msgs/sessão; callback_path=/whatsapp/collect/inbound",
+      "n8n inbound tubo-burro (key.id+anexos); outbound emite collection.mensagens"
+    ]
   }
 }
