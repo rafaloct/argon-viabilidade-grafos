@@ -1232,5 +1232,5 @@ Este arquivo registra automaticamente cada ciclo de verificação, auditoria Fin
   - `tests/test_rtc_transicao.py`: contrato por fora — 2033 deduções=0/ROL=ROB com `iva_liquido` na apuração; `estresse_28` elevando `iva_liquido` (não a dedução); nó `iva_credito_apropriar` na lista de nós do DAG.
   - `requirements-dev.txt` += `psycopg[binary]==3.3.9` (gate vivo da migration; suíte segue verde sem ele via skip).
 - **Testes**: `pytest -q` → **1928 passed** (+11 novos, suíte anterior 1917); `.venv/bin/python -m src.cli --self-test` → exit 0 (Golden Master intacto: VPL corrigido `R$ 417.339,34` / legado `R$ 457.413,06` — modo transição é opt-in, defaults intocados).
-- **PR/merge**: PR develop→main aberto; merge autônomo condicionado a CI verde + staging `/health` ok (protocolo §guardrails).
+- **PR/merge**: **PR #90 (develop→main) MERGED via squash `037fb11` em 2026-11-26** — CI verde nas duas runs (Python Gate 7m20s/7m1s, Java 21 Core 31s/29s, Docker Build 2m3s/8s — runs 45859835178/45859866754) e staging `/health` 200 ok pós-autodeploy; produção `/health` 200 ok (db_configured, feed live+snapshot).
 - **Consumo AWS do ciclo**: `US$ 0,00` (trabalho 100% determinístico offline; Postgres efêmero via docker local; sem Bedrock/Textract/S3).
