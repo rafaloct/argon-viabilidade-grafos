@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.DoubleUnaryOperator;
 
 /**
  * Motor Determinístico de Viabilidade Financeira FCO/FNO.
@@ -56,7 +57,10 @@ import java.util.Set;
  * {@code src/legal.py}) e {@code auditoria_grafo} (metadados do DAG + WACC/CAPM).
  * TIRs multi-horizonte/FCFF/FCFE/estresse usam o endpoint batch do sidecar
  * ({@code /api/v1/analytics/irr-batch}, 1 round-trip) com fallback interno
- * Newton-Raphson + bisseção (mesmo algoritmo de {@code engine.py}).</p>
+ * pelo método de Brent — brentq (FILA-TIR-01: mesmo algoritmo de
+ * {@code src/irr_solvers.py} e do worker; fluxo multi-raiz → status
+ * {@code multiplas_raizes} + {@code MULTIPLE_IRR_WARNING} + TIRM/MIRR
+ * canônica à TMA).</p>
  */
 @Service
 public class FcoCalculationEngineService {
@@ -73,7 +77,7 @@ public class FcoCalculationEngineService {
     private static final ObjectMapper INPUT_CLONER = new ObjectMapper()
             .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS);
 
-    /** Sidecar Python opcional para TIR (Newton-Raphson). Null → TIR omitida. */
+    /** Sidecar Python opcional para TIR (método de Brent — brentq). Null → fallback interno. */
     private final PythonAnalyticsClient analyticsClient;
 
     /** Enquadramento legal (porte de {@code src/legal.py}) — stateless. */
@@ -119,6 +123,11 @@ public class FcoCalculationEngineService {
         return out;
     }
 
+    /** Fração → percentual BigDecimal 2dp, preservando null (TIR suprimida). */
+    private static BigDecimal pctOrNull(Double frac) {
+        return frac == null ? null : r2(BigDecimal.valueOf(frac * 100.0));
+    }
+
     private static BigDecimal bd(Object v) {
         if (v == null) return BigDecimal.ZERO;
         if (v instanceof BigDecimal b) return b;
@@ -127,8 +136,22 @@ public class FcoCalculationEngineService {
     }
 
     // =====================================================================
-    // M68 — IRR interno (Newton-Raphson + bisseção), paridade engine.py
+    // FILA-TIR-01 — IRR interno (método de Brent — scipy brentq), paridade
+    // com src/irr_solvers.py + python-analytics-worker
     // =====================================================================
+
+    private static final double IRR_LO = -0.9999;
+    private static final double IRR_HI = 50.0;
+    private static final double IRR_STEP = 0.001;
+    /** Tolerância canônica de convergência (espaço de taxa) — paridade com
+     * {@code irr_solvers.DEFAULT_XTOL}: resíduo |VPL| na raiz reportada
+     * < 1e-4 para fluxos de até ~R$ 10⁸. */
+    private static final double IRR_XTOL = 1e-10;
+    private static final int IRR_MAX_ITER = 200;
+    /** Código de alerta em {@code irr_warnings} quando o fluxo admite mais de
+     * uma taxa interna de retorno — a métrica bancária canônica passa a ser a
+     * TIRM (MIRR à TMA efetiva). */
+    private static final String MULTIPLE_IRR_WARNING = "MULTIPLE_IRR_WARNING";
 
     private static double npv(List<BigDecimal> cf, double r) {
         double acc = 0.0;
@@ -139,13 +162,111 @@ public class FcoCalculationEngineService {
         return acc;
     }
 
+    /** Trocas de sinal entre fluxos consecutivos (zeros contam como troca —
+     * mesma semântica de {@code irr_solvers.count_sign_changes}). */
+    private static int countSignChanges(List<BigDecimal> cf) {
+        int trocas = 0;
+        for (int i = 1; i < cf.size(); i++) {
+            if ((cf.get(i - 1).signum() < 0) != (cf.get(i).signum() < 0)) {
+                trocas++;
+            }
+        }
+        return trocas;
+    }
+
     /**
-     * Porte de {@code FinancialViabilityDAG._compute_irr}: Newton-Raphson a
-     * partir de 0,20 (tol 1e-7, 200 it) com fallback de bisseção por varredura
-     * de sinal para fluxos não convencionais (múltiplas raízes — Hazen, 2003).
-     * Retorna a TIR do período em fração (ex.: 0,4242).
+     * Método de Brent — porte fiel do {@code zbrent} (Numerical Recipes), o
+     * mesmo algoritmo implementado por {@code scipy.optimize.brentq}:
+     * bisseção garantida acelerada por secante e interpolação quadrática
+     * inversa. Requer {@code f(a)·f(b) < 0} (intervalo com inversão de sinal).
      */
-    private static double computeIrrInternal(List<BigDecimal> cf) {
+    private static double brentRoot(DoubleUnaryOperator f, double a, double b) {
+        double fa = f.applyAsDouble(a);
+        double fb = f.applyAsDouble(b);
+        if (fa == 0.0) return a;
+        if (fb == 0.0) return b;
+        if (fa * fb > 0.0) {
+            throw new IllegalArgumentException("brentq exige f(a)·f(b) < 0 (intervalo sem inversão de sinal)");
+        }
+        double c = a;
+        double fc = fa;
+        double d = b - a;
+        double e = d;
+        for (int it = 0; it < IRR_MAX_ITER; it++) {
+            if (fb * fc > 0.0) {
+                c = a;
+                fc = fa;
+                d = e = b - a;
+            }
+            if (Math.abs(fc) < Math.abs(fb)) {
+                a = b; b = c; c = a;
+                fa = fb; fb = fc; fc = fa;
+            }
+            double tol1 = 2.0 * Math.ulp(1.0) * Math.abs(b) + 0.5 * IRR_XTOL;
+            double xm = 0.5 * (c - b);
+            if (Math.abs(xm) <= tol1 || fb == 0.0) {
+                return b;
+            }
+            if (Math.abs(e) >= tol1 && Math.abs(fa) > Math.abs(fb)) {
+                double s = fb / fa;
+                double p;
+                double q;
+                if (a == c) {
+                    p = 2.0 * xm * s;
+                    q = 1.0 - s;
+                } else {
+                    q = fa / fc;
+                    double rr = fb / fc;
+                    p = s * (2.0 * xm * q * (q - rr) - (b - a) * (rr - 1.0));
+                    q = (q - 1.0) * (rr - 1.0) * (s - 1.0);
+                }
+                if (p > 0.0) q = -q;
+                p = Math.abs(p);
+                if (2.0 * p < Math.min(3.0 * xm * q - Math.abs(tol1 * q), Math.abs(e * q))) {
+                    e = d;
+                    d = p / q;
+                } else {
+                    d = xm;
+                    e = d;
+                }
+            } else {
+                d = xm;
+                e = d;
+            }
+            a = b;
+            fa = fb;
+            b += Math.abs(d) > tol1 ? d : (xm > 0 ? tol1 : -tol1);
+            fb = f.applyAsDouble(b);
+        }
+        return b;
+    }
+
+    /** Varredura fina de sinal em [lo, hi] refinando cada faixa com brentq —
+     * necessária apenas para fluxos não convencionais (≥ 2 trocas de sinal),
+     * que podem admitir múltiplas raízes reais (Hazen, 2003). */
+    private static List<Double> irrScanRoots(DoubleUnaryOperator npvOp) {
+        List<Double> found = new ArrayList<>();
+        double prevR = IRR_LO;
+        double prevV = npvOp.applyAsDouble(prevR);
+        double r = IRR_LO;
+        while (r < IRR_HI) {
+            r = prevR + IRR_STEP;
+            double v = npvOp.applyAsDouble(r);
+            if (Double.isFinite(v) && Double.isFinite(prevV) && v * prevV < 0) {
+                found.add(brentRoot(npvOp, prevR, r));
+            }
+            prevR = r;
+            prevV = v;
+        }
+        return found;
+    }
+
+    /**
+     * Todas as raízes reais de VPL(r) = 0 no domínio econômico r > -1.
+     * Regra dos sinais de Descartes: 1 troca ⇒ raiz única (brentq direto no
+     * intervalo [lo, hi]); ≥ 2 trocas ⇒ varredura enumera todas as raízes.
+     */
+    private static List<Double> irrRootsInternal(List<BigDecimal> cf) {
         boolean hasNeg = false;
         boolean hasPos = false;
         for (BigDecimal c : cf) {
@@ -153,57 +274,79 @@ public class FcoCalculationEngineService {
             if (c.signum() > 0) hasPos = true;
         }
         if (!hasNeg || !hasPos) {
-            return 0.0;
+            return List.of();
         }
-        double rate = 0.20;
-        for (int it = 0; it < 200; it++) {
-            double v = npv(cf, rate);
-            double d = 0.0;
-            double base = 1.0 + rate;
-            for (int i = 1; i < cf.size(); i++) {
-                d += -i * cf.get(i).doubleValue() / Math.pow(base, i + 1);
+        DoubleUnaryOperator npvOp = r -> npv(cf, r);
+        if (countSignChanges(cf) == 1) {
+            double vLo = npvOp.applyAsDouble(IRR_LO);
+            double vHi = npvOp.applyAsDouble(IRR_HI);
+            if (vLo == 0.0) return List.of(IRR_LO);
+            if (vHi == 0.0) return List.of(IRR_HI);
+            if (Double.isFinite(vLo) && Double.isFinite(vHi)) {
+                return vLo * vHi < 0
+                        ? List.of(brentRoot(npvOp, IRR_LO, IRR_HI))
+                        : List.of(); // raiz única fora do domínio econômico reportado
             }
-            if (Math.abs(d) < 1e-12) {
-                break;
-            }
-            double newRate = rate - (v / d);
-            if (Math.abs(newRate - rate) < 1e-7) {
-                return newRate;
-            }
-            rate = Math.max(-0.95, newRate);
+            return irrScanRoots(npvOp); // avaliação não-finita
         }
-        if (Math.abs(npv(cf, rate)) < 1e-4 * Math.max(1.0, Math.abs(cf.get(0).doubleValue()))) {
-            return rate;
+        return irrScanRoots(npvOp);
+    }
+
+    /** Resultado convergente de TIR: fração (null quando status != "ok"),
+     * status ∈ {ok, indefinida, multiplas_raizes}, todas as raízes e TIRM. */
+    private record IrrOutcome(Double tir, String status, List<Double> raizes, Double tirm) {
+        IrrOutcome(Double tir, String status, List<Double> raizes) {
+            this(tir, status, raizes, null);
         }
-        // Fallback de bisseção: varredura de sinal de -0,95 a 50,0 (passo 0,001)
-        double lo = -0.95;
-        double prevR = lo;
-        double prevV = npv(cf, lo);
-        double r = lo;
-        while (r < 50.0) {
-            r = prevR + 0.001;
-            double v = npv(cf, r);
-            if (v * prevV < 0) {
-                double a = prevR, b = r, fa = prevV;
-                for (int it = 0; it < 200; it++) {
-                    double mid = (a + b) / 2.0;
-                    double fm = npv(cf, mid);
-                    if (Math.abs(b - a) < 1e-7) {
-                        return mid;
-                    }
-                    if (fm * fa < 0) {
-                        b = mid;
-                    } else {
-                        a = mid;
-                        fa = fm;
-                    }
-                }
-                return (a + b) / 2.0;
+    }
+
+    /** TIR + rótulo de diagnóstico — paridade com {@code irr_solvers.irr_status}. */
+    private static IrrOutcome irrStatusInternal(List<BigDecimal> cf,
+            Double financeRate, Double reinvestRate) {
+        List<Double> raizes = irrRootsInternal(cf);
+        Double tirm = (financeRate != null && reinvestRate != null)
+                ? computeMirr(cf, financeRate, reinvestRate)
+                : null;
+        if (raizes.size() == 1) {
+            return new IrrOutcome(raizes.get(0), "ok", raizes, tirm);
+        }
+        if (raizes.isEmpty()) {
+            return new IrrOutcome(null, "indefinida", raizes, tirm);
+        }
+        return new IrrOutcome(null, "multiplas_raizes", raizes, tirm);
+    }
+
+    /**
+     * TIRM (MIRR — Taxa Interna de Retorno Modificada), métrica bancária
+     * canônica para fluxos não convencionais:
+     * {@code (VF(positivos à taxa de reinvestimento) / −VP(negativos à taxa de
+     * financiamento))^(1/n) − 1}. Convenção do motor: ambas as taxas = TMA
+     * efetiva resolvida — paridade com {@code irr_solvers.mirr}.
+     */
+    private static Double computeMirr(List<BigDecimal> cf,
+            double financeRate, double reinvestRate) {
+        int n = cf.size() - 1;
+        if (n < 1 || financeRate <= -1.0 || reinvestRate <= -1.0) {
+            return null;
+        }
+        double pvNeg = 0.0;
+        double fvPos = 0.0;
+        for (int t = 0; t < cf.size(); t++) {
+            double c = cf.get(t).doubleValue();
+            if (c < 0) {
+                pvNeg += c / Math.pow(1.0 + financeRate, t);
+            } else if (c > 0) {
+                fvPos += c * Math.pow(1.0 + reinvestRate, n - t);
             }
-            prevR = r;
-            prevV = v;
         }
-        return rate;
+        if (pvNeg >= 0.0 || fvPos <= 0.0) {
+            return null;
+        }
+        double base = fvPos / -pvNeg;
+        if (!Double.isFinite(base) || base <= 0.0) {
+            return null;
+        }
+        return Math.pow(base, 1.0 / n) - 1.0;
     }
 
     // =====================================================================
@@ -257,39 +400,66 @@ public class FcoCalculationEngineService {
     }
 
     // =====================================================================
-    // M68 — resolução de TIRs (batch sidecar → fallback interno)
+    // FILA-TIR-01 — resolução de TIRs (batch sidecar → fallback interno)
     // =====================================================================
 
-    /** Frações de TIR por id + ids resolvidos pelo lote do sidecar (vs. fallback interno). */
-    private record IrrResolution(Map<String, Double> fracs, Set<String> fromBatch) {}
+    /** Outcomes de TIR por id + ids cujo item foi resolvido pelo lote do
+     * sidecar (a decisão do lote prevalece mesmo quando {@code tir} é null —
+     * {@code multiplas_raizes}/{@code indefinida} são resoluções válidas). */
+    private record IrrResolution(Map<String, IrrOutcome> outcomes, Set<String> fromBatch) {}
 
     /**
-     * Resolve a TIR (fração) de cada série em UMA chamada batch ao sidecar;
-     * séries ausentes/erro caem no {@link #computeIrrInternal} (mesmo algoritmo
-     * do motor Python — resultado idêntico, zero dependência de rede).
+     * Resolve status/raízes/TIRM de cada série em UMA chamada batch ao
+     * sidecar ({@code /api/v1/analytics/irr-batch}); séries ausentes/erro
+     * caem no {@link #irrStatusInternal} (mesmo algoritmo de
+     * {@code src/irr_solvers.py} — resultado idêntico, zero dependência de
+     * rede). Quando o sidecar não emite os campos FILA-TIR-01 (contrato
+     * legado M68), o status interno prevalece sobre {@code irr_period_pct}.
      */
-    private IrrResolution resolveIrrFractions(Map<String, List<BigDecimal>> seriesById) {
-        Map<String, Double> out = new LinkedHashMap<>();
+    private IrrResolution resolveIrrOutcomes(Map<String, List<BigDecimal>> seriesById,
+            Double financeRate, Double reinvestRate) {
+        Map<String, IrrOutcome> out = new LinkedHashMap<>();
         Set<String> fromBatch = new HashSet<>();
         Map<String, Object> batch = null;
         if (analyticsClient != null) {
             try {
-                batch = analyticsClient.calculateIrrBatch(seriesById, List.of(3, 4, 5, 6));
+                batch = analyticsClient.calculateIrrBatch(seriesById, List.of(3, 4, 5, 6),
+                        financeRate, reinvestRate);
             } catch (Exception ignored) {
                 // Resiliência: sidecar indisponível não derruba a avaliação (M69).
             }
         }
         Object results = batch == null ? null : batch.get("results");
         seriesById.forEach((id, cf) -> {
-            Double frac = null;
-            if (results instanceof Map<?, ?> rm) {
-                Object item = rm.get(id);
-                if (item instanceof Map<?, ?> im && im.get("irr_period_pct") instanceof Number n) {
-                    frac = n.doubleValue() / 100.0;
-                    fromBatch.add(id);
+            IrrOutcome internal = irrStatusInternal(cf, financeRate, reinvestRate);
+            Double tir = internal.tir();
+            String status = internal.status();
+            List<Double> raizes = internal.raizes();
+            Double tirm = internal.tirm();
+            if (results instanceof Map<?, ?> rm && rm.get(id) instanceof Map<?, ?> im) {
+                fromBatch.add(id);
+                if (im.get("tir_status") instanceof String st) {
+                    status = st;
+                }
+                if (im.get("irr_period_pct") instanceof Number n) {
+                    tir = n.doubleValue() / 100.0;
+                }
+                if (im.get("tir_raizes_pct") instanceof List<?> rl) {
+                    List<Double> parsed = new ArrayList<>(rl.size());
+                    for (Object o : rl) {
+                        if (o instanceof Number n2) {
+                            parsed.add(n2.doubleValue() / 100.0);
+                        }
+                    }
+                    raizes = parsed;
+                }
+                if (im.get("tir_modificada_pct") instanceof Number n3) {
+                    tirm = n3.doubleValue() / 100.0;
                 }
             }
-            out.put(id, frac != null ? frac : computeIrrInternal(cf));
+            // Convergência FILA-TIR-01: TIR só existe quando status == "ok".
+            out.put(id, new IrrOutcome(
+                    "ok".equals(status) ? tir : null, status, raizes, tirm));
         });
         return new IrrResolution(out, fromBatch);
     }
@@ -1116,13 +1286,13 @@ public class FcoCalculationEngineService {
         }
 
         // Séries de fluxo para resolução de TIR em lote (1 round-trip no
-        // sidecar; fallback interno Newton-Raphson por série ausente).
+        // sidecar; fallback interno método de Brent por série ausente).
         Map<String, List<BigDecimal>> irrSeries = new LinkedHashMap<>();
         List<Map<String, Object>> tirPorHorizonte = new ArrayList<>();
         BigDecimal tirProjetoFcffPct = null;
         BigDecimal tirAcionistaFcfePct = null;
-        Map<String, Double> irrFrac = Map.of();
-        boolean mainFromBatch = false;
+        Map<String, IrrOutcome> irrOut = Map.of();
+        Set<String> irrFromBatch = Set.of();
         if (includeAnalytics) {
             irrSeries.put("main", cashflows);
             int hMax = Math.min(6, nYears);
@@ -1159,55 +1329,81 @@ public class FcoCalculationEngineService {
                     irrSeries.put("stress_" + e.getKey(), cf);
                 }
             }
-            IrrResolution irrRes = resolveIrrFractions(irrSeries);
-            irrFrac = irrRes.fracs();
-            mainFromBatch = irrRes.fromBatch().contains("main");
+            // FILA-TIR-01: TIRM (MIRR) usa taxa de financiamento = taxa de
+            // reinvestimento = TMA efetiva resolvida — paridade com
+            // src/engine.py (irr_solvers.mirr(cashflows_6y, tma, tma)).
+            double tmaD = tma.doubleValue();
+            IrrResolution irrRes = resolveIrrOutcomes(irrSeries, tmaD, tmaD);
+            irrOut = irrRes.outcomes();
+            irrFromBatch = irrRes.fromBatch();
 
             // Quadro "T.I.R PERÍODO / ANUAL / MENSAL" do documento legado.
             // Modo corrigido: a IRR de fluxos anuais já é taxa anual; modo
             // legado reproduz a re-derivação (1+r)^(1/h)-1 (anomalia auditada).
+            // FILA-TIR-01: campos null quando status != "ok" (paridade com
+            // tir_por_horizonte do engine.py, que já emite os status).
             for (int h = 3; h <= hMax; h++) {
-                double tirH = irrFrac.getOrDefault("h" + h, 0.0);
-                double tirD = irrFrac.getOrDefault("d" + h, 0.0);
-                double tirHAnual;
-                double tirDAnual;
-                if (!legacy) {
-                    tirHAnual = tirH > -1.0 ? tirH : 0.0;
-                    tirDAnual = tirD > -1.0 ? tirD : 0.0;
-                } else {
-                    tirHAnual = tirH > -1.0 ? Math.pow(1.0 + tirH, 1.0 / h) - 1.0 : 0.0;
-                    tirDAnual = tirD > -1.0 ? Math.pow(1.0 + tirD, 1.0 / h) - 1.0 : 0.0;
-                }
-                double tirHMensal = tirHAnual > -1.0 ? Math.pow(1.0 + tirHAnual, 1.0 / 12.0) - 1.0 : 0.0;
-                double tirDMensal = tirDAnual > -1.0 ? Math.pow(1.0 + tirDAnual, 1.0 / 12.0) - 1.0 : 0.0;
+                IrrOutcome oh = irrOut.get("h" + h);
+                IrrOutcome od = irrOut.get("d" + h);
+                Double tirH = oh == null ? null : oh.tir();
+                Double tirD = od == null ? null : od.tir();
+                Double tirHAnual = tirH != null && tirH > -1.0
+                        ? (!legacy ? tirH : Math.pow(1.0 + tirH, 1.0 / h) - 1.0) : null;
+                Double tirDAnual = tirD != null && tirD > -1.0
+                        ? (!legacy ? tirD : Math.pow(1.0 + tirD, 1.0 / h) - 1.0) : null;
+                Double tirHMensal = tirHAnual != null && tirHAnual > -1.0
+                        ? Math.pow(1.0 + tirHAnual, 1.0 / 12.0) - 1.0 : null;
+                Double tirDMensal = tirDAnual != null && tirDAnual > -1.0
+                        ? Math.pow(1.0 + tirDAnual, 1.0 / 12.0) - 1.0 : null;
                 Map<String, Object> linha = new LinkedHashMap<>();
                 linha.put("horizonte_anos", h);
-                linha.put("tir_periodo_pct", r2(BigDecimal.valueOf(tirH * 100.0)));
-                linha.put("tir_anual_pct", r2(BigDecimal.valueOf(tirHAnual * 100.0)));
-                linha.put("tir_mensal_pct", r2(BigDecimal.valueOf(tirHMensal * 100.0)));
-                linha.put("tir_descontada_periodo_pct", r2(BigDecimal.valueOf(tirD * 100.0)));
-                linha.put("tir_descontada_anual_pct", r2(BigDecimal.valueOf(tirDAnual * 100.0)));
-                linha.put("tir_descontada_mensal_pct", r2(BigDecimal.valueOf(tirDMensal * 100.0)));
+                linha.put("tir_periodo_pct", pctOrNull(tirH));
+                linha.put("tir_anual_pct", pctOrNull(tirHAnual));
+                linha.put("tir_mensal_pct", pctOrNull(tirHMensal));
+                linha.put("tir_descontada_periodo_pct", pctOrNull(tirD));
+                linha.put("tir_descontada_anual_pct", pctOrNull(tirDAnual));
+                linha.put("tir_descontada_mensal_pct", pctOrNull(tirDMensal));
+                linha.put("tir_status", oh == null ? null : oh.status());
+                linha.put("tir_descontada_status", od == null ? null : od.status());
                 tirPorHorizonte.add(linha);
             }
-            tirProjetoFcffPct = r2(BigDecimal.valueOf(
-                    irrFrac.getOrDefault("fcff", 0.0) * 100.0));
-            tirAcionistaFcfePct = temFcfe
-                    ? r2(BigDecimal.valueOf(irrFrac.getOrDefault("fcfe", 0.0) * 100.0))
-                    : BigDecimal.ZERO.setScale(2);
+            IrrOutcome oFcff = irrOut.get("fcff");
+            tirProjetoFcffPct = oFcff != null ? pctOrNull(oFcff.tir()) : null;
+            IrrOutcome oFcfe = irrOut.get("fcfe");
+            tirAcionistaFcfePct = (temFcfe && oFcfe != null) ? pctOrNull(oFcfe.tir()) : null;
         }
 
         // TIR de 6 anos: lote batch ("main") → contrato M67 (irr-metrics) →
         // fallback interno — nessa ordem, preservando o mock do Golden Master.
+        // FILA-TIR-01: a decisão do status prevalece sobre qualquer raiz
+        // arbitrária — fluxo multi-raiz/indefinido reporta null + TIRM.
         BigDecimal tir6AnosPct = null;
+        String tirStatus = null;
+        List<BigDecimal> tirRaizesPct = null;
+        BigDecimal tirModificada6AnosPct = null;
+        List<String> irrWarnings = null;
         if (includeAnalytics) {
-            Double mainFrac = irrFrac.get("main");
-            if (mainFromBatch && mainFrac != null) {
-                tir6AnosPct = r2(BigDecimal.valueOf(mainFrac * 100.0));
+            IrrOutcome mainOut = irrOut.get("main");
+            if (mainOut != null) {
+                tirStatus = mainOut.status();
+                tirRaizesPct = mainOut.raizes().stream()
+                        .map(r -> r2(BigDecimal.valueOf(r * 100.0))).toList();
+                tirModificada6AnosPct = mainOut.tirm() != null
+                        ? r2(BigDecimal.valueOf(mainOut.tirm() * 100.0)) : null;
+                irrWarnings = "multiplas_raizes".equals(tirStatus)
+                        ? List.of(MULTIPLE_IRR_WARNING) : List.of();
+            }
+            if (irrFromBatch.contains("main")) {
+                if (mainOut.tir() != null) {
+                    tir6AnosPct = r2(BigDecimal.valueOf(mainOut.tir() * 100.0));
+                }
             } else {
-                tir6AnosPct = fetchTir6Anos(cashflows);
-                if (tir6AnosPct == null && mainFrac != null) {
-                    tir6AnosPct = r2(BigDecimal.valueOf(mainFrac * 100.0));
+                BigDecimal fetched = fetchTir6Anos(cashflows);
+                if (fetched != null && (mainOut == null || "ok".equals(tirStatus))) {
+                    tir6AnosPct = r2(fetched);
+                }
+                if (tir6AnosPct == null && mainOut != null && mainOut.tir() != null) {
+                    tir6AnosPct = r2(BigDecimal.valueOf(mainOut.tir() * 100.0));
                 }
             }
         }
@@ -1494,9 +1690,10 @@ public class FcoCalculationEngineService {
                     analiseEstresse.put(e.getKey(), "erro");
                     continue;
                 }
-                Double frac = irrFrac.get("stress_" + e.getKey());
-                BigDecimal tirPct = frac != null
-                        ? r2(BigDecimal.valueOf(frac * 100.0)) : BigDecimal.ZERO.setScale(2);
+                IrrOutcome outcome = irrOut.get("stress_" + e.getKey());
+                // FILA-TIR-01: tir_pct null quando indefinida/multi-raiz
+                // (paridade com analise_estresse do engine.py — nunca 0,00).
+                BigDecimal tirPct = outcome != null ? pctOrNull(outcome.tir()) : null;
                 analiseEstresse.put(e.getKey(), new FcoKpiDtos.CenarioEstresseDto(
                         r2(cenario.vplLiquido()),
                         tirPct,
@@ -1745,6 +1942,7 @@ public class FcoCalculationEngineService {
 
         FcoKpiDtos.IndicadoresViabilidadeDto indicadores = new FcoKpiDtos.IndicadoresViabilidadeDto(
             r2(vplSomaFluxos), r2(vplLiquido), tir6AnosPct,
+            tirStatus, tirRaizesPct, tirModificada6AnosPct, irrWarnings,
             tirProjetoFcffPct, tirAcionistaFcfePct,
             tirPorHorizonte.isEmpty() ? null : tirPorHorizonte,
             r2(paybackAnos), r1(paybackMeses), peoKgMesList, pefKgMesList);
@@ -1782,7 +1980,7 @@ public class FcoCalculationEngineService {
             "Passo 3: Auditoria algorítmica de 1.193 fórmulas e correção das 7 anomalias históricas da planilha legada",
             "Passo 4: Simulação tributária completa: ICMS (PROSPERAR/PROINDÚSTRIA), PIS/COFINS e Depreciação Fiscal (IN RFB 1.700/2017)",
             "Passo 5: Resolução topológica do Fluxo de Caixa Livre e Amortização da Dívida SAC/Price",
-            "Passo 6: Convergência numérica da Taxa Interna de Retorno (TIR via Newton-Raphson com resíduo < 10⁻⁷)",
+            "Passo 6: Convergência numérica da Taxa Interna de Retorno (TIR via método de Brent — brentq, resíduo < 10⁻⁷)",
             "Passo 7: Certificação da Invariante Contábil Fundamental (Total de Usos == Total de Fontes, R$ 0,00 de resíduo)",
             "Passo 8: Análise consultiva — regimes tributários (Simples/LP/LR), Reforma Tributária EC 132/2023 + LC 214/2025, TIR FCFF/FCFE e DSCR sobre CFADS"
         );

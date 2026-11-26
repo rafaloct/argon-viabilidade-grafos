@@ -1,7 +1,10 @@
 """Worker Analítico e Sidecar Python para a Plataforma Desenvolve TO (Arquitetura em Fusão).
 
 Responsabilidades:
-1. Cálculo de raízes polinomiais de TIR (IRR) multi-horizonte (3, 4, 5 e 6 anos), TIR nominal, anual e mensal legada.
+1. Cálculo de raízes polinomiais de TIR (IRR) multi-horizonte (3, 4, 5 e 6 anos), TIR nominal, anual e mensal legada
+   — FILA-TIR-01: método de Brent (scipy brentq) + detecção de multiplicidade
+   (``tir_status``/``tir_raizes_pct``/``irr_warnings``) e TIRM (MIRR) canônica,
+   convergente com ``src/irr_solvers.py`` do motor principal.
 2. Ingestão e parsing de planilhas legadas .xls / .xlsx do Programa FCO / FNO.
 3. Geração de relatórios e dossiês exportáveis em .xlsx (fórmulas e 6 abas auditadas) e .pdf oficial.
 4. Simulação estocástica de Monte Carlo para análise de risco de crédito bancário.
@@ -14,12 +17,20 @@ from fastapi import FastAPI, HTTPException, Query, Response, UploadFile, File
 from pydantic import BaseModel
 import openpyxl
 
+try:  # pacote (tests: ``from app.main import app``)
+    from app import irr_solvers
+except ImportError:  # execução direta (``uvicorn main:app`` dentro de app/)
+    import irr_solvers  # type: ignore[no-redef]
+
 app = FastAPI(title="Python Analytics Worker - Sidecar FCO/FNO", version="1.0.0")
 
 
 class CashflowRequest(BaseModel):
     cashflows: List[float]
     horizons: Optional[List[int]] = [3, 4, 5, 6]
+    # FILA-TIR-01: taxas da TIRM (padrão do motor principal = TMA efetiva).
+    finance_rate: Optional[float] = None
+    reinvest_rate: Optional[float] = None
 
 
 class IrrBatchItem(BaseModel):
@@ -35,34 +46,51 @@ class IrrBatchItem(BaseModel):
 
 class IrrBatchRequest(BaseModel):
     requests: List[IrrBatchItem]
+    # FILA-TIR-01: taxas top-level aplicadas à TIRM de todos os itens.
+    finance_rate: Optional[float] = None
+    reinvest_rate: Optional[float] = None
 
 
-def _compute_irr(cashflows: List[float], guess: float = 0.1, max_iter: int = 200, tol: float = 1e-7) -> Optional[float]:
-    """Calcula IRR por Newton-Raphson com fallbacks para múltiplos chutes (-0.5, -0.7, 0.2)."""
-    guesses = [guess, -0.5, -0.7, 0.2, 0.5, 0.0]
-    for g in guesses:
-        rate = g
-        for _ in range(max_iter):
-            npv = 0.0
-            d_npv = 0.0
-            for t, cf in enumerate(cashflows):
-                denom = (1.0 + rate) ** t
-                if abs(denom) < 1e-12:
-                    break
-                npv += cf / denom
-                if t > 0:
-                    d_npv -= t * cf / ((1.0 + rate) ** (t + 1))
-            if abs(npv) < tol:
-                return rate
-            if abs(d_npv) < 1e-12:
-                break
-            step = npv / d_npv
-            rate -= step
-            if rate <= -0.9999 or rate > 10.0:
-                break
-        if abs(npv) < tol * 10:
-            return rate
-    return None
+def _compute_irr(cashflows: List[float], guess: float = 0.1, max_iter: int = 200, tol: float = irr_solvers.DEFAULT_XTOL) -> Optional[float]:
+    """IRR via método de Brent (scipy brentq) — FILA-TIR-01.
+
+    Substitui o Newton-Raphson multi-chute: fluxo convencional (1 troca de
+    sinal) converge para a raiz única garantida; fluxo não convencional ou
+    sem raiz retorna ``None`` (a decisão completa fica em ``_irr_outcome``).
+    ``guess``/``max_iter`` permanecem na assinatura por compatibilidade e
+    não são mais usados.
+    """
+    tir, status, _ = irr_solvers.irr_status(cashflows, xtol=tol)
+    return tir if status == "ok" else None
+
+
+def _irr_outcome(
+    cashflows: List[float],
+    finance_rate: Optional[float] = None,
+    reinvest_rate: Optional[float] = None,
+) -> Dict[str, Any]:
+    """FILA-TIR-01 — contrato convergente com ``src/irr_solvers.irr_status``
+    do motor principal: ``tir_status`` ∈ {ok, indefinida, multiplas_raizes},
+    ``tir_raizes_pct`` com todas as raízes reais, ``irr_warnings``
+    (MULTIPLE_IRR_WARNING) e ``tir_modificada_pct`` (TIRM/MIRR quando
+    finance_rate e reinvest_rate são informados — padrão = TMA efetiva)."""
+    tir, status, raizes = irr_solvers.irr_status(cashflows)
+    out: Dict[str, Any] = {
+        "irr_period_pct": round(tir * 100.0, 2) if tir is not None else None,
+        "tir_status": status,
+        "tir_raizes_pct": [round(r * 100.0, 2) for r in raizes],
+        "irr_warnings": (
+            [irr_solvers.MULTIPLE_IRR_WARNING] if status == "multiplas_raizes" else []
+        ),
+    }
+    if status == "indefinida":
+        out["error"] = "Nao convergiu"
+    elif status == "multiplas_raizes":
+        out["error"] = "Multiplas raizes"
+    if finance_rate is not None and reinvest_rate is not None:
+        tirm = irr_solvers.mirr(cashflows, finance_rate, reinvest_rate)
+        out["tir_modificada_pct"] = round(tirm * 100.0, 2) if tirm is not None else None
+    return out
 
 
 @app.get("/health")
@@ -70,14 +98,24 @@ def health() -> dict:
     return {"status": "ok", "service": "python-analytics-worker", "role": "sidecar"}
 
 
-def _metrics_for_horizons(cashflows: List[float], horizons: List[int]) -> dict:
+def _metrics_for_horizons(
+    cashflows: List[float],
+    horizons: List[int],
+    finance_rate: Optional[float] = None,
+    reinvest_rate: Optional[float] = None,
+) -> dict:
     """Matriz de TIR por horizonte para UMA série de fluxos (compartilhada
     entre /internal/v1/irr-metrics e /api/v1/analytics/irr-batch)."""
     results = {}
     for h in horizons:
         if h < len(cashflows):
             slice_cf = cashflows[: h + 1]
-            irr_val = _compute_irr(slice_cf)
+            outcome = _irr_outcome(slice_cf, finance_rate, reinvest_rate)
+            irr_val = (
+                outcome["irr_period_pct"] / 100.0
+                if outcome.get("irr_period_pct") is not None
+                else None
+            )
             if irr_val is not None:
                 # Transformações legadas da planilha original:
                 # TIR_Anual_Planilha = (1 + IRR)^(1/n) - 1
@@ -87,12 +125,26 @@ def _metrics_for_horizons(cashflows: List[float], horizons: List[int]) -> dict:
                 results[f"{h}_years"] = {
                     "horizon_years": h,
                     "irr_period_nominal": round(irr_val, 6),
-                    "irr_period_pct": round(irr_val * 100.0, 2),
+                    "irr_period_pct": outcome["irr_period_pct"],
                     "tir_anual_equivalente_pct": round(tir_anual * 100.0, 2),
                     "tir_mensal_planilha_pct": round(tir_mensal * 100.0, 2),
+                    "tir_status": outcome["tir_status"],
+                    "tir_raizes_pct": outcome["tir_raizes_pct"],
+                    "irr_warnings": outcome["irr_warnings"],
+                    **({"tir_modificada_pct": outcome["tir_modificada_pct"]}
+                       if "tir_modificada_pct" in outcome else {}),
                 }
             else:
-                results[f"{h}_years"] = {"horizon_years": h, "error": "Nao convergiu"}
+                results[f"{h}_years"] = {
+                    "horizon_years": h,
+                    "irr_period_pct": None,
+                    "tir_status": outcome["tir_status"],
+                    "tir_raizes_pct": outcome["tir_raizes_pct"],
+                    "irr_warnings": outcome["irr_warnings"],
+                    "error": outcome["error"],
+                    **({"tir_modificada_pct": outcome["tir_modificada_pct"]}
+                       if "tir_modificada_pct" in outcome else {}),
+                }
     return results
 
 
@@ -102,7 +154,10 @@ def irr_metrics(body: CashflowRequest) -> dict:
     cfs = body.cashflows
     if not cfs or len(cfs) < 2:
         raise HTTPException(status_code=400, detail="Vetor de cashflows deve ter pelo menos 2 períodos.")
-    return {"metrics": _metrics_for_horizons(cfs, body.horizons or [len(cfs) - 1])}
+    return {"metrics": _metrics_for_horizons(
+        cfs, body.horizons or [len(cfs) - 1],
+        finance_rate=body.finance_rate, reinvest_rate=body.reinvest_rate,
+    )}
 
 
 @app.post("/api/v1/analytics/irr-batch")
@@ -125,11 +180,14 @@ def irr_batch(body: IrrBatchRequest) -> dict:
                 "error": "Serie com menos de 2 periodos.",
             }
             continue
-        irr_full = _compute_irr(cfs)
+        outcome = _irr_outcome(cfs, body.finance_rate, body.reinvest_rate)
         horizons = item.horizons or [len(cfs) - 1]
         results[item.id] = {
-            "irr_period_pct": round(irr_full * 100.0, 2) if irr_full is not None else None,
-            "metrics": _metrics_for_horizons(cfs, horizons),
+            **outcome,
+            "metrics": _metrics_for_horizons(
+                cfs, horizons,
+                finance_rate=body.finance_rate, reinvest_rate=body.reinvest_rate,
+            ),
         }
     return {"results": results}
 

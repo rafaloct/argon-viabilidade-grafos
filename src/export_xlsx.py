@@ -693,6 +693,10 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     tir_pct = indicadores.get("tir_interna_6_anos_pct")
     tir_status = indicadores.get("tir_status") or "ok"
     tir = tir_pct / 100.0 if isinstance(tir_pct, (int, float)) else None
+    # FILA-TIR-01: TIRM (MIRR à TMA) — métrica bancária canônica, sempre
+    # presente quando o fluxo tem saída negativa e entrada positiva.
+    tirm_pct = indicadores.get("tir_modificada_6_anos_pct")
+    tirm = tirm_pct / 100.0 if isinstance(tirm_pct, (int, float)) else None
     _TIR_STATUS_LABEL = {"indefinida": "INDEFINIDA", "multiplas_raizes": "AMBÍGUA (múltiplas raízes)"}
     payback = indicadores.get("payback_descontado_anos")
     inv_total = resumo_inv.get("inv_total_empreendimento_rs", usos_fontes.get("usos_total_rs", 0.0))
@@ -707,6 +711,14 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
             if tir is not None
             else ("Taxa Interna de Retorno (TIR Anual)", _TIR_STATUS_LABEL.get(tir_status, "INDEFINIDA"),
                   "text", "> Taxa FNO (~8,5% a.a.)", "PREJUDICADO — decisão pelo VPL")
+        ),
+        (
+            ("Taxa Interna de Retorno Modificada (TIRM/MIRR Anual)", tirm, "percent",
+             "taxa financ./reinvest. = TMA",
+             "MÉTRICA CANÔNICA" if tir_status == "multiplas_raizes" else "REFERÊNCIA")
+            if tirm is not None
+            else ("Taxa Interna de Retorno Modificada (TIRM/MIRR Anual)", "—",
+                  "text", "taxa financ./reinvest. = TMA", "NÃO APLICÁVEL")
         ),
         (
             ("Payback Descontado (Retorno do Capital)", f"{payback:.2f} anos", "text",

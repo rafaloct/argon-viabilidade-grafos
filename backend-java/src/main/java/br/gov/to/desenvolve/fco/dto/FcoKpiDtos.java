@@ -141,17 +141,28 @@ public final class FcoKpiDtos {
 
     // ---- 09 indicadores_viabilidade ----
     /**
-     * Campos de TIR são delegados ao sidecar Python (Newton-Raphson). Quando o
-     * {@code PythonAnalyticsClient} não está disponível, ficam {@code null} e
-     * são omitidos do JSON ({@link JsonInclude.Include#NON_NULL}).
+     * TIR delegada ao sidecar Python ({@code python-analytics-worker}) pelo
+     * método de Brent (brentq — FILA-TIR-01), com fallback interno de mesmo
+     * algoritmo ({@code src/irr_solvers.py}). Quando o
+     * {@code PythonAnalyticsClient} não está disponível, os campos de TIR
+     * ficam {@code null} e são omitidos do JSON
+     * ({@link JsonInclude.Include#NON_NULL}).
      * {@code tir_por_horizonte}, {@code tir_projeto_fcff_pct} e
      * {@code tir_acionista_fcfe_pct} são escopo do M68 (batch IRR no sidecar).
+     * FILA-TIR-01: {@code tir_status} ∈ {ok, indefinida, multiplas_raizes},
+     * {@code tir_raizes_pct} com todas as raízes reais,
+     * {@code tir_modificada_6_anos_pct} (TIRM/MIRR — métrica bancária canônica,
+     * taxas = TMA efetiva) e {@code irr_warnings} (MULTIPLE_IRR_WARNING).
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record IndicadoresViabilidadeDto(
         @JsonProperty("vp_fluxos_descontados_rs") BigDecimal vpFluxosDescontadosRs,
         @JsonProperty("vpl_liquido_12aa_rs") BigDecimal vplLiquido12aaRs,
         @JsonProperty("tir_interna_6_anos_pct") BigDecimal tirInterna6AnosPct,
+        @JsonProperty("tir_status") String tirStatus,
+        @JsonProperty("tir_raizes_pct") List<BigDecimal> tirRaizesPct,
+        @JsonProperty("tir_modificada_6_anos_pct") BigDecimal tirModificada6AnosPct,
+        @JsonProperty("irr_warnings") List<String> irrWarnings,
         @JsonProperty("tir_projeto_fcff_pct") BigDecimal tirProjetoFcffPct,
         @JsonProperty("tir_acionista_fcfe_pct") BigDecimal tirAcionistaFcfePct,
         @JsonProperty("tir_por_horizonte") List<Map<String, Object>> tirPorHorizonte,
