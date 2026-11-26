@@ -1160,5 +1160,20 @@
     "consumo_aws": "US$ 0 (100% deterministico offline; docker local postgres:16-alpine; sem Bedrock/Textract/S3)",
     "commit": "3b0776c",
     "pr_merge": "PR #90 develop->main MERGED via squash 037fb11 em 2026-11-26 — CI verde nas duas runs (Python Gate 7m20s/7m1s, Java 31s/29s, Docker 2m3s/8s) e staging /health 200 ok; producao /health 200 ok pos-autodeploy."
+  },
+  "fila_pii_01_pii_brasileiro_pipeline_llm": {
+    "escopo": "FILA-PII-01 (fila, P1 #backend) — PatternRecognizers BR (CPF/CNPJ/PIS/CNH/RG/placa Mercosul/cartao/telefone/email/CEP/endereco) com digito verificador via validate-docbr; PiiTokenVault efemero por request para re-hidratacao local; bloqueio de modelos :free com PII; ZDR documentado (ADR-008); spec docs/AGENDA-PESQUISA-2026-11-26.md §FILA-PII-01.",
+    "entregue": [
+      "src/pii_recognizers.py (novo): registro PiiRecognizer por tipo — corridas nuas so entram com DV valido (CPF/CNPJ/PIS/CNH via validate-docbr, cartao Luhn); formatos pontuados mascaram sempre (lado seguro LGPD); placa Mercosul LLLNLNN sempre detectada, formato antigo LLL-NNNN so com contexto (protocolos FNO-2026-777 nao colidem); disputa por score (DV>formato>contexto) e spans sem sobreposicao; detect_pii/mask_pii",
+      "PiiTokenVault: tokens {{PII:<tipo>.<rand8>}} nao-adivinhaveis (secrets.token_hex), mapa so em memoria da request, rehydrate() local pos-LLM (pseudonimizacao reversivel LGPD art. 12/13), discard()",
+      "guardrails.sanitize_pii delega a detect_pii (param vault opcional); mask tokens [*_removido] preservados — contrato AUD-MET-17 intacto (extract_with_llm segue irreversivel)",
+      "ai_flows.interpretar_retorno_gestor: mascara via vault e reidrata resumo/protocolo/itens_exigidos antes de devolver ao operador — provedor nunca ve o valor real; bloqueio :free cobre os novos tipos",
+      "requirements.txt += validate-docbr==1.10.0 (pure-python); ADR-008 em obsidian-vault/Desenvolve TO/Decisoes/ documenta decisao + contrato ZDR (Bedrock ZDR nativo, OpenRouter pago sob politica do provedor, :free sem ZDR -> bloqueado)",
+      "tests/test_pii_br_recognizers.py: 23 testes — benchmark 11/11 c/ e sem pontuacao, CNH/PIS, anti-falso-positivo (12345678901 rejeitado, FNO-2026/-777 nao-placa), DV decide o tipo (52998224726->pis), ambiguidade CNHxPIS por contexto, vault round-trip, bloqueio :free, reidratacao local"
+    ],
+    "evidencias": "pytest -q => 1964 passed (+23 novos, zero regressao incl. tests/audit); python -m src.cli --self-test => exit 0 (VPL corrigido 417339.34 / legado 457413.06); detect_pii ~0,19ms/chamada medido (spec ~+0,16ms)",
+    "consumo_aws": "US$ 0 (100% deterministico offline; sem Bedrock/Textract/S3)",
+    "commit": "de9cb6f",
+    "pr_merge": "PR #91 develop->main MERGED via squash b3da4118 em 2026-11-26 — CI verde nas duas runs (Python Gate 8m27s + 7m23s/7m19s, Java 29s/23s/27s, Docker 2m18s/2m28s/8s); conflito de squash-merge em CONTEXT_STATE/log resolvido mantendo develop (merge afb2805); staging /health 200 ok"
   }
 }
