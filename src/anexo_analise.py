@@ -157,7 +157,8 @@ def _chamar_llm(messages: List[Dict[str, Any]], json_mode: bool = True,
     if aws_bedrock.bedrock_configured():
         tier_efetivo = "vision" if apenas_primeiro else task_tier
         txt_b, eng_b = aws_bedrock.invoke_bedrock_messages(
-            messages, temperature=0.0, task_tier=tier_efetivo)
+            messages, temperature=0.0, task_tier=tier_efetivo,
+            feature="anexo_analise")
         if txt_b:
             try:
                 parsed = ai_flows._parse_llm_json(txt_b)

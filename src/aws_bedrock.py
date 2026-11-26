@@ -33,12 +33,16 @@ import logging
 import math
 import os
 import shutil
+import threading
 import time
 import urllib.parse
+import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import httpx
+
+from src import finops_store
 
 log = logging.getLogger(__name__)
 
@@ -96,21 +100,72 @@ _CE_CACHE_TTL_S = 21_600.0              # Cost Explorer cobra ~US$ 0,01/consulta
 
 
 def _spend_state_path() -> Path:
-    """Arquivo JSON onde o gasto FinOps é persistido (sobrevive a reinício e
-    aproxima o compartilhamento entre workers). ``AWS_SPEND_STATE_PATH`` pode
-    apontar para um volume persistente; default ``~/.desenvolveto/``."""
-    override = (os.environ.get("AWS_SPEND_STATE_PATH") or "").strip()
-    if override:
-        return Path(override)
-    return Path.home() / ".desenvolveto" / "aws_spend_state.json"
+    """Caminho do arquivo JSON do backend FinOps local — mantido para
+    compatibilidade de config; o estado compartilhado vive em
+    ``finops_store`` (Postgres via PostgREST/DSN ou arquivo+flock)."""
+    return finops_store.spend_state_path()
+
+
+def _tenant_id() -> str:
+    return (os.environ.get("APP_TENANT_ID") or "").strip() or finops_store.DEFAULT_TENANT_ID
+
+
+_SPEND_BACKEND: Any = None
+_SPEND_READ_CACHE: Dict[str, Any] = {"epoch": 0.0, "total": None}
+_BREAKER_MEM: Dict[str, Dict[str, Any]] = {}
+_BREAKER_LOCK = threading.Lock()
+
+
+def _spend_backend() -> Any:
+    """Backend FinOps compartilhado resolvido pelo ambiente (cacheado)."""
+    global _SPEND_BACKEND
+    if _SPEND_BACKEND is None:
+        _SPEND_BACKEND = finops_store.resolve_spend_backend()
+    return _SPEND_BACKEND
+
+
+def _reset_finops_runtime() -> None:
+    """Reseta backend/caches/breakers FinOps (isolamento de testes e rotação
+    de env sem reinício do processo)."""
+    global _SPEND_BACKEND
+    _SPEND_BACKEND = None
+    finops_store.reset_spend_backend()
+    _SPEND_READ_CACHE.update({"epoch": 0.0, "total": None})
+    with _BREAKER_LOCK:
+        _BREAKER_MEM.clear()
+
+
+def _spend_read_ttl_s() -> float:
+    try:
+        return max(0.0, float(os.environ.get("FINOPS_SPEND_READ_TTL_S") or 1.0))
+    except (TypeError, ValueError):
+        return 1.0
+
+
+def _shared_spend_usd(force: bool = False) -> float:
+    """Total global de gasto no estado compartilhado. Qualquer falha de
+    leitura ou valor inválido/NaN => ``SpendBackendError`` (fail-closed)."""
+    now = time.time()
+    cached = _SPEND_READ_CACHE.get("total")
+    epoch = float(_SPEND_READ_CACHE.get("epoch") or 0.0)
+    if not force and cached is not None and now - epoch < _spend_read_ttl_s():
+        return float(cached)
+    raw = _spend_backend().read_total_usd()
+    try:
+        val = float(raw)
+    except (TypeError, ValueError) as exc:
+        raise finops_store.SpendBackendError(f"total de gasto não numérico: {raw!r}") from exc
+    if not math.isfinite(val) or val < 0.0:
+        raise finops_store.SpendBackendError(f"total de gasto inválido: {raw!r}")
+    _SPEND_READ_CACHE.update({"epoch": now, "total": val})
+    return val
 
 
 def _load_persisted_spend() -> float:
-    """Lê o gasto persistido em disco; qualquer corrupção devolve 0.0."""
+    """Lê o gasto persistido no estado compartilhado para exibição;
+    falha => 0.0. O gate de orçamento usa ``_shared_spend_usd`` (estrito)."""
     try:
-        raw = json.loads(_spend_state_path().read_text(encoding="utf-8"))
-        val = float(raw.get("estimated_spend_usd") or 0.0)
-        return val if math.isfinite(val) and val >= 0.0 else 0.0
+        return _shared_spend_usd(force=True)
     except Exception:
         return 0.0
 
@@ -153,7 +208,7 @@ BEDROCK_GOVERNANCE_STATE: Dict[str, Any] = {
     "output_tokens_total": 0,
     "cache_read_input_tokens_total": 0,
     "cache_write_input_tokens_total": 0,
-    "estimated_spend_usd": _load_persisted_spend(),
+    "estimated_spend_usd": 0.0,
     "budget_limit_usd": _budget_limit_usd(),
     "last_model": None,
     "last_task_tier": None,
@@ -161,61 +216,199 @@ BEDROCK_GOVERNANCE_STATE: Dict[str, Any] = {
     "last_region": None,
     "last_error": None,
     "fallback_blocked": None,
+    "spend_backend_error": None,
+    "invocation_log_tail": [],
     "ce_checked_epoch": 0.0,
     "ce_mtd_usd": None,
     "ce_last_error": None,
 }
 
 
-def _persist_spend(total_usd: float) -> None:
-    """Grava o gasto acumulado em disco de forma atômica (tmp + rename)."""
-    try:
-        path = _spend_state_path()
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_name(path.name + ".tmp")
-        tmp.write_text(json.dumps({
-            "estimated_spend_usd": total_usd,
-            "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
-        }), encoding="utf-8")
-        os.replace(tmp, path)
-    except Exception as exc:
-        log.debug("aws_bedrock: falha ao persistir gasto FinOps (%s)", exc)
-
-
-def _record_spend(delta_usd: float) -> None:
-    """Soma ``delta_usd`` ao contador tomando ``max(memória, disco)`` como base
-    (nunca subconta entre workers) e persiste o novo total."""
+def _record_spend(
+    delta_usd: float,
+    *,
+    tenant_id: Optional[str] = None,
+    feature: Optional[str] = None,
+    provider: Optional[str] = None,
+) -> None:
+    """Soma ``delta_usd`` ao contador compartilhado (incremento atômico por
+    ``tenant_id``/``feature``/``provider``) tomando ``max(memória, shared)``
+    como base — nunca subconta entre réplicas/workers. Falha de backend =>
+    ``spend_backend_error`` + delta preservado na memória (a próxima leitura
+    do gate continua fail-closed enquanto o backend estiver fora)."""
     if not math.isfinite(delta_usd) or delta_usd < 0.0:
         delta_usd = 0.0
-    base = max(
-        float(BEDROCK_GOVERNANCE_STATE.get("estimated_spend_usd") or 0.0),
-        _load_persisted_spend(),
-    )
-    total = round(base + delta_usd, 6)
-    BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] = total
-    _persist_spend(total)
+    mem = float(BEDROCK_GOVERNANCE_STATE.get("estimated_spend_usd") or 0.0) + delta_usd
+    BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] = round(mem, 6)
+    try:
+        shared = float(_spend_backend().add_spend_usd(
+            delta_usd,
+            tenant_id or _tenant_id(),
+            feature or "core",
+            provider or "bedrock",
+        ))
+        if not math.isfinite(shared) or shared < 0.0:
+            raise finops_store.SpendBackendError(f"total compartilhado inválido: {shared!r}")
+        _SPEND_READ_CACHE.update({"epoch": time.time(), "total": shared})
+        if shared > float(BEDROCK_GOVERNANCE_STATE.get("estimated_spend_usd") or 0.0):
+            BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] = round(shared, 6)
+        BEDROCK_GOVERNANCE_STATE["spend_backend_error"] = None
+    except Exception as exc:
+        BEDROCK_GOVERNANCE_STATE["spend_backend_error"] = f"{type(exc).__name__}: {exc}"
+        log.warning("aws_bedrock: escrita do estado FinOps compartilhado falhou (%s)", exc)
+
+
+def _reconcile_shared_spend() -> Optional[float]:
+    """Força leitura do estado compartilhado e mescla na memória.
+    Devolve o total compartilhado ou ``None`` em falha (registrada em
+    ``spend_backend_error`` — o gate segue fail-closed)."""
+    try:
+        shared = _shared_spend_usd(force=True)
+    except Exception as exc:
+        BEDROCK_GOVERNANCE_STATE["spend_backend_error"] = f"{type(exc).__name__}: {exc}"
+        return None
+    if shared > float(BEDROCK_GOVERNANCE_STATE.get("estimated_spend_usd") or 0.0):
+        BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] = shared
+    return shared
 
 
 def reconcile_spend_with_disk() -> float:
-    """Mescla o gasto persistido no estado em memória (restart/multi-worker)."""
-    persisted = _load_persisted_spend()
-    if persisted > float(BEDROCK_GOVERNANCE_STATE.get("estimated_spend_usd") or 0.0):
-        BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] = persisted
-    return float(BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"])
+    """Mescla o gasto compartilhado no estado em memória (restart/multi-worker)."""
+    _reconcile_shared_spend()
+    return float(BEDROCK_GOVERNANCE_STATE.get("estimated_spend_usd") or 0.0)
 
 
 def _current_spend_usd() -> float:
-    """Gasto efetivo para a trava: o maior entre memória e disco."""
+    """Gasto efetivo para a trava: o maior entre memória e estado
+    compartilhado. Erro de leitura => ``SpendBackendError`` (fail-closed)."""
     return max(
         float(BEDROCK_GOVERNANCE_STATE.get("estimated_spend_usd") or 0.0),
-        _load_persisted_spend(),
+        _shared_spend_usd(),
     )
 
 
-def _budget_ok() -> bool:
-    """Trava FinOps compartilhada: ``False`` quando o gasto efetivo atinge 98%
-    do orçamento — consultada antes de Bedrock, Textract e S3."""
-    return _current_spend_usd() < _budget_limit_usd() * BUDGET_GATE_PCT
+def _budget_ok(force: bool = False) -> bool:
+    """Trava FinOps compartilhada **fail-closed**: ``False`` quando o gasto
+    efetivo atinge 98% do orçamento OU quando o estado compartilhado está
+    ilegível/não-finito (AUD-MET-19) — consultada antes de Bedrock, Textract
+    e S3 e na entrada do circuito de fallback."""
+    try:
+        effective = _current_spend_usd() if not force else max(
+            float(BEDROCK_GOVERNANCE_STATE.get("estimated_spend_usd") or 0.0),
+            _shared_spend_usd(force=True),
+        )
+    except Exception as exc:
+        BEDROCK_GOVERNANCE_STATE["spend_backend_error"] = f"{type(exc).__name__}: {exc}"
+        log.warning(
+            "aws_bedrock: leitura do estado FinOps compartilhado falhou — "
+            "trava fail-closed (%s)", exc,
+        )
+        return False
+    if not math.isfinite(effective):
+        BEDROCK_GOVERNANCE_STATE["spend_backend_error"] = "spend não finito"
+        return False
+    BEDROCK_GOVERNANCE_STATE["spend_backend_error"] = None
+    return effective < _budget_limit_usd() * BUDGET_GATE_PCT
+
+
+def _breaker_threshold() -> int:
+    try:
+        return max(1, int(float(os.environ.get("FINOPS_BREAKER_FAIL_THRESHOLD") or 5)))
+    except (TypeError, ValueError):
+        return 5
+
+
+def _breaker_cooldown_s() -> float:
+    try:
+        return max(0.0, float(os.environ.get("FINOPS_BREAKER_COOLDOWN_S") or 60.0))
+    except (TypeError, ValueError):
+        return 60.0
+
+
+def provider_circuit_status(provider: str) -> Dict[str, Any]:
+    """Estado do circuit breaker de um provedor fundindo memória local e
+    estado compartilhado (o pior dos dois vence — direção conservadora)."""
+    shared: Optional[Dict[str, Any]] = None
+    try:
+        shared = _spend_backend().breaker_state(provider)
+    except Exception as exc:
+        log.debug("aws_bedrock: breaker compartilhado ilegível p/ %s (%s)", provider, exc)
+    with _BREAKER_LOCK:
+        mem = dict(_BREAKER_MEM.get(provider) or {})
+    failures = max(
+        int(mem.get("failures") or 0),
+        int((shared or {}).get("consecutive_failures") or 0),
+    )
+    opens = [
+        v for v in (
+            mem.get("open_until_epoch"),
+            (shared or {}).get("open_until_epoch"),
+        )
+        if v
+    ]
+    open_until = max(opens) if opens else None
+    return {
+        "provider": provider,
+        "consecutive_failures": failures,
+        "open_until_epoch": open_until,
+        "open": bool(open_until and open_until > time.time()),
+    }
+
+
+def provider_circuit_open(provider: str) -> bool:
+    return bool(provider_circuit_status(provider).get("open"))
+
+
+def record_provider_outcome(provider: str, ok: bool) -> None:
+    """Registra sucesso/falha de um provedor no circuit breaker — memória
+    local (sempre) + backend compartilhado (best-effort). Após
+    ``FINOPS_BREAKER_FAIL_THRESHOLD`` falhas consecutivas o circuito abre por
+    ``FINOPS_BREAKER_COOLDOWN_S`` segundos."""
+    threshold = _breaker_threshold()
+    cooldown = _breaker_cooldown_s()
+    with _BREAKER_LOCK:
+        mem = _BREAKER_MEM.setdefault(provider, {"failures": 0, "open_until_epoch": None})
+        if ok:
+            mem["failures"] = 0
+            mem["open_until_epoch"] = None
+        else:
+            mem["failures"] = int(mem.get("failures") or 0) + 1
+            open_until = mem.get("open_until_epoch")
+            if mem["failures"] >= threshold and (
+                not open_until or open_until < time.time()
+            ):
+                mem["open_until_epoch"] = time.time() + cooldown
+    try:
+        shared = _spend_backend().breaker_record(provider, ok, threshold, cooldown)
+        with _BREAKER_LOCK:
+            mem = _BREAKER_MEM[provider]
+            mem["failures"] = max(
+                int(mem.get("failures") or 0),
+                int(shared.get("consecutive_failures") or 0),
+            )
+            shared_until = shared.get("open_until_epoch")
+            if shared_until and (
+                not mem.get("open_until_epoch") or shared_until > mem["open_until_epoch"]
+            ):
+                mem["open_until_epoch"] = shared_until
+    except Exception as exc:
+        log.debug("aws_bedrock: breaker compartilhado indisponível p/ %s (%s)", provider, exc)
+
+
+def _log_invocation(record: Dict[str, Any]) -> None:
+    """Append best-effort no ledger compartilhado de invocações (metadados
+    Bedrock por requisição) + cauda em memória para o governance-status.
+    Falha do ledger nunca derruba a chamada LLM."""
+    try:
+        _spend_backend().log_invocation(record)
+    except Exception as exc:
+        log.debug("aws_bedrock: ledger de invocações FinOps indisponível (%s)", exc)
+    tail = BEDROCK_GOVERNANCE_STATE.setdefault("invocation_log_tail", [])
+    tail.append({k: record.get(k) for k in (
+        "request_id", "provider", "model_id", "tenant_id", "feature",
+        "task_tier", "status", "cost_usd", "latency_ms",
+    )})
+    del tail[:-10]
 
 
 def _ce_reconcile_enabled() -> bool:
@@ -558,15 +751,25 @@ def invoke_bedrock_messages(
     max_tokens: int = 1024,
     task_tier: str = "reasoning",
     enable_prompt_cache: bool = False,
+    tenant_id: Optional[str] = None,
+    feature: Optional[str] = None,
 ) -> Tuple[Optional[str], str]:
     """Invoca o Amazon Bedrock Converse API roteando para a cadeia de modelos
     Frontier ideal para o ``task_tier`` (`reasoning`, `extraction`, `vision`,
     `deep_audit`) usando pool HTTP Keep-Alive e Guardrails de governança.
 
+    Cada chamada recebe um ``request_id`` próprio e grava metadados por
+    tentativa no ledger compartilhado (modelo, tokens, custo, latência,
+    ``aws_request_id``). ``tenant_id``/``feature`` alimentam a contabilização
+    FinOps por chave; ``feature`` default = ``task_tier``.
+
     Retorna ``(texto_resposta, engine_tag)`` onde ``engine_tag`` tem o formato
     ``bedrock:<model_id>`` (ou ``(None, "")`` se não configurado ou se falhar).
     """
     BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = None
+    req_tenant = tenant_id or _tenant_id()
+    req_feature = feature or task_tier
+    request_id = uuid.uuid4().hex
     candidates = bedrock_models(task_tier=task_tier)
     if not candidates:
         return None, ""
@@ -581,8 +784,16 @@ def invoke_bedrock_messages(
         return None, ""
 
     if not _budget_ok():
-        BEDROCK_GOVERNANCE_STATE["last_error"] = "Orçamento de créditos AWS atingiu trava de segurança (98%)"
+        BEDROCK_GOVERNANCE_STATE["last_error"] = (
+            BEDROCK_GOVERNANCE_STATE.get("spend_backend_error")
+            or "Orçamento de créditos AWS atingiu trava de segurança (98%)"
+        )
         BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = "budget"
+        return None, ""
+
+    if provider_circuit_open("bedrock"):
+        BEDROCK_GOVERNANCE_STATE["last_error"] = "Circuit breaker aberto para provedor bedrock"
+        BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = "circuit_open"
         return None, ""
 
     system_prompts: List[Dict[str, Any]] = []
@@ -632,8 +843,15 @@ def invoke_bedrock_messages(
 
     for region, model_id in candidates:
         if not _budget_ok():
-            BEDROCK_GOVERNANCE_STATE["last_error"] = "Orçamento de créditos AWS atingiu trava de segurança (98%)"
+            BEDROCK_GOVERNANCE_STATE["last_error"] = (
+                BEDROCK_GOVERNANCE_STATE.get("spend_backend_error")
+                or "Orçamento de créditos AWS atingiu trava de segurança (98%)"
+            )
             BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = "budget"
+            return None, ""
+        if provider_circuit_open("bedrock"):
+            BEDROCK_GOVERNANCE_STATE["last_error"] = "Circuit breaker aberto para provedor bedrock"
+            BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = "circuit_open"
             return None, ""
         t0 = time.perf_counter()
         BEDROCK_GOVERNANCE_STATE["total_invocations"] += 1
@@ -685,11 +903,11 @@ def invoke_bedrock_messages(
         try:
             resp = _HTTP_CLIENT.post(url, headers=req_headers, content=body_bytes, timeout=req_timeout)
             resp.raise_for_status()
+            record_provider_outcome("bedrock", ok=True)
             data = resp.json()
             elapsed_ms = int((time.perf_counter() - t0) * 1000)
-            BEDROCK_GOVERNANCE_STATE["last_latency_ms"] = (
-                (data.get("metrics") or {}).get("latencyMs") or elapsed_ms
-            )
+            latency_ms = (data.get("metrics") or {}).get("latencyMs") or elapsed_ms
+            BEDROCK_GOVERNANCE_STATE["last_latency_ms"] = latency_ms
             intervened = data.get("stopReason") == "guardrail_intervened"
             if intervened:
                 BEDROCK_GOVERNANCE_STATE["guardrail_interventions"] += 1
@@ -702,10 +920,33 @@ def invoke_bedrock_messages(
             BEDROCK_GOVERNANCE_STATE["output_tokens_total"] += out_tok
             BEDROCK_GOVERNANCE_STATE["cache_read_input_tokens_total"] += c_read
             BEDROCK_GOVERNANCE_STATE["cache_write_input_tokens_total"] += c_write
-            _record_spend(_estimate_cost_usd(
+            cost_usd = _estimate_cost_usd(
                 in_tok, out_tok, model_id,
                 cache_read_tokens=c_read, cache_write_tokens=c_write,
-            ))
+            )
+            _record_spend(
+                cost_usd,
+                tenant_id=req_tenant, feature=req_feature, provider="bedrock",
+            )
+            _log_invocation({
+                "request_id": request_id,
+                "aws_request_id": resp.headers.get("x-amzn-requestid")
+                    or resp.headers.get("x-amzn-request-id"),
+                "tenant_id": req_tenant,
+                "feature": req_feature,
+                "provider": "bedrock",
+                "model_id": model_id,
+                "task_tier": task_tier,
+                "region": region,
+                "input_tokens": in_tok,
+                "output_tokens": out_tok,
+                "cache_read_tokens": c_read,
+                "cache_write_tokens": c_write,
+                "latency_ms": latency_ms,
+                "cost_usd": cost_usd,
+                "status": "guardrail_intervened" if intervened else "ok",
+                "error": None,
+            })
             if intervened:
                 BEDROCK_GOVERNANCE_STATE["last_error"] = "Guardrail Bedrock interveio: resposta bloqueada descartada"
                 BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = "guardrail"
@@ -722,7 +963,26 @@ def invoke_bedrock_messages(
                 return text_out, f"bedrock:{model_id}"
         except Exception as exc:
             err_msg = f"{type(exc).__name__}: {exc}"
+            record_provider_outcome("bedrock", ok=False)
             BEDROCK_GOVERNANCE_STATE["last_error"] = err_msg
+            _log_invocation({
+                "request_id": request_id,
+                "aws_request_id": None,
+                "tenant_id": req_tenant,
+                "feature": req_feature,
+                "provider": "bedrock",
+                "model_id": model_id,
+                "task_tier": task_tier,
+                "region": region,
+                "input_tokens": None,
+                "output_tokens": None,
+                "cache_read_tokens": None,
+                "cache_write_tokens": None,
+                "latency_ms": int((time.perf_counter() - t0) * 1000),
+                "cost_usd": 0.0,
+                "status": "error",
+                "error": err_msg[:500],
+            })
             log.warning("aws_bedrock: falha no modelo %s [tier=%s] (%s)", model_id, task_tier, err_msg)
             continue
 
@@ -740,9 +1000,17 @@ def textract_detect_text(content_bytes: bytes) -> Optional[str]:
         return None
 
     if not _budget_ok():
-        BEDROCK_GOVERNANCE_STATE["last_error"] = "Orçamento de créditos AWS atingiu trava de segurança (98%)"
+        BEDROCK_GOVERNANCE_STATE["last_error"] = (
+            BEDROCK_GOVERNANCE_STATE.get("spend_backend_error")
+            or "Orçamento de créditos AWS atingiu trava de segurança (98%)"
+        )
         BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = "budget"
         log.warning("aws_bedrock: Textract bloqueado pela trava de orçamento FinOps (98%)")
+        return None
+
+    if provider_circuit_open("textract"):
+        BEDROCK_GOVERNANCE_STATE["last_error"] = "Circuit breaker aberto para provedor textract"
+        log.warning("aws_bedrock: Textract bloqueado pelo circuit breaker do provedor")
         return None
 
     region = _aws_region()
@@ -771,16 +1039,40 @@ def textract_detect_text(content_bytes: bytes) -> Optional[str]:
     try:
         resp = _HTTP_CLIENT.post(url, headers=req_headers, content=body_bytes, timeout=20.0)
         resp.raise_for_status()
+        record_provider_outcome("textract", ok=True)
         blocks = resp.json().get("Blocks") or []
         lines = [
             str(b.get("Text") or "").strip()
             for b in blocks
             if isinstance(b, dict) and b.get("BlockType") == "LINE" and b.get("Text")
         ]
-        _record_spend(_TEXTRACT_PAGE_COST_USD)
+        _record_spend(
+            _TEXTRACT_PAGE_COST_USD,
+            tenant_id=_tenant_id(), feature="textract_ocr", provider="textract",
+        )
+        _log_invocation({
+            "request_id": uuid.uuid4().hex,
+            "aws_request_id": resp.headers.get("x-amzn-requestid")
+                or resp.headers.get("x-amzn-request-id"),
+            "tenant_id": _tenant_id(),
+            "feature": "textract_ocr",
+            "provider": "textract",
+            "model_id": "textract.detect-document-text",
+            "task_tier": "vision",
+            "region": region,
+            "input_tokens": len(content_bytes),
+            "output_tokens": len(lines),
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "latency_ms": None,
+            "cost_usd": _TEXTRACT_PAGE_COST_USD,
+            "status": "ok",
+            "error": None,
+        })
         texto = "\n".join(lines).strip()
         return texto or None
     except Exception as exc:
+        record_provider_outcome("textract", ok=False)
         log.warning("aws_bedrock: Textract falhou (%s)", exc)
         return None
 
@@ -800,9 +1092,17 @@ def s3_put_dossie_object(
         return None
 
     if not _budget_ok():
-        BEDROCK_GOVERNANCE_STATE["last_error"] = "Orçamento de créditos AWS atingiu trava de segurança (98%)"
+        BEDROCK_GOVERNANCE_STATE["last_error"] = (
+            BEDROCK_GOVERNANCE_STATE.get("spend_backend_error")
+            or "Orçamento de créditos AWS atingiu trava de segurança (98%)"
+        )
         BEDROCK_GOVERNANCE_STATE["fallback_blocked"] = "budget"
         log.warning("aws_bedrock: arquivamento S3 bloqueado pela trava de orçamento FinOps (98%)")
+        return None
+
+    if provider_circuit_open("s3"):
+        BEDROCK_GOVERNANCE_STATE["last_error"] = "Circuit breaker aberto para provedor s3"
+        log.warning("aws_bedrock: arquivamento S3 bloqueado pelo circuit breaker do provedor")
         return None
 
     region = _aws_region()
@@ -827,12 +1127,34 @@ def s3_put_dossie_object(
     try:
         resp = _HTTP_CLIENT.put(url, headers=req_headers, content=content_bytes, timeout=25.0)
         resp.raise_for_status()
+        record_provider_outcome("s3", ok=True)
+        cost_usd = _S3_PUT_REQUEST_COST_USD + (len(content_bytes) / 1e9) * _S3_GB_MONTH_COST_USD
         _record_spend(
-            _S3_PUT_REQUEST_COST_USD
-            + (len(content_bytes) / 1e9) * _S3_GB_MONTH_COST_USD
+            cost_usd,
+            tenant_id=_tenant_id(), feature="s3_archive", provider="s3",
         )
+        _log_invocation({
+            "request_id": uuid.uuid4().hex,
+            "aws_request_id": resp.headers.get("x-amzn-requestid")
+                or resp.headers.get("x-amzn-request-id"),
+            "tenant_id": _tenant_id(),
+            "feature": "s3_archive",
+            "provider": "s3",
+            "model_id": "s3.put-object",
+            "task_tier": None,
+            "region": region,
+            "input_tokens": len(content_bytes),
+            "output_tokens": None,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "latency_ms": None,
+            "cost_usd": cost_usd,
+            "status": "ok",
+            "error": None,
+        })
         return f"s3://{bucket}/{clean_key}"
     except Exception as exc:
+        record_provider_outcome("s3", ok=False)
         log.warning("aws_bedrock: falha ao arquivar no S3 %s (%s)", bucket, exc)
         return None
 
@@ -849,12 +1171,20 @@ def build_aws_governance_status() -> Dict[str, Any]:
 
     guardrail_id = _guardrail_id()
     budget_total, budget_source = _parse_budget_env()
-    reconcile_spend_with_disk()
+    shared_spend = _reconcile_shared_spend()
     ce_mtd = _cost_explorer_mtd_usd() if _ce_reconcile_enabled() else None
     if ce_mtd is not None and ce_mtd > float(BEDROCK_GOVERNANCE_STATE.get("estimated_spend_usd") or 0.0):
         BEDROCK_GOVERNANCE_STATE["estimated_spend_usd"] = round(ce_mtd, 6)
     spent = float(BEDROCK_GOVERNANCE_STATE.get("estimated_spend_usd") or 0.0)
     BEDROCK_GOVERNANCE_STATE["budget_limit_usd"] = budget_total
+
+    try:
+        spend_backend_name = getattr(_spend_backend(), "name", "unknown")
+    except Exception:
+        spend_backend_name = "unavailable"
+    breaker_providers = {"bedrock", "textract", "s3"}
+    with _BREAKER_LOCK:
+        breaker_providers |= set(_BREAKER_MEM.keys())
 
     return {
         "agent_toolkit": {
@@ -892,8 +1222,15 @@ def build_aws_governance_status() -> Dict[str, Any]:
             "budget_total_usd": budget_total,
             "budget_source": budget_source,
             "estimated_spend_usd": spent,
-            "spend_persisted_usd": _load_persisted_spend(),
-            "spend_state_file": str(_spend_state_path()),
+            "shared_spend_usd": shared_spend,
+            "spend_persisted_usd": shared_spend,
+            "spend_backend": spend_backend_name,
+            "spend_backend_error": BEDROCK_GOVERNANCE_STATE.get("spend_backend_error"),
+            "spend_state_file": str(_spend_state_path()) if spend_backend_name == "file" else None,
+            "circuit_breakers": {
+                p: provider_circuit_status(p) for p in sorted(breaker_providers)
+            },
+            "invocation_log_tail": list(BEDROCK_GOVERNANCE_STATE.get("invocation_log_tail") or []),
             "budget_gate_threshold_pct": int(BUDGET_GATE_PCT * 100),
             "budget_gate_engaged": not _budget_ok(),
             "cost_explorer_reconcile": "enabled" if _ce_reconcile_enabled() else "disabled",
