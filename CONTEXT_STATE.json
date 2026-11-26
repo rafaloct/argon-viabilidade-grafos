@@ -1192,6 +1192,6 @@
     "evidencias": "pytest -q => 1988 passed (+24 novos, suite anterior 1964); python -m src.cli --self-test => exit 0 (Golden Master intacto: VPL corrigido 417339.34 / legado 457413.06); teste vivo pgdsn: 2 processos x 25 deltas exatos via INSERT..ON CONFLICT",
     "consumo_aws": "US$ 0 (100% deterministico offline; postgres efemero via docker local; sem Bedrock/Textract/S3)",
     "commit": "fe083b3",
-    "pr_merge": "PR #92 develop->main — CI verde em fe083b3 (Python Gate + Java 21 Core + Docker Build) e staging /health 200 ok; merge squash em andamento (conflito de squash-merge em CONTEXT_STATE/log — resolvido mantendo develop)"
+    "pr_merge": "PR #92 develop->main MERGED via squash 35ee5e9 em 2026-11-26 19:19 UTC — CI verde em fe083b3 e na head mergeada ed87368 (Python Gate 7m2s, Java 21 Core 24s, Docker Build); staging /health 200 ok; producao /health 200 ok pos-autodeploy. Conflito de squash-merge em CONTEXT_STATE/log resolvido mantendo develop (merge ed87368 -X ours)."
   }
 }
