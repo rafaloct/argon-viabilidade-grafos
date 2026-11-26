@@ -1144,6 +1144,7 @@
     ],
     "evidencias": "pytest -q => 1917 passed (+96 novos); python -m src.cli --self-test => exit 0 (Golden Master intacto: VPL corrigido 417339.34 / legado 457413.06 / residuo 0.00); mvnw test => exit 0 (ParityCorpusReplayTest 69/69 paridade 0.00, golden dual-mode, jqwik)",
     "consumo_aws": "US$ 0 (trabalho 100% deterministico offline; sem Bedrock/Textract/S3)",
-    "commit": "d22bec7"
+    "commit": "d22bec7",
+    "pr_merge": "PR #89 develop->main MERGED 2026-11-26 16:07 UTC — gates do protocolo fechados pela 1a vez em ~16 ciclos (CI verde em c18160e: Python 7m34s/8m32s, Java 41s/30s, Docker 2m53s/7s; staging /health 200 ok). Runner ec2-argon destravou e Traefik responde 200 — bloqueios resolvidos fora do ciclo."
   }
 }
