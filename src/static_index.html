@@ -5475,6 +5475,19 @@
             </div>`;
         }
 
+        // FILA-TIR-01: TIRM (MIRR) — métrica bancária canônica à TMA,
+        // destacada como referência da decisão quando a TIR é ambígua.
+        if (typeof indAv.tir_modificada_6_anos_pct === 'number') {
+          hA += html`
+            <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 0 0 1rem 0;">
+              <div class="kpi-card">
+                <div class="label" title="Taxa Interna de Retorno Modificada (TIRM/MIRR): rentabilidade assumindo reinvestimento dos fluxos positivos e financiamento dos negativos à TMA — métrica bancária canônica para fluxos não convencionais.">TIRM (MIRR) &mdash; métrica canônica</div>
+                <div class="value blue">${fmtPct(indAv.tir_modificada_6_anos_pct)}</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">taxa de financiamento e reinvestimento = TMA${indAv.tir_status === 'multiplas_raizes' ? ' • TIR ambígua — decisão pela TIRM e pelo VPL' : ''}</div>
+              </div>
+            </div>`;
+        }
+
         // TIR por horizonte de análise (quadro "T.I.R. PERÍODO / ANUAL / MENSAL" do legado).
         const tirH = Array.isArray(indAv.tir_por_horizonte) ? indAv.tir_por_horizonte : [];
         if (tirH.length) {
@@ -6596,9 +6609,15 @@
         const proj = data.projecao_anual || {};
 
         document.getElementById('kpiVPL').innerText = fmtBRL(ind.vpl_liquido_12aa_rs);
+        // FILA-TIR-01: fluxo multi-raiz reporta TIR ambígua + TIRM (MIRR)
+        // como métrica bancária canônica no mesmo card.
         document.getElementById('kpiTIR').innerText = (ind.tir_interna_6_anos_pct != null)
           ? ind.tir_interna_6_anos_pct.toFixed(1) + '% a.a.'
-          : (ind.tir_status === 'multiplas_raizes' ? 'ambígua' : 'indefinida');
+          : (ind.tir_status === 'multiplas_raizes'
+              ? (ind.tir_modificada_6_anos_pct != null
+                  ? 'ambígua — TIRM ' + ind.tir_modificada_6_anos_pct.toFixed(1) + '% a.a.'
+                  : 'ambígua')
+              : 'indefinida');
         document.getElementById('kpiPayback').innerText = (ind.payback_descontado_anos != null)
           ? ind.payback_descontado_anos.toFixed(2) + ' anos'
           : 'não recupera';

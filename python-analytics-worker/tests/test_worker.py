@@ -60,3 +60,49 @@ def test_worker_irr_batch_multi_series():
     # Item inválido não derruba o lote
     assert results["serie_vazia"]["irr_period_pct"] is None
     assert "error" in results["serie_vazia"]
+
+
+def test_worker_irr_multi_raiz_emite_warning_e_tirm():
+    """FILA-TIR-01: fluxo não convencional [-100, 230, -132] (raízes 10% e
+    20% a.a.) → tir_status=multiplas_raizes + MULTIPLE_IRR_WARNING + TIRM."""
+    resp = client.post("/api/v1/analytics/irr-batch", json={
+        "finance_rate": 0.12,
+        "reinvest_rate": 0.12,
+        "requests": [
+            {"id": "multi", "cashflows": [-100.0, 230.0, -132.0]},
+            {"id": "simples", "cashflows": [-100.0, 60.0, 60.0, 60.0]},
+        ],
+    })
+    assert resp.status_code == 200
+    results = resp.json()["results"]
+
+    multi = results["multi"]
+    assert multi["tir_status"] == "multiplas_raizes"
+    assert multi["irr_period_pct"] is None
+    assert "MULTIPLE_IRR_WARNING" in multi["irr_warnings"]
+    assert len(multi["tir_raizes_pct"]) == 2
+    assert abs(multi["tir_raizes_pct"][0] - 10.0) < 0.01
+    assert abs(multi["tir_raizes_pct"][1] - 20.0) < 0.01
+    # TIRM à TMA 12%: (230×1,12 / (100 + 132/1,12²))^(1/2) − 1 ≈ 12,03%
+    assert abs(multi["tir_modificada_pct"] - 12.03) < 0.05
+
+    simples = results["simples"]
+    assert simples["tir_status"] == "ok"
+    assert simples["irr_period_pct"] is not None
+    assert simples["irr_warnings"] == []
+    assert simples["tir_modificada_pct"] is not None
+
+
+def test_worker_irr_metrics_expoe_status_multiplas():
+    resp = client.post("/internal/v1/irr-metrics", json={
+        "cashflows": [-100.0, 230.0, -132.0],
+        "horizons": [2],
+        "finance_rate": 0.12,
+        "reinvest_rate": 0.12,
+    })
+    assert resp.status_code == 200
+    m = resp.json()["metrics"]["2_years"]
+    assert m["tir_status"] == "multiplas_raizes"
+    assert m["irr_period_pct"] is None
+    assert "MULTIPLE_IRR_WARNING" in m["irr_warnings"]
+    assert abs(m["tir_modificada_pct"] - 12.03) < 0.05

@@ -17,6 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from src import checkup_basa as _checkup_basa
 from src import endividamento_scr as _endividamento_scr
+from src import irr_solvers
 from src import legal
 from src import participantes_societario as _participantes_societario
 from src import rtc_fonte as _rtc_fonte
@@ -1179,14 +1180,19 @@ class FinancialViabilityDAG:
         vp_fluxos = sum(fluxo_descontado)
         vpl_liquido = vp_fluxos - inv_total_empreendimento
 
-        # Cálculo de TIR (Newton-Raphson com fallback de bisseção) para 6 anos.
-        # Os fluxos são anuais, portanto a raiz de NPV(r)=0 já é a TIR anual.
-        # AUD-MET-13: tir=None quando a taxa é indefinida (fluxo sem inversão de
-        # sinal ou sem raiz real em r > -1) ou ambígua (múltiplas raízes —
-        # Hazen, 2003); o status explícito substitui o "0,00%" artificial.
+        # Cálculo de TIR (método de Brent — scipy brentq, FILA-TIR-01) para
+        # 6 anos. Os fluxos são anuais, portanto a raiz de NPV(r)=0 já é a
+        # TIR anual. AUD-MET-13: tir=None quando a taxa é indefinida (fluxo
+        # sem inversão de sinal ou sem raiz real em r > -1) ou ambígua
+        # (múltiplas raízes — Hazen, 2003); o status explícito substitui o
+        # "0,00%" artificial. FILA-TIR-01: em multiplas_raizes a métrica
+        # bancária canônica passa a ser a TIRM (MIRR à TMA) + warning.
         cashflows_6y = [-inv_total_empreendimento] + saldo_caixa
         tir_periodo_6y, tir_status, raizes_tir = self._irr_status(cashflows_6y)
         tir_anual_6y = tir_periodo_6y if tir_periodo_6y is not None and tir_periodo_6y > -1.0 else None
+        # TIRM (MIRR): taxa de financiamento = taxa de reinvestimento = TMA
+        # efetiva resolvida (fixo/wacc/selic) — mesma taxa do VPL.
+        tir_modificada_6y = irr_solvers.mirr(cashflows_6y, tma, tma)
 
         # Payback Descontado exato por interpolação — None quando o investimento
         # não é recuperado no horizonte (não confundir com "paga no último ano").
@@ -1928,7 +1934,7 @@ class FinancialViabilityDAG:
             "Passo 3: Auditoria algorítmica de 1.193 fórmulas e correção das 7 anomalias históricas da planilha legada",
             "Passo 4: Simulação tributária completa: ICMS (PROSPERAR/PROINDÚSTRIA), PIS/COFINS e Depreciação Fiscal (IN RFB 1.700/2017)",
             "Passo 5: Resolução topológica do Fluxo de Caixa Livre e Amortização da Dívida SAC/Price",
-            "Passo 6: Convergência numérica da Taxa Interna de Retorno (TIR via Newton-Raphson com resíduo < 10⁻⁷)",
+            "Passo 6: Convergência numérica da Taxa Interna de Retorno (TIR via método de Brent — brentq, resíduo < 10⁻⁷)",
             "Passo 7: Certificação da Invariante Contábil Fundamental (Total de Usos == Total de Fontes, R$ 0,00 de resíduo)",
             "Passo 8: Análise consultiva — regimes tributários (Simples/LP/LR), Reforma Tributária EC 132/2023 + LC 214/2025, TIR FCFF/FCFE e DSCR sobre CFADS",
         ]
@@ -1950,12 +1956,19 @@ class FinancialViabilityDAG:
             raizes_txt = " e ".join(
                 f"{r_ * 100.0:.2f}".replace(".", ",") + "%" for r_ in raizes_tir
             )
+            tirm_txt = _fmt_pct_br(tir_modificada_6y * 100.0 if tir_modificada_6y is not None else None)
             alertas_viabilidade.append(
-                f"TIR ambígua: o fluxo de caixa não convencional admite "
-                f"{len(raizes_tir)} taxas internas de retorno ({raizes_txt} a.a.) — "
-                "múltiplas raízes (Hazen, 2003). A decisão deve se basear no VPL."
+                f"{irr_solvers.MULTIPLE_IRR_WARNING} — TIR ambígua: o fluxo de "
+                f"caixa não convencional admite {len(raizes_tir)} taxas internas "
+                f"de retorno ({raizes_txt} a.a.) — múltiplas raízes (Hazen, 2003). "
+                f"Métrica bancária canônica: TIRM {tirm_txt} a.a. (taxa de "
+                "financiamento e reinvestimento = TMA); a decisão deve se "
+                "basear no VPL."
             )
-            descr_tir = f"TIR ambígua (raízes em {raizes_txt} a.a. — Hazen, 2003)"
+            descr_tir = (
+                f"TIR ambígua (raízes em {raizes_txt} a.a. — Hazen, 2003; "
+                f"TIRM {tirm_txt} a.a.)"
+            )
         else:
             descr_tir = f"TIR de {_fmt_pct_br(tir_periodo_6y * 100.0)} ao ano"
         if payback_status == "nao_recupera":
@@ -2089,6 +2102,8 @@ class FinancialViabilityDAG:
                 "tir_interna_6_anos_pct": mq(tir_periodo_6y * 100.0, 2) if tir_periodo_6y is not None else None,
                 "tir_status": tir_status,
                 "tir_raizes_pct": [mq(r_ * 100.0, 2) for r_ in raizes_tir],
+                "tir_modificada_6_anos_pct": mq(tir_modificada_6y * 100.0, 2) if tir_modificada_6y is not None else None,
+                "irr_warnings": [irr_solvers.MULTIPLE_IRR_WARNING] if tir_status == "multiplas_raizes" else [],
                 "tir_projeto_fcff_pct": mq(tir_projeto_fcff * 100.0, 2) if tir_projeto_fcff is not None else None,
                 "tir_acionista_fcfe_pct": mq(tir_acionista_fcfe * 100.0, 2) if tir_acionista_fcfe is not None else None,
                 "tir_por_horizonte": tir_por_horizonte,
@@ -2305,7 +2320,7 @@ class FinancialViabilityDAG:
     @staticmethod
     def _irr_roots(
         cf: List[float],
-        tol: float = 1e-7,
+        tol: float = irr_solvers.DEFAULT_XTOL,
         max_iter: int = 200,
         lo: float = -0.9999,
         hi: float = 50.0,
@@ -2313,89 +2328,16 @@ class FinancialViabilityDAG:
     ) -> List[float]:
         """Todas as raízes reais de VPL(r) = 0 no domínio econômico r > -1.
 
-        Regra dos sinais de Descartes sobre o polinômio em x = 1/(1+r):
-        0 trocas de sinal na sequência de fluxos ⇒ nenhuma raiz; 1 troca ⇒
-        exatamente uma raiz (Newton-Raphson com varredura de bisseção como
-        fallback); ≥ 2 trocas ⇒ a raiz pode não ser única (fluxo não
-        convencional — Hazen, 2003), então a varredura completa conta todas
-        as raízes reais para detecção de multiplicidade.
+        FILA-TIR-01: delega ao solver canônico ``src/irr_solvers.irr_roots``
+        (método de Brent — ``scipy.optimize.brentq`` — substituindo o
+        Newton-Raphson; ``max_iter`` permanece na assinatura por
+        compatibilidade e não é mais usado).
         """
-        cfs = [float(c) for c in cf]
-        if not any(c > 0 for c in cfs) or not any(c < 0 for c in cfs):
-            return []
-
-        def npv(r: float) -> float:
-            return sum(c / ((1.0 + r) ** i) for i, c in enumerate(cfs))
-
-        def d_npv(r: float) -> float:
-            return sum(-i * c / ((1.0 + r) ** (i + 1)) for i, c in enumerate(cfs) if i > 0)
-
-        def _residuo_ok(r: float) -> bool:
-            return abs(npv(r)) < 1e-4 * max(1.0, abs(cfs[0]))
-
-        def _bissect(a: float, b: float, fa: float) -> float:
-            for _ in range(200):
-                mid = (a + b) / 2.0
-                fm = npv(mid)
-                if abs(b - a) < tol:
-                    return mid
-                if fm * fa < 0:
-                    b = mid
-                else:
-                    a, fa = mid, fm
-            return (a + b) / 2.0
-
-        def _scan() -> List[float]:
-            found: List[float] = []
-            prev_r, prev_v = lo, npv(lo)
-            r = lo
-            while r < hi:
-                r = prev_r + step
-                v = npv(r)
-                if v * prev_v < 0:
-                    found.append(_bissect(prev_r, r, prev_v))
-                prev_r, prev_v = r, v
-            return found
-
-        trocas_sinal = sum(1 for a, b in zip(cfs, cfs[1:]) if (a < 0) != (b < 0))
-
-        # Newton-Raphson: converge rapidamente para a raiz única (caso comum)
-        # ou para uma das raízes; a raiz só é aceita com o resíduo verificado.
-        rate = 0.20
-        newton_root: Optional[float] = None
-        for _ in range(max_iter):
-            v = npv(rate)
-            d = d_npv(rate)
-            if not math.isfinite(v) or abs(d) < 1e-12:
-                break
-            new_rate = rate - (v / d)
-            if not math.isfinite(new_rate):
-                break
-            if abs(new_rate - rate) < tol:
-                if new_rate > -1.0 and _residuo_ok(new_rate):
-                    newton_root = new_rate
-                break
-            rate = max(-0.9999, new_rate)
-        else:
-            if _residuo_ok(rate):
-                newton_root = rate
-
-        if trocas_sinal == 1:
-            # Descartes: exatamente uma raiz real em r > -1.
-            if newton_root is not None:
-                return [newton_root]
-            return _scan()
-
-        # Fluxo não convencional (≥ 2 trocas de sinal): a varredura enumera
-        # todas as raízes reais para detectar multiplicidade.
-        roots = _scan()
-        if newton_root is not None and all(abs(newton_root - r) > 1e-6 for r in roots):
-            roots.append(newton_root)
-        return sorted(roots)
+        return irr_solvers.irr_roots(cf, lo=lo, hi=hi, step=step, xtol=tol)
 
     @staticmethod
     def _irr_status(
-        cf: List[float], tol: float = 1e-7, max_iter: int = 200
+        cf: List[float], tol: float = irr_solvers.DEFAULT_XTOL, max_iter: int = 200
     ) -> Tuple[Optional[float], str, List[float]]:
         """TIR + rótulo de diagnóstico.
 
@@ -2412,7 +2354,7 @@ class FinancialViabilityDAG:
         return None, "multiplas_raizes", raizes
 
     @staticmethod
-    def _compute_irr(cf: List[float], tol: float = 1e-7, max_iter: int = 200) -> Optional[float]:
+    def _compute_irr(cf: List[float], tol: float = irr_solvers.DEFAULT_XTOL, max_iter: int = 200) -> Optional[float]:
         """TIR dos fluxos; ``None`` quando indefinida ou ambígua (ver _irr_status)."""
         tir, _status, _raizes = FinancialViabilityDAG._irr_status(cf, tol=tol, max_iter=max_iter)
         return tir

@@ -128,7 +128,8 @@ def test_output_parity_with_legacy_script(corrigido):
         new_res.pop(extra, None)
     for k in ("tir_projeto_fcff_pct", "tir_acionista_fcfe_pct", "tir_por_horizonte",
               "payback_descontado_meses", "peo_equivalente_kg_mes", "pef_equivalente_kg_mes",
-              "tir_status", "tir_raizes_pct", "payback_status", "alertas_viabilidade",
+              "tir_status", "tir_raizes_pct", "tir_modificada_6_anos_pct", "irr_warnings",
+              "payback_status", "alertas_viabilidade",
               "tir_payback_descricao"):
         new_res["indicadores_viabilidade"].pop(k, None)
     for k in ("porte_fno_codigo", "porte_fno_label", "enquadramento_detalhado"):

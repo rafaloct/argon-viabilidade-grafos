@@ -444,9 +444,15 @@ def build_checkup_basa(
     # ------------------------------------------------------------------
     tir_raw = indic.get("tir_interna_6_anos_pct")
     if not _num(tir_raw):
+        # FILA-TIR-01: em fluxo não convencional a TIRM (MIRR à TMA) é a
+        # métrica bancária canônica — citada no parecer da trava.
+        _tirm_txt = (
+            f" TIRM {_pct(indic.get('tir_modificada_6_anos_pct'))} a.a. como métrica canônica."
+            if _num(indic.get("tir_modificada_6_anos_pct")) else ""
+        )
         _tir_status_obs = {
-            "indefinida": "TIR indefinida: fluxo de caixa sem taxa que zere o VPL — não reportar como 0%.",
-            "multiplas_raizes": "TIR ambígua: múltiplas raízes no fluxo não convencional — decisão pelo VPL.",
+            "indefinida": "TIR indefinida: fluxo de caixa sem taxa que zere o VPL — não reportar como 0%." + _tirm_txt,
+            "multiplas_raizes": "TIR ambígua: múltiplas raízes no fluxo não convencional — decisão pelo VPL." + _tirm_txt,
         }.get(indic.get("tir_status"), "TIR ausente no resultado do motor.")
         trava_6 = _make_trava(
             6, "tir", "T.I.R. (Taxa Interna de Retorno)",

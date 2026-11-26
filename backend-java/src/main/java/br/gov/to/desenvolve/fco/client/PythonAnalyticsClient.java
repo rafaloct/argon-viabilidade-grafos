@@ -69,6 +69,21 @@ public class PythonAnalyticsClient {
      */
     public Map<String, Object> calculateIrrBatch(
             Map<String, List<BigDecimal>> seriesById, List<Integer> horizons) {
+        return calculateIrrBatch(seriesById, horizons, null, null);
+    }
+
+    /**
+     * Variante FILA-TIR-01: envia também as taxas da TIRM (MIRR) top-level
+     * ({@code finance_rate}/{@code reinvest_rate} — convenção do motor =
+     * TMA efetiva resolvida) para que o sidecar retorne
+     * {@code tir_modificada_pct} por item.
+     *
+     * @param financeRate  taxa de financiamento da TIRM (fração, ex.: 0,12); null → não envia
+     * @param reinvestRate taxa de reinvestimento da TIRM (fração); null → não envia
+     */
+    public Map<String, Object> calculateIrrBatch(
+            Map<String, List<BigDecimal>> seriesById, List<Integer> horizons,
+            Double financeRate, Double reinvestRate) {
         List<Map<String, Object>> requests = new java.util.ArrayList<>(seriesById.size());
         seriesById.forEach((id, cashflows) -> {
             Map<String, Object> item = new java.util.LinkedHashMap<>(3);
@@ -79,10 +94,18 @@ public class PythonAnalyticsClient {
             }
             requests.add(item);
         });
+        Map<String, Object> payload = new java.util.LinkedHashMap<>(3);
+        payload.put("requests", requests);
+        if (financeRate != null) {
+            payload.put("finance_rate", financeRate);
+        }
+        if (reinvestRate != null) {
+            payload.put("reinvest_rate", reinvestRate);
+        }
         return restClient.post()
                 .uri("/api/v1/analytics/irr-batch")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(Map.of("requests", requests))
+                .body(payload)
                 .retrieve()
                 .body(Map.class);
     }

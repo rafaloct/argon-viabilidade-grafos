@@ -2596,6 +2596,11 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         else f"indefinida ({ind.get('tir_status', '—')})"
     )
     lines.append(f"TIR (6 anos): {tir_txt}")
+    if isinstance(ind.get("tir_modificada_6_anos_pct"), (int, float)):
+        lines.append(
+            f"TIRM (MIRR — taxa de financiamento e reinvestimento = TMA): "
+            f"{_num(ind.get('tir_modificada_6_anos_pct'))}%"
+        )
     payback_txt = (
         f"{_num(ind.get('payback_descontado_anos'))} anos"
         if isinstance(ind.get("payback_descontado_anos"), (int, float))

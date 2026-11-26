@@ -712,6 +712,11 @@ def _build_verificacoes(
             " — raízes em " + " e ".join(f"{_fmt_num(r, 2)}%" for r in _raizes)
             if _raizes else ""
         )
+        _tirm_txt = (
+            f" A TIRM (MIRR) de {_fmt_num(indic.get('tir_modificada_6_anos_pct'), 2)}% a.a. "
+            "é a métrica bancária canônica para este fluxo."
+            if isinstance(indic.get("tir_modificada_6_anos_pct"), (int, float)) else ""
+        )
         itens.append(_achado(
             item=(
                 "TIR indefinida: o fluxo de caixa não admite taxa de retorno "
@@ -725,7 +730,7 @@ def _build_verificacoes(
             ),
             como_resolver=(
                 "Fundamentar o parecer no VPL descontado à TMA e na "
-                "capacidade de pagamento (ICSD/DSCR), não na TIR."
+                "capacidade de pagamento (ICSD/DSCR), não na TIR." + _tirm_txt
             ),
         ))
 
