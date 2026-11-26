@@ -114,7 +114,8 @@ A plataforma resolve um problema estrutural apontado desde o primeiro Plano Estr
 | `src/db.py` | Cliente REST (PostgREST) do Supabase, schema `viabilidade_graph`. |
 | `src/api.py` | FastAPI (porta 8000): `GET /health`, `GET /vectors/tocantins-2045`, `POST /projects/evaluate`, `POST /projects/missing-inputs`, `POST /projects/collect-response` (retorno da coleta WhatsApp/n8n — merge em MVPS com `project_id`). Serve `src/static_index.html` (SPA Trilha + modo técnico). |
 | `src/documents.py` | Carta Consulta e Projeto Definitivo (22 seções numeradas, capa/sumário/page-breaks A4, camada narrativa do PDF legado, paridade HTML/PDF). |
-| `src/export_xlsx.py` | Workbook bancário (abas: Resumo, Usos e Fontes, DRE, Fluxo de Caixa, Cronograma da Dívida, ICSD, CAPEX, Pessoal, Capital de Giro, Embalagem, Dívida Mensal, TIR Horizonte, Estresse). |
+| `src/export_xlsx.py` | Workbook bancário (abas: Resumo, Usos e Fontes, DRE, Fluxo de Caixa, Cronograma da Dívida, ICSD, CAPEX, Pessoal, Capital de Giro, Embalagem, Dívida Mensal, TIR Horizonte, Estresse) + camada FAST 02c (Inputs/Workings/Outputs, Checks no topo). |
+| `src/xlsx_recalc.py` | FILA-XLSX-01: cache de fórmulas via `soffice --headless --convert-to xlsx` (perfil /tmp isolado, `OOXMLRecalcMode=0`, timeout, fail-open). |
 | `src/connectors_bcb.py` | Selic SGS-432 para `metodo_tma="selic"` (TTL 24h, fallback 12%). |
 | `src/importer.py` | Extração de listas brutas → `EquipmentItem`/`LaborRole` validados (itens_investimento, quadro_pessoal). |
 | `src/api_fco.py` + `src/domain_fco.py` | CRUD FCO 12 entidades + state machine do ciclo de financiamento. |
