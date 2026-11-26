@@ -6,8 +6,12 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
+# libreoffice-calc-nogui: FILA-XLSX-01 — regrava o cache de fórmulas dos
+# workbooks .xlsx via `soffice --headless --convert-to xlsx` antes do
+# ZIP/export (src/xlsx_recalc.py). Sem o binário a etapa degrada fail-open.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-por \
+ && apt-get install -y --no-install-recommends \
+    tesseract-ocr tesseract-ocr-por libreoffice-calc-nogui \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system app && useradd --system --gid app --home /app app
 

@@ -16,7 +16,7 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities
+from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities, xlsx_recalc
 
 # Cores institucionais bancárias
 COLOR_HEADER_BG = "0D3B2E"  # Verde Petróleo escuro (FNO / Gov TO)
@@ -129,6 +129,302 @@ def _write_matrix_sheet(
     _add_thin_borders(ws, 3, curr_row - 1, 1, 1 + len(anos))
     _auto_fit_columns(ws)
     return ws, curr_row
+
+
+# ── FAST Standard 02c (FILA-XLSX-01) ─────────────────────────────────────────
+# Três abas dedicadas logo após a folha de orientação: `Inputs` concentra TODAS
+# as constantes do modelo (parâmetros escalares, séries anuais produzidas pelo
+# motor DAG e valores de referência p/ auditoria); `Workings` contém somente
+# fórmulas que leem `Inputs`; `Outputs` abre com o bloco de Checks e em seguida
+# os KPIs, tudo por referência — zero constantes hardcoded em fórmulas.
+# Linhas fixas da aba Inputs (compartilhadas com as fórmulas abaixo).
+_IN = "Inputs!"
+_R_TMA = 4        # TMA efetiva anual (fração)
+_R_INV = 5        # Investimento total do empreendimento (R$)
+_R_USOS = 6       # Usos totais (R$)
+_R_FIN = 7        # Financiamento FNO/fomento (R$)
+_R_PROP = 8       # Recursos próprios (R$)
+_R_TOL_RES = 9    # Tolerância resíduo contábil (R$)
+_R_TOL_VPL = 10   # Tolerância comparação VPL motor × planilha (R$)
+_R_TOL_TIR = 11   # Tolerância comparação TIR (fração)
+_R_SERV_MIN = 12  # Serviço mínimo da dívida para denominador de ICSD (R$)
+_R_PISO = 13      # Piso DSCR/ICSD da política interna (x)
+_R_TERC = 14      # Recursos de terceiros — capital de giro (R$)
+_R_HDR_ANOS = 16  # Cabeçalho "Série / Ano" → colunas B..: 1..N
+_R_SALDO = 17     # Saldo de caixa líquido anual
+_R_EBITDA = 18    # EBITDA / LAJIDA
+_R_IR = 19        # IR pago
+_R_SERV = 20      # Serviço total da dívida
+_R_VPL_REF = 23   # Referência motor: VPL
+_R_TIR_REF = 24   # Referência motor: TIR anual (fração) ou status textual
+_R_ICSD_REF = 25  # Referência motor: ICSD médio (x)
+_R_RES_REF = 26   # Referência motor: resíduo Usos−Fontes
+
+
+def _pad_series(serie, n: int):
+    """Série anual com exatamente ``n`` posições (None → 0.0) para as colunas."""
+    s = list(serie or [])[:n]
+    s += [0.0] * (n - len(s))
+    return [float(v) if isinstance(v, (int, float)) else 0.0 for v in s]
+
+
+def _write_fast_sheets(wb, result: Dict[str, Any], inputs: Any) -> None:
+    """Camada FAST Standard 02c: Inputs → Workings (fórmulas) → Outputs (+Checks)."""
+    indicadores = result.get("indicadores_viabilidade", {})
+    usos_fontes = result.get("usos_e_fontes", {})
+    resumo_inv = result.get("resumo_investimento", {})
+    solvencia = result.get("solvencia_bancaria", {})
+    dre = result.get("dre_detalhada", {})
+    fc = result.get("fluxo_caixa_detalhado", {})
+    cronograma_div = result.get("cronograma_divida", [])
+    auditoria = result.get("auditoria_grafo", {})
+
+    saldo = list(fc.get("saldo_caixa_liquido_anual_rs") or [])
+    n = max(len(saldo), len(dre.get("receita_liquida_rs") or []), 1)
+    saldo = _pad_series(saldo, n)
+    ebitda = _pad_series(dre.get("ebitda_lajida_rs"), n)
+    ir_pago = _pad_series(fc.get("ir_pago_rs"), n)
+    servico = _pad_series(
+        [d.get("servico_total_divida_rs", 0.0) for d in cronograma_div], n)
+    last_col = get_column_letter(1 + n)          # última coluna de série (B..)
+    irr_last = get_column_letter(2 + n)          # vetor TIR: t0 + n anos
+
+    # ── Aba INPUTS ───────────────────────────────────────────────────────────
+    ws_in = wb.create_sheet(title="Inputs", index=2)
+    ws_in.views.sheetView[0].showGridLines = False
+    ws_in.merge_cells("A1:H1")
+    _apply_header_style(
+        ws_in["A1"], "INPUTS — PARÂMETROS, SÉRIES E REFERÊNCIAS DO MODELO (FAST STANDARD 02c)",
+        bg_color=COLOR_HEADER_BG, font_size=12)
+    ws_in.row_dimensions[1].height = 24
+
+    ws_in[f"A{_R_TMA - 1}"] = "PARÂMETROS ESCALARES (única fonte de constantes)"
+    ws_in[f"A{_R_TMA - 1}"].font = Font(name=FONT_NAME, size=11, bold=True, color=COLOR_HEADER_BG)
+
+    tir_pct = indicadores.get("tir_interna_6_anos_pct")
+    tir_status = indicadores.get("tir_status") or "indefinida"
+    escalares = [
+        (_R_TMA, "TMA efetiva anual (fração)", float(auditoria.get("tma_efetiva_aa") or 0.0), "percent"),
+        (_R_INV, "Investimento total do empreendimento (R$)", float(resumo_inv.get("inv_total_empreendimento_rs") or 0.0), "currency"),
+        (_R_USOS, "Usos totais do projeto (R$)", float(usos_fontes.get("usos_total_rs") or 0.0), "currency"),
+        (_R_FIN, "Financiamento FNO / fomento (R$)", float(usos_fontes.get("financiamento_fomento_rs") or 0.0), "currency"),
+        (_R_PROP, "Recursos próprios (R$)", float(usos_fontes.get("recursos_proprios_rs") or 0.0), "currency"),
+        (_R_TOL_RES, "Tolerância de resíduo contábil — drift de centavos (R$)", 0.05, "currency"),
+        (_R_TOL_VPL, "Tolerância de comparação VPL planilha × motor (R$)", 1.0, "currency"),
+        (_R_TOL_TIR, "Tolerância de comparação TIR (fração)", 0.005, "percent"),
+        (_R_SERV_MIN, "Serviço mínimo da dívida p/ denominador de ICSD (R$)", 0.01, "currency"),
+        (_R_PISO, "Piso ICSD/DSCR da política interna (x)", float((solvencia.get("politica") or {}).get("piso_dscr") or getattr(inputs, "dscr_minimo_politica", 1.30)), "number"),
+        (_R_TERC, "Recursos de terceiros — capital de giro (R$)", float(usos_fontes.get("recursos_terceiros_giro_rs") or 0.0), "currency"),
+    ]
+    for row, label, val, kind in escalares:
+        _apply_text_cell(ws_in.cell(row=row, column=1), label, bold=True)
+        c = ws_in.cell(row=row, column=2)
+        if kind == "currency":
+            _apply_currency_cell(c, val)
+        elif kind == "percent":
+            _apply_percent_cell(c, val)
+        else:
+            _apply_number_cell(c, val, number_format='0.00"x"')
+
+    ws_in[f"A{_R_HDR_ANOS - 1}"] = "SÉRIES ANUAIS (saídas do motor DAG — entradas do modelo FAST)"
+    ws_in[f"A{_R_HDR_ANOS - 1}"].font = Font(name=FONT_NAME, size=11, bold=True, color=COLOR_HEADER_BG)
+    _apply_header_style(ws_in.cell(row=_R_HDR_ANOS, column=1), "Série anual ↓ / Ano →", bg_color=COLOR_SUBHEADER_BG, font_size=10)
+    for i in range(n):
+        _apply_header_style(ws_in.cell(row=_R_HDR_ANOS, column=2 + i), f"Ano {i + 1}", bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        ws_in.cell(row=_R_HDR_ANOS, column=2 + i).value = i + 1
+    for row, label, serie in [
+        (_R_SALDO, "Saldo de caixa líquido anual (R$)", saldo),
+        (_R_EBITDA, "EBITDA / LAJIDA (R$)", ebitda),
+        (_R_IR, "IR pago no exercício (R$)", ir_pago),
+        (_R_SERV, "Serviço total da dívida (R$)", servico),
+    ]:
+        _apply_text_cell(ws_in.cell(row=row, column=1), label, bold=True)
+        for i, v in enumerate(serie):
+            _apply_currency_cell(ws_in.cell(row=row, column=2 + i), v)
+
+    ws_in[f"A{_R_VPL_REF - 1}"] = "REFERÊNCIAS DO MOTOR (alvo dos Checks da aba Outputs)"
+    ws_in[f"A{_R_VPL_REF - 1}"].font = Font(name=FONT_NAME, size=11, bold=True, color=COLOR_HEADER_BG)
+    referencias = [
+        (_R_VPL_REF, "VPL líquido — motor (R$)", float(indicadores.get("vpl_liquido_12aa_rs") or 0.0), "currency"),
+        (_R_TIR_REF, "TIR anual — motor (fração)", (tir_pct / 100.0) if isinstance(tir_pct, (int, float)) else tir_status, "percent" if isinstance(tir_pct, (int, float)) else "text"),
+        (_R_ICSD_REF, "ICSD médio — motor (x)", float(solvencia.get("media_icsd") or 0.0), "number"),
+        (_R_RES_REF, "Resíduo Usos−Fontes — motor (R$)", float(solvencia.get("invariante_usos_fontes_residuo_rs") or 0.0), "currency"),
+    ]
+    for row, label, val, kind in referencias:
+        _apply_text_cell(ws_in.cell(row=row, column=1), label, bold=True)
+        c = ws_in.cell(row=row, column=2)
+        if kind == "currency":
+            _apply_currency_cell(c, val)
+        elif kind == "percent":
+            _apply_percent_cell(c, val)
+        elif kind == "number":
+            _apply_number_cell(c, val, number_format='0.00"x"')
+        else:
+            _apply_text_cell(c, str(val), align="right")
+
+    _add_thin_borders(ws_in, _R_TMA - 1, _R_TERC, 1, 2)
+    _add_thin_borders(ws_in, _R_HDR_ANOS, _R_SERV, 1, 1 + n)
+    _add_thin_borders(ws_in, _R_VPL_REF - 1, _R_RES_REF, 1, 2)
+    _auto_fit_columns(ws_in, max_cols=1)
+    for col in range(2, 2 + n):
+        ws_in.column_dimensions[get_column_letter(col)].width = 16
+
+    # ── Aba WORKINGS (somente fórmulas sobre Inputs — zero constantes) ────────
+    ws_wk = wb.create_sheet(title="Workings", index=3)
+    ws_wk.views.sheetView[0].showGridLines = False
+    ws_wk.merge_cells("A1:H1")
+    _apply_header_style(
+        ws_wk["A1"], "WORKINGS — MEMÓRIA DE CÁLCULO (somente fórmulas sobre Inputs)",
+        bg_color=COLOR_HEADER_BG, font_size=12)
+    ws_wk.row_dimensions[1].height = 24
+
+    _apply_header_style(ws_wk.cell(row=3, column=1), "Ano", bg_color=COLOR_SUBHEADER_BG, font_size=10)
+    for i in range(n):
+        col = get_column_letter(2 + i)
+        c = ws_wk.cell(row=3, column=2 + i)
+        c.value = f"={_IN}{col}{_R_HDR_ANOS}"
+        c.font = Font(name=FONT_NAME, size=10, bold=True)
+        c.alignment = Alignment(horizontal="center", vertical="center")
+
+    def _w(row: int, col_idx: int, formula: str, kind: str = "currency", bold: bool = False):
+        c = ws_wk.cell(row=row, column=col_idx)
+        c.value = formula
+        if kind == "currency":
+            c.number_format = 'R$ #,##0.00;[Red]-R$ #,##0.00;"R$ 0,00"'
+        elif kind == "percent":
+            c.number_format = '0.00%'
+        else:
+            c.number_format = '0.00"x"'
+        c.font = Font(name=FONT_NAME, size=10, bold=bold)
+        c.alignment = Alignment(horizontal="right", vertical="center")
+        return c
+
+    for i in range(n):
+        col = get_column_letter(2 + i)
+        # Fluxo descontado à TMA: saldo_ano / (1 + TMA)^ano — espelha
+        # engine.py::fluxo_descontado.
+        _w(4, 2 + i, f"={_IN}{col}{_R_SALDO}/(1+{_IN}$B${_R_TMA})^{col}$3")
+        _w(5, 2 + i, f"={col}4" if i == 0 else f"={get_column_letter(1 + i)}5+{col}4")
+        # ICSD: (EBITDA − IR pago) / serviço da dívida, guardado por denominador
+        # mínimo — espelha engine.py::icsd (None → texto vazio).
+        _w(7, 2 + i,
+           f"=IF({_IN}{col}{_R_SERV}>{_IN}$B${_R_SERV_MIN},"
+           f"({_IN}{col}{_R_EBITDA}-{_IN}{col}{_R_IR})/{_IN}{col}{_R_SERV},\"\")",
+           kind="number")
+
+    _apply_text_cell(ws_wk.cell(row=4, column=1), "Fluxo de caixa descontado à TMA (R$)")
+    _apply_text_cell(ws_wk.cell(row=5, column=1), "Fluxo descontado acumulado (R$)")
+    _apply_text_cell(ws_wk.cell(row=6, column=1), "Vetor de fluxos p/ TIR (t0=−investimento) (R$)")
+    _apply_text_cell(ws_wk.cell(row=7, column=1), "ICSD ano a ano (x)")
+    # Vetor t0..tN para a IRR: t0 = −investimento, t1..tN = saldo anual —
+    # espelha engine.py::cashflows_6y.
+    _w(6, 2, f"=-{_IN}$B${_R_INV}")
+    for i in range(n):
+        _w(6, 3 + i, f"={_IN}{get_column_letter(2 + i)}{_R_SALDO}")
+
+    escalares_wk = [
+        (9, "VP dos fluxos descontados à TMA (R$)", f"=SUM(B4:{last_col}4)", "currency"),
+        (10, "Fontes totais — financiamento + terceiros + próprio (R$)", f"={_IN}$B${_R_FIN}+{_IN}$B${_R_TERC}+{_IN}$B${_R_PROP}", "currency"),
+        (11, "Resíduo Usos − Fontes (R$)", f"={_IN}$B${_R_USOS}-B10", "currency"),
+        (12, "ICSD médio (x)", f"=IFERROR(AVERAGE(B7:{last_col}7),0)", "number"),
+        (13, "ICSD mínimo observado (x)", f"=IF(COUNT(B7:{last_col}7)=0,\"\",MIN(B7:{last_col}7))", "number"),
+        (14, "TIR anual (IRR sobre t0..tN)", f"=IFERROR(IRR(B6:{irr_last}6),\"\")", "percent"),
+    ]
+    for row, label, formula, kind in escalares_wk:
+        _apply_text_cell(ws_wk.cell(row=row, column=1), label, bold=True)
+        _w(row, 2, formula, kind=kind, bold=True)
+
+    _add_thin_borders(ws_wk, 3, 7, 1, 1 + n)
+    _add_thin_borders(ws_wk, 9, 14, 1, 2)
+    _auto_fit_columns(ws_wk, max_cols=1)
+    for col in range(2, 2 + n):
+        ws_wk.column_dimensions[get_column_letter(col)].width = 16
+
+    # ── Aba OUTPUTS (Checks no topo, depois KPIs — tudo por referência) ───────
+    ws_out = wb.create_sheet(title="Outputs", index=4)
+    ws_out.views.sheetView[0].showGridLines = False
+    ws_out.merge_cells("A1:E1")
+    _apply_header_style(
+        ws_out["A1"], "OUTPUTS — CHECKS DE AUDITORIA E KPIs DO MODELO (FAST STANDARD 02c)",
+        bg_color=COLOR_HEADER_BG, font_size=12)
+    ws_out.row_dimensions[1].height = 24
+
+    ws_out.merge_cells("A3:E3")
+    _apply_header_style(ws_out["A3"], "BLOCO DE CHECKS — AUDITORIA AUTOMÁTICA", bg_color=COLOR_SUBHEADER_BG, font_size=10)
+    for col_i, h in enumerate(["Verificação", "Valor (planilha)", "Referência", "Status"], start=1):
+        _apply_header_style(ws_out.cell(row=4, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+
+    checks = [
+        ("Usos == Fontes (resíduo dentro da tolerância)",
+         "=Workings!$B$11", "=Inputs!$B$26",
+         f"=IF(ABS(B5)<=Inputs!$B${_R_TOL_RES},\"OK\",\"ERRO\")", "currency"),
+        ("VPL da planilha coerente com o motor",
+         "=Workings!$B$9-Inputs!$B$5", f"=Inputs!$B${_R_VPL_REF}",
+         f"=IF(ABS(B6-C6)<=Inputs!$B${_R_TOL_VPL},\"OK\",\"DIVERGENTE\")", "currency"),
+        ("TIR da planilha coerente com o motor",
+         "=Workings!$B$14", f"=Inputs!$B${_R_TIR_REF}",
+         f"=IF(ISNUMBER(Inputs!$B${_R_TIR_REF}),IF(ISNUMBER(B7),IF(ABS(B7-C7)<=Inputs!$B${_R_TOL_TIR},\"OK\",\"DIVERGENTE\"),\"SEM RAIZ\"),\"N/A\")",
+         "percent"),
+        ("ICSD médio da planilha coerente com o motor",
+         "=Workings!$B$12", f"=Inputs!$B${_R_ICSD_REF}",
+         f"=IF(ABS(B8-C8)<=Inputs!$B${_R_TOL_RES},\"OK\",\"DIVERGENTE\")", "number"),
+        ("ICSD mínimo observado ≥ piso da política",
+         "=Workings!$B$13", f"=Inputs!$B${_R_PISO}",
+         "=IF(ISNUMBER(B9),IF(B9>=C9,\"OK\",\"ABAIXO DO PISO\"),\"N/A\")", "number"),
+    ]
+    for i, (label, f_val, f_ref, f_status, kind) in enumerate(checks):
+        row = 5 + i
+        _apply_text_cell(ws_out.cell(row=row, column=1), label, bold=True)
+        c_val = ws_out.cell(row=row, column=2)
+        c_val.value = f_val
+        if kind == "currency":
+            c_val.number_format = 'R$ #,##0.00;[Red]-R$ #,##0.00;"R$ 0,00"'
+        elif kind == "percent":
+            c_val.number_format = '0.00%'
+        else:
+            c_val.number_format = '0.00"x"'
+        c_val.font = Font(name=FONT_NAME, size=10)
+        c_val.alignment = Alignment(horizontal="right", vertical="center")
+        c_ref = ws_out.cell(row=row, column=3)
+        c_ref.value = f_ref
+        c_ref.number_format = c_val.number_format
+        c_ref.font = Font(name=FONT_NAME, size=10)
+        c_ref.alignment = Alignment(horizontal="right", vertical="center")
+        c_st = ws_out.cell(row=row, column=4)
+        c_st.value = f_status
+        c_st.font = Font(name=FONT_NAME, size=10, bold=True, color=COLOR_GREEN_TXT)
+        c_st.alignment = Alignment(horizontal="center", vertical="center")
+    _add_thin_borders(ws_out, 3, 9, 1, 4)
+
+    ws_out.merge_cells("A11:E11")
+    _apply_header_style(ws_out["A11"], "INDICADORES-CHAVE DO MODELO (calculados por fórmula)", bg_color=COLOR_SUBHEADER_BG, font_size=10)
+    kpis_out = [
+        ("Valor Presente Líquido — VPL (R$)", "=Workings!$B$9-Inputs!$B$5", "currency"),
+        ("VP dos fluxos de caixa descontados (R$)", "=Workings!$B$9", "currency"),
+        ("Taxa Interna de Retorno — TIR anual", "=Workings!$B$14", "percent"),
+        ("ICSD médio (x)", "=Workings!$B$12", "number"),
+        ("ICSD mínimo (x)", "=Workings!$B$13", "number"),
+        ("Usos totais do projeto (R$)", "=Inputs!$B$6", "currency"),
+        ("Fontes totais do projeto (R$)", "=Workings!$B$10", "currency"),
+        ("Resíduo contábil Usos − Fontes (R$)", "=Workings!$B$11", "currency"),
+    ]
+    for i, (label, formula, kind) in enumerate(kpis_out):
+        row = 12 + i
+        _apply_text_cell(ws_out.cell(row=row, column=1), label, bold=True)
+        c = ws_out.cell(row=row, column=2)
+        c.value = formula
+        if kind == "currency":
+            c.number_format = 'R$ #,##0.00;[Red]-R$ #,##0.00;"R$ 0,00"'
+        elif kind == "percent":
+            c.number_format = '0.00%'
+        else:
+            c.number_format = '0.00"x"'
+        c.font = Font(name=FONT_NAME, size=10, bold=True)
+        c.alignment = Alignment(horizontal="right", vertical="center")
+    _add_thin_borders(ws_out, 11, 19, 1, 4)
+
+    _auto_fit_columns(ws_out, max_cols=4)
+    ws_out.column_dimensions["A"].width = 52
 
 
 def _write_rtc_fonte_block(ws, row_ta: int, reforma_trib: Dict[str, Any]) -> int:
@@ -330,6 +626,11 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     _add_thin_borders(ws_guia, 4, row_g - 2, 1, 5)
     _auto_fit_columns(ws_guia)
     ws_guia.column_dimensions["B"].width = 80
+
+    # FILA-XLSX-01 — Camada FAST Standard 02c (abas Inputs/Workings/Outputs,
+    # Checks no topo da aba Outputs). Fica entre a folha de orientação e o
+    # resumo executivo: posição fixa 2..4, sem tocar as abas bancárias.
+    _write_fast_sheets(wb, result, inputs)
 
     # 1. ABA RESUMO EXECUTIVO
     ws_resumo = wb.create_sheet(title="1. Resumo Executivo")
@@ -1720,8 +2021,13 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     except Exception:
         pass
 
-    # Grava no buffer BytesIO
+    # Grava no buffer BytesIO. fullCalcOnLoad pede recálculo integral na
+    # abertura (Excel/LibreOffice), e a etapa FILA-XLSX-01 materializa o cache
+    # das fórmulas via soffice headless antes de o arquivo seguir para o
+    # ZIP/export — leitores data_only=True passam a enxergar os valores.
+    wb.calculation.fullCalcOnLoad = True
     output = BytesIO()
     wb.save(output)
+    output = BytesIO(xlsx_recalc.recalculate_xlsx_bytes(output.getvalue()))
     output.seek(0)
     return output
