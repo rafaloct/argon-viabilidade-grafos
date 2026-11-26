@@ -38,9 +38,19 @@ def _isolate_bedrock_state_and_env(monkeypatch, tmp_path):
         "AWS_PROJECT_BUDGET_USD",
         "AWS_TEXTRACT_ENABLED",
         "AWS_S3_DOSSIE_BUCKET",
+        "FINOPS_SPEND_BACKEND",
+        "FINOPS_PG_DSN",
+        "FINOPS_SPEND_READ_TTL_S",
+        "FINOPS_BREAKER_FAIL_THRESHOLD",
+        "FINOPS_BREAKER_COOLDOWN_S",
+        "SUPABASE_URL",
+        "SUPABASE_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "APP_TENANT_ID",
     ):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.setattr(aws_bedrock.Path, "home", classmethod(lambda cls: tmp_path))
+    aws_bedrock._reset_finops_runtime()
     aws_bedrock.BEDROCK_GOVERNANCE_STATE.update(
         {
             "total_invocations": 0,
@@ -57,6 +67,8 @@ def _isolate_bedrock_state_and_env(monkeypatch, tmp_path):
             "last_latency_ms": None,
             "last_region": None,
             "last_error": None,
+            "fallback_blocked": None,
+            "spend_backend_error": None,
         }
     )
     try:
@@ -64,6 +76,7 @@ def _isolate_bedrock_state_and_env(monkeypatch, tmp_path):
     finally:
         aws_bedrock.BEDROCK_GOVERNANCE_STATE.clear()
         aws_bedrock.BEDROCK_GOVERNANCE_STATE.update(snapshot)
+        aws_bedrock._reset_finops_runtime()
 
 
 def _enable_sigv4(monkeypatch, region: str = "sa-east-1"):

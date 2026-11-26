@@ -538,7 +538,7 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
         txt_b, eng_b = aws_bedrock.invoke_bedrock_messages([
             {"role": "system", "content": _LLM_PROMPT},
             {"role": "user", "content": clean},
-        ], temperature=0.0, task_tier="extraction")
+        ], temperature=0.0, task_tier="extraction", feature="extract_mvps")
         if txt_b:
             try:
                 data = _parse_llm_json(txt_b)
@@ -777,7 +777,7 @@ def interpretar_retorno_gestor(texto: str,
         txt_b, eng_b = aws_bedrock.invoke_bedrock_messages([
             {"role": "system", "content": _PROMPT_ANDAMENTO},
             {"role": "user", "content": user},
-        ], temperature=0.0, task_tier="reasoning")
+        ], temperature=0.0, task_tier="reasoning", feature="interpretar_retorno_gestor")
         if txt_b:
             try:
                 data_b = _parse_llm_json(txt_b)
@@ -1319,7 +1319,7 @@ def polish_narrative_llm(bundle: NarrativeBundle) -> Optional[NarrativeBundle]:
             txt_b, eng_b = aws_bedrock.invoke_bedrock_messages([
                 {"role": "system", "content": _POLISH_PROMPT},
                 {"role": "user", "content": s.texto_tokens},
-            ], temperature=0.3, task_tier="reasoning")
+            ], temperature=0.3, task_tier="reasoning", feature="polish_narrative")
             if txt_b:
                 candidate = txt_b.strip()
                 candidate_engine = eng_b or "bedrock"

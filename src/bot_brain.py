@@ -788,6 +788,7 @@ def responder(
         temperature=0.2,
         max_tokens=700,
         task_tier="reasoning",
+        feature="bot_reply",
     )
     if txt:
         txt = _THINK_RE.sub("", txt).strip()

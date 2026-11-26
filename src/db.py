@@ -79,6 +79,20 @@ class SupabaseRest:
         resp.raise_for_status()
         return resp.json()
 
+    def rpc(self, fn: str, payload: Optional[dict] = None) -> object:
+        """Chama uma função Postgres exposta em ``/rest/v1/rpc/<fn>`` no
+        schema configurado (ex.: ``viabilidade_graph.finops_spend_add``).
+        Funções escalares devolvem o valor JSON cru; ``void`` devolve ``None``."""
+        resp = self.client.post(
+            f"{self.url}/rest/v1/rpc/{fn}",
+            headers=self._headers,
+            json=payload or {},
+        )
+        resp.raise_for_status()
+        if not resp.content:
+            return None
+        return resp.json()
+
     def close(self) -> None:
         if self._owns_client:
             self.client.close()

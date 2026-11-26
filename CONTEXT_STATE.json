@@ -96,7 +96,8 @@
     "M174_GAP04_ENQUADRAMENTO_PORTE_OFICIAL_GRUPO_RABAP",
     "M175_GAP05_ENDIVIDAMENTO_PREVIO_SCR_E_RESTRITIVOS",
     "M176_GAP06_MULTI_PARTICIPANTES_ARVORE_SOCIETARIA",
-    "M177_GAP07_BASA_AMBIENTAL_SIRGAS2000_ASG"
+    "M177_GAP07_BASA_AMBIENTAL_SIRGAS2000_ASG",
+    "M178_FILA_FINOPS01_BUDGET_GATE_SHARED_STATE_FAIL_CLOSED"
   ],
   "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
   "planned_milestones": [],
@@ -302,7 +303,7 @@
   ],
   "autor": "Rafael Luciano da Silva",
   "versao_plataforma": "1.29.0",
-  "ultimo_milestone": "M177",
+  "ultimo_milestone": "M178",
   "marcos_recentes": [
     {
       "id": "M55",
@@ -1160,5 +1161,37 @@
     "consumo_aws": "US$ 0 (100% deterministico offline; docker local postgres:16-alpine; sem Bedrock/Textract/S3)",
     "commit": "3b0776c",
     "pr_merge": "PR #90 develop->main MERGED via squash 037fb11 em 2026-11-26 — CI verde nas duas runs (Python Gate 7m20s/7m1s, Java 31s/29s, Docker 2m3s/8s) e staging /health 200 ok; producao /health 200 ok pos-autodeploy."
+  },
+  "fila_pii_01_pii_brasileiro_pipeline_llm": {
+    "escopo": "FILA-PII-01 (fila, P1 #backend) — PatternRecognizers BR (CPF/CNPJ/PIS/CNH/RG/placa Mercosul/cartao/telefone/email/CEP/endereco) com digito verificador via validate-docbr; PiiTokenVault efemero por request para re-hidratacao local; bloqueio de modelos :free com PII; ZDR documentado (ADR-008); spec docs/AGENDA-PESQUISA-2026-11-26.md §FILA-PII-01.",
+    "entregue": [
+      "src/pii_recognizers.py (novo): registro PiiRecognizer por tipo — corridas nuas so entram com DV valido (CPF/CNPJ/PIS/CNH via validate-docbr, cartao Luhn); formatos pontuados mascaram sempre (lado seguro LGPD); placa Mercosul LLLNLNN sempre detectada, formato antigo LLL-NNNN so com contexto (protocolos FNO-2026-777 nao colidem); disputa por score (DV>formato>contexto) e spans sem sobreposicao; detect_pii/mask_pii",
+      "PiiTokenVault: tokens {{PII:<tipo>.<rand8>}} nao-adivinhaveis (secrets.token_hex), mapa so em memoria da request, rehydrate() local pos-LLM (pseudonimizacao reversivel LGPD art. 12/13), discard()",
+      "guardrails.sanitize_pii delega a detect_pii (param vault opcional); mask tokens [*_removido] preservados — contrato AUD-MET-17 intacto (extract_with_llm segue irreversivel)",
+      "ai_flows.interpretar_retorno_gestor: mascara via vault e reidrata resumo/protocolo/itens_exigidos antes de devolver ao operador — provedor nunca ve o valor real; bloqueio :free cobre os novos tipos",
+      "requirements.txt += validate-docbr==1.10.0 (pure-python); ADR-008 em obsidian-vault/Desenvolve TO/Decisoes/ documenta decisao + contrato ZDR (Bedrock ZDR nativo, OpenRouter pago sob politica do provedor, :free sem ZDR -> bloqueado)",
+      "tests/test_pii_br_recognizers.py: 23 testes — benchmark 11/11 c/ e sem pontuacao, CNH/PIS, anti-falso-positivo (12345678901 rejeitado, FNO-2026/-777 nao-placa), DV decide o tipo (52998224726->pis), ambiguidade CNHxPIS por contexto, vault round-trip, bloqueio :free, reidratacao local"
+    ],
+    "evidencias": "pytest -q => 1964 passed (+23 novos, zero regressao incl. tests/audit); python -m src.cli --self-test => exit 0 (VPL corrigido 417339.34 / legado 457413.06); detect_pii ~0,19ms/chamada medido (spec ~+0,16ms)",
+    "consumo_aws": "US$ 0 (100% deterministico offline; sem Bedrock/Textract/S3)",
+    "commit": "de9cb6f",
+    "pr_merge": "PR #91 develop->main MERGED via squash b3da4118 em 2026-11-26 — CI verde nas duas runs (Python Gate 8m27s + 7m23s/7m19s, Java 29s/23s/27s, Docker 2m18s/2m28s/8s); conflito de squash-merge em CONTEXT_STATE/log resolvido mantendo develop (merge afb2805); staging /health 200 ok"
+  },
+  "fila_finops_01_budget_gate_shared_state_fail_closed": {
+    "escopo": "FILA-FINOPS-01 (fila, P1 #backend) — migrar o budget gate LLM de arquivo local (_spend_state_path) para estado compartilhado (Postgres via PostgREST/DSN ou arquivo+flock) por tenant_id/feature/provider; fail-closed em erro de leitura ou NaN (AUD-MET-19); circuit breaker por provedor + metadados Bedrock por requisicao; spec docs/AGENDA-PESQUISA-2026-11-26.md §FILA-FINOPS-01.",
+    "entregue": [
+      "src/finops_store.py (novo): 4 backends do mesmo contrato — FileSpendBackend (JSON atomico + fcntl.flock, compartilhado entre processos do host), PostgrestSpendBackend (RPCs SECURITY DEFINER da migration 017 via SupabaseRest.rpc — funciona com chave anon), PgDsnSpendBackend (psycopg, FINOPS_PG_DSN) e BrokenSpendBackend (modo forcado sem prerequisito => falha permanente); resolver env FINOPS_SPEND_BACKEND=file|postgrest|pgdsn|auto (auto = dsn > supabase > arquivo); _coerce_spend rejeita NaN/infinito/negativo => SpendBackendError",
+      "supabase/migrations/017_finops_llm_spend.sql: finops_spend_accounts (incremento atomico por chave tenant/feature/provider, INSERT..ON CONFLICT, total global = SUM), finops_provider_breakers (open_until por provedor), finops_invocation_logs (request_id/aws_request_id/modelo/tokens/custo/latencia/status); RPCs SECURITY DEFINER com EXECUTE p/ anon+authenticated+service_role; tabelas sob RLS so service_role",
+      "src/db.py: SupabaseRest.rpc() — POST /rest/v1/rpc/<fn> com Accept-Profile/Content-Profile=viabilidade_graph",
+      "src/aws_bedrock.py (AUD-MET-19): _shared_spend_usd fail-closed (erro de leitura ou nao-finito => SpendBackendError => _budget_ok False, spend_backend_error no status; vale p/ Bedrock/Textract/S3); _record_spend base max(mem,shared) por tenant/feature/provider (APP_TENANT_ID, feature default=task_tier); cache de leitura FINOPS_SPEND_READ_TTL_S (1s); circuit breaker por provedor (FINOPS_BREAKER_FAIL_THRESHOLD=5 / FINOPS_BREAKER_COOLDOWN_S=60, merge memoria+shared pior-caso vence, aberto => fallback_blocked=circuit_open); _log_invocation best-effort com request_id uuid + x-amzn-requestid + cauda invocation_log_tail[10]; governance status expoe spend_backend/spend_backend_error/shared_spend_usd/circuit_breakers/invocation_log_tail",
+      "invoke_bedrock_messages com kwargs tenant_id/feature; call sites nomeados (extract_mvps, interpretar_retorno_gestor, polish_narrative, anexo_analise, bot_reply, textract_ocr, s3_archive)",
+      "tests/test_finops_shared_state.py (24 testes): aceite 2 processos concorrentes com contagem compartilhada exata — arquivo+flock e pgdsn real em postgres:16-alpine docker-gated (migration 017 aplicada); fail-closed em erro de backend/NaN nos 3 provedores; breaker por provedor (abre/fecha/per-provider); contrato RPC PostgREST via MockTransport; ledger de metadados; governance status",
+      "tests/test_aws_bedrock.py: fixture isola FINOPS_*/SUPABASE_*/APP_TENANT_ID + _reset_finops_runtime; compatibilidade AWS_SPEND_STATE_PATH/reconcile_spend_with_disk preservada (backend file)",
+      ".env.example: FINOPS_SPEND_BACKEND, FINOPS_PG_DSN, FINOPS_SPEND_READ_TTL_S, FINOPS_BREAKER_FAIL_THRESHOLD, FINOPS_BREAKER_COOLDOWN_S, APP_TENANT_ID"
+    ],
+    "evidencias": "pytest -q => 1988 passed (+24 novos, suite anterior 1964); python -m src.cli --self-test => exit 0 (Golden Master intacto: VPL corrigido 417339.34 / legado 457413.06); teste vivo pgdsn: 2 processos x 25 deltas exatos via INSERT..ON CONFLICT",
+    "consumo_aws": "US$ 0 (100% deterministico offline; postgres efemero via docker local; sem Bedrock/Textract/S3)",
+    "commit": "fe083b3",
+    "pr_merge": "PR #92 develop->main — CI verde em fe083b3 (Python Gate + Java 21 Core + Docker Build) e staging /health 200 ok; merge squash em andamento (conflito de squash-merge em CONTEXT_STATE/log — resolvido mantendo develop)"
   }
 }
