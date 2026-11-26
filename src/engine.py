@@ -21,6 +21,7 @@ from src import legal
 from src import participantes_societario as _participantes_societario
 from src import rtc_fonte as _rtc_fonte
 from src import rtc_tables
+from src.money import q as mq
 
 
 # ==============================================================================
@@ -683,10 +684,10 @@ class FinancialViabilityDAG:
             cronograma_mensal.append({
                 "mes": mes,
                 "fase": fase,
-                "desembolso_rs": round(desemb, 2),
-                "juros_rs": round(juros_m, 2),
-                "amortizacao_rs": round(amort_m, 2),
-                "saldo_devedor_rs": round(saldo_m, 2),
+                "desembolso_rs": mq(desemb, 2),
+                "juros_rs": mq(juros_m, 2),
+                "amortizacao_rs": mq(amort_m, 2),
+                "saldo_devedor_rs": mq(saldo_m, 2),
             })
 
         # 2. Projeção de Produção, Custos Diretos e Indiretos (Seções 5.1 a 5.3)
@@ -944,17 +945,17 @@ class FinancialViabilityDAG:
                     "ano_civil": ano,
                     "fase": fase["fase"],
                     "icms_fator": fase["icms_fator"],
-                    "aliquota_icms_efetiva_pct": round(aliquota_icms_operacao * 100, 2),
-                    "cbs_pct": round(cbs_e * 100, 3),
-                    "ibs_uf_pct": round(ibs_uf_e * 100, 3),
-                    "ibs_mun_pct": round(ibs_mun_e * 100, 3),
-                    "iva_efetivo_pct": round(iva_eff * 100, 3),
-                    "icms_rs": round(icms_part[t], 2),
-                    "pis_cofins_rs": round(pis_part[t], 2),
-                    "iva_debito_rs": round(iva_debito[t], 2),
-                    "iva_credito_rs": round(iva_credito_entradas[t] + iva_credito_ativo[t], 2),
-                    "iva_liquido_rs": round(iva_liquido[t], 2),
-                    "deducao_total_rs": round(deducoes_transicao[t], 2),
+                    "aliquota_icms_efetiva_pct": mq(aliquota_icms_operacao * 100, 2),
+                    "cbs_pct": mq(cbs_e * 100, 3),
+                    "ibs_uf_pct": mq(ibs_uf_e * 100, 3),
+                    "ibs_mun_pct": mq(ibs_mun_e * 100, 3),
+                    "iva_efetivo_pct": mq(iva_eff * 100, 3),
+                    "icms_rs": mq(icms_part[t], 2),
+                    "pis_cofins_rs": mq(pis_part[t], 2),
+                    "iva_debito_rs": mq(iva_debito[t], 2),
+                    "iva_credito_rs": mq(iva_credito_entradas[t] + iva_credito_ativo[t], 2),
+                    "iva_liquido_rs": mq(iva_liquido[t], 2),
+                    "deducao_total_rs": mq(deducoes_transicao[t], 2),
                 })
 
         # Tributo sobre o consumo efetivamente recolhido, conforme o regime de cálculo:
@@ -1204,12 +1205,12 @@ class FinancialViabilityDAG:
             tir_desc_mensal = ((1.0 + tir_desc_anual) ** (1.0 / 12.0)) - 1.0 if tir_desc_anual is not None and tir_desc_anual > -1.0 else None
             tir_por_horizonte.append({
                 "horizonte_anos": h,
-                "tir_periodo_pct": round(tir_h * 100.0, 2) if tir_h is not None else None,
-                "tir_anual_pct": round(tir_h_anual * 100.0, 2) if tir_h_anual is not None else None,
-                "tir_mensal_pct": round(tir_h_mensal * 100.0, 2) if tir_h_mensal is not None else None,
-                "tir_descontada_periodo_pct": round(tir_desc_h * 100.0, 2) if tir_desc_h is not None else None,
-                "tir_descontada_anual_pct": round(tir_desc_anual * 100.0, 2) if tir_desc_anual is not None else None,
-                "tir_descontada_mensal_pct": round(tir_desc_mensal * 100.0, 2) if tir_desc_mensal is not None else None,
+                "tir_periodo_pct": mq(tir_h * 100.0, 2) if tir_h is not None else None,
+                "tir_anual_pct": mq(tir_h_anual * 100.0, 2) if tir_h_anual is not None else None,
+                "tir_mensal_pct": mq(tir_h_mensal * 100.0, 2) if tir_h_mensal is not None else None,
+                "tir_descontada_periodo_pct": mq(tir_desc_h * 100.0, 2) if tir_desc_h is not None else None,
+                "tir_descontada_anual_pct": mq(tir_desc_anual * 100.0, 2) if tir_desc_anual is not None else None,
+                "tir_descontada_mensal_pct": mq(tir_desc_mensal * 100.0, 2) if tir_desc_mensal is not None else None,
                 "tir_status": tir_h_status,
                 "tir_descontada_status": tir_desc_h_status,
             })
@@ -1222,11 +1223,11 @@ class FinancialViabilityDAG:
             else inp.preco_venda_principal_kg
         )
         peo_kg_mes = [
-            round(peo_rs[t] / preco_medio / 12.0, 1) if preco_medio > 0 else 0.0
+            mq(peo_rs[t] / preco_medio / 12.0, 1) if preco_medio > 0 else 0.0
             for t in range(n_years)
         ]
         pef_kg_mes = [
-            round(pef_rs[t] / preco_medio / 12.0, 1) if preco_medio > 0 else 0.0
+            mq(pef_rs[t] / preco_medio / 12.0, 1) if preco_medio > 0 else 0.0
             for t in range(n_years)
         ]
 
@@ -1401,12 +1402,12 @@ class FinancialViabilityDAG:
                     else (ebitda[t] - ir_pago[t])
                 )
                 icsd_val = caixa_ebitda / servico_divida[t]
-                icsd_list.append(round(icsd_val, 2))
+                icsd_list.append(mq(icsd_val, 2))
             else:
                 icsd_list.append(None)
 
         icsd_validos = [x for x in icsd_list if x is not None]
-        media_icsd = round(sum(icsd_validos) / len(icsd_validos), 2) if icsd_validos else 0.0
+        media_icsd = mq(sum(icsd_validos) / len(icsd_validos), 2) if icsd_validos else 0.0
         status_aprovacao = (
             f"Alta Solvência (ICSD > {inp.dscr_minimo_politica:.2f}) — sinal positivo para a análise de crédito"
             if media_icsd >= inp.dscr_minimo_politica
@@ -1426,15 +1427,15 @@ class FinancialViabilityDAG:
             else list(cfads_antes_scr)
         )
         icsd_cfads_list = [
-            round(cfads[t] / servico_divida[t], 2) if servico_divida[t] > 0.01 else None
+            mq(cfads[t] / servico_divida[t], 2) if servico_divida[t] > 0.01 else None
             for t in range(n_years)
         ]
         icsd_cfads_validos = [x for x in icsd_cfads_list if x is not None]
-        media_icsd_cfads = round(sum(icsd_cfads_validos) / len(icsd_cfads_validos), 2) if icsd_cfads_validos else 0.0
+        media_icsd_cfads = mq(sum(icsd_cfads_validos) / len(icsd_cfads_validos), 2) if icsd_cfads_validos else 0.0
 
         icsd_capag_consolidado_list = (
             [
-                round(cfads_antes_scr[t] / (servico_divida[t] + servico_divida_previa[t]), 2)
+                mq(cfads_antes_scr[t] / (servico_divida[t] + servico_divida_previa[t]), 2)
                 if (servico_divida[t] + servico_divida_previa[t]) > 0.01
                 else None
                 for t in range(n_years)
@@ -1448,7 +1449,7 @@ class FinancialViabilityDAG:
         # (padrão-ouro project finance) quando disponível; senão a ICSD padrão.
         serie_dscr_politica = icsd_cfads_list if icsd_cfads_validos else icsd_list
         obs_dscr = [v for v in serie_dscr_politica if v is not None]
-        dscr_minimo_observado = round(min(obs_dscr), 2) if obs_dscr else 0.0
+        dscr_minimo_observado = mq(min(obs_dscr), 2) if obs_dscr else 0.0
         anos_abaixo_do_piso = [
             t + 1 for t, v in enumerate(serie_dscr_politica)
             if v is not None and v < inp.dscr_minimo_politica
@@ -1499,12 +1500,12 @@ class FinancialViabilityDAG:
                 "O regime efetivo do fluxo de caixa segue o parâmetro regime_tributario "
                 "('legado' reproduz a planilha auditada; demais aplicam o estatutário)."
             ),
-            "carga_ir_csll_referencia_legado_rs": [round(x, 2) for x in ir_legado_ref],
-            "irpj_csll_lucro_real_rs": [round(x, 2) for x in ir_lucro_real],
-            "irpj_csll_lucro_presumido_rs": [round(x, 2) for x in ir_lucro_presumido],
-            "irpj_csll_efetivo_rs": [round(csll[t] + irpj[t], 2) for t in range(n_years)],
-            "simples_anexo_ii_aliquota_efetiva_pct": [round(x * 100, 2) for x in simples_efetiva],
-            "das_simples_anexo_ii_rs": [round(x, 2) for x in das_simples],
+            "carga_ir_csll_referencia_legado_rs": [mq(x, 2) for x in ir_legado_ref],
+            "irpj_csll_lucro_real_rs": [mq(x, 2) for x in ir_lucro_real],
+            "irpj_csll_lucro_presumido_rs": [mq(x, 2) for x in ir_lucro_presumido],
+            "irpj_csll_efetivo_rs": [mq(csll[t] + irpj[t], 2) for t in range(n_years)],
+            "simples_anexo_ii_aliquota_efetiva_pct": [mq(x * 100, 2) for x in simples_efetiva],
+            "das_simples_anexo_ii_rs": [mq(x, 2) for x in das_simples],
             # Memória de apuração do ICMS (L7 — vault doc 15). No default
             # ("simplificado_legado") reproduz a convenção da planilha: crédito
             # de entradas à alíquota de vendas, sem CIAP e sem saldo credor.
@@ -1517,13 +1518,13 @@ class FinancialViabilityDAG:
                 "aliquota_icms_operacao_efetiva": aliquota_icms_operacao,
                 "fonte_aliquota_icms": fonte_aliquota_icms,
                 "aliquota_icms_compras_efetiva": aliquota_compras_icms,
-                "ciap_base_ativo_imobilizado_rs": round(ciap_base, 2),
-                "ciap_credito_mensal_rs": round(ciap_credito_mensal, 2),
-                "debito_vendas_rs": [round(x, 2) for x in icms_debito],
-                "credito_entradas_rs": [round(x, 2) for x in icms_credito_entradas],
-                "credito_ciap_rs": [round(x, 2) for x in icms_credito_ciap],
-                "recolher_rs": [round(x, 2) for x in icms_recolher],
-                "saldo_credor_rs": [round(x, 2) for x in saldo_credor_icms],
+                "ciap_base_ativo_imobilizado_rs": mq(ciap_base, 2),
+                "ciap_credito_mensal_rs": mq(ciap_credito_mensal, 2),
+                "debito_vendas_rs": [mq(x, 2) for x in icms_debito],
+                "credito_entradas_rs": [mq(x, 2) for x in icms_credito_entradas],
+                "credito_ciap_rs": [mq(x, 2) for x in icms_credito_ciap],
+                "recolher_rs": [mq(x, 2) for x in icms_recolher],
+                "saldo_credor_rs": [mq(x, 2) for x in saldo_credor_icms],
             },
             "observacao": (
                 "No Lucro Presumido, PIS/COFINS são cumulativos (3,65%) sem crédito; "
@@ -1593,11 +1594,11 @@ class FinancialViabilityDAG:
                 "aliquota_icms_interestadual": inp.aliquota_icms_interestadual,
                 "mva_utilizada": mva_utilizada,
                 "aplicavel": pct_inter > 0.0,
-                "rob_interestadual_rs": [round(x, 2) for x in rob_interestadual],
-                "base_st_rs": [round(x, 2) for x in base_st],
-                "icms_proprio_interestadual_rs": [round(x, 2) for x in icms_proprio_inter],
-                "icms_st_devido_rs": [round(x, 2) for x in icms_st_devido],
-                "icms_st_a_recolher_rs": [round(x, 2) for x in icms_st_a_recolher],
+                "rob_interestadual_rs": [mq(x, 2) for x in rob_interestadual],
+                "base_st_rs": [mq(x, 2) for x in base_st],
+                "icms_proprio_interestadual_rs": [mq(x, 2) for x in icms_proprio_inter],
+                "icms_st_devido_rs": [mq(x, 2) for x in icms_st_devido],
+                "icms_st_a_recolher_rs": [mq(x, 2) for x in icms_st_a_recolher],
                 "observacao": obs_st,
             }
             self._add_node("icms_st_rob_interestadual", rob_interestadual, ["rob", "pct_vendas_interestaduais"])
@@ -1613,7 +1614,7 @@ class FinancialViabilityDAG:
             {"periodo": "2029-2032", "cbs": "alíquota de referência", "ibs": "cresce na razão inversa", "icms_iss": "reduz a 9/10→6/10"},
             {"periodo": "2033", "cbs": "alíquota plena", "ibs": "alíquota plena", "icms_iss": "extintos"},
         ]
-        carga_consumo_atual_pct = round(
+        carga_consumo_atual_pct = mq(
             (sum(deducoes_vendas) / sum(rob) * 100.0) if sum(rob) > 0 else 0.0, 2
         )
         reforma_tributaria_consumo = {
@@ -1647,9 +1648,9 @@ class FinancialViabilityDAG:
                 "Fora do Anexo I: alíquota de referência do IVA dual, salvo redução setorial (Anexo VII: −60%)."
             ),
             "carga_consumo_atual_pct_rob": carga_consumo_atual_pct,
-            "carga_iva_dual_estimada_pct": 0.0 if cesta_basica else round(inp.aliquota_referencia_iva * 100, 2),
+            "carga_iva_dual_estimada_pct": 0.0 if cesta_basica else mq(inp.aliquota_referencia_iva * 100, 2),
             "impacto_estimado_na_deducao_pct": (
-                round(carga_consumo_atual_pct - (0.0 if cesta_basica else inp.aliquota_referencia_iva * 100), 2)
+                mq(carga_consumo_atual_pct - (0.0 if cesta_basica else inp.aliquota_referencia_iva * 100), 2)
             ),
             "nao_cumulatividade_plena": (
                 "O IVA dual permite crédito amplo (bens, serviços e ativo imobilizado) e devolução "
@@ -1702,18 +1703,18 @@ class FinancialViabilityDAG:
                             else "snapshot_rfb_municipio"
                         ),
                         "cenario_aliquota_iva": inp.cenario_aliquota_iva,
-                        "aliquota_referencia_efetiva": round(ref_iva_efetiva, 4),
+                        "aliquota_referencia_efetiva": mq(ref_iva_efetiva, 4),
                         "fonte_aliquota_referencia": fonte_ref_iva,
                         "split_referencia_premissa": {
-                            "cbs": round(split_iva_ref["cbs"], 4),
-                            "ibs_uf": round(split_iva_ref["ibs_uf"], 4),
-                            "ibs_mun": round(split_iva_ref["ibs_mun"], 4),
+                            "cbs": mq(split_iva_ref["cbs"], 4),
+                            "ibs_uf": mq(split_iva_ref["ibs_uf"], 4),
+                            "ibs_mun": mq(split_iva_ref["ibs_mun"], 4),
                             "pct_cbs_sobre_iva_ref": inp.pct_cbs_sobre_iva_ref,
                             "pct_ibs_mun_sobre_ibs": inp.pct_ibs_mun_sobre_ibs,
                             "nota": "Premissa modeladora (NT SERT/MF ~CBS 8,8–9% de 26,5%; TCU CBS 11,3%) — o split oficial aguarda a fixação da referência.",
                         },
                         "aliquota_icms_operacao": {
-                            "aliquota": round(aliquota_icms_operacao, 4),
+                            "aliquota": mq(aliquota_icms_operacao, 4),
                             "fonte": fonte_aliquota_icms,
                             "tabela": rtc_tables.ICMS_UF_MODAL_FONTE,
                         },
@@ -1745,63 +1746,63 @@ class FinancialViabilityDAG:
             s_ini = fin_total if t == 0 else saldo_devedor[t - 1]
             cronograma_divida.append({
                 "ano": t + 1,
-                "saldo_devedor_inicial_rs": round(s_ini, 2),
-                "amortizacao_principal_rs": round(amortizacao[t], 2),
-                "juros_fno_rs": round(juros_fin[t], 2),
-                "servico_total_divida_rs": round(amortizacao[t] + juros_fin[t], 2),
-                "saldo_devedor_final_rs": round(saldo_devedor[t], 2),
+                "saldo_devedor_inicial_rs": mq(s_ini, 2),
+                "amortizacao_principal_rs": mq(amortizacao[t], 2),
+                "juros_fno_rs": mq(juros_fin[t], 2),
+                "servico_total_divida_rs": mq(amortizacao[t] + juros_fin[t], 2),
+                "saldo_devedor_final_rs": mq(saldo_devedor[t], 2),
             })
 
         dre_detalhada = {
             "anos": list(range(1, n_years + 1)),
-            "receita_bruta_rs": [round(x, 2) for x in rob],
-            "deducoes_tributarias_rs": [round(x, 2) for x in deducoes_vendas],
-            "receita_liquida_rs": [round(x, 2) for x in rol_receita_liquida],
-            "custo_produtos_vendidos_rs": [round(x, 2) for x in cpv_total],
-            "lucro_bruto_rs": [round(x, 2) for x in lucro_bruto],
-            "despesas_operacionais_rs": [round(x, 2) for x in desp_operacionais],
-            "ebitda_lajida_rs": [round(x, 2) for x in ebitda],
-            "depreciacao_fiscal_rs": [round(x, 2) for x in depreciacao],
-            "juros_financiamento_fno_rs": [round(x, 2) for x in juros_fin],
-            "csll_rs": [round(x, 2) for x in csll],
-            "irpj_rs": [round(x, 2) for x in irpj],
-            "lucro_liquido_rs": [round(x, 2) for x in lucro_liquido],
+            "receita_bruta_rs": [mq(x, 2) for x in rob],
+            "deducoes_tributarias_rs": [mq(x, 2) for x in deducoes_vendas],
+            "receita_liquida_rs": [mq(x, 2) for x in rol_receita_liquida],
+            "custo_produtos_vendidos_rs": [mq(x, 2) for x in cpv_total],
+            "lucro_bruto_rs": [mq(x, 2) for x in lucro_bruto],
+            "despesas_operacionais_rs": [mq(x, 2) for x in desp_operacionais],
+            "ebitda_lajida_rs": [mq(x, 2) for x in ebitda],
+            "depreciacao_fiscal_rs": [mq(x, 2) for x in depreciacao],
+            "juros_financiamento_fno_rs": [mq(x, 2) for x in juros_fin],
+            "csll_rs": [mq(x, 2) for x in csll],
+            "irpj_rs": [mq(x, 2) for x in irpj],
+            "lucro_liquido_rs": [mq(x, 2) for x in lucro_liquido],
         }
 
         fluxo_caixa_detalhado = {
             "anos": list(range(1, n_years + 1)),
             # Memória de cálculo linha a linha (seção 5.7.1 do documento legado):
             # recebimentos A1-A6 e pagamentos B1-B4 desagregados.
-            "lucro_liquido_fc_rs": [round(x, 2) for x in lucro_liquido],
-            "depreciacao_fc_rs": [round(x, 2) for x in depreciacao],
-            "irpj_provisionado_fc_rs": [round(x, 2) for x in irpj],
-            "geracao_operacional_caixa_rs": [round(x, 2) for x in auto_geracao_caixa],
+            "lucro_liquido_fc_rs": [mq(x, 2) for x in lucro_liquido],
+            "depreciacao_fc_rs": [mq(x, 2) for x in depreciacao],
+            "irpj_provisionado_fc_rs": [mq(x, 2) for x in irpj],
+            "geracao_operacional_caixa_rs": [mq(x, 2) for x in auto_geracao_caixa],
             "financiamento_fixo_fc_rs": [
-                round(fin_total - fin_giro_assoc, 2) if t == 0 else 0.0
+                mq(fin_total - fin_giro_assoc, 2) if t == 0 else 0.0
                 for t in range(n_years)
             ],
             "var_cap_giro_liberacao_fc_rs": [
-                round(max(0.0, -var_cap_giro[t]), 2) for t in range(n_years)
+                mq(max(0.0, -var_cap_giro[t]), 2) for t in range(n_years)
             ],
             "aporte_proprio_fc_rs": [
-                round(aporte_proprio_total, 2) if t == 0 else 0.0
+                mq(aporte_proprio_total, 2) if t == 0 else 0.0
                 for t in range(n_years)
             ],
-            "recebimentos_totais_fc_rs": [round(x, 2) for x in recebimentos_fc],
+            "recebimentos_totais_fc_rs": [mq(x, 2) for x in recebimentos_fc],
             "aquisicao_ativo_fixo_fc_rs": [
-                round(inv_fixo_total + custo_projeto_total, 2) if t == 0 else 0.0
+                mq(inv_fixo_total + custo_projeto_total, 2) if t == 0 else 0.0
                 for t in range(n_years)
             ],
-            "amortizacao_fc_rs": [round(x, 2) for x in amortizacao],
+            "amortizacao_fc_rs": [mq(x, 2) for x in amortizacao],
             "var_cap_giro_aplicacao_fc_rs": [
-                round(max(0.0, var_cap_giro[t]), 2) for t in range(n_years)
+                mq(max(0.0, var_cap_giro[t]), 2) for t in range(n_years)
             ],
-            "pagamentos_totais_fc_rs": [round(x, 2) for x in pagamentos_fc],
-            "ir_pago_rs": [round(x, 2) for x in ir_pago],
-            "csll_pago_rs": [round(x, 2) for x in csll_pago],
-            "saldo_caixa_liquido_anual_rs": [round(x, 2) for x in saldo_caixa],
+            "pagamentos_totais_fc_rs": [mq(x, 2) for x in pagamentos_fc],
+            "ir_pago_rs": [mq(x, 2) for x in ir_pago],
+            "csll_pago_rs": [mq(x, 2) for x in csll_pago],
+            "saldo_caixa_liquido_anual_rs": [mq(x, 2) for x in saldo_caixa],
             "saldo_caixa_acumulado_rs": [
-                round(sum(saldo_caixa[: t + 1]), 2) for t in range(n_years)
+                mq(sum(saldo_caixa[: t + 1]), 2) for t in range(n_years)
             ],
         }
 
@@ -1810,25 +1811,25 @@ class FinancialViabilityDAG:
         # custos como percentual da receita e a MC que alimenta PEO/PEF.
         analise_vertical = {
             "anos": list(range(1, n_years + 1)),
-            "rob_rs": [round(x, 2) for x in rob],
-            "custos_variaveis_rs": [round(x, 2) for x in custos_variaveis_anual],
+            "rob_rs": [mq(x, 2) for x in rob],
+            "custos_variaveis_rs": [mq(x, 2) for x in custos_variaveis_anual],
             "custos_variaveis_pct_rob": [
-                round(custos_variaveis_anual[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
+                mq(custos_variaveis_anual[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
                 for t in range(n_years)
             ],
-            "custos_fixos_rs": [round(x, 2) for x in custos_fixos_anual],
+            "custos_fixos_rs": [mq(x, 2) for x in custos_fixos_anual],
             "custos_fixos_pct_rob": [
-                round(custos_fixos_anual[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
+                mq(custos_fixos_anual[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
                 for t in range(n_years)
             ],
-            "margem_contribuicao_rs": [round(x, 2) for x in margem_contribuicao],
+            "margem_contribuicao_rs": [mq(x, 2) for x in margem_contribuicao],
             "margem_contribuicao_pct_rob": [
-                round(margem_contribuicao[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
+                mq(margem_contribuicao[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
                 for t in range(n_years)
             ],
-            "lucro_operacional_rs": [round(x, 2) for x in lucro_op_liquido],
+            "lucro_operacional_rs": [mq(x, 2) for x in lucro_op_liquido],
             "lucro_operacional_pct_rob": [
-                round(lucro_op_liquido[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
+                mq(lucro_op_liquido[t] / rob[t] * 100.0, 2) if rob[t] > 0 else 0.0
                 for t in range(n_years)
             ],
         }
@@ -1842,19 +1843,19 @@ class FinancialViabilityDAG:
         solvencia_bancaria = {
             "icsd_ano_a_ano": icsd_list,
             "media_icsd": media_icsd,
-            "cfads_rs": [round(x, 2) for x in cfads],
+            "cfads_rs": [mq(x, 2) for x in cfads],
             "icsd_cfads_ano_a_ano": icsd_cfads_list,
             "media_icsd_cfads": media_icsd_cfads,
             "politica": politica_dscr,
             "parecer_solvencia_comite": status_aprovacao,
-            "margem_ebitda_media_pct": round(sum(margens_ebitda) / len(margens_ebitda) * 100.0, 1) if margens_ebitda else 0.0,
-            "margem_liquida_media_pct": round(sum(margens_liquidas) / len(margens_liquidas) * 100.0, 1) if margens_liquidas else 0.0,
-            "invariante_usos_fontes_residuo_rs": round(abs(usos_totais - (fin_total + rec_terceiros_giro + aporte_proprio_total)), 4),
+            "margem_ebitda_media_pct": mq(sum(margens_ebitda) / len(margens_ebitda) * 100.0, 1) if margens_ebitda else 0.0,
+            "margem_liquida_media_pct": mq(sum(margens_liquidas) / len(margens_liquidas) * 100.0, 1) if margens_liquidas else 0.0,
+            "invariante_usos_fontes_residuo_rs": mq(abs(usos_totais - (fin_total + rec_terceiros_giro + aporte_proprio_total)), 4),
             **(
                 {
                     "deducao_scr_ativa": True,
-                    "cfads_antes_scr_rs": [round(x, 2) for x in cfads_antes_scr],
-                    "servico_divida_previa_scr_rs": [round(x, 2) for x in servico_divida_previa],
+                    "cfads_antes_scr_rs": [mq(x, 2) for x in cfads_antes_scr],
+                    "servico_divida_previa_scr_rs": [mq(x, 2) for x in servico_divida_previa],
                     "icsd_capag_consolidado_ano_a_ano": icsd_capag_consolidado_list,
                 }
                 if deducao_scr_ativa
@@ -1955,19 +1956,19 @@ class FinancialViabilityDAG:
 
         out = {
             "resumo_investimento": {
-                "inv_fixo_total_rs": round(inv_fixo_total, 2),
-                "inv_total_empreendimento_rs": round(inv_total_empreendimento, 2),
-                "financiamento_fomento_rs": round(fin_total, 2),
-                "carta_consulta_total_rs": round(inv_a_realizar + custo_projeto_total + fin_giro_assoc, 2),
+                "inv_fixo_total_rs": mq(inv_fixo_total, 2),
+                "inv_total_empreendimento_rs": mq(inv_total_empreendimento, 2),
+                "financiamento_fomento_rs": mq(fin_total, 2),
+                "carta_consulta_total_rs": mq(inv_a_realizar + custo_projeto_total + fin_giro_assoc, 2),
             },
             "projecao_anual": {
-                "rob_rs": [round(x, 2) for x in rob],
-                "cpv_rs": [round(x, 2) for x in cpv_total],
-                "lucro_liquido_rs": [round(x, 2) for x in lucro_liquido],
-                "saldo_caixa_livre_rs": [round(x, 2) for x in saldo_caixa],
-                "peo_rs": [round(x, 2) for x in peo_rs],
-                "pef_rs": [round(x, 2) for x in pef_rs],
-                "necessidade_giro_rs": [round(x, 2) for x in necessidades_giro],
+                "rob_rs": [mq(x, 2) for x in rob],
+                "cpv_rs": [mq(x, 2) for x in cpv_total],
+                "lucro_liquido_rs": [mq(x, 2) for x in lucro_liquido],
+                "saldo_caixa_livre_rs": [mq(x, 2) for x in saldo_caixa],
+                "peo_rs": [mq(x, 2) for x in peo_rs],
+                "pef_rs": [mq(x, 2) for x in pef_rs],
+                "necessidade_giro_rs": [mq(x, 2) for x in necessidades_giro],
             },
             "dre_detalhada": dre_detalhada,
             "fluxo_caixa_detalhado": fluxo_caixa_detalhado,
@@ -1976,10 +1977,10 @@ class FinancialViabilityDAG:
             "cronograma_mensal_divida": cronograma_mensal,
             "solvencia_bancaria": solvencia_bancaria,
             "embalagem_detalhada": {
-                "saco_vacuo_30kg_rs": [round((0.70 * q / 30.0) * 0.98, 2) for q in qtd_produzida],
-                "saco_1kg_rs": [round((0.30 * q) * 0.12, 2) for q in qtd_produzida],
-                "caixa_papelao_rs": [round((q / 30.0) * 1.50, 2) for q in qtd_produzida],
-                "custo_total_rs": [round(x, 2) for x in custo_emb],
+                "saco_vacuo_30kg_rs": [mq((0.70 * q / 30.0) * 0.98, 2) for q in qtd_produzida],
+                "saco_1kg_rs": [mq((0.30 * q) * 0.12, 2) for q in qtd_produzida],
+                "caixa_papelao_rs": [mq((q / 30.0) * 1.50, 2) for q in qtd_produzida],
+                "custo_total_rs": [mq(x, 2) for x in custo_emb],
             },
             "capa_documento": {
                 "programa_fomento": inp.programa_fomento,
@@ -2003,16 +2004,16 @@ class FinancialViabilityDAG:
                 "folha_indireta_anual_rs": inp.folha_indireta_anual_rs,
             },
             "capital_giro_detalhado": {
-                "caixa_minimo_rs": [round(x, 2) for x in caixa_minimo],
-                "financiamento_vendas_rs": [round(x, 2) for x in financ_vendas],
-                "estoque_materia_prima_rs": [round(x, 2) for x in estoque_mp],
-                "estoque_material_secundario_rs": [round(x, 2) for x in estoque_ms],
-                "estoque_produto_acabado_rs": [round(x, 2) for x in estoque_pa],
-                "credito_fornecedores_rs": [round(x, 2) for x in cred_fornec],
-                "desconto_duplicatas_rs": [round(x, 2) for x in desc_duplicatas],
-                "impostos_a_recolher_rs": [round(x, 2) for x in impostos_giro],
-                "fco_capital_giro_associado_rs": [round(x, 2) for x in fco_giro_recurso],
-                "capital_giro_proprio_rs": [round(x, 2) for x in cap_giro_proprio],
+                "caixa_minimo_rs": [mq(x, 2) for x in caixa_minimo],
+                "financiamento_vendas_rs": [mq(x, 2) for x in financ_vendas],
+                "estoque_materia_prima_rs": [mq(x, 2) for x in estoque_mp],
+                "estoque_material_secundario_rs": [mq(x, 2) for x in estoque_ms],
+                "estoque_produto_acabado_rs": [mq(x, 2) for x in estoque_pa],
+                "credito_fornecedores_rs": [mq(x, 2) for x in cred_fornec],
+                "desconto_duplicatas_rs": [mq(x, 2) for x in desc_duplicatas],
+                "impostos_a_recolher_rs": [mq(x, 2) for x in impostos_giro],
+                "fco_capital_giro_associado_rs": [mq(x, 2) for x in fco_giro_recurso],
+                "capital_giro_proprio_rs": [mq(x, 2) for x in cap_giro_proprio],
             },
             "analise_regime_tributario": analise_regime_tributario,
             "reforma_tributaria_consumo": reforma_tributaria_consumo,
@@ -2023,16 +2024,16 @@ class FinancialViabilityDAG:
             "analise_estresse": analise_estresse,
             "trilha_auditoria": trilha_auditoria,
             "indicadores_viabilidade": {
-                "vp_fluxos_descontados_rs": round(vp_fluxos, 2),
-                "vpl_liquido_12aa_rs": round(vpl_liquido, 2),
-                "tir_interna_6_anos_pct": round(tir_periodo_6y * 100.0, 2) if tir_periodo_6y is not None else None,
+                "vp_fluxos_descontados_rs": mq(vp_fluxos, 2),
+                "vpl_liquido_12aa_rs": mq(vpl_liquido, 2),
+                "tir_interna_6_anos_pct": mq(tir_periodo_6y * 100.0, 2) if tir_periodo_6y is not None else None,
                 "tir_status": tir_status,
-                "tir_raizes_pct": [round(r_ * 100.0, 2) for r_ in raizes_tir],
-                "tir_projeto_fcff_pct": round(tir_projeto_fcff * 100.0, 2) if tir_projeto_fcff is not None else None,
-                "tir_acionista_fcfe_pct": round(tir_acionista_fcfe * 100.0, 2) if tir_acionista_fcfe is not None else None,
+                "tir_raizes_pct": [mq(r_ * 100.0, 2) for r_ in raizes_tir],
+                "tir_projeto_fcff_pct": mq(tir_projeto_fcff * 100.0, 2) if tir_projeto_fcff is not None else None,
+                "tir_acionista_fcfe_pct": mq(tir_acionista_fcfe * 100.0, 2) if tir_acionista_fcfe is not None else None,
                 "tir_por_horizonte": tir_por_horizonte,
-                "payback_descontado_anos": round(payback_descontado_anos, 2) if payback_descontado_anos is not None else None,
-                "payback_descontado_meses": round(payback_descontado_anos * 12.0, 1) if payback_descontado_anos is not None else None,
+                "payback_descontado_anos": mq(payback_descontado_anos, 2) if payback_descontado_anos is not None else None,
+                "payback_descontado_meses": mq(payback_descontado_anos * 12.0, 1) if payback_descontado_anos is not None else None,
                 "payback_status": payback_status,
                 "alertas_viabilidade": alertas_viabilidade,
                 "tir_payback_descricao": tir_payback_descricao,
@@ -2040,17 +2041,17 @@ class FinancialViabilityDAG:
                 "pef_equivalente_kg_mes": pef_kg_mes,
             },
             "usos_e_fontes": {
-                "usos_total_rs": round(usos_totais, 2),
-                "financiamento_fomento_rs": round(fin_total, 2),
-                "recursos_terceiros_giro_rs": round(rec_terceiros_giro, 2),
-                "recursos_proprios_rs": round(aporte_proprio_total, 2),
-                "fontes_total_rs": round(fin_total + rec_terceiros_giro + aporte_proprio_total, 2),
+                "usos_total_rs": mq(usos_totais, 2),
+                "financiamento_fomento_rs": mq(fin_total, 2),
+                "recursos_terceiros_giro_rs": mq(rec_terceiros_giro, 2),
+                "recursos_proprios_rs": mq(aporte_proprio_total, 2),
+                "fontes_total_rs": mq(fin_total + rec_terceiros_giro + aporte_proprio_total, 2),
             },
             "usos_fontes_split_realizado": {
-                "usos_realizado_rs": round(inp.terreno_realizado_rs, 2),
-                "usos_a_realizar_rs": round(usos_totais - inp.terreno_realizado_rs, 2),
-                "fontes_realizado_rs": round(inp.terreno_realizado_rs, 2),
-                "fontes_a_realizar_rs": round(fin_total + rec_terceiros_giro + aporte_proprio_total - inp.terreno_realizado_rs, 2),
+                "usos_realizado_rs": mq(inp.terreno_realizado_rs, 2),
+                "usos_a_realizar_rs": mq(usos_totais - inp.terreno_realizado_rs, 2),
+                "fontes_realizado_rs": mq(inp.terreno_realizado_rs, 2),
+                "fontes_a_realizar_rs": mq(fin_total + rec_terceiros_giro + aporte_proprio_total - inp.terreno_realizado_rs, 2),
             },
             "enquadramento_e_financiadores": legal.match_financing_lines(
                 uf=inp.uf,
@@ -2076,17 +2077,17 @@ class FinancialViabilityDAG:
                 "regime_tributario_efetivo": inp.regime_tributario,
                 "regime_consumo_efetivo": inp.regime_consumo,
                 "metodo_tma": inp.metodo_tma,
-                "tma_efetiva_aa": round(tma, 4),
+                "tma_efetiva_aa": mq(tma, 4),
                 # Convenções vigentes da auditoria científica (vault doc 15, L2/L3/L7)
                 "csll_em_caixa": inp.csll_em_caixa,
                 "pro_labore_classificacao": inp.pro_labore_classificacao,
                 "icms_credito_detalhado": inp.icms_credito_detalhado,
-                "aliquota_icms_compras_efetiva": round(aliquota_compras_icms, 4),
+                "aliquota_icms_compras_efetiva": mq(aliquota_compras_icms, 4),
                 # TRIB-5 / F2 (opt-in): convenções do modo de transição do
                 # IVA dual — alíquota de ICMS derivada da UF e blend por
                 # ano civil. Inativo: fonte registrada é o input manual.
                 "iva_transicao_ativa": transicao_ativa,
-                "aliquota_icms_operacao_efetiva": round(aliquota_icms_operacao, 4),
+                "aliquota_icms_operacao_efetiva": mq(aliquota_icms_operacao, 4),
                 "fonte_aliquota_icms": fonte_aliquota_icms,
                 "ano_inicio_operacao": ano_inicio,
                 "codigo_ibge_municipio": codigo_ibge_resolvido,
@@ -2102,9 +2103,9 @@ class FinancialViabilityDAG:
                 ),
                 "custo_capital": {
                     "custo_equity_anual": inp.custo_equity_anual,
-                    "custo_divida_pos_imposto_aa": round(custo_divida_pos_imposto, 4),
-                    "peso_equity": round(w_equity, 4),
-                    "peso_divida": round(w_divida, 4),
+                    "custo_divida_pos_imposto_aa": mq(custo_divida_pos_imposto, 4),
+                    "peso_equity": mq(w_equity, 4),
+                    "peso_divida": mq(w_divida, 4),
                 },
                 "nos_calculados": len(self.nodes),
                 "arestas_ativas": len(self.edges),
@@ -2407,11 +2408,11 @@ class FinancialViabilityDAG:
                     # a amplitude do Tornado com valores artificiais.
                     continue
                 curve.append({
-                    "variacao_pct": round(var * 100, 1),
-                    "param_valor": round(new_val, 4),
-                    "vpl_rs": round(vpl, 2),
-                    "tir_pct": round(tir, 2) if tir is not None else None,
-                    "payback_anos": round(payback, 2) if payback is not None else None,
+                    "variacao_pct": mq(var * 100, 1),
+                    "param_valor": mq(new_val, 4),
+                    "vpl_rs": mq(vpl, 2),
+                    "tir_pct": mq(tir, 2) if tir is not None else None,
+                    "payback_anos": mq(payback, 2) if payback is not None else None,
                 })
                 vpls.append(vpl)
 
@@ -2431,10 +2432,10 @@ class FinancialViabilityDAG:
                 "parametro": param,
                 "label": param_catalog[param],
                 "valor_base": base_val,
-                "amplitude_vpl_rs": round(amplitude, 2),
-                "elasticidade": round(elasticidade, 3),
-                "vpl_min": round(min_vpl, 2),
-                "vpl_max": round(max_vpl, 2),
+                "amplitude_vpl_rs": mq(amplitude, 2),
+                "elasticidade": mq(elasticidade, 3),
+                "vpl_min": mq(min_vpl, 2),
+                "vpl_max": mq(max_vpl, 2),
                 "curva": curve,
             })
 
@@ -2442,9 +2443,9 @@ class FinancialViabilityDAG:
 
         return {
             "base": {
-                "vpl_rs": round(base_vpl, 2),
-                "tir_pct": round(base_tir, 2) if base_tir is not None else None,
-                "payback_anos": round(base_payback, 2) if base_payback is not None else None,
+                "vpl_rs": mq(base_vpl, 2),
+                "tir_pct": mq(base_tir, 2) if base_tir is not None else None,
+                "payback_anos": mq(base_payback, 2) if base_payback is not None else None,
             },
             "tornado_ranking": tornado_data,
         }
@@ -2535,27 +2536,27 @@ class FinancialViabilityDAG:
             b_end = b_start + bucket_size
             count = sum(1 for v in vpl_samples if b_start <= v < b_end or (i == 9 and v == b_end))
             buckets.append({
-                "faixa_inicio": round(b_start, 2),
-                "faixa_fim": round(b_end, 2),
+                "faixa_inicio": mq(b_start, 2),
+                "faixa_fim": mq(b_end, 2),
                 "frequencia": count,
-                "pct": round((count / n) * 100, 1),
+                "pct": mq((count / n) * 100, 1),
             })
 
         return {
             "iteracoes": n,
-            "vpl_base_rs": round(base_vpl, 2),
-            "media_vpl_rs": round(media_vpl, 2),
-            "desvio_padrao_rs": round(desvio_padrao, 2),
-            "probabilidade_vpl_positivo_pct": round(prob_sucesso, 2),
-            "value_at_risk_95_rs": round(var_95_rs, 2),
+            "vpl_base_rs": mq(base_vpl, 2),
+            "media_vpl_rs": mq(media_vpl, 2),
+            "desvio_padrao_rs": mq(desvio_padrao, 2),
+            "probabilidade_vpl_positivo_pct": mq(prob_sucesso, 2),
+            "value_at_risk_95_rs": mq(var_95_rs, 2),
             "percentis": {
-                "p5": round(p5, 2),
-                "p10": round(p10, 2),
-                "p25": round(p25, 2),
-                "p50_mediana": round(p50, 2),
-                "p75": round(p75, 2),
-                "p90": round(p90, 2),
-                "p95": round(p95, 2),
+                "p5": mq(p5, 2),
+                "p10": mq(p10, 2),
+                "p25": mq(p25, 2),
+                "p50_mediana": mq(p50, 2),
+                "p75": mq(p75, 2),
+                "p90": mq(p90, 2),
+                "p95": mq(p95, 2),
             },
             "histograma": buckets,
         }

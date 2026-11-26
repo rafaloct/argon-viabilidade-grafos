@@ -488,7 +488,7 @@
       "verificacao": "pytest 944 passed (39 novos em test_bot_brain.py); self-test golden master intacto; smoke local :8944 — /bot/reply FNO (extrativo c/ fonte), handoff pedido_humano, baixa_confianca, PII mascarada, governance spend US$ 0"
     }
   ],
-  "ultima_atualizacao": "2026-11-23T23:52:35Z",
+  "ultima_atualizacao": "2026-11-26",
   "notas": [
     "Fase 1 do blueprint IA no develop: src/guardrails.py (Token Binding {{NODE:chave[:fmt]}}, Numeric Leak Detector, pseudonimizacao LGPD, detect_inherited_defaults), src/ai_flows.py (compose_memorial: 5 secoes de comite de credito, fonte template/llm conforme GOOGLE_API_KEY), POST /projects/memorial-ia, ?narrative=ai nos documentos, alertas_integridade em /projects/evaluate, SUPABASE_SERVICE_ROLE_KEY preferencial em db.py. 260 testes verdes (17 novos). Documentado em docs/vault/19_CAMADA_IA_GUARDRAILS_E_MEMORIAL_TECNICO.md.",
     "Renumeracao: M84 pertence a Oficina P0 (m84_oficina_p0, commit a6f165e, ja na main); o snapshot dos 139 municipios virou M85 e o feed live de oportunidades virou M86. Commits ea35787/fe83664/085056f/778d182 trazem os rotulos antigos M84/M85 nas mensagens."
@@ -1124,5 +1124,26 @@
     "nota_colaboracao": "Implementacao iniciada por agente agy concorrente (ciclo 5 do loop-agy, quota esgotada 429 antes do commit); concluida e validada por Devin — mesmo working tree, stage cirurgico (loop-agy.sh e logs/ fora do commit)",
     "pendente_avaliacao": "GET /pagamentos/taxa-elaboracao/{project_id} le a linha projects por UUID sem auth (retorna apenas status+payment_id do checkout — fatia estreita, possivelmente produtor-facing por desenho); registrar como candidata de endurecimento futuro junto com /proposals/*",
     "commit": "6793a4e"
+  },
+  "fila_parity_01_half_even_python_java_corpus_diferencial": {
+    "escopo": "FILA-PARITY-01 (fila, P1 #backend) — padronizar arredondamento HALF_EVEN entre motor Python (src/engine.py, float + round() binario) e core Java (BigDecimal DECIMAL128); corpus diferencial hypothesis+jqwik nos presets TO + bordas 0.005/0.015 + inversoes de sinal; /health/parity com taxonomia de diffs.",
+    "causa_raiz": [
+      "Python arredondava com round() float (banker's rounding binario, mas sem Decimal) enquanto Java usava RoundingMode.HALF_UP — divergencia em empates .xx5 e em cadeias onde ruido f64 atravessa a fronteira de empate (preset mel_abelhas: 28602.774999999994 vs 28602.775 exato)",
+      "Decimal(float) proibido: captura o erro binario; Decimal(str(x)) espelha BigDecimal.valueOf(double)"
+    ],
+    "entregue": [
+      "src/money.py: MONEY_CTX(prec=28, ROUND_HALF_EVEN) = MathContext.DECIMAL128+HALF_EVEN; to_decimal via str(); q()/quantize_dec com precisao dimensionada por expoente ajustado (setScale nunca falha, tolera VPL ~1e30); snap_to_tie rebate ruido f64 colado a empates .xx5 (janela max(|d|e-15,1e-10), teto ~1e9); F64_CENTAVO_LIMIT=9e12",
+      "src/engine.py: 178 call sites round(x,n)->mq(x,n) (verificado por AST); alias mq evita colisao com var de loop q em comprehensions",
+      "backend-java: HALF_UP->HALF_EVEN em FcoCalculationEngineService(R2), LegalFramingService(pct/r2) e helpers do DutyCharqueGoldenMasterTest; pom.xml += jqwik 1.9.3 (ultima linha sem clausula anti-AI do 1.10.x)",
+      "src/parity_metrics.py: PARITY_MONETARY_PATHS (29 paths), extract_path(a.b[i]), format_money com sentinela BEYOND_F64 (|v|>9e12 centavos nao representaveis em double)",
+      "scripts/generate_parity_corpus.py + tests/parity/parity_corpus.jsonl: 69 casos x 29 paths = 2001 checagens (10 presets TO, 25 boundary_edge .005/.015/dizimas/prazos, 10 sign_inversion, 24 hypothesis_random derandomize)",
+      "tests/test_parity_corpus.py: replay exaustivo + leis HALF_EVEN (bordas exatas, banimento de Decimal(float), idempotencia, simetria, property vs Decimal(str))",
+      "ParityCorpusReplayTest.java: replay 69/69 paridade 0.00; HalfEvenRoundingPropertiesTest.java (jqwik): bordas parametrizadas + leis + invariante usos==fontes",
+      "src/java_bridge.py: taxonomia de diffs (missing_field/type_mismatch/tie_drift/sub_centavo_drift/centavo_drift/material_diff/beyond_f64_range) agregada em _PARITY_STATS.diff_taxonomy + last_diffs expostos em GET /health/parity",
+      "requirements-dev.txt += hypothesis>=6.100,<7; .gitignore += backend-java/.jqwik-database/"
+    ],
+    "evidencias": "pytest -q => 1917 passed (+96 novos); python -m src.cli --self-test => exit 0 (Golden Master intacto: VPL corrigido 417339.34 / legado 457413.06 / residuo 0.00); mvnw test => exit 0 (ParityCorpusReplayTest 69/69 paridade 0.00, golden dual-mode, jqwik)",
+    "consumo_aws": "US$ 0 (trabalho 100% deterministico offline; sem Bedrock/Textract/S3)",
+    "commit": "d22bec7"
   }
 }

@@ -16,9 +16,12 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
+from decimal import Decimal
+
 import httpx
 
 from src import db
+from src.money import F64_CENTAVO_LIMIT, to_decimal
 
 _log = logging.getLogger(__name__)
 
@@ -48,6 +51,28 @@ SHARED_TOP_KEYS = (
     "trilha_auditoria",
 )
 
+# Taxonomia de diffs do contrato de paridade (FILA-PARITY-01). Toda discrepância
+# carrega ``type`` (estrutural) e, para ``value_diff``, ``rounding_class``:
+#   tie_drift         — |diff| ≤ ~1 centavo com um dos lados colado a um empate
+#                       .xx5 (ruído de acumulação f64; classe encontrada pelo
+#                       corpus no preset mel_abelhas antes do snap de empate)
+#   sub_centavo_drift — |diff| ≤ ~1 centavo sem evidência de empate
+#   centavo_drift     — 0.01 < |diff| ≤ 0.05
+#   material_diff     — |diff| > 0.05 (divergência real de fórmula/contrato)
+#   beyond_f64_range  — |valor| > 9e12: centavos não representáveis em double;
+#                       o gate 0.00 não se aplica (sentinela BEYOND_F64 do corpus)
+#   missing_field     — bloco compartilhado ausente no payload Java
+#   type_mismatch     — bloco presente com tipo JSON divergente entre os motores
+DIFF_CLASSES = (
+    "tie_drift",
+    "sub_centavo_drift",
+    "centavo_drift",
+    "material_diff",
+    "beyond_f64_range",
+    "missing_field",
+    "type_mismatch",
+)
+
 _PARITY_STATS: dict[str, Any] = {
     "total_runs": 0,
     "passed_runs": 0,
@@ -56,6 +81,8 @@ _PARITY_STATS: dict[str, Any] = {
     "persist_errors": 0,
     "last_diff_rs": 0.0,
     "last_status": "IDLE",
+    "diff_taxonomy": {c: 0 for c in DIFF_CLASSES},
+    "last_diffs": [],
 }
 
 
@@ -88,6 +115,39 @@ def is_java_primary() -> bool:
     return bool(get_java_core_url()) and os.getenv("JAVA_EVALUATE_PRIMARY", "false").lower() == "true"
 
 
+def _json_type(v: Any) -> str:
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "bool"
+    if isinstance(v, dict):
+        return "dict"
+    if isinstance(v, list):
+        return "list"
+    if isinstance(v, (int, float)):
+        return "number"
+    return "str"
+
+
+def _classify_value_diff(p_val: float, j_val: float, diff: float) -> str:
+    """Classe de arredondamento de uma divergência monetária (ver DIFF_CLASSES)."""
+    if max(abs(p_val), abs(j_val)) > float(F64_CENTAVO_LIMIT):
+        return "beyond_f64_range"
+    if diff <= TOLERANCE_RS + 0.005:
+        # Valores reportados já vêm quantizados a 2dp: um desacordo de 1 centavo
+        # em que a média dos dois lados é um empate .xx5 exato é a assinatura do
+        # "tie drift" — os motores arredondaram o mesmo empate para lados
+        # opostos (ruído de acumulação float no lado Python).
+        tie_unit = Decimal("0.005")
+        mid = (to_decimal(p_val) + to_decimal(j_val)) / 2
+        if mid / tie_unit == (mid / tie_unit).to_integral_value():
+            return "tie_drift"
+        return "sub_centavo_drift"
+    if diff <= 0.05:
+        return "centavo_drift"
+    return "material_diff"
+
+
 def compare_evaluation_payloads(
     py_res: dict[str, Any],
     java_res: dict[str, Any],
@@ -95,12 +155,24 @@ def compare_evaluation_payloads(
 ) -> dict[str, Any]:
     discrepancies: list[dict[str, Any]] = []
     matched_keys = 0
+    taxonomy = {c: 0 for c in DIFF_CLASSES}
 
     for key in SHARED_TOP_KEYS:
         if key not in java_res:
-            discrepancies.append({"key": key, "issue": "missing_in_java"})
+            discrepancies.append({"key": key, "issue": "missing_in_java", "type": "missing_field"})
+            taxonomy["missing_field"] += 1
             continue
         matched_keys += 1
+        py_t, jv_t = _json_type(py_res.get(key)), _json_type(java_res.get(key))
+        if py_t != jv_t:
+            discrepancies.append({
+                "key": key,
+                "issue": "type_mismatch",
+                "type": "type_mismatch",
+                "python_type": py_t,
+                "java_type": jv_t,
+            })
+            taxonomy["type_mismatch"] += 1
 
     py_vpl = float(py_res.get("indicadores_viabilidade", {}).get("vpl_liquido_12aa_rs", 0.0))
     jv_vpl = float(java_res.get("indicadores_viabilidade", {}).get("vpl_liquido_12aa_rs", 0.0))
@@ -116,18 +188,23 @@ def compare_evaluation_payloads(
     ):
         diff = abs(p_val - j_val)
         if diff > tolerance:
+            klass = _classify_value_diff(p_val, j_val, diff)
             discrepancies.append({
                 "metric": metric,
+                "type": "value_diff",
+                "rounding_class": klass,
                 "python": p_val,
                 "java": j_val,
                 "diff_rs": round(diff, 4),
             })
+            taxonomy[klass] += 1
 
     passed = len(discrepancies) == 0
     return {
         "parity_passed": passed,
         "shared_keys_checked": len(SHARED_TOP_KEYS),
         "shared_keys_matched": matched_keys,
+        "diff_taxonomy": taxonomy,
         "python_vpl_rs": py_vpl,
         "java_vpl_rs": jv_vpl,
         "vpl_diff_rs": round(abs(py_vpl - jv_vpl), 4),
@@ -167,6 +244,10 @@ def record_parity_run(report: dict[str, Any], latency_ms: float | None = None) -
     _PARITY_STATS["last_status"] = "PASS" if passed else "FAIL"
     _PARITY_STATS["last_latency_ms"] = latency_ms
     _PARITY_STATS["last_run_at"] = datetime.now(timezone.utc).isoformat()
+    _PARITY_STATS["last_diffs"] = list(report.get("discrepancies") or [])[:50]
+    for klass, n in (report.get("diff_taxonomy") or {}).items():
+        if klass in _PARITY_STATS["diff_taxonomy"]:
+            _PARITY_STATS["diff_taxonomy"][klass] += int(n)
     if not passed:
         _log.warning("java_bridge parity FAIL: %s", report.get("discrepancies"))
 

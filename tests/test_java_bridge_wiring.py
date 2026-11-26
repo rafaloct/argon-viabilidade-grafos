@@ -170,6 +170,67 @@ def test_persist_parity_audit_log_uses_service_role_and_staging_schema(monkeypat
     assert "usos_diff_rs" not in row
 
 
+def test_compare_payloads_diff_taxonomy():
+    py = {
+        "indicadores_viabilidade": {"vpl_liquido_12aa_rs": 100.0},
+        "usos_e_fontes": {"usos_total_rs": 200.0, "financiamento_fomento_rs": 50.0},
+        "resumo_investimento": {"inv_fixo_total_rs": 1.0},
+        "dre_detalhada": {"anos": [1]},
+    }
+    jv = {
+        "indicadores_viabilidade": {"vpl_liquido_12aa_rs": 100.0},
+        "usos_e_fontes": {"usos_total_rs": 200.0, "financiamento_fomento_rs": 50.0},
+        "resumo_investimento": ["lista", "no", "lugar", "de", "dict"],
+        # dre_detalhada ausente -> missing_field
+    }
+    rep = java_bridge.compare_evaluation_payloads(py, jv)
+    assert rep["parity_passed"] is False
+    # 22 chaves compartilhadas - 3 presentes no payload Java
+    assert rep["diff_taxonomy"]["missing_field"] == 19
+    assert rep["diff_taxonomy"]["type_mismatch"] == 1
+    tipos = {d["type"] for d in rep["discrepancies"]}
+    assert tipos == {"missing_field", "type_mismatch"}
+
+
+@pytest.mark.parametrize(
+    "py_v, jv_v, esperado",
+    [
+        (100.77, 100.78, "tie_drift"),          # média 100.775 = empate .xx5 exato
+        (100.0, 100.012, "sub_centavo_drift"),  # acima da tolerância, sem empate na média
+        (100.0, 100.03, "centavo_drift"),
+        (100.0, 150.0, "material_diff"),
+        (2.6e17, 2.6000000001e17, "beyond_f64_range"),
+    ],
+)
+def test_classify_value_diff_taxonomy(py_v, jv_v, esperado):
+    py = {
+        "indicadores_viabilidade": {"vpl_liquido_12aa_rs": py_v},
+        "usos_e_fontes": {"usos_total_rs": 0.0, "financiamento_fomento_rs": 0.0},
+    }
+    jv = {
+        "indicadores_viabilidade": {"vpl_liquido_12aa_rs": jv_v},
+        "usos_e_fontes": {"usos_total_rs": 0.0, "financiamento_fomento_rs": 0.0},
+    }
+    rep = java_bridge.compare_evaluation_payloads(py, jv)
+    vpl_diffs = [d for d in rep["discrepancies"] if d.get("metric") == "vpl_liquido_12aa_rs"]
+    assert vpl_diffs and vpl_diffs[0]["rounding_class"] == esperado
+    assert rep["diff_taxonomy"][esperado] == 1
+
+
+def test_parity_health_expoe_taxonomia(monkeypatch):
+    java_bridge.record_parity_run({
+        "parity_passed": False,
+        "vpl_diff_rs": 0.01,
+        "usos_diff_rs": 0.0,
+        "diff_taxonomy": {"tie_drift": 2, "material_diff": 0},
+        "discrepancies": [{"metric": "vpl", "type": "value_diff", "rounding_class": "tie_drift"}],
+    }, latency_ms=7.5)
+    stats = java_bridge.get_parity_health()
+    assert stats["diff_taxonomy"]["tie_drift"] >= 2
+    assert isinstance(stats["last_diffs"], list) and stats["last_diffs"]
+    assert stats["last_diffs"][0]["rounding_class"] == "tie_drift"
+
+
 def test_persist_parity_audit_log_handles_http_error_gracefully(monkeypatch):
     import httpx
     from src import db

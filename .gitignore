@@ -11,6 +11,7 @@ venv/
 
 # Java build artifacts
 backend-java/target/
+backend-java/.jqwik-database/
 
 # Segredos locais do Obsidian Vault (NUNCA commitar)
 obsidian-vault/Segredos e acessos.md

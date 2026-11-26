@@ -26,8 +26,8 @@ public class DutyCharqueGoldenMasterTest {
     private void assertSeries(String metric, List<BigDecimal> actual, double[] expected) {
         assertThat(actual).hasSize(expected.length);
         for (int i = 0; i < expected.length; i++) {
-            BigDecimal valRounded = actual.get(i).setScale(2, RoundingMode.HALF_UP);
-            BigDecimal expVal = BigDecimal.valueOf(expected[i]).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal valRounded = actual.get(i).setScale(2, RoundingMode.HALF_EVEN);
+            BigDecimal expVal = BigDecimal.valueOf(expected[i]).setScale(2, RoundingMode.HALF_EVEN);
             assertThat(valRounded)
                 .as("%s no Ano %d", metric, i + 1)
                 .isEqualByComparingTo(expVal);
@@ -35,7 +35,7 @@ public class DutyCharqueGoldenMasterTest {
     }
 
     private static void assertRs(BigDecimal actual, String expected) {
-        assertThat(actual.setScale(2, RoundingMode.HALF_UP))
+        assertThat(actual.setScale(2, RoundingMode.HALF_EVEN))
             .isEqualByComparingTo(new BigDecimal(expected));
     }
 
@@ -129,8 +129,8 @@ public class DutyCharqueGoldenMasterTest {
         assertRs(res.solvenciaBancaria().mediaIcsd(), "7.39");
         assertThat(res.solvenciaBancaria().parecerSolvenciaComite())
             .isEqualTo("Aprovado / Alta Solvência (ICSD > 1.30)");
-        assertRs(res.solvenciaBancaria().margemEbitdaMediaPct().setScale(1, RoundingMode.HALF_UP), "10.9");
-        assertRs(res.solvenciaBancaria().margemLiquidaMediaPct().setScale(1, RoundingMode.HALF_UP), "6.6");
+        assertRs(res.solvenciaBancaria().margemEbitdaMediaPct().setScale(1, RoundingMode.HALF_EVEN), "10.9");
+        assertRs(res.solvenciaBancaria().margemLiquidaMediaPct().setScale(1, RoundingMode.HALF_EVEN), "6.6");
 
         // Invariante contábil: usos == fontes, resíduo zero
         assertThat(res.solvenciaBancaria().invarianteUsosFontesResiduoRs())
@@ -158,7 +158,7 @@ public class DutyCharqueGoldenMasterTest {
 
         // indicadores_viabilidade — payback e kg/mês
         assertThat(res.indicadoresViabilidade().peoEquivalenteKgMes().get(0)
-            .setScale(1, RoundingMode.HALF_UP)).isEqualByComparingTo(new BigDecimal(legacy ? "46075.0" : "46075.1"));
+            .setScale(1, RoundingMode.HALF_EVEN)).isEqualByComparingTo(new BigDecimal(legacy ? "46075.0" : "46075.1"));
 
         // solvência — política DSCR aprovada nos dois modos
         assertThat(res.solvenciaBancaria().politica().aprovado()).isTrue();
@@ -234,7 +234,7 @@ public class DutyCharqueGoldenMasterTest {
         assertRs(res.indicadoresViabilidade().vpFluxosDescontadosRs(), "809125.53");
         assertRs(res.indicadoresViabilidade().paybackDescontadoAnos(), "2.64");
         assertThat(res.indicadoresViabilidade().paybackDescontadoMeses()
-            .setScale(1, RoundingMode.HALF_UP)).isEqualByComparingTo(new BigDecimal("31.7"));
+            .setScale(1, RoundingMode.HALF_EVEN)).isEqualByComparingTo(new BigDecimal("31.7"));
 
         // 6. Usos e Fontes + split realizado (legado: NCG ano 1 menor)
         assertRs(res.usosEFontes().usosTotalRs(), "420360.98");
@@ -299,7 +299,7 @@ public class DutyCharqueGoldenMasterTest {
         assertRs(res.indicadoresViabilidade().vpFluxosDescontadosRs(), "795033.48");
         assertRs(res.indicadoresViabilidade().paybackDescontadoAnos(), "2.92");
         assertThat(res.indicadoresViabilidade().paybackDescontadoMeses()
-            .setScale(1, RoundingMode.HALF_UP)).isEqualByComparingTo(new BigDecimal("35.0"));
+            .setScale(1, RoundingMode.HALF_EVEN)).isEqualByComparingTo(new BigDecimal("35.0"));
 
         // 2. DRE corrigida (energia 57.440 kWh no Ano 1)
         assertSeries("CPV corrigido", res.custoProdutosVendidos(),
