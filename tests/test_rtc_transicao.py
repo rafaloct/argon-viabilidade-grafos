@@ -162,7 +162,7 @@ def test_transicao_2026_ano_teste_efeito_liquido_nulo():
     serie = res["reforma_tributaria_consumo"]["transicao_iva_dual"]["serie_anual"]
     assert serie[0]["fase"] == "ano_teste"
     ded_ano1 = res["dre_detalhada"]["deducoes_tributarias_rs"][0]
-    # dedução = ICMS (a 20% TO derivado) + PIS/COFINS integral, IVA líquido 0
+    # dedução = ICMS (a 20% TO derivado) + PIS/COFINS integral; IVA por fora
     esperado = (
         base["analise_regime_tributario"]["icms_detalhado"]["recolher_rs"][0] / 0.17 * 0.20
         + base["dre_detalhada"]["receita_bruta_rs"][0] * 0.0265
@@ -176,9 +176,13 @@ def test_transicao_2033_regime_pleno_sem_icms():
     assert all(s["fase"] == "regime_pleno" for s in serie)
     assert all(s["icms_rs"] == 0.0 for s in serie)
     assert all(s["pis_cofins_rs"] == 0.0 for s in serie)
-    # IVA pleno com créditos (G4): dedução > 0 e < débito bruto 26,5%×ROB
+    # Regime pleno por fora (OT CFC nº 1/2026): deduções da DRE zeradas e
+    # ROL == ROB; o IVA pleno com créditos (G4) só aparece na apuração por
+    # fora — 0 < iva_liquido < débito bruto 26,5%×ROB
+    assert res["dre_detalhada"]["deducoes_tributarias_rs"] == [0.0] * 6
+    assert res["dre_detalhada"]["receita_liquida_rs"] == res["dre_detalhada"]["receita_bruta_rs"]
     rob = res["dre_detalhada"]["receita_bruta_rs"][0]
-    assert 0.0 < res["dre_detalhada"]["deducoes_tributarias_rs"][0] < rob * 0.265
+    assert 0.0 < serie[0]["iva_liquido_rs"] < rob * 0.265
 
 
 def test_transicao_ano_default_e_ano_corrente():
@@ -294,7 +298,7 @@ def test_ncm_nao_mapeado_cai_na_heuristica():
 # Cenários e jurisdição
 # ---------------------------------------------------------------------------
 
-def test_cenario_estresse_28_eleva_deducao():
+def test_cenario_estresse_28_eleva_iva_por_fora():
     ref = _trans(ano_inicio_operacao=2033, produto_cesta_basica=False)
     est = _trans(
         ano_inicio_operacao=2033, produto_cesta_basica=False,
@@ -302,7 +306,12 @@ def test_cenario_estresse_28_eleva_deducao():
     )
     bloco = est["reforma_tributaria_consumo"]["transicao_iva_dual"]
     assert bloco["aliquota_referencia_efetiva"] == pytest.approx(0.28)
-    assert est["dre_detalhada"]["deducoes_tributarias_rs"][0] > ref["dre_detalhada"]["deducoes_tributarias_rs"][0]
+    # Por fora: o estresse eleva o IVA a recolher (apuração), não a dedução
+    # da DRE — que permanece zerada no regime pleno em ambos os cenários
+    s_ref = ref["reforma_tributaria_consumo"]["transicao_iva_dual"]["serie_anual"]
+    s_est = bloco["serie_anual"]
+    assert s_est[0]["iva_liquido_rs"] > s_ref[0]["iva_liquido_rs"]
+    assert est["dre_detalhada"]["deducoes_tributarias_rs"] == ref["dre_detalhada"]["deducoes_tributarias_rs"]
 
 
 def test_cenario_manual_usa_aliquota_referencia_iva():
@@ -350,7 +359,8 @@ def test_transicao_altera_vpl_e_mantem_nodes():
         MinimumViableProjectInputs(regime_consumo="iva_dual_transicao", ano_inicio_operacao=2027)
     )
     dag.evaluate()
-    for node in ("iva_debito", "iva_credito_entradas", "iva_liquido", "icms_transicao_part", "pis_cofins_part"):
+    for node in ("iva_debito", "iva_credito_entradas", "iva_liquido",
+                 "iva_credito_apropriar", "icms_transicao_part", "pis_cofins_part"):
         assert node in dag.nodes
     assert res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] != base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
 

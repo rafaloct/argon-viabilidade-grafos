@@ -24,6 +24,7 @@ Conteúdo:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import unicodedata
@@ -344,3 +345,153 @@ def reset_cache() -> None:
     """Limpa o cache de tabelas (testes / hot-reload do snapshot)."""
     _table_cache.clear()
     _meta_cache.clear()
+
+
+# =============================================================================
+# FILA-RTC-01 — Tabelas normativas bitemporais
+# (viabilidade_graph.normative_tables, migration 016)
+# =============================================================================
+# Modelagem bitemporal: ``valid_at`` (tempo de vigência — quando a norma vale
+# no mundo) × ``tx_at`` (tempo de transação — quando o registro entrou na
+# base). A constraint EXCLUDE gist (chave, valid_at) rejeita vigências
+# sobrepostas da mesma chave. ``normative_seed_rows()`` é a fonte única de
+# verdade das linhas-semente — a migration 016 carrega exatamente estas
+# linhas e o teste FILA-RTC-01 confere chave + payload_sha256 literais no SQL.
+NORMATIVE_TABLE = "viabilidade_graph.normative_tables"
+
+_PLANALTO_LCP214_URL = "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm"
+_PLANALTO_EC132_URL = (
+    "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm"
+)
+_CONFAZ_ALIQUOTAS_URL = (
+    "https://www.confaz.fazenda.gov.br/legislacao/aliquotas-e-diferencial-de-aliquotas-por-estados"
+)
+# Data-limite legal para fixação da alíquota de referência do IVA dual
+# (LC 214/2025 — painel estimado até 15/12/2026): após ela, os parâmetros
+# normativos marcados devem ser revalidados contra a fonte oficial.
+REVALIDATE_REFERENCIA_IVA = "2026-12-15T00:00:00+00:00"
+
+
+def _canon_payload(valor: Dict[str, Any]) -> str:
+    """Serialização JSON canônica gravada na coluna ``valor`` (e hasheada em
+    ``payload_sha256``): chaves ordenadas, separadores mínimos, UTF-8."""
+    return json.dumps(valor, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def normative_payload_sha256(valor: Dict[str, Any]) -> str:
+    """SHA-256 hex do payload canônico — integridade da linha normativa."""
+    return hashlib.sha256(_canon_payload(valor).encode("utf-8")).hexdigest()
+
+
+def _seed(
+    chave: str,
+    valor: Dict[str, Any],
+    valid_from: str,
+    valid_to: Optional[str],
+    normative_act: str,
+    source_url: str,
+    revalidate_after: Optional[str],
+) -> Dict[str, Any]:
+    return {
+        "chave": chave,
+        "valor": valor,
+        "valor_canon": _canon_payload(valor),
+        "payload_sha256": normative_payload_sha256(valor),
+        "valid_from": valid_from,
+        "valid_to": valid_to,  # None → 'infinity' (vigência aberta)
+        "normative_act": normative_act,
+        "source_url": source_url,
+        "revalidate_after": revalidate_after,
+    }
+
+
+def normative_seed_rows() -> List[Dict[str, Any]]:
+    """Linhas-semente das tabelas normativas bitemporais.
+
+    Cobre os parâmetros legais já modelados pelo motor: ano-teste 2026
+    (CBS 0,9% / IBS-UF 0,1% / IBS-Mun 0,0%), desconto de −0,1 p.p. da CBS e
+    IBS-teste 0,05%+0,05% em 2027-2028 (art. 347 LC 214/2025), rampa ICMS/ISS
+    90%→60% em 2029-2032 e extinção 2033+ (art. 344), trava de referência
+    26,5% (art. 127 ADCT EC 132/2023) e a alíquota modal de ICMS por UF
+    (COMSEFAZ vigência 2025; TO com ato próprio — Lei nº 4.141/2023).
+    """
+    rows: List[Dict[str, Any]] = []
+    act_ano_teste = (
+        "EC nº 132/2023 (ADCT — ano-teste 2026) + LC nº 214/2025, arts. 343-348; "
+        "LC nº 227/2026 — CBS 0,9% / IBS 0,1% integralmente compensáveis"
+    )
+    for sufixo, tributo, aliquota in (
+        ("cbs", "CBS", 0.009),
+        ("ibs_uf", "IBS-UF", 0.001),
+        ("ibs_mun", "IBS-Mun", 0.0),
+    ):
+        rows.append(_seed(
+            f"rtc.aliquota_teste_2026.{sufixo}",
+            {"tributo": tributo, "aliquota": aliquota},
+            "2026-01-01T00:00:00+00:00",
+            "2027-01-01T00:00:00+00:00",
+            act_ano_teste,
+            _PLANALTO_LCP214_URL,
+            REVALIDATE_REFERENCIA_IVA,
+        ))
+    rows.append(_seed(
+        "rtc.cbs.desconto_transicao_2027_2028",
+        {"tributo": "CBS", "desconto_pp": CBS_DESCONTO_TRANSICAO_PP},
+        "2027-01-01T00:00:00+00:00",
+        "2029-01-01T00:00:00+00:00",
+        "LC nº 214/2025, art. 347 — CBS na alíquota de referência menos 0,1 p.p. em 2027-2028",
+        _PLANALTO_LCP214_URL,
+        REVALIDATE_REFERENCIA_IVA,
+    ))
+    for sufixo, tributo, aliquota in (
+        ("ibs_uf", "IBS-UF", IBS_TESTE_2027_28_UF),
+        ("ibs_mun", "IBS-Mun", IBS_TESTE_2027_28_MUN),
+    ):
+        rows.append(_seed(
+            f"rtc.ibs_teste_2027_2028.{sufixo}",
+            {"tributo": tributo, "aliquota": aliquota},
+            "2027-01-01T00:00:00+00:00",
+            "2029-01-01T00:00:00+00:00",
+            "LC nº 214/2025, art. 347 — IBS 0,1% (0,05% UF + 0,05% município) em 2027-2028",
+            _PLANALTO_LCP214_URL,
+            REVALIDATE_REFERENCIA_IVA,
+        ))
+    # Rampa de substituição ICMS/ISS → IBS (art. 344 LC 214/2025).
+    rampa = dict(_TRANSICAO_RAMP_ICMS)
+    rampa[2033] = 0.0
+    for ano, fator in sorted(rampa.items()):
+        rows.append(_seed(
+            f"rtc.transicao.icms_iss_fator.{ano}",
+            {"tributo": "ICMS/ISS", "fator_vigente": fator},
+            f"{ano}-01-01T00:00:00+00:00",
+            None if ano == 2033 else f"{ano + 1}-01-01T00:00:00+00:00",
+            "LC nº 214/2025, art. 344 — redução progressiva de ICMS/ISS (90%→60%) e extinção em 2033",
+            _PLANALTO_LCP214_URL,
+            None,
+        ))
+    rows.append(_seed(
+        "rtc.iva_referencia.trava_ec132",
+        {"aliquota_referencia_max": ALIQUOTA_REFERENCIA_TRAVA, "base": "ADCT art. 127"},
+        "2027-01-01T00:00:00+00:00",
+        None,
+        "EC nº 132/2023, art. 127 do ADCT — trava de 26,5% da carga tributária de referência",
+        _PLANALTO_EC132_URL,
+        REVALIDATE_REFERENCIA_IVA,
+    ))
+    # Alíquota interna modal de ICMS por UF (tabela COMSEFAZ, vigência 2025).
+    for uf, aliquota in sorted(ICMS_UF_MODAL.items()):
+        eh_to = uf == "TO"
+        rows.append(_seed(
+            f"icms.modal_uf.{uf}",
+            {"uf": uf, "aliquota_modal": aliquota},
+            "2023-04-01T00:00:00+00:00" if eh_to else "2025-01-01T00:00:00+00:00",
+            None,
+            (
+                "Lei nº 4.141/2023 (TO) — art. 27, II, da Lei nº 1.287/2001: modal 20%"
+                if eh_to else
+                "CONFAZ/COMSEFAZ — 'Alíquotas modais praticadas' (vigência 2025)"
+            ),
+            _CONFAZ_ALIQUOTAS_URL,
+            "2027-01-01T00:00:00+00:00",
+        ))
+    return rows
