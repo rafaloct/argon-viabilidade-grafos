@@ -16,6 +16,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 from src import checkup_basa as _checkup_basa
+from src import depreciacao_in1700 as _depreciacao_in1700
 from src import endividamento_scr as _endividamento_scr
 from src import irr_solvers
 from src import legal
@@ -408,6 +409,21 @@ class MinimumViableProjectInputs:
     dados_bancarios: Dict[str, Any] = field(default_factory=dict)
     rating_externo: Dict[str, Any] = field(default_factory=dict)
 
+    # Cluster 17: Depreciação fiscal IN RFB nº 1.700/2017 (Anexo III) — camada
+    # OPT-IN; o default "agregado_legado" preserva integralmente o Golden Master.
+    # metodo_depreciacao="in1700_item": cada bem é classificado na tabela
+    # versionada (edificações 4%, instalações/máquinas/móveis 10%, TI/autos 20%,
+    # tratores/caminhões 25%, aves 50% — 20% na indústria química) e depreciado
+    # pro-rata mensal a partir de mes_inicio_operacao (mês 1-12 do Ano 1).
+    metodo_depreciacao: str = "agregado_legado"  # agregado_legado | in1700_item
+    mes_inicio_operacao: int = 1
+    # Nota 2 do Anexo III: máquinas/equipamentos/instalações industriais na
+    # indústria química → 20% a.a. (5 anos). Opt-in declarado pelo projetista.
+    industria_quimica: bool = False
+    # Coeficiente de aceleração por turnos (RIR/2018 art. 323): bens móveis em
+    # 2 turnos de 8h → taxa ×1,5; em 3 turnos → ×2,0. Fora de {1,2,3} → ×1,0.
+    turnos_trabalho_8h: int = 1
+
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 
@@ -447,6 +463,30 @@ class MinimumViableProjectInputs:
             for i, o in enumerate(curva, 1):
                 if isinstance(o, bool) or not isinstance(o, (int, float)) or not math.isfinite(o) or not 0.0 <= o <= 1.0:
                     erros.append(f"curva_ocupacao_capacidade[ano {i}]={o!r} fora da faixa [0, 1]")
+        if self.metodo_depreciacao not in ("agregado_legado", "in1700_item"):
+            erros.append(
+                f"metodo_depreciacao={self.metodo_depreciacao!r} inválido "
+                "(esperado 'agregado_legado' ou 'in1700_item')"
+            )
+        if (
+            isinstance(self.mes_inicio_operacao, bool)
+            or not isinstance(self.mes_inicio_operacao, (int, float))
+            or not math.isfinite(self.mes_inicio_operacao)
+            or not 1 <= int(self.mes_inicio_operacao) <= 12
+        ):
+            erros.append(
+                f"mes_inicio_operacao={self.mes_inicio_operacao!r} fora da faixa [1, 12]"
+            )
+        if (
+            isinstance(self.turnos_trabalho_8h, bool)
+            or not isinstance(self.turnos_trabalho_8h, (int, float))
+            or not math.isfinite(self.turnos_trabalho_8h)
+            or int(self.turnos_trabalho_8h) not in (1, 2, 3)
+        ):
+            erros.append(
+                f"turnos_trabalho_8h={self.turnos_trabalho_8h!r} inválido "
+                "(esperado 1, 2 ou 3 turnos de 8h — RIR/2018 art. 323)"
+            )
         if erros:
             raise ValueError("Entradas fora do domínio econômico: " + "; ".join(erros))
 
@@ -730,15 +770,27 @@ class FinancialViabilityDAG:
         manutencao = [inv_fixo_total * 0.005] * n_years
         seguros_val = (inp.obras_civis_total_rs * 0.0035) + (inp.maquinas_equipamentos_total_rs * 0.01)
         seguros = [seguros_val] * n_years
-        depreciacao_val = (
-            (inp.moveis_utensilios_total_rs * 0.10)
-            + (inp.obras_civis_total_rs * 0.04)
-            + (inp.maquinas_equipamentos_total_rs * 0.10)
-            + (inp.veiculo_total_rs * 0.20)
-            + (inp.instalacoes_total_rs * 0.04)
-            + (inp.montagem_engenharia_total_rs * 0.10)
-        )
-        depreciacao = [depreciacao_val] * n_years
+        depreciacao_in1700_detalhe: Optional[Dict[str, Any]] = None
+        if inp.metodo_depreciacao == "in1700_item":
+            # FILA-DEPR-01 (opt-in): cada bem depreciado na classe do Anexo III
+            # da IN RFB 1.700/2017, pro-rata mensal a partir de
+            # mes_inicio_operacao. Memória de cálculo vai ao bloco
+            # "depreciacao_in1700" do resultado.
+            depreciacao, depreciacao_in1700_detalhe = (
+                _depreciacao_in1700.resolver_depreciacao_projeto(
+                    inp, n_years, inp.mes_inicio_operacao,
+                )
+            )
+        else:
+            depreciacao_val = (
+                (inp.moveis_utensilios_total_rs * 0.10)
+                + (inp.obras_civis_total_rs * 0.04)
+                + (inp.maquinas_equipamentos_total_rs * 0.10)
+                + (inp.veiculo_total_rs * 0.20)
+                + (inp.instalacoes_total_rs * 0.04)
+                + (inp.montagem_engenharia_total_rs * 0.10)
+            )
+            depreciacao = [depreciacao_val] * n_years
         transporte = [6_000.0] * n_years
         sub_indiretos = [
             moi_anual[t] + enc_moi_anual[t] + custo_energia[t] + manutencao[t] + seguros[t] + depreciacao[t] + transporte[t]
@@ -1304,10 +1356,18 @@ class FinancialViabilityDAG:
         self._add_node("custo_energia", custo_energia, ["energia_kwh", "tarifa_energia_kwh", "aliquota_icms_energia"])
         self._add_node("manutencao", manutencao, ["inv_fixo_total"])
         self._add_node("seguros", seguros, ["obras_civis_total_rs", "maquinas_equipamentos_total_rs"])
-        self._add_node("depreciacao", depreciacao, [
-            "obras_civis", "maquinas", "moveis",
-            "veiculo_total_rs", "instalacoes_total_rs", "montagem_engenharia_total_rs",
-        ])
+        self._add_node("depreciacao", depreciacao, (
+            [
+                "obras_civis", "maquinas", "moveis",
+                "veiculo_total_rs", "instalacoes_total_rs", "montagem_engenharia_total_rs",
+                "metodo_depreciacao", "mes_inicio_operacao", "turnos_trabalho_8h",
+            ] + (["itens_investimento"] if inp.itens_investimento else [])
+            if inp.metodo_depreciacao == "in1700_item"
+            else [
+                "obras_civis", "maquinas", "moveis",
+                "veiculo_total_rs", "instalacoes_total_rs", "montagem_engenharia_total_rs",
+            ]
+        ))
         self._add_node("transporte", transporte)
         self._add_node("sub_indiretos", sub_indiretos, ["moi_anual", "enc_moi_anual", "custo_energia", "manutencao", "seguros", "depreciacao", "transporte"])
         self._add_node("outros_indiretos", outros_indiretos, ["sub_indiretos", "outros_indiretos_adicionais_anual_rs"])
@@ -2094,6 +2154,11 @@ class FinancialViabilityDAG:
             # quando aplicar_icms_st=True — o default não emite a chave e
             # preserva o contrato de saída certificado.
             **({"icms_st": icms_st} if icms_st is not None else {}),
+            # FILA-DEPR-01 (opt-in): memória de cálculo da depreciação por
+            # item/classe na tabela Anexo III IN RFB 1.700/2017 — só existe
+            # quando metodo_depreciacao="in1700_item".
+            **({"depreciacao_in1700": depreciacao_in1700_detalhe}
+               if depreciacao_in1700_detalhe is not None else {}),
             "analise_estresse": analise_estresse,
             "trilha_auditoria": trilha_auditoria,
             "indicadores_viabilidade": {
@@ -2170,6 +2235,13 @@ class FinancialViabilityDAG:
                 # ICMS-ST (opt-in): quando ativo, o bloco "icms_st" é estritamente
                 # consultivo — não alimenta deduções de vendas, DRE ou caixa.
                 "icms_st_consultivo": inp.aplicar_icms_st,
+                # FILA-DEPR-01: método de depreciação efetivo e tabela normativa.
+                "depreciacao_metodo": inp.metodo_depreciacao,
+                "depreciacao_tabela": (
+                    _depreciacao_in1700.DEPRECIACAO_TABELA_VERSAO
+                    if inp.metodo_depreciacao == "in1700_item"
+                    else "agregada_legada_taxas_fixas"
+                ),
                 "icms_st_nota": (
                     "ICMS-ST ativado como camada consultiva aditiva: apurado no "
                     "bloco 'icms_st' sem efeito em deduções de vendas, DRE ou "
