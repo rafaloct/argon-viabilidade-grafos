@@ -63,3 +63,58 @@
   - **Âncoras:** `infra/aws/cloudformation-desenvolveto-sa-east-1.yaml`
   - **Por que agora:** Modelos 3P no Bedrock (Anthropic Claude) são faturados sob `AWS Marketplace`, não sob `Amazon Bedrock` ([Economize Bedrock Pricing 2026](https://www.economize.cloud/blog/aws-bedrock-pricing/)). Embora o Cost Anomaly Detection passe a cobrir modelos 3P automaticamente desde 19/08/2026 ([AWS What's New Ago/2026](https://aws.amazon.com/about-aws/whats-new/2026/08/aws-cost-anomaly-detection-bedrock-3P/)), o `AWS Budgets` de US$ 200 precisa incluir explicitamente o serviço `AWS Marketplace`.
   - **Ação humana:** Atualizar template CloudFormation / console AWS Budgets adicionando `AWS Marketplace` ao filtro de custo e ativar tags de alocação de custo (`project`, `feature`, `tenant_id`).
+
+## Onda 2 — Núcleo financeiro R4–R12 (injetada 2026-11-26, sequência do loop)
+
+### FILA-TIR-01 — TIR multi-raiz + TIRM canônica (R5)
+Objetivo: substituir o cálculo atual de TIR por `scipy.optimize.brentq`;
+quando o fluxo de caixa tiver mais de uma inversão de sinal, emitir
+`MULTIPLE_IRR_WARNING` no resultado e reportar a TIRM (MIRR) como métrica
+bancária canônica. Convergir Python (`src/engine.py`/`src/money.py`) e Java
+(`backend-java/`) — shadow/golden master devem refletir a mesma decisão.
+Aceite: teste com fluxo multi-raiz sintético emite warning + TIRM; fluxo
+simples permanece bit-a-bit; `pytest` verde.
+
+### FILA-DEPR-01 — Depreciação IN RFB 1.700/2017 (R8)
+Objetivo: tabela versionada `item CAPEX → classe de depreciação` conforme
+IN RFB 1.700/2017 — edificações 4% a.a., máquinas 10% (20% ind. química),
+TI/autos 20%, tratores/caminhões 25%, aves 50% — com depreciação pro-rata
+mensal a partir da entrada em operação. Mapear presets TO existentes
+(`src/capex_extract.py`, presets de custo) para as classes.
+Aceite: depreciação mensal de 1 caso confere com cálculo manual; tabela
+versionada no repo; `pytest` verde.
+
+### FILA-FNO26-01 — FNO 2026: faixas, adimplência e tarifas BASA (R9)
+Objetivo: incorporar as 6 faixas de porte da Programação Financeira FNO
+2026; toggle de cenário para o bônus de adimplência de 15%
+(Lei 10.177/2001 — Projecap); tarifas BASA parametrizadas (análise até
+1,25% e avaliação de garantias até 0,5%, teto R$ 50 mil) refletidas no
+demonstrativo de custos/fontes.
+Aceite: toggle altera resultado do cenário; tarifas aparecem no output;
+`pytest` verde.
+
+### FILA-FLEUR-01 — Fleuriet mensal NCG/ST (R6)
+Objetivo: calcular `NCG = ACC − PCC` e `ST = CDG − NCG` mês a mês no motor;
+alertar efeito tesoura (`ST < 0` com `ΔNCG > ΔCDG`) e levar `ΔNCG` ao
+CFADS. Expor série mensal no memorial/export (`src/sheet_sections.py`,
+`src/export_xlsx.py`).
+Aceite: série mensal presente nos outputs; alerta dispara em cenário
+sintético de tesoura; `pytest` verde.
+
+### FILA-QMC-01 — Sobol + QMC scramble + sanidade CNAE×NCM (R10–R12)
+Objetivo: substituir análise de sensibilidade OAT por índices de Sobol
+(SALib) e Monte Carlo por `scipy.stats.qmc.Sobol(scramble=True)` com
+`N = 2^m` (2048/4096) + amostras antitéticas; validar CNAE×NCM e faixas
+setoriais via CNAE 2.0 e PIA/PAC IBGE (tabela versionada).
+Aceite: OAT substituído por Sobol; N sempre potência de 2; validação
+CNAE×NCM presente nos presets; `pytest` verde.
+
+### FILA-MENSAL-01 — Motor nativo em meses t=0..120 (R4)
+Objetivo (maior da onda — executar por último): rodar o motor de projeção
+em meses (`t = 0..120`) em vez de apenas anos; parametrizar convenção de
+contagem (`30/360`, `ACT/365`, `BUS/252` — Santander MaM) e modo de juros
+na carência (`PAY_INTEREST` vs `CAPITALIZE`). Manter saída anual
+reconciliável com a soma/derivação do mensal.
+Aceite: resultado anual reconcilia com o mensal dentro da tolerância
+contábil; convenção parametrizada coberta por teste; golden master
+atualizado conscientemente com justificativa no commit.
