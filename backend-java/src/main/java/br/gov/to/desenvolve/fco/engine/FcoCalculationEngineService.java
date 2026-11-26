@@ -65,7 +65,7 @@ public class FcoCalculationEngineService {
     public static final int YEARS = 6;
     private static final BigDecimal D360 = new BigDecimal("360.0");
     private static final BigDecimal TX_MES_IMPLANTACAO = new BigDecimal("0.00643");
-    private static final RoundingMode R2 = RoundingMode.HALF_UP;
+    private static final RoundingMode R2 = RoundingMode.HALF_EVEN;
     private static final BigDecimal BD_240K = new BigDecimal("240000.0");
     private static final BigDecimal LIMITE_ADICIONAL_IRPJ = new BigDecimal("179999.99");
 

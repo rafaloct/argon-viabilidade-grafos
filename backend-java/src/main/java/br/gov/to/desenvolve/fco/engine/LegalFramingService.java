@@ -702,7 +702,7 @@ public class LegalFramingService {
     private static BigDecimal pct(int num, int den) {
         return BigDecimal.valueOf(num)
             .multiply(new BigDecimal("100"))
-            .divide(BigDecimal.valueOf(den), 2, RoundingMode.HALF_UP);
+            .divide(BigDecimal.valueOf(den), 2, RoundingMode.HALF_EVEN);
     }
 
     private static BigDecimal nonNeg(BigDecimal v) {
@@ -710,7 +710,7 @@ public class LegalFramingService {
     }
 
     private static BigDecimal r2(BigDecimal v) {
-        return v.setScale(2, RoundingMode.HALF_UP);
+        return v.setScale(2, RoundingMode.HALF_EVEN);
     }
 
     private static BigDecimal toBigDecimal(Object o) {

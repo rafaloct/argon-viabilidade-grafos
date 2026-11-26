@@ -97,6 +97,14 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- jqwik 1.9.x (última linha sem a cláusula anti-AI do 1.10) — corpus
+             diferencial de paridade HALF_EVEN (FILA-PARITY-01) -->
+        <dependency>
+            <groupId>net.jqwik</groupId>
+            <artifactId>jqwik</artifactId>
+            <version>1.9.3</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

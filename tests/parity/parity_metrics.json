@@ -1,0 +1,33 @@
+{
+  "paths": [
+    "resumo_investimento.inv_fixo_total_rs",
+    "resumo_investimento.inv_total_empreendimento_rs",
+    "resumo_investimento.financiamento_fomento_rs",
+    "resumo_investimento.carta_consulta_total_rs",
+    "usos_e_fontes.usos_total_rs",
+    "usos_e_fontes.fontes_total_rs",
+    "usos_e_fontes.recursos_proprios_rs",
+    "usos_e_fontes.financiamento_fomento_rs",
+    "usos_e_fontes.recursos_terceiros_giro_rs",
+    "usos_fontes_split_realizado.usos_realizado_rs",
+    "usos_fontes_split_realizado.usos_a_realizar_rs",
+    "usos_fontes_split_realizado.fontes_realizado_rs",
+    "usos_fontes_split_realizado.fontes_a_realizar_rs",
+    "indicadores_viabilidade.vp_fluxos_descontados_rs",
+    "indicadores_viabilidade.vpl_liquido_12aa_rs",
+    "dre_detalhada.lucro_liquido_rs[0]",
+    "dre_detalhada.lucro_liquido_rs[-1]",
+    "dre_detalhada.ebitda_lajida_rs[-1]",
+    "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
+    "fluxo_caixa_detalhado.pagamentos_totais_fc_rs[-1]",
+    "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
+    "capital_giro_detalhado.capital_giro_proprio_rs[-1]",
+    "cronograma_divida[0].saldo_devedor_inicial_rs",
+    "cronograma_divida[-1].saldo_devedor_final_rs",
+    "embalagem_detalhada.custo_total_rs[-1]",
+    "projecao_anual.rob_rs[0]",
+    "projecao_anual.lucro_liquido_rs[-1]",
+    "projecao_anual.necessidade_giro_rs[-1]",
+    "solvencia_bancaria.invariante_usos_fontes_residuo_rs"
+  ]
+}
