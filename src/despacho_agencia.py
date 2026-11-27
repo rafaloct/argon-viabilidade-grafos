@@ -33,6 +33,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from src import checklist_documental
+from src import rules_fno as _rules_fno
 from src.legal import (
     LIMIAR_INADIMPLENCIA_MUNICIPIO_PRONAF_PCT as _LIMIAR_INADIMP_MUNICIPIO_PRONAF_PCT,
     LIMIAR_PRONAF_FAIXA1_RS as _LIMIAR_PRONAF_FAIXA1_RS,
@@ -45,6 +46,15 @@ _FATOR_DEDUCAO_EM_SER_BASA = 1.30
 _TETO_COBERTURA_FUNDO_GARANTIDOR_PCT = 80.0
 _LIMIAR_ROV_MAX_RS = 500_000.0
 _LIMIAR_VALIDACAO_BASA_RS = 1_000_000.0
+
+# FILA-GARANT-01 / FILA-RULES-01: pisos de cobertura de garantias, faixas
+# PRONAF, fator de dedução 1,3× em ser e escada ROV/NBR 14.653/BASA residem no
+# ruleset versionado ``rules/fno/garantias_comprometimento_basa.json``. Os
+# parâmetros são resolvidos via ``_rules_fno.parametro_num`` — ruleset
+# indisponível ou regra fora de vigência → baseline ``legal.py`` (fail-open);
+# hash/schema divergente → ``RulesIntegrityError`` (fail-closed). Os valores
+# versionados espelham exatamente o baseline (Golden Master preservado).
+_RULE_GARANTIA_PISOS = "fno.garantia_pisos_comprometimento_basa"
 
 _TIPOS_GARANTIA_IMOVEL = {
     "TERRENO",
@@ -645,6 +655,8 @@ def resolver_piso_garantia_por_linha(
     responsabilidades_em_ser_basa_rs: float = 0.0,
     modalidade_garantia_pronaf: str = "PADRAO",
     inadimplencia_municipio_pct: float = 0.0,
+    on_date: Any = None,
+    rules_dir: Any = None,
 ) -> Dict[str, Any]:
     """Determina os pisos normativos oficiais BASA de cobertura de garantias
     conforme linha/modalidade (MOTOR-OFICIAL-BASA.md §6.2; conhecimento/05 §2.1):
@@ -660,6 +672,10 @@ def resolver_piso_garantia_por_linha(
         - Alienação fiduciária (NP 423 item 2.17.2-c): **100%**;
         - `R$ 30.000,01` a `R$ 60.000,00`: **50%**;
         - `> R$ 60.000,00`: **65%** (ou **100%** se inadimplência municipal `>= 8%`).
+
+    FILA-GARANT-01: os pisos/limiares são resolvidos no ruleset versionado
+    ``fno.garantia_pisos_comprometimento_basa`` (vigente → valor da regra;
+    indisponível/expirada → baseline ``legal.py``; adulterado → fail-closed).
     """
     prog = (programa_fomento or "FNO").strip().upper()
     fin_op = (finalidade_operacao or "INVESTIMENTO").strip().upper()
@@ -668,6 +684,26 @@ def resolver_piso_garantia_por_linha(
     v_hip = max(0.0, float(garantias_hipoteca_liquidas_rs or 0.0))
     v_em_ser = max(0.0, float(responsabilidades_em_ser_basa_rs or 0.0))
     inad_pct = max(0.0, float(inadimplencia_municipio_pct or 0.0))
+
+    _p = _rules_fno.parametro_num
+    limiar_f1 = _p(_RULE_GARANTIA_PISOS, "parametros.pronaf_faixas.limiar_faixa1_rs",
+                   _LIMIAR_PRONAF_FAIXA1_RS, on_date=on_date, rules_dir=rules_dir)
+    limiar_f2 = _p(_RULE_GARANTIA_PISOS, "parametros.pronaf_faixas.limiar_faixa2_rs",
+                   _LIMIAR_PRONAF_FAIXA2_RS, on_date=on_date, rules_dir=rules_dir)
+    piso_f2 = _p(_RULE_GARANTIA_PISOS, "parametros.pronaf_faixas.piso_faixa2_pct",
+                 50.0, on_date=on_date, rules_dir=rules_dir)
+    piso_f3 = _p(_RULE_GARANTIA_PISOS, "parametros.pronaf_faixas.piso_faixa3_pct",
+                 65.0, on_date=on_date, rules_dir=rules_dir)
+    piso_100 = _p(_RULE_GARANTIA_PISOS, "parametros.pronaf_faixas.piso_alienacao_ou_inadimplencia_pct",
+                  100.0, on_date=on_date, rules_dir=rules_dir)
+    limiar_inad = _p(_RULE_GARANTIA_PISOS, "parametros.pronaf_faixas.limiar_inadimplencia_municipio_pct",
+                     _LIMIAR_INADIMP_MUNICIPIO_PRONAF_PCT, on_date=on_date, rules_dir=rules_dir)
+    piso_cust = _p(_RULE_GARANTIA_PISOS, "parametros.piso_cobertura_garantia.custeio_hipoteca_integral_pct",
+                   _PISO_COBERTURA_CUSTEIO_HIPOTECA_PCT, on_date=on_date, rules_dir=rules_dir)
+    piso_fno = _p(_RULE_GARANTIA_PISOS, "parametros.piso_cobertura_garantia.fno_geral_pct",
+                  _PISO_COBERTURA_GARANTIAS_FNO_PCT, on_date=on_date, rules_dir=rules_dir)
+    piso_outras = _p(_RULE_GARANTIA_PISOS, "parametros.piso_cobertura_garantia.outras_fontes_nao_fno_pct",
+                     _PISO_COBERTURA_OUTRAS_FONTES_PCT, on_date=on_date, rules_dir=rules_dir)
 
     if "PRONAF" in prog:
         valor_total_pronaf = round(v_base + v_em_ser, 2)
@@ -681,7 +717,7 @@ def resolver_piso_garantia_por_linha(
                 "base_normativa": "pronaf_vba.txt::M_CalculoGarantia.bas (ExigeGarant_FV=FALSE)",
                 "descricao": "PRONAF com dispensa normativa de garantia real (0%).",
             }
-        if valor_total_pronaf <= _LIMIAR_PRONAF_FAIXA1_RS:
+        if valor_total_pronaf <= limiar_f1:
             return {
                 "piso_inicial_pct": 0.0,
                 "piso_final_pct": 0.0,
@@ -689,77 +725,97 @@ def resolver_piso_garantia_por_linha(
                 "modalidade_linha": "PRONAF",
                 "valor_referencia_pronaf_rs": valor_total_pronaf,
                 "base_normativa": "pronaf_vba.txt::M_CalculoGarantia.bas (<= R$ 30.000,00)",
-                "descricao": "PRONAF até R$ 30.000,00 (operação + saldo em ser): piso 0% (dispensa garantia real).",
+                "descricao": (
+                    f"PRONAF até {_fmt_brl(limiar_f1)} (operação + saldo em ser): "
+                    "piso 0% (dispensa garantia real)."
+                ),
             }
         if mod_pronaf == "ALIENACAO_FIDUCIARIA":
             return {
-                "piso_inicial_pct": 100.0,
-                "piso_final_pct": 100.0,
+                "piso_inicial_pct": piso_100,
+                "piso_final_pct": piso_100,
                 "regra_codigo": "PRONAF_ALIENACAO_FIDUCIARIA_100PCT",
                 "modalidade_linha": "PRONAF",
                 "valor_referencia_pronaf_rs": valor_total_pronaf,
                 "base_normativa": "NP 423 item 2.17.2-c / pronaf_vba.txt::M_CalculoGarantia.bas",
-                "descricao": "PRONAF com garantia por alienação fiduciária: piso normativo de 100%.",
+                "descricao": (
+                    f"PRONAF com garantia por alienação fiduciária: piso normativo de {piso_100:.0f}%."
+                ),
             }
-        if valor_total_pronaf <= _LIMIAR_PRONAF_FAIXA2_RS:
+        if valor_total_pronaf <= limiar_f2:
             return {
-                "piso_inicial_pct": 50.0,
-                "piso_final_pct": 50.0,
+                "piso_inicial_pct": piso_f2,
+                "piso_final_pct": piso_f2,
                 "regra_codigo": "PRONAF_30K_A_60K_50PCT",
                 "modalidade_linha": "PRONAF",
                 "valor_referencia_pronaf_rs": valor_total_pronaf,
                 "base_normativa": "pronaf_vba.txt::M_CalculoGarantia.bas (R$ 30.000,01 a R$ 60.000,00)",
-                "descricao": "PRONAF entre R$ 30.000,01 e R$ 60.000,00 (operação + saldo em ser): piso 50%.",
+                "descricao": (
+                    f"PRONAF entre {_fmt_brl(limiar_f1)} e {_fmt_brl(limiar_f2)} "
+                    f"(operação + saldo em ser): piso {piso_f2:.0f}%."
+                ),
             }
-        if inad_pct >= _LIMIAR_INADIMP_MUNICIPIO_PRONAF_PCT:
+        if inad_pct >= limiar_inad:
             return {
-                "piso_inicial_pct": 100.0,
-                "piso_final_pct": 100.0,
+                "piso_inicial_pct": piso_100,
+                "piso_final_pct": piso_100,
                 "regra_codigo": "PRONAF_ACIMA_60K_INADIMP_8PCT_100PCT",
                 "modalidade_linha": "PRONAF",
                 "valor_referencia_pronaf_rs": valor_total_pronaf,
                 "base_normativa": "1-AmazoniaRural.xlsm::PRINCIP!D839 (inadimplência municipal >= 8%)",
                 "descricao": (
-                    f"PRONAF acima de R$ 60.000,00 em município com inadimplência {inad_pct:.1f}% (>= 8%): "
-                    "piso elevado de 65% para 100%."
+                    f"PRONAF acima de {_fmt_brl(limiar_f2)} em município com inadimplência "
+                    f"{inad_pct:.1f}% (>= {limiar_inad:.0f}%): piso elevado de {piso_f3:.0f}% para {piso_100:.0f}%."
                 ),
             }
         return {
-            "piso_inicial_pct": 65.0,
-            "piso_final_pct": 65.0,
+            "piso_inicial_pct": piso_f3,
+            "piso_final_pct": piso_f3,
             "regra_codigo": "PRONAF_ACIMA_60K_65PCT",
             "modalidade_linha": "PRONAF",
             "valor_referencia_pronaf_rs": valor_total_pronaf,
             "base_normativa": "pronaf_vba.txt::M_CalculoGarantia.bas (> R$ 60.000,00)",
-            "descricao": "PRONAF acima de R$ 60.000,00 (inadimplência municipal < 8%): piso 65%.",
+            "descricao": (
+                f"PRONAF acima de {_fmt_brl(limiar_f2)} (inadimplência municipal "
+                f"< {limiar_inad:.0f}%): piso {piso_f3:.0f}%."
+            ),
         }
 
     if "FNO" in prog or not prog:
         if fin_op == "CUSTEIO" and v_base > 0.0 and v_hip >= v_base:
             return {
-                "piso_inicial_pct": _PISO_COBERTURA_CUSTEIO_HIPOTECA_PCT,
-                "piso_final_pct": _PISO_COBERTURA_CUSTEIO_HIPOTECA_PCT,
+                "piso_inicial_pct": piso_cust,
+                "piso_final_pct": piso_cust,
                 "regra_codigo": "FNO_CUSTEIO_HIPOTECA_100PCT",
                 "modalidade_linha": "FNO_CUSTEIO",
                 "base_normativa": "1-AmazoniaRural.xlsm::PRINCIP!E842 (Custeio FNO com hipoteca integral)",
-                "descricao": "Custeio FNO com hipoteca cobrindo integralmente o principal: piso reduzido para 100%.",
+                "descricao": (
+                    f"Custeio FNO com hipoteca cobrindo integralmente o principal: "
+                    f"piso reduzido para {piso_cust:.0f}%."
+                ),
             }
         return {
-            "piso_inicial_pct": _PISO_COBERTURA_GARANTIAS_FNO_PCT,
-            "piso_final_pct": _PISO_COBERTURA_GARANTIAS_FNO_PCT,
+            "piso_inicial_pct": piso_fno,
+            "piso_final_pct": piso_fno,
             "regra_codigo": "FNO_GERAL_130PCT",
             "modalidade_linha": "FNO",
             "base_normativa": "1-AmazoniaRural.xlsm::PRINCIP!D841:E841 / FCR.xlsm::PRINCIP!DF24 / Check_up #10-#11",
-            "descricao": "FNO (Empresarial/Rural): piso normativo de 130% nas relações Inicial e Final.",
+            "descricao": (
+                f"FNO (Empresarial/Rural): piso normativo de {piso_fno:.0f}% "
+                "nas relações Inicial e Final."
+            ),
         }
 
     return {
-        "piso_inicial_pct": _PISO_COBERTURA_OUTRAS_FONTES_PCT,
-        "piso_final_pct": _PISO_COBERTURA_OUTRAS_FONTES_PCT,
+        "piso_inicial_pct": piso_outras,
+        "piso_final_pct": piso_outras,
         "regra_codigo": "OUTRAS_FONTES_NAO_FNO_167PCT",
         "modalidade_linha": prog,
         "base_normativa": "FCR.xlsm::PRINCIP!DF24 (IF(Rec=1, DF23*1.3, DF23*1.67))",
-        "descricao": f"Outras fontes não-FNO ({prog}): piso normativo de 167% (1,67×) nas relações Inicial e Final.",
+        "descricao": (
+            f"Outras fontes não-FNO ({prog}): piso normativo de {piso_outras:.0f}% "
+            f"({f'{piso_outras / 100.0:.2f}'.replace('.', ',')}×) nas relações Inicial e Final."
+        ),
     }
 
 
@@ -768,6 +824,8 @@ def classificar_avaliacao_garantia_imovel(
     imovel_rural: bool = True,
     tipo_avaliacao_apresentada: Optional[str] = None,
     descricao: str = "",
+    on_date: Any = None,
+    rules_dir: Any = None,
 ) -> Dict[str, Any]:
     """Classifica o instrumento técnico de avaliação exigido pela escada oficial BASA
     (`conhecimento/04 §5` — ROV / Cartilha COFIV 2017 p. 26 / ABNT NBR 14.653):
@@ -779,6 +837,9 @@ def classificar_avaliacao_garantia_imovel(
        → obrigatório **Laudo de Avaliação ABNT NBR 14.653 + ART quitada**;
     3. **Acima de R$ 1.000.000,00**: Laudo NBR 14.653 + ART **+ validação obrigatória
        pelo corpo técnico-científico do BASA**.
+
+    FILA-GARANT-01: limiares da escada resolvidos no ruleset versionado
+    ``fno.garantia_pisos_comprometimento_basa`` (``escada_avaliacao_garantia``).
     """
     valor = round(max(0.0, float(valor_avaliado_rs or 0.0)), 2)
     apresentada_norm = (
@@ -786,6 +847,14 @@ def classificar_avaliacao_garantia_imovel(
         if tipo_avaliacao_apresentada
         else None
     )
+
+    _p = _rules_fno.parametro_num
+    limiar_rov = _p(_RULE_GARANTIA_PISOS, "parametros.escada_avaliacao_garantia.rov_teto_rs",
+                    _LIMIAR_ROV_MAX_RS, on_date=on_date, rules_dir=rules_dir)
+    limiar_laudo = _p(_RULE_GARANTIA_PISOS, "parametros.escada_avaliacao_garantia.laudo_nbr_14653_acima_rs",
+                      limiar_rov, on_date=on_date, rules_dir=rules_dir)
+    limiar_basa = _p(_RULE_GARANTIA_PISOS, "parametros.escada_avaliacao_garantia.validacao_basa_acima_rs",
+                     _LIMIAR_VALIDACAO_BASA_RS, on_date=on_date, rules_dir=rules_dir)
 
     if valor <= 0.0:
         return {
@@ -802,23 +871,23 @@ def classificar_avaliacao_garantia_imovel(
             "trava_mensagem": None,
         }
 
-    if valor > _LIMIAR_VALIDACAO_BASA_RS:
+    if valor > limiar_basa:
         exigida = "VALIDACAO_BASA_1M"
         exige_laudo = True
         exige_validacao = True
         bloqueio_rov = True
         resumo = (
             "Laudo de Avaliação ABNT NBR 14.653 + ART quitada + "
-            "Validação obrigatória pelo corpo técnico-científico do BASA (imóvel > R$ 1.000.000,00)."
+            f"Validação obrigatória pelo corpo técnico-científico do BASA (imóvel > {_fmt_brl(limiar_basa)})."
         )
-    elif valor > _LIMIAR_ROV_MAX_RS:
+    elif valor > limiar_laudo:
         exigida = "LAUDO_NBR_14653"
         exige_laudo = True
         exige_validacao = False
         bloqueio_rov = True
         resumo = (
             "Laudo de Avaliação ABNT NBR 14.653 + ART quitada "
-            "(imóvel > R$ 500.000,00 — ROV bloqueado pela trava W55 > 500000)."
+            f"(imóvel > {_fmt_brl(limiar_laudo)} — ROV bloqueado pela trava W55 > 500000)."
         )
     elif imovel_rural:
         exigida = "ROV_ATE_500K"
@@ -827,7 +896,7 @@ def classificar_avaliacao_garantia_imovel(
         bloqueio_rov = False
         resumo = (
             "Relatório de Opinião de Valor (ROV) com CREA + 9 blocos + visto do comitê da agência "
-            "(imóvel rural <= R$ 500.000,00; Laudo NBR 14.653 também aceito)."
+            f"(imóvel rural <= {_fmt_brl(limiar_rov)}; Laudo NBR 14.653 também aceito)."
         )
     else:
         exigida = "LAUDO_NBR_14653"
@@ -836,7 +905,7 @@ def classificar_avaliacao_garantia_imovel(
         bloqueio_rov = True
         resumo = (
             "Laudo de Avaliação ABNT NBR 14.653 + ART quitada "
-            "(imóvel urbano — ROV oficial aplica-se apenas a imóvel rural até R$ 500.000,00)."
+            f"(imóvel urbano — ROV oficial aplica-se apenas a imóvel rural até {_fmt_brl(limiar_rov)})."
         )
 
     conforme = True
@@ -848,7 +917,7 @@ def classificar_avaliacao_garantia_imovel(
             conforme = False
             if exigida == "VALIDACAO_BASA_1M":
                 trava_mensagem = (
-                    f"{descricao or 'Imóvel'} ({_fmt_brl(valor)} > R$ 1.000.000,00): "
+                    f"{descricao or 'Imóvel'} ({_fmt_brl(valor)} > {_fmt_brl(limiar_basa)}): "
                     f"instrumento apresentado ({apresentada_norm}) insuficiente — exige Laudo ABNT NBR 14.653 + ART "
                     "validado pelo corpo técnico-científico do BASA."
                 )
@@ -891,6 +960,8 @@ def _normalizar_fase_garantia(tipo: str, fase_raw: Optional[str]) -> str:
 def avaliar_cobertura_garantias_bancarias(
     inp: Any,
     kpis: Dict[str, Any],
+    on_date: Any = None,
+    rules_dir: Any = None,
 ) -> Dict[str, Any]:
     """Calcula deterministicamente a cobertura estruturada de garantias bancárias
     conforme os normativos oficiais BASA (`conhecimento/04 §5`, `05 §2.1`,
@@ -907,12 +978,33 @@ def avaliar_cobertura_garantias_bancarias(
        **Laudo ABNT NBR 14.653 > R$ 500k** e **Validação Técnica BASA > R$ 1M**;
     5. Dimensionamento complementar de Fundo Garantidor (FGI BNDES / FAMPE / FGO até 80%),
        preservando integralmente todas as chaves legadas para retrocompatibilidade.
+
+    FILA-GARANT-01: pisos, fator de dedução e limiares da escada são resolvidos
+    no ruleset versionado ``fno.garantia_pisos_comprometimento_basa`` —
+    indisponível/expirado → baseline ``legal.py``; adulterado → fail-closed.
     """
     d = _as_dict(inp)
     usos = kpis.get("usos_e_fontes") or {}
     res_inv = kpis.get("resumo_investimento") or {}
     enq = kpis.get("enquadramento_e_financiadores") or {}
     proj_anual = kpis.get("projecao_anual") or {}
+
+    # FILA-GARANT-01: fator de dedução 1,3× em ser e limiares da escada de
+    # avaliação resolvidos no ruleset versionado (baseline legal em fallback).
+    _p = _rules_fno.parametro_num
+    fator_em_ser = _p(
+        _RULE_GARANTIA_PISOS,
+        "parametros.deducao_garantias_responsabilidades_em_ser_fator",
+        _FATOR_DEDUCAO_EM_SER_BASA, on_date=on_date, rules_dir=rules_dir,
+    )
+    limiar_rov_rs = _p(
+        _RULE_GARANTIA_PISOS, "parametros.escada_avaliacao_garantia.rov_teto_rs",
+        _LIMIAR_ROV_MAX_RS, on_date=on_date, rules_dir=rules_dir,
+    )
+    limiar_basa_rs = _p(
+        _RULE_GARANTIA_PISOS, "parametros.escada_avaliacao_garantia.validacao_basa_acima_rs",
+        _LIMIAR_VALIDACAO_BASA_RS, on_date=on_date, rules_dir=rules_dir,
+    )
 
     itens_inv = d.get("itens_investimento") or []
     totais_itens: Dict[str, float] = {}
@@ -996,7 +1088,7 @@ def avaliar_cobertura_garantias_bancarias(
                 2,
             )
             em_ser_item = round(max(0.0, float(it.get("responsabilidades_em_ser_basa_rs") or 0.0)), 2)
-            onus_item = round(em_ser_item * _FATOR_DEDUCAO_EM_SER_BASA, 2)
+            onus_item = round(em_ser_item * fator_em_ser, 2)
             margem_livre_item = round(max(0.0, valor - onus_item), 2)
             imovel_rural = False if tipo == "IMOVEL_URBANO" else bool(it.get("imovel_rural", True))
             apresentada = it.get("tipo_avaliacao_apresentada") or it.get("tipo_avaliacao")
@@ -1010,6 +1102,8 @@ def avaliar_cobertura_garantias_bancarias(
                     imovel_rural=imovel_rural,
                     tipo_avaliacao_apresentada=apresentada,
                     descricao=descricao,
+                    on_date=on_date,
+                    rules_dir=rules_dir,
                 )
                 imoveis_avaliados.append(av_info)
                 if av_info.get("trava_mensagem"):
@@ -1073,6 +1167,8 @@ def avaliar_cobertura_garantias_bancarias(
                 valor_avaliado_rs=imovel_terreno_obras_rs,
                 imovel_rural=imovel_rural_default,
                 descricao="Imóvel do Projeto (Terreno + Obras Civis / Instalações)",
+                on_date=on_date,
+                rules_dir=rules_dir,
             )
             imoveis_avaliados.append(av_imovel)
             if av_imovel.get("trava_mensagem"):
@@ -1107,7 +1203,7 @@ def avaliar_cobertura_garantias_bancarias(
     resp_em_ser_global_rs = round(max(0.0, float(d.get("responsabilidades_em_ser_basa_rs") or 0.0)), 2)
     responsabilidades_em_ser_total_rs = round(max(resp_em_ser_global_rs, resp_em_ser_itens_rs), 2)
     onus_previo_comprometido_130pct_rs = round(
-        responsabilidades_em_ser_total_rs * _FATOR_DEDUCAO_EM_SER_BASA, 2
+        responsabilidades_em_ser_total_rs * fator_em_ser, 2
     )
 
     garantia_inicial_bruta_rs = round(preexistentes_brutas_rs + a_adquirir_rs, 2)
@@ -1151,6 +1247,8 @@ def avaliar_cobertura_garantias_bancarias(
         responsabilidades_em_ser_basa_rs=responsabilidades_em_ser_total_rs,
         modalidade_garantia_pronaf=str(d.get("modalidade_garantia_pronaf") or "PADRAO"),
         inadimplencia_municipio_pct=float(d.get("inadimplencia_municipio_pct") or 0.0),
+        on_date=on_date,
+        rules_dir=rules_dir,
     )
     piso_inicial_pct = float(piso_por_linha["piso_inicial_pct"])
     piso_final_pct = float(piso_por_linha["piso_final_pct"])
@@ -1215,13 +1313,13 @@ def avaliar_cobertura_garantias_bancarias(
     exige_laudo_nbr = any(bool(im.get("exige_laudo_nbr_14653")) for im in imoveis_avaliados)
     exige_validacao_basa = any(bool(im.get("exige_validacao_tecnica_basa")) for im in imoveis_avaliados)
     bloqueio_rov_acima_500k = any(
-        float(im.get("valor_avaliado_rs") or 0.0) > _LIMIAR_ROV_MAX_RS for im in imoveis_avaliados
+        float(im.get("valor_avaliado_rs") or 0.0) > limiar_rov_rs for im in imoveis_avaliados
     )
     avaliacao_conforme_todos = all(bool(im.get("conforme", True)) for im in imoveis_avaliados)
 
     avaliacao_imoveis_escada = {
-        "limiar_rov_max_rs": _LIMIAR_ROV_MAX_RS,
-        "limiar_validacao_basa_rs": _LIMIAR_VALIDACAO_BASA_RS,
+        "limiar_rov_max_rs": limiar_rov_rs,
+        "limiar_validacao_basa_rs": limiar_basa_rs,
         "maior_valor_imovel_rs": round(maior_valor_imovel_rs, 2),
         "exigencia_maxima": exigencia_maxima,
         "exige_laudo_nbr_14653": exige_laudo_nbr,
@@ -1320,9 +1418,10 @@ def avaliar_cobertura_garantias_bancarias(
         else "FGI BNDES (até 80%)"
     )
 
+    _fator_em_ser_txt = f"{fator_em_ser:.2f}".replace(".", ",").rstrip("0").rstrip(",")
     nota_em_ser = (
-        f" Após dedução de 1,3× responsabilidades em ser no BASA "
-        f"({_fmt_brl(responsabilidades_em_ser_total_rs)} × 1,3 = {_fmt_brl(onus_previo_comprometido_130pct_rs)})."
+        f" Após dedução de {_fator_em_ser_txt}× responsabilidades em ser no BASA "
+        f"({_fmt_brl(responsabilidades_em_ser_total_rs)} × {_fator_em_ser_txt} = {_fmt_brl(onus_previo_comprometido_130pct_rs)})."
         if responsabilidades_em_ser_total_rs > 0.0
         else ""
     )
@@ -1399,7 +1498,7 @@ def avaliar_cobertura_garantias_bancarias(
         },
         "responsabilidades_em_ser_basa": {
             "saldo_devedor_em_ser_rs": responsabilidades_em_ser_total_rs,
-            "fator_deducao_basa": _FATOR_DEDUCAO_EM_SER_BASA,
+            "fator_deducao_basa": fator_em_ser,
             "garantias_comprometidas_130pct_rs": onus_previo_comprometido_130pct_rs,
             "garantias_comprometidas_130pct_fmt": _fmt_brl(onus_previo_comprometido_130pct_rs),
             "exposicao_total_basa_rs": exposicao_total_basa_rs,
