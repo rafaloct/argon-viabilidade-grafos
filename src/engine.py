@@ -107,6 +107,274 @@ GRAPH_FORMULA_LABELS = {
 
 
 # ==============================================================================
+# 1c. BLOCOS CONTÁBEIS DO GRAFO (compound nodes Cytoscape — FILA-CYTO-01)
+# ==============================================================================
+# Blocos de agrupamento do mega-painel, alinhados às 14 seções virtuais de
+# ``src/sheet_sections.py`` mais quatro blocos auxiliares (parâmetros do motor,
+# tributos/IVA dual, societário/SCR/garantias e "outros" para nós futuros ainda
+# não classificados — visíveis em vez de silenciosamente mal alocados).
+GRAPH_BLOCKS: Dict[str, str] = {
+    "parametros_motor": "00 · Parâmetros & Opções do Motor",
+    "cadastro_territorio": "01 · Cadastro & Território",
+    "producao_receitas": "02 · Produção & Receitas",
+    "investimento_capex": "03 · Investimento & CAPEX",
+    "financiamento_divida": "05 · Financiamento & Dívida",
+    "insumos_estoques": "06 · Insumos & Estoques",
+    "pessoal_encargos": "07 · Pessoal & Encargos",
+    "dre_resultado": "08 · DRE & Resultado",
+    "tributos_iva": "08b · Tributos, ICMS & IVA Dual",
+    "capital_giro": "09 · Capital de Giro & NCG",
+    "fluxo_caixa": "10 · Fluxo de Caixa",
+    "equilibrio_peo_pef": "11 · Ponto de Equilíbrio",
+    "indicadores_vpl_tir": "12 · VPL, TIR & Payback",
+    "usos_fontes": "13 · Usos & Fontes",
+    "enquadramento": "14 · Enquadramento & Fomento",
+    "societario_garantias": "15 · Societário, SCR & Garantias",
+    "outros": "16 · Outros / Não Classificado",
+}
+
+# Atribuições exatas para nomes que não se resolvem por regra de substring
+# (aliases legados órfãos, siglas w*/z* do serviço da dívida, UF).
+_GRAPH_BLOCK_EXACT: Dict[str, str] = {
+    "capacidade": "producao_receitas",
+    "coef_mp": "insumos_estoques",
+    "preco_mp": "insumos_estoques",
+    "maquinas": "investimento_capex",
+    "moveis": "investimento_capex",
+    "obras_civis": "investimento_capex",
+    "terreno": "investimento_capex",
+    "pct_fin": "financiamento_divida",
+    "w1": "financiamento_divida",
+    "w2": "financiamento_divida",
+    "w3": "financiamento_divida",
+    "z3": "financiamento_divida",
+    "z4": "financiamento_divida",
+    "z5": "financiamento_divida",
+    "uf": "cadastro_territorio",
+    "setor": "cadastro_territorio",
+    "corrigir_bugs_planilha_legada": "parametros_motor",
+}
+
+# Regras de substring avaliadas EM ORDEM — a primeira que casa vence. Termos
+# específicos precedem os genéricos (ex.: 'servico_divida' antes de 'divida',
+# 'tarifa_energia' implícito em 'energia' antes de 'tarifas_basa').
+_GRAPH_BLOCK_RULES: Tuple[Tuple[str, str], ...] = (
+    # Enquadramento legal, territorial e drivers de porte (GAP-04)
+    ("enquadramento", "enquadramento"),
+    ("enquadramento", "grupo_economico"),
+    ("enquadramento", "condominos"),
+    ("enquadramento", "quadro_associados"),
+    ("enquadramento", "atividade_rural"),
+    ("enquadramento", "tipo_entidade"),
+    ("enquadramento", "inovacao"),
+    ("enquadramento", "vetor_tocantins"),
+    ("enquadramento", "programa_fomento"),
+    # Indicadores terminais de retorno e solvência
+    ("indicadores_vpl_tir", "tir_"),
+    ("indicadores_vpl_tir", "vpl"),
+    ("indicadores_vpl_tir", "payback"),
+    ("indicadores_vpl_tir", "vp_fluxos"),
+    ("indicadores_vpl_tir", "fluxo_descontado"),
+    ("indicadores_vpl_tir", "metodo_tma"),
+    ("indicadores_vpl_tir", "tma_"),
+    ("indicadores_vpl_tir", "icsd"),
+    ("indicadores_vpl_tir", "dscr"),
+    ("indicadores_vpl_tir", "custo_equity"),
+    ("indicadores_vpl_tir", "premio_risco"),
+    # Ponto de equilíbrio operacional/financeiro
+    ("equilibrio_peo_pef", "peo_"),
+    ("equilibrio_peo_pef", "pef_"),
+    # Tributos, ICMS & IVA dual (inclui opt-in RTC/ST ainda não emitidos)
+    ("tributos_iva", "icms"),
+    ("tributos_iva", "iva"),
+    ("tributos_iva", "pis_cofins"),
+    ("tributos_iva", "aliquota"),
+    ("tributos_iva", "deducoes"),
+    ("tributos_iva", "regime"),
+    ("tributos_iva", "cenario_aliquota"),
+    ("tributos_iva", "interestadua"),
+    ("tributos_iva", "mva_"),
+    ("tributos_iva", "produto_cesta"),
+    ("tributos_iva", "pct_cbs"),
+    ("tributos_iva", "pct_ibs"),
+    # Financiamento & dívida (antes do 'divida' genérico do SCR)
+    ("financiamento_divida", "servico_divida"),
+    ("financiamento_divida", "cronograma_mensal_divida"),
+    ("financiamento_divida", "juros_"),
+    ("financiamento_divida", "amortizacao"),
+    ("financiamento_divida", "fin_"),
+    ("financiamento_divida", "bonus_adimplencia"),
+    ("financiamento_divida", "aplicar_bonus"),
+    ("financiamento_divida", "taxa_juros"),
+    ("financiamento_divida", "taxa_analise"),
+    ("financiamento_divida", "taxa_avaliacao"),
+    ("financiamento_divida", "teto_taxa"),
+    ("financiamento_divida", "taxa_elaboracao"),
+    ("financiamento_divida", "tarifas_basa"),
+    ("financiamento_divida", "incluir_tarifas"),
+    ("financiamento_divida", "pct_fin"),
+    ("financiamento_divida", "pct_capital_giro"),
+    ("financiamento_divida", "finalidade_"),
+    ("financiamento_divida", "modo_juros"),
+    ("financiamento_divida", "convencao"),
+    ("financiamento_divida", "carencia"),
+    # Societário, SCR & garantias (após as dívidas do próprio projeto)
+    ("societario_garantias", "scr"),
+    ("societario_garantias", "divida"),
+    ("societario_garantias", "participantes"),
+    ("societario_garantias", "capital_social"),
+    ("societario_garantias", "garantia"),
+    ("societario_garantias", "restritivos"),
+    ("societario_garantias", "rating"),
+    ("societario_garantias", "responsabilidades"),
+    ("societario_garantias", "autorizacao"),
+    ("societario_garantias", "faturamento_ultimos"),
+    ("societario_garantias", "rba_ultimo"),
+    ("societario_garantias", "lair_dre_ultimo"),
+    ("societario_garantias", "lucro_liquido_atual"),
+    ("societario_garantias", "patrimonio_liquido_atual"),
+    # Capital de giro & NCG (Fleuriet mensal incluso)
+    ("capital_giro", "fleuriet"),
+    ("capital_giro", "giro"),
+    ("capital_giro", "vendas_prazo"),
+    ("capital_giro", "financ_vendas"),
+    ("capital_giro", "caixa_minimo"),
+    ("capital_giro", "prazo"),
+    ("capital_giro", "cred_fornec"),
+    ("capital_giro", "duplicatas"),
+    # Insumos, matéria-prima, estoques e energia
+    ("insumos_estoques", "coef_"),
+    ("insumos_estoques", "preco_m"),
+    ("insumos_estoques", "mp_kg"),
+    ("insumos_estoques", "ms_kg"),
+    ("insumos_estoques", "custo_m"),
+    ("insumos_estoques", "energia"),
+    ("insumos_estoques", "estoque_"),
+    # Pessoal & encargos
+    ("pessoal_encargos", "folha_"),
+    ("pessoal_encargos", "mod_anual"),
+    ("pessoal_encargos", "moi_anual"),
+    ("pessoal_encargos", "enc_mo"),
+    ("pessoal_encargos", "encargos"),
+    ("pessoal_encargos", "pro_labore"),
+    ("pessoal_encargos", "quadro_pessoal"),
+    # Investimento fixo & CAPEX (depreciação IN RFB 1.700/2017)
+    ("investimento_capex", "terreno"),
+    ("investimento_capex", "obras"),
+    ("investimento_capex", "maquinas"),
+    ("investimento_capex", "moveis"),
+    ("investimento_capex", "instalacoes"),
+    ("investimento_capex", "ensaios"),
+    ("investimento_capex", "montagem"),
+    ("investimento_capex", "treinamento"),
+    ("investimento_capex", "veiculo"),
+    ("investimento_capex", "itens_investimento"),
+    ("investimento_capex", "inv_fixo"),
+    ("investimento_capex", "depreciacao"),
+    ("investimento_capex", "industria_quimica"),
+    ("investimento_capex", "turnos_"),
+    # Usos & Fontes (invariante contábil; antes de 'custo' genérico → DRE)
+    ("usos_fontes", "usos_"),
+    ("usos_fontes", "aporte_"),
+    ("usos_fontes", "carta_consulta"),
+    ("usos_fontes", "rec_terceiros"),
+    ("usos_fontes", "custo_projeto"),
+    ("usos_fontes", "inv_total"),
+    # Fluxo de caixa livre (motor mensal incluso)
+    ("fluxo_caixa", "recebimentos_fc"),
+    ("fluxo_caixa", "pagamentos_fc"),
+    ("fluxo_caixa", "saldo_caixa"),
+    ("fluxo_caixa", "auto_geracao"),
+    ("fluxo_caixa", "projecao_mensal"),
+    # Produção, capacidade & receitas
+    ("producao_receitas", "produto"),
+    ("producao_receitas", "subproduto"),
+    ("producao_receitas", "capacidade"),
+    ("producao_receitas", "curva_"),
+    ("producao_receitas", "qtd_produzida"),
+    ("producao_receitas", "preco_venda"),
+    ("producao_receitas", "rec_"),
+    ("producao_receitas", "rob"),
+    ("producao_receitas", "rol_"),
+    ("producao_receitas", "outras_receitas"),
+    # DRE & resultado (custos/despesas/lucro — antes do cadastro)
+    ("dre_resultado", "cpv"),
+    ("dre_resultado", "custos_"),
+    ("dre_resultado", "custo_"),
+    ("dre_resultado", "desp"),
+    ("dre_resultado", "lucro"),
+    ("dre_resultado", "llair"),
+    ("dre_resultado", "ebitda"),
+    ("dre_resultado", "irpj"),
+    ("dre_resultado", "ir_pago"),
+    ("dre_resultado", "csll"),
+    ("dre_resultado", "margem"),
+    ("dre_resultado", "manutencao"),
+    ("dre_resultado", "seguro"),
+    ("dre_resultado", "transporte"),
+    ("dre_resultado", "indiretos"),
+    # Cadastro & território (termos genéricos por último)
+    ("cadastro_territorio", "cnpj"),
+    ("cadastro_territorio", "razao"),
+    ("cadastro_territorio", "municipio"),
+    ("cadastro_territorio", "codigo_ibge"),
+    ("cadastro_territorio", "cnae"),
+    ("cadastro_territorio", "ncm"),
+    ("cadastro_territorio", "telefone"),
+    ("cadastro_territorio", "dados_bancarios"),
+    ("cadastro_territorio", "data_"),
+    ("cadastro_territorio", "local_documento"),
+    ("cadastro_territorio", "ano_inicio"),
+    ("cadastro_territorio", "mes_inicio"),
+    ("cadastro_territorio", "inadimplencia"),
+)
+
+
+def graph_node_block(node_key: str) -> str:
+    """Classifica um nó do grafo no seu bloco contábil (FILA-CYTO-01).
+
+    Determinístico: exato → primeira regra de substring → ``outros``.
+    """
+    key = (node_key or "").strip()
+    if key in _GRAPH_BLOCK_EXACT:
+        return _GRAPH_BLOCK_EXACT[key]
+    for block, needle in _GRAPH_BLOCK_RULES:
+        if needle in key:
+            return block
+    return "outros"
+
+
+def upstream_subgraph(payload: Dict[str, Any], node_key: str) -> Dict[str, Any]:
+    """Filtra o payload ``{"nodes", "edges"}`` ao subgrafo ancestral de
+    ``node_key`` — upstream trace do modo "explique este número" (FILA-CYTO-01).
+
+    Retorna apenas o próprio nó, todos os antecessores transitivos e as arestas
+    cujos dois extremos pertencem ao conjunto. Nó inexistente → grafo vazio
+    (o endpoint converte em 404 antes de chamar).
+    """
+    edges = payload.get("edges") or []
+    parents: Dict[str, List[str]] = {}
+    for e in edges:
+        parents.setdefault(e["target_node_key"], []).append(e["source_node_key"])
+
+    seen = {node_key}
+    stack = list(parents.get(node_key, []))
+    while stack:
+        cur = stack.pop()
+        if cur in seen:
+            continue
+        seen.add(cur)
+        stack.extend(parents.get(cur, []))
+
+    nodes = [n for n in payload.get("nodes") or [] if n["node_key"] in seen]
+    sub_edges = [
+        e for e in edges
+        if e["source_node_key"] in seen and e["target_node_key"] in seen
+    ]
+    return {"nodes": nodes, "edges": sub_edges}
+
+
+# ==============================================================================
 # 2. SCHEMA MÍNIMO VIÁVEL DO PROJETO (MVPS - 22 INPUTS ESSENCIAIS)
 # ==============================================================================
 
@@ -2664,6 +2932,8 @@ class FinancialViabilityDAG:
             nodes.append({
                 "node_key": name,
                 "node_type": node_type,
+                # FILA-CYTO-01: bloco contábil para compound nodes no Cytoscape.
+                "block": graph_node_block(name),
                 "formula_expr": GRAPH_FORMULA_LABELS.get(name),
                 "node_value": {"value": value},
             })
@@ -2674,6 +2944,7 @@ class FinancialViabilityDAG:
             nodes.append({
                 "node_key": name,
                 "node_type": "INPUT_ROOT",
+                "block": graph_node_block(name),
                 "formula_expr": None,
                 "node_value": {"value": value},
             })
@@ -2681,6 +2952,7 @@ class FinancialViabilityDAG:
             nodes.append({
                 "node_key": name,
                 "node_type": "LEGAL_RULE",
+                "block": graph_node_block(name),
                 "formula_expr": GRAPH_FORMULA_LABELS.get(name),
                 "node_value": {"value": legal_nodes[name]},
             })
@@ -2688,7 +2960,15 @@ class FinancialViabilityDAG:
             {"source_node_key": src, "target_node_key": dst, "edge_relation": "FEEDS_INTO"}
             for src, dst in edge_list
         ]
-        return {"nodes": nodes, "edges": edges}
+        # Blocos efetivamente usados, na ordem do catálogo — o frontend cria um
+        # compound parent por bloco no modo "Agrupar por Bloco".
+        used_blocks = {n["block"] for n in nodes}
+        blocks = [
+            {"id": bid, "titulo": titulo}
+            for bid, titulo in GRAPH_BLOCKS.items()
+            if bid in used_blocks
+        ]
+        return {"nodes": nodes, "edges": edges, "blocks": blocks}
 
     @staticmethod
     def _irr_roots(

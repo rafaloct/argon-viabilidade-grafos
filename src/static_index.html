@@ -3796,6 +3796,7 @@
         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 0.5rem;">
           <button class="btn btn-accent" id="btnGraphExecutive" onclick="renderGraphView('executive')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/></svg> Visão Executiva</button>
           <button class="btn btn-secondary" id="btnGraphFull" onclick="renderGraphView('full')"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg> Mapa Completo</button>
+          <button class="btn btn-secondary" id="btnGraphGrouped" onclick="renderGraphView('grouped')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg> Agrupar por Bloco</button>
           <input type="text" id="graphFilterInput" placeholder="Buscar (ex.: vpl, obras)" style="max-width: 250px;" oninput="filterGraphNodes()">
           <span style="font-size: 0.8rem; color: var(--text-muted);">
             Legenda:
@@ -3807,6 +3808,11 @@
           </span>
         </div>
 
+        <div id="traceBanner" style="display:none; background: rgba(29,78,137,0.08); border: 1px solid rgba(29,78,137,0.35); border-radius: 8px; padding: 0.55rem 0.8rem; margin-bottom: 0.6rem; font-size: 0.84rem; color: var(--text);">
+          <svg class="ico" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
+          <strong>Explique este número:</strong> cadeia de cálculo a montante de <code id="traceBannerNode" style="font-weight:700;"></code> — <span id="traceBannerCount"></span>.
+          <button type="button" class="btn btn-secondary" style="padding: 0.2rem 0.7rem; font-size: 0.78rem; margin-left: 0.6rem;" onclick="exitTraceView()">Sair do trace</button>
+        </div>
         <div id="cy"></div>
         <div id="nodeDetailsBox" class="info-box" style="display: none;">
           <strong>Detalhes do item selecionado:</strong>
@@ -8039,22 +8045,49 @@
         TERMINAL_KPI: '#2E6F40',
       };
       const elements = [];
-      const visible = mode === 'full'
+      const isFullish = mode === 'full' || mode === 'grouped';
+      const visible = isFullish
         ? new Set(g.nodes.map(n => n.node_key))
         : new Set(g.nodes.filter(n => CURATED_SPINE.has(n.node_key)).map(n => n.node_key));
 
-      g.nodes.forEach(n => {
-        if (!visible.has(n.node_key)) return;
-        elements.push({
-          data: {
-            id: n.node_key,
-            label: n.node_key,
-            type: n.node_type,
-            color: colorMap[n.node_type] || '#6f6654',
-            formula: n.formula_expr || 'Valor de Entrada / Parâmetro',
-            value: JSON.stringify(n.node_value ? n.node_value.value : null)
+      const blockTitulo = {};
+      (g.blocks || []).forEach(b => { blockTitulo[b.id] = b.titulo; });
+
+      // FILA-CYTO-01: modo 'grouped' cria um compound parent por bloco
+      // contábil — o layout CoSE respeita a hierarquia pai→filho.
+      if (mode === 'grouped') {
+        const counts = {};
+        g.nodes.forEach(n => {
+          if (visible.has(n.node_key)) {
+            const bid = n.block || 'outros';
+            counts[bid] = (counts[bid] || 0) + 1;
           }
         });
+        Object.keys(counts).forEach(bid => {
+          elements.push({
+            data: {
+              id: 'blk_' + bid,
+              label: (blockTitulo[bid] || bid) + ' (' + counts[bid] + ')',
+              blockParent: true
+            }
+          });
+        });
+      }
+
+      g.nodes.forEach(n => {
+        if (!visible.has(n.node_key)) return;
+        const data = {
+          id: n.node_key,
+          label: n.node_key,
+          type: n.node_type,
+          color: colorMap[n.node_type] || '#6f6654',
+          formula: n.formula_expr || 'Valor de Entrada / Parâmetro',
+          value: JSON.stringify(n.node_value ? n.node_value.value : null),
+          block: n.block || 'outros',
+          blockTitulo: blockTitulo[n.block] || ''
+        };
+        if (mode === 'grouped') data.parent = 'blk_' + (n.block || 'outros');
+        elements.push({ data: data });
       });
 
       g.edges.forEach(e => {
@@ -8070,7 +8103,7 @@
         }
       });
 
-      if (mode !== 'full') {
+      if (!isFullish) {
         computeDerivedEdges(visible, g.edges).forEach(d => {
           elements.push({
             data: { id: 'd:' + d.source + '->' + d.target, source: d.source, target: d.target, derived: true }
@@ -8080,25 +8113,38 @@
       return { elements, visibleCount: visible.size };
     }
 
+    // Subtítulo por modo de visão do grafo (executive/full/grouped).
+    function graphSubtitleFor(mode, visibleCount, total, totalEdges) {
+      if (mode === 'executive') {
+        return html`<strong>Visão Executiva</strong> — espinha dorsal da decisão: ${visibleCount} pontos-chave de ${total} (conexões tracejadas condensam cadeias de cálculo intermediárias).`;
+      }
+      if (mode === 'grouped') {
+        return html`<strong>Agrupado por Bloco Contábil</strong> — ${total} pontos em caixas por seção da planilha (entradas, CAPEX, DRE, giro, indicadores...); arraste uma caixa para reorganizar o bloco inteiro.`;
+      }
+      return html`<strong>Mapa Completo</strong> — ${total} pontos e ${totalEdges} conexões para auditoria detalhada (use a busca e o zoom; rótulos aparecem ao aproximar).`;
+    }
+
     async function renderGraphView(mode) {
       graphViewMode = mode;
+      graphTraceNode = null;
+      document.getElementById('traceBanner').style.display = 'none';
       const cyContainer = document.getElementById('cy');
       cyContainer.innerHTML = '<div style="padding: 2rem; color: #1B4D4F; text-align: center;">Carregando mapa de dependências...</div>';
       document.getElementById('btnGraphExecutive').classList.toggle('btn-accent', mode === 'executive');
       document.getElementById('btnGraphExecutive').classList.toggle('btn-secondary', mode !== 'executive');
       document.getElementById('btnGraphFull').classList.toggle('btn-accent', mode === 'full');
       document.getElementById('btnGraphFull').classList.toggle('btn-secondary', mode !== 'full');
+      document.getElementById('btnGraphGrouped').classList.toggle('btn-accent', mode === 'grouped');
+      document.getElementById('btnGraphGrouped').classList.toggle('btn-secondary', mode !== 'grouped');
 
       try {
         const data = await ensureGraphData();
         const { elements, visibleCount } = buildCyElements(data.graph, mode);
         const total = data.summary ? data.summary.total_nodes : data.graph.nodes.length;
         const totalEdges = data.summary ? data.summary.total_edges : data.graph.edges.length;
-        document.getElementById('grafoSubtitle').innerHTML = mode === 'executive'
-          ? html`<strong>Visão Executiva</strong> — espinha dorsal da decisão: ${visibleCount} pontos-chave de ${total} (conexões tracejadas condensam cadeias de cálculo intermediárias).`
-          : html`<strong>Mapa Completo</strong> — ${total} pontos e ${totalEdges} conexões para auditoria detalhada (use a busca e o zoom; rótulos aparecem ao aproximar).`;
+        document.getElementById('grafoSubtitle').innerHTML = graphSubtitleFor(mode, visibleCount, total, totalEdges);
 
-        const isFull = mode === 'full';
+        const isFull = mode === 'full' || mode === 'grouped';
         cyContainer.innerHTML = '';
         cyInstance = cytoscape({
           container: cyContainer,
@@ -8116,6 +8162,26 @@
                 'min-zoomed-font-size': isFull ? 18 : 0,
                 'width': isFull ? 11 : 24,
                 'height': isFull ? 11 : 24
+              }
+            },
+            {
+              // FILA-CYTO-01: caixa do bloco contábil (compound parent CoSE)
+              selector: 'node:parent',
+              style: {
+                'background-opacity': 0.07,
+                'background-color': '#8a5c0e',
+                'border-width': 1.2,
+                'border-color': '#c9b384',
+                'border-opacity': 0.75,
+                'shape': 'round-rectangle',
+                'label': 'data(label)',
+                'text-valign': 'top',
+                'text-halign': 'center',
+                'text-margin-y': '-4px',
+                'font-size': '11px',
+                'font-weight': 'bold',
+                'color': '#5C4E42',
+                'padding': '18px'
               }
             },
             {
@@ -8146,23 +8212,33 @@
               }
             }
           ],
-          layout: {
-            name: 'breadthfirst',
-            directed: true,
-            padding: 24,
-            spacingFactor: isFull ? 1.6 : 1.35,
-            animate: false
-          }
+          layout: mode === 'grouped'
+            ? {
+                // CoSE (Compound Spring Embedder) — layout embutido do
+                // Cytoscape que respeita compound parents.
+                name: 'cose',
+                animate: false,
+                padding: 30,
+                nodeRepulsion: 9000,
+                idealEdgeLength: 42,
+                edgeElasticity: 100,
+                gravity: 1.1,
+                numIter: 1400,
+                randomize: true,
+                componentSpacing: 90
+              }
+            : {
+                name: 'breadthfirst',
+                directed: true,
+                padding: 24,
+                spacingFactor: isFull ? 1.6 : 1.35,
+                animate: false
+              }
         });
 
         cyInstance.on('tap', 'node', function(evt) {
-          const d = evt.target.data();
-          document.getElementById('nodeDetailsBox').style.display = 'block';
-          document.getElementById('nodeDetailsContent').innerHTML = html`
-            <div><strong>Nó:</strong> ${d.id} <span class="badge" style="background: rgba(43,36,24,0.08);">${d.type}</span></div>
-            <div><strong>Fórmula / Rótulo:</strong> ${d.formula}</div>
-            <div><strong>Valor:</strong> ${d.value}</div>
-          `;
+          if (evt.target.isParent()) return;  // caixa de bloco não é nó de cálculo
+          showNodeDetails(evt.target.data());
         });
 
       } catch (e) {
@@ -8173,6 +8249,136 @@
           <div style="margin-top: 0.9rem;"><button class="btn btn-secondary" onclick="renderGraphView(graphViewMode)">Tentar novamente</button></div>
         </div>`;
       }
+    }
+
+    // Detalhes do nó + linhagem a montante + gatilho do modo
+    // "explique este número" (FILA-CYTO-01).
+    function showNodeDetails(d) {
+      const edges = (graphDataCache && graphDataCache.graph.edges) || [];
+      const anc = computeAncestors(d.id, edges);
+      const directIns = edges.filter(e => e.target_node_key === d.id).length;
+      document.getElementById('nodeDetailsBox').style.display = 'block';
+      document.getElementById('nodeDetailsContent').innerHTML = html`
+        <div><strong>Nó:</strong> ${d.id} <span class="badge" style="background: rgba(43,36,24,0.08);">${d.type}</span>${d.blockTitulo ? html` <span class="badge" style="background: rgba(29,78,137,0.10);">${d.blockTitulo}</span>` : ''}</div>
+        <div><strong>Fórmula / Rótulo:</strong> ${d.formula}</div>
+        <div><strong>Valor:</strong> ${d.value}</div>
+        <div><strong>Linhagem:</strong> ${anc.size - 1} ponto(s) a montante (${directIns} conexão(ões) direta(s))</div>
+        <div style="margin-top: 0.55rem;">
+          <button type="button" class="btn btn-secondary" style="font-size: 0.8rem;" onclick="renderTraceView('${d.id}')"><svg class="ico" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg> Explique este número (rastrear origem)</button>
+        </div>
+      `;
+    }
+
+    // Conjunto ancestral transitivo de nodeKey sobre as arestas completas do
+    // grafo (nodeKey incluso) — espelha upstream_subgraph() do backend.
+    function computeAncestors(nodeKey, edges) {
+      const parents = {};
+      edges.forEach(e => {
+        (parents[e.target_node_key] = parents[e.target_node_key] || []).push(e.source_node_key);
+      });
+      const seen = new Set([nodeKey]);
+      const stack = [...(parents[nodeKey] || [])];
+      while (stack.length) {
+        const cur = stack.pop();
+        if (seen.has(cur)) continue;
+        seen.add(cur);
+        (parents[cur] || []).forEach(p => stack.push(p));
+      }
+      return seen;
+    }
+
+    // FILA-CYTO-01 — modo "explique este número": renderiza só o subgrafo
+    // ancestral de nodeKey (upstream trace), com o nó-alvo destacado no fim
+    // da cadeia. Reusa o cache do grafo completo — zero fetch extra.
+    let graphTraceNode = null;
+    async function renderTraceView(nodeKey) {
+      const cyContainer = document.getElementById('cy');
+      try {
+        const data = await ensureGraphData();
+        const anc = computeAncestors(nodeKey, data.graph.edges);
+        const { elements } = buildCyElements({ nodes: data.graph.nodes, edges: data.graph.edges, blocks: data.graph.blocks }, 'full');
+        const sub = elements.filter(el => {
+          const dd = el.data;
+          if (dd.source !== undefined) return anc.has(dd.source) && anc.has(dd.target);
+          return anc.has(dd.id);
+        });
+
+        graphTraceNode = nodeKey;
+        document.getElementById('traceBannerNode').textContent = nodeKey;
+        document.getElementById('traceBannerCount').textContent = anc.size + ' ponto(s) e ' + sub.filter(el => el.data.source !== undefined).length + ' conexão(ões) na linhagem';
+        document.getElementById('traceBanner').style.display = 'block';
+        document.getElementById('grafoSubtitle').innerHTML = html`<strong>Explique este número</strong> — apenas a cadeia que alimenta <strong>${nodeKey}</strong> (entradas no topo, resultado no fim).`;
+
+        cyContainer.innerHTML = '';
+        cyInstance = cytoscape({
+          container: cyContainer,
+          elements: sub,
+          style: [
+            {
+              selector: 'node',
+              style: {
+                'background-color': 'data(color)',
+                'label': 'data(label)',
+                'color': '#231B15',
+                'font-size': '10px',
+                'text-valign': 'bottom',
+                'text-margin-y': '4px',
+                'width': 20,
+                'height': 20
+              }
+            },
+            {
+              selector: 'edge',
+              style: {
+                'width': 1.6,
+                'line-color': '#bfae83',
+                'target-arrow-color': '#6f6654',
+                'target-arrow-shape': 'triangle',
+                'curve-style': 'bezier',
+                'arrow-scale': 0.8
+              }
+            },
+            {
+              selector: 'node:selected',
+              style: { 'border-width': 3, 'border-color': '#231B15' }
+            },
+            {
+              selector: 'node.trace-target',
+              style: {
+                'border-width': 4,
+                'border-color': '#1D4E89',
+                'width': 30,
+                'height': 30,
+                'font-weight': 'bold'
+              }
+            }
+          ],
+          layout: {
+            name: 'breadthfirst',
+            directed: true,
+            padding: 24,
+            spacingFactor: 1.4,
+            animate: false
+          }
+        });
+        cyInstance.getElementById(nodeKey).addClass('trace-target');
+        cyInstance.on('tap', 'node', function(evt) {
+          if (evt.target.isParent()) return;
+          showNodeDetails(evt.target.data());
+        });
+      } catch (e) {
+        cyInstance = null;
+        cyContainer.innerHTML = html`<div style="padding: 2rem; color: #D94E1F; text-align: center;">
+          Erro ao rastrear a linhagem: ${e.message}
+          <div style="margin-top: 0.9rem;"><button class="btn btn-secondary" onclick="exitTraceView()">Voltar ao mapa</button></div>
+        </div>`;
+      }
+    }
+
+    function exitTraceView() {
+      graphTraceNode = null;
+      document.getElementById('traceBanner').style.display = 'none';
+      renderGraphView(graphViewMode === 'trace' ? 'executive' : graphViewMode);
     }
 
     // UXF-1: a aba do grafo nunca abre vazia. Renderiza na primeira
@@ -8204,11 +8410,13 @@
         cyInstance.edges().style('opacity', 1);
         return;
       }
-      const matched = cyInstance.nodes().filter(n => n.data('id').toLowerCase().includes(q));
+      const matched = cyInstance.nodes().filter(n => !n.isParent() && n.data('id').toLowerCase().includes(q));
       const neighborhood = matched.closedNeighborhood();
+      // FILA-CYTO-01: caixas de bloco (parents) dos nós destacados seguem visíveis.
+      const keepNodes = neighborhood.nodes().add(neighborhood.nodes().ancestors());
       cyInstance.nodes().style({ 'opacity': 0.08, 'border-width': 0 });
       cyInstance.edges().style('opacity', 0.05);
-      neighborhood.nodes().style({ 'opacity': 1 });
+      keepNodes.style({ 'opacity': 1 });
       neighborhood.edges().style('opacity', 0.9);
       matched.style({ 'border-width': 3, 'border-color': '#231B15' });
     }

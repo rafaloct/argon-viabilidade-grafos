@@ -1333,5 +1333,18 @@
   "pr": 106,
   "merge_squash": "b533218",
   "staging_prod_verificados": "staging /health 200 + POST /projects/export/e-fno/campos retorna 71 campos em 4 grupos, apto_protocolo=true (live, pos-autodeploy)"
+ },
+ "fila_cyto_01_compound_blocks_upstream_trace": {
+  "status": "committed_develop",
+  "commit": "619abfd",
+  "escopo": "FILA-CYTO-01 (fila, P2 #frontend): agrupar nos por bloco contabil (compound+CoSE); modo 'explique este numero' com subgrafo ancestral; spec docs/AGENDA-PESQUISA-2026-11-26.md secao FILA-CYTO-01. Aceite: agrupamento visivel + trace filtra ancestral + pytest verde.",
+  "entregue": [
+   "src/engine.py: catalogo GRAPH_BLOCKS (16 blocos alinhados as 14 secoes K-Dense + auxiliares), classificador deterministico (exact + regras ordenadas, 0 'outros' em 256 nos), campo block por no, lista blocks no payload, upstream_subgraph (BFS ancestral)",
+   "src/api.py: POST /projects/graph/trace (GraphTraceRequest) — subgrafo ancestral + summary ancestor_nodes/edges vs totais; 404 em node_key inexistente",
+   "src/static_index.html: botao 'Agrupar por Bloco' (compound parents blk_* + layout CoSE, rotulo bloco+contagem), modo 'Explique este numero' (computeAncestors + renderTraceView + banner + exit), filterGraphNodes compativel com parents",
+   "tests/test_graph_blocks.py: 14 testes — classificador valido/sem-outros, bloco esperado em ancora, endpoint trace 200/404, subgrafo BFS, wiring JS (compound data.parent, cose, trace)"
+  ],
+  "evidencias": "pytest 2350 passed, 1 skipped (2336 baseline + 14 novos); python3 -m src.cli --self-test exit 0 Golden Master intacto (VPL R$ 417.339,34 / TIR 42,42%); smoke POST /projects/graph/trace tir_anual_6y -> 132 ancestrais/218 arestas; todos 256 nos com block valido, 16 blocos emitidos; harness Node: compound parents/kids, executiva derivada, computeAncestors verificados; node --check no script inline OK",
+  "consumo_aws": "US$ 0"
  }
 }
