@@ -35,6 +35,7 @@ from src import (
     credit_review,
     despacho_agencia,
     documents,
+    efno_campos,
     export_xlsx,
     opportunities,
     presentations,
@@ -271,13 +272,28 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
     def _build_carta_html() -> bytes:
         return documents.render_carta_consulta(kpis, inp).encode("utf-8")
 
+    # Payload e-FNO montado uma única vez (gate cadastral UXF-9 relaxado:
+    # pendência embute o payload marcado, nunca perde o artefato) e
+    # compartilhado entre o JSON do pacote e o checklist de protocolo
+    # campo-a-campo (FILA-EFNO-01).
+    efno_payload: Optional[Dict[str, Any]] = None
+    try:
+        efno_payload = documents.generate_efno_payload(
+            kpis, inp, confirmar_pendencia_cnpj=True)
+    except Exception:  # noqa: BLE001 — artefato independente, falha vai ao manifesto
+        efno_payload = None
+
     def _build_efno() -> bytes:
-        # Dossiê nunca perde o artefato: pendência cadastral embute o
-        # payload marcado (validacao_cadastral.apto_protocolo=false).
-        return json.dumps(
-            documents.generate_efno_payload(kpis, inp, confirmar_pendencia_cnpj=True),
-            ensure_ascii=False, indent=2,
-        ).encode("utf-8")
+        if efno_payload is None:
+            raise RuntimeError("payload e-FNO indisponível na geração do pacote")
+        return json.dumps(efno_payload, ensure_ascii=False, indent=2).encode("utf-8")
+
+    def _build_checklist_efno() -> bytes:
+        if efno_payload is None:
+            raise RuntimeError("checklist e-FNO indisponível (payload não gerado)")
+        checklist = efno_campos.build_checklist_efno(efno_payload)
+        return efno_campos.render_checklist_efno_md(
+            checklist, efno_payload).encode("utf-8")
 
     tasks: List[Tuple[str, str, Callable[[], bytes]]] = [
         (_PARECER_PATH, "Parecer_Pre_Protocolo.md", _build_parecer),
@@ -288,6 +304,7 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
         (f"{_PASTA_PROJETO}/Carta_Consulta.pdf", "Carta_Consulta.pdf", _build_carta_pdf),
         (f"{_PASTA_PROJETO}/Carta_Consulta.html", "Carta_Consulta.html", _build_carta_html),
         (f"{_PASTA_PROJETO}/Payload_eFNO.json", "Payload_eFNO.json", _build_efno),
+        (f"{_PASTA_PROJETO}/Checklist_Protocolo_eFNO.md", "Checklist_Protocolo_eFNO.md", _build_checklist_efno),
     ]
 
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -351,7 +368,7 @@ def build_pacote_zip(kpis: Dict[str, Any], inp: Any,
         "|---|---|",
         "| `00_REVISAO_BANCARIA/` | Parecer pré-protocolo simulado (revisão bancária) |",
         "| `01_CADASTRO/` | Documentos cadastrais do proponente — ver `_PENDENTES.txt` |",
-        "| `02_PROJETO/` | Artefatos gerados: Projeto Definitivo, Carta Consulta (PDF/HTML), planilha bancária XLSX, deck executivo, payload e-FNO e radar de oportunidades |",
+        "| `02_PROJETO/` | Artefatos gerados: Projeto Definitivo, Carta Consulta (PDF/HTML), planilha bancária XLSX, deck executivo, payload e-FNO, checklist de protocolo e-FNO e radar de oportunidades |",
         "| `03_GARANTIA/` | Documentos de garantia — ver `_PENDENTES.txt` |",
         "| `04_LICENCIAMENTO/` | Pré-check socioambiental (BASA Ambiental) + licenças e registros — ver `_PENDENTES.txt` |",
         "| `05_CONTRATACAO/` | Minutas, CCB e averbações — ver `_PENDENTES.txt` |",

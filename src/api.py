@@ -39,6 +39,7 @@ from src import (
     db,
     despacho_agencia,
     documents,
+    efno_campos,
     enrich,
     export_pacote,
     export_xlsx,
@@ -3043,6 +3044,55 @@ def projects_export_efno_direct(body: EvaluateRequest, confirmar_sem_cnpj: bool 
             result, inp, confirmar_pendencia_cnpj=confirmar_sem_cnpj)
     except documents.EFNOPendenciaCadastral as exc:
         raise _efno_422(exc)
+
+
+@app.post("/projects/export/e-fno/campos")
+def projects_export_efno_campos_direct(body: EvaluateRequest, confirmar_sem_cnpj: bool = False) -> dict:
+    """Mapa campo-a-campo do portal e-FNO + checklist de protocolo (FILA-EFNO-01).
+
+    Sem API pública e-FNO no BASA, o preenchimento é assistido: a resposta
+    traz ``campos`` (valor pt-BR pronto para colar, agrupado pelas abas do
+    portal) e ``checklist`` (pré-requisitos verificados + etapas manuais).
+    Mesmo gate cadastral do payload: 422 ``EFNO_CNPJ_PENDENTE`` sem
+    ``?confirmar_sem_cnpj=true`` quando o documento tem pendência."""
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    result = dag.evaluate()
+    try:
+        payload = documents.generate_efno_payload(
+            result, inp, confirmar_pendencia_cnpj=confirmar_sem_cnpj)
+    except documents.EFNOPendenciaCadastral as exc:
+        raise _efno_422(exc)
+    return efno_campos.build_mapa_campos(payload)
+
+
+@app.get("/projects/{project_id}/export/e-fno/campos", dependencies=[Depends(auth.require_role("leitor"))])
+def project_export_efno_campos(project_id: str, confirmar_sem_cnpj: bool = False) -> dict:
+    """Mapa campo-a-campo + checklist e-FNO de projeto persistido (FILA-EFNO-01)."""
+    client = db.get_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    row = rows[0]
+    kpis = row.get("calculated_kpis") or {}
+    try:
+        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"mvps_inputs armazenado é inválido: {exc}",
+        )
+    try:
+        payload = documents.generate_efno_payload(
+            kpis, inp, confirmar_pendencia_cnpj=confirmar_sem_cnpj)
+    except documents.EFNOPendenciaCadastral as exc:
+        raise _efno_422(exc)
+    return efno_campos.build_mapa_campos(payload)
 
 
 @app.get("/projects/{project_id}/export/xlsx", dependencies=[Depends(auth.require_role("leitor"))])
