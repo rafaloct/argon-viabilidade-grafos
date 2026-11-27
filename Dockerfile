@@ -20,6 +20,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
 COPY static/ ./static/
+# FILA-RULES-01: ruleset normativo versionado (rules/fno/*.json + atos/
+# oficiais hasheados) — src/rules_fno.py valida vigência + integridade.
+COPY rules/ ./rules/
 
 USER app
 

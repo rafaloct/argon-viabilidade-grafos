@@ -1,0 +1,31 @@
+{
+  "schema": "desenvolveto.rules/v1",
+  "rule_id": "fno.tarifas_basa",
+  "versao_regra": 1,
+  "titulo": "Tarifas BASA de protocolo — taxa de análise de crédito e taxa de avaliação de garantias",
+  "effective_from": "2026-01-01",
+  "effective_to": "2027-01-01",
+  "ato_oficial": {
+    "tipo": "tabela_tarifas",
+    "nome": "Tabela de Tarifas de Serviços — Fomento do Banco da Amazônia (vigência 2026); envelopes conferidos contra a documentação oficial de fomento",
+    "url": "https://www.bancoamazonia.com.br/fno",
+    "arquivo_local": null,
+    "sha256": null
+  },
+  "atos_adicionais": [
+    {
+      "nome": "Programação Financeira FNO 2026 (contexto normativo do fluxo de protocolo)",
+      "arquivo_local": "atos/Programacao_Financeira_FNO_2026_2_4c915e06ff.pdf",
+      "sha256": "768820b4d25eb8d9d0241e60d8a748fafdf04610e26daa4bcf18639e5943facd",
+      "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Programacao_Financeira_FNO_2026_2_4c915e06ff.pdf"
+    }
+  ],
+  "parametros": {
+    "taxa_analise_credito_max_pct": 0.0125,
+    "taxa_avaliacao_garantias_max_pct": 0.005,
+    "teto_taxa_avaliacao_rs": 50000.0,
+    "regra_cobranca": "tarifas cobradas do proponente com recursos próprios no ato do protocolo — não financiáveis; entram como uso de capital no demonstrativo de usos e fontes"
+  },
+  "revalidate_after": "2026-12-31",
+  "notas": "Envelopes oficiais: análise de crédito ≤ 1,25% do valor do financiamento; avaliação de garantias ≤ 0,5% do valor avaliado com teto absoluto de R$ 50.000,00 por avaliação. PENDÊNCIA DE ARQUIVAMENTO: a Tabela de Tarifas nominal BASA ainda não tem cópia local com hash — quando a publicação digital oficial for arquivada em atos/, registrar arquivo_local + sha256 aqui (o loader passará a verificar o ato automaticamente)."
+}

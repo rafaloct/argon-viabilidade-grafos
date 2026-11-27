@@ -27,6 +27,7 @@ from src import participantes_societario as _participantes_societario
 from src import qmc as _qmc
 from src import rtc_fonte as _rtc_fonte
 from src import rtc_tables
+from src import rules_fno
 from src import sobol_indices as _sobol
 from src.money import q as mq
 
@@ -774,7 +775,7 @@ class FinancialViabilityDAG:
             inp.taxa_juros_anual_pos_carencia, inp.aplicar_bonus_adimplencia
         )
         fator_juros_bonus = (
-            (1.0 - legal.BONUS_ADIMPLENCIA_FNO_PCT)
+            (1.0 - fno2026.bonus_adimplencia_pct())
             if inp.aplicar_bonus_adimplencia
             else 1.0
         )
@@ -2520,6 +2521,10 @@ class FinancialViabilityDAG:
                 "motor_mensal_modo_carencia": inp.modo_juros_carencia,
                 "motor_mensal_horizonte_meses": projecao_mensal["meses"],
                 "motor_mensal_reconciliado": projecao_mensal["reconciliacao"]["reconciliado"],
+                # FILA-RULES-01: ruleset versionado rules/fno — vigência e
+                # integridade dos atos oficiais (reporte; fail-closed em
+                # load_rules/parametro).
+                "regras_fno": rules_fno.regras_status(),
                 "icms_st_nota": (
                     "ICMS-ST ativado como camada consultiva aditiva: apurado no "
                     "bloco 'icms_st' sem efeito em deduções de vendas, DRE ou "
