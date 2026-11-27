@@ -1261,5 +1261,21 @@
   "pr": "#101",
   "merge_squash": "88c543d",
   "staging_prod_verificados": true
+ },
+ "fila_credit_01_score_5cs_altman_z2": {
+  "status": "merged_main",
+  "commit": "d59bfe1",
+  "escopo": "FILA-CREDIT-01 (fila, P2 #backend): score 0-100 de prontidao para credito (5 Cs + Altman Z'' p/ empresas privadas) no parecer pre-protocolo; classificacao por faixas A-E + justificativa por indicador; thresholds parametrizados; spec docs/AGENDA-PESQUISA-2026-11-26.md secao FILA-CREDIT-01.",
+  "entregue": [
+   "src/score_credito_5cs.py (novo): build_score_prontidao_5cs — 5 pilares x20pts (carater SCR/restritivos/rating BASA; capacidade DSCR minimo + comprometimento; capital contrapartida + capital social + Altman Z'' 8pts; colateral garantia inicial/total sobre financiamento; condicoes linha elegivel/TIR/redito/nivelamento); Altman Z'' 6.56X1+3.26X2+6.72X3+1.05X4 (Altman 2000) proxies pro-forma do DRE/giro; faixas A-E APTA..INAPTA_MOMENTO; justificativa/pontos/max/fonte por indicador; dados_faltantes; THRESHOLDS parametrizado",
+   "tres-estados fin_informado/tem_divida/sem_divida — fin ausente = 0pts + faltante (corrige inflacao do score em input vazio)",
+   "src/credit_review.py: bloco score_prontidao_5cs no output + resumo + secao em render_parecer_markdown",
+   "src/documents.py: _score_5cs_html secao aditiva ao fim do Definitivo (numeracao pinada preservada)"
+  ],
+  "evidencias": "pytest -q => 2236 passed (+12 tests/test_score_credito_5cs.py); python -m src.cli --self-test => exit 0 (Golden Master intacto: VPL 417339.34 / TIR 42,42% / residuo 0,00); calibracao: base 72.7/B APTA_COM_RESSALVAS (Z'' 27.43 segura), sem divida 87.5/A, vazio 10/D, distress 45.2/C",
+  "consumo_aws": "US$ 0,00 (deterministico offline; sem Bedrock/Textract/S3)",
+  "pr": "#102",
+  "merge_squash": "ac4370c",
+  "staging_prod_verificados": true
  }
 }
