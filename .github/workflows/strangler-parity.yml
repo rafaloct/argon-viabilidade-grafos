@@ -1,0 +1,76 @@
+name: Strangler Parity — Python×Java nightly gate (FILA-STRAN-01)
+
+# Gate noturno do corpus strangler (padrão GitHub Scientist): roda o harness
+# paralelo completo sobre tests/parity/strangler_corpus.jsonl, emite o
+# relatório de paridade e acumula o ledger diário que alimenta o gate de
+# corte (100% paridade financeira + ≥99,99% geral por 7–14 dias sustentados).
+# Divergências são MEDIÇÃO — o job não falha por diffs; o veredito do gate
+# vive no relatório e em strangler_history.jsonl. `strict=true` reintroduz o
+# gate duro (exit 2 se paridade financeira < 100%).
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # 03:00 BRT
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: 'Falhar o job se a paridade financeira < 100%'
+        required: false
+        default: 'false'
+        type: choice
+        options: ['false', 'true']
+
+permissions:
+  contents: write # ledger diário commitado de volta em develop
+
+jobs:
+  strangler-parity:
+    name: Parallel harness + parity report + cutover gate
+    runs-on: self-hosted
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          ref: develop
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Install Dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run full parallel harness (Python×Java)
+        run: python3 scripts/run_strangler_harness.py
+
+      - name: Upload parity artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: strangler-parity-report
+          path: |
+            tests/parity/reports/strangler_report.md
+            tests/parity/reports/strangler_report.json
+            tests/parity/strangler_history.jsonl
+            tests/parity/strangler_known_diffs.json
+          retention-days: 90
+
+      - name: Commit ledger back to develop
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          branch: develop
+          commit_message: "chore(strangler): ledger diário de paridade [skip ci]"
+          file_pattern: "tests/parity/strangler_history.jsonl tests/parity/strangler_known_diffs.json tests/parity/reports/strangler_report.*"
+
+      - name: Strict gate (manual)
+        if: github.event.inputs.strict == 'true'
+        run: |
+          python3 -c "import json,sys; r=json.load(open('tests/parity/reports/strangler_report.json')); fin=r['financial']; print('financial parity:', fin['parity_pct'], '%'); sys.exit(0 if fin['gate_passed'] else 2)"

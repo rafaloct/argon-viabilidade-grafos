@@ -1,0 +1,26 @@
+{
+  "generator": "strangler-corpus/1.0",
+  "cases": 5150,
+  "skipped_total": 395,
+  "kinds": {
+    "preset": 10,
+    "boundary_edge": 25,
+    "sign_inversion": 10,
+    "hypothesis_random": 4105,
+    "jqwik_random": 1000
+  },
+  "presets": [
+    "bovinocultura_corte",
+    "capim_dourado_artesanato",
+    "ceramica_tijolo",
+    "charque_bovino",
+    "energia_solar_rural",
+    "farinha_mandioca",
+    "mel_abelhas",
+    "piscicultura_tilapia",
+    "polpa_frutas",
+    "queijo_coalho"
+  ],
+  "paths_per_case": 47,
+  "sha256": "cc03be7a0b454322e9088c4f6f7e87f698b181fa603813ff37a15331bb214f9b"
+}
