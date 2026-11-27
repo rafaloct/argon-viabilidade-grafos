@@ -88,7 +88,7 @@ def test_cadeia_from_cnae_mapa_explicito():
     assert enrich.cadeia_from_cnae("2330305") == "ceramica_tijolo"      # artefatos de cimento
     assert enrich.cadeia_from_cnae("0151201") == "bovinocultura_corte"  # criação de bovinos
     assert enrich.cadeia_from_cnae("1063500") == "farinha_mandioca"     # farinha de mandioca
-    assert enrich.cadeia_from_cnae("0159802") == "mel_abelhas"          # apicultura
+    assert enrich.cadeia_from_cnae("0159801") == "mel_abelhas"          # apicultura (0159-8/01; 0159-8/02 é animais de estimação)
 
 
 def test_cadeia_from_cnae_codigo_vence_descricao():

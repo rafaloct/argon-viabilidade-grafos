@@ -280,11 +280,16 @@ class SensitivityRequest(BaseModel):
     inputs: Dict[str, Any] = Field(default_factory=dict)
     variations: Optional[List[float]] = None
     parameters: Optional[List[str]] = None
+    # FILA-QMC-01: tamanho-base desejado do design Saltelli (coagido a 2**m;
+    # default 128 → 128×(2d+2) avaliações do motor).
+    amostras_sobol: Optional[int] = Field(default=None, ge=8, le=8192)
 
 
 class MonteCarloRequest(BaseModel):
     inputs: Dict[str, Any] = Field(default_factory=dict)
-    iterations: int = Field(default=300, ge=10, le=2000)
+    # FILA-QMC-01: total de avaliações coagido a potência de 2 (Sobol base +
+    # antitéticas); 2048/4096 são os níveis de referência da spec.
+    iterations: int = Field(default=2048, ge=10, le=8192)
     seed: Optional[int] = 42
 
 
@@ -2964,15 +2969,19 @@ def projects_graph(body: GraphRequest) -> dict:
 
 @app.post("/projects/sensitivity")
 def projects_sensitivity(body: SensitivityRequest) -> dict:
-    """Análise de Sensibilidade paramétrica & Diagrama de Tornado (Milestone M13)."""
+    """Sensibilidade global por índices de Sobol (FILA-QMC-01) + Tornado."""
     inp = _parse_inputs(body.inputs)
     dag = FinancialViabilityDAG(inp)
-    return dag.sensitivity_analysis(variations=body.variations, parameters=body.parameters)
+    return dag.sensitivity_analysis(
+        variations=body.variations,
+        parameters=body.parameters,
+        sobol_n=body.amostras_sobol,
+    )
 
 
 @app.post("/projects/monte-carlo")
 def projects_monte_carlo(body: MonteCarloRequest) -> dict:
-    """Simulação estocástica de risco de crédito via Monte Carlo (Milestone M15)."""
+    """Simulação de risco Quasi-Monte Carlo — Sobol scramble + antitéticas (FILA-QMC-01)."""
     inp = _parse_inputs(body.inputs)
     dag = FinancialViabilityDAG(inp)
     return dag.monte_carlo_simulation(iterations=body.iterations, seed=body.seed)

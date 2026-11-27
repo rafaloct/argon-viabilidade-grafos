@@ -23,8 +23,10 @@ from src import fno2026
 from src import irr_solvers
 from src import legal
 from src import participantes_societario as _participantes_societario
+from src import qmc as _qmc
 from src import rtc_fonte as _rtc_fonte
 from src import rtc_tables
+from src import sobol_indices as _sobol
 from src.money import q as mq
 
 
@@ -2577,15 +2579,51 @@ class FinancialViabilityDAG:
         tir, _status, _raizes = FinancialViabilityDAG._irr_status(cf, tol=tol, max_iter=max_iter)
         return tir
 
+    _SENSIBILIDADE_PARAM_CATALOG = {
+        "preco_venda_principal_kg": "Preço de Venda do Produto Principal (R$/kg)",
+        "preco_materia_prima_kg": "Preço da Matéria-Prima Principal (R$/kg)",
+        "capacidade_instalada_anual_kg": "Capacidade Instalada Anual (kg)",
+        "taxa_juros_anual_pos_carencia": "Taxa de Juros do Fomento (% a.a.)",
+        "maquinas_equipamentos_total_rs": "Investimento em Máquinas e Equipamentos (R$)",
+        "obras_civis_total_rs": "Investimento em Obras Civis (R$)",
+    }
+
+    def _eval_vpl_tir_payback(self, overrides: Dict[str, Any]) -> Tuple[Optional[float], Optional[float], Optional[float]]:
+        """Avalia o DAG com ``overrides`` de inputs; ``None``s em cenário
+        matematicamente inviável (não contamina índices nem o Tornado)."""
+        try:
+            res = FinancialViabilityDAG(dataclasses.replace(self.inp, **overrides)).evaluate(include_stress=False)
+            ind = res["indicadores_viabilidade"]
+            return (
+                ind["vpl_liquido_12aa_rs"],
+                ind["tir_interna_6_anos_pct"],
+                ind["payback_descontado_anos"],
+            )
+        except Exception:
+            return (None, None, None)
+
     def sensitivity_analysis(
         self,
         variations: Optional[List[float]] = None,
         parameters: Optional[List[str]] = None,
+        sobol_n: Optional[int] = None,
+        seed: int = 42,
     ) -> Dict[str, Any]:
-        """
-        Executa análise paramétrica de sensibilidade variando variáveis críticas
-        e medindo o impacto no VPL, TIR e Payback (Milestone M13).
-        Retorna o ranking de elasticidade para o Diagrama de Tornado.
+        """Análise de sensibilidade global por índices de Sobol (FILA-QMC-01).
+
+        Substitui a varredura OAT (*one-at-a-time*, Milestone M13) pelo design
+        de Saltelli sobre ``scipy.stats.qmc.Sobol(scramble=True)``: cada
+        parâmetro é amostrado uniformemente na faixa ``[1+v_min, 1+v_max]``
+        multiplicativa sobre o valor-base, e o ranking do Tornado passa a ser
+        ordenado pela **amplitude condicional** (média do VPL por faixa da
+        grade de variações) junto dos índices ``S1`` (primeira ordem,
+        Saltelli 2002) e ``ST`` (ordem total, Jansen 1999) com IC 95% por
+        bootstrap — os mesmos estimadores do ``SALib.analyze.sobol``.
+
+        ``variations`` define a grade de faixas e os limites do sampling;
+        ``sobol_n`` é o tamanho-base desejado do design (coagido a ``2**m``,
+        default 128 → ``128×(2d+2)`` avaliações). Sem scipy instalado, cai
+        para a varredura OAT legada (``metodo.amostrador`` registra o modo).
         """
         if variations is None:
             variations = [-0.20, -0.10, 0.0, 0.10, 0.20]
@@ -2594,22 +2632,156 @@ class FinancialViabilityDAG:
         base_vpl = base_result["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
         base_tir = base_result["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
         base_payback = base_result["indicadores_viabilidade"]["payback_descontado_anos"]
-
-        param_catalog = {
-            "preco_venda_principal_kg": "Preço de Venda do Produto Principal (R$/kg)",
-            "preco_materia_prima_kg": "Preço da Matéria-Prima Principal (R$/kg)",
-            "capacidade_instalada_anual_kg": "Capacidade Instalada Anual (kg)",
-            "taxa_juros_anual_pos_carencia": "Taxa de Juros do Fomento (% a.a.)",
-            "maquinas_equipamentos_total_rs": "Investimento em Máquinas e Equipamentos (R$)",
-            "obras_civis_total_rs": "Investimento em Obras Civis (R$)",
+        base_out = {
+            "vpl_rs": mq(base_vpl, 2),
+            "tir_pct": mq(base_tir, 2) if base_tir is not None else None,
+            "payback_anos": mq(base_payback, 2) if base_payback is not None else None,
         }
 
-        target_params = parameters or list(param_catalog.keys())
+        param_catalog = self._SENSIBILIDADE_PARAM_CATALOG
+        target_params = [p for p in (parameters or list(param_catalog.keys())) if p in param_catalog]
+
+        if not _qmc.scipy_disponivel():
+            return self._sensitivity_analysis_oat(base_out, variations, target_params, param_catalog)
+
+        v_min = min(variations)
+        v_max = max(variations)
+        if v_max <= v_min:
+            v_min, v_max = -abs(v_min or -0.20), abs(v_max or 0.20)
+        n_base = _qmc.proxima_potencia_2(sobol_n or 128)
+        n_base = min(8192, max(8, n_base))
+        m = int(math.log2(n_base))
+        d = len(target_params)
+
+        base_vals = [float(getattr(self.inp, p)) for p in target_params]
+        lo_vals = [bv * (1.0 + v_min) for bv in base_vals]
+        hi_vals = [bv * (1.0 + v_max) for bv in base_vals]
+
+        def _linha_para_inputs(u_row: List[float]) -> Dict[str, Any]:
+            return {
+                p: max(0.0, lo + u * (hi - lo))
+                for p, lo, hi, u in zip(target_params, lo_vals, hi_vals, u_row)
+            }
+
+        a_m, b_m = _qmc.saltelli_design(d, m, seed=seed)
+
+        # Avaliações: A (N), B (N) e A_B^(i) para cada parâmetro (N×d).
+        f_a: List[Tuple[Optional[float], Optional[float], Optional[float]]] = [
+            self._eval_vpl_tir_payback(_linha_para_inputs(row)) for row in a_m
+        ]
+        f_b: List[Tuple[Optional[float], Optional[float], Optional[float]]] = [
+            self._eval_vpl_tir_payback(_linha_para_inputs(row)) for row in b_m
+        ]
+        f_ab: List[List[Tuple[Optional[float], Optional[float], Optional[float]]]] = []
+        for i in range(d):
+            f_ab.append([
+                self._eval_vpl_tir_payback(
+                    _linha_para_inputs(_qmc.ab_i(a_m[r], b_m[r], i))
+                )
+                for r in range(n_base)
+            ])
+
+        fa_vpl = [t[0] for t in f_a]
+        fb_vpl = [t[0] for t in f_b]
+        posicoes, bordas = _sobol.bordas_para_variacoes(variations)
+        vs_sorted = sorted(set(variations))
+
+        tornado_data = []
+        for i, param in enumerate(target_params):
+            fab_i_vpl = [t[0] for t in f_ab[i]]
+            s1 = _sobol.s1_primeira_ordem(fa_vpl, fb_vpl, fab_i_vpl)
+            st = _sobol.st_ordem_total(fa_vpl, fb_vpl, fab_i_vpl)
+            s1_ic = _sobol.ic95_bootstrap(_sobol.s1_primeira_ordem, fa_vpl, fb_vpl, fab_i_vpl)
+            st_ic = _sobol.ic95_bootstrap(_sobol.st_ordem_total, fa_vpl, fb_vpl, fab_i_vpl)
+
+            # Nuvem de pontos do parâmetro i: coluna i de A, de B e (na
+            # posição B) de A_B^(i) — médias condicionais por faixa da grade.
+            xs_i = [row[i] for row in a_m] + [row[i] for row in b_m] + [b_m[r][i] for r in range(n_base)]
+            ys_vpl = fa_vpl + fb_vpl + fab_i_vpl
+            ys_tir = [t[1] for t in f_a] + [t[1] for t in f_b] + [t[1] for t in f_ab[i]]
+            ys_pay = [t[2] for t in f_a] + [t[2] for t in f_b] + [t[2] for t in f_ab[i]]
+            cond_vpl = _sobol.medias_condicionais(xs_i, ys_vpl, bordas)
+            cond_tir = _sobol.medias_condicionais(xs_i, ys_tir, bordas)
+            cond_pay = _sobol.medias_condicionais(xs_i, ys_pay, bordas)
+
+            base_val = base_vals[i]
+            curve = []
+            for k, v in enumerate(vs_sorted):
+                curve.append({
+                    "variacao_pct": mq(v * 100, 1),
+                    "param_valor": mq(max(0.0, base_val * (1.0 + v)), 4),
+                    "vpl_rs": mq(cond_vpl[k], 2) if cond_vpl[k] is not None else None,
+                    "tir_pct": mq(cond_tir[k], 2) if cond_tir[k] is not None else None,
+                    "payback_anos": mq(cond_pay[k], 2) if cond_pay[k] is not None else None,
+                })
+
+            vpls_cond = [c["vpl_rs"] for c in curve if c["vpl_rs"] is not None]
+            min_vpl = min(vpls_cond) if vpls_cond else None
+            max_vpl = max(vpls_cond) if vpls_cond else None
+            amplitude = (max_vpl - min_vpl) if (min_vpl is not None and max_vpl is not None) else 0.0
+
+            vpl_plus10 = next(
+                (c["vpl_rs"] for c in curve if abs(c["variacao_pct"] - 10.0) < 0.1 and c["vpl_rs"] is not None),
+                max_vpl,
+            )
+            vpl_minus10 = next(
+                (c["vpl_rs"] for c in curve if abs(c["variacao_pct"] - (-10.0)) < 0.1 and c["vpl_rs"] is not None),
+                min_vpl,
+            )
+            elasticidade = (
+                ((vpl_plus10 - vpl_minus10) / base_vpl) / 0.20
+                if (base_vpl not in (0, None) and vpl_plus10 is not None and vpl_minus10 is not None)
+                else 0.0
+            )
+
+            tornado_data.append({
+                "parametro": param,
+                "label": param_catalog[param],
+                "valor_base": base_val,
+                "amplitude_vpl_rs": mq(amplitude, 2),
+                "elasticidade": mq(elasticidade, 3),
+                "vpl_min": mq(min_vpl, 2) if min_vpl is not None else None,
+                "vpl_max": mq(max_vpl, 2) if max_vpl is not None else None,
+                "curva": curve,
+                "sobol": {
+                    "s1_primeira_ordem": mq(s1, 4) if s1 is not None else None,
+                    "st_ordem_total": mq(st, 4) if st is not None else None,
+                    "s1_ic95": [mq(s1_ic[0], 4), mq(s1_ic[1], 4)] if s1_ic else None,
+                    "st_ic95": [mq(st_ic[0], 4), mq(st_ic[1], 4)] if st_ic else None,
+                },
+            })
+
+        tornado_data.sort(key=lambda x: x["amplitude_vpl_rs"], reverse=True)
+
+        return {
+            "base": base_out,
+            "tornado_ranking": tornado_data,
+            "metodo": {
+                "amostrador": "saltelli_sobol_scramble",
+                "biblioteca": "scipy.stats.qmc.Sobol (equivalente SALib analyze.sobol)",
+                "n_base": n_base,
+                "dimensoes": d,
+                "avaliacoes_modelo": n_base * (2 * d + 2),
+                "indices": "S1 primeira ordem (Saltelli 2002) + ST ordem total (Jansen 1999)",
+                "intervalo_confianca": "bootstrap 95% (100 reamostragens das N linhas)",
+                "faixa_variacao_multiplicativa": [v_min, v_max],
+                "seed": seed,
+            },
+        }
+
+    def _sensitivity_analysis_oat(
+        self,
+        base_out: Dict[str, Any],
+        variations: List[float],
+        target_params: List[str],
+        param_catalog: Dict[str, str],
+    ) -> Dict[str, Any]:
+        """Varredura OAT legada (M13) — fallback quando scipy não está
+        instalado; o modo é registrado em ``metodo.amostrador``."""
+        base_vpl = base_out["vpl_rs"]
         tornado_data = []
 
         for param in target_params:
-            if param not in param_catalog:
-                continue
             base_val = getattr(self.inp, param)
             curve = []
             vpls = []
@@ -2617,16 +2789,8 @@ class FinancialViabilityDAG:
                 new_val = base_val * (1.0 + var)
                 if new_val < 0:
                     new_val = 0.0
-                mod_inp = dataclasses.replace(self.inp, **{param: new_val})
-                dag = FinancialViabilityDAG(mod_inp)
-                try:
-                    res = dag.evaluate(include_stress=False)
-                    vpl = res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
-                    tir = res["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
-                    payback = res["indicadores_viabilidade"]["payback_descontado_anos"]
-                except Exception:
-                    # Cenário inviável matematicamente (ex.: margem <= 0): não contamina
-                    # a amplitude do Tornado com valores artificiais.
+                vpl, tir, payback = self._eval_vpl_tir_payback({param: new_val})
+                if vpl is None:
                     continue
                 curve.append({
                     "variacao_pct": mq(var * 100, 1),
@@ -2637,6 +2801,8 @@ class FinancialViabilityDAG:
                 })
                 vpls.append(vpl)
 
+            if not vpls:
+                continue
             min_vpl = min(vpls)
             max_vpl = max(vpls)
             amplitude = max_vpl - min_vpl
@@ -2663,26 +2829,37 @@ class FinancialViabilityDAG:
         tornado_data.sort(key=lambda x: x["amplitude_vpl_rs"], reverse=True)
 
         return {
-            "base": {
-                "vpl_rs": mq(base_vpl, 2),
-                "tir_pct": mq(base_tir, 2) if base_tir is not None else None,
-                "payback_anos": mq(base_payback, 2) if base_payback is not None else None,
-            },
+            "base": base_out,
             "tornado_ranking": tornado_data,
+            "metodo": {
+                "amostrador": "oat_fallback_sem_scipy",
+                "observacao": "SciPy ausente — índices de Sobol indisponíveis; varredura OAT legada aplicada.",
+            },
         }
 
     def monte_carlo_simulation(
         self,
-        iterations: int = 500,
+        iterations: int = 2048,
         seed: Optional[int] = 42,
     ) -> Dict[str, Any]:
+        """Simulação estocástica de risco de crédito — FILA-QMC-01.
+
+        Substitui o Monte Carlo pseudo-aleatório (``random.Random``, M15) por
+        **Quasi-Monte Carlo**: pontos ``scipy.stats.qmc.Sobol(scramble=True,
+        seed=seed)`` em ``[0,1)^d`` com ``N = 2**m`` + bloco **antitético**
+        ``1 − u`` (redução de variância). Cada dimensão uniforme é mapeada à
+        perturbação triangular de mercado pela CDF inversa — o mesmo modelo
+        probabilístico do simulador original, agora com cobertura de baixa
+        discrepância (convergência ~O(log N)^d/N vs. O(1/√N) do pseudo).
+
+        ``iterations`` é o total desejado de avaliações: coagido à potência
+        de 2 imediatamente superior (metade Sobol base, metade antitética —
+        o total continua sendo ``2**m``). ``metodo`` reporta o amostrador
+        efetivo (``sobol_scramble_scipy`` ou ``halton_fallback`` sem scipy).
         """
-        Executa simulação estocástica de Monte Carlo (Milestone M15)
-        com distribuições triangulares para variáveis de mercado.
-        Calcula probabilidade de VPL > 0, VaR 95% e percentis de risco.
-        """
-        import random
-        rng = random.Random(seed)
+        total = max(4, _qmc.proxima_potencia_2(int(iterations) if iterations else 4))
+        m_total = int(math.log2(total))
+        n_base = total // 2  # Sobol base + antitético => total = 2^m_total
 
         base_res = self.evaluate()
         base_vpl = base_res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
@@ -2690,37 +2867,39 @@ class FinancialViabilityDAG:
         base_preco_mp = self.inp.preco_materia_prima_kg
         base_curva = list(self.inp.curva_ocupacao_capacidade)
 
+        # Dimensões: choque de mercado comum + choque próprio de venda + de
+        # matéria-prima + um choque por elemento da curva de ocupação.
+        n_curva = len(base_curva)
+        d = 3 + n_curva
+        m_base = int(math.log2(n_base)) if n_base >= 2 else 0
+        base_rows = _qmc.sobol_base2(d, m_base, seed=seed)
+        u_rows = base_rows + _qmc.bloco_antitetico(base_rows)
+
         vpl_samples: List[float] = []
         tir_samples: List[float] = []
 
-        for _ in range(iterations):
+        for u in u_rows:
             # Choque de mercado compartilhado (fator comum ~ ±10%) induz correlação
             # positiva entre preço de venda e preço da matéria-prima, refletindo o
             # repasse inflacionário de commodities — evita subestimar o risco de
             # compressão simultânea de margem, como faria a amostragem independente.
-            choque_mercado = rng.triangular(0.90, 1.10, 1.0)
-            p_venda = base_preco_venda * choque_mercado * rng.triangular(0.95, 1.05, 1.0)
-            p_mp = base_preco_mp * choque_mercado * rng.triangular(0.95, 1.05, 1.0)
+            choque_mercado = _qmc.triangular_ppf(u[0], 0.90, 1.0, 1.10)
+            p_venda = base_preco_venda * choque_mercado * _qmc.triangular_ppf(u[1], 0.95, 1.0, 1.05)
+            p_mp = base_preco_mp * choque_mercado * _qmc.triangular_ppf(u[2], 0.95, 1.0, 1.05)
             curva_pert = [
-                min(1.0, max(0.1, c * rng.triangular(0.92, 1.08, 1.0)))
-                for c in base_curva
+                min(1.0, max(0.1, c * _qmc.triangular_ppf(u[3 + k], 0.92, 1.0, 1.08)))
+                for k, c in enumerate(base_curva)
             ]
-            mod_inp = dataclasses.replace(
-                self.inp,
-                preco_venda_principal_kg=p_venda,
-                preco_materia_prima_kg=p_mp,
-                curva_ocupacao_capacidade=curva_pert,
-            )
-            dag = FinancialViabilityDAG(mod_inp)
-            try:
-                r = dag.evaluate(include_stress=False)
-                vpl_s = r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
-                tir_s = r["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
-                vpl_samples.append(vpl_s)
-                if tir_s is not None:
-                    tir_samples.append(tir_s)
-            except Exception:
-                pass
+            vpl_s, tir_s, _payback = self._eval_vpl_tir_payback({
+                "preco_venda_principal_kg": p_venda,
+                "preco_materia_prima_kg": p_mp,
+                "curva_ocupacao_capacidade": curva_pert,
+            })
+            if vpl_s is None:
+                continue
+            vpl_samples.append(vpl_s)
+            if tir_s is not None:
+                tir_samples.append(tir_s)
 
         if not vpl_samples:
             return {"error": "Falha na amostragem estocástica"}
@@ -2765,6 +2944,8 @@ class FinancialViabilityDAG:
 
         return {
             "iteracoes": n,
+            "iteracoes_solicitadas": int(iterations) if iterations else 4,
+            "iteracoes_planejadas": total,
             "vpl_base_rs": mq(base_vpl, 2),
             "media_vpl_rs": mq(media_vpl, 2),
             "desvio_padrao_rs": mq(desvio_padrao, 2),
@@ -2780,6 +2961,16 @@ class FinancialViabilityDAG:
                 "p95": mq(p95, 2),
             },
             "histograma": buckets,
+            "metodo": {
+                "amostrador": _qmc.amostrador_nome(),
+                "biblioteca": "scipy.stats.qmc.Sobol(scramble=True)",
+                "dimensoes": d,
+                "n_base_pow2": n_base,
+                "antiteticas": True,
+                "n_total": total,
+                "distribuicao_choques": "triangular via CDF inversa (mesmo modelo do MC pseudo-aleatório)",
+                "seed": seed,
+            },
         }
 
 

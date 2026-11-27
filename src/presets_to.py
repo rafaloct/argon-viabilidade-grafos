@@ -732,6 +732,18 @@ for _p in PRESETS_TO:
         _p["inputs"]["ncm_produto"] = _ncm_ref["ncm"]
         _p["ncm_observacao"] = _ncm_ref["observacao"]
 
+# Curadoria FILA-QMC-01 (sanidade CNAE×NCM/faixas setoriais — tabela
+# versionada CNAE 2.0/2.3 + PIA/PAC IBGE): cada caso-base ganha o CNAE de
+# referência da atividade e o veredito de concordância CNAE×NCM em metadado
+# (fora de ``inputs`` — ``cnae_principal`` é nó-raiz do usuário e ativaria
+# camadas opt-in como o ICMS-ST).
+from src import cnae_ncm_sanidade as _cnae_sanidade
+for _p in PRESETS_TO:
+    _cnae_ref = _cnae_sanidade.PRESET_CNAE.get(_p["id"])
+    if _cnae_ref:
+        _p["cnae_referencia"] = _cnae_ref
+        _p["sanidade_cnae_ncm"] = _cnae_sanidade.resumo_preset(_p["id"])
+
 _PRESET_KEYWORDS = (
     ("queijo_coalho", ("queijo", "laticin", "leite", "requij", "mussarela")),
     ("polpa_frutas", ("polpa", "fruta", "acai", "caju", "manga", "maracuja", "suco")),
