@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from src import checkup_basa as _checkup_basa
 from src import depreciacao_in1700 as _depreciacao_in1700
 from src import endividamento_scr as _endividamento_scr
+from src import fleuriet as _fleuriet
 from src import fno2026
 from src import irr_solvers
 from src import legal
@@ -1235,6 +1236,26 @@ class FinancialViabilityDAG:
         ]
         saldo_caixa = [recebimentos_fc[t] - pagamentos_fc[t] for t in range(n_years)]
 
+        # FILA-FLEUR-01 — Dinâmica de Fleuriet mensal (aditiva/derivada):
+        # NCG = ACC − PCC e ST = CDG − NCG mês a mês; alerta de efeito
+        # tesoura (ST < 0 com ΔNCG > ΔCDG) e ΔNCG reconciliada ao CFADS.
+        # Camada consultiva — nenhum cálculo certificado é alterado.
+        pcc_anual = [cred_fornec[t] + impostos_giro[t] for t in range(n_years)]
+        cdg_inicial = (
+            (fin_total + aporte_proprio_total)
+            - (inv_fixo_total + custo_projeto_total + tarifas_basa_total_rs)
+        )
+        fleuriet_mensal = _fleuriet.build_fleuriet_mensal(
+            acc_anual=necessidades_giro,
+            pcc_anual=pcc_anual,
+            cdg_inicial=cdg_inicial,
+            resultado_retido_anual=[
+                lucro_liquido[t] + depreciacao[t] for t in range(n_years)
+            ],
+            amortizacao_mensal=[x["amortizacao_rs"] for x in cronograma_mensal],
+            var_cap_giro_anual=var_cap_giro,
+        )
+
         # Análise Vertical, Margem de Contribuição e Ponto de Equilíbrio (PEO e PEF)
         # L3 (auditoria científica, opt-in — vault doc 15): no modo legado,
         # desp_operacionais inteiro entra na parcela variável da margem de
@@ -1658,6 +1679,14 @@ class FinancialViabilityDAG:
         self._add_node("tir_projeto_fcff", tir_projeto_fcff, ["inv_total_empreendimento", "auto_geracao_caixa", "var_cap_giro"])
         self._add_node("tir_acionista_fcfe", tir_acionista_fcfe, ["aporte_proprio_total", "saldo_caixa"])
         self._add_node("icsd_cfads", icsd_cfads_list, ["ebitda", "ir_pago", "var_cap_giro", "servico_divida"])
+        # FILA-FLEUR-01: nó terminal consultivo da dinâmica de Fleuriet
+        # mensal (NCG/CDG/ST, efeito tesoura, reconciliação ΔNCG→CFADS).
+        self._add_node("fleuriet_mensal", fleuriet_mensal, [
+            "necessidades_giro", "cred_fornec", "impostos_giro",
+            "fin_total", "aporte_proprio_total", "inv_fixo_total",
+            "custo_projeto_total", "tarifas_basa", "lucro_liquido",
+            "depreciacao", "cronograma_mensal_divida", "var_cap_giro",
+        ])
 
         # Análise comparativa de regimes tributários — consultiva; exibe as três
         # alternativas estatutárias lado a lado com o regime efetivo selecionado.
@@ -2120,6 +2149,12 @@ class FinancialViabilityDAG:
             )
         tir_payback_descricao = f"{descr_tir} e {descr_payback}"
 
+        # FILA-FLEUR-01: o alerta de efeito tesoura entra no canal canônico
+        # de alertas consumido por UI, Carta Consulta e XLSX. Só é emitido
+        # em cenários com ST < 0 e ΔNCG > ΔCDG — o baseline certificado da
+        # planilha não dispara (lista vazia → Golden Master intacto).
+        alertas_viabilidade.extend(fleuriet_mensal["alertas"])
+
         # Cenários de estresse determinísticos (M-aditivo): recalcula o DAG
         # completo com choques pontuais de receita, CAPEX, insumo e ramp-up.
         # Sub-avaliações rodam com include_stress=False (sem recursão).
@@ -2224,6 +2259,10 @@ class FinancialViabilityDAG:
                 "fco_capital_giro_associado_rs": [mq(x, 2) for x in fco_giro_recurso],
                 "capital_giro_proprio_rs": [mq(x, 2) for x in cap_giro_proprio],
             },
+            # FILA-FLEUR-01 (aditivo): série mensal NCG/CDG/ST de Fleuriet,
+            # resumo anual, alerta de efeito tesoura e reconciliação
+            # ΔNCG → CFADS (var_cap_giro).
+            "fleuriet_mensal": fleuriet_mensal,
             "analise_regime_tributario": analise_regime_tributario,
             "reforma_tributaria_consumo": reforma_tributaria_consumo,
             # Bloco aditivo ICMS-ST (opt-in consultivo): só existe no resultado
@@ -2327,6 +2366,10 @@ class FinancialViabilityDAG:
                 "bonus_adimplencia_ativo": inp.aplicar_bonus_adimplencia,
                 "taxa_juros_efetiva_aa": mq(taxa_juros_efetiva_aa, 6),
                 "tarifas_basa_ativas": inp.incluir_tarifas_basa,
+                # FILA-FLEUR-01: camada derivada de dinâmica mensal NCG/ST —
+                # sempre calculada, estritamente consultiva.
+                "fleuriet_mensal_ativo": True,
+                "fleuriet_efeito_tesoura_detectado": fleuriet_mensal["efeito_tesoura"]["detectado"],
                 "icms_st_nota": (
                     "ICMS-ST ativado como camada consultiva aditiva: apurado no "
                     "bloco 'icms_st' sem efeito em deduções de vendas, DRE ou "

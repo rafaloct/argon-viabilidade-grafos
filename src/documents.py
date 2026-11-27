@@ -921,7 +921,64 @@ def _ncg_html(result: Dict[str, Any], inp: Any) -> str:
     n = max((len(v) for v in ncg.values() if isinstance(v, list)), default=0)
     headers = ["Componente"] + [f"Ano {t + 1}" for t in range(n)]
     rows = [[label] + [_brl(v) for v in (ncg.get(key) or [])] for key, label in chaves]
-    return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+    return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1))) + _fleuriet_html(result)
+
+
+def _fleuriet_html(result: Dict[str, Any]) -> str:
+    """Dinâmica de Fleuriet mensal (FILA-FLEUR-01): resumo anual do tripé
+    NCG/CDG/ST, série mensal completa e alerta de efeito tesoura."""
+    fl = result.get("fleuriet_mensal") or {}
+    serie = fl.get("serie_mensal") or []
+    resumo = fl.get("resumo_anual") or []
+    if not serie or not resumo:
+        return ""
+    et = fl.get("efeito_tesoura") or {}
+    intro = _narrativa(
+        "A dinâmica de Fleuriet acompanha mês a mês o tripé NCG = ACC − PCC "
+        "(necessidade de capital de giro), CDG (capital de giro permanente, que "
+        "evolui pelo resultado retido menos a amortização da dívida) e ST = CDG − "
+        "NCG (saldo de tesouraria). O efeito tesoura — ST negativo com a "
+        "necessidade crescendo acima da cobertura permanente (ΔNCG > ΔCDG) — "
+        "sinaliza financiamento de giro operacional com fontes onerosas de curto "
+        "prazo. Os saldos ACC/PCC são médias anuais mantidas nos 12 meses do ano."
+    )
+    alerta = ""
+    if et.get("detectado"):
+        meses_txt = ", ".join(f"m{m}" for m in (et.get("meses") or []))
+        alerta = (
+            f'<div class="alert"><b>Efeito tesoura detectado:</b> saldo de '
+            f"tesouraria negativo com ΔNCG &gt; ΔCDG nos meses {meses_txt} — "
+            "revisar prazos de recebimento, estoques e fontes espontâneas."
+            "</div>"
+        )
+    rows_resumo = [
+        [
+            f"Ano {r['ano']}", _brl(r["ncg_fim_ano_rs"]), _brl(r["cdg_fim_ano_rs"]),
+            _brl(r["saldo_tesouraria_fim_ano_rs"]), _brl(r["delta_ncg_rs"]),
+            _brl(r["delta_cdg_rs"]),
+            str(len(r.get("meses_st_negativo") or [])) or "0",
+        ]
+        for r in resumo
+    ]
+    tabela_resumo = _table(
+        ["Ano", "NCG fim de ano", "CDG fim de ano", "ST fim de ano",
+         "ΔNCG no ano", "ΔCDG no ano", "Meses ST < 0"],
+        rows_resumo, numeric_cols={1, 2, 3, 4, 5, 6},
+    )
+    rows_mensal = [
+        [
+            x["mes"], x["ano"], _brl(x["acc_rs"]), _brl(x["pcc_rs"]),
+            _brl(x["ncg_rs"]), _brl(x["cdg_rs"]), _brl(x["saldo_tesouraria_rs"]),
+            _brl(x["delta_ncg_rs"]), _brl(x["delta_cdg_rs"]),
+        ]
+        for x in serie
+    ]
+    tabela_mensal = _table(
+        ["Mês", "Ano", "ACC", "PCC", "NCG", "CDG", "Saldo de Tesouraria",
+         "ΔNCG", "ΔCDG"],
+        rows_mensal, numeric_cols={1, 2, 3, 4, 5, 6, 7, 8},
+    )
+    return intro + alerta + tabela_resumo + tabela_mensal
 
 
 def _analise_vertical_html(result: Dict[str, Any]) -> str:
