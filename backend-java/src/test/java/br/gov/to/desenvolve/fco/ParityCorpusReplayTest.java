@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -12,8 +11,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
@@ -44,7 +41,6 @@ import br.gov.to.desenvolve.fco.engine.FcoCalculationEngineService;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ParityCorpusReplayTest {
 
-    private static final Pattern SEG = Pattern.compile("([^.\\[\\]]+)|\\[(-?\\d+)\\]");
     private static final TypeReference<Map<String, Object>> MAP = new TypeReference<>() {};
 
     /** Parser idêntico ao INPUT_CLONER do motor: float -> BigDecimal.valueOf. */
@@ -94,7 +90,7 @@ class ParityCorpusReplayTest {
         caso.get("expected").fields().forEachRemaining(f -> {
             String path = f.getKey();
             String esperado = f.getValue().asText();
-            Object atual = extract(out, path);
+            Object atual = ParityPaths.extract(out, path);
             if (esperado.equals("BEYOND_F64")) {
                 // Magnitude fora da faixa de centavos exatos em double (~9e12):
                 // o gate 0.00 não se aplica; o path deve existir e ser numérico.
@@ -105,44 +101,11 @@ class ParityCorpusReplayTest {
                 }
                 return;
             }
-            String atual2dp = atual == null ? "<ausente>" : format2(atual);
+            String atual2dp = atual == null ? "<ausente>" : ParityPaths.format2(atual);
             if (!esperado.equals(atual2dp)) {
                 diffs.add(path + " esperado=" + esperado + " atual=" + atual2dp);
             }
         });
         assertThat(diffs).as("divergências monetárias no caso %s", id).isEmpty();
-    }
-
-    /** {@code a.b}, {@code a.b[i]}, {@code a[i].b} — índice negativo conta do fim. */
-    private static Object extract(Map<String, Object> payload, String path) {
-        Object cur = payload;
-        for (String seg : path.split("\\.")) {
-            Matcher m = SEG.matcher(seg);
-            int pos = 0;
-            while (m.find()) {
-                pos = m.end();
-                if (m.group(1) != null) {
-                    cur = ((Map<?, ?>) cur).get(m.group(1));
-                } else {
-                    List<?> l = (List<?>) cur;
-                    int i = Integer.parseInt(m.group(2));
-                    cur = l.get(i < 0 ? l.size() + i : i);
-                }
-                if (cur == null) {
-                    return null;
-                }
-            }
-            if (pos != seg.length()) {
-                throw new IllegalArgumentException("segmento inválido: " + seg);
-            }
-        }
-        return cur;
-    }
-
-    /** setScale(2, HALF_EVEN) + toPlainString; "-0.00" normaliza para "0.00". */
-    private static String format2(Object v) {
-        BigDecimal bd = v instanceof BigDecimal b ? b : new BigDecimal(v.toString());
-        BigDecimal r = bd.setScale(2, RoundingMode.HALF_EVEN);
-        return r.compareTo(BigDecimal.ZERO) == 0 ? "0.00" : r.toPlainString();
     }
 }
