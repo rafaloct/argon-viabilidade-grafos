@@ -40,6 +40,7 @@ from src.engine import (
     detect_template_default_inheritance,
 )
 from src.participantes_societario import avaliar_estrutura_societaria
+from src.score_credito_5cs import build_score_prontidao_5cs
 from src.socioambiental import build_pre_check_socioambiental
 
 PARECER_SEGUIR = "seguir"
@@ -1270,6 +1271,10 @@ def build_credit_review(
         else None
     )
 
+    score_5cs = build_score_prontidao_5cs(
+        result, inp, checkup=checkup_basa, endiv_scr=endiv_scr,
+    )
+
     bloqueadores = _build_bloqueadores(
         missing, solv, enq_presente, enq, razao_social, cnpj,
         tem_resultado, tem_divida, endiv_scr=endiv_scr, estrutura_soc=estrutura_soc,
@@ -1409,6 +1414,9 @@ def build_credit_review(
         "carta_anuencia_conforme": bool(
             _as_dict(_as_dict(estrutura_soc).get("carta_anuencia")).get("conforme", True)
         ),
+        "score_prontidao_5cs_0_100": score_5cs.get("score_0_100"),
+        "score_prontidao_5cs_faixa": score_5cs.get("faixa_prontidao"),
+        "score_prontidao_5cs_classificacao": score_5cs.get("classificacao"),
     }
 
     parecer = (
@@ -1425,6 +1433,7 @@ def build_credit_review(
         "verificacoes_prioritarias": verificacoes,
         "atencao_geral": atencao,
         "checkup_basa": checkup_basa,
+        "score_prontidao_5cs": score_5cs,
         "endividamento_scr": endiv_scr,
         "estrutura_societaria": estrutura_soc,
         "conformidade_basa_ambiental": (
@@ -1540,6 +1549,49 @@ def render_parecer_markdown(review: Dict[str, Any], inp: Any) -> str:
                 f"{tr.get('valor_formatado', '—')} | {tr.get('criterio_oficial', '')} | "
                 f"**{tr.get('veredito', '')}** |"
             )
+        lines.append("")
+
+    score5 = _as_dict(review.get("score_prontidao_5cs"))
+    if score5:
+        alt = _as_dict(score5.get("altman_z2"))
+        z_txt = _fmt_num(alt.get("z")) if isinstance(alt.get("z"), (int, float)) else "—"
+        lines.append("## Score de Prontidão 5Cs + Altman Z''")
+        lines.append(
+            f"- **Score: {_fmt_num(score5.get('score_0_100'), 1)}/100** — "
+            f"classificação `{score5.get('classificacao', '—')}` "
+            f"({score5.get('faixa_prontidao', '—')}) · "
+            f"Altman Z'': **{z_txt}** (zona `{alt.get('zona', '—')}`)"
+        )
+        lines.append("")
+        lines.append("| C | Indicador | Valor | Pontos | Justificativa |")
+        lines.append("|---|---|---|---:|---|")
+        for c_nome in ("carater", "capacidade", "capital", "colateral", "condicoes"):
+            bloco_c = _as_dict(_as_dict(score5.get("cs")).get(c_nome))
+            rotulo_c = bloco_c.get("nome") or c_nome.capitalize()
+            primeira = True
+            for ind in _as_list(bloco_c.get("indicadores")):
+                ind = _as_dict(ind)
+                col_c = (
+                    f"**{rotulo_c}** ({_fmt_num(bloco_c.get('pontos'), 1)}/"
+                    f"{_fmt_num(bloco_c.get('pontos_max'), 0)})"
+                    if primeira else ""
+                )
+                primeira = False
+                just = str(ind.get("justificativa") or "").replace("|", "/")
+                lines.append(
+                    f"| {col_c} | {ind.get('indicador', '')} | "
+                    f"{ind.get('valor_formatado', '—')} | "
+                    f"{_fmt_num(ind.get('pontos'), 1)}/{_fmt_num(ind.get('pontos_max'), 0)} | "
+                    f"{just} |"
+                )
+        faltantes = _as_list(score5.get("dados_faltantes"))
+        if faltantes:
+            lines.append("")
+            lines.append(f"- Dados faltantes (pontuação reduzida): {'; '.join(str(f) for f in faltantes)}")
+        if alt.get("formula"):
+            lines.append(f"- Metodologia: {score5.get('fonte_metodologica', '')} · {alt['formula']}")
+        if score5.get("disclaimer"):
+            lines.append(f"- *{score5['disclaimer']}*")
         lines.append("")
 
     scr = _as_dict(review.get("endividamento_scr"))

@@ -2169,6 +2169,75 @@ def _checkup_basa_html(result: Dict[str, Any], inp: Any) -> str:
     return intro + tabela + extra + fonte
 
 
+def _score_5cs_html(result: Dict[str, Any], inp: Any) -> str:
+    """Seção Score de Prontidão 5Cs + Altman Z'' (FILA-CREDIT-01)."""
+    from src import score_credito_5cs as _sc5
+
+    ck = result.get("checkup_basa")
+    scr = result.get("endividamento_scr")
+    sc = _sc5.build_score_prontidao_5cs(result, inp, checkup=ck, endiv_scr=scr)
+    if not sc:
+        return ""
+    alt = sc.get("altman_z2") or {}
+    z_txt = f"{float(alt['z']):.2f}" if isinstance(alt.get("z"), (int, float)) else "—"
+
+    intro = _narrativa(
+        f"Síntese determinística de prontidão para protocolo bancário: score "
+        f"{_dec(sc.get('score_0_100'), 1)}/100 — classificação {sc.get('classificacao', '—')} "
+        f"({sc.get('faixa_prontidao', '—')}), decomposto pelos 5 Cs do Crédito "
+        f"(20 pontos cada) e complementado pelo Altman Z'' projetado de {z_txt} "
+        f"(zona {alt.get('zona', '—')}; {alt.get('formula', '')}). "
+        f"Indicador consultivo — não substitui a análise do gestor da linha."
+    )
+
+    rows: List[List[Any]] = []
+    for c_key in ("carater", "capacidade", "capital", "colateral", "condicoes"):
+        bloco = (sc.get("cs") or {}).get(c_key) or {}
+        primeira = True
+        for ind in bloco.get("indicadores") or []:
+            col_c = (
+                f"{bloco.get('nome', c_key)} ({_dec(bloco.get('pontos'), 1)}/"
+                f"{_dec(bloco.get('pontos_max'), 0)})"
+                if primeira else ""
+            )
+            primeira = False
+            rows.append([
+                col_c,
+                str(ind.get("indicador", "")),
+                str(ind.get("valor_formatado", "—")),
+                f"{_dec(ind.get('pontos'), 1)}/{_dec(ind.get('pontos_max'), 0)}",
+                str(ind.get("justificativa", "")),
+            ])
+    tabela = _table(["C (subtotal)", "Indicador", "Valor", "Pontos", "Justificativa"], rows)
+
+    comp = alt.get("componentes_rs") or {}
+    alt_tab = ""
+    if alt:
+        alt_tab = "<h3>Altman Z'' — componentes projetados (ano de estabilização)</h3>" + _table(
+            ["Componente", "Valor", "X", "Índice"],
+            [
+                ["CGL / Ativo Total", _brl(comp.get("cgl_rs")), "X1", _dec(alt.get("x1_cgl_ativo"), 4)],
+                ["Lucros Acumulados / Ativo", _brl(comp.get("lucros_acumulados_rs")), "X2", _dec(alt.get("x2_lucros_acum_ativo"), 4)],
+                ["EBIT / Ativo Total", _brl(comp.get("ebit_rs")), "X3", _dec(alt.get("x3_ebit_ativo"), 4)],
+                ["PL contábil / Passivo", f"{_brl(comp.get('patrimonio_liquido_rs'))} / {_brl(comp.get('passivo_total_rs'))}", "X4", _dec(alt.get("x4_pl_passivo"), 4)],
+            ],
+            numeric_cols={3},
+        )
+
+    falt = sc.get("dados_faltantes") or []
+    extra = ""
+    if falt:
+        extra = (
+            '<div class="alert"><strong>Dados faltantes (pontuação reduzida):</strong> '
+            + _esc("; ".join(str(f) for f in falt)) + "</div>"
+        )
+    fonte = (
+        f'<p style="font-size:11px;color:#5C4E42;margin-top:8px;">'
+        f"<em>{_esc(sc.get('fonte_metodologica', ''))} — {_esc(sc.get('disclaimer', ''))}</em></p>"
+    )
+    return intro + tabela + alt_tab + extra + fonte
+
+
 def _endividamento_scr_html(result: Dict[str, Any], inp: Any) -> str:
     """Seção Quadro de Endividamento — SCR (12 colunas oficiais BASA) e Restritivos na Data do Protocolo (GAP-05)."""
     scr = result.get("endividamento_scr")
@@ -2536,6 +2605,8 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         # FILA-MENSAL-01: seção aditiva ao fim — preserva a numeração legada
         # das seções 1..31 já pinadas em testes (Auditoria do Grafo = 26).
         ("Projeção Mensal Nativa — Reconciliação Anual↔Mensal", _projecao_mensal_html(result)),
+        # FILA-CREDIT-01: idem — seção aditiva ao fim.
+        ("Score de Prontidão 5Cs + Altman Z''", _score_5cs_html(result, inp)),
     ]
     return _page_definitivo(
         "Projeto Definitivo — Análise de Viabilidade Econômico-Financeira",
