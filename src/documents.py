@@ -981,6 +981,76 @@ def _fleuriet_html(result: Dict[str, Any]) -> str:
     return intro + alerta + tabela_resumo + tabela_mensal
 
 
+def _projecao_mensal_html(result: Dict[str, Any]) -> str:
+    """Projeção mensal nativa (FILA-MENSAL-01): convenções vigentes, KPIs
+    mensais e a reconciliação anual↔mensal auditável (ponte do VPL)."""
+    pm = result.get("projecao_mensal") or {}
+    rec = pm.get("reconciliacao") or {}
+    serie = pm.get("serie_mensal") or []
+    if not serie:
+        return ""
+    kpis = pm.get("kpis_mensais") or {}
+    vpl_rec = rec.get("vpl") or {}
+    tir_rec = rec.get("tir") or {}
+    intro = _narrativa(
+        f"A projeção mensal nativa acompanha mês a mês as operações, o serviço "
+        f"da dívida e o fluxo de caixa sob a convenção de contagem "
+        f"{pm.get('convencao_contagem')} e o modo de carência "
+        f"{pm.get('modo_juros_carencia')}. A camada é consultiva: a "
+        f"certificação oficial permanece na projeção anual, e a reconciliação "
+        f"abaixo quantifica cada ponte entre os dois níveis — o mensal incide "
+        f"juros sobre o saldo intra-anual decrescente (estritamente mais fino "
+        f"que a convenção anual sobre o saldo de abertura do ano) e desconta "
+        f"os fluxos no fim de cada mês em vez do fim de cada ano."
+    )
+    payback_m = kpis.get("payback_meses")
+    rows_conv = [
+        ["Convenção de contagem de dias", pm.get("convencao_contagem", "")],
+        ["Modo de juros na carência", pm.get("modo_juros_carencia", "")],
+        ["Horizonte projetado", f"{pm.get('meses', 0)} meses"],
+        ["VPL — desconto mensal", _brl(kpis.get("vpl_mensal_rs"))],
+        ["VPL — convenção ano-fim", _brl(kpis.get("vpl_convencao_ano_fim_rs"))],
+        ["TIR mensal anualizada", _pct(kpis.get("tir_anualizada_pct"))],
+        ["Payback descontado",
+         f"{float(payback_m):.1f} meses" if payback_m is not None else "não recupera no horizonte"],
+    ]
+    tabela_conv = _table(
+        ["Parâmetro", "Valor"], rows_conv, numeric_cols=set(),
+    )
+    juros_g = (rec.get("linhas_globais") or {}).get("juros_financiamento") or {}
+    amort_g = (rec.get("linhas_globais") or {}).get("amortizacao") or {}
+    rows_rec = [
+        ["VPL anual certificado", _brl(vpl_rec.get("anual_rs"))],
+        ["(+) Efeito timing da dívida", _brl(vpl_rec.get("efeito_timing_divida_rs"))],
+        ["(+) Efeito mid-year do desconto", _brl(vpl_rec.get("efeito_mid_year_rs"))],
+        ["(=) VPL mensal reconstruído", _brl(vpl_rec.get("mensal_rs"))],
+        ["Resíduo da ponte", _brl(vpl_rec.get("residual_ponte_rs"))],
+        ["Juros — anual vs soma mensal",
+         f"{_brl(juros_g.get('anual_total_rs'))} vs {_brl(juros_g.get('mensal_total_rs'))} "
+         f"(Δ {_brl(juros_g.get('diff_rs'))})"],
+        ["Amortização — anual vs soma mensal",
+         f"{_brl(amort_g.get('anual_total_rs'))} vs {_brl(amort_g.get('mensal_total_rs'))} "
+         f"(Δ {_brl(amort_g.get('diff_rs'))})"],
+        ["TIR — anual vs mensal anualizada",
+         f"{_pct(tir_rec.get('anual_pct'))} vs {_pct(tir_rec.get('mensal_anualizada_pct'))} "
+         + (f"(Δ {float(tir_rec['diff_pp']):+.2f} p.p.)" if tir_rec.get("diff_pp") is not None else "")],
+        ["Status da reconciliação",
+         "RECONCILIADO" if rec.get("reconciliado") else "DIVERGÊNCIAS DOCUMENTADAS"],
+    ]
+    tabela_rec = _table(
+        ["Reconciliação anual↔mensal", "Valor"], rows_rec, numeric_cols=set(),
+    )
+    divergencias = rec.get("divergencias") or []
+    alerta = ""
+    if divergencias:
+        alerta = (
+            '<div class="alert"><b>Divergências de reconciliação:</b> '
+            + "; ".join(divergencias[:6])
+            + "</div>"
+        )
+    return intro + tabela_conv + tabela_rec + alerta
+
+
 def _analise_vertical_html(result: Dict[str, Any]) -> str:
     """Análise vertical e margem de contribuição (quadro 1 da análise
     econômico-financeira do documento legado): CV/CF como % da ROB e a MC
@@ -2463,6 +2533,9 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         ("Quadro de Endividamento — SCR e Restritivos", _endividamento_scr_html(result, inp)),
         ("Quadro Societário, Multi-Participantes e Grupo Econômico", _participantes_societario_html(result, inp)),
         ("Conformidade BASA Ambiental, Geodésia SIRGAS2000 e ASG", _socioambiental_basa_html(result, inp)),
+        # FILA-MENSAL-01: seção aditiva ao fim — preserva a numeração legada
+        # das seções 1..31 já pinadas em testes (Auditoria do Grafo = 26).
+        ("Projeção Mensal Nativa — Reconciliação Anual↔Mensal", _projecao_mensal_html(result)),
     ]
     return _page_definitivo(
         "Projeto Definitivo — Análise de Viabilidade Econômico-Financeira",
