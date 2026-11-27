@@ -39,6 +39,7 @@ NORMATIVE_SOURCES = {
     "CMN_4889_2021": "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?tipo=Resolu%C3%A7%C3%A3o%20CMN&numero=4889",
     "GUIA_CREDITO_RURAL_CNA": "https://www.cnabrasil.org.br/assets/arquivos/bibliotecas/guia_do_credito_rural_versaoonline.pdf",
     "SEBRAE_GARANTIAS": "https://sebrae.com.br/subsites/bndes",
+    "LEI_10177_2001": "https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10177.htm",
 }
 
 UF_TO_CONSTITUTIONAL_FUND = {
@@ -78,6 +79,48 @@ LIMITE_MEDIO_II_RS = 300_000_000.0
 # Outras fontes (NP-411 — MOTOR-OFICIAL-BASA §6.3)
 LIMITE_NP411_PEQUENO_RS = 500_000.0
 LIMITE_NP411_MEDIO_RS = 3_000_000.0
+
+# ---------------------------------------------------------------------------
+# Programação Financeira FNO 2026 (FILA-FNO26-01) — Bônus de Adimplência,
+# Fator de Programa e Tarifas BASA.
+# ---------------------------------------------------------------------------
+
+# Bônus de Adimplência: redução de 15% nos encargos de juros para pagamentos
+# rigorosamente em dia — Lei nº 10.177/2001 (incluiu o §1º no art. 5º da Lei
+# nº 7.827/1989, "Projecap") e cláusula contratual dos Fundos Constitucionais.
+# No motor oficial BASA o fator 0,85 incide sobre a taxa prefixada da TFC
+# (MOTOR-OFICIAL-BASA §3.1-A: TFC_PRE_c/bônus = ROUND(0,85 × TFC_PRE_s/bônus, 6)
+# e a economia de juros E_t = D_t − D_t(c/ bônus) em FORMA_PAGTO).
+BONUS_ADIMPLENCIA_FNO_PCT = 0.15
+
+# Fator de Programa (FP) da TFC por porte/finalidade — Programação Financeira
+# FNO 2026 (Tabela de fatores, Res. CMN): a taxa efetiva do contrato é a taxa
+# de referência × FP × Fator de Localização (0,9 prioritário / 1,1 demais).
+# Investimento: 0,7 (ROB ≤ R$ 4,8M) / 1,0 (R$ 4,8–90M) / 1,5 (R$ 90–300M) /
+# 1,8 (> R$ 300M). Giro isolado: 1,2 / 1,5 / 2,0 / 2,3 nas mesmas faixas.
+FATOR_PROGRAMA_INOVACAO_REDUZIDO = 0.5
+FATOR_PROGRAMA_INOVACAO_PADRAO = 0.9
+LIMITE_OPERACAO_INOVACAO_FP_REDUZIDO_RS = 1_000_000.0
+FATOR_PROGRAMA_INFRAESTRUTURA = 0.8  # água, esgoto e logística
+
+# Tarifas BASA parametrizadas (Tabela de Tarifas de Serviços — fomento):
+# - Taxa de análise de crédito: até 1,25% do valor do financiamento;
+# - Taxa de avaliação de garantias: até 0,5% do valor avaliado, com teto
+#   absoluto de R$ 50.000,00 por avaliação.
+# Cobradas do proponente com recursos próprios no ato do protocolo —
+# entram como uso de capital no demonstrativo de usos e fontes.
+TAXA_ANALISE_CREDITO_BASA_MAX_PCT = 0.0125
+TAXA_AVALIACAO_GARANTIAS_BASA_MAX_PCT = 0.005
+TETO_TAXA_AVALIACAO_GARANTIAS_BASA_RS = 50_000.0
+
+FONTE_NORMATIVA_FNO_2026 = (
+    "Programação Financeira FNO 2026 — Plano de Aplicação de Recursos "
+    "Financeiros do Fundo Constitucional de Financiamento do Norte "
+    "(Banco da Amazônia, Belém-PA, jan/2026); Lei nº 10.177/2001 "
+    "(bônus de adimplência de 15%); Tabela de Tarifas de Serviços BASA "
+    "(análise ≤ 1,25% do financiamento; avaliação de garantias ≤ 0,5% "
+    "do valor avaliado, teto R$ 50 mil)."
+)
 
 # Regras oficiais Grupo Econômico e RABAP Rural (conhecimento/01 §2.1–2.2)
 PERCENTUAL_MINIMO_COLIGADA_GRUPO = 10.0  # >= 10% do capital social ou ingerência
@@ -166,6 +209,8 @@ FAIXAS_PORTE_OFICIAL: Tuple[Dict[str, Any], ...] = (
         "limite_fomento_pct": 100.0,
         "limite_giro_fno_baixa_renda_rs": 235_000.0,
         "limite_giro_fno_outras_loc_rs": 175_000.0,
+        "fator_programa_investimento": 0.7,
+        "fator_programa_giro_isolado": 1.2,
         "enquadramento_padrao": "Microempresa (ME - LC 123/2006)",
         "classificacao_bndes": "Microempresa (ROB <= R$ 360 mil)",
     },
@@ -179,6 +224,8 @@ FAIXAS_PORTE_OFICIAL: Tuple[Dict[str, Any], ...] = (
         "limite_fomento_pct": 100.0,
         "limite_giro_fno_baixa_renda_rs": 2_000_000.0,
         "limite_giro_fno_outras_loc_rs": 1_500_000.0,
+        "fator_programa_investimento": 0.7,
+        "fator_programa_giro_isolado": 1.2,
         "enquadramento_padrao": "Empresa de Pequeno Porte (EPP - LC 123/2006)",
         "classificacao_bndes": "Pequena Empresa (ROB entre R$ 360 mil e R$ 4,8 milhões)",
     },
@@ -192,6 +239,8 @@ FAIXAS_PORTE_OFICIAL: Tuple[Dict[str, Any], ...] = (
         "limite_fomento_pct": 95.0,
         "limite_giro_fno_baixa_renda_rs": 9_000_000.0,
         "limite_giro_fno_outras_loc_rs": 7_000_000.0,
+        "fator_programa_investimento": 1.0,
+        "fator_programa_giro_isolado": 1.5,
         "enquadramento_padrao": "Pequena-Média Empresa (FNO — ROB entre R$ 4,8 milhões e R$ 16 milhões)",
         "classificacao_bndes": "Média Empresa — Faixa I (BNDES — ROB entre R$ 4,8 milhões e R$ 90 milhões)",
     },
@@ -205,6 +254,8 @@ FAIXAS_PORTE_OFICIAL: Tuple[Dict[str, Any], ...] = (
         "limite_fomento_pct": 85.0,
         "limite_giro_fno_baixa_renda_rs": 13_500_000.0,
         "limite_giro_fno_outras_loc_rs": 10_500_000.0,
+        "fator_programa_investimento": 1.0,
+        "fator_programa_giro_isolado": 1.5,
         "enquadramento_padrao": "Médio Porte I (FNO/BNDES — ROB entre R$ 16 milhões e R$ 90 milhões)",
         "classificacao_bndes": "Média Empresa — Faixa I (BNDES — ROB entre R$ 4,8 milhões e R$ 90 milhões)",
     },
@@ -218,6 +269,8 @@ FAIXAS_PORTE_OFICIAL: Tuple[Dict[str, Any], ...] = (
         "limite_fomento_pct": 80.0,
         "limite_giro_fno_baixa_renda_rs": 13_500_000.0,
         "limite_giro_fno_outras_loc_rs": 10_500_000.0,
+        "fator_programa_investimento": 1.5,
+        "fator_programa_giro_isolado": 2.0,
         "enquadramento_padrao": "Médio Porte II (FNO/BNDES — ROB entre R$ 90 milhões e R$ 300 milhões)",
         "classificacao_bndes": "Média Empresa — Faixa II (BNDES — ROB entre R$ 90 milhões e R$ 300 milhões)",
     },
@@ -231,6 +284,8 @@ FAIXAS_PORTE_OFICIAL: Tuple[Dict[str, Any], ...] = (
         "limite_fomento_pct": 70.0,
         "limite_giro_fno_baixa_renda_rs": 13_500_000.0,
         "limite_giro_fno_outras_loc_rs": 10_500_000.0,
+        "fator_programa_investimento": 1.8,
+        "fator_programa_giro_isolado": 2.3,
         "enquadramento_padrao": "Grande Empresa (Regime Geral - Lucro Real)",
         "classificacao_bndes": "Grande Empresa (ROB > R$ 300 milhões)",
     },
@@ -403,6 +458,8 @@ def _porte_por_codigo(
         "limite_fomento_pct": faixa["limite_fomento_pct"],
         "limite_giro_fno_baixa_renda_rs": faixa["limite_giro_fno_baixa_renda_rs"],
         "limite_giro_fno_outras_loc_rs": faixa["limite_giro_fno_outras_loc_rs"],
+        "fator_programa_investimento": faixa["fator_programa_investimento"],
+        "fator_programa_giro_isolado": faixa["fator_programa_giro_isolado"],
         "faixa_outras_fontes_np411": _classificar_faixa_np411(rob_referencia_rs),
         "vedacao_maquinas_importadas_ativa": vedacao_importados,
         "regra_nacionalizacao_resumo": regra_nac,
@@ -787,6 +844,13 @@ def classificar_porte_oficial(
             "reenquadrado_por_grupo_economico": reenquadrado_por_grupo,
             "limite_giro_fno_baixa_renda_rs": porte_final["limite_giro_fno_baixa_renda_rs"],
             "limite_giro_fno_outras_loc_rs": porte_final["limite_giro_fno_outras_loc_rs"],
+            "fator_programa_investimento": porte_final["fator_programa_investimento"],
+            "fator_programa_giro_isolado": porte_final["fator_programa_giro_isolado"],
+            "fator_programa_fonte": (
+                "Programação Financeira FNO 2026 — Tabela de Fatores de Programa "
+                "(Res. CMN): taxa efetiva = taxa de referência × FP × Fator de "
+                "Localização (0,9 prioritário / 1,1 demais)."
+            ),
             "faixa_outras_fontes_np411": porte_final["faixa_outras_fontes_np411"],
             "vedacao_maquinas_importadas_ativa": porte_final["vedacao_maquinas_importadas_ativa"],
             "regra_nacionalizacao_resumo": porte_final["regra_nacionalizacao_resumo"],
