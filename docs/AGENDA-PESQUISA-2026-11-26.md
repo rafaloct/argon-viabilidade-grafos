@@ -118,3 +118,82 @@ reconciliável com a soma/derivação do mensal.
 Aceite: resultado anual reconcilia com o mensal dentro da tolerância
 contábil; convenção parametrizada coberta por teste; golden master
 atualizado conscientemente com justificativa no commit.
+
+## Onda 3 — Rules-as-Code, Crédito, documentos e UX (injetada 2026-11-27)
+
+### FILA-RULES-01 — Regras FNO versionadas em YAML/JSON (R13–R14)
+Objetivo: versionar as regras FNO/programa em arquivos YAML/JSON com
+`effective_from`/`effective_to` e SHA-256 dos PDFs/atos oficiais de origem,
+inspirado no modelo temporal OpenFisca/Akoma Ntoso. Loader com validação
+de vigência (regra expirada não se aplica) e teste de integridade de hash.
+Âncoras prováveis: `src/engine.py`, `src/connectors_bcb.py` (padrão de
+fonte versionada), novo `src/rules_fno.py` + `rules/fno/*.yaml`.
+Aceite: regra fora de vigência é ignorada; hash divergente falha fechado;
+`pytest` verde.
+
+### FILA-CREDIT-01 — Score de prontidão 5Cs + Altman Z'' (R15)
+Objetivo: estender `src/credit_review.py` com score de prontidão de
+protocolo usando indicadores dos 5Cs e Altman Z'' para empresas privadas.
+Saída: score 0–100 + classificação + justificativa por indicador no
+checkup/memorial. Thresholds parametrizados e documentados.
+Aceite: score calculado em caso sintético; justificativa por indicador
+presente; `pytest` verde.
+
+### FILA-GARANT-01 — Piso de garantia FNO 130% + dedução SCR no CFADS (R18–R21)
+Objetivo: formalizar piso de garantia FNO de 130% com referência a laudos
+NBR 14653 e dedução obrigatória do serviço de dívida prévia (SCR) no
+CFADS. Estender `src/endividamento_scr.py`/`src/engine.py` — flag opt-in
+para não quebrar Golden Master (mesmo padrão FILA-MENSAL-01).
+Aceite: cenário com SCR deduz CFADS corretamente; piso 130% validado;
+`pytest` verde + GM intacto.
+
+### FILA-SOCIO-01 — Pré-check socioambiental CAR/SIRGAS2000/grupos (R15)
+Objetivo: formalizar regras de CAR, coordenadas SIRGAS2000 e enquadramento
+de grupos econômicos/cooperativas (ROB/RABAP) no pré-check socioambiental
+(`src/checkup_basa.py` ou módulo afim). Regras determinísticas com saída
+de conformidade/não-conformidade + evidência.
+Aceite: casos sintéticos conforme/não-conforme cobertos por teste;
+`pytest` verde.
+
+### FILA-EXTR-01 — Extração estruturada com confiança + confirmação extenso (R22)
+Objetivo: avaliar gap restante do R22 após FILA-WA-01 (num2words já entrou):
+extração via Instructor/Pydantic com `low_confidence_fields`, pré-reparo
+confident-extract offline e valores monetários por extenso (num2words
+pt_BR) para confirmação. Se WA-01 já cobriu o essencial, entregar o que
+faltar + testes de confiança.
+Aceite: campo de baixa confiança é sinalizado; valor por extenso confere;
+`pytest` verde.
+
+### FILA-EFNO-01 — Pacote e-FNO completo + cópia campo-a-campo (R29)
+Objetivo: como não há API pública e-FNO no BASA, gerar pacote completo
+(PDF + XLSX + checklist) e botões de cópia campo-a-campo na UI do portal
+e-FNO. Estender `src/export_pacote.py`/`src/documentos_guia.py` +
+`src/static_index.html`.
+Aceite: checklist e-FNO presente; cópia campo-a-campo funcional na UI;
+`pytest` verde.
+
+### FILA-NARR-01 — Narrativas slot-filling + verificador numérico (R32)
+Objetivo: narrativas geradas por slot-filling estrito vinculado a nós do
+DAG; polimento LLM (quando usado) submetido a verificador numérico
+pós-geração — número na narrativa deve existir no DAG ou ser marcado.
+Âncoras: `src/documents.py`, `src/bot_brain.py`, `src/ai_flows.py`.
+Aceite: narrativa gerada sem LLM é determinística; número inventado é
+bloqueado pelo verificador; `pytest` verde.
+
+### FILA-CYTO-01 — Cytoscape compound nodes + upstream trace (R39)
+Objetivo: no DAG Cytoscape, agrupar nós por bloco contábil via compound
+nodes com layout CoSE; modo "explique este número" exibindo só o subgrafo
+ancestral (upstream trace). Frontend em `src/static_index.html` +
+`src/static/` JS.
+Aceite: agrupamento visível; upstream trace filtra subgrafo ancestral;
+teste JS/pytest do endpoint de trace; `pytest` verde.
+
+### FILA-STRAN-01 — Corpus Strangler Python×Java 5k–20k cenários (R42–R43)
+Objetivo (maior da onda — por último): expandir o golden master do Charque
+para corpus sintético JSONL de 5k–20k cenários com `hypothesis` executado
+em paralelo contra Python e Java (jqwik), padrão GitHub Scientist — corte
+somente após 100% paridade financeira e ≥99,99% geral por 7–14 dias.
+Âncoras: `backend-java/`, `tests/` corpus diferencial existente do
+FILA-PARITY-01.
+Aceite: corpus JSONL gerado e versionado; harness paralelo roda; relatório
+de paridade emitido; `pytest`/CI verdes.
