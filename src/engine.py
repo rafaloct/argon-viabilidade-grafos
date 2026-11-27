@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from src import checkup_basa as _checkup_basa
 from src import depreciacao_in1700 as _depreciacao_in1700
 from src import endividamento_scr as _endividamento_scr
+from src import engine_mensal as _engine_mensal
 from src import fleuriet as _fleuriet
 from src import fno2026
 from src import irr_solvers
@@ -100,6 +101,7 @@ GRAPH_FORMULA_LABELS = {
     "enquadramento_porte": "Classificação do porte (LC 123/2006 e BNDES)",
     "enquadramento_fundo": "Fundo constitucional competente pela UF (Lei 7.827/1989)",
     "enquadramento_banco": "Instituição gestora regional do fundo constitucional",
+    "projecao_mensal": "Motor nativo em meses t=0..120 — dívida com convenção de contagem e carência parametrizáveis, caixa mensal e reconciliação anual↔mensal",
 }
 
 
@@ -450,6 +452,29 @@ class MinimumViableProjectInputs:
     valor_garantias_avaliadas_rs: float = 0.0
     teto_taxa_avaliacao_garantias_rs: float = 50_000.0
 
+    # Cluster 19: Motor nativo em meses t=0..120 (FILA-MENSAL-01 — camada
+    # consultiva; os defaults preservam integralmente o Golden Master).
+    # A projeção mensal deriva das séries anuais certificadas e roda o
+    # serviço da dívida nativo mês a mês:
+    #   - ``convencao_contagem``: convenção de contagem de dias do accrual
+    #     intra-anual da taxa efetiva e do fator de desconto do VPL mensal
+    #     ("30/360" mês comercial | "ACT/365" dias corridos | "BUS/252"
+    #     dias úteis — convenção Santander MaM);
+    #   - ``modo_juros_carencia``: "PAY_INTEREST" (juros da carência
+    #     pagos, saldo inalterado — default, equivale ao comportamento
+    #     certificado) | "CAPITALIZE" (juros da carência capitalizam no
+    #     saldo e alongam o principal amortizado);
+    #   - ``projecao_mensal_meses``: 0 → 12 × n_anos; horizonte explícito
+    #     até 120 meses (anos além do horizonte anual mantêm o último
+    #     ano projetado em regime);
+    #   - ``curva_ocupacao_mensal``: ocupação por mês (frações 0..1) com
+    #     sazonalidade intra-ano; a média de cada bloco de 12 deve
+    #     reproduzir a curva anual — divergência aparece na reconciliação.
+    convencao_contagem: str = "30/360"
+    modo_juros_carencia: str = "PAY_INTEREST"
+    projecao_mensal_meses: int = 0
+    curva_ocupacao_mensal: List[float] = field(default_factory=list)
+
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 
@@ -513,6 +538,52 @@ class MinimumViableProjectInputs:
                 f"turnos_trabalho_8h={self.turnos_trabalho_8h!r} inválido "
                 "(esperado 1, 2 ou 3 turnos de 8h — RIR/2018 art. 323)"
             )
+        # Cluster 19 (FILA-MENSAL-01): convenções do motor nativo em meses.
+        if self.convencao_contagem not in _engine_mensal.CONVENCOES_CONTAGEM:
+            erros.append(
+                f"convencao_contagem={self.convencao_contagem!r} inválida "
+                f"(esperado uma de {_engine_mensal.CONVENCOES_CONTAGEM})"
+            )
+        if self.modo_juros_carencia not in _engine_mensal.MODOS_JUROS_CARENCIA:
+            erros.append(
+                f"modo_juros_carencia={self.modo_juros_carencia!r} inválido "
+                f"(esperado um de {_engine_mensal.MODOS_JUROS_CARENCIA})"
+            )
+        if (
+            isinstance(self.projecao_mensal_meses, bool)
+            or not isinstance(self.projecao_mensal_meses, (int, float))
+            or not math.isfinite(self.projecao_mensal_meses)
+            or not 0 <= int(self.projecao_mensal_meses) <= _engine_mensal.MAX_MESES
+        ):
+            erros.append(
+                f"projecao_mensal_meses={self.projecao_mensal_meses!r} fora da "
+                f"faixa [0, {_engine_mensal.MAX_MESES}] (0 → 12 × n_anos)"
+            )
+        curva_m = self.curva_ocupacao_mensal
+        if curva_m:
+            n_anos_v = (
+                len(self.curva_ocupacao_capacidade)
+                if isinstance(self.curva_ocupacao_capacidade, (list, tuple))
+                else 0
+            )
+            meses_param_ok = (
+                not isinstance(self.projecao_mensal_meses, bool)
+                and isinstance(self.projecao_mensal_meses, (int, float))
+                and math.isfinite(self.projecao_mensal_meses)
+            )
+            meses_v = _engine_mensal.resolver_meses_horizonte(
+                int(self.projecao_mensal_meses) if meses_param_ok else 0,
+                n_anos_v,
+            )
+            if len(curva_m) != meses_v:
+                erros.append(
+                    f"curva_ocupacao_mensal deve ter {meses_v} meses "
+                    f"(horizonte resolvido); recebidos {len(curva_m)}"
+                )
+            else:
+                for i, o in enumerate(curva_m, 1):
+                    if isinstance(o, bool) or not isinstance(o, (int, float)) or not math.isfinite(o) or not 0.0 <= o <= 1.0:
+                        erros.append(f"curva_ocupacao_mensal[mes {i}]={o!r} fora da faixa [0, 1]")
         if erros:
             raise ValueError("Entradas fora do domínio econômico: " + "; ".join(erros))
 
@@ -1690,6 +1761,71 @@ class FinancialViabilityDAG:
             "depreciacao", "cronograma_mensal_divida", "var_cap_giro",
         ])
 
+        # FILA-MENSAL-01 — Motor nativo em meses t=0..120 (camada
+        # consultiva): serviço da dívida nativo com convenção de contagem
+        # parametrizável (30/360, ACT/365, BUS/252), modo de juros na
+        # carência PAY_INTEREST vs CAPITALIZE, fluxo de caixa mensal
+        # espelhado da construção anual e reconciliação anual↔mensal.
+        # Nenhum cálculo certificado é alterado (Golden Master intacto).
+        cpv_variavel_ano = [
+            custo_mp[t] + custo_ms[t] + custo_emb[t] + custo_energia[t] + outros_indiretos[t]
+            for t in range(n_years)
+        ]
+        cpv_fixo_ano = [cpv_total[t] - cpv_variavel_ano[t] for t in range(n_years)]
+        desp_adm_variavel_ano = [desp_adm[t] - pro_labore_anual for t in range(n_years)]
+        ano_base_mensal = inp.ano_inicio_operacao or datetime.now().year
+        projecao_mensal = _engine_mensal.build_projecao_mensal(
+            convencao=inp.convencao_contagem,
+            modo_juros_carencia=inp.modo_juros_carencia,
+            meses=inp.projecao_mensal_meses,
+            curva_ocupacao_mensal=inp.curva_ocupacao_mensal or None,
+            ano_base=ano_base_mensal,
+            mes_base=int(inp.mes_inicio_operacao),
+            desembolsos=desembolsos,
+            fin_giro_assoc=fin_giro_assoc,
+            taxa_juros_efetiva_aa=taxa_juros_efetiva_aa,
+            fator_juros_bonus=fator_juros_bonus,
+            curva_ocupacao_anual=list(inp.curva_ocupacao_capacidade),
+            capacidade_anual_kg=inp.capacidade_instalada_anual_kg,
+            rob=rob,
+            deducoes_vendas=deducoes_vendas,
+            cpv_variavel=cpv_variavel_ano,
+            cpv_fixo=cpv_fixo_ano,
+            desp_comerciais=desp_comerciais,
+            desp_adm_variavel=desp_adm_variavel_ano,
+            pro_labore_anual=pro_labore_anual,
+            outras_desp_fin=outras_desp_fin,
+            depreciacao_anual=depreciacao,
+            csll_dre_anual=csll,
+            ir_pago_anual=ir_pago,
+            csll_pago_anual=csll_pago,
+            var_cap_giro_anual=var_cap_giro,
+            necessidades_giro_anual=necessidades_giro,
+            ebitda_anual=ebitda,
+            juros_anual=juros_fin,
+            amortizacao_anual=amortizacao,
+            saldo_caixa_anual=saldo_caixa,
+            inv_fixo_total=inv_fixo_total,
+            inv_total_empreendimento=inv_total_empreendimento,
+            custo_projeto_total=custo_projeto_total,
+            tarifas_total=tarifas_basa_total_rs,
+            aporte_proprio_total=aporte_proprio_total,
+            tma_aa=tma,
+            vpl_anual=vpl_liquido,
+            tir_anual=tir_periodo_6y,
+        )
+        self._add_node("projecao_mensal", projecao_mensal, [
+            "rob", "deducoes_vendas", "cpv_total", "ebitda",
+            "juros_financiamento_anual", "amortizacao_anual",
+            "cronograma_mensal_divida", "var_cap_giro", "necessidades_giro",
+            "saldo_caixa", "depreciacao", "ir_pago", "csll_pago",
+            "vpl_liquido", "tir_periodo_6y", "tma_efetiva",
+            "fin_total", "aporte_proprio_total", "inv_fixo_total",
+            "custo_projeto_total", "tarifas_basa",
+            "convencao_contagem", "modo_juros_carencia",
+            "projecao_mensal_meses", "curva_ocupacao_mensal",
+        ])
+
         # Análise comparativa de regimes tributários — consultiva; exibe as três
         # alternativas estatutárias lado a lado com o regime efetivo selecionado.
         ir_legado_ref = [
@@ -2265,6 +2401,11 @@ class FinancialViabilityDAG:
             # resumo anual, alerta de efeito tesoura e reconciliação
             # ΔNCG → CFADS (var_cap_giro).
             "fleuriet_mensal": fleuriet_mensal,
+            # FILA-MENSAL-01 (aditivo): projeção nativa em meses t=0..120 —
+            # cronograma da dívida com convenção de contagem e modo de
+            # carência parametrizáveis, série operacional/caixa mensal,
+            # KPIs mensais e reconciliação anual↔mensal auditável.
+            "projecao_mensal": projecao_mensal,
             "analise_regime_tributario": analise_regime_tributario,
             "reforma_tributaria_consumo": reforma_tributaria_consumo,
             # Bloco aditivo ICMS-ST (opt-in consultivo): só existe no resultado
@@ -2372,6 +2513,13 @@ class FinancialViabilityDAG:
                 # sempre calculada, estritamente consultiva.
                 "fleuriet_mensal_ativo": True,
                 "fleuriet_efeito_tesoura_detectado": fleuriet_mensal["efeito_tesoura"]["detectado"],
+                # FILA-MENSAL-01: motor nativo em meses — convenções vigentes
+                # da projeção mensal (camada consultiva aditiva).
+                "projecao_mensal_ativo": True,
+                "motor_mensal_convencao_contagem": inp.convencao_contagem,
+                "motor_mensal_modo_carencia": inp.modo_juros_carencia,
+                "motor_mensal_horizonte_meses": projecao_mensal["meses"],
+                "motor_mensal_reconciliado": projecao_mensal["reconciliacao"]["reconciliado"],
                 "icms_st_nota": (
                     "ICMS-ST ativado como camada consultiva aditiva: apurado no "
                     "bloco 'icms_st' sem efeito em deduções de vendas, DRE ou "

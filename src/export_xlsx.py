@@ -1656,6 +1656,123 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
 
         _auto_fit_columns(ws_fl)
 
+    # 13b. ABA PROJEÇÃO MENSAL (FILA-MENSAL-01 — motor nativo t=0..120,
+    # camada consultiva: convenção de contagem, modo de carência, KPIs
+    # mensais e reconciliação anual↔mensal auditável)
+    pm = result.get("projecao_mensal") or {}
+    pm_serie = pm.get("serie_mensal") or []
+    if pm_serie:
+        ws_pm = wb.create_sheet(title="Projeção Mensal")
+        ws_pm.views.sheetView[0].showGridLines = True
+
+        ws_pm.merge_cells("A1:J1")
+        _apply_header_style(ws_pm["A1"], "PROJEÇÃO MENSAL NATIVA — t=0..120 (MOTOR CONSULTIVO FILA-MENSAL-01)", bg_color=COLOR_HEADER_BG, font_size=12)
+        ws_pm.row_dimensions[1].height = 24
+
+        curr_row = 3
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "Convenção de contagem de dias:", bold=True)
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=5), pm.get("convencao_contagem", ""), align="right")
+        curr_row += 1
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "Modo de juros na carência:", bold=True)
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=5), pm.get("modo_juros_carencia", ""), align="right")
+        curr_row += 1
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "Horizonte (meses):", bold=True)
+        _apply_number_cell(ws_pm.cell(row=curr_row, column=5), pm.get("meses", 0), number_format="0")
+        curr_row += 2
+
+        kpis_m = pm.get("kpis_mensais") or {}
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "VPL — desconto mensal (R$):", bold=True)
+        _apply_currency_cell(ws_pm.cell(row=curr_row, column=5), kpis_m.get("vpl_mensal_rs", 0.0), bold=True)
+        curr_row += 1
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "VPL — convenção ano-fim (R$):", bold=True)
+        _apply_currency_cell(ws_pm.cell(row=curr_row, column=5), kpis_m.get("vpl_convencao_ano_fim_rs", 0.0))
+        curr_row += 1
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "TIR mensal anualizada (%):", bold=True)
+        _apply_number_cell(ws_pm.cell(row=curr_row, column=5), kpis_m.get("tir_anualizada_pct") or 0.0, number_format="0.00")
+        curr_row += 1
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "Payback descontado (meses):", bold=True)
+        _apply_number_cell(ws_pm.cell(row=curr_row, column=5), kpis_m.get("payback_meses") or 0.0, number_format="0.0")
+        curr_row += 2
+
+        # Reconciliação anual↔mensal — ponte auditável do VPL.
+        rec = pm.get("reconciliacao") or {}
+        vpl_rec = rec.get("vpl") or {}
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "RECONCILIAÇÃO ANUAL↔MENSAL", bold=True)
+        curr_row += 1
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "VPL anual certificado (R$):", bold=True)
+        _apply_currency_cell(ws_pm.cell(row=curr_row, column=5), vpl_rec.get("anual_rs", 0.0))
+        curr_row += 1
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "Efeito timing da dívida (R$):", bold=True)
+        _apply_currency_cell(ws_pm.cell(row=curr_row, column=5), vpl_rec.get("efeito_timing_divida_rs", 0.0))
+        curr_row += 1
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "Efeito mid-year do desconto (R$):", bold=True)
+        _apply_currency_cell(ws_pm.cell(row=curr_row, column=5), vpl_rec.get("efeito_mid_year_rs", 0.0))
+        curr_row += 1
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "VPL mensal reconstruído (R$):", bold=True)
+        _apply_currency_cell(ws_pm.cell(row=curr_row, column=5), vpl_rec.get("mensal_rs", 0.0), bold=True)
+        curr_row += 1
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "Resíduo da ponte (R$):", bold=True)
+        _apply_currency_cell(ws_pm.cell(row=curr_row, column=5), vpl_rec.get("residual_ponte_rs", 0.0))
+        curr_row += 1
+        _apply_text_cell(ws_pm.cell(row=curr_row, column=1), "Status:", bold=True)
+        _apply_text_cell(
+            ws_pm.cell(row=curr_row, column=5),
+            "RECONCILIADO" if rec.get("reconciliado") else "DIVERGÊNCIAS DOCUMENTADAS",
+            bold=True, align="right",
+        )
+        curr_row += 2
+
+        # Resumo anual da projeção mensal.
+        pm_res = pm.get("resumo_anual") or []
+        res_headers = ["Ano", "ROB (R$)", "Deduções (R$)", "CPV (R$)", "EBITDA (R$)", "Juros pagos (R$)", "Amortização (R$)", "Fluxo de caixa (R$)"]
+        for col_i, h in enumerate(res_headers, start=1):
+            _apply_header_style(ws_pm.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        start_res = curr_row
+        curr_row += 1
+        for r in pm_res:
+            _apply_number_cell(ws_pm.cell(row=curr_row, column=1), r.get("ano", 0), number_format="0", bold=True)
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=2), r.get("rob_rs", 0.0))
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=3), r.get("deducoes_rs", 0.0))
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=4), r.get("cpv_rs", 0.0))
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=5), r.get("ebitda_rs", 0.0))
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=6), r.get("juros_pago_rs", 0.0))
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=7), r.get("amortizacao_rs", 0.0))
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=8), r.get("fluxo_caixa_rs", 0.0), bold=True)
+            curr_row += 1
+        _add_thin_borders(ws_pm, start_res, curr_row - 1, 1, 8)
+        curr_row += 1
+
+        # Série mensal completa (t=1..N).
+        pm_headers = ["Mês", "Ano", "Fase dívida", "Ocupação (%)", "ROB (R$)", "EBITDA (R$)", "Juros pagos (R$)", "Amortização (R$)", "Saldo devedor (R$)", "Fluxo de caixa (R$)"]
+        for col_i, h in enumerate(pm_headers, start=1):
+            _apply_header_style(ws_pm.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        ws_pm.row_dimensions[curr_row].height = 20
+        start_serie_pm = curr_row
+        curr_row += 1
+        for x in pm_serie:
+            _apply_number_cell(ws_pm.cell(row=curr_row, column=1), x.get("mes", 0), number_format="0")
+            _apply_number_cell(ws_pm.cell(row=curr_row, column=2), x.get("ano", 0), number_format="0")
+            _apply_text_cell(ws_pm.cell(row=curr_row, column=3), x.get("fase_divida", ""))
+            _apply_number_cell(ws_pm.cell(row=curr_row, column=4), x.get("ocupacao_pct", 0.0), number_format="0.0")
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=5), x.get("rob_rs", 0.0))
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=6), x.get("ebitda_rs", 0.0))
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=7), x.get("juros_pago_rs", 0.0))
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=8), x.get("amortizacao_rs", 0.0))
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=9), x.get("saldo_devedor_rs", 0.0))
+            _apply_currency_cell(ws_pm.cell(row=curr_row, column=10), x.get("fluxo_caixa_rs", 0.0), bold=True)
+            curr_row += 1
+        _add_thin_borders(ws_pm, start_serie_pm, curr_row - 1, 1, 10)
+
+        ws_pm.cell(row=curr_row + 1, column=1).value = (
+            "Nota: camada consultiva — o fluxo mensal espelha a construção anual certificada; a única divergência "
+            "remanescente fora do cenário CAPITALIZE é o timing intra-anual dos juros (mensal incide sobre o saldo "
+            "decrescente), documentada na reconciliação. Convenções: 30/360 (mês comercial), ACT/365 (dias corridos), "
+            "BUS/252 (dias úteis menos feriados nacionais). ΔNCG no 1º mês de cada ano; IR/CSLL rateados em 12."
+        )
+        ws_pm.cell(row=curr_row + 1, column=1).font = Font(name=FONT_NAME, size=9, italic=True)
+
+        _auto_fit_columns(ws_pm)
+
     # 14. ABA TIR HORIZONTE (seção 9 do legado — TIR por horizonte + TIR descontada)
     ws_tir = wb.create_sheet(title="TIR Horizonte")
     ws_tir.views.sheetView[0].showGridLines = True

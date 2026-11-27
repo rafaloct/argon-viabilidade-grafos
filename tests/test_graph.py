@@ -54,7 +54,11 @@ def test_payload_node_types():
     assert legal == {"enquadramento_porte", "enquadramento_fundo", "enquadramento_banco"}
 
     terminals = {k for k, n in by_key.items() if n["node_type"] == "TERMINAL_KPI"}
-    assert {"vpl_liquido", "peo_rs", "pef_rs"} <= terminals
+    # FILA-MENSAL-01: projecao_mensal passa a consumir vpl_liquido e
+    # tir_periodo_6y na reconciliação — eles viram INTERMEDIATE e a camada
+    # mensal é o novo sumidouro terminal.
+    assert {"peo_rs", "pef_rs", "projecao_mensal"} <= terminals
+    assert by_key["vpl_liquido"]["node_type"] == "INTERMEDIATE"
 
     # INPUT_ROOTs nunca são TERMINAL_KPI e raiz de campo carrega valor real
     assert not (input_roots & terminals)
