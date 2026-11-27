@@ -107,7 +107,8 @@
   "M185_FILA_QMC01_SOBOL_QMC_SCRAMBLE_SANIDADE_CNAE_NCM",
   "M186_FILA_RULES01_REGRAS_FNO_VERSIONADAS_JSON_VIGENCIA_HASH_ATOS",
   "M187_FILA_SOCIO01_PRECHECK_GRUPOS_ECONOMICOS_COOPERATIVAS_ROB_RABAP",
-  "M188_FILA_EXTR01_EXTRACAO_CONFIANCA_REPAIR_EXTENSO"
+  "M188_FILA_EXTR01_EXTRACAO_CONFIANCA_REPAIR_EXTENSO",
+  "M189_FILA_EFNO01_PACOTE_EFNO_CHECKLIST_COPIA_CAMPO_A_CAMPO"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -144,7 +145,7 @@
  ],
  "github_repo": "rafaloct/argon-viabilidade-grafos",
  "n8n_missing_inputs_webhook": "https://n8n.ipexdesenvolvimento.cloud/webhook/desenvolve-to-missing-inputs",
- "last_milestone": "FILA-EXTR-01 (commit 8a18e14): extracao estruturada com confianca + confirmacao por extenso — gap restante R22 pos-WA-01. VoiceMvpsExtractionSchema.low_confidence_fields (padrao Instructor/Pydantic, model_validator deterministico: requer_confirmacao ou confidence<0,6) propagado via model_dump p/ /ai/voice-extract(-audio) e run-e2e-cycle. src/extenso.py (novo): confirmacao_valor/is_monetary_field num2words pt_BR extraidos de whatsapp_collection (re-export compat); _confirmacao_extracao devolve 'R$ 28,50 (vinte e oito reais e cinquenta centavos)'/'6.000 (seis mil)' + clausula 'Confirme principalmente: <flagados>' nos caminhos mock e LLM. repair_llm_json — pre-reparo offline estilo confident-extract: scanners com estado de aspas removem // e /* */, virgulas sobrando, literais Python/JS (None/True/False/NaN/±Infinity->null), aspas simples e chaves sem aspas; parse_constant rejeita Infinity/NaN nativos; _parse_llm_json delega (beneficia interpretar_retorno_gestor e anexo_analise). Coercao de schema: _num aceita '30,50'/'500 kg'/'R$ 14' via numparse+regex; enum 'agropecuaria' e capacidade_periodo 'mes' por dobra ASCII. pytest 2311 passed (+17 tests/test_extraction_confidence.py); self-test exit 0 (Golden Master intacto VPL 417.339,34 / TIR 42,42%). Consumo AWS US$ 0.",
+ "last_milestone": "FILA-EFNO-01 (commit 5565916): pacote e-FNO completo + copia campo-a-campo — BASA sem API publica e-FNO => protocolo assistido. src/efno_campos.py (novo): flatten_efno_campos (payload -> campos [{aba,chave,rotulo,valor,formato}] pt-BR prontos p/ colar: documento sem mascara, moeda sem 'R$', listas com ';'), build_checklist_efno (4 grupos: pre-requisitos/abas/anexos/conferencia; status honesto ok/atencao/pendente — criterios nao verificados nunca viram ok falso) e render_checklist_efno_md. api.py: POST /projects/export/e-fno/campos + GET /projects/{id}/export/e-fno/campos com mesmo gate UXF-9 (422 EFNO_CNPJ_PENDENTE, bypass confirmar_sem_cnpj). export_pacote.py: membro 02_PROJETO/Checklist_Protocolo_eFNO.md no dossiê ZIP (payload e-FNO computado 1x) + MANIFESTO. static_index.html: aba e-FNO com accordion por aba do portal + botao copiar campo-a-campo (navigator.clipboard + fallback) e checklist renderizado com icones SVG do sprite (zero emoji, DTO-UI-1). pytest 2331 passed, 1 skipped (+20 tests/test_efno_campos.py); self-test exit 0 (Golden Master intacto VPL 417.339,34 / TIR 42,42%). Consumo AWS US$ 0.",
  "last_milestone_fleur01": "FILA-FLEUR-01: Dinamica de Fleuriet mensal NCG/ST (commit 181edc7). src/fleuriet.py (novo) — serie mensal 12×n_anos derivada das series anuais do DAG: ACC=necessidades_giro (caixa minimo+financiamento vendas+estoques+IVA a apropriar), PCC=fornecedores+impostos a recolher (desconto de duplicatas e giro FCO ficam fora — fontes onerosas), NCG=ACC−PCC; CDG0=financiamento+aporte−(investimento fixo+custo projeto+tarifas) ≡ NCG1−desc_dup1 pela invariante Usos==Fontes, evolui por (lucro liquido+depreciacao)/12−amortizacao mensal do principal; ST=CDG−NCG. Efeito tesoura (m>=2, ST<0 com ΔNCG>ΔCDG) emitido em fleuriet_mensal.efeito_tesoura + alertas_viabilidade; ΔNCG reconciliada a var_cap_giro que alimenta CFADS. Bloco fleuriet_mensal no resultado + no DAG (terminal), resumo anual, meses_saldo_negativo, serie no memorial Definitivo (_fleuriet_html) e aba 'Fleuriet Mensal' no .xlsx; catalogo K-Dense sec_09 atualizado; auditoria_grafo fleuriet_mensal_ativo/efeito_tesoura_detectado. Camada aditiva/consultiva — baseline nao dispara (ST<0 so no mes 1 de formacao). pytest 2144 passed (+12 em test_fleuriet.py: identidades mensais, CDG0==NCG1−dup1, ΔNCG→CFADS, evolucao CDG, cenario sintetico de tesoura dispara, memorial/xlsx); self-test exit 0 (Golden Master VPL 417.339,34 / TIR 42,42%). Consumo AWS US$ 0.",
  "last_milestone_previous_tir01": "FILA-TIR-01: TIR multi-raiz + TIRM canonica (commit 946550f). src/irr_solvers.py (novo) — solver canonico scipy.optimize.brentq com fallback puro _brentq_pure (porte zbrent/Numerical Recipes, bit-equivalente); irr_roots aplica regra de Descartes (1 troca de sinal = brentq direto em [-0.9999,50] sem varredura; >=2 trocas = varredura 0.001 + brentq por faixa enumerando todas as raizes — Hazen 2003); irr_status {ok,indefinida,multiplas_raizes} suprime TIR ambigua (None); mirr(cf,tma,tma) TIRM bancaria; DEFAULT_XTOL=1e-10 (residuo |VPL| na raiz < 1e-4 ate ~1e8 — invariante test_irr_rate_zeroes_npv). engine.py delega _irr_roots/_irr_status/_compute_irr; alerta multiplas_raizes emite MULTIPLE_IRR_WARNING + TIRM; novas chaves tir_modificada_6_anos_pct + irr_warnings. Worker python-analytics vendido: /irr e batch propagam tir_status/raizes/warnings/tirm + finance_rate/reinvest_rate. Java Core: porte Brent (IRR_XTOL=1e-10), IrrOutcome, computeMirr, DTO espelha campos, tir=None propaga sem 0.0 espurio. Superficies: SPA card TIRM + 'ambigua', documents.py linha TIRM, xlsx KPI TIRM, checkup_basa obs trava 6, credit_review achado. pytest 2049 passed; worker 5/5; Java 95/95; Golden Master intacto (TIR 42,42% / VPL 417.339,34). Consumo AWS US$ 0.",
  "last_milestone_previous": "FILA-WA-01: sessao de coleta WhatsApp consolidada no Postgres (commit 3490c50, PR #94 merged db6169c). migration 018 whatsapp_collection_sessions + whatsapp_inbound_events (dedupe key_id, janela 24h) + RPCs wa_*; src/whatsapp_collection.py state machine memory/PostgREST/PgDsn fail-open; POST /whatsapp/collect/inbound com dedupe idempotente, bloqueio de anexos sem vinculo, blocos 3-5 nos, confirmacao por extenso num2words; POST /projects/missing-inputs emite collection.mensagens + session_id; pytest 2033 passed. Consumo AWS US$ 0.",
@@ -1313,5 +1314,20 @@
   "pr": "#104",
   "merge_squash": "7f5e53f",
   "staging_prod_verificados": true
+ },
+ "fila_efno_01_pacote_checklist_copia_campo_a_campo": {
+  "status": "committed_develop",
+  "commit": "5565916",
+  "escopo": "FILA-EFNO-01 (fila, P2 #fullstack): pacote e-FNO completo + copia campo-a-campo — PDF+XLSX+checklist (sem API publica BASA); botoes copiar campo-a-campo na UI; spec docs/AGENDA-PESQUISA-2026-11-26.md secao FILA-EFNO-01. Aceite: checklist presente + copia funcional + pytest verde.",
+  "entregue": [
+   "src/efno_campos.py (novo): flatten_efno_campos, build_checklist_efno, render_checklist_efno_md, build_mapa_campos",
+   "src/api.py: POST /projects/export/e-fno/campos + GET /projects/{id}/export/e-fno/campos (gate UXF-9 preservado)",
+   "src/export_pacote.py: membro 02_PROJETO/Checklist_Protocolo_eFNO.md + payload e-FNO compartilhado + MANIFESTO",
+   "src/static_index.html: secao copia campo-a-campo (accordion por aba) + checklist com icones SVG (DTO-UI-1)",
+   "tests/test_efno_campos.py: 20 testes (flatten, checklist, endpoints, ZIP, fragmentos UI)"
+  ],
+  "evidencias": "pytest 2331 passed, 1 skipped; self-test exit 0 Golden Master intacto; aceite: checklist presente (ZIP+UI+MD) + copia funcional (clipboard+fallback testado em fragmento)",
+  "consumo_aws": "US$ 0",
+  "pr": "a abrir"
  }
 }

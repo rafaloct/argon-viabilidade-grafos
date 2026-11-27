@@ -370,6 +370,52 @@
     .btn-secondary { background: var(--card-bg); color: var(--text); border-color: var(--border-strong); box-shadow: var(--shadow-xs); }
     .btn-secondary:hover { border-color: var(--primary); background: var(--card-hover); color: var(--text); }
     .btn-secondary.active { background: var(--primary); color: #fdf8ea; border-color: var(--primary-hover); }
+
+    /* ===== e-FNO campo-a-campo + checklist de protocolo (FILA-EFNO-01) ===== */
+    .efno-aba { margin: 1rem 0; border: 1px solid var(--card-border); border-radius: 10px; overflow: hidden; }
+    .efno-aba-titulo {
+      font-family: var(--font-display); font-weight: 700; font-size: 0.95rem;
+      background: var(--band); color: var(--text);
+      padding: 0.55rem 0.85rem; border-bottom: 1px solid var(--card-border);
+      display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    }
+    .efno-campos { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .efno-campos td { padding: 0.45rem 0.85rem; border-bottom: 1px dashed #e3d9bd; vertical-align: middle; }
+    .efno-campos tr:last-child td { border-bottom: none; }
+    .efno-campos tr:nth-child(even) { background: rgba(46, 111, 64, 0.03); }
+    .efno-rot { color: var(--text); }
+    .efno-val code {
+      font-family: var(--font-mono); font-size: 0.84rem; color: #5C4E42;
+      background: #fdf8ea; padding: 0.2rem 0.45rem; border-radius: 4px;
+      display: inline-block; max-width: 340px; overflow-wrap: anywhere;
+    }
+    .btn-copy {
+      padding: 0.28rem 0.7rem; font-size: 0.76rem; font-weight: 700;
+      border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      background: var(--card-bg); color: var(--text); cursor: pointer;
+      font-family: inherit; transition: all 0.15s ease;
+    }
+    .btn-copy:hover { border-color: var(--primary); background: var(--card-hover); }
+    .btn-copy.copied { background: var(--accent); border-color: var(--accent); color: #fdf8ea; }
+    .efno-ck-grupo { margin: 0.9rem 0 0.4rem; }
+    .efno-ck-titulo {
+      font-family: var(--font-display); font-weight: 700; font-size: 0.92rem; color: var(--text);
+      border-bottom: 2px solid var(--dourado); padding-bottom: 0.2rem; margin-bottom: 0.35rem;
+    }
+    .efno-ck-list { list-style: none; margin: 0; padding: 0; }
+    .efno-ck-item { display: flex; gap: 0.5rem; padding: 0.3rem 0.15rem; font-size: 0.86rem; border-bottom: 1px dashed #ece2c6; }
+    .efno-ck-item:last-child { border-bottom: none; }
+    .efno-ck-marca {
+      flex-shrink: 0; width: 1.15rem; height: 1.15rem; border-radius: 4px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700; border: 1px solid var(--border-strong);
+      margin-top: 0.1rem;
+    }
+    .efno-ck-ok .efno-ck-marca { background: rgba(46,111,64,0.12); color: var(--accent); border-color: rgba(46,111,64,0.35); }
+    .efno-ck-atencao .efno-ck-marca { background: rgba(138,92,14,0.12); color: var(--warning); border-color: rgba(138,92,14,0.35); }
+    .efno-ck-pendente .efno-ck-marca { background: rgba(165,63,39,0.08); color: #D94E1F; border-color: rgba(165,63,39,0.3); }
+    .efno-ck-marca .ico { width: 0.85rem; height: 0.85rem; }
+    .efno-ck-det { color: var(--text-muted); font-size: 0.8rem; }
     
     .stepper-bar {
       display: flex;
@@ -3896,12 +3942,19 @@
           </div>
         </div>
         
-        <div style="display: flex; gap: 0.75rem;">
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
           <button class="btn btn-primary" onclick="generateEFNOPreview()"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Gerar Payload e-FNO Atual</button>
           <button class="btn btn-secondary" onclick="downloadEFNOJSON()"><svg class="ico" viewBox="0 0 24 24"><path d="M5 3h12l4 4v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v5h8V3M8 21v-8h8v8"/></svg> Baixar Arquivo JSON</button>
+          <button class="btn btn-secondary" onclick="generateEFNOCampos()" title="O BASA não tem API pública do e-FNO: gere o mapa de campos do portal e copie valor a valor, já formatado."><svg class="ico" viewBox="0 0 24 24"><path d="M9 3a1 1 0 0 0-1 1v1H6a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2V4a1 1 0 0 0-1-1H9zm1 1h4v2h-4V4z"/></svg> Copiar campo-a-campo (portal e-FNO)</button>
         </div>
 
         <pre id="efnoOutput" style="display: none; max-height: 400px;"></pre>
+
+        <!-- FILA-EFNO-01: checklist de protocolo + cópia campo-a-campo -->
+        <div id="efnoCamposWrap" style="display: none; margin-top: 1.25rem;">
+          <div id="efnoChecklist"></div>
+          <div id="efnoCampos"></div>
+        </div>
       </div>
     </div>
 
@@ -8295,30 +8348,37 @@
       );
     }
 
-    function _postEFNO(confirmar) {
-      return fetch('/projects/export/e-fno' + (confirmar ? '?confirmar_sem_cnpj=true' : ''), {
+    function _efnoPost(url, confirmar) {
+      return fetch(url + (confirmar ? '?confirmar_sem_cnpj=true' : ''), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ inputs: getSimulatorInputs() })
       });
     }
 
-    // Gate UXF-9: nenhum payload e-FNO sai sem documento válido OU sem a
-    // confirmação expressa do usuário. Retorna o payload ou null (recusou).
-    async function generateEFNOPayloadGate() {
+    // Gate UXF-9 generalizado (payload JSON e mapa de campos): pendência
+    // local exige confirmação expressa antes do POST; 422 EFNO_CNPJ_PENDENTE
+    // do servidor pede a mesma confirmação. Retorna o JSON ou null (recusou).
+    async function _efnoFetchComGate(url) {
       const digits = (getSimulatorInputs().cnpj_ou_cpf || '').replace(/\D/g, '');
       const pendencias = _efnoPendenciasLocais(digits);
       if (pendencias.length && !_efnoConfirmarPendencias(pendencias)) return null;
-      let resp = await _postEFNO(pendencias.length > 0);
+      let resp = await _efnoPost(url, pendencias.length > 0);
       if (resp.status === 422) {
         const det = (await resp.json().catch(() => ({}))).detail || {};
         if (det.code === 'EFNO_CNPJ_PENDENTE') {
           if (!_efnoConfirmarPendencias(det.pendencias || pendencias)) return null;
-          resp = await _postEFNO(true);
+          resp = await _efnoPost(url, true);
         }
       }
-      const data = await parseJsonResponse(resp);
-      lastEFNOPayload = data;
+      return parseJsonResponse(resp);
+    }
+
+    // Gate UXF-9: nenhum payload e-FNO sai sem documento válido OU sem a
+    // confirmação expressa do usuário. Retorna o payload ou null (recusou).
+    async function generateEFNOPayloadGate() {
+      const data = await _efnoFetchComGate('/projects/export/e-fno');
+      if (data !== null) lastEFNOPayload = data;
       return data;
     }
 
@@ -8393,6 +8453,108 @@
         a.remove();
       } catch (e) {
         alert('Erro ao gerar o payload e-FNO: ' + e.message);
+      }
+    }
+
+    // ---- FILA-EFNO-01: checklist de protocolo + cópia campo-a-campo ----
+    // O BASA não expõe API pública do e-FNO: o operador preenche o portal
+    // manualmente e estes botões levam cada valor já formatado (pt-BR).
+    let lastEFNOCampos = [];
+
+    async function generateEFNOCampos() {
+      const wrap = document.getElementById('efnoCamposWrap');
+      const chkEl = document.getElementById('efnoChecklist');
+      const camposEl = document.getElementById('efnoCampos');
+      wrap.style.display = 'block';
+      chkEl.innerHTML = '<p class="efno-ck-det">Gerando checklist e mapa campo-a-campo…</p>';
+      camposEl.innerHTML = '';
+      try {
+        const data = await _efnoFetchComGate('/projects/export/e-fno/campos');
+        if (data === null) {
+          chkEl.innerHTML = '<p class="efno-ck-det">Geração cancelada — informe o CNPJ/CPF real no Módulo 1 (Identificação).</p>';
+          return;
+        }
+        renderEFNOChecklist(data.checklist);
+        renderEFNOCampos(data.campos || []);
+      } catch (e) {
+        chkEl.innerText = 'Erro: ' + e.message;
+      }
+    }
+
+    function renderEFNOChecklist(chk) {
+      const el = document.getElementById('efnoChecklist');
+      if (!chk || !chk.grupos) { el.innerHTML = ''; return; }
+      const r = chk.resumo || {};
+      const marca = { ok: dtoIco('check'), atencao: dtoIco('alert'), pendente: '•' };
+      el.innerHTML = html`
+        <div class="doc-section-title">${chk.titulo || 'Checklist de Protocolo e-FNO'}</div>
+        <div style="margin-bottom: 0.5rem;">
+          <span class="badge badge-accent">${r.ok || 0} ok</span>
+          <span class="badge badge-warn">${r.atencao || 0} com atenção</span>
+          <span class="badge badge-danger">${r.pendente || 0} pendentes</span>
+          <span class="badge badge-primary">${r.apto_protocolo ? 'Apto a protocolo' : 'Pendências antes do protocolo'}</span>
+        </div>
+        ${rawHtml((chk.grupos || []).map(g => html`
+          <div class="efno-ck-grupo">
+            <div class="efno-ck-titulo">${g.titulo}</div>
+            <ul class="efno-ck-list">
+              ${rawHtml((g.itens || []).map(it => html`
+                <li class="efno-ck-item efno-ck-${it.status}">
+                  <span class="efno-ck-marca">${marca[it.status] || '•'}</span>
+                  <span><strong>${it.rotulo}</strong><br><span class="efno-ck-det">${it.detalhe || ''}</span></span>
+                </li>`).join(''))}
+            </ul>
+          </div>`).join(''))}
+      `;
+    }
+
+    function renderEFNOCampos(campos) {
+      lastEFNOCampos = campos;
+      const el = document.getElementById('efnoCampos');
+      const abas = [];
+      campos.forEach((c, i) => {
+        let g = abas.find(a => a.aba === c.aba);
+        if (!g) { g = { aba: c.aba, itens: [] }; abas.push(g); }
+        g.itens.push({ c, i });
+      });
+      el.innerHTML = html`
+        <div class="doc-section-title">Cópia campo-a-campo — portal e-FNO</div>
+        <p class="efno-ck-det" style="margin: 0 0 0.6rem;">Sem API pública do e-FNO no BASA, o preenchimento é assistido: abra o portal, navegue aba a aba e clique em <strong>Copiar</strong> — cada valor vai formatado, pronto para colar (${campos.length} campos).</p>
+        ${rawHtml(abas.map(g => html`
+          <div class="efno-aba">
+            <div class="efno-aba-titulo"><span>${g.aba}</span><span class="badge">${g.itens.length} campo(s)</span></div>
+            <table class="efno-campos"><tbody>
+              ${rawHtml(g.itens.map(({ c, i }) => html`
+                <tr>
+                  <td class="efno-rot">${c.rotulo}</td>
+                  <td class="efno-val"><code>${c.valor || '—'}</code></td>
+                  <td style="text-align:right;"><button type="button" class="btn-copy" onclick="copyEFNOCampo(this, ${i})">Copiar</button></td>
+                </tr>`).join(''))}
+            </tbody></table>
+          </div>`).join(''))}
+      `;
+    }
+
+    async function copyEFNOCampo(btn, idx) {
+      const campo = lastEFNOCampos[idx];
+      if (!campo) return;
+      const valor = String(campo.valor || '');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(valor);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = valor;
+          ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          document.execCommand('copy'); ta.remove();
+        }
+        const orig = btn.innerHTML;
+        btn.innerHTML = 'Copiado!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.innerHTML = orig; btn.classList.remove('copied'); }, 1600);
+      } catch (e) {
+        alert('Não foi possível copiar automaticamente. Valor do campo: ' + valor);
       }
     }
 
