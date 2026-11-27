@@ -1209,5 +1209,18 @@
       "blocos de 3-5 perguntas; menos msgs/sessão; callback_path=/whatsapp/collect/inbound",
       "n8n inbound tubo-burro (key.id+anexos); outbound emite collection.mensagens"
     ]
+  },
+  "fila_fno26_01_fno_2026_faixas_adimplencia_tarifas": {
+    "status": "pr_pendente",
+    "commit": "cc74ecd",
+    "escopo": "FILA-FNO26-01 (fila, P2 #backend) — 6 faixas FNO 2026 com Fator de Programa por finalidade; toggle bônus adimplência 15% (Lei nº 10.177/2001); tarifas BASA parametrizadas (análise ≤1,25%, avaliação ≤0,5% teto R$ 50 mil) no demonstrativo de usos e fontes; spec docs/AGENDA-PESQUISA-2026-11-26.md §FILA-FNO26-01.",
+    "entregue": [
+      "src/legal.py: fator_programa_investimento/giro_isolado nas 6 faixas (0,7/0,7/1,0/1,0/1,5/1,8 e 1,2/1,2/1,5/1,5/2,0/2,3) + FP inovação/infraestrutura + BONUS_ADIMPLENCIA_FNO_PCT=0,15 + envelopes tarifas BASA + FONTE_NORMATIVA_FNO_2026 + LEI_10177_2001; enquadramento_detalhado += FP + fonte",
+      "src/fno2026.py (novo): fator_programa, resolver_taxa_juros_efetiva (×0,85), calcular_tarifas_basa (teto R$ 50 mil), blocos de saída bonus_adimplencia/tarifas_basa",
+      "src/engine.py Cluster 18 (opt-in): aplicar_bonus_adimplencia fator 0,85 em todos os encargos (implantação/SAC/mensal/WACC → DRE, fluxo, VPL/TIR, ICSD); incluir_tarifas_basa como uso em t=0 via aporte residual (Usos==Fontes); bloco fno_2026; auditoria_grafo cenário efetivo; envelope fail-closed ValueError",
+      "tests/test_fno2026.py (25 testes): FP por faixa/finalidade; toggle 8%→6,8% juros ×0,85 exatos + VPL sobe + saldos ≥ base; tarifas no output com teto e parametrização; Golden Master intacto"
+    ],
+    "evidencias": "pytest -q => 2132 passed (+25; paridade legado restaurada via extra fno_2026); python -m src.cli --self-test => exit 0 (Golden Master intacto: VPL 417339.34 / TIR 42,42% / payback 2,92 / fin 224900.92 / resíduo 0,00); smoke: bônus economia R$ 9.896,40 VPL→422.305,62; tarifas R$ 3.811,26 (2.811,26+1.000) usos=fontes",
+    "consumo_aws": "US$ 0,00 (100% determinístico offline; sem Bedrock/Textract/S3)"
   }
 }

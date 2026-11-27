@@ -18,6 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from src import checkup_basa as _checkup_basa
 from src import depreciacao_in1700 as _depreciacao_in1700
 from src import endividamento_scr as _endividamento_scr
+from src import fno2026
 from src import irr_solvers
 from src import legal
 from src import participantes_societario as _participantes_societario
@@ -73,7 +74,10 @@ GRAPH_FORMULA_LABELS = {
     "lucro_liquido": "LLAIR - IRPJ",
     "necessidades_giro": "Caixa mínimo + vendas a prazo + estoques de MP/MS/PA",
     "var_cap_giro": "Necessidade de capital de giro próprio - variação do ano anterior",
-    "usos_totais": "Investimento fixo total + necessidade de giro + custo do projeto",
+    "bonus_adimplencia_fator": "Fator 0,85 do Bônus de Adimplência (Lei nº 10.177/2001; 1,0 quando desligado)",
+    "taxa_juros_efetiva_aa": "Taxa de juros efetiva do contrato = taxa nominal × fator do bônus de adimplência",
+    "tarifas_basa": "Tarifas BASA do protocolo — análise ≤1,25% do financiamento + avaliação de garantias ≤0,5% (teto R$ 50 mil; opt-in FNO26)",
+    "usos_totais": "Investimento fixo total + necessidade de giro + custo do projeto + tarifas BASA (opt-in FNO26)",
     "aporte_proprio_total": "Usos totais - financiamento - recursos de terceiros",
     "saldo_caixa": "Recebimentos do fluxo de caixa - pagamentos do fluxo de caixa",
     "csll_pago": "CSLL desembolsada no caixa com diferimento de 1 ano (opt-in L2; conv. do IRPJ)",
@@ -424,6 +428,25 @@ class MinimumViableProjectInputs:
     # 2 turnos de 8h → taxa ×1,5; em 3 turnos → ×2,0. Fora de {1,2,3} → ×1,0.
     turnos_trabalho_8h: int = 1
 
+    # Cluster 18: Cenários da Programação Financeira FNO 2026 (FILA-FNO26-01 —
+    # opt-in; defaults preservam integralmente o Golden Master).
+    # Bônus de Adimplência (Lei nº 10.177/2001 — Projecap): quando True, os
+    # encargos de juros do financiamento são multiplicados por 0,85 (redução
+    # de 15% para pagamentos rigorosamente em dia — MOTOR-OFICIAL-BASA §3.1-A,
+    # fator sobre a TFC prefixada). Reflete no DRE, cronograma mensal da dívida,
+    # fluxo de caixa, VPL/TIR e ICSD.
+    aplicar_bonus_adimplencia: bool = False
+    # Tarifas BASA parametrizadas (Tabela de Tarifas de Serviços — fomento):
+    # taxa de análise de crédito ≤ 1,25% do financiamento e taxa de avaliação
+    # de garantias ≤ 0,5% do valor avaliado (teto R$ 50 mil). Quando
+    # ``incluir_tarifas_basa`` é True, entram como uso de capital no
+    # demonstrativo de usos e fontes (recursos próprios, não financiáveis).
+    incluir_tarifas_basa: bool = False
+    taxa_analise_credito_pct: float = 0.0125
+    taxa_avaliacao_garantias_pct: float = 0.005
+    valor_garantias_avaliadas_rs: float = 0.0
+    teto_taxa_avaliacao_garantias_rs: float = 50_000.0
+
     # Flag de modo: se True, aplica as correções algorítmicas dos 7 bugs da planilha original
     corrigir_bugs_planilha_legada: bool = True
 
@@ -520,6 +543,7 @@ _DOMINIO_NAO_NEGATIVOS: Dict[str, float] = {
         "pro_labore_mensal_total_rs", "veiculo_total_rs", "instalacoes_total_rs",
         "montagem_engenharia_total_rs", "ensaios_operacionais_total_rs", "treinamento_total_rs",
         "outros_indiretos_adicionais_anual_rs",
+        "valor_garantias_avaliadas_rs", "teto_taxa_avaliacao_garantias_rs",
     )},
 }
 _DOMINIO_FRACOES: Tuple[str, ...] = (
@@ -534,6 +558,10 @@ _DOMINIO_TAXAS: Dict[str, float] = {
     "taxa_juros_anual_pos_carencia": _TETO_TAXA_ANUAL,
     "premio_risco_selic": _TETO_TAXA_ANUAL,
     "custo_equity_anual": _TETO_TAXA_ANUAL,
+    # Tarifas BASA (FILA-FNO26-01): envelope oficial — análise ≤ 1,25% do
+    # financiamento; avaliação de garantias ≤ 0,5% do valor avaliado.
+    "taxa_analise_credito_pct": 0.0125,
+    "taxa_avaliacao_garantias_pct": 0.005,
 }
 
 
@@ -664,6 +692,36 @@ class FinancialViabilityDAG:
         fin_projeto = custo_projeto_total * inp.pct_financiamento_fomento
         fin_total = fin_obras + fin_maq + fin_giro_assoc + fin_projeto
 
+        # FILA-FNO26-01 (Cluster 18, opt-in): taxa efetiva do contrato com o
+        # Bônus de Adimplência de 15% (Lei nº 10.177/2001 — fator 0,85 sobre a
+        # TFC prefixada, MOTOR-OFICIAL-BASA §3.1-A) e tarifas BASA
+        # parametrizadas como uso de capital em t=0.
+        taxa_juros_efetiva_aa = fno2026.resolver_taxa_juros_efetiva(
+            inp.taxa_juros_anual_pos_carencia, inp.aplicar_bonus_adimplencia
+        )
+        fator_juros_bonus = (
+            (1.0 - legal.BONUS_ADIMPLENCIA_FNO_PCT)
+            if inp.aplicar_bonus_adimplencia
+            else 1.0
+        )
+        tarifas_basa = (
+            fno2026.calcular_tarifas_basa(
+                financiamento_rs=fin_total,
+                valor_garantias_rs=inp.valor_garantias_avaliadas_rs,
+                taxa_analise_pct=inp.taxa_analise_credito_pct,
+                taxa_avaliacao_pct=inp.taxa_avaliacao_garantias_pct,
+                teto_avaliacao_rs=inp.teto_taxa_avaliacao_garantias_rs,
+            )
+            if inp.incluir_tarifas_basa
+            else {
+                "tarifa_analise_credito_rs": 0.0,
+                "tarifa_avaliacao_garantias_rs": 0.0,
+                "teto_avaliacao_atingido": False,
+                "total_rs": 0.0,
+            }
+        )
+        tarifas_basa_total_rs = tarifas_basa["total_rs"]
+
         # Cronograma de Desembolso, Amortização e Juros (Anos 1 a 6)
         # No 1º ano: carência de principal; juros de implantação conforme planilha (R$ 13.220,32)
         w1 = (fin_obras / 2.0) + fin_projeto
@@ -672,7 +730,8 @@ class FinancialViabilityDAG:
         z3 = w1
         z4 = z3 + w2
         z5 = z4 + w3
-        juros_ano1 = (z3 * 0.00643) + (z3 * 0.00643) + (z4 * 0.00643) + (z5 * 0.00643 * 8.0)
+        juros_ano1_nominal = (z3 * 0.00643) + (z3 * 0.00643) + (z4 * 0.00643) + (z5 * 0.00643 * 8.0)
+        juros_ano1 = juros_ano1_nominal * fator_juros_bonus
 
         amortizacao = [0.0] * n_years
         juros_fin = [0.0] * n_years
@@ -684,21 +743,28 @@ class FinancialViabilityDAG:
 
         # Ano 2 amortiza o giro associado (carência 12m + amortização 12m)
         amortizacao[1] = fin_giro_assoc
-        juros_fin[1] = inp.taxa_juros_anual_pos_carencia * saldo_devedor[0]
+        juros_fin[1] = taxa_juros_efetiva_aa * saldo_devedor[0]
         saldo_devedor[1] = saldo_devedor[0] - amortizacao[1]
 
         # Anos 3 a 6 amortizam o investimento fixo em 4 parcelas anuais iguais (48 meses)
         for t in range(2, n_years):
             amortizacao[t] = saldo_devedor[1] / 4.0
-            juros_fin[t] = inp.taxa_juros_anual_pos_carencia * saldo_devedor[t - 1]
+            juros_fin[t] = taxa_juros_efetiva_aa * saldo_devedor[t - 1]
             saldo_devedor[t] = max(0.0, saldo_devedor[t - 1] - amortizacao[t])
+
+        # Economia de juros do cenário com bônus (série nominal − efetiva):
+        # com o toggle desligado a diferença é zero (Golden Master intacto).
+        juros_nominal_total = juros_ano1_nominal + inp.taxa_juros_anual_pos_carencia * sum(
+            saldo_devedor[t - 1] for t in range(1, n_years)
+        )
+        economia_juros_total_rs = max(0.0, juros_nominal_total - sum(juros_fin))
 
         # Demonstrativo MENSAL da dívida (M32 — seção 3.1 do documento legado):
         # implantação com 3 desembolsos (m1, m3, m4) e juros de 0,643%/mês sobre
         # o saldo acumulado; carência de 12m (só juros); giro em 12 parcelas;
         # fixo em 48 parcelas. Taxa mensal = (1+i_a.a.)^(1/12)-1. Aditivo: a
         # matemática anual certificada acima não é alterada.
-        taxa_mensal = (1.0 + inp.taxa_juros_anual_pos_carencia) ** (1.0 / 12.0) - 1.0
+        taxa_mensal = (1.0 + taxa_juros_efetiva_aa) ** (1.0 / 12.0) - 1.0
         cronograma_mensal: List[Dict[str, Any]] = []
         saldo_m = 0.0
         desembolsos = {1: w1, 3: w2, 4: w3}
@@ -706,7 +772,7 @@ class FinancialViabilityDAG:
             desemb = desembolsos.get(mes, 0.0)
             saldo_m += desemb
             if mes <= 11:
-                juros_m = saldo_m * 0.00643
+                juros_m = saldo_m * 0.00643 * fator_juros_bonus
                 amort_m = 0.0
                 fase = "implantacao"
             elif mes == 12:
@@ -1139,7 +1205,10 @@ class FinancialViabilityDAG:
 
         # 5. Fluxo de Caixa, PEO, PEF, VPL e TIR (Seção 5.7 e Seção V)
         auto_geracao_caixa = [lucro_liquido[t] + depreciacao[t] + irpj[t] for t in range(n_years)]
-        usos_totais = inv_fixo_total + necessidades_giro[0] + custo_projeto_total
+        # FILA-FNO26-01: tarifas BASA (análise + avaliação de garantias) são
+        # uso de capital quitado com recursos próprios no protocolo — entram
+        # nos usos e elevam o aporte residual, preservando Usos == Fontes.
+        usos_totais = inv_fixo_total + necessidades_giro[0] + custo_projeto_total + tarifas_basa_total_rs
         rec_terceiros_giro = recursos_giro[0] - fin_giro_assoc
         aporte_proprio_total = usos_totais - fin_total - rec_terceiros_giro
 
@@ -1161,7 +1230,7 @@ class FinancialViabilityDAG:
             for t in range(n_years)
         ]
         pagamentos_fc = [
-            ((inv_fixo_total + custo_projeto_total) if t == 0 else 0.0) + amortizacao[t] + ir_pago[t] + csll_pago[t] + max(0.0, var_cap_giro[t])
+            ((inv_fixo_total + custo_projeto_total + tarifas_basa_total_rs) if t == 0 else 0.0) + amortizacao[t] + ir_pago[t] + csll_pago[t] + max(0.0, var_cap_giro[t])
             for t in range(n_years)
         ]
         saldo_caixa = [recebimentos_fc[t] - pagamentos_fc[t] for t in range(n_years)]
@@ -1209,7 +1278,7 @@ class FinancialViabilityDAG:
         # Custo de capital efetivo (M-aditivo): "fixo" reproduz a TMA paramétrica
         # do documento legado; "wacc" pondera custo de equity e custo da dívida
         # pós-imposto pelos pesos das fontes (invariante Usos == Fontes).
-        custo_divida_pos_imposto = inp.taxa_juros_anual_pos_carencia * (1.0 - inp.aliquota_irpj_efetiva)
+        custo_divida_pos_imposto = taxa_juros_efetiva_aa * (1.0 - inp.aliquota_irpj_efetiva)
         # Pesos normalizados sobre o capital remunerado (financiamento + aporte);
         # o giro de terceiros é passivo operacional não-oneroso e fica fora do WACC.
         capital_remunerado = fin_total + aporte_proprio_total
@@ -1335,10 +1404,13 @@ class FinancialViabilityDAG:
         self._add_node("z3", z3, ["w1"])
         self._add_node("z4", z4, ["z3", "w2"])
         self._add_node("z5", z5, ["z4", "w3"])
-        self._add_node("juros_implantacao_ano1", juros_ano1, ["z3", "z4", "z5"])
+        self._add_node("bonus_adimplencia_fator", fator_juros_bonus, ["aplicar_bonus_adimplencia"])
+        self._add_node("taxa_juros_efetiva_aa", taxa_juros_efetiva_aa, ["taxa_juros_anual_pos_carencia", "bonus_adimplencia_fator"])
+        self._add_node("tarifas_basa", tarifas_basa_total_rs, ["incluir_tarifas_basa", "fin_total", "taxa_analise_credito_pct", "taxa_avaliacao_garantias_pct", "valor_garantias_avaliadas_rs", "teto_taxa_avaliacao_garantias_rs"])
+        self._add_node("juros_implantacao_ano1", juros_ano1, ["z3", "z4", "z5", "bonus_adimplencia_fator"])
         self._add_node("amortizacao_anual", amortizacao, ["fin_total", "fin_giro_assoc"])
-        self._add_node("juros_financiamento_anual", juros_fin, ["fin_total", "juros_implantacao_ano1", "amortizacao_anual"])
-        self._add_node("cronograma_mensal_divida", cronograma_mensal, ["fin_total", "amortizacao_anual"])
+        self._add_node("juros_financiamento_anual", juros_fin, ["fin_total", "juros_implantacao_ano1", "amortizacao_anual", "taxa_juros_efetiva_aa"])
+        self._add_node("cronograma_mensal_divida", cronograma_mensal, ["fin_total", "amortizacao_anual", "taxa_juros_efetiva_aa", "bonus_adimplencia_fator"])
 
         # Seções 5.1 a 5.3 — Produção, custos diretos e indiretos
         self._add_node("qtd_produzida", qtd_produzida, ["capacidade_instalada_anual_kg", "curva_ocupacao_capacidade"])
@@ -1463,13 +1535,13 @@ class FinancialViabilityDAG:
 
         # Seção 5.7 + V — Fluxo de caixa, PEO/PEF, VPL, TIR e Carta Consulta
         self._add_node("auto_geracao_caixa", auto_geracao_caixa, ["lucro_liquido", "depreciacao", "irpj"])
-        self._add_node("usos_totais", usos_totais, ["inv_fixo_total", "necessidades_giro", "custo_projeto_total"])
+        self._add_node("usos_totais", usos_totais, ["inv_fixo_total", "necessidades_giro", "custo_projeto_total", "tarifas_basa"])
         self._add_node("rec_terceiros_giro", rec_terceiros_giro, ["recursos_giro", "fin_giro_assoc"])
         self._add_node("aporte_proprio_total", aporte_proprio_total, ["usos_totais", "fin_total", "rec_terceiros_giro"])
         self._add_node("recebimentos_fc", recebimentos_fc, ["auto_geracao_caixa", "fin_total", "fin_giro_assoc", "aporte_proprio_total"])
         self._add_node("ir_pago", ir_pago, ["irpj"])
         self._add_node("csll_pago", csll_pago, ["csll"])
-        self._add_node("pagamentos_fc", pagamentos_fc, ["inv_fixo_total", "custo_projeto_total", "amortizacao_anual", "ir_pago", "csll_pago", "var_cap_giro"])
+        self._add_node("pagamentos_fc", pagamentos_fc, ["inv_fixo_total", "custo_projeto_total", "tarifas_basa", "amortizacao_anual", "ir_pago", "csll_pago", "var_cap_giro"])
         self._add_node("saldo_caixa", saldo_caixa, ["recebimentos_fc", "pagamentos_fc"])
         self._add_node("custos_fixos_anual", custos_fixos_anual, ["transporte", "mod_anual", "moi_anual", "enc_mod_anual", "enc_moi_anual", "manutencao", "seguros", "depreciacao"] + (["pro_labore_anual"] if pro_labore_fixo else []))
         self._add_node("custos_variaveis_anual", custos_variaveis_anual, ["deducoes_vendas", "custo_mp", "custo_ms", "custo_energia", "custo_emb", "desp_operacionais", "outros_indiretos"])
@@ -1918,6 +1990,10 @@ class FinancialViabilityDAG:
                 mq(inv_fixo_total + custo_projeto_total, 2) if t == 0 else 0.0
                 for t in range(n_years)
             ],
+            "tarifas_basa_fc_rs": [
+                mq(tarifas_basa_total_rs, 2) if t == 0 else 0.0
+                for t in range(n_years)
+            ],
             "amortizacao_fc_rs": [mq(x, 2) for x in amortizacao],
             "var_cap_giro_aplicacao_fc_rs": [
                 mq(max(0.0, var_cap_giro[t]), 2) for t in range(n_years)
@@ -2186,6 +2262,11 @@ class FinancialViabilityDAG:
                 "recursos_terceiros_giro_rs": mq(rec_terceiros_giro, 2),
                 "recursos_proprios_rs": mq(aporte_proprio_total, 2),
                 "fontes_total_rs": mq(fin_total + rec_terceiros_giro + aporte_proprio_total, 2),
+                # FILA-FNO26-01: tarifas BASA parametrizadas (uso de capital
+                # com recursos próprios; zeros quando o toggle está desligado).
+                "tarifa_analise_credito_rs": mq(tarifas_basa["tarifa_analise_credito_rs"], 2),
+                "tarifa_avaliacao_garantias_rs": mq(tarifas_basa["tarifa_avaliacao_garantias_rs"], 2),
+                "tarifas_basa_total_rs": mq(tarifas_basa_total_rs, 2),
             },
             "usos_fontes_split_realizado": {
                 "usos_realizado_rs": mq(inp.terreno_realizado_rs, 2),
@@ -2242,6 +2323,10 @@ class FinancialViabilityDAG:
                     if inp.metodo_depreciacao == "in1700_item"
                     else "agregada_legada_taxas_fixas"
                 ),
+                # FILA-FNO26-01: cenário FNO 2026 efetivo (toggles e taxa aplicada).
+                "bonus_adimplencia_ativo": inp.aplicar_bonus_adimplencia,
+                "taxa_juros_efetiva_aa": mq(taxa_juros_efetiva_aa, 6),
+                "tarifas_basa_ativas": inp.incluir_tarifas_basa,
                 "icms_st_nota": (
                     "ICMS-ST ativado como camada consultiva aditiva: apurado no "
                     "bloco 'icms_st' sem efeito em deduções de vendas, DRE ou "
@@ -2258,6 +2343,24 @@ class FinancialViabilityDAG:
                 "nos_calculados": len(self.nodes),
                 "arestas_ativas": len(self.edges),
             },
+        }
+        # FILA-FNO26-01 (aditivo/opt-in): cenário Programação Financeira FNO
+        # 2026 — Bônus de Adimplência (Lei nº 10.177/2001) e tarifas BASA
+        # parametrizadas, com memória de cálculo e fonte normativa.
+        out["fno_2026"] = {
+            "bonus_adimplencia": fno2026.bloco_bonus_adimplencia(
+                taxa_nominal_aa=inp.taxa_juros_anual_pos_carencia,
+                aplicado=inp.aplicar_bonus_adimplencia,
+                economia_juros_total_rs=economia_juros_total_rs,
+            ),
+            "tarifas_basa": fno2026.bloco_tarifas_basa(
+                incluidas=inp.incluir_tarifas_basa,
+                taxa_analise_pct=inp.taxa_analise_credito_pct,
+                taxa_avaliacao_pct=inp.taxa_avaliacao_garantias_pct,
+                valor_garantias_rs=inp.valor_garantias_avaliadas_rs,
+                teto_avaliacao_rs=inp.teto_taxa_avaliacao_garantias_rs,
+                tarifas=tarifas_basa,
+            ),
         }
         # GAP-05 (aditivo/opt-in): Quadro SCR 12 colunas e restritivos na data do protocolo.
         out["endividamento_scr"] = endiv_scr

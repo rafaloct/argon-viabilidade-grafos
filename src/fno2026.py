@@ -1,0 +1,169 @@
+"""Camada de cenários da Programação Financeira FNO 2026 (FILA-FNO26-01).
+
+Centraliza três frentes normativas que modulam o cenário de viabilidade:
+
+1. **Fator de Programa (FP)** da TFC — por porte/finalidade, aplicado sobre a
+   taxa de referência (Res. CMN / Programação Financeira FNO 2026, Tabela de
+   Fatores de Programa, Banco da Amazônia jan/2026);
+2. **Bônus de Adimplência** — redução de 15% nos encargos de juros para
+   contratos pagos rigorosamente em dia (Lei nº 10.177/2001, "Projecap"), com
+   toggle opt-in de cenário;
+3. **Tarifas BASA parametrizadas** — taxa de análise de crédito (≤ 1,25% do
+   financiamento) e taxa de avaliação de garantias (≤ 0,5% do valor avaliado,
+   teto de R$ 50 mil), lançadas como uso de capital no demonstrativo de
+   usos e fontes.
+
+Todas as constantes normativas residem em ``src/legal.py`` (fonte única);
+este módulo contém apenas a memória de cálculo.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, Optional
+
+from src import legal
+
+_FINALIDADES_FATOR_PROGRAMA = {"investimento", "giro_isolado", "inovacao", "infraestrutura"}
+
+
+def fator_programa(
+    codigo_porte: str,
+    finalidade: str = "investimento",
+    valor_operacao_rs: Optional[float] = None,
+) -> float:
+    """Retorna o Fator de Programa (FP) oficial da TFC para porte/finalidade.
+
+    Tabela da Programação Financeira FNO 2026 (Res. CMN — taxa efetiva do
+    contrato = taxa de referência × FP × Fator de Localização):
+
+    - ``investimento``: 0,7 (ROB ≤ R$ 4,8M) / 1,0 (R$ 4,8–90M) / 1,5
+      (R$ 90–300M) / 1,8 (> R$ 300M);
+    - ``giro_isolado``: 1,2 / 1,5 / 2,0 / 2,3 nas mesmas faixas;
+    - ``inovacao``: 0,5 para operações de até R$ 1 milhão; 0,9 acima disso
+      (PD&I em empresas de qualquer porte);
+    - ``infraestrutura``: fator fixo 0,8 (água, esgoto e logística).
+    """
+    fin = (finalidade or "investimento").strip().lower()
+    if fin not in _FINALIDADES_FATOR_PROGRAMA:
+        raise ValueError(
+            f"finalidade '{finalidade}' inválida — esperado uma de "
+            f"{sorted(_FINALIDADES_FATOR_PROGRAMA)}."
+        )
+
+    if fin == "inovacao":
+        valor = float(valor_operacao_rs or 0.0)
+        return (
+            legal.FATOR_PROGRAMA_INOVACAO_REDUZIDO
+            if valor <= legal.LIMITE_OPERACAO_INOVACAO_FP_REDUZIDO_RS
+            else legal.FATOR_PROGRAMA_INOVACAO_PADRAO
+        )
+    if fin == "infraestrutura":
+        return legal.FATOR_PROGRAMA_INFRAESTRUTURA
+
+    codigo = (codigo_porte or "").strip().upper()
+    faixa = legal.FAIXAS_PORTE_POR_CODIGO.get(codigo)
+    if faixa is None:
+        raise ValueError(
+            f"codigo_porte '{codigo_porte}' inválido — esperado uma de "
+            f"{sorted(legal.FAIXAS_PORTE_POR_CODIGO)}."
+        )
+    chave = "fator_programa_investimento" if fin == "investimento" else "fator_programa_giro_isolado"
+    return float(faixa[chave])
+
+
+def resolver_taxa_juros_efetiva(
+    taxa_nominal_aa: float,
+    aplicar_bonus_adimplencia: bool = False,
+) -> float:
+    """Devolve a taxa efetiva anual com o Bônus de Adimplência, se ativo.
+
+    Lei nº 10.177/2001 (Projecap, §1º do art. 5º da Lei nº 7.827/1989):
+    pagamentos rigorosamente em dia reduzem os encargos em 15% —
+    fator 0,85 sobre a taxa prefixada (MOTOR-OFICIAL-BASA §3.1-A).
+    """
+    nominal = max(0.0, float(taxa_nominal_aa or 0.0))
+    return nominal * (1.0 - legal.BONUS_ADIMPLENCIA_FNO_PCT) if aplicar_bonus_adimplencia else nominal
+
+
+def calcular_tarifas_basa(
+    financiamento_rs: float,
+    valor_garantias_rs: float,
+    taxa_analise_pct: float,
+    taxa_avaliacao_pct: float,
+    teto_avaliacao_rs: float,
+) -> Dict[str, Any]:
+    """Apura as tarifas BASA do protocolo (Tabela de Tarifas de Serviços).
+
+    - Taxa de análise de crédito: ``taxa_analise_pct`` × financiamento
+      (envelope oficial ≤ 1,25% — validado no ``MinimumViableProjectInputs``);
+    - Taxa de avaliação de garantias: ``taxa_avaliacao_pct`` × valor avaliado,
+      limitada ao teto absoluto ``teto_avaliacao_rs`` (oficial R$ 50 mil).
+    """
+    fin = max(0.0, float(financiamento_rs or 0.0))
+    gar = max(0.0, float(valor_garantias_rs or 0.0))
+    teto = max(0.0, float(teto_avaliacao_rs or 0.0))
+
+    analise = round(fin * float(taxa_analise_pct), 2)
+    aval_bruta = round(gar * float(taxa_avaliacao_pct), 2)
+    avaliacao = round(min(aval_bruta, teto), 2)
+
+    return {
+        "tarifa_analise_credito_rs": analise,
+        "tarifa_avaliacao_garantias_rs": avaliacao,
+        "teto_avaliacao_atingido": aval_bruta > teto > 0.0,
+        "total_rs": round(analise + avaliacao, 2),
+    }
+
+
+def bloco_bonus_adimplencia(
+    taxa_nominal_aa: float,
+    aplicado: bool,
+    economia_juros_total_rs: float,
+) -> Dict[str, Any]:
+    """Monta o bloco de saída do Bônus de Adimplência para ``res["fno_2026"]``."""
+    taxa_efetiva = resolver_taxa_juros_efetiva(taxa_nominal_aa, aplicado)
+    return {
+        "aplicado": bool(aplicado),
+        "percentual": legal.BONUS_ADIMPLENCIA_FNO_PCT,
+        "taxa_juros_nominal_aa": round(float(taxa_nominal_aa), 6),
+        "taxa_juros_efetiva_aa": round(taxa_efetiva, 6),
+        "economia_juros_total_rs": round(float(economia_juros_total_rs), 2),
+        "fonte_legal": (
+            "Lei nº 10.177/2001 — Projecap: bônus de adimplência de 15% nos "
+            "encargos para pagamentos rigorosamente em dia (§1º do art. 5º da "
+            "Lei nº 7.827/1989); MOTOR-OFICIAL-BASA §3.1-A fator 0,85 sobre a TFC."
+        ),
+        "regra": (
+            "Simulação contratual: a bonificação só é mantida se todas as "
+            "parcelas forem pagas até o vencimento; atraso anula o bônus "
+            "retroativamente."
+            if aplicado
+            else "Toggle desativado — encargos calculados pela taxa nominal contratada."
+        ),
+    }
+
+
+def bloco_tarifas_basa(
+    incluidas: bool,
+    taxa_analise_pct: float,
+    taxa_avaliacao_pct: float,
+    valor_garantias_rs: float,
+    teto_avaliacao_rs: float,
+    tarifas: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Monta o bloco de saída das tarifas BASA para ``res["fno_2026"]``."""
+    return {
+        "incluidas": bool(incluidas),
+        "taxa_analise_credito_pct": float(taxa_analise_pct),
+        "taxa_avaliacao_garantias_pct": float(taxa_avaliacao_pct),
+        "valor_garantias_avaliadas_rs": round(float(valor_garantias_rs), 2),
+        "teto_taxa_avaliacao_rs": round(float(teto_avaliacao_rs), 2),
+        "teto_avaliacao_atingido": bool(tarifas.get("teto_avaliacao_atingido", False)),
+        "total_rs": round(float(tarifas.get("total_rs", 0.0)), 2),
+        "fonte_legal": legal.FONTE_NORMATIVA_FNO_2026,
+        "regra": (
+            "Tarifas cobradas do proponente com recursos próprios no ato do "
+            "protocolo (não financiáveis) — registradas como uso de capital "
+            "adicional no demonstrativo de usos e fontes."
+        ),
+    }

@@ -124,6 +124,7 @@ def test_output_parity_with_legacy_script(corrigido):
         "checkup_basa",
         "endividamento_scr",
         "estrutura_societaria",
+        "fno_2026",
     ]:
         new_res.pop(extra, None)
     for k in ("tir_projeto_fcff_pct", "tir_acionista_fcfe_pct", "tir_por_horizonte",
