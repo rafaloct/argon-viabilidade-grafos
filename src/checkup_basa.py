@@ -20,6 +20,7 @@ import dataclasses
 import math
 from typing import Any, Dict, List, Optional
 
+from src import rules_fno as _rules_fno
 from src.legal import (
     DSCR_MINIMO_EQUIVALENTE_FNO,
     DSCR_MINIMO_EQUIVALENTE_PRONAF,
@@ -27,6 +28,12 @@ from src.legal import (
     TETO_COMPROMETIMENTO_DISPONIBILIDADE_FNO_PCT,
     TETO_COMPROMETIMENTO_DISPONIBILIDADE_PRONAF_PCT,
 )
+
+# FILA-GARANT-01 / FILA-RULES-01: teto de comprometimento da disponibilidade
+# bruta (70% FNO / 80% PRONAF) e DSCR mínimo equivalente (1,43× / 1,25×) são
+# resolvidos no ruleset versionado ``fno.garantia_pisos_comprometimento_basa``
+# — indisponível/expirado → baseline legal; adulterado → fail-closed.
+_RULE_GARANTIA_PISOS = "fno.garantia_pisos_comprometimento_basa"
 
 # Limiares normativos oficiais (BASA / Planilha Projeto Econômico / PRONAF V1.1)
 TETO_GIRO_FNO_PCT = 50.0
@@ -183,6 +190,8 @@ def _make_trava(
 def build_checkup_basa(
     result: Optional[Dict[str, Any]],
     inp: Any = None,
+    on_date: Any = None,
+    rules_dir: Any = None,
 ) -> Dict[str, Any]:
     """Executa deterministicamente as 12 travas oficiais da aba ``Check_up`` do BASA.
 
@@ -198,8 +207,19 @@ def build_checkup_basa(
     is_finame = modalidade == "FINAME"
 
     teto_giro_pct = TETO_GIRO_FINAME_PCT if is_finame else TETO_GIRO_FNO_PCT
-    teto_comp_pct = TETO_COMPROMETIMENTO_PRONAF_PCT if is_pronaf else TETO_COMPROMETIMENTO_FNO_PCT
-    dscr_min_basa = DSCR_MINIMO_BASA_PRONAF if is_pronaf else DSCR_MINIMO_BASA_FNO
+    _comp_key = "pronaf" if is_pronaf else "fno"
+    teto_comp_pct = _rules_fno.parametro_num(
+        _RULE_GARANTIA_PISOS,
+        f"parametros.teto_comprometimento_disponibilidade_pct.{_comp_key}",
+        TETO_COMPROMETIMENTO_PRONAF_PCT if is_pronaf else TETO_COMPROMETIMENTO_FNO_PCT,
+        on_date=on_date, rules_dir=rules_dir,
+    )
+    dscr_min_basa = _rules_fno.parametro_num(
+        _RULE_GARANTIA_PISOS,
+        f"parametros.dscr_minimo_equivalente.{_comp_key}",
+        DSCR_MINIMO_BASA_PRONAF if is_pronaf else DSCR_MINIMO_BASA_FNO,
+        on_date=on_date, rules_dir=rules_dir,
+    )
 
     enq = _as_dict(res.get("enquadramento_e_financiadores"))
     usos = _as_dict(res.get("usos_e_fontes"))
@@ -611,7 +631,9 @@ def build_checkup_basa(
     # ------------------------------------------------------------------
     from src import despacho_agencia as _despacho_gar
 
-    gar_est = _despacho_gar.avaliar_cobertura_garantias_bancarias(inputs_dict, res)
+    gar_est = _despacho_gar.avaliar_cobertura_garantias_bancarias(
+        inputs_dict, res, on_date=on_date, rules_dir=rules_dir
+    )
     cob_ini = _as_dict(gar_est.get("cobertura_inicial"))
     cob_fin = _as_dict(gar_est.get("cobertura_final"))
     piso_linha_gar = _as_dict(gar_est.get("piso_por_linha"))

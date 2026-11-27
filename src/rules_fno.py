@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 from datetime import date, datetime
@@ -336,6 +337,42 @@ def parametro(
             return default
         node = node[parte]
     return node
+
+
+def parametro_fallback(
+    rule_id: str,
+    caminho: str,
+    default: Any,
+    on_date: Optional[Any] = None,
+    rules_dir: Optional[Any] = None,
+) -> Any:
+    """``parametro`` com fallback de disponibilidade embutido.
+
+    ``RulesNotAvailableError`` → ``default`` (baseline incorporado ao código);
+    regra ausente/expirada ou caminho não resolvido → ``default``;
+    ``RulesIntegrityError`` propaga (fail-closed — nunca resolve parâmetro
+    sobre base normativa adulterada).
+    """
+    try:
+        valor = parametro(rule_id, caminho, default=None, on_date=on_date, rules_dir=rules_dir)
+    except RulesNotAvailableError:
+        return default
+    return default if valor is None else valor
+
+
+def parametro_num(
+    rule_id: str,
+    caminho: str,
+    default: float,
+    on_date: Optional[Any] = None,
+    rules_dir: Optional[Any] = None,
+) -> float:
+    """``parametro_fallback`` restrito a números finitos — coage para ``float``
+    e devolve ``default`` quando o valor resolvido não é numérico finito."""
+    valor = parametro_fallback(rule_id, caminho, None, on_date=on_date, rules_dir=rules_dir)
+    if isinstance(valor, bool) or not isinstance(valor, (int, float)) or not math.isfinite(valor):
+        return float(default)
+    return float(valor)
 
 
 def regras_status(rules_dir: Optional[Any] = None, on_date: Optional[Any] = None) -> Dict[str, Any]:
