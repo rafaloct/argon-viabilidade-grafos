@@ -1349,5 +1349,26 @@
   "pr": 108,
   "merge_squash": "8dc1ed1",
   "staging_prod_verificados": "staging /health 200 + producao /health 200 pos-autodeploy; POST /projects/graph/trace tir_anual_6y -> 200 ancestor_nodes 132/ancestor_edges 218 (256/316), todos nos com block valido — live em ambos"
+ },
+ "fila_stran_01_corpus_strangler": {
+  "status": "merged_main",
+  "commit": "68f8156",
+  "escopo": "FILA-STRAN-01 (fila, P2 #backend): corpus sintetico JSONL 5k-20k hypothesis x jqwik paralelo; GitHub Scientist (corte so com 100% paridade financeira + >=99,99% geral por 7-14d); spec docs/AGENDA-PESQUISA-2026-11-26.md secao FILA-STRAN-01. Aceite: corpus versionado + harness paralelo + relatorio paridade + CI verde.",
+  "entregue": [
+   "tests/parity/strangler_corpus.jsonl: 5.150 cenarios versionados (10 preset + 25 boundary_edge + 10 sign_inversion + 4.105 hypothesis_random derandomize + 1.000 jqwik_random seeds deterministicas); 47 paths/caso (29 financeiros 2dp HALF_EVEN + 18 gerais); sha256 em strangler_manifest.json; espaco de mutacao cobre o dominio real da API (opt-ins + horizonte 2-8 anos que o Java nao implementa)",
+   "src/strangler_report.py: paths gerais (TIR/TIRM/payback/ICSD/DSCR/margens/tir_status/parecer/politica.aprovado), taxonomia DIFF_CLASSES estendida (+indefinido_mismatch, +string_mismatch), build_parity_report por-comparacao + per_kind + java_errors, evaluate_cutover_gate (100% fin + >=99,99% geral + janela >=7d consecutivos via consecutive_green_days), ledger JSONL + render markdown",
+   "src/strangler_eval.py: compute_case_metrics worker pickavel (ProcessPool) — validate+evaluate+extracao 47 paths; None = fora do dominio comparavel",
+   "scripts/generate_strangler_corpus.py: preset+edge+inversao+hypothesis+merge jqwik; expected via ProcessPoolExecutor; corpus + metrics + manifest sha256",
+   "scripts/run_strangler_harness.py: orquestrador paralelo (expected Python golden x replay Java via mvn) -> relatorio reports/strangler_report.{json,md} + history.jsonl + manifesto strangler_known_diffs.json (pares caso-path, '*' para crashes Java, paths globais divergentes em 100% dos avaliados)",
+   "backend-java: ParityPaths (gramatica+formatacao canonica), StranglerSupport (loader+metricsOf+arbitrary seeded), StranglerCorpusHarnessTest (amostra ~120 casos gate-PR com tolerancias do manifesto = rede de regressao; modo full emite metricas), StranglerCorpusGeneratorTest (jqwik->JSONL), StranglerJqwikMutationTest (invariante Usos==Fontes em mutacoes, dominio <=6 anos), ParityCorpusReplayTest refatorado para ParityPaths",
+   "tests/test_strangler_corpus.py: 56 testes — contrato >=5k/kinds/ids/sha, replay amostra stride no motor Python, taxonomia+gate+janela sinteticos, determinismo geracao, wiring estatico Java",
+   ".github/workflows/strangler-parity.yml: nightly harness completo + upload artefatos + autocommit ledger em develop (nao falha por diffs; strict=true via dispatch forca gate duro)",
+   "docs/design/STRANGLER-CORPUS-PARIDADE.md: design do corpus, manifesto 3-granularidades, taxonomia, gates e receita de regeracao"
+  ],
+  "evidencias": "pytest 2406 passed, 1 skipped (2350 baseline + 56 novos); python3 -m src.cli --self-test exit 0 Golden Master intacto (VPL R$ 417.339,34 / TIR 42,42%); mvn test 221 testes 0 falhas (StranglerCorpusHarnessTest amostra 124 verde via manifesto); harness E2E 5.150 casos: paridade financeira 53,1905% / geral 50,1079%, 1.445 erros de motor IndexOutOfBounds curva>6 anos, material_diff 37.883 dominante (opt-ins nao implementados Java) + tie/centavo drift 2.698 + indefinido 5.411 (payback sem supressao nao-recupera) + string 2.253 (parecer pre-M95); gate cutover_ready=False correto (janela 0d<7d); CI PR #109 verde nos 2 triggers (Java 1m22s+1m26s, Python 15m46s+13m50s, Docker 1m39s+7s)",
+  "consumo_aws": "US$ 0",
+  "pr": 109,
+  "merge_squash": "2b4186b",
+  "staging_prod_verificados": "staging /health 200 + producao /health 200 pos-merge; corpus/harness nao alteram runtime (tests/+scripts/+docs) — gate Java do CI (amostra 124 casos via manifesto) verde pre-merge"
  }
 }
