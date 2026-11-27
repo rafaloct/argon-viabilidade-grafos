@@ -929,6 +929,53 @@ def _build_verificacoes(
             como_resolver="Adequar o anexo/declaração socioambiental antes do envio eletrônico.",
         ))
 
+    # FILA-SOCIO-01: não-conformidades, pendências e alertas do enquadramento
+    # Grupo Econômico / Cooperativas (ROB/RABAP).
+    grupos_res = _as_dict(_as_dict(socio_packet).get("enquadramento_grupos_rabap"))
+    _POR_QUE_GRUPOS = (
+        "Enquadramento de porte inconsistente (vínculo de grupo >=10%/ingerência não "
+        "consolidado, quadro de cooperativa inválido, condomínio sem RBAs ou redutor "
+        "RABAP sem lastro) gera devolução do dossiê e enquadramento errado da operação."
+    )
+    for nc in _as_list(grupos_res.get("nao_conformidades")):
+        txt = str(nc or "").strip()
+        if not txt:
+            continue
+        itens.append(_achado(
+            item=f"Enquadramento grupo/cooperativa (ROB/RABAP): {txt}",
+            por_que_importa=_POR_QUE_GRUPOS,
+            como_resolver=(
+                "Regularizar os dados societários e de enquadramento (empresas do grupo "
+                "com ROB, quadro de associados, RBAs de condôminos, atividade RABAP) "
+                "antes do protocolo."
+            ),
+        ))
+    for pend in _as_list(grupos_res.get("pendencias")):
+        txt = str(pend or "").strip()
+        if not txt:
+            continue
+        itens.append(_achado(
+            item=f"Enquadramento grupo/cooperativa (ROB/RABAP): {txt}",
+            por_que_importa=_POR_QUE_GRUPOS,
+            como_resolver=(
+                "Informar os dados de enquadramento (tipo de entidade, vínculos de "
+                "grupo, quadro de associados, RBAs, RBA do último exercício) — "
+                "evidência obrigatória no formulário BASA."
+            ),
+        ))
+    for al in _as_list(grupos_res.get("alertas")):
+        txt = str(al or "").strip()
+        if not txt:
+            continue
+        itens.append(_achado(
+            item=f"Enquadramento grupo/cooperativa (ROB/RABAP): {txt}",
+            por_que_importa=_POR_QUE_GRUPOS,
+            como_resolver=(
+                "Revisar a autodeclaração de enquadramento e alinhar os dados "
+                "societários antes do protocolo."
+            ),
+        ))
+
     # AUD-MET-04: varredura residual — nenhuma trava Check_up NAO_CONFORME pode
     # ficar sem achado no parecer (fail-visible). Travas já cobertas por item
     # específico acima (ou promovidas a bloqueador na fase de garantia) são
@@ -1438,6 +1485,11 @@ def build_credit_review(
         "estrutura_societaria": estrutura_soc,
         "conformidade_basa_ambiental": (
             socio_packet.get("conformidade_basa_2026")
+            if isinstance(socio_packet, dict)
+            else None
+        ),
+        "enquadramento_grupos_rabap": (
+            socio_packet.get("enquadramento_grupos_rabap")
             if isinstance(socio_packet, dict)
             else None
         ),

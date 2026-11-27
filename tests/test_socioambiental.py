@@ -1,6 +1,6 @@
 """Testes do motor de pré-check socioambiental (BASA Ambiental / CMN 4.327).
 
-Contrato do plano M93: determinístico, sem I/O/rede; 10 critérios em três
+Contrato do plano M93: determinístico, sem I/O/rede; 11 critérios em três
 classes (restritivo/condicional/informativo); status honesto —
 ``ok`` só com autodeclaração explícita e coerente, ausência de declaração
 nunca vira ``ok``; gating rural/urbano; mapa CNAE→licenciamento conservador.
@@ -40,6 +40,10 @@ def _rural_completo(**extra):
         "possui_outorga": True,
         "possui_licenca_ambiental": True,
         "possui_ctf": True,
+        # FILA-SOCIO-01: declaração de enquadramento completa (entidade
+        # individual + inexistência de vínculos de grupo declarada).
+        "tipo_entidade_rural": "INDIVIDUAL",
+        "possui_empresas_coligadas": False,
     }
     decl.update(extra)
     return {"municipio": "Palmas", "uf": "TO", "socioambiental": decl}
@@ -56,6 +60,7 @@ CODIGOS_ESPERADOS = [
     "OUTORGA_AGUA",
     "CTF_IBAMA",
     "DISPENSA_DOCUMENTAL",
+    "GRUPOS_RABAP",
 ]
 
 
@@ -63,7 +68,7 @@ CODIGOS_ESPERADOS = [
 # Estrutura e defaults honestos
 # ---------------------------------------------------------------------------
 
-def test_estrutura_10_criterios_na_ordem_do_plano():
+def test_estrutura_11_criterios_na_ordem_do_plano():
     packet = build_pre_check_socioambiental({})
     assert [c["codigo"] for c in packet["criterios"]] == CODIGOS_ESPERADOS
     for c in packet["criterios"]:
@@ -96,6 +101,7 @@ def test_classes_conforme_plano():
     assert classes["OUTORGA_AGUA"] == "condicional"
     assert classes["CTF_IBAMA"] == "condicional"
     assert classes["DISPENSA_DOCUMENTAL"] == "informativo"
+    assert classes["GRUPOS_RABAP"] == "condicional"
 
 
 def test_payload_vazio_nada_fabrica_ok():
@@ -113,6 +119,8 @@ def test_payload_vazio_nada_fabrica_ok():
     assert _status(packet, "CTF_IBAMA") == "pendente"
     assert _status(packet, "OUTORGA_AGUA") == "pendente"
     assert _status(packet, "DISPENSA_DOCUMENTAL") == "nao_se_aplica"
+    # FILA-SOCIO-01: sem declaração de enquadramento → pendente, nunca ok
+    assert _status(packet, "GRUPOS_RABAP") == "pendente"
 
 
 def test_resumo_payload_vazio():
@@ -120,8 +128,8 @@ def test_resumo_payload_vazio():
     r = packet["resumo"]
     # EMBARGOS, TRABALHO_ESCRAVO (nao_verificado) + SOBREPOSICAO (pendente)
     assert r["restritivos_abertos"] == 3
-    # CAR, GEODESICAS, LICENCA, APP_RL, OUTORGA, CTF pendentes
-    assert r["condicionais_abertos"] == 6
+    # CAR, GEODESICAS, LICENCA, APP_RL, OUTORGA, CTF, GRUPOS_RABAP pendentes
+    assert r["condicionais_abertos"] == 7
     assert r["informativos"] == 0
     assert r["nao_se_aplica"] == 1  # DISPENSA_DOCUMENTAL
 

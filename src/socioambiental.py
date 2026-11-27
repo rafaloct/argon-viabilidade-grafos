@@ -15,7 +15,16 @@ Entradas:
   ``car_numero``, ``coordenadas_declaradas``, ``embargos_conhecidos``,
   ``consta_lista_suja``, ``sobreposicao_territorial``, ``app_rl_regular``,
   ``usa_agua``, ``possui_outorga``, ``possui_licenca_ambiental``,
-  ``possui_ctf``.
+  ``possui_ctf``, além dos campos de enquadramento de grupos
+  econômicos/cooperativas (FILA-SOCIO-01, ROB/RABAP):
+  ``tipo_entidade_rural``, ``grupo_economico`` /
+  ``empresas_grupo_economico``, ``rob_grupo_economico_rs``,
+  ``quadro_associados_portes``, ``condominos_rba_rs``,
+  ``atividade_rural_rabap``, ``atividade_rural_redutor_50``,
+  ``outras_receitas_rurais_rs``, ``rba_ultimo_exercicio_rs``,
+  ``finalidade_projeto_rural`` e as flags
+  ``possui_empresas_coligadas`` / ``sem_vinculos_grupo_economico`` —
+  todos também aceitos no nível do payload, onde prevalecem.
 
 Regras duras:
 - ausência de autodeclaração **nunca** vira ``ok`` — vira ``pendente`` ou
@@ -37,6 +46,9 @@ from decimal import Decimal, InvalidOperation
 import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
+
+from src import legal
+from src.participantes_societario import merge_grupo_economico
 
 # ---------------------------------------------------------------------------
 # Constantes de status, classe, limites BASA Ambiental 2026 e disclaimer
@@ -306,6 +318,12 @@ _ONDE_VERIFICAR = {
         "de licenciamento (https://www.bancoamazonia.com.br); Naturatins — "
         "confirmação de enquadramento (https://www.naturatins.to.gov.br)"
     ),
+    "GRUPOS_RABAP": (
+        "BASA — Formulário de Enquadramento e Orientações de Fomento "
+        "(árvore societária, ROB das coligadas, quadro de associados da "
+        "cooperativa, RBA dos condôminos: https://www.bancoamazonia.com.br); "
+        "Junta Comercial — contrato social/estatuto das vinculadas"
+    ),
 }
 
 _FONTES_LEGAIS = {
@@ -350,6 +368,15 @@ _FONTES_LEGAIS = {
         "Resolução CONAMA nº 237/1997 (dispensa de licenciamento para "
         "atividades de baixo impacto); modelos BASA — Orientações de "
         "Fomento"
+    ),
+    "GRUPOS_RABAP": (
+        "Manual do FNO — enquadramento por Grupo Econômico (>=10% do "
+        "capital social ou ingerência; MAX(ROB proponente, ROB grupo)), "
+        "cooperativas/associações rurais (regra dos 70% do quadro social "
+        "ativo; 1 associado Grande contamina), condomínio/parceria rural "
+        "(maior RBA) e redutor de 50% do RABAP para as 6 atividades "
+        "elegíveis — conhecimento/01-linhas-fomento-basa-elegibilidade "
+        "§2.1–2.2; MOTOR-OFICIAL-BASA §6.3"
     ),
 }
 
@@ -556,6 +583,11 @@ _DOCUMENTOS_POR_CRITERIO: Dict[str, Dict[str, str]] = {
         "doc_id": "licenciamento:dispensa_licenciamento",
         "documento": "Declaração de dispensa de licenciamento ambiental (modelo BASA)",
         "criterio": "DISPENSA_DOCUMENTAL",
+    },
+    "GRUPOS_RABAP": {
+        "doc_id": "enquadramento:grupos_rabap",
+        "documento": "Árvore societária do grupo econômico + demonstrativos de ROB das coligadas / quadro de associados da cooperativa / RBA dos condôminos",
+        "criterio": "GRUPOS_RABAP",
     },
 }
 
@@ -1534,6 +1566,544 @@ def _normalizar_imoveis(decl: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], Lis
 # API pública
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# FILA-SOCIO-01 — Enquadramento de Grupos Econômicos / Cooperativas (ROB/RABAP)
+# ---------------------------------------------------------------------------
+#
+# Regras determinísticas de conformidade + evidência para o pré-check, sobre
+# o mesmo motor oficial de enquadramento (src/legal.py) usado pelo evaluate:
+#
+#   R1 GRUPO_ECONOMICO — vínculos de coligadas/interligadas com >=10% do
+#      capital social ou função de ingerência; enquadramento por
+#      MAX(ROB proponente, ROB grupo). Evidência: empresas do grupo listadas
+#      com pct/ingerência/ROB, ou ROB consolidada informada, ou declaração
+#      negativa explícita.
+#   R2 COOPERATIVA_70 — cooperativa/associação rural enquadra pelo quadro
+#      social ativo (>=70% a partir do menor porte; 1 associado Grande
+#      contamina). Evidência: ``quadro_associados_portes``.
+#   R3 CONDOMINIO_MAIOR_RBA — condomínio/parceria rural assume o porte do
+#      integrante de maior RBA. Evidência: ``condominos_rba_rs``.
+#   R4 RABAP_REDUTOR_50 — redutor regulamentar de 50% do RABAP só vale para
+#      as 6 atividades elegíveis oficiais.
+#   R5 RBA_ULTIMO_EXERCICIO — finalidades históricas (ampliação, modernização
+#      etc.) exigem a RBA real do último exercício como base.
+#
+# Status por regra: ``conforme`` (regra atendida com evidência declarada),
+# ``nao_conforme`` (evidência declarada contradiz/inviabiliza a regra),
+# ``pendente`` (evidência ausente — nunca se presume), ``nao_se_aplica``.
+# O critério ``GRUPOS_RABAP`` assume o pior status agregado.
+
+_TIPOS_ENTIDADE_COLETIVA = ("COOPERATIVA", "ASSOCIACAO")
+_TIPOS_ENTIDADE_CONDOMINIO = ("CONDOMINIO", "PARCERIA")
+_TIPOS_ENTIDADE_VALIDOS = (
+    "INDIVIDUAL", "CONDOMINIO", "PARCERIA", "COOPERATIVA", "ASSOCIACAO",
+)
+
+_RANK_REGRA = {"nao_conforme": 3, "pendente": 2, "conforme": 1, "nao_se_aplica": 0}
+_STATUS_REGRA_PARA_CRITERIO = {
+    "nao_conforme": STATUS_ATENCAO,
+    "pendente": STATUS_PENDENTE,
+    "conforme": STATUS_OK,
+    "nao_se_aplica": STATUS_NAO_SE_APLICA,
+}
+_RANK_INVERSO = {v: k for k, v in _RANK_REGRA.items()}
+
+
+def _tipo_entidade_rural_norm(valor: Any) -> str:
+    """Normaliza ``tipo_entidade_rural`` → canônico, ``invalido`` ou
+    ``nao_declarado`` (ausente nunca presume INDIVIDUAL)."""
+    t = _norm(valor).strip()
+    if not t:
+        return "nao_declarado"
+    cand = t.upper().replace(" ", "_")
+    return cand if cand in _TIPOS_ENTIDADE_VALIDOS else "invalido"
+
+
+def _regra_grupo(
+    codigo: str,
+    titulo: str,
+    status: str,
+    detalhe: str,
+    evidencia: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    return {
+        "codigo": codigo,
+        "titulo": titulo,
+        "status": status,
+        "detalhe": detalhe,
+        "evidencia": evidencia or {},
+    }
+
+
+def avaliar_enquadramento_grupos_rabap(payload: Any) -> Dict[str, Any]:
+    """Avalia as regras de enquadramento ROB/RABAP (grupos, cooperativas,
+    condomínios, redutor) como checklist de conformidade + evidência.
+
+    Determinístico, sem I/O/rede. Campos lidos do nível do payload (mesmo
+    shape MVPS) com fallback no bloco ``socioambiental`` de autodeclaração;
+    o payload prevalece quando ambos informam o mesmo campo.
+    """
+    payload = _as_dict(payload)
+    decl = _as_dict(payload.get("socioambiental"))
+
+    def _f(key: str) -> Any:
+        v = payload.get(key)
+        return v if v is not None else decl.get(key)
+
+    # -- entradas normalizadas --------------------------------------------------
+    tipo = _tipo_entidade_rural_norm(_f("tipo_entidade_rural"))
+    empresas = merge_grupo_economico(
+        _as_list(payload.get("grupo_economico"))
+        + _as_list(decl.get("grupo_economico")),
+        _as_list(payload.get("empresas_grupo_economico"))
+        + _as_list(decl.get("empresas_grupo_economico")),
+    )
+    rob_grupo_inf = _float_or_none(_f("rob_grupo_economico_rs"))
+    quadro_raw = _f("quadro_associados_portes")
+    quadro = quadro_raw if isinstance(quadro_raw, dict) and quadro_raw else None
+    condominos_raw = _f("condominos_rba_rs")
+    rbas = legal._extrair_rbas_condominos(_as_list(condominos_raw))
+    atividade_raw = _f("atividade_rural_rabap")
+    atividade_canonica = legal.resolver_atividade_rabap_redutor_50(atividade_raw)
+    flag_redutor = _bool(_f("atividade_rural_redutor_50"))
+    outras_rurais = _float_or_none(_f("outras_receitas_rurais_rs")) or 0.0
+    finalidade = (_str(_f("finalidade_projeto_rural")).strip().upper()
+                  or "IMPLANTACAO")
+    rba_ultimo = _float_or_none(_f("rba_ultimo_exercicio_rs"))
+
+    decl_sem_grupo = (
+        _bool(decl.get("possui_empresas_coligadas")) is False
+        or _bool(decl.get("possui_grupo_economico")) is False
+        or _bool(decl.get("sem_vinculos_grupo_economico")) is True
+    )
+    decl_possui_grupo = (
+        _bool(decl.get("possui_empresas_coligadas")) is True
+        or _bool(decl.get("possui_grupo_economico")) is True
+    )
+
+    tipo_coletivo = tipo in _TIPOS_ENTIDADE_COLETIVA
+    tipo_condominio = tipo in _TIPOS_ENTIDADE_CONDOMINIO
+    tipo_valido = tipo in _TIPOS_ENTIDADE_VALIDOS
+
+    # Mesmos sinais de modo_rural do classificador oficial (legal.py).
+    modo_rural = (
+        _norm(payload.get("setor")).strip().upper() in legal._SETORES_RURAIS
+        or bool(atividade_raw)
+        or flag_redutor is True
+        or outras_rurais > 0.0
+        or rba_ultimo is not None
+        or (tipo_valido and tipo != "INDIVIDUAL")
+        or bool(rbas)
+        or bool(quadro)
+    )
+
+    informado = (
+        modo_rural
+        or bool(empresas)
+        or rob_grupo_inf is not None
+        or decl_sem_grupo
+        or decl_possui_grupo
+        or flag_redutor is not None
+        or bool(_as_list(condominos_raw))
+        or bool(quadro_raw)
+        or tipo != "nao_declarado"
+    )
+
+    # -- ROB base para o enquadramento calculado (evidência) --------------------
+    rob_base = _float_or_none(_f("rob_ano1_rs"))
+    rob_fonte = "rob_ano1_rs" if rob_base is not None else None
+    if rob_base is None:
+        for k in ("rob_anual_rs", "rabap_rs", "receita_bruta_ano1_rs",
+                  "receita_bruta_anual_rs"):
+            rob_base = _float_or_none(_f(k))
+            if rob_base is not None:
+                rob_fonte = k
+                break
+    if rob_base is None:
+        cap = _float_or_none(_f("capacidade_instalada_anual_kg"))
+        preco = _float_or_none(_f("preco_venda_principal_kg"))
+        if cap is not None and cap > 0 and preco is not None and preco > 0:
+            rob_base = round(cap * preco, 2)
+            rob_fonte = "capacidade_x_preco_estimativa"
+
+    regras: List[Dict[str, Any]] = []
+    alertas: List[str] = []
+    nao_conformidades: List[str] = []
+    pendencias: List[str] = []
+
+    # -- R1: vínculos de Grupo Econômico ---------------------------------------
+    titulo_r1 = "Vínculos de Grupo Econômico (>=10% do capital ou ingerência)"
+    if empresas:
+        qualif = [
+            e for e in empresas
+            if e["pct_participacao"] >= legal.PERCENTUAL_MINIMO_COLIGADA_GRUPO
+            or e["ingerencia"]
+        ]
+        sem_rob = [e["razao_social"] for e in qualif if e["rob_anual_rs"] <= 0]
+        rob_colig = round(sum(e["rob_anual_rs"] for e in qualif), 2)
+        ev = {
+            "empresas_declaradas": len(empresas),
+            "qualificadas_qtd": len(qualif),
+            "desconsideradas_qtd": len(empresas) - len(qualif),
+            "rob_coligadas_qualificadas_rs": rob_colig,
+            "qualificadas": [
+                {k: e[k] for k in
+                 ("razao_social", "cnpj", "pct_participacao",
+                  "ingerencia", "rob_anual_rs")}
+                for e in qualif
+            ],
+        }
+        if decl_sem_grupo:
+            alertas.append(
+                "Contradição na autodeclaração: inexistência de vínculos de "
+                f"grupo declarada, mas {len(empresas)} empresa(s) de grupo "
+                "listada(s) — prevalece a lista declarada."
+            )
+        if sem_rob:
+            det = (
+                f"Coligada(s) qualificada(s) sem ROB anual informada: "
+                f"{', '.join(sem_rob)} — sem a ROB de cada coligada com "
+                ">=10% de participação ou ingerência, o enquadramento pode "
+                "subestimar o porte real do grupo e o dossiê é devolvido."
+            )
+            st_r1 = "nao_conforme"
+            nao_conformidades.append(det)
+        else:
+            st_r1 = "conforme"
+            det = (
+                f"{len(qualif)} coligada(s) qualificada(s) consolidada(s) na "
+                f"ROB do grupo (soma R$ {rob_colig:,.2f}); "
+                f"{len(empresas) - len(qualif)} desconsiderada(s) abaixo do "
+                "limiar de 10%/ingerência — juntar demonstrativos de ROB."
+            )
+        regras.append(_regra_grupo("GRUPO_ECONOMICO", titulo_r1, st_r1, det, ev))
+    elif rob_grupo_inf is not None and rob_grupo_inf > 0:
+        if decl_sem_grupo:
+            alertas.append(
+                "Contradição: inexistência de vínculos declarada, mas ROB "
+                "de grupo informada — prevalece o valor declarado."
+            )
+        regras.append(_regra_grupo(
+            "GRUPO_ECONOMICO", titulo_r1, "conforme",
+            f"ROB consolidada do grupo econômico informada diretamente "
+            f"(R$ {rob_grupo_inf:,.2f}) — juntar os demonstrativos de ROB "
+            "das coligadas (>=10% ou ingerência) como evidência.",
+            {"rob_grupo_economico_rs": round(rob_grupo_inf, 2)},
+        ))
+    elif decl_possui_grupo:
+        det = (
+            "Proponente declarou possuir empresas coligadas/interligadas, "
+            "mas não listou empresas do grupo nem a ROB consolidada — o "
+            "enquadramento por Grupo Econômico não é aferível sem a árvore "
+            "societária e as ROBs das vinculadas."
+        )
+        regras.append(_regra_grupo("GRUPO_ECONOMICO", titulo_r1,
+                                   "nao_conforme", det))
+        nao_conformidades.append(det)
+    elif decl_sem_grupo:
+        regras.append(_regra_grupo(
+            "GRUPO_ECONOMICO", titulo_r1, "conforme",
+            "Proponente declarou inexistência de empresas coligadas/"
+            "interligadas com >=10% de participação ou ingerência — "
+            "confirmar na árvore societária e no quadro de sócios.",
+            {"declaracao_negativa": True},
+        ))
+    elif tipo == "invalido":
+        det = (
+            f"tipo_entidade_rural '{_str(_f('tipo_entidade_rural'))}' não "
+            "reconhecido — valores válidos: INDIVIDUAL, CONDOMINIO, "
+            "PARCERIA, COOPERATIVA, ASSOCIACAO. Sem o tipo válido os "
+            "vínculos de grupo não são aferíveis."
+        )
+        regras.append(_regra_grupo("GRUPO_ECONOMICO", titulo_r1,
+                                   "nao_conforme", det))
+        nao_conformidades.append(det)
+    elif tipo_valido:
+        regras.append(_regra_grupo(
+            "GRUPO_ECONOMICO", titulo_r1, "nao_se_aplica",
+            "Nenhum vínculo de grupo declarado — a consolidação de ROB do "
+            "grupo não se aplica; confirmar no formulário de enquadramento "
+            "a inexistência de vínculos >=10%/ingerência.",
+        ))
+    else:
+        det = (
+            "Sem declaração sobre vínculos de grupo — informar "
+            "tipo_entidade_rural e se o proponente/sócios detêm >=10% de "
+            "participação ou ingerência em outras empresas (regra do Grupo "
+            "Econômico: enquadramento por MAX(ROB proponente, ROB grupo))."
+        )
+        regras.append(_regra_grupo("GRUPO_ECONOMICO", titulo_r1,
+                                   "pendente", det))
+        pendencias.append(det)
+
+    # -- R2: cooperativa / associação rural (regra dos 70%) --------------------
+    titulo_r2 = "Cooperativa/associação rural — regra dos 70% do quadro social"
+    coop_res = (
+        legal.classificar_cooperativa_rural(quadro) if tipo_coletivo else None
+    )
+    if tipo_coletivo:
+        if coop_res is not None:
+            regras.append(_regra_grupo(
+                "COOPERATIVA_70", titulo_r2, "conforme",
+                coop_res["regra_aplicada"],
+                {
+                    "porte_codigo": coop_res["porte_codigo"],
+                    "total_associados_ativos": coop_res["total_associados_ativos"],
+                    "contagem_por_porte": coop_res["contagem_por_porte"],
+                    "percentuais_acumulados": coop_res["percentuais_acumulados"],
+                },
+            ))
+            if coop_res["contaminado_por_associado_grande"]:
+                alertas.append(
+                    "Contaminação absoluta: presença de associado(s) de "
+                    "Grande porte reenquadra a cooperativa/associação como "
+                    "GRANDE (sem acesso às condições de MPE/PRONAF)."
+                )
+        elif quadro_raw:
+            det = (
+                "quadro_associados_portes informado mas sem contagens "
+                "válidas por porte — usar as chaves MINI_MICRO, PEQUENO, "
+                "PEQUENO_MEDIO, MEDIO_I, MEDIO_II e GRANDE com a contagem "
+                "de associados ativos de cada faixa."
+            )
+            regras.append(_regra_grupo("COOPERATIVA_70", titulo_r2,
+                                       "nao_conforme", det))
+            nao_conformidades.append(det)
+        else:
+            det = (
+                "Cooperativa/associação rural sem quadro_associados_portes "
+                "— a regra dos 70% do quadro social ativo (e a contaminação "
+                "por 1 associado Grande) exige a contagem de associados "
+                "por faixa de porte como evidência obrigatória."
+            )
+            regras.append(_regra_grupo("COOPERATIVA_70", titulo_r2,
+                                       "pendente", det))
+            pendencias.append(det)
+    elif tipo == "nao_declarado":
+        det = (
+            "tipo_entidade_rural não declarado — se o proponente for "
+            "cooperativa/associação rural, o quadro de associados por "
+            "porte é evidência obrigatória."
+        )
+        regras.append(_regra_grupo("COOPERATIVA_70", titulo_r2,
+                                   "pendente", det))
+        pendencias.append(det)
+    else:
+        regras.append(_regra_grupo(
+            "COOPERATIVA_70", titulo_r2, "nao_se_aplica",
+            "Tipo de entidade não é cooperativa/associação — a regra dos "
+            "70% do quadro social não se aplica.",
+        ))
+        if quadro:
+            alertas.append(
+                "Quadro de associados informado com tipo_entidade_rural "
+                "não coletivo — a regra dos 70% só se aplica a "
+                "COOPERATIVA/ASSOCIACAO; revisar a declaração."
+            )
+
+    # -- R3: condomínio / parceria rural (maior RBA) ----------------------------
+    titulo_r3 = "Condomínio/parceria rural — porte pela maior RBA"
+    if tipo_condominio:
+        if rbas:
+            regras.append(_regra_grupo(
+                "CONDOMINIO_MAIOR_RBA", titulo_r3, "conforme",
+                f"{len(rbas)} condômino(s)/integrante(s) com RBA declarada "
+                f"— o enquadramento rege pela maior RBA "
+                f"(R$ {max(rbas):,.2f}).",
+                {"rbas_rs": rbas, "maior_rba_rs": round(max(rbas), 2)},
+            ))
+        else:
+            det = (
+                "Condomínio/parceria rural sem condominos_rba_rs — a RBA "
+                "individual de cada integrante é evidência obrigatória: o "
+                "porte da operação rege pelo integrante de maior RBA."
+            )
+            regras.append(_regra_grupo("CONDOMINIO_MAIOR_RBA", titulo_r3,
+                                       "pendente", det))
+            pendencias.append(det)
+    elif tipo == "nao_declarado":
+        det = (
+            "tipo_entidade_rural não declarado — se a operação for "
+            "condomínio/parceria rural, a RBA individual de cada "
+            "integrante é evidência obrigatória (maior RBA define o porte)."
+        )
+        regras.append(_regra_grupo("CONDOMINIO_MAIOR_RBA", titulo_r3,
+                                   "pendente", det))
+        pendencias.append(det)
+    else:
+        regras.append(_regra_grupo(
+            "CONDOMINIO_MAIOR_RBA", titulo_r3, "nao_se_aplica",
+            "Tipo de entidade não é condomínio/parceria rural — a regra da "
+            "maior RBA não se aplica.",
+        ))
+        if rbas:
+            alertas.append(
+                "condominos_rba_rs informado com tipo_entidade_rural não "
+                "condominial — a regra da maior RBA só se aplica a "
+                "CONDOMINIO/PARCERIA; revisar a declaração."
+            )
+
+    # -- R4: redutor de 50% do RABAP (6 atividades elegíveis) -------------------
+    titulo_r4 = "Redutor de 50% do RABAP — 6 atividades elegíveis"
+    if not modo_rural:
+        regras.append(_regra_grupo(
+            "RABAP_REDUTOR_50", titulo_r4, "nao_se_aplica",
+            "Sem contexto de atividade rural — o redutor regulamentar de "
+            "RABAP não se aplica.",
+        ))
+    elif atividade_canonica:
+        det = (
+            f"Atividade '{legal.ATIVIDADES_RABAP_REDUTOR_50[atividade_canonica]}' "
+            "integra as 6 elegíveis ao redutor regulamentar de 50% do RABAP."
+        )
+        if rob_base is not None:
+            det += (
+                f" RABAP bruta R$ {rob_base:,.2f} → ajustada "
+                f"R$ {rob_base * legal.FATOR_REDUTOR_RABAP_50:,.2f} no "
+                "enquadramento."
+            )
+        regras.append(_regra_grupo(
+            "RABAP_REDUTOR_50", titulo_r4, "conforme", det,
+            {"atividade_canonica": atividade_canonica,
+             "fator_redutor": legal.FATOR_REDUTOR_RABAP_50},
+        ))
+    elif flag_redutor is True and atividade_raw:
+        det = (
+            f"Redutor de 50% do RABAP solicitado, mas a atividade "
+            f"'{_str(atividade_raw)}' não consta das 6 elegíveis oficiais "
+            "(avicultura não integrada, pecuária leiteira, olericultura, "
+            "sericicultura, suinocultura, piscicultura/aquicultura) — o "
+            "benefício seria indeferido na análise."
+        )
+        regras.append(_regra_grupo("RABAP_REDUTOR_50", titulo_r4,
+                                   "nao_conforme", det,
+                                   {"atividade_informada": _str(atividade_raw)}))
+        nao_conformidades.append(det)
+    elif flag_redutor is True:
+        det = (
+            "Redutor de 50% do RABAP solicitado sem atividade declarada — "
+            "informar atividade_rural_rabap dentre as 6 elegíveis "
+            "(avicultura não integrada, pecuária leiteira, olericultura, "
+            "sericicultura, suinocultura, piscicultura/aquicultura)."
+        )
+        regras.append(_regra_grupo("RABAP_REDUTOR_50", titulo_r4,
+                                   "pendente", det))
+        pendencias.append(det)
+    elif atividade_raw:
+        regras.append(_regra_grupo(
+            "RABAP_REDUTOR_50", titulo_r4, "nao_se_aplica",
+            f"Atividade '{_str(atividade_raw)}' declarada fora das 6 "
+            "elegíveis — o redutor de 50% não é aplicado (correto).",
+        ))
+    else:
+        regras.append(_regra_grupo(
+            "RABAP_REDUTOR_50", titulo_r4, "nao_se_aplica",
+            "Atividade rural sem solicitação do redutor de 50% — "
+            "confirmar se a atividade integra as 6 elegíveis antes de "
+            "abrir mão do benefício.",
+        ))
+
+    # -- R5: RBA do último exercício (finalidades históricas) -------------------
+    titulo_r5 = "RBA do último exercício — finalidades de histórico"
+    finalidade_historica = finalidade in legal._FINALIDADES_RURAIS_HISTORICO
+    if modo_rural and finalidade_historica:
+        if rba_ultimo is not None and rba_ultimo >= 0:
+            regras.append(_regra_grupo(
+                "RBA_ULTIMO_EXERCICIO", titulo_r5, "conforme",
+                f"Finalidade '{finalidade}': a RBA real do último "
+                f"exercício (R$ {rba_ultimo:,.2f}) é a base regulamentar "
+                "do enquadramento — juntar o demonstrativo da RBA.",
+                {"rba_ultimo_exercicio_rs": round(rba_ultimo, 2)},
+            ))
+        else:
+            det = (
+                f"Finalidade '{finalidade}': exige a RBA real do último "
+                "exercício como base do enquadramento (não a ROB projetada "
+                "do ano 1) — não informada."
+            )
+            regras.append(_regra_grupo("RBA_ULTIMO_EXERCICIO", titulo_r5,
+                                       "pendente", det))
+            pendencias.append(det)
+    else:
+        regras.append(_regra_grupo(
+            "RBA_ULTIMO_EXERCICIO", titulo_r5, "nao_se_aplica",
+            "Implantação (base = 1º ano efetivo) ou operação não rural — "
+            "a RBA do último exercício não é exigida.",
+        ))
+        if rba_ultimo is not None and not finalidade_historica:
+            alertas.append(
+                "RBA do último exercício informada com finalidade "
+                "'IMPLANTACAO' — em implantação a base do enquadramento é "
+                "o 1º ano efetivo; a RBA histórica será desconsiderada."
+            )
+
+    # -- Enquadramento calculado (evidência) ------------------------------------
+    enquadramento = None
+    if rob_base is not None:
+        try:
+            enq = legal.classificar_porte_oficial(
+                setor=_str(payload.get("setor")),
+                rob_ano1=rob_base,
+                rob_grupo_economico_rs=rob_grupo_inf,
+                empresas_grupo_economico=empresas or None,
+                atividade_rural_rabap=_str(atividade_raw) or None,
+                atividade_rural_redutor_50=bool(flag_redutor),
+                outras_receitas_rurais_rs=outras_rurais,
+                finalidade_projeto_rural=finalidade,
+                rba_ultimo_exercicio_rs=rba_ultimo,
+                tipo_entidade_rural=tipo if tipo_valido else "INDIVIDUAL",
+                condominos_rba_rs=_as_list(condominos_raw),
+                quadro_associados_portes=quadro,
+            )
+            det_enq = _as_dict(enq.get("enquadramento_detalhado"))
+            enquadramento = {
+                "porte_fno_codigo": enq.get("porte_fno_codigo"),
+                "porte_fno_label": enq.get("porte_fno_label"),
+                "porte_rural_label": enq.get("porte_rural_label"),
+                "enquadramento_societario_tributario":
+                    enq.get("enquadramento_societario_tributario"),
+                "classificacao_bndes": enq.get("classificacao_bndes"),
+                "criterio_determinante": det_enq.get("criterio_determinante"),
+                "rob_enquadramento_rs": det_enq.get("rob_enquadramento_rs"),
+                "reenquadrado": det_enq.get("reenquadrado"),
+                "grupo_economico": det_enq.get("grupo_economico"),
+                "rabap_rural": det_enq.get("rabap_rural"),
+                "alertas_enquadramento": det_enq.get("alertas_enquadramento"),
+            }
+            for al in _as_list(det_enq.get("alertas_enquadramento")):
+                if al and str(al) not in alertas:
+                    alertas.append(str(al))
+        except Exception:
+            enquadramento = None
+
+    # -- Agregação no critério --------------------------------------------------
+    pior = max((_RANK_REGRA[r["status"]] for r in regras), default=0)
+    status_criterio = _STATUS_REGRA_PARA_CRITERIO[_RANK_INVERSO[pior]]
+    piores = [r for r in regras if _RANK_REGRA[r["status"]] == pior]
+    detalhe_criterio = " ".join(
+        f"[{r['codigo']}] {r['detalhe']}" for r in piores[:2]
+    )
+    if len(piores) > 2:
+        detalhe_criterio += f" (+{len(piores) - 2} regra(s) no mesmo status)"
+
+    return {
+        "informado": informado,
+        "tipo_entidade_rural": tipo,
+        "modo_rural_rabap": modo_rural,
+        "status_criterio": status_criterio,
+        "detalhe_criterio": detalhe_criterio,
+        "regras": regras,
+        "conformes": sum(1 for r in regras if r["status"] == "conforme"),
+        "nao_conformidades": nao_conformidades,
+        "pendencias": pendencias,
+        "alertas": alertas,
+        "rob_base_rs": rob_base,
+        "rob_base_fonte": rob_fonte,
+        "enquadramento_calculado": enquadramento,
+        "fonte_normativa": legal.FONTE_NORMATIVA_ENQUADRAMENTO,
+    }
+
+
 def build_pre_check_socioambiental(
     payload: Any,
     *,
@@ -2029,6 +2599,16 @@ def build_pre_check_socioambiental(
             "dispensa não se aplica.",
         ))
 
+    # -- GRUPOS_RABAP (condicional — FILA-SOCIO-01: Grupo Econômico,
+    #    cooperativas/condomínios e RABAP com conformidade + evidência) --------
+    grupos_res = avaliar_enquadramento_grupos_rabap(payload)
+    criterios.append(_criterio(
+        "GRUPOS_RABAP",
+        "Grupo Econômico / Cooperativas — enquadramento ROB/RABAP",
+        CLASSE_CONDICIONAL, grupos_res["status_criterio"],
+        grupos_res["detalhe_criterio"],
+    ))
+
     # -- Resumo e shape de saída ---------------------------------------------
     abertos = (STATUS_PENDENTE, STATUS_ATENCAO, STATUS_NAO_VERIFICADO)
     resumo = {
@@ -2132,6 +2712,7 @@ def build_pre_check_socioambiental(
             "tipo_imovel": tipo,
         },
         "conformidade_basa_2026": conformidade_basa_2026,
+        "enquadramento_grupos_rabap": grupos_res,
         "disclaimer": DISCLAIMER_PRE_CHECK,
     }
 
@@ -2265,6 +2846,44 @@ def render_socioambiental_md(packet: Any) -> str:
         for bl in _as_list(conf.get("bloqueios")):
             lines.append(f"- **[BLOQUEIO BASA AMBIENTAL]** {bl}")
         for al in _as_list(conf.get("alertas")):
+            lines.append(f"- **[ALERTA]** {al}")
+        lines.append("")
+
+    grupos = _as_dict(packet.get("enquadramento_grupos_rabap"))
+    if grupos:
+        lines.append("## Enquadramento — Grupo Econômico / Cooperativas (ROB/RABAP)")
+        lines.append("")
+        lines.append(
+            f"- **Tipo de entidade rural:** `{grupos.get('tipo_entidade_rural') or 'nao_declarado'}` · "
+            f"**Contexto rural RABAP:** `{'SIM' if grupos.get('modo_rural_rabap') else 'NÃO'}`"
+        )
+        if grupos.get("rob_base_rs") is not None:
+            lines.append(
+                f"- **ROB base para enquadramento:** R$ {grupos.get('rob_base_rs'):,.2f} "
+                f"(fonte: `{grupos.get('rob_base_fonte')}`)"
+            )
+        enq = _as_dict(grupos.get("enquadramento_calculado"))
+        if enq:
+            linha_enq = (
+                f"- **Porte estimado (FNO/BNDES):** {enq.get('porte_fno_label')} — "
+                f"critério determinante `{enq.get('criterio_determinante')}`"
+            )
+            if enq.get("reenquadrado"):
+                linha_enq += (
+                    f" · REENQUADRADO (ROB de enquadramento "
+                    f"R$ {enq.get('rob_enquadramento_rs'):,.2f})"
+                )
+            lines.append(linha_enq)
+        for r in _as_list(grupos.get("regras")):
+            r = _as_dict(r)
+            lines.append(
+                f"  - **{r.get('codigo')}** `{r.get('status')}` — {r.get('detalhe')}"
+            )
+        for nc in _as_list(grupos.get("nao_conformidades")):
+            lines.append(f"- **[NÃO CONFORME]** {nc}")
+        for pend in _as_list(grupos.get("pendencias")):
+            lines.append(f"- **[PENDENTE]** {pend}")
+        for al in _as_list(grupos.get("alertas")):
             lines.append(f"- **[ALERTA]** {al}")
         lines.append("")
 
