@@ -19,6 +19,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
+from src import cnae_ncm_sanidade as _cnae_sanidade
 from src.engine import detect_missing_human_inputs
 from src.presets_to import PRESETS_TO, _PRESET_KEYWORDS
 
@@ -55,7 +56,7 @@ def _norm_txt(s: Any) -> str:
 # inequivocamente à cadeia de um preset; casos fora do mapa caem no fallback
 # por palavras-chave da descrição do CNAE.
 _CADEIA_POR_CNAE: Tuple[Tuple[str, str], ...] = (
-    ("0159802", "mel_abelhas"),        # subclasse: apicultura
+    ("0159801", "mel_abelhas"),        # subclasse CNAE 2.3: apicultura (0159802 = criação de animais de estimação)
     ("0151", "bovinocultura_corte"),   # classe: criação de bovinos
     ("1063", "farinha_mandioca"),      # classe: farinha de mandioca e derivados
     ("101", "charque_bovino"),         # grupo: abate + produtos de carne
@@ -196,6 +197,13 @@ def enrich_from_cnpj(cnpj_digits: str, client: Optional[httpx.Client] = None) ->
             "produto": (preset.get("inputs") or {}).get("produto_principal"),
             "regime_tributario": regime,
             "cnae_descricao": data.get("cnae_fiscal_descricao") or "",
+            # FILA-QMC-01: sanidade CNAE×NCM — valida o CNAE real da Receita
+            # contra o NCM curado do caso-base sugerido (tabela versionada
+            # CNAE 2.0 + PIA/PAC IBGE).
+            "sanidade_cnae_ncm": _cnae_sanidade.validar_cnae_ncm(
+                cnae_fmt or data.get("cnae_fiscal"),
+                (preset.get("inputs") or {}).get("ncm_produto"),
+            ),
         }
 
     return {

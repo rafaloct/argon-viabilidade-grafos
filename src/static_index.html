@@ -3783,7 +3783,7 @@
           <p>O Diagrama de Tornado é um teste de estresse que revela qual variável do seu negócio é a mais perigosa. Se os custos subirem ou o preço de venda cair, quanto do seu lucro desaparece?</p>
           <div class="explain-section">
             <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
-            <p>Perturbamos cada premissa individualmente em faixas de -20%, -10%, +10% e +20%, recalculando todo o fluxo de caixa e o VPL. A barra horizontal mais larga no topo do gráfico representa a variável de maior impacto (maior elasticidade).</p>
+            <p>Sorteamos milhares de cenários pelo método de Sobol (Quasi-Monte Carlo), variando todas as premissas simultaneamente na faixa de ±20% e recalculando todo o fluxo de caixa e o VPL. Cada barra mostra a amplitude do VPL atribuível àquela variável; os índices de Sobol (S1 e ordem total, com intervalo de confiança) medem quanto da incerteza do resultado ela explica — a mais larga no topo é a de maior impacto.</p>
           </div>
           <div class="explain-section">
             <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que o auditor bancário / ministério analisa:</span>
@@ -3828,7 +3828,7 @@
           <p>Diferente de um cenário único que imagina um futuro perfeito, a simulação de Monte Carlo roda centenas de futuros possíveis simultâneos, sorteando oscilações realistas na economia para descobrir a probabilidade real de sucesso do negócio.</p>
           <div class="explain-section">
             <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
-            <p>Usamos a <strong>Distribuição Triangular</strong> com limites otimista, mais provável e pessimista sobre o preço de venda, custos de matéria-prima e taxa de ocupação da fábrica. O resultado gera um histograma com a média de retorno e o desvio padrão.</p>
+            <p>Usamos a <strong>Distribuição Triangular</strong> com limites otimista, mais provável e pessimista sobre o preço de venda, custos de matéria-prima e taxa de ocupação da fábrica. Os cenários são sorteados por Quasi-Monte Carlo (sequência de Sobol embaralhada com amostras antitéticas — convergência mais rápida e estável que o sorteio comum). O resultado gera um histograma com a média de retorno e o desvio padrão.</p>
           </div>
           <div class="explain-section">
             <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que o auditor bancário / ministério analisa:</span>
@@ -3839,10 +3839,11 @@
         <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
           <label>Iterações:</label>
           <select id="mcIterations" style="width: 140px;">
-            <option value="100">100 simulações</option>
-            <option value="300" selected>300 simulações</option>
-            <option value="500">500 simulações</option>
-            <option value="1000">1.000 simulações</option>
+            <option value="128">128 simulações</option>
+            <option value="512">512 simulações</option>
+            <option value="1024">1.024 simulações</option>
+            <option value="2048" selected>2.048 simulações</option>
+            <option value="4096">4.096 simulações</option>
           </select>
           <button class="btn btn-accent" onclick="runMonteCarlo()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8.5 8.5h.01M15.5 8.5h.01M8.5 15.5h.01M15.5 15.5h.01M12 12h.01"/></svg> Executar Simulação Monte Carlo</button>
         </div>
@@ -8213,7 +8214,7 @@
     // MONTE CARLO (Milestone M15)
     // ==========================================
     async function runMonteCarlo() {
-      const iters = parseInt(document.getElementById('mcIterations').value) || 300;
+      const iters = parseInt(document.getElementById('mcIterations').value) || 2048;
       const payload = { inputs: getSimulatorInputs(), iterations: iters, seed: 42 };
 
       try {
