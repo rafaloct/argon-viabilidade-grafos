@@ -21,9 +21,9 @@ import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
-from src import aws_bedrock, guardrails, numparse
+from src import aws_bedrock, extenso, guardrails, numparse
 
 BACKEND_ID = "mock_deterministic"
 
@@ -48,6 +48,23 @@ class ExtractedFieldConfidence(BaseModel):
     )
 
 
+# Abaixo deste piso o valor não tem lastro suficiente para entrar no motor —
+# espelha o `_LLM_CONFIDENCE_SEM_LASTRO` (0,3) e cobre casos intermediários
+# (FILA-EXTR-01, padrão Instructor/Pydantic `low_confidence_fields`).
+LOW_CONFIDENCE_THRESHOLD = 0.6
+
+
+def low_confidence_fields_of(nodes: List["ExtractedFieldConfidence"]) -> List[str]:
+    """Campos que exigem confirmação humana explícita: ``requer_confirmacao``
+    ou confiança abaixo de ``LOW_CONFIDENCE_THRESHOLD``. Calculado
+    deterministicamente aqui — a avaliação local de lastro é mais confiável
+    que a auto-avaliação do modelo."""
+    return [
+        n.node_key for n in nodes
+        if n.requer_confirmacao or n.confidence < LOW_CONFIDENCE_THRESHOLD
+    ]
+
+
 class VoiceMvpsExtractionSchema(BaseModel):
     transcript_raw: str
     detected_sector: Literal["INDUSTRIA", "AGROPECUARIA", "COMERCIO", "SERVICOS", "TURISMO"]
@@ -57,7 +74,17 @@ class VoiceMvpsExtractionSchema(BaseModel):
         description="Nós com default do caso-base que devem ir para missing_human_nodes",
     )
     confirmation_message_whatsapp: str
+    low_confidence_fields: List[str] = Field(
+        default_factory=list,
+        description="node_keys com confiança baixa/sem lastro — sinalizados "
+                    "para confirmação humana (FILA-EXTR-01; padrão Instructor).",
+    )
     engine: str = BACKEND_ID
+
+    @model_validator(mode="after")
+    def _sync_low_confidence_fields(self) -> "VoiceMvpsExtractionSchema":
+        self.low_confidence_fields = low_confidence_fields_of(self.extracted_nodes)
+        return self
 
 
 _SECTOR_KEYWORDS: List[tuple] = [
@@ -147,6 +174,57 @@ def _find_product(text: str) -> Optional[str]:
     return None
 
 
+# Rótulos curtos dos nós extraídos na mensagem de confirmação WhatsApp.
+_EXTRACT_NODE_LABELS = {
+    "produto_principal": "produto",
+    "capacidade_instalada_anual_kg": "capacidade anual",
+    "preco_venda_principal_kg": "preço de venda",
+    "preco_materia_prima_kg": "preço da matéria-prima",
+    "municipio": "município",
+}
+
+
+def _node_label(node_key: str) -> str:
+    return _EXTRACT_NODE_LABELS.get(node_key, node_key.replace("_", " "))
+
+
+def _confirmacao_extracao(
+    nodes: List[ExtractedFieldConfidence], produto: Any, sector: str
+) -> str:
+    """Mensagem de confirmação da extração (voz/WhatsApp): cada valor volta
+    por extenso em pt_BR (``confirmacao_valor`` — FILA-WA-01/EXTR-01) e os
+    campos de baixa confiança são sinalizados explicitamente para o produtor."""
+    if not nodes:
+        return (
+            "Ainda não consegui identificar os dados do seu relato. "
+            "Me conta de outro jeito? Por exemplo: 'produzo 300 kg de queijo "
+            "por mês e vendo a 30 reais o quilo em Palmas'. Responda SIM para "
+            "confirmar ou corrija o que estiver errado."
+        )
+    resumo = "; ".join(
+        extenso.confirmacao_valor(
+            _node_label(n.node_key), n.node_key, n.extracted_value
+        )
+        for n in nodes
+    )
+    nome = str(produto).title() if produto else "produção"
+    msg = (
+        f"Entendi que seu projeto é de {nome} ({sector.lower()}). "
+        f"Anotei: {resumo}."
+    )
+    low = low_confidence_fields_of(nodes)
+    if low:
+        labels = ", ".join(_node_label(k) for k in dict.fromkeys(low))
+        msg += (
+            f" Confirme principalmente: {labels} — não consegui conferir "
+            "esses valores no seu relato."
+        )
+    msg += (
+        " Está certo? Responda SIM para confirmar ou corrija o que estiver errado."
+    )
+    return msg
+
+
 def extract_mvps_from_transcript(
     transcript: str,
     backend: Optional[Callable[[str], VoiceMvpsExtractionSchema]] = None,
@@ -230,21 +308,7 @@ def extract_mvps_from_transcript(
             "moveis_utensilios_total_rs", "folha_direta_anual_rs",
         ]
 
-    if nodes:
-        resumo = ", ".join(f"{n.node_key}={n.extracted_value}" for n in nodes)
-        confirmacao = (
-            f"Entendi que seu projeto é de "
-            f"{produto.title() if produto else 'produção'} ({sector.lower()}). "
-            f"Anotei: {resumo}. Está certo? Responda SIM para confirmar ou "
-            "corrija o que estiver errado."
-        )
-    else:
-        confirmacao = (
-            "Ainda não consegui identificar os dados do seu relato. "
-            "Me conta de outro jeito? Por exemplo: 'produzo 300 kg de queijo "
-            "por mês e vendo a 30 reais o quilo em Palmas'. Responda SIM para "
-            "confirmar ou corrija o que estiver errado."
-        )
+    confirmacao = _confirmacao_extracao(nodes, produto, sector)
 
     return VoiceMvpsExtractionSchema(
         transcript_raw=transcript or "",
@@ -355,6 +419,14 @@ _ACCENT_FOLD = {
 }
 
 
+def _ascii_fold(s: str) -> str:
+    """Remove diacríticos (``Agropecuária`` → ``AGROPECUARIA``) para comparar
+    com allowlists — reparo de enum acentuado do LLM (FILA-EXTR-01)."""
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", s) if not unicodedata.combining(c)
+    )
+
+
 def _folded_regex(literal: str) -> str:
     """Regex do literal cobrindo variantes acentuadas (``araguaina`` casa
     ``Araguaína``) — usado para conferir a citação no relato."""
@@ -423,6 +495,23 @@ def _nodes_from_llm_json(data: Dict[str, Any], transcript: str) -> List[Extracte
     def _num(v):
         if isinstance(v, bool) or v is None:
             return None
+        if isinstance(v, str):
+            # Coerção "confident-extract" (FILA-EXTR-01): o modelo devolveu
+            # número como texto — "28,50", "R$ 30", "500 kg" viram float via
+            # parser pt-BR; não parseável ⇒ None (o campo é descartado).
+            s = v.strip()
+            if not s:
+                return None
+            try:
+                return numparse.parse_number(s)
+            except ValueError:
+                m = re.search(_NUM, s)
+                if m:
+                    try:
+                        return numparse.parse_number(m.group(1))
+                    except ValueError:
+                        pass
+                return None
         try:
             f = float(v)
         except (TypeError, ValueError):
@@ -469,7 +558,9 @@ def _nodes_from_llm_json(data: Dict[str, Any], transcript: str) -> List[Extracte
 
     cap = _num(data.get("capacidade_instalada_anual_kg"))
     if cap is not None and cap > 0:
-        monthly = str(data.get("capacidade_periodo") or "").lower() == "mes"
+        monthly = _ascii_fold(
+            str(data.get("capacidade_periodo") or "")
+        ).strip().lower() == "mes"
         node = _numeric_node(
             "capacidade_instalada_anual_kg", cap, 0.8,
             "kg/mês" if monthly else "kg/ano",
@@ -594,7 +685,7 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
         else:
             return None
 
-    sector = str(data.get("detected_sector") or "").upper()
+    sector = _ascii_fold(str(data.get("detected_sector") or "")).strip().upper()
     if sector not in ("INDUSTRIA", "AGROPECUARIA", "COMERCIO", "SERVICOS", "TURISMO"):
         sector = "INDUSTRIA"
     nodes = _nodes_from_llm_json(data, clean)
@@ -608,12 +699,7 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
             "obras_civis_total_rs", "maquinas_equipamentos_total_rs",
             "moveis_utensilios_total_rs", "folha_direta_anual_rs",
         ]
-    resumo = ", ".join(f"{n.node_key}={n.extracted_value}" for n in nodes) or "nenhum dado reconhecido"
-    confirmacao = (
-        f"Entendi que seu projeto é de {str(produto).title() if produto else 'produção'} "
-        f"({sector.lower()}). Anotei: {resumo}. Está certo? Responda SIM para "
-        "confirmar ou corrija o que estiver errado."
-    )
+    confirmacao = _confirmacao_extracao(nodes, produto, sector)
     return VoiceMvpsExtractionSchema(
         transcript_raw=transcript or "",
         detected_sector=sector,
@@ -624,15 +710,235 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
     )
 
 
-def _parse_llm_json(content: str) -> Dict[str, Any]:
-    """Tolera code fences e ruído ao redor do JSON do modelo."""
+# ---------------------------------------------------------------------------
+# Pré-reparo offline do JSON do LLM (FILA-EXTR-01 — "confident-extract")
+#
+# Em vez de descartar a saída do modelo quando ela viola a sintaxe JSON
+# (comentários // e /* */, vírgula antes de }/], literais Python/JS, aspas
+# simples, chaves sem aspas), aplicamos reparos determinísticos em passes
+# progressivos — análogo ao confident-extract, mas offline e sem dependência
+# nova. Todos os passes preservam o conteúdo das strings (scanner com estado
+# de aspas), e o "lastro" do AUD-MET-18 continua sendo a barreira que decide
+# se o valor entra no motor — o reparo só resgata a ESTRUTURA.
+# ---------------------------------------------------------------------------
+
+
+def _map_outside_strings(text: str, func) -> str:
+    """Aplica ``func`` só aos trechos fora de strings ('...' ou "...")."""
+    out: List[str] = []
+    buf: List[str] = []
+    i, n = 0, len(text)
+    quote: Optional[str] = None
+    while i < n:
+        ch = text[i]
+        if quote:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in "\"'":
+            if buf:
+                out.append(func("".join(buf)))
+                buf = []
+            quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        buf.append(ch)
+        i += 1
+    if buf:
+        out.append(func("".join(buf)))
+    return "".join(out)
+
+
+def _strip_json_comments(text: str) -> str:
+    """Remove ``//…`` e ``/*…*/`` fora das strings."""
+    out: List[str] = []
+    i, n = 0, len(text)
+    quote: Optional[str] = None
+    while i < n:
+        ch = text[i]
+        if quote:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in "\"'":
+            quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "/":
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "*":
+            end = text.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _drop_trailing_commas(text: str) -> str:
+    """Remove vírgula imediatamente antes de ``}``/``]`` fora das strings."""
+    out: List[str] = []
+    i, n = 0, len(text)
+    quote: Optional[str] = None
+    while i < n:
+        ch = text[i]
+        if quote:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if ch in "\"'":
+            quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if ch == ",":
+            j = i + 1
+            while j < n and text[j] in " \t\r\n":
+                j += 1
+            if j < n and text[j] in "}]":
+                i += 1
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+_PY_LITERAL_RE = re.compile(
+    r"(?<![\w.])(-Infinity|Infinity|None|True|False|NaN)(?![\w.])"
+)
+_PY_LITERAL_MAP = {
+    "None": "null", "True": "true", "False": "false",
+    "NaN": "null", "Infinity": "null", "-Infinity": "null",
+}
+_UNQUOTED_KEY_RE = re.compile(r"([{,]\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)")
+
+
+def _fix_python_literals(text: str) -> str:
+    return _map_outside_strings(
+        text, lambda s: _PY_LITERAL_RE.sub(lambda m: _PY_LITERAL_MAP[m.group(1)], s)
+    )
+
+
+def _quote_unquoted_keys(text: str) -> str:
+    return _map_outside_strings(
+        text, lambda s: _UNQUOTED_KEY_RE.sub(r'\1"\2"\3', s)
+    )
+
+
+def _single_to_double_quotes(text: str) -> str:
+    """Converte strings ``'…'`` para ``"…"`` — só fora de strings ``"…"``
+    (apóstrofos dentro do texto são preservados) e mantendo escapes que não
+    são ``\\'``/``\\\\`` (ex.: ``\\n`` continua escape de quebra de linha)."""
+    out: List[str] = []
+    i, n = 0, len(text)
+    in_dq = False
+    while i < n:
+        ch = text[i]
+        if in_dq:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(text[i + 1])
+                i += 2
+                continue
+            if ch == '"':
+                in_dq = False
+            i += 1
+            continue
+        if ch == '"':
+            in_dq = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "'":
+            j = i + 1
+            buf: List[str] = []
+            while j < n and text[j] != "'":
+                if text[j] == "\\" and j + 1 < n:
+                    nxt = text[j + 1]
+                    if nxt == "'":
+                        buf.append("'")
+                    elif nxt == "\\":
+                        buf.append("\\\\")
+                    else:
+                        buf.append("\\" + nxt)
+                    j += 2
+                    continue
+                buf.append(text[j])
+                j += 1
+            if j >= n:  # apóstrofo sem par — mantém literal
+                out.append(ch)
+                i += 1
+                continue
+            content = "".join(buf).replace('"', '\\"')
+            out.append('"' + content + '"')
+            i = j + 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def repair_llm_json(content: str) -> Dict[str, Any]:
+    """JSON bruto do modelo → dict, com pré-reparo offline progressivo.
+
+    Passes: fences/ruído → ``json.loads`` direto → comentários + vírgulas
+    sobrando + literais Python/JS → aspas simples + chaves sem aspas. Falha
+    na última tentativa propaga ``json.JSONDecodeError`` — o chamador cai no
+    próximo modelo/mock (fail-safe)."""
     import json
+
+    def _reject_constant(name: str) -> None:
+        # json.loads aceita Infinity/NaN nativamente — rejeitamos para que o
+        # passe de reparo os normalize a null (semantica JSON estrita).
+        raise ValueError(f"constante JSON inválida: {name}")
+
     text = (content or "").strip()
     text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.MULTILINE).strip()
     m = re.search(r"\{.*\}", text, flags=re.DOTALL)
     if not m:
         raise ValueError("resposta do LLM sem objeto JSON")
-    return json.loads(m.group(0))
+    raw = m.group(0)
+    try:
+        return json.loads(raw, parse_constant=_reject_constant)
+    except (json.JSONDecodeError, ValueError):
+        pass
+    repaired = _drop_trailing_commas(_fix_python_literals(_strip_json_comments(raw)))
+    try:
+        return json.loads(repaired, parse_constant=_reject_constant)
+    except (json.JSONDecodeError, ValueError):
+        pass
+    repaired = _drop_trailing_commas(
+        _quote_unquoted_keys(_single_to_double_quotes(repaired))
+    )
+    return json.loads(repaired, parse_constant=_reject_constant)
+
+
+def _parse_llm_json(content: str) -> Dict[str, Any]:
+    """Tolera code fences e ruído ao redor do JSON do modelo — delega ao
+    pré-reparo ``repair_llm_json`` (FILA-EXTR-01)."""
+    return repair_llm_json(content)
 
 
 # ---------------------------------------------------------------------------
