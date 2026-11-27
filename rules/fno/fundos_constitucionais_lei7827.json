@@ -1,0 +1,41 @@
+{
+  "schema": "desenvolveto.rules/v1",
+  "rule_id": "fundos_constitucionais.uf_fundo_agente",
+  "versao_regra": 1,
+  "titulo": "Fundos Constitucionais de Financiamento — mapa UF → fundo e agente financeiro (Lei nº 7.827/1989)",
+  "effective_from": "1989-09-27",
+  "effective_to": null,
+  "ato_oficial": {
+    "tipo": "lei_federal",
+    "nome": "Lei nº 7.827, de 27 de setembro de 1989 — regulamenta o art. 159, I, c, da Constituição Federal e institui os Fundos Constitucionais de Financiamento do Norte (FNO), do Nordeste (FNE) e do Centro-Oeste (FCO)",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/l7827.htm",
+    "arquivo_local": "atos/lei_7827_1989_planalto.htm",
+    "sha256": "2249ad7a2bef910f5d3dd36da19e31de91527c0cc92e1baa81fe01da8f6ef2da"
+  },
+  "parametros": {
+    "uf_fundo_agente": {
+      "AC": {"fundo": "FNO", "agente": "Banco da Amazônia (BASA)"},
+      "AM": {"fundo": "FNO", "agente": "Banco da Amazônia (BASA)"},
+      "AP": {"fundo": "FNO", "agente": "Banco da Amazônia (BASA)"},
+      "PA": {"fundo": "FNO", "agente": "Banco da Amazônia (BASA)"},
+      "RO": {"fundo": "FNO", "agente": "Banco da Amazônia (BASA)"},
+      "RR": {"fundo": "FNO", "agente": "Banco da Amazônia (BASA)"},
+      "TO": {"fundo": "FNO", "agente": "Banco da Amazônia (BASA)"},
+      "DF": {"fundo": "FCO", "agente": "Banco do Brasil"},
+      "GO": {"fundo": "FCO", "agente": "Banco do Brasil"},
+      "MT": {"fundo": "FCO", "agente": "Banco do Brasil"},
+      "MS": {"fundo": "FCO", "agente": "Banco do Brasil"},
+      "AL": {"fundo": "FNE", "agente": "Banco do Nordeste (BNB)"},
+      "BA": {"fundo": "FNE", "agente": "Banco do Nordeste (BNB)"},
+      "CE": {"fundo": "FNE", "agente": "Banco do Nordeste (BNB)"},
+      "MA": {"fundo": "FNE", "agente": "Banco do Nordeste (BNB)"},
+      "PB": {"fundo": "FNE", "agente": "Banco do Nordeste (BNB)"},
+      "PE": {"fundo": "FNE", "agente": "Banco do Nordeste (BNB)"},
+      "PI": {"fundo": "FNE", "agente": "Banco do Nordeste (BNB)"},
+      "RN": {"fundo": "FNE", "agente": "Banco do Nordeste (BNB)"},
+      "SE": {"fundo": "FNE", "agente": "Banco do Nordeste (BNB)"}
+    }
+  },
+  "revalidate_after": null,
+  "notas": "Abrangência dos fundos por região conforme art. 2º da Lei nº 7.827/1989: FNO (estados da região Norte — Tocantins incluído desde sua criação), FNE (Nordeste) e FCO (Centro-Oeste). Vigência aberta — regra constitucional sem termo final."
+}

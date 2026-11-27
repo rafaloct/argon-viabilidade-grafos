@@ -1,0 +1,98 @@
+{
+  "schema": "desenvolveto.rules/v1",
+  "rule_id": "fno.programacao_financeira_2026",
+  "versao_regra": 1,
+  "titulo": "Programação Financeira FNO 2026 — faixas de porte, fatores de programa e limites de financiamento",
+  "effective_from": "2026-01-01",
+  "effective_to": "2027-01-01",
+  "ato_oficial": {
+    "tipo": "programacao_financeira",
+    "nome": "Plano de Aplicação de Recursos Financeiros do Fundo Constitucional de Financiamento do Norte — Programação Financeira FNO 2026 (Banco da Amazônia, Belém-PA, jan/2026; Resolução Condel/Sudam nº 133, de 12 de agosto de 2025)",
+    "url": "https://cdn.bancoamazonia.com.br/bancoamazonia/Programacao_Financeira_FNO_2026_2_4c915e06ff.pdf",
+    "arquivo_local": "atos/Programacao_Financeira_FNO_2026_2_4c915e06ff.pdf",
+    "sha256": "768820b4d25eb8d9d0241e60d8a748fafdf04610e26daa4bcf18639e5943facd"
+  },
+  "parametros": {
+    "faixas_porte": {
+      "MINI_MICRO": {
+        "ordem": 1,
+        "rob_min_rs": 0.0,
+        "rob_max_rs": 360000.0,
+        "limite_fomento_pct": 100.0,
+        "limite_giro_fno_baixa_renda_rs": 235000.0,
+        "limite_giro_fno_outras_loc_rs": 175000.0,
+        "fator_programa_investimento": 0.7,
+        "fator_programa_giro_isolado": 1.2
+      },
+      "PEQUENO": {
+        "ordem": 2,
+        "rob_min_rs": 360000.01,
+        "rob_max_rs": 4800000.0,
+        "limite_fomento_pct": 100.0,
+        "limite_giro_fno_baixa_renda_rs": 2000000.0,
+        "limite_giro_fno_outras_loc_rs": 1500000.0,
+        "fator_programa_investimento": 0.7,
+        "fator_programa_giro_isolado": 1.2
+      },
+      "PEQUENO_MEDIO": {
+        "ordem": 3,
+        "rob_min_rs": 4800000.01,
+        "rob_max_rs": 16000000.0,
+        "limite_fomento_pct": 95.0,
+        "limite_giro_fno_baixa_renda_rs": 9000000.0,
+        "limite_giro_fno_outras_loc_rs": 7000000.0,
+        "fator_programa_investimento": 1.0,
+        "fator_programa_giro_isolado": 1.5
+      },
+      "MEDIO_I": {
+        "ordem": 4,
+        "rob_min_rs": 16000000.01,
+        "rob_max_rs": 90000000.0,
+        "limite_fomento_pct": 85.0,
+        "limite_giro_fno_baixa_renda_rs": 13500000.0,
+        "limite_giro_fno_outras_loc_rs": 10500000.0,
+        "fator_programa_investimento": 1.0,
+        "fator_programa_giro_isolado": 1.5
+      },
+      "MEDIO_II": {
+        "ordem": 5,
+        "rob_min_rs": 90000000.01,
+        "rob_max_rs": 300000000.0,
+        "limite_fomento_pct": 80.0,
+        "limite_giro_fno_baixa_renda_rs": 13500000.0,
+        "limite_giro_fno_outras_loc_rs": 10500000.0,
+        "fator_programa_investimento": 1.5,
+        "fator_programa_giro_isolado": 2.0
+      },
+      "GRANDE": {
+        "ordem": 6,
+        "rob_min_rs": 300000000.01,
+        "rob_max_rs": null,
+        "limite_fomento_pct": 70.0,
+        "limite_giro_fno_baixa_renda_rs": 13500000.0,
+        "limite_giro_fno_outras_loc_rs": 10500000.0,
+        "fator_programa_investimento": 1.8,
+        "fator_programa_giro_isolado": 2.3
+      }
+    },
+    "fator_programa": {
+      "inovacao_reduzido": 0.5,
+      "inovacao_padrao": 0.9,
+      "limite_operacao_inovacao_reduzido_rs": 1000000.0,
+      "infraestrutura": 0.8
+    },
+    "limite_financiavel_investimento_quadro3": {
+      "descricao": "Quadro 3 do ato — limite financiável por porte e prioridade espacial (Res. Condel/Sudam nº 133/2025)",
+      "micro_pequeno_e_pequeno_medio": {"baixa_media_renda_florestal_cti": 100.0, "faixa_fronteira": 100.0, "alta_renda": 100.0},
+      "medio_i": {"baixa_media_renda_florestal_cti": 100.0, "faixa_fronteira": 100.0, "alta_renda": 90.0},
+      "medio_ii": {"baixa_media_renda_florestal_cti": 100.0, "faixa_fronteira": 95.0, "alta_renda": 85.0},
+      "grande": {"baixa_media_renda_florestal_cti": 95.0, "faixa_fronteira": 90.0, "alta_renda": 70.0},
+      "demais_linhas": {"pequeno_medio": 80.0, "medio_i": 75.0, "medio_ii": 60.0, "grande": 60.0}
+    },
+    "tac_microcredito_pct": 0.03,
+    "limite_meit_rs": 81000.0,
+    "limite_mei_tac_rs": 251600.0
+  },
+  "revalidate_after": "2026-12-31",
+  "notas": "Tabela 9 do ato (porte: Mini/Micro ≤ R$ 360 mil; Pequeno ≤ R$ 4,8 mi; Pequeno-Médio ≤ R$ 16 mi; Médio I ≤ R$ 90 mi; Médio II ≤ R$ 300 mi; Grande acima), Tabela 12 (Fator de Programa FP1–FP13: investimento 0,7/1,0/1,5/1,8; giro 1,2/1,5/2,0/2,3; inovação 0,5 até R$ 1 mi e 0,9 acima; infraestrutura água/esgoto/logística 0,8), Quadro 3 (limite financiável por prioridade espacial) e item 4.5.1 (bônus de adimplência escalonado rural). O motor usa o piso oficial por porte em limite_fomento_pct (100/95/85/80/70%) — a granularidade completa por tipologia fica em limite_financiavel_investimento_quadro3. Regra anual: expira em 2027-01-01 com a próxima programação."
+}

@@ -1,0 +1,18 @@
+{
+  "schema": "desenvolveto.rules-manifest/v1",
+  "ruleset": "fno",
+  "versao": "2026.11.27-rules01",
+  "emitido_em": "2026-11-27",
+  "arquivos": {
+    "bonus_adimplencia_lei10177.json": "cebf2e8b2a52feb8a395b0149b083161d278874ada18156a681733fdba33c17c",
+    "fno2026_programacao_financeira.json": "b30e93a03c82e1de299a1bc34cdbd6b920060354694f283cc3194d7a4cb6ef75",
+    "fundos_constitucionais_lei7827.json": "661b4714643ac1431bbfddd3c410a40c27d91f2ff0ac045523b6a7186dd65ab2",
+    "garantias_comprometimento_basa.json": "d9d96c2472adb57207d7a2eb2f0b8ed761d34e7dc3cb4a55ac46cbd070b2ec8e",
+    "tarifas_basa.json": "e0703abf2c936c7d2e52939bfc3ed2901d48c841dac0e4570245e9ad3b96e37a"
+  },
+  "atos": {
+    "atos/Programacao_Financeira_FNO_2026_2_4c915e06ff.pdf": "768820b4d25eb8d9d0241e60d8a748fafdf04610e26daa4bcf18639e5943facd",
+    "atos/lei_10177_2001_planalto.htm": "ed18e338dc9657a15e3606d527a1f6b3457af4f97aaa31c251a2ac54821d8a1d",
+    "atos/lei_7827_1989_planalto.htm": "2249ad7a2bef910f5d3dd36da19e31de91527c0cc92e1baa81fe01da8f6ef2da"
+  }
+}

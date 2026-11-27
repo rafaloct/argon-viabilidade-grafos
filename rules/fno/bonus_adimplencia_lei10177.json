@@ -1,0 +1,36 @@
+{
+  "schema": "desenvolveto.rules/v1",
+  "rule_id": "fno.bonus_adimplencia",
+  "versao_regra": 1,
+  "titulo": "Bônus de Adimplência dos Fundos Constitucionais — redução de 15% nos encargos financeiros (Projecap)",
+  "effective_from": "2001-01-12",
+  "effective_to": null,
+  "ato_oficial": {
+    "tipo": "lei_federal",
+    "nome": "Lei nº 10.177, de 12 de janeiro de 2001 — altera a Lei nº 7.827/1989 incluindo o §1º no art. 5º (bônus de adimplência — Programa de Estímulo ao Cumprimento das Obrigações de Pagamento, Projecap)",
+    "url": "https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10177.htm",
+    "arquivo_local": "atos/lei_10177_2001_planalto.htm",
+    "sha256": "ed18e338dc9657a15e3606d527a1f6b3457af4f97aaa31c251a2ac54821d8a1d"
+  },
+  "atos_adicionais": [
+    {
+      "nome": "1-AmazoniaRural.xlsm — motor oficial de crédito do Banco da Amazônia (FORMA_PAGTO §3.1-A: fator 0,85 sobre a TFC prefixada)",
+      "arquivo_local": "../../obsidian-vault/fontes-oficiais/basa-amazonia/reversao/payload/Amazonia-out/C$/Excel/AmazoniaRuralv6/1-AmazoniaRural.xlsm",
+      "sha256": "6e44cdb450f776db1bfb2a13249af613c88a6957557d17bbd4ace47b9afb18a6",
+      "url": null
+    }
+  ],
+  "parametros": {
+    "percentual_reducao_encargos": 0.15,
+    "fator_sobre_encargos": 0.85,
+    "condicao": "parcela da dívida paga rigorosamente até a data do respectivo vencimento; atraso anula o bônus retroativamente",
+    "escalonamento_rural_pf2026": [
+      {"rob_max_rs": 16000000.0, "fator": 0.85, "publico": "produtores rurais e cooperativas com ROB até R$ 16 milhões"},
+      {"rob_max_rs": 90000000.0, "fator": 0.90, "publico": "produtores rurais e cooperativas com ROB de R$ 16 a R$ 90 milhões"},
+      {"rob_max_rs": null, "fator": 0.95, "publico": "produtores rurais e cooperativas com ROB acima de R$ 90 milhões"},
+      {"rob_max_rs": null, "fator": 1.00, "publico": "demais casos"}
+    ]
+  },
+  "revalidate_after": "2027-01-01",
+  "notas": "O motor aplica o fator 0,85 (15% de redução) sobre todos os encargos financeiros quando o toggle aplicar_bonus_adimplencia está ativo — corresponde ao escalão ≤ R$ 16 milhões do item 4.5.1.c da Programação FNO 2026 e ao fator fixo do motor oficial BASA (MOTOR-OFICIAL-BASA §3.1-A). O escalonamento rural por ROB fica registrado em escalonamento_rural_pf2026 para uso futuro."
+}

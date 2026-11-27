@@ -13,8 +13,16 @@ Centraliza três frentes normativas que modulam o cenário de viabilidade:
    teto de R$ 50 mil), lançadas como uso de capital no demonstrativo de
    usos e fontes.
 
-Todas as constantes normativas residem em ``src/legal.py`` (fonte única);
-este módulo contém apenas a memória de cálculo.
+Todas as constantes normativas residem em ``src/legal.py`` (baseline
+estático incorporado ao código); FILA-RULES-01 adiciona a camada
+*rules-as-code* — ``src/rules_fno.py`` resolve os mesmos parâmetros no
+ruleset versionado ``rules/fno/*.json`` quando o ruleset está disponível e
+a regra vigente (``effective_from``/``effective_to``). Semântica:
+
+- ruleset indisponível → baseline ``legal.py`` (fail-open de disponibilidade);
+- regra fora de vigência → baseline ``legal.py`` (regra expirada ignorada);
+- hash/schema divergente → ``RulesIntegrityError`` (fail-closed — nunca
+  calcula sobre base normativa adulterada).
 """
 
 from __future__ import annotations
@@ -22,14 +30,35 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from src import legal
+from src import rules_fno
 
 _FINALIDADES_FATOR_PROGRAMA = {"investimento", "giro_isolado", "inovacao", "infraestrutura"}
+
+_RULE_PROGRAMACAO = "fno.programacao_financeira_2026"
+_RULE_BONUS = "fno.bonus_adimplencia"
+
+
+def _param_ruleset(rule_id: str, caminho: str, default: Any, on_date=None, rules_dir=None) -> Any:
+    """Parâmetro normativo via ruleset versionado com fallback ao baseline legal.
+
+    ``RulesNotAvailableError`` → ``default``; ``RulesIntegrityError`` propaga
+    (fail-closed). Regra ausente/expirada ou caminho não resolvido → ``default``.
+    """
+    try:
+        valor = rules_fno.parametro(
+            rule_id, caminho, default=None, on_date=on_date, rules_dir=rules_dir
+        )
+    except rules_fno.RulesNotAvailableError:
+        return default
+    return default if valor is None else valor
 
 
 def fator_programa(
     codigo_porte: str,
     finalidade: str = "investimento",
     valor_operacao_rs: Optional[float] = None,
+    on_date=None,
+    rules_dir=None,
 ) -> float:
     """Retorna o Fator de Programa (FP) oficial da TFC para porte/finalidade.
 
@@ -42,6 +71,10 @@ def fator_programa(
     - ``inovacao``: 0,5 para operações de até R$ 1 milhão; 0,9 acima disso
       (PD&I em empresas de qualquer porte);
     - ``infraestrutura``: fator fixo 0,8 (água, esgoto e logística).
+
+    FILA-RULES-01: parâmetros resolvidos no ruleset versionado
+    ``rules/fno`` quando disponível e vigente; baseline ``legal.py`` em
+    indisponibilidade ou regra expirada.
     """
     fin = (finalidade or "investimento").strip().lower()
     if fin not in _FINALIDADES_FATOR_PROGRAMA:
@@ -52,13 +85,36 @@ def fator_programa(
 
     if fin == "inovacao":
         valor = float(valor_operacao_rs or 0.0)
-        return (
-            legal.FATOR_PROGRAMA_INOVACAO_REDUZIDO
-            if valor <= legal.LIMITE_OPERACAO_INOVACAO_FP_REDUZIDO_RS
-            else legal.FATOR_PROGRAMA_INOVACAO_PADRAO
+        limite = _param_ruleset(
+            _RULE_PROGRAMACAO,
+            "parametros.fator_programa.limite_operacao_inovacao_reduzido_rs",
+            legal.LIMITE_OPERACAO_INOVACAO_FP_REDUZIDO_RS,
+            on_date=on_date,
+            rules_dir=rules_dir,
         )
+        if valor <= float(limite):
+            return float(_param_ruleset(
+                _RULE_PROGRAMACAO,
+                "parametros.fator_programa.inovacao_reduzido",
+                legal.FATOR_PROGRAMA_INOVACAO_REDUZIDO,
+                on_date=on_date,
+                rules_dir=rules_dir,
+            ))
+        return float(_param_ruleset(
+            _RULE_PROGRAMACAO,
+            "parametros.fator_programa.inovacao_padrao",
+            legal.FATOR_PROGRAMA_INOVACAO_PADRAO,
+            on_date=on_date,
+            rules_dir=rules_dir,
+        ))
     if fin == "infraestrutura":
-        return legal.FATOR_PROGRAMA_INFRAESTRUTURA
+        return float(_param_ruleset(
+            _RULE_PROGRAMACAO,
+            "parametros.fator_programa.infraestrutura",
+            legal.FATOR_PROGRAMA_INFRAESTRUTURA,
+            on_date=on_date,
+            rules_dir=rules_dir,
+        ))
 
     codigo = (codigo_porte or "").strip().upper()
     faixa = legal.FAIXAS_PORTE_POR_CODIGO.get(codigo)
@@ -68,21 +124,45 @@ def fator_programa(
             f"{sorted(legal.FAIXAS_PORTE_POR_CODIGO)}."
         )
     chave = "fator_programa_investimento" if fin == "investimento" else "fator_programa_giro_isolado"
-    return float(faixa[chave])
+    return float(_param_ruleset(
+        _RULE_PROGRAMACAO,
+        f"parametros.faixas_porte.{codigo}.{chave}",
+        faixa[chave],
+        on_date=on_date,
+        rules_dir=rules_dir,
+    ))
+
+
+def bonus_adimplencia_pct(on_date=None, rules_dir=None) -> float:
+    """Percentual de redução dos encargos vigente (ruleset → baseline legal)."""
+    return float(_param_ruleset(
+        _RULE_BONUS,
+        "parametros.percentual_reducao_encargos",
+        legal.BONUS_ADIMPLENCIA_FNO_PCT,
+        on_date=on_date,
+        rules_dir=rules_dir,
+    ))
 
 
 def resolver_taxa_juros_efetiva(
     taxa_nominal_aa: float,
     aplicar_bonus_adimplencia: bool = False,
+    on_date=None,
+    rules_dir=None,
 ) -> float:
     """Devolve a taxa efetiva anual com o Bônus de Adimplência, se ativo.
 
     Lei nº 10.177/2001 (Projecap, §1º do art. 5º da Lei nº 7.827/1989):
     pagamentos rigorosamente em dia reduzem os encargos em 15% —
     fator 0,85 sobre a taxa prefixada (MOTOR-OFICIAL-BASA §3.1-A).
+
+    FILA-RULES-01: percentual resolvido no ruleset versionado
+    (``fno.bonus_adimplencia``) quando vigente; baseline ``legal.py`` em
+    indisponibilidade ou regra expirada.
     """
     nominal = max(0.0, float(taxa_nominal_aa or 0.0))
-    return nominal * (1.0 - legal.BONUS_ADIMPLENCIA_FNO_PCT) if aplicar_bonus_adimplencia else nominal
+    pct = bonus_adimplencia_pct(on_date=on_date, rules_dir=rules_dir)
+    return nominal * (1.0 - pct) if aplicar_bonus_adimplencia else nominal
 
 
 def calcular_tarifas_basa(
@@ -119,12 +199,16 @@ def bloco_bonus_adimplencia(
     taxa_nominal_aa: float,
     aplicado: bool,
     economia_juros_total_rs: float,
+    on_date=None,
+    rules_dir=None,
 ) -> Dict[str, Any]:
     """Monta o bloco de saída do Bônus de Adimplência para ``res["fno_2026"]``."""
-    taxa_efetiva = resolver_taxa_juros_efetiva(taxa_nominal_aa, aplicado)
+    taxa_efetiva = resolver_taxa_juros_efetiva(
+        taxa_nominal_aa, aplicado, on_date=on_date, rules_dir=rules_dir
+    )
     return {
         "aplicado": bool(aplicado),
-        "percentual": legal.BONUS_ADIMPLENCIA_FNO_PCT,
+        "percentual": bonus_adimplencia_pct(on_date=on_date, rules_dir=rules_dir),
         "taxa_juros_nominal_aa": round(float(taxa_nominal_aa), 6),
         "taxa_juros_efetiva_aa": round(taxa_efetiva, 6),
         "economia_juros_total_rs": round(float(economia_juros_total_rs), 2),
