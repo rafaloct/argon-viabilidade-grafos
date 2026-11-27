@@ -500,6 +500,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     det_capex = result.get("detalhamento_capex", {})
     det_pessoal = result.get("detalhamento_pessoal", {})
     cronograma_mensal = result.get("cronograma_mensal_divida", [])
+    fleuriet = result.get("fleuriet_mensal", {})
     estresse = result.get("analise_estresse", {})
     split_realizado = result.get("usos_fontes_split_realizado", {})
     analise_trib = result.get("analise_regime_tributario", {})
@@ -1577,6 +1578,83 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _add_thin_borders(ws_dm, 3, curr_row - 1, 1, 6)
 
     _auto_fit_columns(ws_dm)
+
+    # 13a. ABA FLEURIET MENSAL (FILA-FLEUR-01 — dinâmica NCG/CDG/ST mês a mês
+    # com alerta de efeito tesoura; camada derivada/consultiva do motor).
+    fleuriet_serie = fleuriet.get("serie_mensal") or []
+    fleuriet_resumo = fleuriet.get("resumo_anual") or []
+    if fleuriet_serie:
+        ws_fl = wb.create_sheet(title="Fleuriet Mensal")
+        ws_fl.views.sheetView[0].showGridLines = True
+
+        ws_fl.merge_cells("A1:I1")
+        _apply_header_style(ws_fl["A1"], "DINÂMICA DE FLEURIET — NCG = ACC − PCC  E  ST = CDG − NCG (SÉRIE MENSAL)", bg_color=COLOR_HEADER_BG, font_size=12)
+        ws_fl.row_dimensions[1].height = 24
+
+        et_fl = fleuriet.get("efeito_tesoura") or {}
+        curr_row = 3
+        _apply_text_cell(ws_fl.cell(row=curr_row, column=1), "Capital de Giro inicial (CDG₀ — fontes permanentes − usos permanentes):", bold=True)
+        _apply_currency_cell(ws_fl.cell(row=curr_row, column=5), fleuriet.get("cdg_inicial_rs", 0.0), bold=True)
+        curr_row += 1
+        _apply_text_cell(ws_fl.cell(row=curr_row, column=1), "Saldo de tesouraria mínimo da série:", bold=True)
+        _apply_currency_cell(ws_fl.cell(row=curr_row, column=5), fleuriet.get("saldo_tesouraria_minimo_rs", 0.0), bold=True)
+        curr_row += 1
+        _apply_text_cell(ws_fl.cell(row=curr_row, column=1), "Efeito tesoura (ST < 0 com ΔNCG > ΔCDG):", bold=True)
+        _apply_text_cell(
+            ws_fl.cell(row=curr_row, column=5),
+            ("DETECTADO — meses " + ", ".join(f"m{m}" for m in (et_fl.get("meses") or [])))
+            if et_fl.get("detectado") else "não detectado",
+            bold=bool(et_fl.get("detectado")), align="right",
+        )
+        curr_row += 2
+
+        # Resumo anual (fechamento de cada ano: NCG/CDG/ST no mês 12y).
+        fl_headers_res = ["Ano", "NCG fim de ano (R$)", "CDG fim de ano (R$)", "ST fim de ano (R$)", "ΔNCG no ano (R$)", "ΔCDG no ano (R$)", "Meses ST < 0"]
+        for col_i, h in enumerate(fl_headers_res, start=1):
+            _apply_header_style(ws_fl.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        start_res_fl = curr_row
+        curr_row += 1
+        for r in fleuriet_resumo:
+            _apply_number_cell(ws_fl.cell(row=curr_row, column=1), r.get("ano", 0), number_format="0", bold=True)
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=2), r.get("ncg_fim_ano_rs", 0.0))
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=3), r.get("cdg_fim_ano_rs", 0.0))
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=4), r.get("saldo_tesouraria_fim_ano_rs", 0.0))
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=5), r.get("delta_ncg_rs", 0.0))
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=6), r.get("delta_cdg_rs", 0.0))
+            _apply_number_cell(ws_fl.cell(row=curr_row, column=7), len(r.get("meses_st_negativo") or []), number_format="0")
+            curr_row += 1
+        _add_thin_borders(ws_fl, start_res_fl, curr_row - 1, 1, 7)
+        curr_row += 1
+
+        # Série mensal completa (12 × n_anos meses).
+        fl_headers = ["Mês", "Ano", "ACC (R$)", "PCC (R$)", "NCG (R$)", "CDG (R$)", "Saldo de Tesouraria (R$)", "ΔNCG (R$)", "ΔCDG (R$)"]
+        for col_i, h in enumerate(fl_headers, start=1):
+            _apply_header_style(ws_fl.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
+        ws_fl.row_dimensions[curr_row].height = 20
+        start_serie = curr_row
+        curr_row += 1
+        for x in fleuriet_serie:
+            _apply_number_cell(ws_fl.cell(row=curr_row, column=1), x.get("mes", 0), number_format="0")
+            _apply_number_cell(ws_fl.cell(row=curr_row, column=2), x.get("ano", 0), number_format="0")
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=3), x.get("acc_rs", 0.0))
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=4), x.get("pcc_rs", 0.0))
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=5), x.get("ncg_rs", 0.0))
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=6), x.get("cdg_rs", 0.0))
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=7), x.get("saldo_tesouraria_rs", 0.0), bold=bool(x.get("efeito_tesoura")))
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=8), x.get("delta_ncg_rs", 0.0))
+            _apply_currency_cell(ws_fl.cell(row=curr_row, column=9), x.get("delta_cdg_rs", 0.0))
+            curr_row += 1
+        _add_thin_borders(ws_fl, start_serie, curr_row - 1, 1, 9)
+
+        ws_fl.cell(row=curr_row + 1, column=1).value = (
+            "Nota: ACC = necessidades cíclicas (caixa mínimo, financiamento de vendas, estoques, IVA a apropriar); "
+            "PCC = fontes operacionais não onerosas (fornecedores, impostos). CDG evolui por (lucro líquido + "
+            "depreciação)/12 − amortização do principal. ΔNCG alimenta o CFADS via var_cap_giro. Camada derivada "
+            "— saldos ACC/PCC são médias anuais mantidas nos 12 meses do ano."
+        )
+        ws_fl.cell(row=curr_row + 1, column=1).font = Font(name=FONT_NAME, size=9, italic=True)
+
+        _auto_fit_columns(ws_fl)
 
     # 14. ABA TIR HORIZONTE (seção 9 do legado — TIR por horizonte + TIR descontada)
     ws_tir = wb.create_sheet(title="TIR Horizonte")

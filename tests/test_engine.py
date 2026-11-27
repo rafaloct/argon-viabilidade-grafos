@@ -113,6 +113,7 @@ def test_output_parity_with_legacy_script(corrigido):
         "analise_regime_tributario",
         "reforma_tributaria_consumo",
         "capital_giro_detalhado",
+        "fleuriet_mensal",
         "capa_documento",
         "detalhamento_capex",
         "detalhamento_pessoal",
