@@ -70,6 +70,7 @@ from src.engine import (
     _MVPS_COMPONENTS,
     detect_missing_human_inputs,
     detect_template_default_inheritance,
+    upstream_subgraph,
 )
 
 logger = logging.getLogger("desenvolveto")
@@ -296,6 +297,12 @@ class MonteCarloRequest(BaseModel):
 
 class GraphRequest(BaseModel):
     inputs: Dict[str, Any] = Field(default_factory=dict)
+
+
+class GraphTraceRequest(BaseModel):
+    """FILA-CYTO-01: upstream trace — 'explique este número' no DAG."""
+    inputs: Dict[str, Any] = Field(default_factory=dict)
+    node_key: str = Field(min_length=1, max_length=120)
 
 
 
@@ -2965,6 +2972,34 @@ def projects_graph(body: GraphRequest) -> dict:
             "tir_pct": result["indicadores_viabilidade"]["tir_interna_6_anos_pct"],
         },
         "graph": payload,
+    }
+
+
+@app.post("/projects/graph/trace")
+def projects_graph_trace(body: GraphTraceRequest) -> dict:
+    """Subgrafo ancestral de ``node_key`` (FILA-CYTO-01 — modo 'explique este
+    número'): o próprio nó + todos os antecessores transitivos e as arestas
+    internas. Nó inexistente no grafo → 404."""
+    inp = _parse_inputs(body.inputs)
+    dag = FinancialViabilityDAG(inp)
+    result = dag.evaluate()
+    payload = dag.build_graph_payload(result)
+    node_key = body.node_key.strip()
+    if node_key not in {n["node_key"] for n in payload["nodes"]}:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Nó '{node_key}' não existe no grafo do projeto.",
+        )
+    sub = upstream_subgraph(payload, node_key)
+    return {
+        "node_key": node_key,
+        "summary": {
+            "ancestor_nodes": len(sub["nodes"]),
+            "ancestor_edges": len(sub["edges"]),
+            "total_nodes": len(payload["nodes"]),
+            "total_edges": len(payload["edges"]),
+        },
+        "graph": sub,
     }
 
 
