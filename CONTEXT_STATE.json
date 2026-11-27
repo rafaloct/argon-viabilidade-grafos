@@ -1316,7 +1316,7 @@
   "staging_prod_verificados": true
  },
  "fila_efno_01_pacote_checklist_copia_campo_a_campo": {
-  "status": "committed_develop",
+  "status": "merged_main",
   "commit": "5565916",
   "escopo": "FILA-EFNO-01 (fila, P2 #fullstack): pacote e-FNO completo + copia campo-a-campo — PDF+XLSX+checklist (sem API publica BASA); botoes copiar campo-a-campo na UI; spec docs/AGENDA-PESQUISA-2026-11-26.md secao FILA-EFNO-01. Aceite: checklist presente + copia funcional + pytest verde.",
   "entregue": [
@@ -1328,6 +1328,8 @@
   ],
   "evidencias": "pytest 2331 passed, 1 skipped; self-test exit 0 Golden Master intacto; aceite: checklist presente (ZIP+UI+MD) + copia funcional (clipboard+fallback testado em fragmento)",
   "consumo_aws": "US$ 0",
-  "pr": "a abrir"
+  "pr": 106,
+  "merge_squash": "b533218",
+  "staging_prod_verificados": "staging /health 200 + POST /projects/export/e-fno/campos retorna 71 campos em 4 grupos, apto_protocolo=true (live, pos-autodeploy)"
  }
 }
