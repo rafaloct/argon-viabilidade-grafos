@@ -1335,7 +1335,7 @@
   "staging_prod_verificados": "staging /health 200 + POST /projects/export/e-fno/campos retorna 71 campos em 4 grupos, apto_protocolo=true (live, pos-autodeploy)"
  },
  "fila_cyto_01_compound_blocks_upstream_trace": {
-  "status": "committed_develop",
+  "status": "merged_main",
   "commit": "619abfd",
   "escopo": "FILA-CYTO-01 (fila, P2 #frontend): agrupar nos por bloco contabil (compound+CoSE); modo 'explique este numero' com subgrafo ancestral; spec docs/AGENDA-PESQUISA-2026-11-26.md secao FILA-CYTO-01. Aceite: agrupamento visivel + trace filtra ancestral + pytest verde.",
   "entregue": [
@@ -1345,6 +1345,9 @@
    "tests/test_graph_blocks.py: 14 testes — classificador valido/sem-outros, bloco esperado em ancora, endpoint trace 200/404, subgrafo BFS, wiring JS (compound data.parent, cose, trace)"
   ],
   "evidencias": "pytest 2350 passed, 1 skipped (2336 baseline + 14 novos); python3 -m src.cli --self-test exit 0 Golden Master intacto (VPL R$ 417.339,34 / TIR 42,42%); smoke POST /projects/graph/trace tir_anual_6y -> 132 ancestrais/218 arestas; todos 256 nos com block valido, 16 blocos emitidos; harness Node: compound parents/kids, executiva derivada, computeAncestors verificados; node --check no script inline OK",
-  "consumo_aws": "US$ 0"
+  "consumo_aws": "US$ 0",
+  "pr": 108,
+  "merge_squash": "8dc1ed1",
+  "staging_prod_verificados": "staging /health 200 + producao /health 200 pos-autodeploy; POST /projects/graph/trace tir_anual_6y -> 200 ancestor_nodes 132/ancestor_edges 218 (256/316), todos nos com block valido — live em ambos"
  }
 }
