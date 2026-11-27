@@ -352,6 +352,27 @@ def test_polish_all_rejected_returns_none(monkeypatch):
     assert ai_flows.polish_narrative_llm(bundle) is None
 
 
+# ---- narrativa determinística sem LLM (aceite R32) ---------------------------
+
+def test_narrative_without_llm_is_deterministic_byte_identical():
+    """Aceite FILA-NARR-01: sem provider, compose+render é determinístico —
+    duas execuções independentes produzem texto, bindings e pendentes
+    idênticos (byte a byte por seção)."""
+    result, inp = _result_and_inputs()
+    inputs = dataclasses.asdict(inp)
+    for kind in ("carta_consulta", "definitivo"):
+        b1 = ai_flows.compose_narrative_tokens(kind)
+        b2 = ai_flows.compose_narrative_tokens(kind)
+        assert b1.model_dump() == b2.model_dump()
+        r1 = ai_flows.render_narrative(b1, result, inputs)
+        r2 = ai_flows.render_narrative(b2, result, inputs)
+        assert r1 == r2
+        textos = [s["texto"] for s in r1["secoes_renderizadas"]]
+        assert textos == [s["texto"] for s in r2["secoes_renderizadas"]]
+        # e nenhum provider foi consultado no caminho
+        assert ai_flows.polish_narrative_llm(b1) is None
+
+
 # ---- segunda barreira pós-render (_rendered_free_digits) --------------------
 
 def test_rendered_free_digits_zero_on_deterministic_render():
@@ -373,6 +394,84 @@ def test_rendered_free_digits_flags_unbound_number():
     }
     # '10,00' veio de binding (ok); '42' não → 1 dígito... na verdade '4' e '2'
     assert documents._rendered_free_digits(rendered) == 2
+
+
+# ---- verificador numérico pós-geração (verify_rendered_number_lineage) -------
+
+def test_verify_lineage_marks_unbound_number_with_position():
+    """Aceite R32: número na narrativa deve existir no DAG ou ser marcado —
+    o verificador devolve secao_id+trecho+pos de cada cifra sem linhagem."""
+    rendered = {
+        "secoes_renderizadas": [
+            {"secao_id": "cap", "titulo": "t",
+             "texto": "VPL de R$ 10,00 com folga de 42 meses e 7 dias"},
+            {"secao_id": "ok", "titulo": "t2", "texto": "Sem cifras livres."},
+        ],
+        "bindings": [
+            {"secao_id": "cap", "token": "{{KPI:a.b}}", "kind": "KPI",
+             "key": "a.b", "valor": 10.0, "rendered": "R$ 10,00"}
+        ],
+    }
+    marks = documents.verify_rendered_number_lineage(rendered)
+    assert [(m["secao_id"], m["trecho"]) for m in marks] == [
+        ("cap", "42"), ("cap", "7"),
+    ]
+    assert all(m["pos"] >= 0 for m in marks)
+
+
+def test_verify_lineage_empty_when_every_number_is_dag_bound():
+    result, inp = _result_and_inputs()
+    for kind in ("carta_consulta", "definitivo"):
+        bundle = ai_flows.compose_narrative_tokens(kind)
+        rendered = ai_flows.render_narrative(bundle, result, dataclasses.asdict(inp))
+        assert documents.verify_rendered_number_lineage(rendered) == []
+
+
+def _forged_polished_bundle(original):
+    """Bundle 'polido' corrompido que passou a camada 1: injeta cifra livre
+    fora de token numa única seção — o que a segunda barreira existe para
+    bloquear."""
+    secoes = []
+    for s in original.secoes:
+        texto = s.texto_tokens
+        if "ICSD" in texto or "VPL" in texto:
+            texto = texto + " Avaliação independente estima VPL de R$ 999.999,00."
+        secoes.append(ai_flows.NarrativeSection(
+            secao_id=s.secao_id, titulo=s.titulo,
+            texto_tokens=texto, polished=True,
+        ))
+    return ai_flows.NarrativeBundle(kind=original.kind, secoes=secoes,
+                                    engine="openrouter:forged")
+
+
+def test_memorial_reverts_and_marks_polished_render_with_unbound_digit(monkeypatch):
+    """E2E da 2ª barreira: render polido com número inventado → memorial
+    reverte ao determinístico e marca o bloqueio na trilha de auditoria;
+    a cifra inventada jamais aparece no documento."""
+    monkeypatch.setattr(
+        ai_flows, "polish_narrative_llm",
+        lambda bundle: _forged_polished_bundle(bundle),
+    )
+    result, inp = _result_and_inputs()
+    html = documents._memorial_ia_html(result, inp)
+    assert "prosa polida" not in html
+    assert "999.999" not in html
+    assert "polimento revertido" in html
+    assert "1 cifra(s) fora do grafo bloqueada(s)" in html
+    assert "cifras ligadas ao cálculo real" in html
+
+
+def test_pdf_lines_reverts_and_marks_polished_render_with_unbound_digit(monkeypatch):
+    monkeypatch.setattr(
+        ai_flows, "polish_narrative_llm",
+        lambda bundle: _forged_polished_bundle(bundle),
+    )
+    result, inp = _result_and_inputs()
+    corpo = "\n".join(documents._pdf_lines(result, inp, definitivo=True))
+    assert "MEMORIAL TECNICO (IA)" in corpo
+    assert "prosa polida" not in corpo
+    assert "999.999" not in corpo
+    assert "polimento revertido" in corpo
 
 
 # ---- integração documents (memorial HTML + PDF lines) ------------------------
