@@ -1675,6 +1675,49 @@ def _garantias_html(
     return "".join(partes)
 
 
+_UNBOUND_NUMBER_RE = re.compile(r"\d+(?:[.,]\d+)*")
+
+
+def _residual_sections(rendered: Dict[str, Any]) -> List[Tuple[str, str]]:
+    """Texto de cada seção renderizada após subtrair os valores ligados pelo
+    grafo: valores ``rendered`` dos ``bindings`` (na ordem), tokens residuais
+    ``{{…}}`` não resolvidos e literais normativos allowlistados. O que sobra
+    é prosa sem linhagem de cálculo."""
+    from src import guardrails
+
+    by_sec: Dict[str, List[str]] = {}
+    for b in rendered.get("bindings") or []:
+        by_sec.setdefault(b.get("secao_id"), []).append(str(b.get("rendered", "")))
+    out: List[Tuple[str, str]] = []
+    for s in rendered.get("secoes_renderizadas") or []:
+        residual = str(s.get("texto", ""))
+        for val in by_sec.get(s.get("secao_id"), []):
+            if val:
+                residual = residual.replace(val, "", 1)
+        residual = guardrails.strip_normative_literals(guardrails.TOKEN_RE.sub(" ", residual))
+        out.append((s.get("secao_id"), residual))
+    return out
+
+
+def verify_rendered_number_lineage(rendered: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Verificador numérico pós-geração (camada render — FILA-NARR-01/R32):
+    todo número impresso na narrativa deve existir no DAG, i.e. ter chegado ao
+    texto via ``bindings`` de um token ``{{NODE:}}/{{KPI:}}/{{REF:}}``.
+
+    Extrai de cada seção os trechos numéricos remanescentes no residual
+    pós-subtração e os marca ``{"secao_id", "trecho", "pos"}`` — mesma forma
+    das infrações de ``guardrails.scan_numeric_leaks``. Lista vazia = toda
+    cifra tem linhagem ao grafo; trechos retornados são cifras sem linhagem
+    (número inventado) a bloquear/auditar. O valor do trecho nunca é ecoado
+    em documentos — usar apenas a contagem ou a posição na trilha.
+    """
+    marks: List[Dict[str, Any]] = []
+    for sec_id, residual in _residual_sections(rendered):
+        for m in _UNBOUND_NUMBER_RE.finditer(residual):
+            marks.append({"secao_id": sec_id, "trecho": m.group(0), "pos": m.start()})
+    return marks
+
+
 def _rendered_free_digits(rendered: Dict[str, Any]) -> int:
     """Segunda barreira pós-render (Numeric Leak Detector estendido): conta
     dígitos no texto final que NÃO vieram de um binding do grafo — remove de
@@ -1685,22 +1728,15 @@ def _rendered_free_digits(rendered: Dict[str, Any]) -> int:
     O detector clássico ``scan_numeric_leaks`` (R$/%) não basta aqui porque o
     texto renderizado já contém os números legítimos vindos do DAG; esta versão
     subtrai exatamente o que foi ligado e rejeita qualquer dígito remanescente.
+    Conta dígitos individuais (compat) somando os trechos marcados por
+    ``verify_rendered_number_lineage``.
     """
     import re as _re
-    from src import guardrails
 
-    by_sec: Dict[str, List[str]] = {}
-    for b in rendered.get("bindings") or []:
-        by_sec.setdefault(b.get("secao_id"), []).append(str(b.get("rendered", "")))
-    total = 0
-    for s in rendered.get("secoes_renderizadas") or []:
-        residual = str(s.get("texto", ""))
-        for val in by_sec.get(s.get("secao_id"), []):
-            if val:
-                residual = residual.replace(val, "", 1)
-        residual = guardrails.strip_normative_literals(guardrails.TOKEN_RE.sub(" ", residual))
-        total += len(_re.findall(r"\d", residual))
-    return total
+    return sum(
+        len(_re.findall(r"\d", m["trecho"]))
+        for m in verify_rendered_number_lineage(rendered)
+    )
 
 
 def _memorial_ia_html(result: Dict[str, Any], inp: Any, kind: str = "carta_consulta") -> str:
@@ -1715,16 +1751,19 @@ def _memorial_ia_html(result: Dict[str, Any], inp: Any, kind: str = "carta_consu
     import dataclasses
     from src import ai_flows
 
+    unbound_markers: List[Dict[str, Any]] = []
     try:
         bundle = ai_flows.compose_narrative_tokens(kind=kind)
         polished = ai_flows.polish_narrative_llm(bundle)
         used = polished or bundle
         rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
-        if polished is not None and _rendered_free_digits(rendered) > 0:
-            # Cifra sem binding no texto polido → reverte tudo p/ determinístico
-            used = bundle
-            polished = None
-            rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
+        if polished is not None:
+            unbound_markers = verify_rendered_number_lineage(rendered)
+            if unbound_markers:
+                # Cifra sem binding no texto polido → reverte tudo p/ determinístico
+                used = bundle
+                polished = None
+                rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
     except Exception as exc:  # narrativa nunca quebra o documento
         return f'<div class="alert">Memorial técnico indisponível nesta avaliação ({_esc(exc)}).</div>'
     secoes = rendered.get("secoes_renderizadas") or []
@@ -1747,6 +1786,11 @@ def _memorial_ia_html(result: Dict[str, Any], inp: Any, kind: str = "carta_consu
         rodape = "prosa polida pelo assistente de análise — " + rodape
     if leaks:
         rodape += f" · {len(leaks)} cifra(s) fora do grafo"
+    if unbound_markers:
+        # marcação do bloqueio (R32): só a contagem — o valor inventado
+        # nunca é ecoado no documento
+        rodape += (f" · polimento revertido — {len(unbound_markers)} "
+                   "cifra(s) fora do grafo bloqueada(s)")
     if unresolved:
         rodape += f" · tokens não resolvidos: {', '.join(unresolved)}"
     parts.append(
@@ -3282,11 +3326,14 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         polished = ai_flows.polish_narrative_llm(bundle)
         used = polished or bundle
         rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
-        if polished is not None and _rendered_free_digits(rendered) > 0:
-            # segunda barreira: cifra sem linhagem → bundle determinístico
-            used = bundle
-            polished = None
-            rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
+        unbound_markers: List[Dict[str, Any]] = []
+        if polished is not None:
+            unbound_markers = verify_rendered_number_lineage(rendered)
+            if unbound_markers:
+                # segunda barreira: cifra sem linhagem → bundle determinístico
+                used = bundle
+                polished = None
+                rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
         secoes = rendered.get("secoes_renderizadas") or []
         if secoes:
             lines.append("")
@@ -3308,6 +3355,9 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 rodape = "prosa polida pelo assistente de analise | " + rodape
             if leaks:
                 rodape += f" | {len(leaks)} cifra(s) fora do grafo"
+            if unbound_markers:
+                rodape += (f" | polimento revertido — {len(unbound_markers)} "
+                           "cifra(s) fora do grafo bloqueada(s)")
             if unres:
                 rodape += f" | tokens nao resolvidos: {', '.join(unres)}"
             lines.append("")
