@@ -1,6 +1,6 @@
 # Relatório de Paridade — Corpus Strangler Python×Java
 
-- Gerado em: `2026-12-02T01:25:12+00:00`
+- Gerado em: `2026-12-03T06:26:42+00:00`
 - Corpus: `tests/parity/strangler_corpus.jsonl` — 5150 casos (sha256 `cc03be7a0b454322…`)
 - Kinds: `{"preset": 10, "boundary_edge": 25, "sign_inversion": 10, "hypothesis_random": 4105, "jqwik_random": 1000}`
 - Java: mvn — 3705/5150 casos avaliados (1445 erros de motor)
@@ -15,12 +15,12 @@
 ## Gate de cutover (GitHub Scientist)
 
 - Janela sustentada: **0 dias** (mínimo 7d, alvo conservador 14d)
-- Histórico: 5 runs / 0 dias verdes
+- Histórico: 6 runs / 0 dias verdes
 - **Corte elegível: NÃO**
 
   - paridade financeira 53.1905% < 100% (69910 diffs)
   - paridade geral 50.1079% < 99.99% (46250 diffs)
-  - janela sustentada 0d < 7d (evidência acumulada de 0 dias verdes em 5 runs)
+  - janela sustentada 0d < 7d (evidência acumulada de 0 dias verdes em 6 runs)
 
 ## Erros do motor Java
 

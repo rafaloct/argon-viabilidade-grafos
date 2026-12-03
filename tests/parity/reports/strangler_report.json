@@ -17,9 +17,9 @@
   },
   "java_runtime": {
     "mode": "mvn",
-    "latency_s": 534.83,
-    "log_tail": "strangler harness: 3705 casos ok, 1445 erros -> /tmp/strangler_java_metrics_4v3xayrq.jsonl",
-    "out": "/tmp/strangler_java_metrics_4v3xayrq.jsonl",
+    "latency_s": 529.04,
+    "log_tail": "strangler harness: 3705 casos ok, 1445 erros -> /tmp/strangler_java_metrics_tvabh8sj.jsonl",
+    "out": "/tmp/strangler_java_metrics_tvabh8sj.jsonl",
     "errors": 1445,
     "error_reasons": {
       "IndexOutOfBoundsException: Index 6 out of bounds for length 6": 1445
@@ -1740,7 +1740,7 @@
       "diffs": 12670
     }
   },
-  "generated_at": "2026-12-02T01:25:12+00:00",
+  "generated_at": "2026-12-03T06:26:42+00:00",
   "gate": {
     "financial_100": false,
     "general_gte_99_99": false,
@@ -1751,19 +1751,19 @@
     "reasons": [
       "paridade financeira 53.1905% < 100% (69910 diffs)",
       "paridade geral 50.1079% < 99.99% (46250 diffs)",
-      "janela sustentada 0d < 7d (evidência acumulada de 0 dias verdes em 5 runs)"
+      "janela sustentada 0d < 7d (evidência acumulada de 0 dias verdes em 6 runs)"
     ],
     "history_span": {
-      "runs": 5,
-      "days_covered": 5,
+      "runs": 6,
+      "days_covered": 6,
       "green_days": 0,
       "first_run": "2026-11-27",
-      "last_run": "2026-12-02"
+      "last_run": "2026-12-03"
     }
   },
   "history_entry": {
-    "run_at": "2026-12-02T01:25:12+00:00",
-    "date": "2026-12-02",
+    "run_at": "2026-12-03T06:26:42+00:00",
+    "date": "2026-12-03",
     "cases": 3705,
     "financial_pct": "53.1905",
     "general_pct": "50.1079",
