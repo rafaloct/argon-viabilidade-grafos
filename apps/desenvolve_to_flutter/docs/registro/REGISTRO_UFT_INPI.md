@@ -7,8 +7,7 @@ protocolo, registro, DOI ou ISBN existentes.
 - Título: Desenvolve TO — Viabilidade de Crédito Rural (FNO)
 - Idealizador: Rafael Luciano da Silva
 - Autores (indicados por Rafael em 25/12/2026): Rafael Luciano da
-  Silva, Cleiton [CONFIRMAR nome completo], Juliana [CONFIRMAR nome
-  completo]
+  Silva, Cleiton Milagres e Juliana Aguiar Melo
 - Vínculo de cada autor (UFT, TrioVia, outro): [CONFIRMAR]
 - Percentuais de autoria/participação: [CONFIRMAR]
 - Titularidade (TrioVia, UFT, pessoas físicas ou cotitularidade):
@@ -65,7 +64,8 @@ Apoio à análise; não promete aprovação de crédito.
 ## Checklist antes de submeter
 - [ ] Titularidade e cessão de direitos definidas por escrito
 - [x] Autores indicados por Rafael (25/12/2026)
-- [ ] Nomes completos, vínculos e percentuais [CONFIRMAR]
+- [x] Nomes completos dos autores
+- [ ] Vínculos e percentuais [CONFIRMAR]
 - [ ] Manual do usuário e descrição técnica final
 - [x] Código-fonte de referência congelado por tag + hash (v0.1.1)
 - [ ] Canal UFT (NIT/INOVATO) e/ou INPI e-Software escolhidos por Rafael
