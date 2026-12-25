@@ -4,7 +4,8 @@ Sessão: JWT emitido pelo Supabase Auth (e-mail/senha). O backend valida o
 token em ``/auth/v1/user`` e busca o papel do operador na tabela
 ``operadores`` com **service_role** (a tabela não é legível por ``anon`` —
 AUD-CONF-05); sem a chave privilegiada, o JWT do próprio operador
-(``authenticated``) é o fallback, coberto pela policy ``operadores_api``.
+(``authenticated``) é o fallback: a policy ``operadores_le_propria_linha``
+(migration 019) deixa cada operador ler só a própria linha.
 Os dados de processos são acessados com o **JWT do próprio operador**
 (RLS authenticated) — não mais com a chave anon.
 
@@ -96,7 +97,7 @@ def require_role(min_role: str):
         client = base.with_token(token)
         # AUD-CONF-05: 'operadores' não é mais legível por anon — a consulta
         # de papel usa service_role quando configurada; sem a chave, o JWT do
-        # próprio operador (authenticated) basta via policy operadores_api.
+        # próprio operador (authenticated) basta: ele lê a própria linha.
         lookup = db.get_service_role_client() or client
         try:
             ops = lookup.select("operadores", {
