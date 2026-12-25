@@ -158,7 +158,9 @@ def test_toda_rota_com_registro_persistido_exige_papel():
     sem id ficam de fora: calculam só sobre o corpo enviado por quem chama."""
     vistas, abertas = set(), set()
     for r in _rotas(app.routes):
-        persistida = "_id}" in r.path or r.path in {"/proposals", "/processos"}
+        # /intake grava proposta com CNPJ/CPF (migration 020 em produção):
+        # escrita persistida também nasce fechada, não só leitura por id.
+        persistida = "_id}" in r.path or r.path in {"/proposals", "/processos", "/intake"}
         if not persistida:
             continue
         for metodo in r.methods - {"HEAD", "OPTIONS"}:
