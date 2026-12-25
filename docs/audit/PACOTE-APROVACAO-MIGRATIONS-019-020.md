@@ -1,6 +1,7 @@
 # Pacote de aprovação: migrations 019 e 020 em produção
 
 **Situação:** nada aplicado. Depende do sim do Rafael, separado para cada uma.
+Qualquer acesso ao banco de produção, inclusive só leitura, também depende dele.
 **Banco:** Supabase do Desenvolve TO (produção). **Preparado em:** 2026-12-25.
 
 ## O que decidir
@@ -12,6 +13,19 @@
 | Recomendação | Aplicar já | Esperar o #135 e a decisão sobre o `/intake` |
 | Depende de deploy | Não | Sim, do #135 no ar |
 | Apaga dados | Não | Não |
+
+## De onde vem a evidência
+
+| Afirmação | Fonte |
+|:--|:--|
+| Regras abertas em `operadores`, processos e anexos; `anon` lê `operadores` | Leitura do catálogo de produção em 2026-12-25, antes de o acesso ser suspenso |
+| `proposals` e `proposal_documents` não existem | Mesma leitura, mais o 502 no log da aplicação |
+| 1 conta, 1 operador ativo, 3 processos | Mesma leitura, só contagens |
+| Cadastro aberto (e-mail e Google) | Configuração pública do Supabase Auth, 2026-12-25 |
+| Conta nova vira `admin`; a 019 bloqueia; as reversões funcionam | Reprodução em Postgres 16 local |
+
+**Não conferido:** a lista exata de permissões por tabela, se a conta existente é a
+do operador ativo e se algo mudou desde a leitura. Isso é o passo 2, dentro da aprovação.
 
 ## 019
 
@@ -65,15 +79,16 @@ vazias; com qualquer proposta gravada, para com erro e não apaga nada.
 
 ## Ordem de execução
 
-1. Rafael aprova a 019.
-2. Guardar o retrato das regras e permissões atuais (só leitura) e conferir que as
-   regras ainda são as descritas aqui. Se diferirem, parar.
+1. Rafael aprova a 019. O sim cobre os passos 2 a 4 e, se preciso, a reversão.
+2. Conferência em produção, só leitura: guardar regras e permissões atuais e
+   confirmar que o operador ativo corresponde a uma conta. Se algo diferir deste
+   pacote, parar sem aplicar e avisar.
 3. Aplicar a 019 em uma transação.
 4. Rodar `supabase/verificacao/019.sql`: todas as linhas com `ok = true`.
 5. Teste de uso: Rafael entra, abre um processo e um anexo.
 6. #135 mesclado e no ar: `/proposals` sem login responde 401.
-7. Rafael decide sobre o `/intake` e aprova a 020.
-8. Aplicar a 020 em uma transação e rodar `supabase/verificacao/020.sql`.
+7. Rafael decide sobre o `/intake` e aprova a 020. O sim cobre os passos 8 e 9.
+8. Confirmar que as tabelas ainda não existem. Aplicar a 020 em uma transação e rodar `supabase/verificacao/020.sql`.
 9. `/proposals` com login responde 200 com lista vazia; sem login, 401.
 
 Falhou o passo 4 ou o 5: reverter a 019 e avisar.
@@ -93,5 +108,5 @@ SHA-256 dos arquivos a aprovar (se mudarem, a aprovação não vale):
 
 ## Como aprovar
 
-- "Aprovo aplicar a 019 em produção."
-- "Aprovo aplicar a 020 em produção, com o `/intake` aberto" ou "com login".
+- "Aprovo conferir e aplicar a 019 em produção."
+- "Aprovo conferir e aplicar a 020 em produção, com o `/intake` aberto" ou "com login".
