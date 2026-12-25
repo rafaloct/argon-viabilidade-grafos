@@ -1,6 +1,7 @@
 # Proposta: acesso separado por projeto (#112)
 
-**Situação:** PR #139 em rascunho. Nada aplicado no banco, mesclado ou publicado.
+**Situação:** migration 021 aplicada em produção em 2026-12-25 21:32 UTC, com aprovação do
+Rafael. O código da API (PR #139) segue em rascunho, sem mesclar nem publicar.
 **Exige:** a migration 019, já em produção. Não exige as 011–018 nem a 020.
 
 ## O problema
@@ -42,7 +43,7 @@ Ao devolver o processo à fila, o operador perde o acesso ao projeto.
 2. **Projeto sem processo:** só a gestão o abre e só ela cria processo sobre ele.
 3. **Fila:** qualquer pessoa da equipe pode assumir e, com isso, ver o projeto.
 
-Aplicar a 021 em produção e mesclar continuam dependendo de aprovação própria.
+Mesclar o código continua dependendo de aprovação própria.
 
 ## Riscos
 
@@ -71,3 +72,15 @@ Aplicar a 021 em produção e mesclar continuam dependendo de aprovação própr
 Postgres 16 descartável, passando pelas funções reais da API: a própria operadora vê, a
 colega não; fila; assumir e devolver; gestão; arquivos; tentativa de tomar processo ou
 se dar posse; reaplicar e reverter. Um controle mostra o comportamento atual, sem a 021.
+
+## Registro da aplicação da 021
+
+- **Aplicação:** histórico `20261225213209`, SHA-256 `2915fb40…8841`, igual ao arquivo. O
+  cabeçalho dele ainda diz "não aplicada"; não foi editado para manter o hash.
+- **Linhas:** 1 operador, 615 projetos, 3 processos, 11 movimentações, 1 anexo e 1 arquivo,
+  iguais antes e depois; 1 posse criada.
+- **Admin (simulado no banco):** vê tudo, e os 3 processos já trazem o projeto.
+- **Conta sem vínculo (simulada):** zero linhas em tudo e sem permissão em propostas.
+- **Falta:** as 11 rotas de dossiê só conferem a posse depois do deploy do #139.
+- **Reversão:** `supabase/rollback/021_reverter.sql` não devolve a `anon` a permissão de
+  leitura em `projects`, que já não retornava nenhuma linha.
