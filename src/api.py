@@ -4176,7 +4176,7 @@ def intake(body: IntakeRequest) -> dict:
     }
 
 
-@app.get("/proposals")
+@app.get("/proposals", dependencies=[Depends(auth.require_role("leitor"))])
 def list_proposals(
     status: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=200),
@@ -4194,7 +4194,7 @@ def list_proposals(
     return {"total": len(rows), "proposals": rows}
 
 
-@app.get("/proposals/{proposal_id}")
+@app.get("/proposals/{proposal_id}", dependencies=[Depends(auth.require_role("leitor"))])
 def get_proposal(proposal_id: str) -> dict:
     client = db.get_client()
     if client is None:
@@ -4211,7 +4211,7 @@ def get_proposal(proposal_id: str) -> dict:
     return {"proposal": rows[0], "documents": docs}
 
 
-@app.get("/proposals/{proposal_id}/checklist")
+@app.get("/proposals/{proposal_id}/checklist", dependencies=[Depends(auth.require_role("leitor"))])
 def proposal_checklist(proposal_id: str) -> dict:
     """E3 — checklist documental da proposta (classificação persistida + catálogo)."""
     client = db.get_client()
