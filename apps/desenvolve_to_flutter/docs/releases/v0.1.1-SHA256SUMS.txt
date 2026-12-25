@@ -1,0 +1,6 @@
+# Desenvolve TO v0.1.1 — integridade
+# Commit da tag v0.1.1: 2432471729d3e015f7d33158063854fbaff0e6bf
+# Árvore git do commit: a7746f34f5b8a68270f2d5da1ee226e8a52f09b9
+# Árvore git de apps/desenvolve_to_flutter: 010bc84f30afa5ba5d6352ac57010f31258a2699
+# O hash de árvore git é reprodutível: git rev-parse 'v0.1.1:apps/desenvolve_to_flutter'
+63eb962317e56ced42c6031182225c487725326c93b4708b222ed6b934736c37  desenvolve_to_flutter-v0.1.1-src.tar.gz
