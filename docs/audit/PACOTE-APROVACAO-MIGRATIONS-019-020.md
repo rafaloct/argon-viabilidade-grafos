@@ -1,7 +1,8 @@
 # Pacote de aprovação: migrations 019 e 020 em produção
 
-**Situação:** nada aplicado. Depende do sim do Rafael, separado para cada uma.
-Qualquer acesso ao banco de produção, inclusive só leitura, também depende dele.
+**Situação:** 019 **aplicada em 2026-12-25 18:08 UTC**, com aprovação do Rafael
+(evidência no fim). 020 **não aplicada**: depende de sim separado. Qualquer acesso
+ao banco de produção, inclusive só leitura, também depende dele.
 **Banco:** Supabase do Desenvolve TO (produção). **Preparado em:** 2026-12-25.
 
 ## O que decidir
@@ -110,3 +111,24 @@ SHA-256 dos arquivos a aprovar (se mudarem, a aprovação não vale):
 
 - "Aprovo conferir e aplicar a 019 em produção."
 - "Aprovo conferir e aplicar a 020 em produção, com o `/intake` aberto" ou "com login".
+
+## Registro da aplicação da 019
+
+| | Antes | Depois |
+|:--|:--|:--|
+| Conta logada em `operadores` | Lia e gravava tudo | Lê só a própria linha |
+| Sem login nas 4 tabelas | Tinha permissões; lia `operadores` | Nenhuma permissão |
+| Processos, anexos e arquivos | Qualquer conta logada | Só operador ativo, por papel |
+| Linhas (operadores, processos, movimentações, anexos) | 1, 3, 11, 1 | 1, 3, 11, 1 |
+
+- **Conferência:** regras iguais às do pacote; 1 admin ativo, ligado à única conta;
+  nenhuma conta sem vínculo.
+- **Aplicação:** SHA-256 do arquivo igual ao aprovado; histórico do banco
+  `20261225180817 019_operadores_sem_autopromocao`.
+- **Verificação:** `supabase/verificacao/019.sql` com 12 de 12 em `true`.
+- **Autopromoção:** `EXPLAIN INSERT` em `operadores` como conta logada, em transação
+  só leitura: `42501 permission denied for table operadores`.
+- **Conta fictícia sem vínculo:** nível 0 e zero linhas nas 4 tabelas e no bucket.
+- **Operador real (simulado no banco):** nível 4, com acesso aos 3 processos e ao anexo.
+- **API pública do Supabase sem login:** 401 nas 4 tabelas.
+- **Pendente:** passo 5, o teste de uso do Rafael na tela.
