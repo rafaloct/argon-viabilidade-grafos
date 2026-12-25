@@ -1,0 +1,97 @@
+# Pacote de aprovação: migrations 019 e 020 em produção
+
+**Situação:** nada aplicado. Depende do sim do Rafael, separado para cada uma.
+**Banco:** Supabase do Desenvolve TO (produção). **Preparado em:** 2026-12-25.
+
+## O que decidir
+
+| | 019: fechar a autopromoção | 020: criar as tabelas de propostas |
+|:--|:--|:--|
+| Resolve | Conta nova virar `admin` e ler processos | 502 em `/proposals`; `/intake` não grava |
+| Urgência | Alta | Normal |
+| Recomendação | Aplicar já | Esperar o #135 e a decisão sobre o `/intake` |
+| Depende de deploy | Não | Sim, do #135 no ar |
+| Apaga dados | Não | Não |
+
+## 019
+
+**Hoje.** O cadastro no Supabase Auth está aberto (e-mail e Google) e as regras do
+banco tratam qualquer conta logada como equipe. Uma conta nova pode gravar a
+própria linha em `operadores` como `admin`. Além disso, a lista de operadores é
+legível sem login. O furo foi reproduzido em Postgres local, não em produção.
+
+**Muda.**
+- `operadores`: cada um lê só a própria linha; cadastro só pelo backend ou pelo painel.
+- Processos, movimentações, anexos e arquivos: só operador ativo, com os mesmos
+  papéis mínimos que a API já exige.
+- Processos e linha do tempo deixam de poder ser apagados por conta logada.
+
+**Risco.** Se algum operador real estiver sem linha ativa em `operadores`, perde o
+acesso aos processos; a API já o recusa hoje pelo mesmo motivo. Ferramenta que use
+a chave pública direto nessas tabelas para de funcionar; no repositório não há nenhuma,
+mas os workflows do n8n não foram conferidos.
+
+**Reverter.** `supabase/rollback/019_reverter.sql`. Devolve as regras anteriores
+e **reabre o furo**; não devolve o acesso sem login. Só para o caso de a equipe
+ficar sem acesso.
+
+**Se esperar.** O furo continua aberto. Na leitura de 2026-12-25 havia 1 conta e 1
+operador, ou seja, nenhum sinal de conta estranha naquele momento; isso não prova que
+nunca houve. Paliativo sem mexer nas regras: desligar o cadastro de novas contas
+no painel do Supabase. Ele impede conta nova, mas não fecha a leitura sem login de
+`operadores`.
+
+## 020
+
+**Hoje.** `proposals` e `proposal_documents` não existem em produção. Por isso
+`GET /proposals` dá 502 e `POST /intake` não consegue gravar.
+
+**Muda.** Cria as duas tabelas, com acesso só pelo backend, e a coluna `municipio`,
+que a API já envia. Tira de `anon` a escrita automática em tabelas futuras.
+
+**Risco.**
+- **Antes do #135**, `/proposals` não exige login: criar a tabela tornaria CNPJ/CPF
+  e telefone públicos assim que houvesse proposta. Por isso a ordem é obrigatória.
+- **`POST /intake` não exige login.** Com a tabela criada, qualquer pessoa passa a
+  poder gravar propostas, com dado pessoal real. É decisão de produto e LGPD: manter
+  aberto como formulário público, com limite de uso e aviso de privacidade, ou exigir
+  login.
+
+**Reverter.** `supabase/rollback/020_reverter.sql`. Remove as tabelas só se estiverem
+vazias; com qualquer proposta gravada, para com erro e não apaga nada.
+
+**Se esperar.** Nada vaza. A tela de propostas segue com erro e nenhuma proposta
+é gravada.
+
+## Ordem de execução
+
+1. Rafael aprova a 019.
+2. Guardar o retrato das regras e permissões atuais (só leitura) e conferir que as
+   regras ainda são as descritas aqui. Se diferirem, parar.
+3. Aplicar a 019 em uma transação.
+4. Rodar `supabase/verificacao/019.sql`: todas as linhas com `ok = true`.
+5. Teste de uso: Rafael entra, abre um processo e um anexo.
+6. #135 mesclado e no ar: `/proposals` sem login responde 401.
+7. Rafael decide sobre o `/intake` e aprova a 020.
+8. Aplicar a 020 em uma transação e rodar `supabase/verificacao/020.sql`.
+9. `/proposals` com login responde 200 com lista vazia; sem login, 401.
+
+Falhou o passo 4 ou o 5: reverter a 019 e avisar.
+
+## Prova
+
+`tests/test_rls_postgres_real.py`, em Postgres 16 descartável: o furo antes, o
+bloqueio depois, cada papel, e o ciclo aplicar, verificar e reverter das duas.
+O teste imita o Supabase com um esqueleto mínimo; não é uma cópia do banco real.
+
+SHA-256 dos arquivos a aprovar (se mudarem, a aprovação não vale):
+
+```
+512b17e4f0032b321ac7f936469c0e295bd1a7281fcc7600b113b3e605453d95  019_operadores_sem_autopromocao.sql
+3e0e36e24106864f166edac5590144ff011517a53a23368054304ce4210cace8  020_proposals_acesso_restrito.sql
+```
+
+## Como aprovar
+
+- "Aprovo aplicar a 019 em produção."
+- "Aprovo aplicar a 020 em produção, com o `/intake` aberto" ou "com login".

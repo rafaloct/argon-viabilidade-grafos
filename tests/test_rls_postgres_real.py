@@ -264,3 +264,57 @@ def test_intake_grava_e_proposals_le(com_propostas, monkeypatch, auth_ok):
 def test_propostas_so_pelo_backend(com_propostas, tabela, role, uid):
     conn, _ = com_propostas
     assert _como(conn, role, uid, f"SELECT 1 FROM {G}.{tabela}") is None
+
+
+# ---------------------------------------------------------------------------
+# Pacote de aplicação: verificação e reversão também são provadas
+# ---------------------------------------------------------------------------
+
+SUPABASE = MIGRATIONS.parent
+
+
+def _sql(caminho):
+    return (SUPABASE / caminho).read_text(encoding="utf-8")
+
+
+def _reprovadas(conn, numero):
+    return [nome for nome, ok in conn.execute(_sql(f"verificacao/{numero}.sql")).fetchall() if ok is not True]
+
+
+def _policies(conn):
+    return conn.execute(
+        "SELECT schemaname, tablename, policyname, roles::text, cmd, qual, with_check FROM pg_policies "
+        "WHERE NOT 'anon' = ANY (roles) ORDER BY 1, 2, 3").fetchall()
+
+
+@pytest.fixture()
+def banco_atual():
+    yield from _banco([])
+
+
+def test_019_verifica_e_reverte(banco_atual):
+    conn, _ = banco_atual
+    antes = _policies(conn)
+    assert _reprovadas(conn, "019")
+    _aplica(conn, ["019"])
+    assert _reprovadas(conn, "019") == []
+    conn.execute(_sql("rollback/019_reverter.sql"))
+    assert _policies(conn) == antes
+    assert _como(conn, "authenticated", PAPEIS["operador"], f"SELECT 1 FROM {G}.processos") == 1
+
+
+def test_020_verifica_e_reverte_so_vazia(banco_atual):
+    import psycopg
+
+    conn, _ = banco_atual
+    assert _reprovadas(conn, "020")
+    _aplica(conn, ["020"])
+    assert _reprovadas(conn, "020") == []
+    conn.execute(f"INSERT INTO {G}.proposals (titulo) VALUES ('sintética')")
+    with pytest.raises(psycopg.errors.RaiseException):
+        conn.execute(_sql("rollback/020_reverter.sql"))
+    conn.execute("ROLLBACK")
+    assert conn.execute(f"SELECT count(*) FROM {G}.proposals").fetchone()[0] == 1
+    conn.execute(f"DELETE FROM {G}.proposals")
+    conn.execute(_sql("rollback/020_reverter.sql"))
+    assert conn.execute(f"SELECT to_regclass('{G}.proposals')").fetchone()[0] is None
