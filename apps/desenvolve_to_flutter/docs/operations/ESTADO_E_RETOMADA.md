@@ -10,6 +10,14 @@ Data: 2026-12-25. Conferir issues/PRs/pipelines atuais antes de agir.
 - Lattes de Rafael: software sem registro salvo em 24/12/2026,
   TrioVia/sem financiamento externo.
 - Este repo: migração Flutter com motor FNO testado e CI GitLab tailnet.
+- PR #131 mesclado na main em 2026-12-25 (`8904d21`), pipeline GitLab
+  3246639282 success; tag/release `v0.1.0`. Repo errado
+  `rafaloct/desenvolve-to-triovia` arquivado (não apagado).
+- Atenção: AGENTS.md raiz registra autodeploy Dokploy `main` →
+  produção; merge na main pode disparar deploy. Próximas fatias em PR
+  draft até decisão de Rafael sobre esse acoplamento.
+- Fatia exportação: memorial JSON/CSV puro e testado
+  (`lib/exportacao.dart`); e-FNO/BASA oficial e PDF seguem pendentes.
 
 ## Não migrado ainda (fatias seguintes)
 1. Grafo de trilhas navegável (Cytoscape → Flutter) com fontes oficiais.

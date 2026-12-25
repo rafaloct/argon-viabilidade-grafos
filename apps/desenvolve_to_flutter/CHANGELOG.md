@@ -1,5 +1,11 @@
 # Changelog — Desenvolve TO
 
+## Não lançado
+- Exportação do memorial de viabilidade em JSON estruturado e CSV
+  ano a ano, determinística e testada, com o mesmo SHA-256 do memorial.
+- Estado/retomada atualizado: PR #131 mesclado, release v0.1.0, repo
+  errado arquivado e alerta de autodeploy da main.
+
 ## 0.1.0+1 — 2026-12-25
 - Scaffold Flutter (web + Android `org.triovia.desenvolveto`) da migração.
 - Motor FNO puro e testado: parcela Price com carência, ICSD, VPL, TIR,
