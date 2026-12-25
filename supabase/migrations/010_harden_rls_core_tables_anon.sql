@@ -44,5 +44,3 @@ REVOKE INSERT, UPDATE, DELETE, TRUNCATE
 -- 003_proposals_oficina.sql (ainda não aplicadas) concedem DML a anon sem
 -- ENABLE ROW LEVEL SECURITY — se forem aplicadas, revisar os GRANTs antes.
 -- Os schemas fco_core/fco_core_staging já negam anon por ausência de GRANT.
-</content>
-</invoke>','file_path'" type="string"<|sep|>C:\Users\Usuario\Downloads\planilha_auto\argon-wt-develop\supabase\migrations\010_harden_rls_core_tables_anon.sql
