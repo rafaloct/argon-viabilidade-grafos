@@ -1,6 +1,6 @@
 # Proposta: acesso separado por projeto (#112)
 
-**Situação:** rascunho local. Nada aplicado, mesclado ou publicado.
+**Situação:** PR #139 em rascunho. Nada aplicado no banco, mesclado ou publicado.
 **Exige:** a migration 019, já em produção. Não exige as 011–018 nem a 020.
 
 ## O problema
@@ -37,9 +37,8 @@ Ao devolver o processo à fila, o operador perde o acesso ao projeto.
 
 ## Decisões do Rafael
 
-1. **Quem vê o quê.** Recomendo a regra acima. "Tenant" na #112 pode também significar
-   separar *empresas clientes*; isso só faz sentido com uma segunda organização usando o
-   sistema e exigiria outra migration. Se for essa a intenção, a #112 não fecha com esta.
+1. **Quem vê o quê: decidido em 2026-12-25, entre colegas da equipe.** Vale a regra
+   acima. Separar empresas clientes fica fora da #112 até haver uma segunda organização.
 2. **Projeto sem processo.** Projeto salvo pelo simulador não tem dono. Na proposta,
    só a gestão o abre e só ela cria processo sobre ele; hoje a API anuncia que qualquer
    operador pode criar. Alternativa: dar posse a quem salvou, o que exige login ao salvar.
