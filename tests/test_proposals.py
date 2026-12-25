@@ -119,7 +119,7 @@ def test_intake_sem_client_503(client, monkeypatch):
     assert resp.status_code == 503
 
 
-def test_get_proposal_checklist(client, monkeypatch):
+def test_get_proposal_checklist(client, monkeypatch, auth_ok):
     fake = FakeSupabase()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
     resp = client.get("/proposals/prop-1/checklist")
@@ -128,7 +128,7 @@ def test_get_proposal_checklist(client, monkeypatch):
     assert "classificacao" in data and "editais_candidatos" in data
 
 
-def test_get_proposal_404(client, monkeypatch):
+def test_get_proposal_404(client, monkeypatch, auth_ok):
     class Empty(FakeSupabase):
         def select(self, table, params=None):
             return []

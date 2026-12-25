@@ -40,7 +40,7 @@ verify-python:
   script:
     - pip install -q -r requirements-dev.txt
     - python -m src.cli --self-test > /dev/null
-    - pytest -q -x --ignore=tests/audit -p no:cacheprovider
+    - pytest -q -x -p no:cacheprovider
 
 .flutter:
   image: ghcr.io/gmeligio/flutter-web:3.50.4
