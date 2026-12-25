@@ -35,15 +35,14 @@ Ao devolver o processo à fila, o operador perde o acesso ao projeto.
 - `src/api.py`: as 11 rotas de dossiê passam a usá-la.
 - `supabase/rollback/021_reverter.sql`: volta às regras da 019 sem apagar dados.
 
-## Decisões do Rafael
+## Decisões do Rafael (2026-12-25)
 
-1. **Quem vê o quê: decidido em 2026-12-25, entre colegas da equipe.** Vale a regra
-   acima. Separar empresas clientes fica fora da #112 até haver uma segunda organização.
-2. **Projeto sem processo.** Projeto salvo pelo simulador não tem dono. Na proposta,
-   só a gestão o abre e só ela cria processo sobre ele; hoje a API anuncia que qualquer
-   operador pode criar. Alternativa: dar posse a quem salvou, o que exige login ao salvar.
-3. **Fila.** Qualquer operador pode assumir da fila e, com isso, ver o projeto.
-   Alternativa: só a gestão distribui.
+1. **Quem vê o quê:** separação entre colegas da equipe, pela regra acima. Separar
+   empresas clientes fica fora da #112 até haver uma segunda organização.
+2. **Projeto sem processo:** só a gestão o abre e só ela cria processo sobre ele.
+3. **Fila:** qualquer pessoa da equipe pode assumir e, com isso, ver o projeto.
+
+Aplicar a 021 em produção e mesclar continuam dependendo de aprovação própria.
 
 ## Riscos
 

@@ -536,3 +536,16 @@ def test_021_reverte_para_a_019(banco_atual):
     _aplica(conn, ["021"])
     conn.execute(_sql("rollback/021_reverter.sql"))
     assert [p for p in _policies(conn) if p[1] != "project_operadores"] == antes
+
+
+def test_operador_nao_abre_processo_sobre_projeto_sem_dono(separado):
+    """Projeto salvo sem processo é da gestão (decisão de 2026-12-25)."""
+    from src import processos
+
+    conn, _, donos = separado
+    solto = conn.execute(f"INSERT INTO {G}.projects (razao_social, municipio, setor) "
+                         "VALUES ('Solto', 'Palmas', 'x') RETURNING id").fetchone()[0]
+    bia = _ClientOperador(conn, "authenticated", BIA)
+    with pytest.raises(ValueError, match="Projeto não encontrado"):
+        processos.criar_processo(bia, str(solto))
+    assert processos.criar_processo(bia, donos["Bia"][0])["status"] == "recebido"

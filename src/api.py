@@ -972,7 +972,8 @@ def processo_criar(body: ProcessoCreate,
                    ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
     """Abre um processo de atendimento sobre um projeto avaliado.
 
-    Qualquer usuário autenticado abre processo — ele nasce **sem responsável**
+    A gestão abre processo sobre qualquer projeto; os demais, só sobre projeto
+    a que já têm acesso (#112) — senão, 404. Ele nasce **sem responsável**
     (entra na fila) até alguém executar ``POST /processos/{id}/assumir``.
     A gestão pode já abrir com ``responsavel`` definido.
     """
