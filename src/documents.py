@@ -5,7 +5,10 @@ dict retornado por ``FinancialViabilityDAG.evaluate()`` e dos inputs MVPS.
 """
 
 from __future__ import annotations
+import dataclasses
+import hashlib
 import html
+import json
 import re
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Tuple
@@ -310,6 +313,92 @@ def _plural(n: Any, singular: str, plural: str) -> str:
     return singular if n == 1 else plural
 
 
+def _veredito_consolidado(result: Dict[str, Any], pol: Dict[str, Any]) -> str:
+    """Fail-closed: REPROVACAO_BASA nunca vira 'aprovado' (P0 Gemini).
+
+    O consolidado antigo olhava só a trava de comprometimento; garantias
+    insuficientes geravam REPROVACAO_BASA no Check_up e 'aprovado' na
+    solvência, no mesmo documento.
+    """
+    ck = result.get("checkup_basa") or {}
+    status = str(ck.get("status_geral") or "").upper()
+    if status == "REPROVACAO_BASA":
+        return "Reprovado no Check_up BASA — pendências bloqueantes (não aprovado)"
+    if status == "ALERTA":
+        return "Em análise — alerta no Check_up BASA"
+    return "Aprovado" if pol.get("aprovado") else "Em análise"
+
+
+def _metadados_documento(result: Dict[str, Any], inp: Any, kind: str) -> Dict[str, str]:
+    """Run/hash determinístico do documento (P0: metadados ausentes)."""
+    try:
+        payload = dataclasses.asdict(inp) if dataclasses.is_dataclass(inp) else dict(vars(inp))
+    except Exception:
+        payload = {"razao_social": getattr(inp, "razao_social", "")}
+    canon = json.dumps(
+        {"kind": kind, "inputs": payload,
+         "usos": (result.get("usos_e_fontes") or {}),
+         "kpis": (result.get("indicadores_viabilidade") or {})},
+        sort_keys=True, ensure_ascii=False, default=str,
+    )
+    digest = hashlib.sha256(canon.encode("utf-8")).hexdigest()
+    try:
+        from src import __version__ as engine_version
+    except Exception:
+        engine_version = "desconhecida"
+    return {
+        "run_id": f"run-{digest[:16]}",
+        "sha256": digest,
+        "engine_version": str(engine_version),
+        "kind": kind,
+    }
+
+
+def _alerta_seed_template(inp: Any, result: Optional[Dict[str, Any]] = None) -> str:
+    """Superfície do guard anti-seed no documento (P0: vazamento do exemplo).
+
+    Produto diferente do caso-base com campos idênticos ao template charque
+    (ex.: subproduto 'Ossos (kg)') exige confirmação explícita no documento,
+    não só na API.
+    """
+    avisos = (result or {}).get("avisos_contaminacao_template") or {}
+    campos = avisos.get("campos_suspeitos") or []
+    if not campos:
+        try:
+            from src.engine import detect_template_default_inheritance
+            payload = dataclasses.asdict(inp) if dataclasses.is_dataclass(inp) else dict(vars(inp))
+            campos = detect_template_default_inheritance(payload).get("campos_suspeitos") or []
+            # Documento recebe inputs completos: só idênticos ao modelo contam
+            # (ausente já virou default e seria ruído em todo documento).
+            campos = [c for c in campos if c.get("origem") == "IDENTICO_AO_MODELO"]
+        except Exception:
+            campos = []
+    if not campos:
+        return ""
+    nomes = ", ".join(str(c.get("campo")) for c in campos)
+    return (
+        "ALERTA DE HERANÇA DO CASO-BASE (seed): os campos "
+        f"{nomes} estão idênticos ao exemplo-modelo (charque) e exigem "
+        "confirmação do proponente antes do protocolo — REQUIRES_CONFIRMATION."
+    )
+
+
+def _alerta_csll_zero(result: Dict[str, Any]) -> str:
+    """CSLL provisionada na DRE mas zerada no caixa: divulgar (P0)."""
+    dre = result.get("dre_detalhada") or {}
+    fc = result.get("fluxo_caixa_detalhado") or {}
+    provisionada = sum(float(v or 0) for v in (dre.get("csll_rs") or []))
+    paga = sum(float(v or 0) for v in (fc.get("csll_pago_rs") or []))
+    if provisionada > 0.01 and paga <= 0.01:
+        return (
+            f"ALERTA CSLL: {_brl(provisionada)} provisionados na DRE no horizonte "
+            "não aparecem como desembolso no fluxo de caixa (convenção legada "
+            "csll_em_caixa=False); o saldo de caixa está superestimado nesse "
+            "montante até a ativação do desembolso diferido."
+        )
+    return ""
+
+
 def _identificacao_html(inp: Any, result: Optional[Dict[str, Any]] = None) -> str:
     est = (result or {}).get("estrutura_societaria") or {}
     if not est and any(
@@ -377,7 +466,15 @@ def _identificacao_html(inp: Any, result: Optional[Dict[str, Any]] = None) -> st
         for al in cap_soc.get("alertas") or []:
             cap_html += f'<div class="alert">{_esc(al)}</div>'
 
-    return intro + _ficha(ficha_pairs) + cap_html
+    meta = _metadados_documento(result or {}, inp, "documento")
+    meta_html = _ficha([
+        ("Run ID", meta["run_id"]),
+        ("SHA-256 (entradas + KPIs)", meta["sha256"]),
+        ("Versão do motor", meta["engine_version"]),
+    ])
+    seed = _alerta_seed_template(inp, result)
+    seed_html = f'<div class="alert">{_esc(seed)}</div>' if seed else ""
+    return intro + _ficha(ficha_pairs) + seed_html + meta_html + cap_html
 
 
 def _usos_e_fontes_html(result: Dict[str, Any]) -> str:
@@ -424,7 +521,8 @@ def _financiamento_html(result: Dict[str, Any], inp: Any) -> str:
         ("Investimento fixo total", resumo.get("inv_fixo_total_rs")),
         ("Investimento total do empreendimento", resumo.get("inv_total_empreendimento_rs")),
         ("Financiamento de fomento", resumo.get("financiamento_fomento_rs")),
-        ("Carta Consulta (total a realizar)", resumo.get("carta_consulta_total_rs")),
+        ("Itens financiaveis a realizar (fixo a realizar + projeto + giro associado)", resumo.get("carta_consulta_total_rs")),
+        ("Usos a realizar (total do empreendimento)", (result.get("usos_fontes_split_realizado") or {}).get("usos_a_realizar_rs")),
     ])
 
 
@@ -1159,7 +1257,9 @@ def _fluxo_caixa_html(result: Dict[str, Any]) -> str:
     n = max((len(v) for v in fc.values() if isinstance(v, list)), default=0)
     headers = ["Conta"] + [f"Ano {t}" for t in range(n)]
     rows = [[label] + [_brl(v) for v in (fc.get(key) or [])] for key, label in chaves]
-    return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+    csll = _alerta_csll_zero(result)
+    csll_html = f'<div class="alert">{_esc(csll)}</div>' if csll else ""
+    return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1))) + csll_html
 
 
 _DRE_ROWS = [
@@ -1295,7 +1395,7 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
         if "aprovado_checkup_basa" in pol:
             rows_pol.append([
                 "Resultado consolidado (política interna + Check_up BASA)",
-                "Aprovado" if pol.get("aprovado") else "Em análise",
+                _veredito_consolidado(result, pol),
             ])
     rows_pol.extend([
         ["Margem EBITDA média sobre a ROB", _pct(sol.get("margem_ebitda_media_pct"))],
@@ -2747,6 +2847,13 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     lines.append(f"Produto: {inp.produto_principal} | Subproduto: {inp.subproduto_nome}")
     lines.append(f"CNPJ/CPF: {inp.cnpj_ou_cpf or '-'}")
     lines.append(f"Vetor estrategico: {inp.vetor_tocantins_2045_code}")
+    _meta = _metadados_documento(result, inp, "definitivo" if definitivo else "carta_consulta")
+    lines.append(f"Run ID: {_meta['run_id']}")
+    lines.append(f"SHA-256 (entradas + KPIs): {_meta['sha256']}")
+    lines.append(f"Versao do motor: {_meta['engine_version']}")
+    _seed = _alerta_seed_template(inp, result)
+    if _seed:
+        lines.append(_seed)
     est_soc = result.get("estrutura_societaria")
     if not isinstance(est_soc, dict):
         est_soc = participantes_societario.avaliar_estrutura_societaria(inp, result)
@@ -2804,9 +2911,11 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         ("Investimento fixo total", "inv_fixo_total_rs"),
         ("Investimento total do empreendimento", "inv_total_empreendimento_rs"),
         ("Financiamento de fomento", "financiamento_fomento_rs"),
-        ("Carta Consulta (total a realizar)", "carta_consulta_total_rs"),
+        ("Itens financiaveis a realizar (fixo a realizar + projeto + giro associado)", "carta_consulta_total_rs"),
     ]:
         lines.append(f"{label}: R$ {_num(resumo.get(key))}")
+    if split:
+        lines.append(f"Usos a realizar (total do empreendimento): R$ {_num(split.get('usos_a_realizar_rs'))}")
     lines.append(
         f"Fomento financia {inp.pct_financiamento_fomento * 100:.0f}% dos itens financiaveis; "
         f"participacao propria de {100.0 - inp.pct_financiamento_fomento * 100:.0f}%. "
@@ -2886,18 +2995,18 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         lines.append("== PROJECAO ANUAL ==")
         proj = result.get("projecao_anual", {})
         n_years = max((len(v) for v in proj.values() if isinstance(v, list)), default=0)
-        lines.append("Ano:            " + " | ".join(f"{t + 1:>12}" for t in range(n_years)))
+        lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
         for key, label in _PROJECTION_ROWS:
             valores = proj.get(key, []) or []
             lines.append(
-                f"{label[:14]:<14} " + " | ".join(f"{_num(v):>12}" for v in valores)
+                f"{label} | " + " | ".join(f"{_num(v):>12}" for v in valores)
             )
         emb = result.get("embalagem_detalhada") or {}
         if any(emb.get(k) for k in ("saco_vacuo_30kg_rs", "saco_1kg_rs", "caixa_papelao_rs", "custo_total_rs")):
             lines.append("")
             lines.append("== MEMORIA DE EMBALAGEM ==")
             lines.append("Custo anual dos materiais de acondicionamento (componente do CPV).")
-            lines.append("Ano:              " + " | ".join(f"{t + 1:>12}" for t in range(n_years)))
+            lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
             for key, label in [
                 ("saco_vacuo_30kg_rs", "Saco vacuo 30kg"),
                 ("saco_1kg_rs", "Saco 1kg"),
@@ -2906,22 +3015,22 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             ]:
                 if emb.get(key):
                     lines.append(
-                        f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (emb.get(key) or []))
+                        f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (emb.get(key) or []))
                     )
         dre = result.get("dre_detalhada") or {}
         if dre:
             lines.append("")
             lines.append("== DRE - DEMONSTRATIVO DO RESULTADO ==")
-            lines.append("Ano:              " + " | ".join(f"{t + 1:>12}" for t in range(n_years)))
+            lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
             for key, label in _DRE_ROWS:
                 lines.append(
-                    f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (dre.get(key) or []))
+                    f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (dre.get(key) or []))
                 )
         fc = result.get("fluxo_caixa_detalhado") or {}
         if fc:
             lines.append("")
             lines.append("== FLUXO DE CAIXA DO PROJETO ==")
-            lines.append("Ano:              " + " | ".join(f"{t + 1:>12}" for t in range(n_years)))
+            lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
             for key, label in [
                 ("recebimentos_totais_fc_rs", "Recebimentos"),
                 ("pagamentos_totais_fc_rs", "Pagamentos"),
@@ -2931,8 +3040,11 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 ("saldo_caixa_acumulado_rs", "Saldo acumulado"),
             ]:
                 lines.append(
-                    f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (fc.get(key) or []))
+                    f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (fc.get(key) or []))
                 )
+        _csll = _alerta_csll_zero(result)
+        if _csll:
+            lines.append(_csll)
         ncg = result.get("capital_giro_detalhado", {})
         if ncg:
             lines.append("")
@@ -2951,7 +3063,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 ("credito_fornecedores_rs", "(-) Fornecedores"),
                 ("capital_giro_proprio_rs", "Giro proprio"),
             ]:
-                lines.append(f"{label[:14]:<14} " + " | ".join(f"{_num(v):>12}" for v in (ncg.get(key) or [])))
+                lines.append(f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (ncg.get(key) or [])))
         crono = result.get("cronograma_divida") or []
         if crono:
             lines.append("")
@@ -3029,7 +3141,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 if "aprovado" in pol and "aprovado_checkup_basa" in pol:
                     lines.append(
                         f"Veredito consolidado (politica interna + Check_up BASA): "
-                        f"{'aprovado' if pol.get('aprovado') else 'em analise'}"
+                        f"{_veredito_consolidado(result, pol)}"
                     )
         lines.append("")
         lines.append("== PONTOS DE EQUILIBRIO E RETORNO ==")
@@ -3051,7 +3163,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         if art:
             lines.append("")
             lines.append("== ANALISE DE REGIMES TRIBUTARIOS (CONSULTIVO) ==")
-            lines.append("Ano:              " + " | ".join(f"{t + 1:>12}" for t in range(n_years)))
+            lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
             for key, label in [
                 ("irpj_csll_efetivo_rs", "IRPJ+CSLL efetivo"),
                 ("carga_ir_csll_referencia_legado_rs", "Ref. planilha legada"),
@@ -3060,10 +3172,10 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 ("das_simples_anexo_ii_rs", "DAS Simples AnexoII"),
             ]:
                 lines.append(
-                    f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (art.get(key) or []))
+                    f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (art.get(key) or []))
                 )
             lines.append(
-                f"{'Aliquota Simples %'[:16]:<16} " + " | ".join(
+                f"Aliquota Simples % | " + " | ".join(
                     f"{_num(v):>12}" for v in (art.get("simples_anexo_ii_aliquota_efetiva_pct") or [])
                 )
             )
@@ -3078,7 +3190,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                     ("saldo_credor_rs", "Saldo credor"),
                 ]:
                     lines.append(
-                        f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (icms.get(key) or []))
+                        f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (icms.get(key) or []))
                     )
             st = result.get("icms_st") or {}
             if st:
@@ -3097,7 +3209,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                     ("icms_st_a_recolher_rs", "(=) ST a recolher"),
                 ]:
                     lines.append(
-                        f"{label[:16]:<16} " + " | ".join(f"{_num(v):>12}" for v in (st.get(key) or []))
+                        f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (st.get(key) or []))
                     )
                 if st.get("observacao"):
                     lines.append(f"  Obs.: {st.get('observacao')}")
@@ -3528,6 +3640,20 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
     tbl_buf: List[tuple] = []
     zebra = 0
 
+    def _wrap_lines(text: str, width: float) -> List[str]:
+        """Quebra por largura real da fonte — nunca truncar (P0)."""
+        words = _latin1(str(text)).split()
+        if not words:
+            return [""]
+        out, cur = [], words[0]
+        for w in words[1:]:
+            if pdf.get_string_width(cur + " " + w) <= width - 2:
+                cur += " " + w
+            else:
+                out.append(cur); cur = w
+        out.append(cur)
+        return out
+
     def flush_table() -> None:
         nonlocal zebra
         if not tbl_buf:
@@ -3536,12 +3662,7 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
         lab_w = 52.0
         col_w = (180.0 - lab_w) / max(ncols - 1, 1)
         fs = 6.8 if ncols > 5 else 8.0
-        lab_chars = max(18, int(lab_w * 5.0 / fs))
-        val_chars = max(6, int(col_w * 5.0 / fs))
         for ri, (label, vals, is_hdr) in enumerate(tbl_buf):
-            if pdf.will_page_break(5.2):
-                pdf.add_page()
-            y = pdf.get_y()
             if is_hdr:
                 pdf.set_fill_color(44, 29, 20)
                 pdf.set_text_color(246, 241, 226)
@@ -3551,46 +3672,69 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
                 pdf.set_font("helvetica", "B" if total else "", fs)
                 pdf.set_fill_color(*(250, 247, 238) if ri % 2 else (255, 255, 255))
                 pdf.set_text_color(35, 27, 21)
-            pdf.rect(pdf.l_margin, y, 180, 4.6, "F")
-            pdf.set_xy(pdf.l_margin, y + 0.3)
-            pdf.cell(lab_w, 4.0, _latin1(label[:lab_chars]))
-            for ci in range(ncols - 1):
-                val = vals[ci] if ci < len(vals) else ""
-                neg = val.strip().startswith("-") or val.strip().startswith("(-")
+            cells = [_wrap_lines(label, lab_w)] + [
+                _wrap_lines(vals[ci] if ci < len(vals) else "", col_w)
+                for ci in range(ncols - 1)
+            ]
+            row_h = max(len(c) for c in cells) * 3.6 + 1.2
+            if pdf.will_page_break(row_h):
+                pdf.add_page()
+            y = pdf.get_y()
+            pdf.rect(pdf.l_margin, y, 180, row_h, "F")
+            x = pdf.l_margin
+            for ci, cell_lines in enumerate(cells):
+                w = lab_w if ci == 0 else col_w
+                val = vals[ci - 1] if 0 < ci <= len(vals) else ""
+                neg = ci > 0 and (val.strip().startswith("-") or val.strip().startswith("(-"))
                 if neg:
                     pdf.set_text_color(201, 120, 59)
-                pdf.cell(col_w, 4.0, _latin1(val[:val_chars]), align="R")
+                for li, txt in enumerate(cell_lines):
+                    pdf.set_xy(x + 1, y + 0.6 + li * 3.6)
+                    pdf.cell(w - 2, 3.6, txt, align="L" if ci == 0 else "R")
                 if neg:
                     pdf.set_text_color(35, 27, 21)
-            pdf.set_y(y + 4.6)
+                x += w
+            pdf.set_y(y + row_h)
         pdf.ln(1.5)
         tbl_buf.clear()
         zebra = 0
 
     def kv_row(label: str, value: str) -> None:
         nonlocal zebra
-        if pdf.will_page_break(5.0):
+        pdf.set_font("helvetica", "B", 7.8)
+        lab_lines = _wrap_lines(label, 88)
+        pdf.set_font("helvetica", "", 8.2)
+        val_lines = _wrap_lines(value, 86)
+        row_h = max(len(lab_lines), len(val_lines)) * 3.8 + 1.2
+        if pdf.will_page_break(row_h):
             pdf.add_page()
             zebra = 0
         y = pdf.get_y()
         pdf.set_fill_color(*(250, 247, 238) if zebra % 2 else (255, 255, 255))
-        pdf.rect(pdf.l_margin, y, 180, 4.6, "F")
-        pdf.set_xy(pdf.l_margin + 1.5, y + 0.3)
+        pdf.rect(pdf.l_margin, y, 180, row_h, "F")
         pdf.set_font("helvetica", "B", 7.8)
         pdf.set_text_color(27, 77, 79)
-        pdf.cell(88, 4.0, _latin1(label[:64]))
+        for li, txt in enumerate(lab_lines):
+            pdf.set_xy(pdf.l_margin + 1.5, y + 0.6 + li * 3.8)
+            pdf.cell(86, 3.8, txt)
         pdf.set_font("helvetica", "", 8.2)
         pdf.set_text_color(35, 27, 21)
-        pdf.cell(86, 4.0, _latin1(value[:60]), align="R")
-        pdf.set_y(y + 4.6)
+        for li, txt in enumerate(val_lines):
+            pdf.set_xy(pdf.l_margin + 92, y + 0.6 + li * 3.8)
+            pdf.cell(86, 3.8, txt, align="R")
+        pdf.set_y(y + row_h)
         zebra += 1
 
     for line in lines:
         if " | " in line:
             segs = [s.strip() for s in line.split("|")]
             head = re.split(r"\s{2,}", segs[0], maxsplit=1)
-            label = head[0].strip()
-            vals = ([head[1].strip()] if len(head) > 1 else []) + segs[1:]
+            if len(head) > 1 and re.match(r"^[-(]?[\d.,]", head[1].strip()):
+                label = head[0].strip()
+                vals = [head[1].strip()] + segs[1:]
+            else:
+                label = segs[0]
+                vals = segs[1:]
             vals = [re.sub(r"^\w{2,14}:\s*", "", v) for v in vals if v]
             tbl_buf.append((label.lstrip("- ").strip(), vals, label.rstrip().endswith(":")))
             continue
