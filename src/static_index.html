@@ -1940,11 +1940,12 @@
     }
     .densa th[aria-sort$="cending"] button::after { content: ""; display: inline-block; margin-left: 0.3rem; border: 4px solid transparent; border-bottom: 6px solid currentColor; border-top: 0; vertical-align: 0.1em; }
     .densa th[aria-sort="descending"] button::after { transform: rotate(180deg); }
-    .densa .linha-abrir {
+    .linha-abrir {
       min-height: 48px; width: 100%; padding: 0.3rem 0; border: 0; background: none; font: inherit; font-weight: 700;
       line-height: 1.3; color: var(--primary); text-align: left; cursor: pointer;
     }
-    .densa .linha-abrir:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .linha-abrir:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .disc-table .linha-abrir { font-size: var(--text-sm); text-transform: none; }
     .densa .sub { display: block; margin-top: -0.65rem; padding-bottom: 0.45rem; font-weight: 400; font-size: var(--text-xs); color: var(--text-muted); }
     .densa tbody tr:hover { background: var(--areia); }
     .so-papel { display: none; }
@@ -4168,6 +4169,7 @@
                   <button type="button" class="dto-map-layer-btn" data-layer="fno" aria-pressed="false" onclick="setTerritorialMapLayer('fno')">Prioritário FNO</button>
                   <button type="button" class="dto-map-layer-btn" data-layer="oportunidades" aria-pressed="false" onclick="setTerritorialMapLayer('oportunidades')">Oportunidades</button>
                   <button type="button" class="dto-map-layer-btn" data-layer="investimento" aria-pressed="false" onclick="setTerritorialMapLayer('investimento')">Emendas (valor)</button>
+                  <button type="button" class="dto-map-layer-btn" data-layer="codevasf" id="camadaCodevasf" aria-pressed="false" hidden onclick="setTerritorialMapLayer('codevasf')">Obras da CODEVASF</button>
                 </div>
                 <div class="dto-map-acoes">
                   <label class="liga"><input type="checkbox" id="mapMarcasToggle" checked onchange="alternarMarcas(this.checked)"> Mostrar autores das emendas</label>
@@ -4191,6 +4193,10 @@
               <details id="autoresLista" class="lista-autores">
                 <summary id="autoresConta">Lista dos autores no mapa</summary>
                 <div id="autoresTabela"></div>
+              </details>
+              <details id="codevasfLista" class="lista-autores" hidden>
+                <summary id="codevasfConta">Obras da CODEVASF</summary>
+                <div id="codevasfTabela"></div>
               </details>
             </div>
           </div>
@@ -4667,6 +4673,7 @@
         syncTerritorialFilterUI();
         filterMunicipalities();
         filterOpportunities();
+        _pedirCodevasf();
         requestAnimationFrame(() => {
           ensureTerritorialMap();
         });
@@ -9401,6 +9408,7 @@
         return mun.prioritario_fno ? '#15523E' : '#F5B83D';
       }
       if (_toActiveLayer === 'investimento') return _INV_FAIXAS[_invFaixa(mun.nome)][1];
+      if (_toActiveLayer === 'codevasf') return _CVF_FAIXAS[Math.min(3, _obrasEm(mun.nome).length)][1];
       if (_toActiveLayer === 'oportunidades') {
         const k = _normGeoName(mun.nome);
         const c = _toOppCountsByKey[k] || 0;
@@ -9445,6 +9453,8 @@
         ];
       } else if (_toActiveLayer === 'investimento') {
         items = _INV_FAIXAS;
+      } else if (_toActiveLayer === 'codevasf') {
+        items = _CVF_FAIXAS;
       }
       el.innerHTML = items.map(([label, color]) => html`
         <span class="dto-map-legend-item">
@@ -10066,6 +10076,7 @@
           : info.status === 'sem_chave' || info.status === 'nao_configurado' ? 'não configurado'
           : `${info.status} (${dt})`);
       });
+      if (_cvf && _cvf.ativa) parte('obrasgov', 'Obras da CODEVASF (Obrasgov.br)', _cvf.data_base ? _dataBR(_cvf.data_base) : _cvf.situacao === 'buscando' ? 'buscando' : 'fonte indisponível');
       parte('snapshot', 'FNO e programas', 'cadastro do Desenvolve TO');
 
       let statusText = '';
@@ -10731,6 +10742,7 @@
           return;
         }
         const data = await parseJsonResponse(resp);
+        await _pedirCodevasf();
         const mun = data.municipio;
         const opps = data.oportunidades || [];
         const munOpps = opps.filter(o => !_isStatewideOpportunity(o));
@@ -10750,6 +10762,7 @@
           </dl>
           <p class="so-tela"><button type="button" class="btn btn-secondary" onclick="imprimirFolhaMunicipio()">Imprimir resumo em 1 folha</button></p>
           ${rawHtml(_vocacoesHTML(mun))}
+          ${rawHtml(_codevasfNaFicha(nome))}
           <h4 class="painel-sec">Oportunidades do município${munOpps.length ? ` (${munOpps.length})` : ''}</h4>
         `;
 
@@ -11157,6 +11170,120 @@
         <tbody>${rawHtml(linhas.map(p => html`<tr><th scope="row"><span class="com-foto">${rawHtml(_avatarHTML(p.autor, 32, true))}<button type="button" class="linha-abrir" onclick='openAutorDrill(${JSON.stringify(p.autor)}, ${JSON.stringify(p.municipio)})'>${p.autor}</button></span></th>
           <td>${p.municipio}</td><td class="num">${p.n}</td><td class="num">${_brlInteiro(p.valor)}</td></tr>`).join(''))}</tbody></table></div>`
         : html`<p class="dto-kpi-sub">A base não trouxe emenda com autor e um único município.</p>`;
+    }
+
+    // ---- Obras ligadas à CODEVASF (Obrasgov.br). Só aparece quando o servidor liga a camada. ----
+    const _CVF_FAIXAS = [
+      ['Sem obra ligada ao município', '#EAE2CE'], ['1 obra', '#8EB5CB'], ['2 obras', '#4A897A'], ['3 ou mais obras', '#1B4D4F'],
+    ];
+    const _CVF_PAPEL = { executa: 'A CODEVASF responde pela obra', repassa: 'A CODEVASF repassa o dinheiro; outro órgão executa' };
+    let _cvf = null;
+    let _cvfTipo = '';
+    let _cvfTentativas = 0;
+    function _obrasEm(nome) {
+      const k = _normGeoName(nome);
+      return ((_cvf && _cvf.obras) || []).filter(o => o.municipios.some(m => _normGeoName(m) === k));
+    }
+    function _obraLocal(o) {
+      if (o.local === 'divergente') return `A conferir: o texto diz ${o.citados_no_texto.join(' e ')}, o ponto está em ${o.ponto_da_fonte.join(' e ')}`;
+      if (o.local === 'amplo') return 'Estado ou vários municípios';
+      return o.municipios.length ? o.municipios.join(', ') : 'Sem município na fonte';
+    }
+    function _obraSituacao(o) {
+      if (o.situacao === 'Em execução') return 'Em execução';
+      if (o.situacao === 'Concluída') return 'Concluída, segundo a fonte';
+      return o.situacao === 'Cadastrada' ? 'Só registrada' : (o.situacao || 'Sem registro na base');
+    }
+    const _obraValor = v => v ? _brlInteiro(v) : 'Sem registro na base';
+    const _dataBR = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
+
+    let _cvfPedido = null;
+    const _pedirCodevasf = () => (_cvfPedido = _cvfPedido || carregarCodevasf());
+
+    async function carregarCodevasf() {
+      try {
+        const r = await fetch('/territorial/codevasf');
+        if (!r.ok) return;
+        _cvf = await parseJsonResponse(r);
+      } catch (e) { return; }
+      if (!_cvf.ativa) return;
+      document.getElementById('camadaCodevasf').hidden = false;
+      document.getElementById('codevasfLista').hidden = false;
+      renderCodevasf();
+      renderTerritorialFreshness();
+      if (_toActiveLayer === 'codevasf') applyTerritorialMapFeatureStates();
+      if (_cvf.situacao === 'buscando' && _cvfTentativas++ < 5) setTimeout(carregarCodevasf, 60000);
+    }
+
+    function renderCodevasf() {
+      const conta = document.getElementById('codevasfConta');
+      const el = document.getElementById('codevasfTabela');
+      if (_cvf.situacao !== 'pronta') {
+        conta.textContent = 'Obras da CODEVASF';
+        el.innerHTML = html`<p class="dto-kpi-sub">${_cvf.situacao === 'buscando' ? 'Buscando no Obrasgov.br. A primeira leitura leva alguns minutos.' : 'O Obrasgov.br não respondeu. Isso não quer dizer que não há obras.'}</p>`;
+        return;
+      }
+      const todas = _cvf.obras;
+      const tipos = Array.from(new Set(todas.flatMap(o => o.tipos))).sort((a, b) => (a === 'Outras') - (b === 'Outras') || a.localeCompare(b, 'pt-BR'));
+      const linhas = _cvfTipo ? todas.filter(o => o.tipos.includes(_cvfTipo)) : todas;
+      const noMapa = linhas.filter(o => o.municipios.length).length;
+      const divergentes = linhas.filter(o => o.local === 'divergente').length;
+      conta.textContent = `Obras da CODEVASF (${todas.length})`;
+      el.innerHTML = html`
+        <p class="autoria-rot">${linhas.length} obras ou ações${_cvfTipo ? ` do tipo ${_cvfTipo}` : ''}: ${noMapa} com município no mapa, ${linhas.length - noMapa - divergentes} do estado, de vários municípios ou sem local, e ${divergentes} com local a conferir na fonte.</p>
+        <div class="form-group"><label for="codevasfTipo">Tipo de obra</label>
+          <select id="codevasfTipo" onchange="_cvfTipo = this.value; renderCodevasf(); document.getElementById('codevasfTipo').focus();">
+            <option value="">Todos os tipos</option>${rawHtml(tipos.map(t => html`<option value="${t}"${t === _cvfTipo ? ' selected' : ''}>${t}</option>`).join(''))}
+          </select></div>
+        <p class="autoria-rot">Previsto é o valor informado no cadastro, não o que foi pago.</p>
+        <table class="disc-table" aria-label="Obras e ações ligadas à CODEVASF">
+          <thead><tr><th scope="col">Obra ou ação</th><th scope="col">Local</th><th scope="col">Situação</th><th scope="col" class="num">Previsto</th></tr></thead>
+          <tbody>${rawHtml(linhas.map(o => html`<tr><th scope="row"><button type="button" class="linha-abrir" onclick='abrirObra(${JSON.stringify(o.id)})'>${o.nome || 'Obra ' + o.id}</button></th><td>${_obraLocal(o)}</td><td>${_obraSituacao(o)}</td><td class="num">${_obraValor(o.previsto)}</td></tr>`).join(''))}</tbody></table>
+        ${rawHtml(_cvfDefinicoes())}`;
+    }
+
+    function _cvfDefinicoes() {
+      const d = _cvf.definicoes;
+      return html`<details><summary class="ficha-regra">O que cada situação quer dizer</summary><dl class="ficha">
+          <div><dt>Só registrada</dt><dd>${d.registrada}</dd></div><div><dt>Em execução</dt><dd>${d.em_execucao}</dd></div>
+          <div><dt>Concluída</dt><dd>${d.executada}</dd></div><div><dt>Empenhado</dt><dd>${d.empenhada}</dd></div><div><dt>Pago</dt><dd>${d.paga}</dd></div></dl></details>
+        <p class="autoria-rot">Fonte: <a href="${_safeHref(_cvf.fonte.url)}" target="_blank" rel="noopener noreferrer">${_cvf.fonte.nome}</a>, base de ${_dataBR(_cvf.data_base)}${_cvf.desatualizada ? ' (cópia antiga; nova leitura pendente)' : ''}. Licença <a href="${_safeHref(_cvf.fonte.licenca_url)}" target="_blank" rel="noopener noreferrer">${_cvf.fonte.licenca}</a>. Tipo e município são leitura do Desenvolve TO sobre o texto do cadastro.</p>`;
+    }
+
+    function abrirObra(id) {
+      const o = _cvf.obras.find(x => x.id === id);
+      if (!o) return;
+      const voltar = _painelMun;
+      _abrirPainel(html`${o.nome || 'Obra ' + o.id}`);
+      _painelMun = voltar;
+      document.getElementById('drawerMunContent').innerHTML = html`
+        ${voltar ? rawHtml(html`<p><button type="button" class="btn btn-secondary btn-voltar" onclick='openMunicipalityOpportunities(${JSON.stringify(voltar)})'>Voltar para a ficha de ${voltar}</button></p>`) : ''}
+        <dl class="ficha">
+          <div><dt>Situação</dt><dd>${_obraSituacao(o)}</dd></div>
+          <div><dt>Execução física</dt><dd>${o.execucao_fisica === null ? 'Sem registro na base' : `${Number(o.execucao_fisica).toLocaleString('pt-BR')}% informados em ${_dataBR(o.execucao_em)}`}</dd></div>
+          <div><dt>Local</dt><dd>${_obraLocal(o)}</dd></div>
+          <div><dt>Tipo</dt><dd>${o.tipos.join(', ')}</dd></div>
+          <div><dt>Papel da CODEVASF</dt><dd>${_CVF_PAPEL[o.papel]}</dd></div>
+          <div><dt>Responsável no cadastro</dt><dd>${o.responsavel || 'Sem registro na base'}</dd></div>
+          <div><dt>Valor previsto</dt><dd>${_obraValor(o.previsto)}</dd></div>
+          <div><dt>Empenhado</dt><dd>${_obraValor(o.empenhado)}</dd></div>
+          <div><dt>Pago</dt><dd>${_obraValor(o.pago)}</dd></div>
+          <div><dt>Fim previsto</dt><dd>${_dataBR(o.fim_previsto) || 'Sem registro na base'}</dd></div>
+          <div><dt>Cadastro</dt><dd>${o.id}, de ${_dataBR(o.cadastrada_em)}</dd></div>
+        </dl>
+        ${rawHtml(_cvfDefinicoes())}`;
+    }
+
+    function _codevasfNaFicha(nome) {
+      if (!_cvf || !_cvf.ativa || _cvf.situacao !== 'pronta') return '';
+      const k = _normGeoName(nome);
+      const aqui = _obrasEm(nome);
+      const conferir = _cvf.obras.filter(o => o.local === 'divergente' && [...o.citados_no_texto, ...o.ponto_da_fonte].some(m => _normGeoName(m) === k));
+      const amplas = _cvf.obras.filter(o => o.local === 'amplo').length;
+      const linha = o => html`<div><dt><button type="button" class="linha-abrir" onclick='abrirObra(${JSON.stringify(o.id)})'>${o.nome || 'Obra ' + o.id}</button></dt><dd>${o.local === 'divergente' ? _obraLocal(o) + '. ' : ''}${_obraSituacao(o)}. Previsto: ${_obraValor(o.previsto).toLowerCase().replace('r$', 'R$')}</dd></div>`;
+      return html`<h4 class="painel-sec">Obras da CODEVASF${aqui.length ? ` (${aqui.length})` : ''}</h4>
+        ${aqui.length + conferir.length ? rawHtml(html`<dl class="ficha">${rawHtml([...aqui, ...conferir].map(linha).join(''))}</dl>`) : rawHtml(html`<p>Sem obra ligada a ${nome} no Obrasgov.br.</p>`)}
+        <p class="autoria-rot">Há mais ${amplas} obras ou ações para o estado ou vários municípios. Elas não entram na conta de ${nome}. Base de ${_dataBR(_cvf.data_base)}.</p>`;
     }
 
     // ---- Painel de detalhe (município ou autor) ----
