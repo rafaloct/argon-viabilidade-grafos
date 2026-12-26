@@ -122,24 +122,46 @@ class Secao extends Bloco {
 // Resultado
 // ---------------------------------------------------------------------------
 
+/// TMA do payload em % a.a. (fração 0,12 ou percentual 12); ausente = null.
+double? _tmaPct(Map<String, dynamic> r) {
+  final tma = numero(mapa(r['auditoria_grafo'])['tma_efetiva_aa']);
+  if (tma == null || tma <= 0) return null;
+  return tma <= 1 ? tma * 100 : tma;
+}
+
 ({String titulo, String texto, Tom tom}) veredito(Map<String, dynamic> r) {
   final ind = mapa(r['indicadores_viabilidade']);
   final solv = mapa(r['solvencia_bancaria']);
-  final vpl = numero(ind['vpl_liquido_12aa_rs']) ?? 0;
-  final tir = numero(ind['tir_interna_6_anos_pct']) ?? 0;
-  final icsd = numero(solv['media_icsd']) ?? 0;
+  final vpl = numero(ind['vpl_liquido_12aa_rs']);
+  final tir = numero(ind['tir_interna_6_anos_pct']);
+  // Fail-closed: ICSD mínimo do payload quando existir, senão o médio;
+  // ausente ou zero nunca aprova. TIR só aprova contra a TMA do payload.
+  final icsd =
+      numero(mapa(solv['politica'])['dscr_minimo_observado']) ??
+      numero(solv['icsd_minimo']) ??
+      numero(solv['media_icsd']);
   final piso = pisoIcsd(solv);
+  final tma = _tmaPct(r);
   final parecer = texto(solv['parecer_solvencia_comite']);
-  if (vpl > 0 && tir >= 12 && (icsd == 0 || icsd >= piso)) {
+  if (vpl != null &&
+      vpl > 0 &&
+      tir != null &&
+      tma != null &&
+      tir >= tma &&
+      icsd != null &&
+      icsd > 0 &&
+      icsd >= piso) {
     return (
-      titulo: 'Seu projeto é viável e tem estrutura para ir ao banco.',
+      titulo:
+          'Leitura interna pré-protocolo: indicadores acima dos pisos '
+          'informados, sem garantia de aprovação.',
       texto: parecer,
       tom: Tom.bom,
     );
   }
-  if (vpl > 0) {
+  if (vpl != null && vpl > 0) {
     return (
-      titulo: 'O projeto dá lucro, mas precisa de ajustes antes do banco.',
+      titulo: 'O projeto dá lucro, mas precisa de ajustes nesta leitura interna.',
       texto: parecer,
       tom: Tom.atencao,
     );
@@ -189,7 +211,7 @@ Cartoes indicadores(Map<String, dynamic> r) {
       Tom.info,
     ),
     Cartao(
-      'Crédito barato do governo (FNO estimado)',
+      'Crédito de fomento estimado (FNO)',
       brl(uf['financiamento_fomento_rs']),
       'Banco da Amazônia',
       Tom.info,
@@ -197,7 +219,9 @@ Cartoes indicadores(Map<String, dynamic> r) {
     Cartao(
       'Dinheiro que sobra (VPL)',
       brl(ind['vpl_liquido_12aa_rs']),
-      'lucro em valor de hoje, a ${dec((numero(mapa(r['auditoria_grafo'])['tma_efetiva_aa']) ?? 0.12) * 100, 0)}% a.a.',
+      _tmaPct(r) == null
+          ? 'lucro em valor de hoje (TMA não informada no cálculo)'
+          : 'lucro em valor de hoje, a ${dec(_tmaPct(r), 0)}% a.a. (TMA do cálculo)',
       _sinal(ind['vpl_liquido_12aa_rs']),
     ),
     Cartao(
@@ -206,7 +230,8 @@ Cartoes indicadores(Map<String, dynamic> r) {
       payback == null
           ? 'não recupera o investimento'
           : 'payback em ${dec(payback, 1)} anos',
-      (numero(ind['tir_interna_6_anos_pct']) ?? 0) >= 12
+      _tmaPct(r) != null &&
+              (numero(ind['tir_interna_6_anos_pct']) ?? -1) >= _tmaPct(r)!
           ? Tom.bom
           : Tom.atencao,
     ),
@@ -219,7 +244,7 @@ Cartoes indicadores(Map<String, dynamic> r) {
     Cartao(
       'Folga de caixa p/ banco (ICSD)',
       icsd == 0 ? '—' : '${dec(icsd)}x',
-      'mínimo política: ${dec(piso)}x · BASA ${dec(_basaIcsd(solv))}x',
+      'mínimo interno: ${dec(piso)}x · referência FNO ${dec(_basaIcsd(solv))}x',
       icsd >= piso ? Tom.bom : Tom.atencao,
     ),
     Cartao(
@@ -303,8 +328,9 @@ List<Bloco> _politicaRegional(Map<String, dynamic> p) {
         texto(p['parecer_socioeconomico_formal']),
       ].join('\n'),
       titulo:
-          'Política regional — Score: ${cru(score['score_total'] ?? 0)}/100 — '
-          '${texto(score['selo'])}',
+          'Política regional — índice interno TrioVia (sem valor oficial): '
+          '${score['score_total'] == null ? '—' : cru(score['score_total'])}/100'
+          '${texto(score['selo']).isEmpty ? '' : ' — ${texto(score['selo'])}'}',
       tom: Tom.info,
     ),
   ];
@@ -740,7 +766,7 @@ List<Bloco> solvencia(Map<String, dynamic> r) {
       Cartao(
         'Folga de caixa p/ banco (ICSD médio)',
         '${dec(icsd)}x',
-        'Mínimo política: ${dec(piso)}x · BASA: ICSD ${dec(basa)}x',
+        'Mínimo interno: ${dec(piso)}x · referência FNO: ICSD ${dec(basa)}x',
         icsd >= piso ? Tom.bom : Tom.atencao,
       ),
       Cartao(
@@ -768,29 +794,30 @@ List<Bloco> solvencia(Map<String, dynamic> r) {
           'DSCR mín. observado ${dec(pol['dscr_minimo_observado'])} (piso '
               'política ${dec(pol['piso_dscr'])})',
           if (veredictoBasa.isNotEmpty)
-            'Check_up BASA: $veredictoBasa — comprometimento '
+            'Comprometimento (referência FNO): $veredictoBasa — '
                 '${dec(s['comprometimento_disponibilidade_bruta_pct'])}% (teto '
                 '${dec(teto)}% = ICSD '
                 '${dec(s['dscr_minimo_basa_equivalente'])}x)',
           aprovado
-              ? 'Política de crédito atendida em todos os anos do contrato.'
+              ? 'Piso interno de ICSD atendido em todos os anos do contrato.'
               : ruins.isEmpty
-              ? 'Política de crédito não atendida.'
+              ? 'Piso interno de ICSD não atendido.'
               : 'Anos abaixo do piso: '
                     '${ruins.map((a) => 'Ano ${cru(a)}').join(', ')}',
         ].join('\n'),
-        titulo: 'Política de crédito',
+        titulo: 'Piso interno de ICSD',
         tom: aprovado ? Tom.bom : Tom.atencao,
       ),
     if (texto(s['parecer_solvencia_comite']).isNotEmpty)
       Paragrafo(
         texto(s['parecer_solvencia_comite']),
-        titulo: 'Parecer Pré-Comitê de Crédito (BASA/BNDES)',
+        titulo: 'Leitura interna pré-protocolo (solvência)',
       ),
     Paragrafo(
       'ICSD = EBITDA / serviço anual da dívida: quantas vezes o caixa do ano '
       'paga a parcela do banco. Com 1,0x, todo o caixa vai para o banco. A '
-      'política interna pede ${dec(piso)}x; a régua do BASA limita o '
+      'política interna pede ${dec(piso)}x; a régua de referência do FNO '
+      'limita o '
       'comprometimento a ${dec(teto ?? 70)}% no FNO (ICSD ${dec(basa)}x; no '
       'PRONAF o teto é 80%, ICSD 1,25x).',
       titulo: 'O que significa',
@@ -1063,11 +1090,11 @@ List<Bloco> auditoria(Map<String, dynamic> r) {
           'Alíquota ICMS compras efetiva: '
               '${fracaoPct(a['aliquota_icms_compras_efetiva'], 1)}',
         ].join('\n'),
-        titulo: 'Custo de Capital & Convenções de Auditoria',
+        titulo: 'Custo de Capital & Convenções de Cálculo',
       ),
     ],
     if (passos.isNotEmpty)
-      ListaSelos('Trilha de auditoria do cálculo', [
+      ListaSelos('Trilha de recálculo do motor', [
         for (final p in passos) ItemSelo('$p', selo: 'OK', tom: Tom.bom),
       ]),
   ];
@@ -1146,9 +1173,9 @@ class Barra {
             : Tom.ruim,
       ),
       Cartao(
-        'Value at Risk (VaR 95%)',
+        'Queda do VPL vs. base (VaR 95%)',
         brl(d['value_at_risk_95_rs']),
-        'perda provável nos 5% piores cenários',
+        'queda em relação ao cenário base, no percentil 5',
         Tom.atencao,
       ),
       Cartao(

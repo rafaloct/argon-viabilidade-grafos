@@ -281,7 +281,7 @@ class PredioPainter extends CustomPainter {
   bool shouldRepaint(PredioPainter old) => false;
 }
 
-/// Barra governamental escura, com o trançado em cima e o filete dourado.
+/// Barra superior escura, com o trançado em cima e o filete dourado.
 class BarraGoverno extends StatelessWidget {
   const BarraGoverno({super.key, required this.estreita});
 
@@ -318,7 +318,7 @@ class BarraGoverno extends StatelessWidget {
           ),
           Flexible(
             child: Text(
-              'HOMOLOGADO FNO (BASA) • FCO • BNDES',
+              'Leitura interna pré-protocolo',
               style: sans(
                 11.52,
                 cor: const Color(0xFFE9DFBD),
@@ -360,30 +360,22 @@ class BarraGoverno extends StatelessWidget {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          'GOVERNO DO ESTADO DO TOCANTINS',
+                          'TRIOVIA',
                           style: marca.copyWith(color: Cerrado.douradoSuave),
                         ),
                       ),
                     ],
                   ),
-                  Text('• SICS • TOCANTINS 2045', style: marca),
+                  Text('• ferramenta de apoio à análise', style: marca),
                 ],
               ),
-              Text.rich(
-                TextSpan(
-                  text: 'Consórcio Tripartite: ',
-                  children: [
-                    TextSpan(
-                      text: 'Unitins • UFT • FAPTO',
-                      style: sans(
-                        12,
-                        cor: const Color(0xFFBFAE83),
-                        peso: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+              Text(
+                'Tocantins 2045',
+                style: sans(
+                  12,
+                  cor: const Color(0xFFBFAE83),
+                  peso: FontWeight.w700,
                 ),
-                style: sans(12, cor: const Color(0xFFBFAE83)),
               ),
               selo,
             ],
@@ -458,7 +450,10 @@ class CartaoTrilha extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(titulo, style: _tituloCartao),
+              Semantics(
+                header: true,
+                child: Text(titulo, style: _tituloCartao),
+              ),
               const SizedBox(height: 5.6),
               Text(apoio, style: sans(13.44, altura: 1.55)),
               const SizedBox(height: 21.6),

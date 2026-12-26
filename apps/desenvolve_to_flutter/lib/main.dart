@@ -262,7 +262,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
         ),
         Text(
           'Viabilidade econômico-financeira de projetos para o Tocantins — '
-          'FNO / Banco da Amazônia, BNDES, Pronampe e Plano Tocantins 2045.',
+          'FNO / Banco da Amazônia, BNDES, Pronampe e Tocantins 2045.',
           style: sans(14.72),
         ),
       ],
@@ -273,7 +273,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
         foregroundColor: Cerrado.vereda,
         side: const BorderSide(color: Color(0x471B4D4F)),
         shape: const StadiumBorder(),
-        minimumSize: const Size(0, 38),
+        minimumSize: const Size(0, 48),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         visualDensity: VisualDensity.standard,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -318,7 +318,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                'Gratuito • Oficial Governo do Tocantins',
+                'Gratuito • TrioVia — ferramenta de apoio à análise',
                 style: sans(
                   12.16,
                   cor: Cerrado.floresta,
@@ -328,7 +328,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
             ),
             const SizedBox(height: 18),
             Text(
-              'Da sua ideia no cerrado ao projeto pronto para o banco — '
+              'Da sua ideia no cerrado ao projeto organizado para conferência — '
               'em 3 passos.',
               textAlign: TextAlign.center,
               style: titulo(32, altura: 1.25, aperto: 0.02),
@@ -338,8 +338,8 @@ class _TrilhaPageState extends State<TrilhaPage> {
               constraints: const BoxConstraints(maxWidth: 640),
               child: Text(
                 'Você responde perguntas simples, do seu jeito. A plataforma '
-                'calcula os indicadores de viabilidade para o Banco da '
-                'Amazônia (FNO) e monta o memorial do projeto.',
+                'recalcula os indicadores pelo motor e monta a minuta do '
+                'memorial para conferência, sem promessa de aprovação.',
                 textAlign: TextAlign.center,
                 style: sans(16),
               ),
@@ -593,8 +593,8 @@ class _TrilhaPageState extends State<TrilhaPage> {
         const Trancado(),
         const SizedBox(height: 19),
         Text(
-          'Desenvolve TO • Governo do Estado do Tocantins • Unitins • UFT • '
-          'FAPTO',
+          'Desenvolve TO • TrioVia • ferramenta de apoio à análise • '
+          'Tocantins 2045',
           textAlign: TextAlign.center,
           style: sans(13.6),
         ),

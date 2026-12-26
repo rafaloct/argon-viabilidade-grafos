@@ -98,7 +98,7 @@ def test_classificar_ncm_cesta_e_reducao_parcial():
     assert info is not None and info["cclasstrib"] == "200003"
     assert info["aliquota_zero"] is True
     assert all(v == 100.0 for v in info["reducao_pct"].values())
-    parcial = rtc_tables.classificar_ncm("39269030")  # Anexo IV — redução 60%
+    parcial = rtc_tables.classificar_ncm("04090000")  # mel, Anexo VII — redução 60% inequívoca (F05: 39269030 é ambíguo)
     assert parcial is not None and parcial["aliquota_zero"] is False
     assert parcial["reducao_pct"]["cbs"] == pytest.approx(60.0)
     assert rtc_tables.classificar_ncm("99999999") is None
@@ -277,9 +277,9 @@ def test_ncm_precedencia_sobre_heuristica():
 def test_ncm_reducao_parcial_aplicada():
     res = _trans(
         ano_inicio_operacao=2033,
-        produto_principal="Dispositivo médico (un)",
+        produto_principal="Mel (kg)",
         produto_cesta_basica=False,
-        ncm_produto="39269030",
+        ncm_produto="04090000",
     )
     serie = res["reforma_tributaria_consumo"]["transicao_iva_dual"]["serie_anual"]
     # IVA pleno 26,5% × (1 − 60%) = 10,6%

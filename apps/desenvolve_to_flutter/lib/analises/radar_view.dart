@@ -63,7 +63,10 @@ class _RadarOportunidadesState extends State<RadarOportunidades> {
         spacing: 10,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text(g.nome, style: titulo(16.6, altura: 1.4)),
+          Semantics(
+            header: true,
+            child: Text(g.nome, style: titulo(16.6, altura: 1.4)),
+          ),
           Text(
             '${inteiro(itens.length)}'
             '${impedidas > 0 ? ' · $impedidas com impedimento' : ''}',
@@ -151,15 +154,28 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
     ),
   );
 
-  Widget _acao(String rotulo, VoidCallback aoTocar) => TextButton(
-    onPressed: aoTocar,
-    style: TextButton.styleFrom(
-      foregroundColor: Cerrado.vereda,
-      padding: EdgeInsets.zero,
-      minimumSize: const Size(0, 36),
-      textStyle: sans(12.8, peso: FontWeight.w700),
+  Widget _acao(
+    String rotulo,
+    VoidCallback aoTocar, {
+    String? rotuloSemantico,
+    bool? expandido,
+  }) => Semantics(
+    button: true,
+    label: rotuloSemantico ?? rotulo,
+    expanded: expandido,
+    onTap: aoTocar,
+    child: ExcludeSemantics(
+      child: TextButton(
+        onPressed: aoTocar,
+        style: TextButton.styleFrom(
+          foregroundColor: Cerrado.vereda,
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(48, 48),
+          textStyle: sans(12.8, peso: FontWeight.w700),
+        ),
+        child: Text(rotulo),
+      ),
     ),
-    child: Text(rotulo),
   );
 
   List<Widget> _topo(Map<String, dynamic> o, Tom tom) => [
@@ -263,10 +279,19 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
       Wrap(
         spacing: 22,
         children: [
-          if (link.isNotEmpty) _acao('Abrir fonte →', () => abrirLink(link)),
+          if (link.isNotEmpty)
+            _acao(
+              'Abrir fonte →',
+              () => abrirLink(link),
+              rotuloSemantico: 'Abrir fonte de ${texto(o['titulo'])}',
+            ),
           _acao(
             _aberto ? 'Fechar detalhes' : 'Ver detalhes',
             () => setState(() => _aberto = !_aberto),
+            rotuloSemantico:
+                '${_aberto ? 'Fechar' : 'Ver'} detalhes de '
+                '${texto(o['titulo'])}',
+            expandido: _aberto,
           ),
         ],
       ),

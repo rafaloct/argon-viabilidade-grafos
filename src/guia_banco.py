@@ -75,17 +75,21 @@ def build_guia_banco(
     financiamento = uf_blk.get("financiamento_fomento_rs") or resumo.get(
         "financiamento_fomento_rs"
     )
-    investimento = resumo.get("inv_total_empreendimento_rs")
-    contrapartida = None
-    try:
-        if financiamento is not None and investimento is not None:
-            contrapartida = float(investimento) - float(financiamento)
-    except (TypeError, ValueError):
-        contrapartida = None
+    # P0: investimento total = Usos totais; contrapartida = próprios +
+    # terceiros. O cálculo antigo (inv_total - financiamento) excluía os
+    # recursos de terceiros do rótulo "sua parte + terceiros".
+    investimento = uf_blk.get("usos_total_rs") or resumo.get(
+        "inv_total_empreendimento_rs"
+    )
+    contrapartida = (uf_blk.get("recursos_proprios_rs") or 0) + (
+        uf_blk.get("recursos_terceiros_giro_rs") or 0
+    ) or None
     if contrapartida is None:
-        contrapartida = (uf_blk.get("recursos_proprios_rs") or 0) + (
-            uf_blk.get("recursos_terceiros_giro_rs") or 0
-        ) or None
+        try:
+            if financiamento is not None and investimento is not None:
+                contrapartida = float(investimento) - float(financiamento)
+        except (TypeError, ValueError):
+            contrapartida = None
 
     numeros: List[Tuple[str, str]] = [
         ("Financiamento solicitado", _fmt_rs(financiamento)),

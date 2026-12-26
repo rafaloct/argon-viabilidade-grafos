@@ -122,8 +122,8 @@ PLAIN_LANGUAGE_MAP: Dict[str, PlainTerm] = {
     ),
     "VAR": PlainTerm(
         termo="Value at Risk (VaR)",
-        rotulo="perda provável no pior cenário",
-        tooltip="Quanto o projeto pode perder de valor nos 5% piores cenários simulados.",
+        rotulo="queda do VPL vs. base",
+        tooltip="Queda do VPL em relação ao cenário base, no percentil 5 das simulações de preço e ocupação.",
     ),
     "DESVIO_PADRAO": PlainTerm(
         termo="Desvio Padrão",

@@ -78,7 +78,7 @@ SENSITIVE_FIELD_CARDS: Dict[str, SensitiveFieldCard] = {
         titulo="Garantias — o que responde pela dívida",
         por_que=(
             "É o que o banco pode retomar se a parcela não for paga — garantias bem listadas "
-            "destravam a análise no comitê de crédito. A cobertura mínima depende da linha de "
+            "ajudam a análise de crédito. A cobertura mínima depende da linha de "
             f"crédito: {RESUMO_PISOS_COBERTURA_GARANTIA_LINHAS}."
         ),
         onde_encontrar="Some o valor dos bens da empresa (máquinas, veículo, imóvel) nas notas fiscais ou na escritura — o padrão aval dos sócios mais alienação dos bens financiados já costuma bastar.",

@@ -759,9 +759,11 @@ def _oportunidade(
         "municipios_elegiveis": _municipios_do_item(item),
         "regioes": [],
         "valor_global": valor,
+        # Ausente na fonte = None (desconhecida), nunca 0.0 fabricado —
+        # mesmo contrato de valor_global. 0 explícito na fonte fica 0.0.
         "contrapartida_minima_pct": _to_float(
             _pick(item, "contrapartida_minima_pct", "contrapartida")
-        ) or 0.0,
+        ),
         "prazo_submissao": _pick(item, *prazo_keys) or "Verificar na fonte",
         "status": _pick(item, *status_keys) or "Verificar na fonte",
         "link_oficial": _pick(item, *link_keys) or link_default,
@@ -920,11 +922,18 @@ def _normalizar_emenda(item: dict) -> Optional[dict]:
     codigo = str(item.get("codigoEmenda") or "").strip()
     ano = item.get("ano")
     rotulo_num = numero if numero and numero != "S/I" else codigo or "S/I"
+    # Sufixo anti-colisão: mesmo (ano, tipo, número) de autores/localidades
+    # distintos são emendas distintas — codigoEmenda quando presente, senão
+    # hash de autor+localidade.
+    sufixo = _slug(codigo, 24) if codigo else _hash_curto(
+        "emenda", _sem_acento_casefold(str(autor)),
+        _sem_acento_casefold(str(item.get("localidadeDoGasto") or "")),
+    )
     id_ = (
         f"OPP-EMENDA-{_slug(str(ano))}-{_slug(rotulo_tipo, 12)}-"
-        f"{_slug(rotulo_num, 16)}"
+        f"{_slug(rotulo_num, 16)}-{sufixo}"
         if re.sub(r"\D", "", rotulo_num)
-        else f"OPP-EMENDA-LIVE-{_hash_curto('emenda', str(ano), tipo, autor, str(item.get('localidadeDoGasto')))}"
+        else f"OPP-EMENDA-LIVE-{_hash_curto('emenda', str(ano), tipo, autor, str(item.get('localidadeDoGasto')), codigo)}"
     )
     titulo = f"Emenda {rotulo_tipo} {rotulo_num}/{ano or 'S/A'} — {autor}"
     valor = _to_float_br(_pick(
@@ -1251,23 +1260,103 @@ def _normalizar_doe(item: dict) -> dict:
 # Merge e cache
 # ---------------------------------------------------------------------------
 
-def _merge_opportunities(static_base: list[dict], live_items: list[dict]) -> list[dict]:
-    """Mescla itens live à base estática (piso garantido), dedup por ``id``.
+def _numero_emenda_norm(valor) -> Optional[str]:
+    """Número de emenda comparável entre fontes: alfanumérico, sem zeros à
+    esquerda (``"0010"`` == ``"10"``). ``"S/I"``/vazio → ``None``."""
+    s = re.sub(r"[^0-9A-Za-z]", "", str(valor or "")).upper()
+    if not s or s == "SI":
+        return None
+    return s.lstrip("0") or "0"
 
-    A base estática prevalece em colisão de id (registros enriquecidos
-    manualmente são mais auditáveis). Nunca muta ``static_base``.
+
+def _chave_semantica_emenda(o: dict) -> Optional[tuple]:
+    """Chave semântica de emenda ``(ano, numero, autor)`` normalizada.
+
+    Só quando os três estão presentes em ``detalhes`` — Portal da
+    Transparência usa ``autor``/``exercicio``; Transferegov usa
+    ``parlamentar``/``exercicio``. Sem os três, ``None`` (dedup só por id,
+    nunca funde registros por palpite).
     """
-    merged = []
+    det = o.get("detalhes") or {}
+    numero = _numero_emenda_norm(det.get("numero_emenda"))
+    autor = det.get("autor") or det.get("parlamentar")
+    ano_bruto = det.get("exercicio") or det.get("ano")
+    m = re.search(r"\d{4}", str(ano_bruto or ""))
+    if not (numero and autor and m):
+        return None
+    autor_norm = " ".join(
+        re.sub(r"[^\w\s]", " ", _sem_acento_casefold(str(autor))).split()
+    )
+    if not autor_norm:
+        return None
+    return (m.group(0), numero, autor_norm)
+
+
+def _riqueza(o: dict) -> tuple:
+    """Score de completude p/ dedup: nº de campos preenchidos (detalhes
+    contam) e, no desempate, maior ``valor_global``."""
+    campos = 0
+    for v in o.values():
+        if v in (None, "", [], {}):
+            continue
+        campos += len(v) if isinstance(v, dict) else 1
+    valor = o.get("valor_global")
+    return (campos, valor if isinstance(valor, (int, float)) else 0.0)
+
+
+def _merge_opportunities(static_base: list[dict], live_items: list[dict]) -> list[dict]:
+    """Mescla itens live à base estática (piso garantido), com dedup.
+
+    Dedup por ``id`` e pela chave semântica de emenda
+    (:func:`_chave_semantica_emenda`) — a mesma emenda vinda do Portal da
+    Transparência e do Transferegov (ids distintos) entra uma vez só.
+    Em colisão fica o registro mais rico (mais campos; desempate por
+    valor); empate mantém o que já estava (estático entra primeiro, logo
+    prevalece em empate). Nunca muta ``static_base``.
+    """
+    merged: list[dict] = []
+    por_id: dict = {}
+    por_chave: dict = {}
+
+    def _registrar(idx: int, o: dict) -> None:
+        if o.get("id"):
+            por_id[o["id"]] = idx
+        chave = _chave_semantica_emenda(o)
+        if chave:
+            por_chave[chave] = idx
+
+    def _adicionar(o: dict) -> None:
+        idxs = set()
+        if o.get("id") and o["id"] in por_id:
+            idxs.add(por_id[o["id"]])
+        chave = _chave_semantica_emenda(o)
+        if chave and chave in por_chave:
+            idxs.add(por_chave[chave])
+        if not idxs:
+            _registrar(len(merged), o)
+            merged.append(o)
+            return
+        # Colisão (id e/ou chave semântica): fica o mais rico na 1ª posição.
+        alvo = min(idxs)
+        candidatos = [merged[i] for i in sorted(idxs)] + [o]
+        vencedor = max(candidatos, key=_riqueza)
+        for i in sorted(idxs, reverse=True):
+            if i != alvo:
+                del merged[i]
+        merged[alvo] = vencedor
+        # Índices podem ter mudado com a remoção: reconstrói os mapas.
+        por_id.clear()
+        por_chave.clear()
+        for i, rec in enumerate(merged):
+            _registrar(i, rec)
+
     for o in static_base:
         rec = dict(o)
         rec.setdefault("cobertura", "snapshot")
-        merged.append(rec)
-    seen = {o.get("id") for o in merged}
+        _adicionar(rec)
     for o in live_items:
-        oid = o.get("id")
-        if oid and oid not in seen:
-            merged.append(o)
-            seen.add(oid)
+        if o.get("id"):
+            _adicionar(o)
     return merged
 
 
@@ -1295,36 +1384,55 @@ def _st(status: str, itens: int, ts: str) -> dict:
 
 
 def _coletar_live() -> tuple[list[dict], dict]:
-    """Tenta todas as fontes live; devolve itens normalizados + status por fonte."""
+    """Tenta todas as fontes live; devolve itens normalizados + status por fonte.
+
+    ``fontes[*]["itens"]`` conta o que de fato entrou no radar: pós-
+    normalização (descartes de recorte fora) e pós-dedup (id + chave
+    semântica de emenda, inclusive entre fontes) — não o payload bruto.
+    """
     ts = _agora_iso()
     itens: list[dict] = []
     fontes: dict[str, dict] = {}
 
+    def _tag(origem: str, recs: list[dict]) -> list[dict]:
+        for r in recs:
+            r["_fonte_origem"] = origem
+        return recs
+
     raw = fetch_transferegov()
-    fontes["transferegov"] = _st("ok" if raw is not None else "falha", len(raw or []), ts)
-    itens += [_normalizar_transferegov(r) for r in raw or []]
+    fontes["transferegov"] = _st("ok" if raw is not None else "falha", 0, ts)
+    itens += _tag("transferegov", [_normalizar_transferegov(r) for r in raw or []])
 
     if _transparencia_key():
         raw = fetch_emendas_portal_transparencia()
         fontes["portal_transparencia"] = _st(
-            "ok" if raw is not None else "falha", len(raw or []), ts
+            "ok" if raw is not None else "falha", 0, ts
         )
-        itens += [r for r in (_normalizar_emenda(i) for i in raw or []) if r]
+        itens += _tag(
+            "portal_transparencia",
+            [r for r in (_normalizar_emenda(i) for i in raw or []) if r],
+        )
     else:
         fontes["portal_transparencia"] = _st("sem_chave", 0, ts)
 
     if os.environ.get("DOE_TO_FEED_URL", "").strip():
         raw = fetch_doe_to()
-        fontes["doe_to"] = _st("ok" if raw is not None else "falha", len(raw or []), ts)
-        itens += [_normalizar_doe(r) for r in raw or []]
+        fontes["doe_to"] = _st("ok" if raw is not None else "falha", 0, ts)
+        doe = [_normalizar_doe(r) for r in raw or []]
         max_ed = _atos_max_edicoes()
         if raw and max_ed:
             with ThreadPoolExecutor(max_workers=min(3, max_ed)) as pool:
                 for l in pool.map(_expandir_atos_doe, raw[:max_ed]):
-                    itens += l
+                    doe += l
+        itens += _tag("doe_to", doe)
     else:
         fontes["doe_to"] = _st("nao_configurado", 0, ts)
 
+    itens = _merge_opportunities([], itens)
+    for r in itens:
+        origem = r.pop("_fonte_origem", None)
+        if origem in fontes:
+            fontes[origem]["itens"] += 1
     return itens, fontes
 
 
