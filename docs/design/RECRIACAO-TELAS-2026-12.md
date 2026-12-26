@@ -14,7 +14,7 @@ liga fonte nova: o que o servidor não entrega aparece como lacuna.
 | Portal da Transparência | Lista Emendas, fichas | Idem | Implementada |
 | Diário Oficial do Estado | Lista Diário | Idem | Implementada |
 | SICOR (Banco Central) | Ficha do município, Crédito rural | `/territorial/municipalities/{n}/credito-rural`: custeio, investimento, área, produtos, ano, hora, cópia antiga | Implementada |
-| CONAB | Ficha do município, Preços e custos | `/costs/references`: três valores fixos no código | Parcial: valor gravado |
+| CONAB | Ficha do município, Preços e custos | `/costs/references`: três valores fixos no código. A leitura dos arquivos da CONAB está no PR #160, desligada | Parcial: valor gravado |
 | PNCP | Ficha do município, Preços e custos | `/costs/references`: três custos fixos no código. Compras abertas estão no PR #159, desligadas | Parcial: valor gravado |
 | CODEVASF | De onde vêm os dados | Citada em registros do cadastro. Obras estão no PR #158, desligadas | Parcial: só cadastro |
 | Embrapa | Tela da equipe; De onde vêm os dados | `/interno/agro/*`, com acesso, desligado por padrão | Só na equipe |
@@ -56,5 +56,6 @@ registro no ano e cópia antiga.
 1. A referência da CONAB e a do PNCP para Porto Nacional usam o código 1718207;
    o do IBGE é 1718204. Por isso não aparecem na ficha desse município.
 2. Os valores de CONAB e PNCP são constantes no código, e os links vão para a
-   página geral. Precisam de conferência antes de sustentar um projeto.
+   página geral. O PR #160 já achou preços que não batem com o arquivo oficial
+   da CONAB. Precisam de conferência antes de sustentar um projeto.
 3. O resultado do motor não informa versão nem hora do cálculo.
