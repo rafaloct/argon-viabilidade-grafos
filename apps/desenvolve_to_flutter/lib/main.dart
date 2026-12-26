@@ -4,6 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'fno.dart';
 
+/// Interface da equipe já aberta no login (`#gestao` em static_index.html).
+const rotaEquipe = '/equipe#gestao';
+
 void main() => runApp(const DesenvolveToApp());
 
 class DesenvolveToApp extends StatelessWidget {
@@ -165,8 +168,8 @@ class _TrilhaPageState extends State<TrilhaPage> {
     // Na web, /equipe é a interface completa (login/processos/proposals)
     // servida pelo mesmo FastAPI; fora da web não há rota relativa.
     final uri = kIsWeb
-        ? Uri.base.resolve('/equipe')
-        : Uri.parse('https://desenvolveto.ipexdesenvolvimento.cloud/equipe');
+        ? Uri.base.resolve(rotaEquipe)
+        : Uri.parse('https://desenvolveto.ipexdesenvolvimento.cloud$rotaEquipe');
     await launchUrl(uri, webOnlyWindowName: '_self');
   }
 
