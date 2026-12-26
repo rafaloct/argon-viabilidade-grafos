@@ -24,7 +24,8 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends \
     tesseract-ocr tesseract-ocr-por libreoffice-calc-nogui \
  && rm -rf /var/lib/apt/lists/* \
- && groupadd --system app && useradd --system --gid app --home /app app
+ && groupadd --system app && useradd --system --gid app --home /app app \
+ && mkdir -p /app/estado && chown app:app /app/estado
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
