@@ -1,9 +1,19 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'analises/blocos_view.dart';
+import 'analises/formato.dart';
+import 'analises/formulario_view.dart';
+import 'analises/insumos.dart';
+import 'analises/leitura.dart' show Paragrafo, Tom;
+import 'analises/memorial.dart';
+import 'analises/motor.dart';
+import 'analises/painel.dart';
 import 'cerrado.dart';
-import 'fno.dart';
 
 /// Interface da equipe já aberta no login (`#gestao` em static_index.html).
 const rotaEquipe = '/equipe#gestao';
@@ -11,7 +21,10 @@ const rotaEquipe = '/equipe#gestao';
 void main() => runApp(const DesenvolveToApp());
 
 class DesenvolveToApp extends StatelessWidget {
-  const DesenvolveToApp({super.key});
+  const DesenvolveToApp({super.key, this.motor});
+
+  /// Motor de cálculo; os testes passam um com respostas gravadas.
+  final Motor? motor;
 
   @override
   Widget build(BuildContext context) {
@@ -19,81 +32,143 @@ class DesenvolveToApp extends StatelessWidget {
       title: 'Desenvolve TO — Viabilidade FNO',
       debugShowCheckedModeBanner: false,
       theme: temaCerrado(),
-      home: const TrilhaPage(),
+      home: TrilhaPage(motor: motor),
     );
   }
 }
 
-/// Trilha guiada: premissas → indicadores → memorial com hash.
-/// Exemplo sintético rotulado; nenhum dado real.
+/// Trilha guiada: dados do projeto → análises do motor → memorial com hash.
+/// Abre com um exemplo sintético rotulado; nenhum dado real.
 class TrilhaPage extends StatefulWidget {
-  const TrilhaPage({super.key});
+  const TrilhaPage({super.key, this.motor});
+
+  final Motor? motor;
 
   @override
   State<TrilhaPage> createState() => _TrilhaPageState();
 }
 
 class _TrilhaPageState extends State<TrilhaPage> {
-  final _investimento = TextEditingController(text: '300000');
-  final _receita = TextEditingController(text: '180000');
-  final _custo = TextEditingController(text: '90000');
-  final _anos = TextEditingController(text: '10');
-  final _juros = TextEditingController(text: '8');
-  final _carencia = TextEditingController(text: '2');
-
+  late final _motor = widget.motor ?? Motor();
+  final _formulario = Formulario();
+  final _formularioKey = GlobalKey<FormularioViewState>();
   final _resultadoKey = GlobalKey();
 
+  List<Map<String, dynamic>> _modelos = const [];
+  Calculo? _calculo;
+  Map<String, dynamic>? _previa;
   String? _erro;
-  ({ProjetoFno projeto, String memorial, String hash})? _resultado;
+  bool _calculando = false;
+
+  /// As premissas mudaram depois do último cálculo.
+  bool _desatualizado = false;
+  Timer? _espera;
+  int _pedidoPrevia = 0;
+  int _pedidoCalculo = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_carregarModelos());
+  }
 
   @override
   void dispose() {
-    for (final c in [
-      _investimento,
-      _receita,
-      _custo,
-      _anos,
-      _juros,
-      _carencia,
-    ]) {
-      c.dispose();
-    }
+    _espera?.cancel();
     super.dispose();
   }
 
-  double _num(TextEditingController c) =>
-      double.parse(c.text.replaceAll(',', '.'));
-
-  void _calcular() {
+  Future<void> _carregarModelos() async {
     try {
-      final projeto = ProjetoFno(
-        investimento: _num(_investimento),
-        receitaAnual: _num(_receita),
-        custoAnual: _num(_custo),
-        anos: int.parse(_anos.text),
-        taxaJurosAnual: _num(_juros) / 100,
-        carenciaAnos: int.parse(_carencia.text),
-      );
-      final m = memorialComHash(projeto);
+      final d = await _motor.ler('/presets/to');
+      if (!mounted) return;
+      setState(() => _modelos = lista(d['presets']).map(mapa).toList());
+    } on Object {
+      // Sem os modelos o formulário continua completo; a lista só não aparece.
+    }
+  }
+
+  void _mudou() {
+    setState(() {
+      _erro = null;
+      _desatualizado = _calculo != null;
+    });
+    _espera?.cancel();
+    _espera = Timer(const Duration(milliseconds: 700), _atualizarPrevia);
+  }
+
+  Future<void> _atualizarPrevia() async {
+    final n = ++_pedidoPrevia;
+    if (_formulario.pendencia() != null) {
+      setState(() => _previa = null);
+      return;
+    }
+    Map<String, dynamic>? r;
+    try {
+      r = await _motor.calcular('/projects/evaluate', _formulario.insumos());
+    } on Object {
+      r = null; // A prévia some; o erro aparece ao calcular.
+    }
+    if (mounted && n == _pedidoPrevia) setState(() => _previa = r);
+  }
+
+  Future<void> _calcular({bool rolar = true}) async {
+    _espera?.cancel();
+    final pendencia = _formulario.pendencia();
+    if (pendencia != null) {
+      setState(() => _erro = pendencia);
+      return;
+    }
+    final n = ++_pedidoCalculo;
+    final insumos = _formulario.insumos();
+    setState(() {
+      _calculando = true;
+      _erro = null;
+      _desatualizado = false;
+    });
+    try {
+      final r = await _motor.calcular('/projects/evaluate', insumos);
+      if (!mounted || n != _pedidoCalculo) return;
+      _pedidoPrevia++;
       setState(() {
-        _erro = null;
-        _resultado = (projeto: projeto, memorial: m.memorial, hash: m.hash);
+        _calculo = Calculo(insumos, r);
+        _previa = r;
+        _calculando = false;
+        // Campo alterado enquanto o servidor calculava.
+        _desatualizado =
+            jsonEncode(insumos) != jsonEncode(_formulario.insumos());
       });
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final alvo = _resultadoKey.currentContext;
-        if (alvo != null) {
-          Scrollable.ensureVisible(
-            alvo,
-            duration: const Duration(milliseconds: 250),
-          );
-        }
-      });
-    } catch (e) {
+      if (rolar) _mostrarResultado();
+    } on Object catch (e) {
+      if (!mounted || n != _pedidoCalculo) return;
       setState(() {
-        _erro = 'Confira as premissas: $e';
-        _resultado = null;
+        _erro = 'Não foi possível calcular: $e';
+        _calculando = false;
+        _desatualizado = _calculo != null;
       });
     }
+  }
+
+  void _mostrarResultado() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final alvo = _resultadoKey.currentContext;
+    if (alvo != null) {
+      Scrollable.ensureVisible(
+        alvo,
+        duration: const Duration(milliseconds: 250),
+      );
+    }
+  });
+
+  Future<void> _aplicarCenario(Cenario c) async {
+    _formulario.aplicarCenario(
+      preco: c.preco,
+      capacidade: c.capacidade,
+      custoMp: c.custoMp,
+      capex: c.capex,
+      financiamento: c.financiamento,
+    );
+    _formularioKey.currentState?.sincronizar();
+    await _calcular();
   }
 
   @override
@@ -101,7 +176,6 @@ class _TrilhaPageState extends State<TrilhaPage> {
     // Mesmo ponto de quebra da interface anterior (560 px).
     final largura = MediaQuery.sizeOf(context).width;
     final estreito = largura <= 560;
-    final r = _resultado;
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -129,15 +203,31 @@ class _TrilhaPageState extends State<TrilhaPage> {
                               const SizedBox(height: 28),
                               _passos(),
                               const SizedBox(height: 32),
-                              _premissas(estreito),
-                              if (r != null) ...[
-                                _indicadores(r.projeto, estreito, largura),
-                                _memorial(r.memorial, r.hash, estreito),
-                              ],
                             ],
                           ),
                         ),
                       ),
+                      _premissas(estreito),
+                      if (_desatualizado && _calculo != null)
+                        const BlocosView([
+                          Paragrafo(
+                            'As análises abaixo ainda são do último cálculo. '
+                            'Toque em “Calcular viabilidade” para atualizar.',
+                            titulo: 'Você mudou as premissas',
+                            tom: Tom.atencao,
+                          ),
+                        ]),
+                      KeyedSubtree(
+                        key: _resultadoKey,
+                        child: PainelAnalises(
+                          motor: _motor,
+                          calculo: _calculo,
+                          aoCalcular: () => _calcular(rolar: false),
+                          aoAplicar: _aplicarCenario,
+                          estreito: estreito,
+                        ),
+                      ),
+                      if (_calculo case final c?) _memorial(c, estreito),
                       _rodape(),
                     ],
                   ),
@@ -283,8 +373,8 @@ class _TrilhaPageState extends State<TrilhaPage> {
   /// Trilho de progresso: antes do cálculo o passo 1 está ativo; depois, os
   /// dois primeiros ficam concluídos e o memorial é o passo ativo.
   Widget _passos() {
-    const rotulos = ['Suas premissas', 'Indicadores', 'Memorial com hash'];
-    final ativo = _resultado == null ? 0 : 2;
+    const rotulos = ['Dados do projeto', 'Análises', 'Memorial com hash'];
+    final ativo = _calculo == null ? 0 : 2;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -369,48 +459,19 @@ class _TrilhaPageState extends State<TrilhaPage> {
   }
 
   Widget _premissas(bool estreito) {
+    final padroes = _formulario.zerosTrocadosPeloPadrao();
     return CartaoTrilha(
       titulo: 'Quais são os números do projeto?',
       apoio:
-          'Preencha as premissas com valores aproximados — dá para ajustar e '
-          'calcular de novo quando quiser.',
+          'Preencha com valores aproximados — dá para ajustar e calcular de '
+          'novo quando quiser.',
       estreito: estreito,
       children: [
-        Grade(
-          colunas: estreito ? 1 : 2,
-          vao: 17.6,
-          children: [
-            _campo(
-              _investimento,
-              'Investimento (R\$)',
-              'é a base do financiamento e da parcela.',
-            ),
-            _campo(
-              _receita,
-              'Receita anual esperada (R\$)',
-              'mostra se o negócio gera caixa para pagar o banco.',
-            ),
-            _campo(
-              _custo,
-              'Custo operacional anual (R\$)',
-              'é descontado da receita para saber quanto sobra no ano.',
-            ),
-            _campo(
-              _anos,
-              'Horizonte (anos)',
-              'é o prazo total da análise, já com a carência.',
-            ),
-            _campo(
-              _juros,
-              'Juros do financiamento (% ao ano)',
-              'define o valor da parcela anual.',
-            ),
-            _campo(
-              _carencia,
-              'Carência (anos, só juros)',
-              'nesses primeiros anos o projeto paga só os juros.',
-            ),
-          ],
+        FormularioView(
+          key: _formularioKey,
+          formulario: _formulario,
+          modelos: _modelos,
+          aoMudar: _mudou,
         ),
         const SizedBox(height: 20),
         CaixaContexto(
@@ -435,6 +496,16 @@ class _TrilhaPageState extends State<TrilhaPage> {
             style: sans(13.6, cor: Cerrado.textoSuave),
           ),
         ),
+        if (padroes.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          CaixaContexto(
+            child: Text(
+              'Zero não é aceito nestes campos; o cálculo usa o valor padrão: '
+              '${padroes.join(', ')}.',
+              style: sans(13.44, cor: Cerrado.textoSuave),
+            ),
+          ),
+        ],
         if (_erro != null) ...[
           const SizedBox(height: 12),
           CaixaContexto(
@@ -445,60 +516,20 @@ class _TrilhaPageState extends State<TrilhaPage> {
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton(
-            onPressed: _calcular,
-            style: FilledButton.styleFrom(
-              backgroundColor: Cerrado.vereda,
-              foregroundColor: const Color(0xFFFDF8EA),
-              side: const BorderSide(color: Cerrado.veredaEscura),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(6),
-              ),
-              minimumSize: const Size(0, 38),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 18.4,
-                vertical: 9,
-              ),
-              visualDensity: VisualDensity.standard,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: sans(13.44, peso: FontWeight.w700, altura: 1.25),
-            ),
-            child: const Text('Calcular viabilidade →'),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _indicadores(ProjetoFno p, bool estreito, double largura) {
-    final taxa = tir(p);
-    return CartaoTrilha(
-      key: _resultadoKey,
-      titulo: 'Indicadores',
-      apoio: 'Resumo calculado a partir das premissas informadas.',
-      estreito: estreito,
-      children: [
-        Grade(
-          colunas: largura <= 520
-              ? 1
-              : largura <= 860
-              ? 2
-              : 3,
-          vao: 16,
+        const SizedBox(height: 16),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
+          runSpacing: 12,
           children: [
-            _kpi('Parcela anual (Price)', _reais(parcelaPrice(p))),
-            _kpi('ICSD mínimo', _decimal(icsdMinimo(p))),
-            _kpi('VPL (desconto 10% a.a.)', _reais(vpl(p))),
-            _kpi(
-              'TIR',
-              taxa == null ? 'indefinida' : '${_decimal(taxa * 100, 1)}% a.a.',
-            ),
-            _kpi(
-              'Monte Carlo (300 sims): P(ICSD ≥ 1)',
-              '${(monteCarlo(p).probabilidadeIcsdMinimoOk * 100).toStringAsFixed(0)}%',
+            if (_previa case final p?) _previaAoVivo(p) else const SizedBox(),
+            FilledButton(
+              onPressed: _calculando ? null : _calcular,
+              style: botaoCheio(),
+              child: Text(
+                _calculando ? 'Calculando…' : 'Calcular viabilidade →',
+              ),
             ),
           ],
         ),
@@ -506,52 +537,21 @@ class _TrilhaPageState extends State<TrilhaPage> {
     );
   }
 
-  Widget _kpi(String rotulo, String valor) => Container(
-    decoration: BoxDecoration(
-      color: Cerrado.cartao,
-      borderRadius: BorderRadius.circular(10),
-    ),
-    foregroundDecoration: BoxDecoration(
-      border: Border.all(color: Cerrado.bordaSutil),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Container(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Cerrado.dourado, width: 3)),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            rotulo.toUpperCase(),
-            style: sans(
-              11.52,
-              peso: FontWeight.w700,
-              altura: 1.35,
-              espaco: 0.46,
-            ),
-          ),
-          const SizedBox(height: 8),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              valor,
-              style: mono(
-                21,
-                cor: Cerrado.floresta,
-                peso: FontWeight.w700,
-              ).copyWith(letterSpacing: -0.45),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
+  Widget _previaAoVivo(Map<String, dynamic> r) {
+    final ind = mapa(r['indicadores_viabilidade']);
+    final uf = mapa(r['usos_e_fontes']);
+    final icsd = numero(mapa(r['solvencia_bancaria'])['media_icsd']) ?? 0;
+    return Text(
+      'Prévia: crédito ${brl(uf['financiamento_fomento_rs'])} · VPL '
+      '${brl(ind['vpl_liquido_12aa_rs'])} · TIR '
+      '${pct(ind['tir_interna_6_anos_pct'] ?? 0, 1)} · ICSD '
+      '${icsd == 0 ? '—' : '${dec(icsd)}x'}',
+      style: sans(12.8, cor: Cerrado.vereda, peso: FontWeight.w600),
+    );
+  }
 
-  Widget _memorial(String memorial, String hash, bool estreito) {
+  Widget _memorial(Calculo c, bool estreito) {
+    final m = memorialDoCalculo(c.insumos, c.resultado);
     return CartaoTrilha(
       titulo: 'Memorial com hash',
       apoio:
@@ -569,12 +569,12 @@ class _TrilhaPageState extends State<TrilhaPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SelectableText(
-                memorial,
+                m.memorial,
                 style: mono(13.12, cor: const Color(0xFFCDC3A3)),
               ),
               const SizedBox(height: 12),
               SelectableText(
-                'SHA-256: $hash',
+                'SHA-256: ${m.hash}',
                 style: mono(13.12, cor: Cerrado.douradoSuave),
               ),
             ],
@@ -618,61 +618,5 @@ class _TrilhaPageState extends State<TrilhaPage> {
             'https://desenvolveto.ipexdesenvolvimento.cloud$rotaEquipe',
           );
     await launchUrl(uri, webOnlyWindowName: '_self');
-  }
-
-  Widget _campo(TextEditingController c, String rotulo, String porque) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // O rótulo visual fica fora do campo; o leitor de tela o recebe no
-        // próprio campo.
-        ExcludeSemantics(
-          child: Text(
-            rotulo,
-            style: sans(13.44, cor: Cerrado.textoSuave, peso: FontWeight.w600),
-          ),
-        ),
-        const SizedBox(height: 5.6),
-        Semantics(
-          label: rotulo,
-          child: TextField(
-            controller: c,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: sans(14.72, cor: Cerrado.texto, altura: 1.25),
-          ),
-        ),
-        const SizedBox(height: 7),
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: 'Por que perguntamos: ',
-                style: sans(
-                  11.84,
-                  cor: Cerrado.terra,
-                  peso: FontWeight.w700,
-                  altura: 1.45,
-                ),
-              ),
-              TextSpan(text: porque),
-            ],
-          ),
-          style: sans(11.84, altura: 1.45),
-        ),
-      ],
-    );
-  }
-
-  String _decimal(double v, [int casas = 2]) =>
-      v.toStringAsFixed(casas).replaceAll('.', ',');
-
-  /// Moeda no padrão brasileiro, como na interface anterior: R$ 1.234,56.
-  String _reais(double v) {
-    final partes = v.abs().toStringAsFixed(2).split('.');
-    final inteiro = partes[0].replaceAllMapped(
-      RegExp(r'(\d)(?=(\d{3})+$)'),
-      (m) => '${m[1]}.',
-    );
-    return '${v < 0 ? '-' : ''}R\$ $inteiro,${partes[1]}';
   }
 }
