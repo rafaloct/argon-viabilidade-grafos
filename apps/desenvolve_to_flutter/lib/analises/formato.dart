@@ -65,6 +65,10 @@ String texto(Object? v, [String vazio = '']) {
 }
 
 /// Sem acento e em minúsculas, para comparar nomes de municípios.
+/// Contagem com ponto de milhar: 2.019.
+String inteiro(int n) =>
+    '$n'.replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]}.');
+
 String semAcento(Object? v) {
   const de = 'áàâãäéèêëíìîïóòôõöúùûüçñ';
   const para = 'aaaaaeeeeiiiiooooouuuucn';

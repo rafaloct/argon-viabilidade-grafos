@@ -324,6 +324,36 @@ def test_e2e_chromium_375px_and_1280px_split_view(monkeypatch):
                 assert "Plano Safra" in page.locator("#territorialActiveChips").inner_text()
                 assert page.locator("#oppFilterCountBadge").inner_text() == "1 ativo"
 
+                # Cartão mostra situação, valor, prazo e lugar; impedimento em destaque
+                page.evaluate(
+                    """() => {
+                      const base = {categoria: 'Transferência Especial (Transferegov)', descricao: 'Texto',
+                        contrapartida_minima_pct: 0, fonte: 'Fonte', orgao_concessor: 'Órgão', id: 'SINT',
+                        prazo_submissao: 'Exercício 2026', municipios_elegiveis: ['Almas'], link_oficial: 'https://exemplo.invalid'};
+                      _oppItems = [
+                        {...base, titulo: 'Ponte', status: 'IMPEDIDO', valor_global: 398000,
+                          detalhes: {motivo_impedimento: 'Faltou o plano de trabalho no prazo do comunicado'}},
+                        {...base, titulo: 'Linha', categoria: 'Linha Constitucional FNO (BASA)', status: 'Vigente',
+                          valor_global: null, pendencias_verificacao: ['PEND']},
+                        {...base, titulo: 'Edição', categoria: 'Publicação Oficial Estadual', status: 'Verificar na fonte'},
+                      ];
+                      renderOppGroups();
+                      document.querySelectorAll('.opp-card details').forEach(d => { d.open = true; });
+                    }"""
+                )
+                assert page.locator(".opp-group-head h3").all_inner_texts() == [
+                    "Linhas, programas e incentivos",
+                    "Emendas e transferências",
+                    "Publicações do Diário Oficial",
+                ]
+                impedida = page.locator(".opp-card.opp-ruim")
+                assert impedida.count() == 1
+                texto = impedida.inner_text()
+                for esperado in ("IMPEDIDO", "398.000,00", "Exercício 2026", "Almas", "Faltou o plano"):
+                    assert esperado in texto
+                assert "Pendência de verificação" in page.locator(".opp-card.opp-bom").inner_text()
+                assert page.evaluate("document.scrollingElement.scrollWidth") <= 375
+
                 assert page_errors == [], f"pageErrors mobile: {page_errors}"
                 assert bad_responses == [], f"respostas HTTP >=400 no fluxo mobile: {bad_responses}"
                 assert csp_errors == [], f"violações CSP mobile: {csp_errors}"

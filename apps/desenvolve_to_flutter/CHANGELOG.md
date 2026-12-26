@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Radar de oportunidades mais claro: situação, valor, prazo e lugar vêm antes do texto; programas, emendas e Diário Oficial ficam em grupos separados.
 - Todas as análises da interface anterior (resultado, demonstrativos, sensibilidade, risco, "E se…?", avaliação do banco, dependências, planilha, e-FNO, documentos e municípios) agora calculam no motor do servidor, com os mesmos números do `/legado`; antes a tela usava uma conta local simplificada.
 - Sensibilidade e Monte Carlo respondem em segundos: a busca das raízes da TIR foi vetorizada, sem mudar resultado.
 - Tela inicial com a identidade da interface anterior (Capim Dourado /

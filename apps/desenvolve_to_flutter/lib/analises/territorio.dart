@@ -184,6 +184,65 @@ Cartoes indicadoresTerritorio(
   ]);
 }
 
+enum GrupoOportunidade {
+  programas('Linhas, programas e incentivos'),
+  emendas('Emendas e transferências'),
+  diario('Publicações do Diário Oficial');
+
+  const GrupoOportunidade(this.nome);
+
+  final String nome;
+}
+
+/// Só organização visual: dentro do grupo vale a ordem que veio do servidor.
+Map<GrupoOportunidade, List<Map<String, dynamic>>> agruparOportunidades(
+  List<Map<String, dynamic>> opps,
+) {
+  GrupoOportunidade grupo(Map<String, dynamic> o) {
+    if (_emenda(o)) return GrupoOportunidade.emendas;
+    final c = semAcento(o['categoria']);
+    return c.contains('publicacao oficial') || c.contains('ato oficial')
+        ? GrupoOportunidade.diario
+        : GrupoOportunidade.programas;
+  }
+
+  final r = {
+    for (final g in GrupoOportunidade.values) g: <Map<String, dynamic>>[],
+  };
+  for (final o in opps) {
+    r[grupo(o)]!.add(o);
+  }
+  return r..removeWhere((_, itens) => itens.isEmpty);
+}
+
+/// Cor da situação informada pela fonte; o texto exibido é sempre o dela.
+Tom tomSituacao(Object? status) {
+  final s = semAcento(status);
+  if (s.contains('impedid')) return Tom.ruim;
+  if (RegExp('verificar|pendenc|pendente|confirmar|atencao').hasMatch(s)) {
+    return Tom.atencao;
+  }
+  return RegExp(
+        '^(abert|inscricoes abertas|recursos disponiveis|disponivel|vigente|'
+        'ativo|condicoes ativas|confirmado|cadastramento)',
+      ).hasMatch(s)
+      ? Tom.bom
+      : Tom.neutro;
+}
+
+String ondeOportunidade(Map<String, dynamic> o) {
+  if (estadual(o)) return 'Todo o Tocantins';
+  final m = lista(o['municipios_elegiveis']);
+  return m.length <= 3 ? m.join(', ') : '${m.length} municípios';
+}
+
+List<String> detalhesOportunidade(Map<String, dynamic> o) => [
+  'Órgão: ${texto(o['orgao_concessor'], texto(o['orgao_operador'], '—'))}',
+  if (!estadual(o) && lista(o['municipios_elegiveis']).length > 3)
+    'Municípios: ${lista(o['municipios_elegiveis']).join(', ')}',
+  ...fichaOportunidade(o),
+];
+
 String valorOportunidade(Map<String, dynamic> o) =>
     (numero(o['valor_global']) ?? 0) > 0
     ? brl(o['valor_global'])
