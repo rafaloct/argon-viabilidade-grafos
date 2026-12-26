@@ -161,7 +161,8 @@ double? _tmaPct(Map<String, dynamic> r) {
   }
   if (vpl != null && vpl > 0) {
     return (
-      titulo: 'O projeto dá lucro, mas precisa de ajustes nesta leitura interna.',
+      titulo:
+          'O projeto dá lucro, mas precisa de ajustes nesta leitura interna.',
       texto: parecer,
       tom: Tom.atencao,
     );
@@ -885,12 +886,18 @@ List<Bloco> tributos(Map<String, dynamic> r) {
       _anual(
         'Memória de Apuração do ICMS',
         icms,
-        const [
-          ('debito_vendas_rs', '(+) Débito sobre vendas'),
-          ('credito_entradas_rs', '(−) Crédito de entradas'),
-          ('credito_ciap_rs', '(−) Crédito CIAP (ativo imobilizado)'),
-          ('recolher_rs', '(=) ICMS a recolher'),
-          ('saldo_credor_rs', 'Saldo credor acumulado'),
+        [
+          // Linha zerada em todos os anos sai da tabela.
+          for (final l in const [
+            ('debito_vendas_rs', '(+) Débito sobre vendas'),
+            ('credito_entradas_rs', '(−) Crédito de entradas'),
+            ('credito_ciap_rs', '(−) Crédito CIAP (ativo imobilizado)'),
+            ('recolher_rs', '(=) ICMS a recolher'),
+            ('saldo_credor_rs', 'Saldo credor acumulado'),
+          ])
+            if (l.$1 == 'recolher_rs' ||
+                lista(icms[l.$1]).any((v) => (numero(v) ?? 0) != 0))
+              l,
         ],
         fortes: const {'recolher_rs'},
         primeira: 'Apuração ICMS',
@@ -898,9 +905,10 @@ List<Bloco> tributos(Map<String, dynamic> r) {
             'Convenção: ${icms['convencao'] == 'detalhado_l7' ? 'Detalhado L7 (crédito real + CIAP)' : 'Simplificado legado'} · '
             'alíquota vendas ${fracaoPct(icms['aliquota_icms_vendas'], 1)} · '
             'compras ${fracaoPct(icms['aliquota_icms_compras_efetiva'], 1)}\n'
-            'Base CIAP do ativo imobilizado: '
-            '${brl(icms['ciap_base_ativo_imobilizado_rs'])} · crédito mensal '
-            '(1/48): ${brl(icms['ciap_credito_mensal_rs'])}',
+            '${(numero(icms['ciap_base_ativo_imobilizado_rs']) ?? 0) > 0 ? 'Base CIAP do ativo imobilizado: '
+                      '${brl(icms['ciap_base_ativo_imobilizado_rs'])} · crédito mensal '
+                      '(1/48): ${brl(icms['ciap_credito_mensal_rs'])}' : 'O crédito do ativo imobilizado (CIAP) não entra nesta convenção.'} '
+            'Linhas sem valor em todos os anos não aparecem.',
       ),
     if (st.isNotEmpty)
       _anual(

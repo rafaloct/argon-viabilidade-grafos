@@ -5,6 +5,7 @@ whitelist de MIME no capex-extract, guard defensivo de ``llm_json``
 não-dict e o hardening de copy/XSS no HTML da Trilha.
 """
 
+import re
 import time
 from pathlib import Path
 
@@ -153,7 +154,10 @@ def test_extrator_llm_json_nao_dict_degrada_honesto(monkeypatch):
 def test_cards_oportunidade_escapados_e_href_allowlist():
     assert "_safeHref" in _STATIC_HTML
     assert "escapeHtml(o.titulo)" in _STATIC_HTML
-    assert "escapeHtml(o.categoria)" in _STATIC_HTML
+    # O molde html`` escapa todo valor que não passa por rawHtml()
+    cartao = _STATIC_HTML.split("function _oppCardHTML(", 1)[1].split("\n    }\n", 1)[0]
+    assert "${[o.categoria, selo]" in cartao
+    assert not re.search(r"rawHtml\(\s*o\.", cartao)
     assert "_safeHref(o.link_oficial)" in _STATIC_HTML
 
 
