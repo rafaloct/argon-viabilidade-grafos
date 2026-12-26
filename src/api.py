@@ -39,6 +39,7 @@ from src import (
     checklist_documental,
     coach,
     codevasf_obras,
+    pncp_compras,
     contextual_help,
     cost_reference,
     credit_review,
@@ -4220,6 +4221,12 @@ def territorial_fomento_sources(
 def territorial_codevasf() -> dict:
     """Obras ligadas à CODEVASF no Tocantins (Obrasgov.br). Só lê a cópia guardada."""
     return codevasf_obras.consultar()
+
+
+@app.get("/territorial/compras-abertas")
+def territorial_compras_abertas() -> dict:
+    """Compras públicas do Tocantins que ainda recebem proposta (PNCP). Só lê a cópia guardada."""
+    return pncp_compras.consultar()
 
 
 @app.get("/territorial/municipalities/{name}/credito-rural")

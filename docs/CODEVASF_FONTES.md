@@ -129,7 +129,7 @@ Exemplo de discordância: o texto diz Xambioá e o ponto está em Buriti do Toca
   aviso de antiga, e a próxima tentativa espera 6 horas.
 - Fornecedor e CNPJ não são guardados.
 
-Código: `src/codevasf_obras.py`. Testes, sem rede e com dados sintéticos:
+Código: `src/codevasf_obras.py` e `src/copia_local.py`. Testes, sem rede e com dados sintéticos:
 `tests/test_codevasf_obras.py`.
 
 ## Próxima fase: valor liberado
