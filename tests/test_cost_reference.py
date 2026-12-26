@@ -13,7 +13,7 @@ Cobre:
 3. Coletores Fase 1:
    - API SIDRA v3 (PAM 5457, PPM 3939, PPM 3940, Abate 1092, IPCA 1737, IPP 6903);
    - ANEEL CKAN DataStore tarifas Energisa TO (A4, B2-rural/aquicultura, B3);
-   - CONAB preços agropecuários (API + fallback CSV).
+   - CONAB: ver tests/test_conab_valores_antigos.py.
 4. Coletores Fase 2:
    - PNCP / Compras.gov.br para equipamentos;
    - SINAPI-TO composições e insumos (Palmas/TO).
@@ -104,7 +104,6 @@ def test_cost_reference_covers_all_phase1_and_phase2_tables():
         "TARIFAS_ETO_A4",
         "TARIFAS_ETO_B2_RURAL",
         "TARIFAS_ETO_B3",
-        "CONAB_PRECOS_AGRO",
         "PNCP_EQUIPAMENTOS",
         "COMPRAS_GOV_CATMAT",
         "SINAPI_TO_COMPOSICOES",
@@ -209,7 +208,7 @@ def test_deflator_ipca_mesmo_periodo_identidade():
 
 
 # ---------------------------------------------------------------------------
-# 3. Coletores Fase 1 (SIDRA v3, ANEEL CKAN, CONAB CSV/API)
+# 3. Coletores Fase 1 (SIDRA v3, ANEEL CKAN, CONAB fora daqui)
 # ---------------------------------------------------------------------------
 
 
@@ -421,20 +420,6 @@ def test_coletor_aneel_ckan_tarifas_eto_aplica_gross_up(monkeypatch):
     assert b3["metadata"]["tarifa_liquida_kwh"] == pytest.approx(0.78, rel=1e-5)
     assert b3["valor"] > 0.78
     assert b3["valor"] == pytest.approx(b3["metadata"]["tarifa_bruta_kwh"], rel=1e-5)
-
-
-def test_coletor_conab_fallback_csv():
-    csv_sample = (
-        "produto;uf;municipio_ibge;periodo;unidade;valor;url\n"
-        "Soja em grao (saca 60kg);TO;1718204;2025-12;R$/saca_60kg;126.50;https://portaldeinformacoes.conab.gov.br/precos\n"
-        "Milho em grao (saca 60kg);TO;1718204;2025-12;R$/saca_60kg;58.20;https://portaldeinformacoes.conab.gov.br/precos\n"
-    )
-    recs = cost_reference.fetch_conab_precos(csv_text=csv_sample)
-    assert len(recs) == 2
-    assert recs[0]["fonte"] == "CONAB"
-    assert recs[0]["tabela"] == "CONAB_PRECOS_AGRO"
-    assert recs[0]["municipio_ibge"] == "1718204"
-    assert recs[0]["valor"] == pytest.approx(126.50)
 
 
 # ---------------------------------------------------------------------------

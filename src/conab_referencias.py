@@ -476,6 +476,17 @@ def _safras(dados: dict) -> list[dict]:
     return saida
 
 
+def citar(codigo_ibge: object, grupo: str) -> Optional[dict]:
+    """Último preço do produto pronto para citar. None quando não há dado oficial."""
+    preco = next((p for p in consultar(codigo_ibge).get("precos", []) if p["grupo"] == grupo), None)
+    if not preco:
+        return None
+    valor = f"{preco['valor']:.2f}".replace(".", ",")
+    ano, mes = preco["data"].split("-")
+    return {"titulo": f"{preco['produto']} ao produtor: R$ {valor} por {preco['unidade']}, {preco['praca']}, {mes}/{ano}",
+            "orgao": "Conab", "url": PORTAL}
+
+
 def consultar(codigo_ibge: object, hoje: Optional[datetime] = None) -> dict:
     """Referências para um município. Nunca espera pela CONAB."""
     if not ativa():
