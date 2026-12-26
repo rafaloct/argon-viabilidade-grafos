@@ -742,7 +742,7 @@ def delete_project(project_id: str) -> dict:
     return {"deleted": True, "project_id": project_id}
 
 
-@app.get("/projects/{project_id}/documents", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/documents", dependencies=[Depends(auth.require_project("leitor"))])
 def project_documents(
     project_id: str,
     kind: str = Query("carta_consulta"),
@@ -854,7 +854,7 @@ def _documentacao_payload(project_id: str, row: dict) -> dict:
     }
 
 
-@app.get("/projects/{project_id}/documentacao", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/documentacao", dependencies=[Depends(auth.require_project("leitor"))])
 def project_documentacao(project_id: str) -> dict:
     """Dossiê de protocolo do projeto: o que falta, como obter cada documento
     (canal, custo, prazo, quem preenche), o que a plataforma já gerou e o
@@ -871,7 +871,7 @@ def project_documentacao(project_id: str) -> dict:
     return _documentacao_payload(project_id, rows[0])
 
 
-@app.post("/projects/{project_id}/documentacao", dependencies=[Depends(auth.require_role("operador"))])
+@app.post("/projects/{project_id}/documentacao", dependencies=[Depends(auth.require_project("operador"))])
 def project_documentacao_status(project_id: str, body: DocStatusRequest) -> dict:
     """Atualiza o status de um documento do dossiê (pendente → em_andamento
     → pronto | dispensado), persistido em ``documentacao_status``."""
@@ -972,7 +972,8 @@ def processo_criar(body: ProcessoCreate,
                    ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
     """Abre um processo de atendimento sobre um projeto avaliado.
 
-    Qualquer usuário autenticado abre processo — ele nasce **sem responsável**
+    A gestão abre processo sobre qualquer projeto; os demais, só sobre projeto
+    a que já têm acesso (#112) — senão, 404. Ele nasce **sem responsável**
     (entra na fila) até alguém executar ``POST /processos/{id}/assumir``.
     A gestão pode já abrir com ``responsavel`` definido.
     """
@@ -3040,7 +3041,7 @@ def _efno_422(exc: documents.EFNOPendenciaCadastral) -> HTTPException:
     })
 
 
-@app.get("/projects/{project_id}/export/e-fno", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/export/e-fno", dependencies=[Depends(auth.require_project("leitor"))])
 def project_export_efno(project_id: str, confirmar_sem_cnpj: bool = False) -> dict:
     """Exportador oficial compatível com e-FNO do Banco da Amazônia para projeto persistido (Milestone M14)."""
     client = db.get_client()
@@ -3101,7 +3102,7 @@ def projects_export_efno_campos_direct(body: EvaluateRequest, confirmar_sem_cnpj
     return efno_campos.build_mapa_campos(payload)
 
 
-@app.get("/projects/{project_id}/export/e-fno/campos", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/export/e-fno/campos", dependencies=[Depends(auth.require_project("leitor"))])
 def project_export_efno_campos(project_id: str, confirmar_sem_cnpj: bool = False) -> dict:
     """Mapa campo-a-campo + checklist e-FNO de projeto persistido (FILA-EFNO-01)."""
     client = db.get_client()
@@ -3130,7 +3131,7 @@ def project_export_efno_campos(project_id: str, confirmar_sem_cnpj: bool = False
     return efno_campos.build_mapa_campos(payload)
 
 
-@app.get("/projects/{project_id}/export/xlsx", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/export/xlsx", dependencies=[Depends(auth.require_project("leitor"))])
 def project_export_xlsx(project_id: str):
     """Exporta dossiê completo de viabilidade em planilha Excel (.xlsx) com as 9 seções do documento legado em abas auditadas."""
     client = db.get_client()
@@ -3160,7 +3161,7 @@ def project_export_xlsx(project_id: str):
     )
 
 
-@app.get("/projects/{project_id}/export/pacote", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/export/pacote", dependencies=[Depends(auth.require_project("leitor"))])
 def project_export_pacote(project_id: str):
     """Pacote completo de export (ZIP): workbook .xlsx + deck .pptx +
     Projeto Definitivo/Carta Consulta .pdf + Carta Consulta .html +
@@ -3279,7 +3280,7 @@ def projects_export_google_doc_direct(
     return exp
 
 
-@app.post("/projects/{project_id}/export/google-doc", dependencies=[Depends(auth.require_role("operador"))])
+@app.post("/projects/{project_id}/export/google-doc", dependencies=[Depends(auth.require_project("operador"))])
 def project_export_google_doc(
     project_id: str,
     kind: Literal["carta_consulta", "definitivo"] = Query("definitivo"),
@@ -3370,7 +3371,7 @@ def projects_credit_review_direct(
     return review
 
 
-@app.get("/projects/{project_id}/credit-review", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/credit-review", dependencies=[Depends(auth.require_project("leitor"))])
 def project_credit_review(project_id: str, formato: Literal["json", "md"] = Query("json")):
     """Parecer pré-protocolo de due diligence de crédito para projeto persistido.
 
@@ -3437,7 +3438,7 @@ def projects_socioambiental_pre_check_direct(
     return packet
 
 
-@app.get("/projects/{project_id}/socioambiental-pre-check", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/socioambiental-pre-check", dependencies=[Depends(auth.require_project("leitor"))])
 def project_socioambiental_pre_check(project_id: str, formato: Literal["json", "md"] = Query("json")):
     """Pré-checklist socioambiental para projeto persistido.
 
@@ -3654,7 +3655,7 @@ def projects_agency_dispatch_direct(
     return pkg
 
 
-@app.get("/projects/{project_id}/agency-dispatch", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/agency-dispatch", dependencies=[Depends(auth.require_project("leitor"))])
 def project_agency_dispatch(
     project_id: str,
     formato: Literal["json", "md", "whatsapp"] = Query("json"),

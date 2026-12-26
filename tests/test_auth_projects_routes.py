@@ -64,6 +64,9 @@ class _FakeBase:
             return [{"nome": "X", "papel": self.papel}] if self.papel else []
         return []
 
+    def rpc(self, fn, payload=None):
+        return True  # dono do projeto; a recusa tem testes próprios abaixo
+
 
 @pytest.fixture()
 def client():
@@ -177,3 +180,51 @@ def test_toda_rota_com_registro_persistido_exige_papel():
 def test_sessao_whatsapp_exige_token_de_maquina(client, monkeypatch):
     monkeypatch.setenv("COLLECT_RESPONSE_TOKEN", "segredo")
     assert client.get(f"/whatsapp/collect/sessions/{PID}").status_code == 403
+
+
+class _ClientPosse(_FakeBase):
+    """Operador comum; ``rpc`` devolve ou lança o que o cenário pedir."""
+
+    resposta: object = None
+
+    def rpc(self, fn, payload=None):
+        assert fn == "acesso_projeto"
+        if isinstance(self.resposta, Exception):
+            raise self.resposta
+        return self.resposta
+
+
+# Leem o dossiê com service_role: a posse precisa ser conferida na API (#112).
+DOSSIE = [(m, c) for m, c, _ in ROTAS if c.startswith("/projects/") and m != "DELETE"]
+
+
+def _erro_http(status):
+    import httpx
+
+    resp = httpx.Response(status, request=httpx.Request("POST", "http://x"))
+    return httpx.HTTPStatusError("x", request=resp.request, response=resp)
+
+
+@pytest.mark.parametrize("resposta,status", [(False, 404), (None, 404), (_erro_http(404), 404), (_erro_http(500), 502)],
+                         ids=["alheio", "nulo", "funcao-ausente", "banco-fora"])
+@pytest.mark.parametrize("metodo,caminho", DOSSIE, ids=[f"{m} {c.split('?')[0]}" for m, c in DOSSIE])
+def test_dossie_de_projeto_alheio_nega(client, monkeypatch, metodo, caminho, resposta, status):
+    fake = _ClientPosse(papel="operador")
+    fake.resposta = resposta
+    monkeypatch.setattr(db, "get_client", lambda: fake)
+    monkeypatch.setattr(db, "get_service_role_client", lambda *a, **k: None)
+    monkeypatch.setattr(auth, "verify_jwt", lambda token: {"id": "u1", "email": "a@b"})
+    assert _call(client, metodo, caminho, {"Authorization": "Bearer ok"}).status_code == status
+
+
+def test_toda_rota_de_dossie_confere_posse():
+    """Rota nova em ``/projects/{project_id}`` nasce com posse ou só para gestão."""
+    posse = {auth.require_project(p) for p in auth.ROLE_LEVEL}
+    gestao = {auth.require_role(p) for p in ("supervisor", "admin")}
+
+    def tem(dependant):
+        return any(d.call in posse | gestao or tem(d) for d in dependant.dependencies)
+
+    rotas = [r for r in _rotas(app.routes) if r.path.startswith("/projects/{project_id}")]
+    assert len(rotas) >= 12
+    assert [r.path for r in rotas if not tem(r.dependant)] == []
