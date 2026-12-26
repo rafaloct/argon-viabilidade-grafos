@@ -28,6 +28,11 @@ variables:
 verify-python:
   stage: verify
   image: nikolaik/python-nodejs:python3.12-nodejs22
+  # Banco descartável do job: tests/test_rls_postgres_real.py prova o RLS nele.
+  services: ["postgres:16-alpine"]
+  variables:
+    POSTGRES_HOST_AUTH_METHOD: trust
+    RLS_TEST_DSN: "host=postgres user=postgres dbname=postgres"
   cache:
     key:
       files: [requirements-dev.txt]
