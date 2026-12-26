@@ -1,3 +1,12 @@
+# Flutter web (mesma imagem pinada do CI GitLab): build da trilha FNO
+# servida na raiz; API/login/processos seguem no FastAPI abaixo.
+FROM ghcr.io/gmeligio/flutter-web:3.50.4 AS flutter-build
+WORKDIR /build
+ENV PUB_CACHE=/tmp/.pub-cache
+COPY apps/desenvolve_to_flutter/ ./
+RUN flutter pub get \
+ && flutter build web --release --no-pub --no-web-resources-cdn --base-href /flutter/
+
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -19,6 +28,8 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
+COPY --from=flutter-build /build/build/web/ ./flutter_web/
+ENV FLUTTER_WEB_DIR=/app/flutter_web
 COPY static/ ./static/
 # FILA-RULES-01: ruleset normativo versionado (rules/fno/*.json + atos/
 # oficiais hasheados) — src/rules_fno.py valida vigência + integridade.

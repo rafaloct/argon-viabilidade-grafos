@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'fno.dart';
 
@@ -102,6 +104,15 @@ class _TrilhaPageState extends State<TrilhaPage> {
             'Exemplo SINTÉTICO. O resultado apoia a análise do agente '
             'financeiro FNO/BASA e não promete aprovação de crédito.',
           ),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: _abrirEquipe,
+            icon: const Icon(Icons.lock_outline),
+            label: const Text('Acesso da equipe (login e processos)'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+            ),
+          ),
           const SizedBox(height: 24),
           _campo(_investimento, 'Investimento (R\$)'),
           _campo(_receita, 'Receita anual esperada (R\$)'),
@@ -148,6 +159,15 @@ class _TrilhaPageState extends State<TrilhaPage> {
         ],
       ),
     );
+  }
+
+  Future<void> _abrirEquipe() async {
+    // Na web, /equipe é a interface completa (login/processos/proposals)
+    // servida pelo mesmo FastAPI; fora da web não há rota relativa.
+    final uri = kIsWeb
+        ? Uri.base.resolve('/equipe')
+        : Uri.parse('https://desenvolveto.ipexdesenvolvimento.cloud/equipe');
+    await launchUrl(uri, webOnlyWindowName: '_self');
   }
 
   Widget _campo(TextEditingController c, String rotulo) {
