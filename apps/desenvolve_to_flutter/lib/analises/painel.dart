@@ -25,11 +25,11 @@ enum Aba {
   sensibilidade('Sensibilidade'),
   risco('Risco'),
   cenarios('E se…?'),
-  banco('Avaliação do banco'),
+  banco('Leitura pré-protocolo'),
   dependencias('Dependências'),
   planilha('Planilha 14 seções'),
-  efno('e-FNO (BASA)'),
-  liberacao('Documentos & Liberação'),
+  efno('Mapa e-FNO (interno)'),
+  liberacao('Documentos & conferência'),
   municipios('139 Municípios');
 
   const Aba(this.rotulo);
@@ -53,7 +53,7 @@ ButtonStyle botaoCheio() => FilledButton.styleFrom(
   foregroundColor: const Color(0xFFFDF8EA),
   side: const BorderSide(color: Cerrado.veredaEscura),
   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-  minimumSize: const Size(0, 40),
+  minimumSize: const Size(0, 48),
   padding: const EdgeInsets.symmetric(horizontal: 18.4, vertical: 9),
   visualDensity: VisualDensity.standard,
   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -65,7 +65,7 @@ ButtonStyle botaoLeve({bool ativo = false}) => OutlinedButton.styleFrom(
   foregroundColor: ativo ? const Color(0xFFFDF8EA) : Cerrado.vereda,
   side: BorderSide(color: ativo ? Cerrado.veredaEscura : Cerrado.borda),
   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-  minimumSize: const Size(0, 38),
+  minimumSize: const Size(0, 48),
   padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
   visualDensity: VisualDensity.standard,
   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -151,7 +151,8 @@ class _PainelAnalisesState extends State<PainelAnalises> {
     return CartaoTrilha(
       titulo: 'Análises do projeto',
       apoio:
-          'Todas as contas vêm do mesmo motor usado nos documentos do banco. '
+          'Todas as contas são recalculadas pelo motor para a minuta de '
+          'conferência. '
           'Escolha uma análise para ver os números.',
       estreito: widget.estreito,
       children: [
@@ -316,7 +317,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
         Paragrafo(
           'Sorteia milhares de futuros possíveis para preço, insumos e ritmo '
           'de produção e mede em quantos o projeto dá lucro.',
-          titulo: 'Simulação de Risco de Crédito (Monte Carlo)',
+          titulo: 'Simulação de risco de preço e ocupação (Monte Carlo)',
         ),
       ]),
       Subabas(
@@ -356,7 +357,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
       _analise(
         '/projects/credit-review',
         (d) => BlocosView(parecerDoBanco(d)),
-        aguarde: 'Lendo o projeto como o banco leria…',
+        aguarde: 'Fazendo a leitura interna pré-protocolo…',
       ),
       const SizedBox(height: 12),
       _analise(
@@ -422,7 +423,7 @@ class Subabas extends StatelessWidget {
                   : Cerrado.territorial,
               foregroundColor: i == ativa ? Cerrado.texto : Cerrado.textoSuave,
               shape: const StadiumBorder(),
-              minimumSize: const Size(0, 34),
+              minimumSize: const Size(0, 48),
               padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
               visualDensity: VisualDensity.standard,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -911,9 +912,9 @@ class _EfnoViewState extends State<EfnoView> {
       children: [
         const BlocosView([
           Paragrafo(
-            'O Banco da Amazônia não oferece envio automático: a proposta sai '
-            'pronta, campo a campo, para copiar no portal e-FNO.',
-            titulo: 'Proposta digital e-FNO (Banco da Amazônia)',
+            'Mapa de campos interno, layout não homologado: confira campo a '
+            'campo antes de copiar qualquer valor para o portal e-FNO.',
+            titulo: 'Mapa de campos interno (e-FNO)',
           ),
         ]),
         Wrap(
@@ -923,7 +924,7 @@ class _EfnoViewState extends State<EfnoView> {
             FilledButton(
               onPressed: _ocupado ? null : _gerar,
               style: botaoCheio(),
-              child: const Text('Gerar proposta e-FNO'),
+              child: const Text('Gerar mapa de campos'),
             ),
             if (_json case final json?)
               OutlinedButton(
@@ -1029,6 +1030,10 @@ class _EfnoViewState extends State<EfnoView> {
                   ),
                 ),
                 IconButton(
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
                   tooltip: 'Copiar ${texto(c['rotulo'])}',
                   onPressed: () =>
                       _copiar(texto(c['valor']), texto(c['rotulo'])),

@@ -5,8 +5,12 @@ Suporta 3 modos controlados por variáveis de ambiente:
 2. SHADOW (`JAVA_CORE_SHADOW_ENABLED=true`): responde pelo Python (<30ms) e
    compara em background com o Java Core (tolerância R$ 0,01), gravando no
    ledger `fco_core.parity_audit_logs`.
-3. PRIMARY (`JAVA_EVALUATE_PRIMARY=true`): usa o Java Core como motor primário
-   com circuit-breaker e fallback determinístico automático para o Python local.
+3. PRIMARY (`JAVA_EVALUATE_PRIMARY=true` E `JAVA_PARITY_GATE_PASSED=true`):
+   usa o Java Core como motor primário com circuit-breaker e fallback
+   determinístico automático para o Python local. F04 (motor único): o
+   Python `src/engine.py` é o motor canônico; Java só vira primário com o
+   gate de paridade do strangler comprovado e declarado na segunda env —
+   sem ela, PRIMARY é ignorado (fail-closed) e vale shadow/Python.
 """
 from __future__ import annotations
 
@@ -112,7 +116,14 @@ def is_shadow_enabled() -> bool:
 
 
 def is_java_primary() -> bool:
-    return bool(get_java_core_url()) and os.getenv("JAVA_EVALUATE_PRIMARY", "false").lower() == "true"
+    # F04 motor único: paridade Java×Python reprovada no último registro
+    # versionado (tests/parity/strangler_history.jsonl) — PRIMARY exige
+    # declaração explícita do gate aprovado, além do pedido de primary.
+    return (
+        bool(get_java_core_url())
+        and os.getenv("JAVA_EVALUATE_PRIMARY", "false").lower() == "true"
+        and os.getenv("JAVA_PARITY_GATE_PASSED", "false").lower() == "true"
+    )
 
 
 def _json_type(v: Any) -> str:

@@ -123,13 +123,13 @@ void main() {
       ('Sensibilidade', 'R\$ 2.413.675,28'),
       ('Demonstrativos', 'Demonstração do Resultado (DRE)'),
       ('E se…?', 'Aplicar cenário'),
-      ('Avaliação do banco', 'Pré-check socioambiental (BASA Ambiental)'),
+      ('Leitura pré-protocolo', 'Pré-check socioambiental (referência interna)'),
       ('Planilha 14 seções', 'Seção 1 de 14 — Identificação'),
-      ('Documentos & Liberação', 'Documentos pendentes'),
+      ('Documentos & conferência', 'Documentos pendentes'),
       ('Resultado', 'Teste de estresse'),
     ]) {
       await _tocar(t, find.text(aba));
-      if (aba == 'Documentos & Liberação') {
+      if (aba == 'Documentos & conferência') {
         expect(find.text(esperado.toUpperCase()), findsOneWidget);
       } else {
         expect(find.text(esperado), findsOneWidget, reason: aba);
@@ -162,7 +162,7 @@ void main() {
     await _tocar(t, find.text('Demonstrativos'));
     await _tocar(t, find.text('Solvência'));
     expect(find.text('7,39x'), findsOneWidget);
-    expect(find.text('Política de crédito'), findsOneWidget);
+    expect(find.text('Piso interno de ICSD'), findsOneWidget);
   });
 
   testWidgets('mudar premissa avisa e o novo cálculo troca as análises', (
@@ -247,7 +247,7 @@ void main() {
   ) async {
     for (final largura in [320.0, 390.0, 768.0, 1280.0]) {
       await _abrir(t, largura);
-      expect(find.text('GOVERNO DO ESTADO DO TOCANTINS'), findsOneWidget);
+      expect(find.textContaining('ferramenta de apoio à análise'), findsWidgets); // F01: sem selo institucional sem lastro
       expect(find.textContaining('Argon Viabilidade'), findsOneWidget);
       expect(find.textContaining('Da sua ideia no cerrado'), findsOneWidget);
       await _tocar(t, find.text('Calcular viabilidade →'));
@@ -257,8 +257,8 @@ void main() {
         'Sensibilidade',
         'Risco',
         'E se…?',
-        'Avaliação do banco',
-        'Documentos & Liberação',
+        'Leitura pré-protocolo',
+        'Documentos & conferência',
       ]) {
         await _tocar(t, find.text(aba));
         expect(t.takeException(), isNull, reason: '$aba em $largura');

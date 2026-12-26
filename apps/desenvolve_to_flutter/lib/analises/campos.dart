@@ -80,7 +80,7 @@ class CampoTexto extends StatelessWidget {
       style: sans(14.72, cor: Cerrado.texto, altura: 1.25),
       decoration: InputDecoration(
         hintText: dica.isEmpty ? null : dica,
-        hintStyle: sans(13.6, cor: const Color(0xFF9A8F7C), altura: 1.25),
+        hintStyle: sans(13.6, cor: Cerrado.textoSuave, altura: 1.25),
       ),
     ),
   );

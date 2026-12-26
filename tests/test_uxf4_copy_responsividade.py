@@ -96,7 +96,7 @@ def test_subtitulo_simulador_sem_engenharia_reversa(html):
 
 
 def test_titulos_de_painel_em_termos_de_viabilidade(html):
-    assert "Demonstrativos da Planilha Bancária" in html
+    assert "Demonstrativos recalculados pelo motor" in html  # F03: sem claim bancária
     assert "Mapa de Dependências do Cálculo" in html
     assert "Mega-Painel Vertical" not in html
     assert "Padrão K-Dense AI)" not in html

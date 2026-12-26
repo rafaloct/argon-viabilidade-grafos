@@ -26,6 +26,8 @@ import math
 import random
 from typing import List, Optional, Sequence, Tuple
 
+from src.qmc import quantil_interpolado, validar_seed
+
 
 def _var(amostras: Sequence[float]) -> float:
     """Variância amostral (denominador n−1), como ``numpy.var(ddof=1)``."""
@@ -107,7 +109,7 @@ def ic95_bootstrap(
     seed: int = 42,
 ) -> Optional[Tuple[float, float]]:
     """IC 95% (percentis 2,5/97,5) por bootstrap sobre as linhas do design."""
-    rng = random.Random(seed)
+    rng = random.Random(validar_seed(seed))
     vals: List[float] = []
     for _ in range(max(10, resamples)):
         idx = _resample_indices(f_a, f_b, f_ab, rng)
@@ -119,9 +121,7 @@ def ic95_bootstrap(
     if len(vals) < 5:
         return None
     vals.sort()
-    lo = vals[int(0.025 * (len(vals) - 1))]
-    hi = vals[int(0.975 * (len(vals) - 1))]
-    return (lo, hi)
+    return (quantil_interpolado(vals, 0.025), quantil_interpolado(vals, 0.975))
 
 
 def medias_condicionais(
