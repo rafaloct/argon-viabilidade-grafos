@@ -1071,6 +1071,7 @@
       border-color: #B83B1D !important;
       box-shadow: 0 0 0 2px rgba(184, 59, 29, 0.12);
     }
+    .field-status.aviso { color: #7a4a00; }
     .field-status {
       display: block;
       color: var(--semantic-floresta-ok);
@@ -1100,6 +1101,48 @@
     }
     .trilha-fontes.open { display: block; }
     .trilha-fontes b { color: var(--ocre); }
+    /* Conferência dos dados públicos do CNPJ: formulário × consulta */
+    .cnpj-busca { margin-top: 0.5rem; }
+    .cnpj-busca small, .cnpj-desligada { display: block; margin-top: 0.35rem; font-size: 0.8rem; line-height: 1.45; color: var(--text-muted); }
+    .cnpj-busca[hidden], .cnpj-desligada[hidden], .cnpj-conf[hidden] { display: none; }
+    .cnpj-conf {
+      background: #fff;
+      border: 1px solid var(--card-border);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 1rem 1.1rem;
+      margin: 1rem 0;
+    }
+    .cnpj-conf h4 { margin: 0 0 0.2rem; font-size: 1.05rem; }
+    .cnpj-conf small { display: block; font-size: 0.76rem; font-weight: 400; color: var(--text-muted); }
+    .cnpj-fonte { margin: 0 0 0.7rem; font-size: 0.82rem; color: var(--text-muted); }
+    .cnpj-alerta { margin: 0 0 0.6rem; padding: 0.55rem 0.7rem; border-radius: 6px; background: #fdf3dc; color: #7a4a00; font-size: 0.86rem; }
+    .cnpj-linhas { list-style: none; margin: 0; padding: 0; }
+    .cnpj-linhas li {
+      display: grid;
+      grid-template-columns: 8.5rem 1fr 1fr 11rem;
+      gap: 0.4rem 1rem;
+      align-items: center;
+      padding: 0.6rem 0;
+      border-top: 1px solid var(--card-border);
+      font-size: 0.9rem;
+      overflow-wrap: anywhere;
+    }
+    .cnpj-linhas li > * { min-width: 0; }
+    .cnpj-igual { color: var(--text-muted); font-size: 0.84rem; }
+    .cnpj-usar { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-weight: 600; cursor: pointer; min-height: 44px; }
+    .cnpj-usar input { width: 1.15rem; height: 1.15rem; flex: none; }
+    .cnpj-info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border); font-size: 0.9rem; }
+    .cnpj-regime { padding: 0.8rem 0; }
+    .cnpj-regime label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.3rem; }
+    .cnpj-regime select { max-width: 22rem; width: 100%; margin-bottom: 0.3rem; }
+    .cnpj-acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    @media (max-width: 640px) {
+      .cnpj-linhas li { grid-template-columns: 1fr 1fr; align-items: start; }
+      .cnpj-linhas li > b, .cnpj-linhas li > span:last-child { grid-column: 1 / -1; }
+      .cnpj-info { grid-template-columns: 1fr 1fr; }
+      .cnpj-acoes .btn { flex: 1 1 100%; }
+    }
     /* TRIB-2 — sugestão de cadeia produtiva derivada do CNPJ (base pública RF) */
     .trilha-cadeia-box {
       display: none;
@@ -2365,9 +2408,14 @@
             </div>
             <div class="form-group">
               <label>CNPJ ou CPF</label>
-              <input type="text" id="trilhaDoc" placeholder="Ex.: 00123456000199 (só números, se tiver)" onchange="onTrilhaDocChange()">
-              <span class="trilha-why"><b>Por que perguntamos:</b> com o número a plataforma busca dados públicos da empresa e preenche parte do dossiê sozinha.</span>
+              <input type="text" id="trilhaDoc" placeholder="Se tiver, com ou sem pontuação" onchange="onCnpjDocChange('trilha')">
+              <span class="trilha-why"><b>Por que perguntamos:</b> o banco exige o documento de quem pede o financiamento.</span>
               <span class="trilha-hint">Não tem CNPJ ainda? Tudo bem — o projeto pode ser de pessoa física ou associação.</span>
+              <div class="cnpj-busca" data-cnpj-busca>
+                <button type="button" class="btn btn-secondary" onclick="buscarDadosPublicos('trilha')">Buscar dados públicos</button>
+                <small>Opcional. Ao clicar, o CNPJ será enviado à BrasilAPI, um serviço externo. Você confere antes de usar.</small>
+              </div>
+              <small class="cnpj-desligada" data-cnpj-desligada hidden>A busca de dados públicos está desligada. Preencha os dados manualmente.</small>
             </div>
             <div class="form-group">
               <label>Em que município fica? *</label>
@@ -2383,6 +2431,7 @@
               <span class="trilha-hint">Usaremos <b>apenas</b> para devolver o resultado e pedir dados que faltarem.</span>
             </div>
           </div>
+          <div class="cnpj-conf" id="trilhaCnpjConf" aria-live="polite" hidden></div>
           <div class="mun-info-card" id="trilhaMunInfo"></div>
           <div class="trilha-nav" style="justify-content: flex-end;">
             <button class="btn btn-primary" onclick="trilhaNext(1)">Continuar →</button>
@@ -4315,16 +4364,18 @@
     <!-- TAB 7: COLETA & ENRIQUECIMENTO (CNPJ + WhatsApp) -->
     <div id="tab-coleta" class="tab-content">
       <div class="panel">
-        <h2 class="panel-title"> Consulta e Enriquecimento Automático via BrasilAPI</h2>
-        <p class="panel-subtitle">Consulte o CNPJ da empresa para derivar automaticamente a Razão Social, Município, CNAE Fiscal e o Setor Econômico:</p>
-        <div class="form-group" style="flex-direction: row; gap: 0.5rem; align-items: center;">
-          <input type="text" id="cnpjSearchInput" placeholder="Digite o CNPJ (14 dígitos)" style="max-width: 300px;">
-          <button class="btn btn-primary" onclick="searchCNPJ()">Buscar Dados</button>
+        <h2 class="panel-title">Dados públicos do CNPJ</h2>
+        <p class="panel-subtitle">Compare os dados públicos da empresa com o que está no Simulador e escolha o que usar.</p>
+        <div class="form-group">
+          <label for="cnpjSearchInput">CNPJ</label>
+          <input type="text" id="cnpjSearchInput" placeholder="14 caracteres, com ou sem pontuação" style="max-width: 300px;" onchange="onCnpjDocChange('coleta')">
+          <div class="cnpj-busca" data-cnpj-busca>
+            <button type="button" class="btn btn-secondary" onclick="buscarDadosPublicos('coleta')">Buscar dados públicos</button>
+            <small>Opcional. Ao clicar, o CNPJ será enviado à BrasilAPI, um serviço externo. Você confere antes de usar.</small>
+          </div>
+          <small class="cnpj-desligada" data-cnpj-desligada hidden>A busca de dados públicos está desligada. Preencha os dados manualmente.</small>
         </div>
-        <div id="cnpjApplyBar" style="display: none; margin-top: 1rem;">
-          <button class="btn btn-accent" onclick="applyCNPJToSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 2h6v4H9zM9 12h6M9 16h6"/></svg> Usar esses dados no Simulador</button>
-        </div>
-        <pre id="cnpjOutput" style="display: none;"></pre>
+        <div class="cnpj-conf" id="coletaCnpjConf" aria-live="polite" hidden></div>
       </div>
       <div class="panel">
         <h2 class="panel-title"><svg class="ico" viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM12 18h.01"/></svg> Coleta de Dados Faltantes via WhatsApp (n8n + Evolution API)</h2>
@@ -4458,7 +4509,6 @@
       return rawHtml('<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-' + escapeHtml(name) + '"/></svg>');
     }
     let activeProjectId = null;
-    let lastCNPJData = null;
     let cyInstance = null;
     let lastEvaluatedResult = null;
     let sheetSectionsData = null;
@@ -4853,7 +4903,7 @@
       // detect_missing_human_inputs/coach) — alimenta o progresso "N de 7"
       // e as pendências destacadas por seção.
       const essenciais = [
-        { st: 1, ok: !!v('cnpjCpf') && v('cnpjCpf').replace(/\D/g, '') !== EFNO_CNPJ_PLACEHOLDER,
+        { st: 1, ok: !!v('cnpjCpf') && normalizaDocumento(v('cnpjCpf')) !== EFNO_CNPJ_PLACEHOLDER,
           msg: 'CNPJ/CPF não informado (ou ainda é o do modelo) — informe o documento real da empresa.' },
         { st: 1, ok: !!v('produtoPrincipal'), msg: 'Produto principal vazio.' },
         { st: 3, ok: num('capacidade') > 0, msg: 'Capacidade produtiva zerada.' },
@@ -6970,7 +7020,7 @@
       const icsd = solv.politica && solv.politica.dscr_minimo_observado != null
         ? solv.politica.dscr_minimo_observado
         : solv.media_icsd_cfads;
-      const temCNPJ = !!(inputs.cnpj_ou_cpf && String(inputs.cnpj_ou_cpf).replace(/\D/g, '').length >= 11);
+      const temCNPJ = !!(inputs.cnpj_ou_cpf && normalizaDocumento(inputs.cnpj_ou_cpf).length >= 11);
       const temGarantias = Array.isArray(inputs.garantias_oferecidas) && inputs.garantias_oferecidas.length > 0;
       const temTerreno = (split.usos_realizado_rs || 0) > 0;
       const temAporte = (uf.recursos_proprios_rs || 0) > 0;
@@ -8602,7 +8652,7 @@
       }
       if (!v.ok) {
         return [v.tipo === 'incompleto'
-          ? 'Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14.'
+          ? 'Documento incompleto — CPF tem 11 números, CNPJ tem 14 caracteres.'
           : `${v.tipo} inválido — confira os dígitos verificadores.`];
       }
       return [];
@@ -8629,7 +8679,7 @@
     // local exige confirmação expressa antes do POST; 422 EFNO_CNPJ_PENDENTE
     // do servidor pede a mesma confirmação. Retorna o JSON ou null (recusou).
     async function _efnoFetchComGate(url) {
-      const digits = (getSimulatorInputs().cnpj_ou_cpf || '').replace(/\D/g, '');
+      const digits = normalizaDocumento(getSimulatorInputs().cnpj_ou_cpf);
       const pendencias = _efnoPendenciasLocais(digits);
       if (pendencias.length && !_efnoConfirmarPendencias(pendencias)) return null;
       let resp = await _efnoPost(url, pendencias.length > 0);
@@ -10570,59 +10620,6 @@
     // ==========================================
     // CNPJ & MISSING INPUTS
     // ==========================================
-    async function searchCNPJ() {
-      const cnpj = document.getElementById('cnpjSearchInput').value.replace(/\D/g, '');
-      const out = document.getElementById('cnpjOutput');
-      out.style.display = 'block';
-      out.innerText = 'Buscando dados cadastrais e CNAE...';
-      try {
-        const resp = await fetch('/projects/enrich', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ cnpj_ou_cpf: cnpj })
-        });
-        const data = await parseJsonResponse(resp);
-        lastCNPJData = data;
-        // TRIB-2 — resumo legível antes do JSON bruto: cadeia produtiva
-        // sugerida pelo CNAE fiscal + alertas cadastrais da Receita.
-        let resumo = '';
-        if (data.sugestao && data.sugestao.preset_nome) {
-          resumo += `Cadeia produtiva sugerida pelo CNAE: ${data.sugestao.preset_nome}\n`;
-        }
-        if (data.resolved && data.resolved.regime_tributario) {
-          resumo += `Regime tributário sugerido pela Receita: ${data.resolved.regime_tributario}\n`;
-        }
-        (data.alertas || []).forEach(a => { resumo += `[Atenção] ${a}\n`; });
-        out.innerText = (resumo ? resumo + '\n' : '') + JSON.stringify(data, null, 2);
-        if (data.resolved) {
-          document.getElementById('cnpjApplyBar').style.display = 'block';
-        }
-      } catch (e) {
-        out.innerText = 'Erro: ' + e.message;
-      }
-    }
-
-    function applyCNPJToSimulator() {
-      if (!lastCNPJData || !lastCNPJData.resolved) return;
-      const r = lastCNPJData.resolved;
-      if (r.razao_social) document.getElementById('razaoSocial').value = r.razao_social;
-      if (r.cnpj_ou_cpf) document.getElementById('cnpjCpf').value = r.cnpj_ou_cpf;
-      if (r.municipio) document.getElementById('municipio').value = r.municipio;
-      if (r.setor) document.getElementById('setor').value = r.setor;
-      // TRIB-2 — regime tributário e CNAE fiscal também são aplicados
-      if (r.regime_tributario) {
-        const reg = document.getElementById('regimeTributario');
-        if (reg && Array.from(reg.options).some(o => o.value === r.regime_tributario)) reg.value = r.regime_tributario;
-      }
-      if (r.cnae_principal) {
-        const cnaeEl = document.getElementById('cnaePrincipal');
-        if (cnaeEl) cnaeEl.value = r.cnae_principal;
-      }
-      toggleExpertMode(true);
-      switchTab('simulador');
-      alert('Dados do CNPJ aplicados no formulário do Simulador!');
-    }
-
     async function sendMissingNotification() {
       const nome = document.getElementById('notifyNome').value;
       const phone = document.getElementById('notifyPhone').value;
@@ -10674,7 +10671,7 @@
       }
     });
 
-    function fieldStatus(inputId, msg) {
+    function fieldStatus(inputId, msg, aviso) {
       const el = document.getElementById(inputId);
       if (!el) return;
       const group = el.closest('.form-group') || el.parentElement;
@@ -10686,108 +10683,255 @@
           group.appendChild(st);
         }
         st.textContent = msg;
+        st.classList.toggle('aviso', !!aviso);
       } else if (st) {
         st.remove();
       }
     }
 
     // ---- CNPJ / CPF: dígito verificador (módulo 11) ----
-    function _dvMod11(digits, pesos) {
-      const soma = digits.split('').reduce((acc, d, i) => acc + Number(d) * pesos[i], 0);
+    // Espelho de src/documento_fiscal.py. CNPJ aceita letras nas 12 primeiras
+    // posições (valor = ASCII − 48); os dois dígitos finais são números.
+    function normalizaDocumento(raw) {
+      const doc = String(raw || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+      return /[0-9]/.test(doc) ? doc : '';
+    }
+    function _dvMod11(doc, pesos) {
+      const soma = doc.split('').reduce((acc, c, i) => acc + (c.charCodeAt(0) - 48) * pesos[i], 0);
       const resto = soma % 11;
       return resto < 2 ? 0 : 11 - resto;
     }
-    function validaCNPJ(digits) {
-      if (digits.length !== 14 || /^(\d)\1{13}$/.test(digits)) return false;
-      const base = digits.slice(0, 12);
+    function validaCNPJ(doc) {
+      if (!/^[0-9A-Z]{12}[0-9]{2}$/.test(doc) || /^(.)\1{13}$/.test(doc)) return false;
+      const base = doc.slice(0, 12);
       const d1 = _dvMod11(base, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
       const d2 = _dvMod11(base + d1, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);
-      return digits === base + String(d1) + String(d2);
+      return doc === base + String(d1) + String(d2);
     }
     function validaCPF(digits) {
-      if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
+      if (!/^[0-9]{11}$/.test(digits) || /^(\d)\1{10}$/.test(digits)) return false;
       const base = digits.slice(0, 9);
       const d1 = _dvMod11(base, [10, 9, 8, 7, 6, 5, 4, 3, 2]);
       const d2 = _dvMod11(base + d1, [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]);
       return digits === base + String(d1) + String(d2);
     }
     function validaDocumento(raw) {
-      const digits = String(raw || '').replace(/\D/g, '');
+      const digits = normalizaDocumento(raw);
       if (!digits) return { ok: true, digits: '', tipo: 'vazio' };
       if (digits.length === 14) return { ok: validaCNPJ(digits), digits, tipo: 'CNPJ' };
-      if (digits.length === 11) return { ok: validaCPF(digits), digits, tipo: 'CPF' };
+      if (/^[0-9]{11}$/.test(digits)) return { ok: validaCPF(digits), digits, tipo: 'CPF' };
       return { ok: false, digits, tipo: 'incompleto' };
     }
-
-    // Trilha Etapa 1: valida e, se CNPJ válido, enriquece via /projects/enrich (BrasilAPI)
-    async function onTrilhaDocChange() {
-      const v = validaDocumento(document.getElementById('trilhaDoc').value);
-      fieldStatus('trilhaDoc', null);
-      if (v.tipo === 'vazio') { fieldError('trilhaDoc', null); return; }
+    // Motivo legível do documento não servir, ou null.
+    function erroDocumento(v) {
       if (v.digits === EFNO_CNPJ_PLACEHOLDER) {
-        fieldStatus('trilhaDoc', null);
-        fieldError('trilhaDoc', 'Este é o CNPJ de exemplo do modelo — digite o documento real da sua empresa.');
-        return;
+        return 'Este é o CNPJ de exemplo do modelo — digite o documento real da sua empresa.';
       }
-      if (!v.ok) {
-        fieldError('trilhaDoc',
-          v.tipo === 'incompleto'
-            ? 'Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14.'
-            : `${v.tipo} inválido — confira os dígitos verificadores.`);
-        return;
-      }
-      fieldError('trilhaDoc', null);
-      if (v.tipo !== 'CNPJ') { fieldStatus('trilhaDoc', 'CPF válido.'); return; }
-      fieldStatus('trilhaDoc', 'Buscando dados públicos da empresa…');
+      if (v.ok) return null;
+      return v.tipo === 'incompleto'
+        ? 'Documento incompleto — CPF tem 11 números, CNPJ tem 14 caracteres.'
+        : `${v.tipo} inválido — confira os dígitos verificadores.`;
+    }
+
+    // ---- Consulta de dados públicos do CNPJ (BrasilAPI) ----
+    // Só por clique; nada do formulário muda sem a pessoa marcar e aplicar.
+    let cnpjConsultaExterna = true;
+    const cnpjConsultas = {};  // origem → { doc, data, linhas } da conferência aberta
+    const CNPJ_ORIGENS = {
+      trilha: {
+        doc: 'trilhaDoc', box: 'trilhaCnpjConf',
+        campos: [
+          { id: 'trilhaNome', chave: 'razao_social', rotulo: 'Nome da empresa' },
+          { id: 'trilhaMunicipio', chave: 'municipio', rotulo: 'Município' },
+          { id: 'trilhaSetor', chave: 'setor', rotulo: 'Setor (pelo CNAE)' },
+          { id: 'cnaePrincipal', chave: 'cnae_principal', rotulo: 'CNAE principal' },
+        ],
+      },
+      coleta: {
+        doc: 'cnpjSearchInput', box: 'coletaCnpjConf',
+        campos: [
+          { id: 'cnpjCpf', chave: 'cnpj_ou_cpf', rotulo: 'CNPJ' },
+          { id: 'razaoSocial', chave: 'razao_social', rotulo: 'Razão social' },
+          { id: 'municipio', chave: 'municipio', rotulo: 'Município' },
+          { id: 'setor', chave: 'setor', rotulo: 'Setor (pelo CNAE)' },
+          { id: 'cnaePrincipal', chave: 'cnae_principal', rotulo: 'CNAE principal' },
+        ],
+      },
+    };
+
+    function _cnpjTexto(s) {
+      return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+    // Lê o campo da tela; em lista, mostra o rótulo da opção e não o código.
+    function _cnpjNaTela(el) {
+      if (el.tagName !== 'SELECT') return el.value.trim();
+      return el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : '';
+    }
+
+    async function carregarConfigCnpj() {
       try {
-        const resp = await fetch('/projects/enrich', {
+        cnpjConsultaExterna = (await parseJsonResponse(await fetch('/projects/enrich/config'))).consulta_externa !== false;
+      } catch (e) { /* sem resposta: o servidor segue decidindo no clique */ }
+      document.querySelectorAll('[data-cnpj-busca]').forEach(el => { el.hidden = !cnpjConsultaExterna; });
+      document.querySelectorAll('[data-cnpj-desligada]').forEach(el => { el.hidden = cnpjConsultaExterna; });
+    }
+
+    function fecharConferenciaCnpj(origem) {
+      delete cnpjConsultas[origem];
+      const box = document.getElementById(CNPJ_ORIGENS[origem].box);
+      box.innerHTML = '';
+      box.hidden = true;
+    }
+
+    // Digitar ou sair do campo só valida; não consulta nada.
+    function onCnpjDocChange(origem) {
+      const id = CNPJ_ORIGENS[origem].doc;
+      const v = validaDocumento(document.getElementById(id).value);
+      if (origem === 'trilha') dispensarCadeiaSugerida();
+      fecharConferenciaCnpj(origem);
+      const erro = erroDocumento(v);
+      fieldError(id, erro);
+      fieldStatus(id, erro || v.tipo === 'vazio' ? null : `${v.tipo} válido.`);
+    }
+
+    async function buscarDadosPublicos(origem) {
+      const o = CNPJ_ORIGENS[origem];
+      const v = validaDocumento(document.getElementById(o.doc).value);
+      fecharConferenciaCnpj(origem);
+      fieldStatus(o.doc, null);
+      const erro = v.tipo === 'vazio' ? 'Digite o CNPJ para buscar os dados públicos.'
+        : v.tipo === 'CPF' ? 'A busca de dados públicos é só para CNPJ. Preencha os dados manualmente.'
+        : erroDocumento(v);
+      if (!fieldError(o.doc, erro)) return;
+      const pedido = cnpjConsultas[origem] = { doc: v.digits };
+      const atual = () => cnpjConsultas[origem] === pedido;
+      const btn = document.getElementById(o.doc).closest('.form-group').querySelector('[data-cnpj-busca] button');
+      btn.disabled = true;
+      fieldStatus(o.doc, 'Buscando dados públicos…');
+      try {
+        const data = await parseJsonResponse(await fetch('/projects/enrich', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ cnpj_ou_cpf: v.digits })
-        });
-        const data = await parseJsonResponse(resp);
-        const r = data.resolved || {};
-        if (r.razao_social && !document.getElementById('trilhaNome').value.trim()) {
-          document.getElementById('trilhaNome').value = r.razao_social;
-        }
-        if (r.municipio) {
-          const sel = document.getElementById('trilhaMunicipio');
-          const munTitle = r.municipio.charAt(0).toUpperCase() + r.municipio.slice(1).toLowerCase();
-          if (Array.from(sel.options).some(o => o.value.toLowerCase() === munTitle.toLowerCase())) {
-            sel.value = Array.from(sel.options).find(o => o.value.toLowerCase() === munTitle.toLowerCase()).value;
-            onTrilhaMunicipioChange();
-          }
-        }
-        if (r.setor) {
-          const setorSel = document.getElementById('trilhaSetor');
-          if (Array.from(setorSel.options).some(o => o.value === r.setor)) setorSel.value = r.setor;
-        }
-        // TRIB-2 — flag Simples Nacional da Receita auto-seleciona o regime
-        // tributário efetivo (Etapa 2 do formulário técnico) e o CNAE fiscal
-        // alimenta o campo técnico; a cadeia produtiva sugerida aparece como
-        // banner na Etapa 2 da Trilha em vez de cair no fallback genérico.
-        if (r.regime_tributario) {
-          const reg = document.getElementById('regimeTributario');
-          if (reg && Array.from(reg.options).some(o => o.value === r.regime_tributario)) {
-            reg.value = r.regime_tributario;
-            markEst('regimeTributario',
-              data.simples && data.simples.opcao_pelo_simples === true
-                ? 'opção pelo Simples confirmada na Receita — revise se preciso'
-                : 'sugerido pela base pública da Receita — confirme com seu contador',
-              'cnpj', '');
-          }
-        }
-        if (r.cnae_principal) {
-          const cnaeEl = document.getElementById('cnaePrincipal');
-          if (cnaeEl && !cnaeEl.value.trim()) cnaeEl.value = r.cnae_principal;
-        }
-        trilhaCnpjCadeia = (data.sugestao && data.sugestao.preset_id) ? data.sugestao : null;
-        renderTrilhaCadeiaSugestao();
-        const warn = (data.alertas && data.alertas.length) ? ' Atenção: ' + data.alertas.join(' ') : '';
-        const cnae = data.cnae && data.cnae.descricao ? ` — ${data.cnae.descricao}` : '';
-        fieldStatus('trilhaDoc', `Empresa localizada${r.razao_social ? ': ' + r.razao_social : ''}${cnae}.${warn} Revise os dados abaixo.`);
+        }));
+        if (!atual()) return;  // o CNPJ mudou enquanto a consulta corria
+        pedido.data = data;
+        fieldStatus(o.doc, 'Consulta feita. Confira abaixo: nada foi alterado ainda.');
+        renderConferenciaCnpj(origem);
       } catch (e) {
-        fieldStatus('trilhaDoc', 'CNPJ válido. Não conseguimos buscar os dados públicos agora — você pode seguir normalmente.');
+        if (!atual()) return;
+        // Falha da consulta não é erro do CNPJ digitado: avisa sem marcar o campo.
+        fieldStatus(o.doc, e.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function _cnpjOpcao(valor) {
+      return valor === true ? 'Sim' : valor === false ? 'Não' : 'Não informado';
+    }
+
+    function renderConferenciaCnpj(origem) {
+      const o = CNPJ_ORIGENS[origem];
+      const c = cnpjConsultas[origem];
+      const r = c.data.resolved || {};
+      c.linhas = [];
+      const linhas = o.campos.filter(f => r[f.chave]).map(f => {
+        const el = document.getElementById(f.id);
+        const opcao = el.tagName === 'SELECT'
+          ? Array.from(el.options).find(x => [x.value, x.text].some(t => _cnpjTexto(t) === _cnpjTexto(r[f.chave])))
+          : null;
+        const naTela = _cnpjNaTela(el);
+        const consulta = opcao ? opcao.text : String(r[f.chave]);
+        const igual = ['cnpj_ou_cpf', 'cnae_principal'].includes(f.chave)
+          ? normalizaDocumento(naTela) === normalizaDocumento(consulta)
+          : _cnpjTexto(naTela) === _cnpjTexto(consulta);
+        const foraDaLista = el.tagName === 'SELECT' && !opcao;
+        let acao;
+        if (igual) {
+          acao = html`<span class="cnpj-igual">Igual</span>`;
+        } else if (foraDaLista) {
+          acao = html`<span class="cnpj-igual">Fora da lista — escolha manualmente</span>`;
+        } else {
+          const i = c.linhas.push({ id: f.id, valor: opcao ? opcao.value : consulta, visto: el.value }) - 1;
+          acao = html`<label class="cnpj-usar"><input type="checkbox" data-linha="${i}"${rawHtml(naTela ? '' : ' checked')}> Usar o da consulta</label>`;
+        }
+        return html`<li><b>${f.rotulo}</b>
+          <span><small>No formulário</small>${naTela || 'Vazio'}</span>
+          <span><small>Na consulta</small>${consulta}</span>
+          <span>${rawHtml(acao)}</span></li>`;
+      }).join('');
+      const emp = c.data.empresa || {};
+      const sim = c.data.simples || {};
+      const quando = c.data.consultado_em ? new Date(c.data.consultado_em) : null;
+      const reg = document.getElementById('regimeTributario');
+      const info = [
+        ['Situação cadastral', emp.situacao_cadastral || 'Não informada'],
+        ['Porte cadastral', emp.porte || 'Não informado'],
+        ['Optante pelo Simples', _cnpjOpcao(sim.opcao_pelo_simples)],
+        ['MEI', _cnpjOpcao(sim.opcao_pelo_mei)],
+      ].map(([k, t]) => html`<div><small>${k}</small>${t}</div>`).join('');
+      const alertas = (c.data.alertas || []).map(a => html`<p class="cnpj-alerta">${a}</p>`).join('');
+      const box = document.getElementById(o.box);
+      box.innerHTML = html`<h4>Confira antes de usar</h4>
+        <p class="cnpj-fonte">Dados públicos da Receita obtidos pela BrasilAPI${
+          quando && !isNaN(quando) ? ' em ' + quando.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Araguaina' }) : ''
+        }. A data da base não é informada.</p>
+        ${rawHtml(alertas)}
+        <ul class="cnpj-linhas">${rawHtml(linhas)}</ul>
+        <div class="cnpj-info">${rawHtml(info)}</div>
+        <div class="cnpj-regime">
+          <label for="${o.box}Regime">Regime tributário usado no cálculo</label>
+          <select id="${o.box}Regime">${rawHtml(Array.from(reg.options).map(x =>
+            html`<option value="${x.value}"${rawHtml(x.value === reg.value ? ' selected' : '')}>${x.text}</option>`).join(''))}</select>
+          <small>A consulta não informa o regime. Só mude se você souber qual é; na dúvida, confirme com seu contador.</small>
+        </div>
+        <div class="cnpj-acoes">
+          <button type="button" class="btn btn-primary" onclick="aplicarConferenciaCnpj('${origem}')">Aplicar o que marquei</button>
+          <button type="button" class="btn btn-secondary" onclick="manterDeclaradoCnpj('${origem}')">Manter como está</button>
+        </div>`;
+      c.regimeVisto = reg.value;
+      box.hidden = false;
+      if (origem === 'trilha') {
+        trilhaCnpjCadeia = (c.data.sugestao && c.data.sugestao.preset_id) ? c.data.sugestao : null;
+        renderTrilhaCadeiaSugestao();
+      }
+    }
+
+    function manterDeclaradoCnpj(origem) {
+      fecharConferenciaCnpj(origem);
+      fieldStatus(CNPJ_ORIGENS[origem].doc, 'Nada foi alterado: ficou o que estava no formulário.');
+    }
+
+    function aplicarConferenciaCnpj(origem) {
+      const o = CNPJ_ORIGENS[origem];
+      const c = cnpjConsultas[origem];
+      const box = document.getElementById(o.box);
+      const reg = document.getElementById('regimeTributario');
+      const novoRegime = document.getElementById(o.box + 'Regime').value;
+      const marcadas = Array.from(box.querySelectorAll('[data-linha]:checked')).map(x => c.linhas[Number(x.dataset.linha)]);
+      // Campo mudou depois da comparação: mostra de novo em vez de sobrescrever.
+      if (marcadas.some(l => document.getElementById(l.id).value !== l.visto)
+          || (novoRegime !== c.regimeVisto && reg.value !== c.regimeVisto)) {
+        renderConferenciaCnpj(origem);
+        fieldStatus(o.doc, 'O formulário mudou depois da consulta. Confira de novo antes de aplicar.');
+        return;
+      }
+      marcadas.forEach(l => {
+        const el = document.getElementById(l.id);
+        el.value = l.valor;
+        fieldError(l.id, null);
+        clearEst(el);
+        if (l.id === 'trilhaMunicipio') onTrilhaMunicipioChange();
+      });
+      const total = marcadas.length + (novoRegime !== reg.value ? 1 : 0);
+      reg.value = novoRegime;
+      fecharConferenciaCnpj(origem);
+      fieldStatus(o.doc, total === 0 ? 'Nada foi alterado: ficou o que estava no formulário.'
+        : total === 1 ? '1 campo atualizado.' : `${total} campos atualizados.`);
+      if (origem === 'coleta' && total) {
+        toggleExpertMode(true);
+        switchTab('simulador');
       }
     }
 
@@ -10804,7 +10948,7 @@
         fieldStatus('cnpjCpf', null);
         fieldError('cnpjCpf',
           v.tipo === 'incompleto'
-            ? 'Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14.'
+            ? 'Documento incompleto — CPF tem 11 números, CNPJ tem 14 caracteres.'
             : `${v.tipo} inválido — confira os dígitos verificadores.`);
       } else {
         fieldError('cnpjCpf', null);
@@ -10838,7 +10982,7 @@
             ? 'Este é o CNPJ de exemplo do modelo — digite o documento real da sua empresa.'
             : (doc.ok ? null :
               (doc.tipo === 'incompleto'
-                ? 'Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14.'
+                ? 'Documento incompleto — CPF tem 11 números, CNPJ tem 14 caracteres.'
                 : `${doc.tipo} inválido — confira os dígitos verificadores.`))) && ok;
         if (!ok) return;
       }
@@ -12431,6 +12575,7 @@
 
     // Recalcula a prévia e o guard sempre que o produtor digita/seleciona na Trilha
     document.addEventListener('DOMContentLoaded', () => {
+      carregarConfigCnpj();
       const zone = document.getElementById('trilhaZone');
       if (zone) {
         zone.addEventListener('input', () => { updateTemplateGuard(); scheduleTrilhaLive(); });

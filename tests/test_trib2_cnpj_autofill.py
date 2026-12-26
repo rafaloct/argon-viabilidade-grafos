@@ -1,9 +1,9 @@
 """Testes do contrato TRIB-2 — CNPJ autofill inteligente.
 
 Fila auto-desenvolvimento (obsidian-vault/Fila-Auto-desenvolvimento.md): estender
-``searchCNPJ`` da Etapa 1 com a base pública de CNPJ (BrasilAPI, espelho dos
+a Etapa 1 com a base pública de CNPJ (BrasilAPI, espelho dos
 Dados Públicos CNPJ da Receita Federal) — razão social, município, CNAE e flag
-Simples Nacional → auto-selecionar ``regime_tributario`` e sugerir a cadeia
+Simples Nacional → mostrar para conferência e sugerir a cadeia
 produtiva na Etapa 2 da Trilha, eliminando o fallback genérico de coeficientes.
 
 Camadas cobertas:
@@ -11,9 +11,9 @@ Camadas cobertas:
 1. **Backend** (``src/enrich.py``): ``cadeia_from_cnae`` resolve o CNAE fiscal
    para a cadeia dos casos-base TO (mapa explícito por prefixo CNAE 2.3 +
    fallback por palavras-chave na descrição — as mesmas ``_PRESET_KEYWORDS`` da
-   Trilha); ``_regime_sugerido`` lê ``opcao_pelo_simples``/``opcao_pelo_mei``;
+   Trilha); a opção pelo Simples/MEI é só informação, sem deduzir regime;
    a resposta expõe blocos ``simples``, ``empresa``, ``sugestao`` e ``alertas``.
-2. **Frontend** (``static_index.html``): Etapa 1 aplica regime + CNAE e guarda
+2. **Frontend** (``static_index.html``): Etapa 1 consulta só por clique e guarda
    a sugestão; a Etapa 2 exibe o banner ``#trilhaCadeiaSugestao`` com o modelo
    da atividade real — nunca os números genéricos de charque.
 
@@ -33,8 +33,8 @@ from src.api import app
 
 STATIC_INDEX = Path(__file__).resolve().parents[1] / "src" / "static_index.html"
 
-CNPJ = "12.345.678/0001-90"
-CNPJ_DIGITS = "12345678000190"
+CNPJ = "11.222.333/0001-81"
+CNPJ_DIGITS = "11222333000181"
 
 LATICINIO_SIMPLES = {
     "cnpj": CNPJ_DIGITS,
@@ -110,34 +110,20 @@ def test_cadeia_from_cnae_sem_match():
 
 
 # ---------------------------------------------------------------------------
-# 2. Flag Simples Nacional → regime tributário sugerido
+# 2. Simples/MEI: informação da consulta, nunca regime deduzido
 # ---------------------------------------------------------------------------
 
 
-def test_regime_simples_flag_true():
-    res = enrich.enrich_from_cnpj(CNPJ, client=_mock_client())
-    assert res["resolved"]["regime_tributario"] == "simples_anexo_ii"
-    assert res["simples"]["opcao_pelo_simples"] is True
-    assert res["simples"]["data_opcao_pelo_simples"] == "2019-04-01"
-
-
-def test_regime_mei_tambem_e_simples():
-    payload = dict(LATICINIO_SIMPLES, opcao_pelo_simples=False, opcao_pelo_mei=True)
-    res = enrich.enrich_from_cnpj(CNPJ_DIGITS, client=_mock_client(payload=payload))
-    assert res["resolved"]["regime_tributario"] == "simples_anexo_ii"
-
-
-def test_regime_simples_flag_false_sugere_presumido():
-    payload = dict(LATICINIO_SIMPLES, opcao_pelo_simples=False, opcao_pelo_mei=None)
-    res = enrich.enrich_from_cnpj(CNPJ_DIGITS, client=_mock_client(payload=payload))
-    assert res["resolved"]["regime_tributario"] == "lucro_presumido"
-
-
-def test_regime_sem_flag_nao_inventa():
-    payload = {k: v for k, v in LATICINIO_SIMPLES.items()
-               if k not in ("opcao_pelo_simples", "opcao_pelo_mei")}
-    res = enrich.enrich_from_cnpj(CNPJ_DIGITS, client=_mock_client(payload=payload))
-    assert "regime_tributario" not in res["resolved"]
+@pytest.mark.parametrize("simples,mei", [
+    (True, False), (False, True), (False, False), (False, None), (None, None),
+])
+def test_simples_e_mei_nao_viram_regime(simples, mei):
+    """Não optante pode ser Lucro Real; MEI paga DAS fixo, não Anexo II."""
+    payload = dict(LATICINIO_SIMPLES, opcao_pelo_simples=simples, opcao_pelo_mei=mei)
+    res = enrich.enrich_from_cnpj(CNPJ, client=_mock_client(payload=payload))
+    assert res["simples"]["opcao_pelo_simples"] is simples
+    assert res["simples"]["opcao_pelo_mei"] is mei
+    assert "regime_tributario" not in str(res)
 
 
 # ---------------------------------------------------------------------------
@@ -209,7 +195,6 @@ def test_enrich_endpoint_propaga_blocos_trib2(client, monkeypatch):
                 "razao_social": "X",
                 "uf": "TO",
                 "setor": "INDUSTRIA",
-                "regime_tributario": "simples_anexo_ii",
                 "cnae_principal": "1052-0/00",
             },
             "unresolved": ["produto_principal"],
@@ -224,7 +209,6 @@ def test_enrich_endpoint_propaga_blocos_trib2(client, monkeypatch):
     res = client.post("/projects/enrich", json={"cnpj_ou_cpf": CNPJ})
     assert res.status_code == 200
     body = res.json()
-    assert body["resolved"]["regime_tributario"] == "simples_anexo_ii"
     assert body["sugestao"]["preset_id"] == "queijo_coalho"
     assert body["simples"]["opcao_pelo_simples"] is True
 
@@ -247,26 +231,22 @@ def test_ui_funcoes_cadeia_sugerida(html):
     assert "let trilhaCnpjCadeia" in html
 
 
-def test_ui_etapa1_aplica_regime_e_cnae(html):
-    """onTrilhaDocChange aplica regime_tributario e cnae_principal do resolved."""
-    m = re.search(r"async function onTrilhaDocChange\(\).*?\n    }\n", html, re.S)
-    assert m, "onTrilhaDocChange não encontrada"
-    body = m.group(0)
-    assert "r.regime_tributario" in body
-    assert "regimeTributario" in body
-    assert "r.cnae_principal" in body
-    assert "cnaePrincipal" in body
-    assert "data.sugestao" in body
-    assert "data.alertas" in body
+def test_ui_consulta_so_por_clique(html):
+    """Um único ponto chama a rota, e só os dois botões chegam a ele."""
+    assert html.count("fetch('/projects/enrich',") == 1
+    corpo = re.search(r"async function buscarDadosPublicos\(origem\).*?\n    }\n", html, re.S).group(0)
+    assert "fetch('/projects/enrich'," in corpo
+    chamadas = re.findall(r'.*buscarDadosPublicos\(.*', html)
+    assert [c.strip() for c in chamadas if "async function" not in c] == [
+        f"""<button type="button" class="btn btn-secondary" onclick="buscarDadosPublicos('{o}')">Buscar dados públicos</button>"""
+        for o in ("trilha", "coleta")
+    ]
+    assert html.count("o CNPJ será enviado à BrasilAPI") == 2
 
 
-def test_ui_apply_simulator_regime_e_cnae(html):
-    """applyCNPJToSimulator (aba Coleta) também aplica regime e CNAE."""
-    m = re.search(r"function applyCNPJToSimulator\(\).*?\n    }\n", html, re.S)
-    assert m, "applyCNPJToSimulator não encontrada"
-    body = m.group(0)
-    assert "r.regime_tributario" in body
-    assert "r.cnae_principal" in body
+def test_ui_nao_tem_regime_deduzido(html):
+    assert "resolved.regime_tributario" not in html
+    assert "r.regime_tributario" not in html
 
 
 def test_ui_render_chamado_nos_ganchos(html):
