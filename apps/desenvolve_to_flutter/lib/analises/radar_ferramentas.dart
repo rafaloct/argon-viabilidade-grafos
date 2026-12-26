@@ -11,7 +11,6 @@ import 'formato.dart';
 import 'investimento.dart';
 import 'leitura.dart';
 import 'navegador.dart';
-import 'painel.dart';
 import 'parlamentares.dart';
 import 'radar.dart';
 
@@ -45,12 +44,10 @@ class AcaoTexto extends StatelessWidget {
           TextButton.styleFrom(
             foregroundColor: Cerrado.vereda,
             alignment: Alignment.centerLeft,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
             minimumSize: const Size(48, 48),
             visualDensity: VisualDensity.standard,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
-            ),
+            shape: RoundedRectangleBorder(borderRadius: Raio.m),
             textStyle: sans(13.2, peso: FontWeight.w700, altura: 1.35),
           ),
         ),
@@ -127,7 +124,7 @@ class AvatarAutor extends StatelessWidget {
       height: tamanho,
       alignment: Alignment.center,
       decoration: const BoxDecoration(
-        color: Color(0xFFE3EDE7),
+        color: Cerrado.territorial,
         shape: BoxShape.circle,
       ),
       clipBehavior: Clip.antiAlias,
@@ -139,7 +136,8 @@ class AvatarAutor extends StatelessWidget {
               height: tamanho,
               fit: BoxFit.cover,
               alignment: Alignment.topCenter,
-              semanticLabel: 'Foto oficial de ${foto.nome}',
+              semanticLabel:
+                  'Foto oficial de ${foto.nome}, ${cargoAutor(foto.nome)}',
               errorBuilder: (_, _, _) => reserva,
             ),
     );
@@ -173,6 +171,10 @@ class AutoriaEmenda extends StatelessWidget {
                 altura: 1.45,
               ),
             ),
+            Text(
+              cargoAutor(nome),
+              style: sans(12.2, cor: Cerrado.textoSuave, altura: 1.4),
+            ),
             if (fotoDoAutor(nome) != null)
               Text(
                 creditoFoto,
@@ -203,7 +205,10 @@ class LinhaDoTempo extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text('Linha do tempo dos prazos', style: titulo(17.6)),
+          child: Text(
+            'Linha do tempo dos prazos',
+            style: titulo(19, altura: 1.35),
+          ),
         ),
         const SizedBox(height: 4),
         Text(
@@ -232,7 +237,7 @@ class LinhaDoTempo extends StatelessWidget {
         border: Border(
           left: BorderSide(
             color: l.isEmpty || semDia ? Cerrado.borda : Cerrado.dourado,
-            width: 4,
+            width: 2,
           ),
         ),
       ),
@@ -306,8 +311,9 @@ class BuscaAgrupada extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
     decoration: BoxDecoration(
       color: Cerrado.cartao,
-      border: Border.all(color: Cerrado.borda),
-      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Cerrado.contorno),
+      borderRadius: Raio.m,
+      boxShadow: Sombra.flutua,
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -360,7 +366,7 @@ class BuscaAgrupada extends StatelessWidget {
   ];
 }
 
-/// Caminho até a tela atual; cada parte volta um nível.
+/// Caminho até a tela atual; cada parte leva ao seu nível.
 class Trilha extends StatelessWidget {
   const Trilha(this.passos, {super.key});
 
@@ -397,7 +403,7 @@ class Trilha extends StatelessWidget {
               ),
             )
           else
-            AcaoTexto(nome, ir, lido: 'Voltar para $nome'),
+            AcaoTexto(nome, ir, lido: 'Ir para $nome'),
         ],
       ],
     ),

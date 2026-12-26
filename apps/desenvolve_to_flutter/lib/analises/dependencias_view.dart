@@ -9,11 +9,10 @@ import '../cerrado.dart';
 import 'blocos_view.dart';
 import 'dependencias.dart';
 import 'leitura.dart';
-import 'painel.dart';
 
 Color _cor(String tipo) => switch (tipo) {
   'INPUT_ROOT' => Cerrado.vereda,
-  'LEGAL_RULE' => const Color(0xFF1D4E89),
+  'LEGAL_RULE' => Cerrado.rio,
   'TERMINAL_KPI' => Cerrado.floresta,
   _ => Cerrado.dourado,
 };
@@ -67,7 +66,8 @@ class _DependenciasViewState extends State<DependenciasView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Subabas(
+        FaixaAbas(
+          nome: 'Modo do mapa',
           rotulos: const [
             'Visão Executiva',
             'Mapa Completo',
@@ -144,10 +144,10 @@ class _DependenciasViewState extends State<DependenciasView> {
     children: [
       for (final k in chaves)
         ActionChip(
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          shape: const RoundedRectangleBorder(borderRadius: Raio.m),
           label: Text(k, style: mono(11.2, altura: 1.3)),
-          backgroundColor: k == _ponto
-              ? const Color(0x2ED49B2A)
-              : Cerrado.cartao,
+          backgroundColor: k == _ponto ? Cerrado.territorial : Cerrado.cartao,
           side: BorderSide(color: _cor(_d.pontos[k]!.tipo)),
           onPressed: () => setState(() => _ponto = k),
         ),
@@ -168,9 +168,9 @@ class _DependenciasViewState extends State<DependenciasView> {
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0x128A5C0E),
-              border: Border.all(color: const Color(0xBFC9B384)),
-              borderRadius: BorderRadius.circular(8),
+              color: Cerrado.papel,
+              border: Border.all(color: Cerrado.borda),
+              borderRadius: Raio.m,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,7 +238,7 @@ class _DependenciasViewState extends State<DependenciasView> {
       decoration: BoxDecoration(
         color: Cerrado.papel,
         border: Border.all(color: Cerrado.borda),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: Raio.m,
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -377,7 +377,7 @@ class _MapaPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = realce ? 2 : 1.1
         ..color = realce
-            ? Cerrado.terra
+            ? Cerrado.solo
             : const Color(0xFFBFAE83).withValues(alpha: temBusca ? 0.2 : 0.7);
       final meio = (a.dy + b.dy) / 2;
       final curva = Path()
@@ -422,7 +422,6 @@ class _MapaPainter extends CustomPainter {
         ),
         textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,
-        maxLines: 3,
       )..layout(maxWidth: 140);
       t
         ..paint(canvas, p + Offset(-t.width / 2, 12))

@@ -15,6 +15,7 @@ import 'campos.dart';
 import 'formato.dart';
 import 'investimento.dart';
 import 'leitura.dart';
+import 'marcas_mapa.dart';
 import 'navegador.dart';
 import 'painel.dart';
 import 'parlamentares.dart';
@@ -49,12 +50,12 @@ const _coresPndr = {
 
 /// Do sem registro à faixa mais alta, na ordem de `Investimento.faixa`.
 const _coresInvestimento = [
-  Color(0xFFEAE2CE),
-  Color(0xFFC4B49A),
-  Color(0xFFA6D0BF),
-  Color(0xFF5F9F8E),
-  Color(0xFF2B6B62),
-  Color(0xFF0F3335),
+  Color(0xFFE3E0D6),
+  Color(0xFFC9A690),
+  Color(0xFF8EB5CB),
+  Color(0xFF5F94B2),
+  Color(0xFF326C8A),
+  Color(0xFF12425C),
 ];
 
 const _categorias = {
@@ -105,6 +106,7 @@ class _TerritorioViewState extends State<TerritorioView> {
   var _procurado = '';
   var _mostrarMun = 12;
   var _mostrarOutras = 6;
+  var _verAutores = true;
   Timer? _espera;
   final _chaveExplorar = GlobalKey();
 
@@ -366,6 +368,11 @@ class _TerritorioViewState extends State<TerritorioView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        BotaoVoltar(
+          'o Radar',
+          () => _ir(_v.com(municipio: '', oportunidade: '')),
+        ),
+        const SizedBox(height: 4),
         Trilha([
           ('Radar', () => _ir(_v.com(municipio: '', oportunidade: ''))),
           if (nome.isNotEmpty) ...[
@@ -490,7 +497,8 @@ class _TerritorioViewState extends State<TerritorioView> {
             'mesma informação em texto.',
           ),
         ]),
-        Subabas(
+        FaixaAbas(
+          nome: 'O que as cores do mapa mostram',
           rotulos: camadasMapa.values.toList(),
           ativa: camadasMapa.keys.toList().indexOf(_v.camada),
           aoTrocar: (i) =>
@@ -504,7 +512,8 @@ class _TerritorioViewState extends State<TerritorioView> {
             style: sans(13, cor: Cerrado.texto, peso: FontWeight.w700),
           ),
           const SizedBox(height: 6),
-          Subabas(
+          FaixaAbas(
+            nome: 'Pintar o mapa por',
             rotulos: const ['Valor', 'Quantidade'],
             ativa: _v.medida == 'valor' ? 0 : 1,
             aoTrocar: (i) =>
@@ -533,16 +542,8 @@ class _TerritorioViewState extends State<TerritorioView> {
         const SizedBox(height: 12),
         if (muns.isEmpty)
           Text('Nenhum município com esses filtros.', style: sans(13.12)),
-        LayoutBuilder(
-          builder: (context, c) => Grade(
-            colunas: (c.maxWidth / 300).floor().clamp(1, 3),
-            vao: 8,
-            children: [
-              for (final m in muns.take(_mostrarMun))
-                _municipioLista(m, contagem, inv),
-            ],
-          ),
-        ),
+        for (final m in muns.take(_mostrarMun))
+          _municipioLista(m, contagem, inv),
         const SizedBox(height: 8),
         if (muns.length > _mostrarMun)
           OutlinedButton(
@@ -584,29 +585,38 @@ class _TerritorioViewState extends State<TerritorioView> {
     Investimento inv,
   ) {
     final nome = texto(m['nome']);
+    final detalhes = [
+      for (final l in [inv.linha(nome), ...linhasMunicipio(m, contagem)])
+        Text(l, style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.45)),
+    ];
     return MergeSemantics(
-      child: OutlinedButton(
-        onPressed: () => _escolher(nome),
-        style: botaoLeve(),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(nome),
-              for (final l in [
-                inv.linha(nome),
-                ...linhasMunicipio(m, contagem),
-              ])
-                Text(
-                  l,
-                  style: const TextStyle(
-                    fontSize: 12.4,
-                    fontWeight: FontWeight.w400,
-                    height: 1.45,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Cerrado.bordaSutil)),
+        ),
+        child: TextButton(
+          onPressed: () => _escolher(nome),
+          style: linhaLista(),
+          child: LayoutBuilder(
+            builder: (context, c) => c.maxWidth < 760
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [Text(nome), ...detalhes],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: Text(nome)),
+                      for (final (i, d) in detalhes.indexed)
+                        Expanded(
+                          flex: i == 0 ? 5 : 4,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 12),
+                            child: d,
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-            ],
           ),
         ),
       ),
@@ -744,10 +754,10 @@ class _TerritorioViewState extends State<TerritorioView> {
               ? const Color(0xFF2E6F40)
               : const Color(0xFFD49B2A),
         _ => switch (contagem[semAcento(m['nome'])] ?? 0) {
-          0 => const Color(0xFFEAE2CE),
-          1 => const Color(0xFF9CC5B3),
-          2 => const Color(0xFF4A897A),
-          _ => const Color(0xFF1B4D4F),
+          0 => const Color(0xFFE3E0D6),
+          1 => const Color(0xFF8EB5CB),
+          2 => const Color(0xFF4F87A5),
+          _ => const Color(0xFF12425C),
         },
       };
     }
@@ -774,6 +784,11 @@ class _TerritorioViewState extends State<TerritorioView> {
           );
         }(),
     ];
+    final nomes = {for (final m in recorte) semAcento(m['nome'])};
+    final pares = [
+      for (final p in inv.pares)
+        if (nomes.contains(semAcento(p.municipio))) p,
+    ];
     final porFaixa = List.filled(_coresInvestimento.length, 0);
     for (final m in porCodigo.values) {
       porFaixa[inv.faixa(m['nome'], porValor: porValor)]++;
@@ -798,19 +813,48 @@ class _TerritorioViewState extends State<TerritorioView> {
         ('Apenas IBGE', _semDado),
       ],
       _ => const [
-        ('Nenhuma oportunidade própria', Color(0xFFEAE2CE)),
-        ('1 oportunidade', Color(0xFF9CC5B3)),
-        ('2 oportunidades', Color(0xFF4A897A)),
-        ('3 ou mais', Color(0xFF1B4D4F)),
+        ('Nenhuma oportunidade própria', Color(0xFFE3E0D6)),
+        ('1 oportunidade', Color(0xFF8EB5CB)),
+        ('2 oportunidades', Color(0xFF4F87A5)),
+        ('3 ou mais', Color(0xFF12425C)),
       ],
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Semantics(
+          container: true,
+          child: MergeSemantics(
+            child: InkWell(
+              onTap: () => setState(() => _verAutores = !_verAutores),
+              child: Row(
+                children: [
+                  Checkbox(
+                    value: _verAutores,
+                    onChanged: (v) => setState(() => _verAutores = v ?? false),
+                    activeColor: Cerrado.vereda,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                  ),
+                  Expanded(
+                    child: Text(
+                      'Mostrar autores das emendas no mapa',
+                      style: sans(
+                        13.6,
+                        cor: Cerrado.texto,
+                        peso: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
         MapaMunicipios(
           areas: areas,
           selecionado: _v.municipio,
           aoTocar: _escolher,
+          pares: _verAutores ? pares : const [],
         ),
         const SizedBox(height: 10),
         Text(switch (_v.camada) {
@@ -831,12 +875,22 @@ class _TerritorioViewState extends State<TerritorioView> {
         }, style: sans(12.8, cor: Cerrado.texto, altura: 1.5)),
         const SizedBox(height: 6),
         LegendaCores(legenda),
+        const SizedBox(height: 10),
+        if (_verAutores) const LegendaMarcas(),
         const SizedBox(height: 6),
         Text(
           'Mais claro: fora dos filtros. Toque em um município, ou escolha na '
           'lista, para ver a ficha.',
           style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.5),
         ),
+        if (pares.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          BlocosView([Secao('Autores no mapa (${pares.length})')]),
+          Theme(
+            data: _camposAltos(context),
+            child: ListaAutores(pares, aoAbrir: (p) => _escolher(p.municipio)),
+          ),
+        ],
       ],
     );
   }
@@ -851,84 +905,167 @@ class AreaMapa {
   final bool apagada;
 }
 
-class MapaMunicipios extends StatelessWidget {
+class MapaMunicipios extends StatefulWidget {
   const MapaMunicipios({
     super.key,
     required this.areas,
     required this.selecionado,
     required this.aoTocar,
+    this.pares = const [],
   });
 
   final List<AreaMapa> areas;
   final String? selecionado;
   final ValueChanged<String> aoTocar;
 
+  /// Autores a marcar sobre as cores.
+  final List<ParInvestimento> pares;
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, c) {
-      final pontos = areas.expand((a) => a.aneis).expand((r) => r);
-      if (pontos.isEmpty) return const SizedBox();
-      var x0 = double.infinity, y0 = double.infinity;
-      var x1 = -double.infinity, y1 = -double.infinity;
-      for (final p in pontos) {
-        x0 = math.min(x0, p.dx);
-        x1 = math.max(x1, p.dx);
-        y0 = math.min(y0, p.dy);
-        y1 = math.max(y1, p.dy);
-      }
-      // Graus de longitude encolhem com a latitude (Tocantins ≈ 9° S).
-      final fx = math.cos((y0 + y1) / 2 * math.pi / 180);
-      final altura = math.min(560.0, c.maxWidth * 1.35);
-      final escala = math.min(
-        (c.maxWidth - 16) / ((x1 - x0) * fx),
-        (altura - 16) / (y1 - y0),
-      );
-      final margem = (c.maxWidth - (x1 - x0) * fx * escala) / 2;
-      final formas = [
-        for (final a in areas)
-          Path()
-            ..fillType = PathFillType.evenOdd
-            ..addPolygons([
-              for (final anel in a.aneis)
-                [
-                  for (final p in anel)
-                    Offset(
-                      margem + (p.dx - x0) * fx * escala,
-                      8 + (y1 - p.dy) * escala,
-                    ),
-                ],
-            ]),
-      ];
-      return Semantics(
-        label:
-            'Mapa dos municípios do Tocantins. A lista abaixo traz a mesma '
-            'informação.',
-        child: Container(
-          height: altura,
-          decoration: BoxDecoration(
-            color: Cerrado.papel,
-            border: Border.all(color: Cerrado.borda),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: GestureDetector(
-            onTapUp: (d) {
-              for (var i = 0; i < areas.length; i++) {
-                if (formas[i].contains(d.localPosition)) {
-                  aoTocar(areas[i].nome);
-                  return;
-                }
-              }
-            },
-            child: CustomPaint(
-              size: Size(c.maxWidth, altura),
-              painter: _TerritorioPainter(areas, formas, selecionado),
-            ),
+  State<MapaMunicipios> createState() => _MapaMunicipiosState();
+}
+
+class _MapaMunicipiosState extends State<MapaMunicipios> {
+  /// Municípios aproximados; vazio mostra o estado inteiro.
+  var _perto = <String>{};
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (_perto.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: BotaoVoltar(
+            'o mapa inteiro',
+            () => setState(() => _perto = {}),
           ),
         ),
-      );
-    },
+      LayoutBuilder(builder: _mapa),
+    ],
   );
+
+  static Rect? _caixa(Iterable<Offset> pontos) {
+    if (pontos.isEmpty) return null;
+    var x0 = double.infinity, y0 = double.infinity;
+    var x1 = -double.infinity, y1 = -double.infinity;
+    for (final p in pontos) {
+      x0 = math.min(x0, p.dx);
+      x1 = math.max(x1, p.dx);
+      y0 = math.min(y0, p.dy);
+      y1 = math.max(y1, p.dy);
+    }
+    return Rect.fromLTRB(x0, y0, x1, y1);
+  }
+
+  Widget _mapa(BuildContext context, BoxConstraints c) {
+    final areas = widget.areas;
+    final estado = _caixa(areas.expand((a) => a.aneis).expand((r) => r));
+    if (estado == null) return const SizedBox();
+    final centros = {
+      for (final a in areas)
+        if (a.aneis.isNotEmpty) semAcento(a.nome): _centro(a.aneis.first),
+    };
+    var vista = _caixa([for (final m in _perto) ?centros[semAcento(m)]]);
+    // Municípios vizinhos ainda precisam de contexto em volta.
+    vista = vista == null
+        ? estado
+        : Rect.fromCenter(
+            center: vista.center,
+            width: math.max(vista.width * 1.5, 0.5),
+            height: math.max(vista.height * 1.5, 0.5),
+          );
+    // Graus de longitude encolhem com a latitude (Tocantins ≈ 9° S).
+    final fx = math.cos(estado.center.dy * math.pi / 180);
+    final altura = math.min(560.0, c.maxWidth * 1.35);
+    final escala = math.min(
+      (c.maxWidth - 16) / (vista.width * fx),
+      (altura - 16) / vista.height,
+    );
+    final meio = vista.center;
+    Offset naTela(Offset p) => Offset(
+      c.maxWidth / 2 + (p.dx - meio.dx) * fx * escala,
+      altura / 2 - (p.dy - meio.dy) * escala,
+    );
+    final formas = [
+      for (final a in areas)
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addPolygons([
+            for (final anel in a.aneis) [for (final p in anel) naTela(p)],
+          ]),
+    ];
+    final tamanho = Size(c.maxWidth, altura);
+    return Container(
+      height: altura,
+      decoration: BoxDecoration(
+        color: Cerrado.papel,
+        border: Border.all(color: Cerrado.borda),
+        borderRadius: Raio.m,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Semantics(
+            image: true,
+            label:
+                'Mapa dos municípios do Tocantins. A lista abaixo traz a mesma '
+                'informação.',
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                excludeFromSemantics: true,
+                onTapUp: (d) {
+                  for (var i = 0; i < areas.length; i++) {
+                    if (formas[i].contains(d.localPosition)) {
+                      widget.aoTocar(areas[i].nome);
+                      return;
+                    }
+                  }
+                },
+                child: CustomPaint(
+                  size: tamanho,
+                  painter: _TerritorioPainter(
+                    areas,
+                    formas,
+                    widget.selecionado,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (widget.pares.isNotEmpty)
+            Positioned.fill(
+              child: CamadaMarcas(
+                // Aproximar ou voltar recomeça sem grupo aberto.
+                key: ValueKey(_perto.join('|')),
+                pares: widget.pares,
+                tamanho: tamanho,
+                posicao: (m) => switch (centros[semAcento(m)]) {
+                  final p? => naTela(p),
+                  _ => null,
+                },
+                aoAbrir: (p) => widget.aoTocar(p.municipio),
+                aoAproximar: (m) => setState(() => _perto = m),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Centro de massa do contorno.
+  static Offset _centro(List<Offset> anel) {
+    var area = 0.0, x = 0.0, y = 0.0;
+    for (var i = 0; i < anel.length; i++) {
+      final a = anel[i], b = anel[(i + 1) % anel.length];
+      final k = a.dx * b.dy - b.dx * a.dy;
+      area += k;
+      x += (a.dx + b.dx) * k;
+      y += (a.dy + b.dy) * k;
+    }
+    return area.abs() < 1e-9 ? anel.first : Offset(x, y) / (3 * area);
+  }
 }
 
 extension on Path {
@@ -958,7 +1095,7 @@ class _TerritorioPainter extends CustomPainter {
       canvas
         ..drawPath(
           formas[i],
-          Paint()..color = a.cor.withValues(alpha: a.apagada ? 0.15 : 0.9),
+          Paint()..color = a.cor.withValues(alpha: a.apagada ? 0.15 : 1),
         )
         ..drawPath(formas[i], linha);
       if (a.nome == selecionado) realce = formas[i];

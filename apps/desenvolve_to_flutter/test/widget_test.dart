@@ -123,14 +123,17 @@ void main() {
       ('Sensibilidade', 'R\$ 2.413.675,28'),
       ('Demonstrativos', 'Demonstração do Resultado (DRE)'),
       ('E se…?', 'Aplicar cenário'),
-      ('Leitura pré-protocolo', 'Pré-check socioambiental (referência interna)'),
+      (
+        'Leitura pré-protocolo',
+        'Pré-check socioambiental (referência interna)',
+      ),
       ('Planilha 14 seções', 'Seção 1 de 14 — Identificação'),
       ('Documentos & conferência', 'Documentos pendentes'),
       ('Resultado', 'Teste de estresse'),
     ]) {
       await _tocar(t, find.text(aba));
       if (aba == 'Documentos & conferência') {
-        expect(find.text(esperado.toUpperCase()), findsOneWidget);
+        expect(find.text(esperado), findsOneWidget);
       } else {
         expect(find.text(esperado), findsOneWidget, reason: aba);
       }
@@ -247,7 +250,10 @@ void main() {
   ) async {
     for (final largura in [320.0, 390.0, 768.0, 1280.0]) {
       await _abrir(t, largura);
-      expect(find.textContaining('ferramenta de apoio à análise'), findsWidgets); // F01: sem selo institucional sem lastro
+      expect(
+        find.textContaining('ferramenta de apoio à análise'),
+        findsWidgets,
+      ); // F01: sem selo institucional sem lastro
       expect(find.textContaining('Argon Viabilidade'), findsOneWidget);
       expect(find.textContaining('Da sua ideia no cerrado'), findsOneWidget);
       await _tocar(t, find.text('Calcular viabilidade →'));

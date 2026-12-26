@@ -10,7 +10,6 @@ import 'formato.dart';
 import 'insumos.dart';
 import 'municipios.dart';
 import 'opcoes.dart';
-import 'painel.dart';
 
 const _categoriasItem = {
   'maquinas_equipamentos': 'Máquinas e equipamentos',
@@ -426,10 +425,7 @@ class FormularioViewState extends State<FormularioView> {
     key: ObjectKey(dono),
     margin: const EdgeInsets.only(top: 10),
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: Cerrado.territorial,
-      borderRadius: BorderRadius.circular(8),
-    ),
+    decoration: BoxDecoration(color: Cerrado.papel, borderRadius: Raio.m),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -441,6 +437,14 @@ class FormularioViewState extends State<FormularioView> {
               setState(aoRemover);
               widget.aoMudar();
             },
+            style: focoVisivel(
+              TextButton.styleFrom(
+                foregroundColor: Cerrado.solo,
+                shape: const RoundedRectangleBorder(borderRadius: Raio.m),
+                minimumSize: const Size(48, 48),
+                textStyle: sans(13.2, peso: FontWeight.w700),
+              ),
+            ),
             child: Text(remover),
           ),
         ),

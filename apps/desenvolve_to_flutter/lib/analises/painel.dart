@@ -49,43 +49,6 @@ class Calculo {
   final Map<String, Future<Map<String, dynamic>>> pedidos = {};
 }
 
-ButtonStyle botaoCheio() => FilledButton.styleFrom(
-  backgroundColor: Cerrado.vereda,
-  foregroundColor: const Color(0xFFFDF8EA),
-  side: const BorderSide(color: Cerrado.veredaEscura),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-  minimumSize: const Size(0, 48),
-  padding: const EdgeInsets.symmetric(horizontal: 18.4, vertical: 9),
-  visualDensity: VisualDensity.standard,
-  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  textStyle: sans(13.44, peso: FontWeight.w700, altura: 1.25),
-);
-
-/// Contorno forte no botão que está com o foco do teclado.
-ButtonStyle focoVisivel(ButtonStyle s, {Color cor = const Color(0xFFA8501A)}) =>
-    s.copyWith(
-      side: WidgetStateProperty.resolveWith(
-        (e) => e.contains(WidgetState.focused)
-            ? BorderSide(color: cor, width: 3)
-            : s.side?.resolve(e),
-      ),
-    );
-
-ButtonStyle botaoLeve({bool ativo = false}) => focoVisivel(
-  cor: ativo ? Cerrado.douradoSuave : const Color(0xFFA8501A),
-  OutlinedButton.styleFrom(
-    backgroundColor: ativo ? Cerrado.vereda : Cerrado.cartao,
-    foregroundColor: ativo ? const Color(0xFFFDF8EA) : Cerrado.vereda,
-    side: BorderSide(color: ativo ? Cerrado.veredaEscura : Cerrado.borda),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-    minimumSize: const Size(0, 48),
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-    visualDensity: VisualDensity.standard,
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    textStyle: sans(12.8, peso: FontWeight.w700, altura: 1.25),
-  ),
-);
-
 class PainelAnalises extends StatefulWidget {
   const PainelAnalises({
     super.key,
@@ -184,20 +147,11 @@ class _PainelAnalisesState extends State<PainelAnalises> {
           'Escolha uma análise para ver os números.',
       estreito: widget.estreito,
       children: [
-        Wrap(
-          spacing: 7,
-          runSpacing: 7,
-          children: [
-            for (final a in Aba.values)
-              Semantics(
-                selected: a == _aba,
-                child: OutlinedButton(
-                  onPressed: () => _abrir(a),
-                  style: botaoLeve(ativo: a == _aba),
-                  child: Text(a.rotulo),
-                ),
-              ),
-          ],
+        FaixaAbas(
+          nome: 'Análises do projeto',
+          rotulos: [for (final a in Aba.values) a.rotulo],
+          ativa: _aba.index,
+          aoTrocar: (i) => _abrir(Aba.values[i]),
         ),
         const SizedBox(height: 22),
         if (precisaCalculo)
@@ -307,7 +261,8 @@ class _PainelAnalisesState extends State<PainelAnalises> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Subabas(
+        FaixaAbas(
+          nome: 'Demonstrativos',
           rotulos: [for (final a in abas) a.$1],
           ativa: i,
           aoTrocar: (n) => setState(() => _demonstrativo = n),
@@ -350,7 +305,8 @@ class _PainelAnalisesState extends State<PainelAnalises> {
           titulo: 'Simulação de risco de preço e ocupação (Monte Carlo)',
         ),
       ]),
-      Subabas(
+      FaixaAbas(
+        nome: 'Quantidade de cenários',
         rotulos: [for (final n in _opcoes) '${_milhar(n)} cenários'],
         ativa: _opcoes.indexOf(_iteracoes),
         aoTrocar: (i) => setState(() => _iteracoes = _opcoes[i]),
@@ -425,54 +381,6 @@ class _PainelAnalisesState extends State<PainelAnalises> {
   );
 }
 
-class Subabas extends StatelessWidget {
-  const Subabas({
-    super.key,
-    required this.rotulos,
-    required this.ativa,
-    required this.aoTrocar,
-  });
-
-  final List<String> rotulos;
-  final int ativa;
-  final ValueChanged<int> aoTrocar;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 6,
-    runSpacing: 6,
-    children: [
-      for (var i = 0; i < rotulos.length; i++)
-        Semantics(
-          selected: i == ativa,
-          child: TextButton(
-            onPressed: () => aoTrocar(i),
-            style: focoVisivel(
-              TextButton.styleFrom(
-                backgroundColor: i == ativa
-                    ? const Color(0x2ED49B2A)
-                    : Cerrado.territorial,
-                foregroundColor: i == ativa
-                    ? Cerrado.texto
-                    : Cerrado.textoSuave,
-                shape: const StadiumBorder(),
-                minimumSize: const Size(0, 48),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 13,
-                  vertical: 6,
-                ),
-                visualDensity: VisualDensity.standard,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: sans(12.48, peso: FontWeight.w700, altura: 1.25),
-              ),
-            ),
-            child: Text(rotulos[i]),
-          ),
-        ),
-    ],
-  );
-}
-
 /// Espera uma resposta do motor e mostra a análise, ou o erro com "tentar de
 /// novo" — a aba nunca fica em branco.
 class Carregando extends StatefulWidget {
@@ -534,7 +442,7 @@ class Aguarde extends StatelessWidget {
           dimension: 18,
           child: CircularProgressIndicator(
             strokeWidth: 2.4,
-            color: Cerrado.dourado,
+            color: Cerrado.vereda,
           ),
         ),
         const SizedBox(width: 12),
@@ -556,7 +464,7 @@ class ErroComRetentativa extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(mensagem, style: sans(13.44, cor: const Color(0xFF7C2B10))),
+        Text(mensagem, style: sans(13.44, cor: Cerrado.perigo)),
         const SizedBox(height: 10),
         OutlinedButton(
           onPressed: tentar,
@@ -755,7 +663,7 @@ class _CenariosViewState extends State<CenariosView> {
             OutlinedButton(
               onPressed: _voltar,
               style: botaoLeve(),
-              child: const Text('Voltar ao original'),
+              child: const Text('Desfazer mudanças'),
             ),
           ],
         ),
@@ -784,7 +692,7 @@ class _CenariosViewState extends State<CenariosView> {
               ),
               Text(
                 '${_valores[i].round()}%',
-                style: mono(13.6, peso: FontWeight.w700, cor: Cerrado.vereda),
+                style: cifra(14, cor: Cerrado.vereda),
               ),
             ],
           ),
@@ -793,7 +701,7 @@ class _CenariosViewState extends State<CenariosView> {
             min: min,
             max: max,
             semanticFormatterCallback: (v) => '$rotulo: ${v.round()}%',
-            activeColor: Cerrado.terra,
+            activeColor: Cerrado.solo,
             inactiveColor: Cerrado.borda,
             onChanged: (v) => _mudar(i, v.roundToDouble()),
           ),
@@ -827,7 +735,8 @@ class _PlanilhaViewState extends State<PlanilhaView> {
       children: [
         BlocosView(ancorasPlanilha(widget.dados)),
         const BlocosView([Secao('Navegador das 14 seções da planilha')]),
-        Subabas(
+        FaixaAbas(
+          nome: 'Seções da planilha',
           rotulos: [for (final s in secoes) texto(s['nome_aba_virtual'])],
           ativa: _secao,
           aoTrocar: (i) => setState(() => _secao = i),
@@ -1020,13 +929,13 @@ class _EfnoViewState extends State<EfnoView> {
               constraints: const BoxConstraints(maxHeight: 320),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF342916),
-                borderRadius: BorderRadius.circular(8),
+                color: Cerrado.veredaEscura,
+                borderRadius: Raio.m,
               ),
               child: SingleChildScrollView(
                 child: Text(
                   json,
-                  style: mono(11.52, cor: const Color(0xFFCDC3A3), altura: 1.5),
+                  style: mono(11.52, cor: Cerrado.claro, altura: 1.5),
                 ),
               ),
             ),
@@ -1063,7 +972,7 @@ class _EfnoViewState extends State<EfnoView> {
                 Expanded(
                   child: Text(
                     texto(c['valor'], '—'),
-                    style: mono(12, altura: 1.4),
+                    style: cifra(12.6, peso: FontWeight.w600, altura: 1.4),
                   ),
                 ),
                 IconButton(

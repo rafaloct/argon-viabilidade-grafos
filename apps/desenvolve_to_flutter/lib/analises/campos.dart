@@ -34,7 +34,7 @@ class _Moldura extends StatelessWidget {
                 text: 'Por que perguntamos: ',
                 style: sans(
                   11.84,
-                  cor: Cerrado.terra,
+                  cor: Cerrado.solo,
                   peso: FontWeight.w700,
                   altura: 1.45,
                 ),
@@ -111,6 +111,13 @@ class CampoLista extends StatelessWidget {
       key: ValueKey(valor),
       initialValue: valor,
       isExpanded: true,
+      // Opção comprida quebra linha e o campo cresce: nada de reticências nem de
+      // linha escondida.
+      isDense: false,
+      itemHeight: null,
+      decoration: const InputDecoration(
+        contentPadding: EdgeInsets.symmetric(horizontal: 14),
+      ),
       menuMaxHeight: 420,
       style: sans(14.4, cor: Cerrado.texto, altura: 1.25),
       items: [
@@ -120,7 +127,10 @@ class CampoLista extends StatelessWidget {
         }.entries)
           DropdownMenuItem(
             value: e.key,
-            child: Text(e.value, overflow: TextOverflow.ellipsis),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Text(e.value),
+            ),
           ),
       ],
       onChanged: (v) => aoMudar(v ?? ''),
