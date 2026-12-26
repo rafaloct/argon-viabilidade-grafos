@@ -1,0 +1,129 @@
+/// Campos do formulário com o rótulo por fora, como na interface anterior.
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../cerrado.dart';
+
+class _Moldura extends StatelessWidget {
+  const _Moldura(this.rotulo, this.porque, this.child);
+
+  final String rotulo;
+  final String porque;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      // O leitor de tela recebe o rótulo no próprio campo.
+      ExcludeSemantics(
+        child: Text(
+          rotulo,
+          style: sans(13.44, cor: Cerrado.textoSuave, peso: FontWeight.w600),
+        ),
+      ),
+      const SizedBox(height: 5.6),
+      Semantics(label: rotulo, child: child),
+      if (porque.isNotEmpty) ...[
+        const SizedBox(height: 7),
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'Por que perguntamos: ',
+                style: sans(
+                  11.84,
+                  cor: Cerrado.terra,
+                  peso: FontWeight.w700,
+                  altura: 1.45,
+                ),
+              ),
+              TextSpan(text: porque),
+            ],
+          ),
+          style: sans(11.84, altura: 1.45),
+        ),
+      ],
+    ],
+  );
+}
+
+class CampoTexto extends StatelessWidget {
+  const CampoTexto({
+    super.key,
+    required this.controle,
+    required this.rotulo,
+    this.porque = '',
+    this.dica = '',
+    this.numerico = false,
+    this.aoMudar,
+  });
+
+  final TextEditingController controle;
+  final String rotulo;
+  final String porque;
+  final String dica;
+  final bool numerico;
+  final ValueChanged<String>? aoMudar;
+
+  @override
+  Widget build(BuildContext context) => _Moldura(
+    rotulo,
+    porque,
+    TextField(
+      controller: controle,
+      onChanged: aoMudar,
+      keyboardType: numerico
+          ? const TextInputType.numberWithOptions(decimal: true)
+          : null,
+      style: sans(14.72, cor: Cerrado.texto, altura: 1.25),
+      decoration: InputDecoration(
+        hintText: dica.isEmpty ? null : dica,
+        hintStyle: sans(13.6, cor: Cerrado.textoSuave, altura: 1.25),
+      ),
+    ),
+  );
+}
+
+class CampoLista extends StatelessWidget {
+  const CampoLista({
+    super.key,
+    required this.rotulo,
+    required this.valor,
+    required this.opcoes,
+    required this.aoMudar,
+    this.porque = '',
+  });
+
+  final String rotulo;
+  final String valor;
+  final Map<String, String> opcoes;
+  final ValueChanged<String> aoMudar;
+  final String porque;
+
+  @override
+  Widget build(BuildContext context) => _Moldura(
+    rotulo,
+    porque,
+    DropdownButtonFormField<String>(
+      // A escolha também muda por fora (modelo, cenário aplicado).
+      key: ValueKey(valor),
+      initialValue: valor,
+      isExpanded: true,
+      menuMaxHeight: 420,
+      style: sans(14.4, cor: Cerrado.texto, altura: 1.25),
+      items: [
+        for (final e in {
+          ...opcoes,
+          if (!opcoes.containsKey(valor)) valor: valor,
+        }.entries)
+          DropdownMenuItem(
+            value: e.key,
+            child: Text(e.value, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: (v) => aoMudar(v ?? ''),
+    ),
+  );
+}

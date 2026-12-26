@@ -43,6 +43,11 @@ try:  # SciPy é dependência declarada (requirements.txt) — implementação c
 except Exception:  # pragma: no cover - ambiente mínimo sem SciPy
     _scipy_brentq = None
 
+try:  # NumPy acompanha o SciPy; sem ele a varredura segue em Python puro.
+    import numpy as _np
+except Exception:  # pragma: no cover - ambiente mínimo sem NumPy
+    _np = None
+
 
 def _brentq_pure(
     f: Callable[[float], float],
@@ -144,6 +149,47 @@ def _scan_roots(
     return found
 
 
+def _scan_roots_vetorizado(
+    cfs: List[float],
+    npv: Callable[[float], float],
+    lo: float,
+    hi: float,
+    step: float,
+    xtol: float,
+) -> List[float]:
+    """Mesma grade e mesmas raízes de :func:`_scan_roots`, sem avaliar em
+    Python os milhares de passos em que o sinal claramente não muda.
+
+    O NumPy só descarta passos: onde o sinal troca, o valor não é finito ou
+    está perto demais de zero para confiar no arredondamento, quem decide é a
+    ``npv`` escalar original — por isso o resultado é idêntico ao da varredura
+    completa (tests/test_irr_solvers.py compara as duas).
+    """
+    n = int(math.ceil((hi - lo) / step)) + 2
+    # Soma acumulada na mesma ordem do laço (r = anterior + passo).
+    grade = _np.add.accumulate(_np.concatenate(([lo], _np.full(n, step))))
+    ultimo = int(_np.argmax(grade >= hi))  # o laço avalia até o 1º r ≥ hi
+    grade = grade[: ultimo + 1]
+    with _np.errstate(all="ignore"):
+        x = 1.0 / (1.0 + grade)
+        valor = _np.zeros_like(x)
+        escala = _np.zeros_like(x)
+        for c in reversed(cfs):
+            valor = valor * x + c
+            escala = escala * x + abs(c)
+        incerto = ~_np.isfinite(valor) | ~_np.isfinite(escala) | (
+            _np.abs(valor) <= 1e-9 * escala
+        )
+        troca = (valor[1:] < 0) != (valor[:-1] < 0)
+    found: List[float] = []
+    for i in _np.nonzero(troca | incerto[1:] | incerto[:-1])[0]:
+        a, b = float(grade[i]), float(grade[i + 1])
+        va, vb = npv(a), npv(b)
+        if math.isfinite(va) and math.isfinite(vb) and va * vb < 0:
+            found.append(brentq(npv, a, b, xtol=xtol))
+    return found
+
+
 def irr_roots(
     cf: List[float],
     lo: float = -0.9999,
@@ -176,8 +222,9 @@ def irr_roots(
             if v_lo * v_hi < 0:
                 return [brentq(npv, lo, hi, xtol=xtol)]
             return []  # raiz única fora do domínio econômico reportado
-        return _scan_roots(npv, lo, hi, step, xtol)  # avaliação não-finita
-
+    # Avaliação não-finita ou ≥ 2 trocas de sinal: varredura completa.
+    if _np is not None and lo < hi and step > 0:
+        return _scan_roots_vetorizado(cfs, npv, lo, hi, step, xtol)
     return _scan_roots(npv, lo, hi, step, xtol)
 
 

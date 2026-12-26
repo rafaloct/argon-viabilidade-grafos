@@ -10,9 +10,10 @@ final antes do envio).
 
 from __future__ import annotations
 
-import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
+
+from src import documento_fiscal
 
 # Abas/telas do portal e-FNO na ordem de preenchimento — espelham os blocos
 # do payload oficial para o operador navegar sem tradução mental.
@@ -127,9 +128,8 @@ def _fmt_bool(v: Any) -> str:
 
 
 def _fmt_doc(v: Any) -> str:
-    """Documento vai só com dígitos — o portal aplica a máscara dele."""
-    digits = re.sub(r"\D", "", str(v or ""))
-    return digits if digits else str(v or "")
+    """Documento vai sem máscara — o portal aplica a dele. CNPJ mantém as letras."""
+    return documento_fiscal.normalizar(v) or str(v or "")
 
 
 def _fmt_lista(v: Any) -> str:

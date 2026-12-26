@@ -1,3 +1,14 @@
+# Flutter web (mesma imagem pinada do CI GitLab): build da trilha FNO
+# servida na raiz; API/login/processos seguem no FastAPI abaixo.
+FROM ghcr.io/gmeligio/flutter-web:3.50.4 AS flutter-build
+WORKDIR /build
+ENV PUB_CACHE=/tmp/.pub-cache
+# A imagem roda como `flutter`; sem --chown o COPY entrega tudo a root e o
+# `flutter pub get` falha ao gravar no projeto.
+COPY --chown=flutter:flutter apps/desenvolve_to_flutter/ ./
+RUN flutter pub get \
+ && flutter build web --release --no-pub --no-web-resources-cdn --base-href /flutter/
+
 FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
@@ -13,12 +24,15 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends \
     tesseract-ocr tesseract-ocr-por libreoffice-calc-nogui \
  && rm -rf /var/lib/apt/lists/* \
- && groupadd --system app && useradd --system --gid app --home /app app
+ && groupadd --system app && useradd --system --gid app --home /app app \
+ && mkdir -p /app/estado && chown app:app /app/estado
 
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
+COPY --from=flutter-build /build/build/web/ ./flutter_web/
+ENV FLUTTER_WEB_DIR=/app/flutter_web
 COPY static/ ./static/
 # FILA-RULES-01: ruleset normativo versionado (rules/fno/*.json + atos/
 # oficiais hasheados) — src/rules_fno.py valida vigência + integridade.

@@ -183,3 +183,31 @@ def test_npv_residuo_das_raizes_brentq_no_evaluate():
         res["projecao_anual"]["saldo_caixa_livre_rs"]
     rate = FinancialViabilityDAG._compute_irr(cfs)
     assert abs(_npv(rate, cfs)) < 1e-4 * max(1.0, abs(cfs[0]))
+
+
+# ----------------------------------------------------------------------
+# Varredura vetorizada — mesmas raízes da varredura completa
+# ----------------------------------------------------------------------
+
+
+def test_varredura_vetorizada_devolve_as_mesmas_raizes():
+    """Igualdade exata (sem tolerância): a otimização só pula passos em que o
+    sinal não muda, então nenhum indicador pode mudar nem na última casa."""
+    import random
+
+    rng = random.Random(20261226)
+    fluxos = [MULTI_CF, DUTY_CF, [-1.0, 3.0, -2.0], [100.0, -230.0, 132.0], [-1.0, 2.0, -1.0]]
+    for _ in range(12):
+        fluxos.append([rng.uniform(-1e6, 1e6) for _ in range(rng.randint(3, 7))])
+    for cf in fluxos:
+        def npv(r, cf=cf):
+            return sum(c / ((1.0 + r) ** i) for i, c in enumerate(cf))
+        args = (-0.9999, 5.0, 0.001, irr_solvers.DEFAULT_XTOL)
+        assert irr_solvers._scan_roots_vetorizado(cf, npv, *args) == irr_solvers._scan_roots(npv, *args)
+
+    # Fluxo mensal de 72 meses, no intervalo usado pelo motor mensal.
+    mensal = [-377694.14] + [rng.uniform(-20000, 40000) for _ in range(72)]
+    def npv_mensal(r):
+        return sum(c / ((1.0 + r) ** i) for i, c in enumerate(mensal))
+    args = (-0.9, 2.0, 0.001, irr_solvers.DEFAULT_XTOL)
+    assert irr_solvers._scan_roots_vetorizado(mensal, npv_mensal, *args) == irr_solvers._scan_roots(npv_mensal, *args)

@@ -301,8 +301,9 @@ def test_ui_download_sempre_passa_pelo_gate(html):
 
 
 def test_ui_campos_sinalizam_o_placeholder(html):
-    for fn_name in ("onCnpjTecnicoBlur", "onTrilhaDocChange"):
-        fn = re.search(rf"function {fn_name}\(\)(.*?)\n    \}}", html, re.S)
+    # erroDocumento atende a Trilha e a busca de dados públicos.
+    for fn_name in ("onCnpjTecnicoBlur", "erroDocumento"):
+        fn = re.search(rf"function {fn_name}\(v?\)(.*?)\n    \}}", html, re.S)
         assert fn, f"{fn_name} não encontrado"
         assert "EFNO_CNPJ_PLACEHOLDER" in fn.group(1), (
             f"{fn_name} não sinaliza o CNPJ de exemplo do modelo"

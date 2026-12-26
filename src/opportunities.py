@@ -10,6 +10,8 @@ Fontes primárias verificadas:
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from typing import Optional
 
 from src import fomento_sources, opportunities_feed, territorial
@@ -236,40 +238,123 @@ def _base_efetiva() -> list[dict]:
     return [_enrich_vocacao_tags(o) for o in opportunities_feed.get_opportunities(OPPORTUNITIES_DATABASE)]
 
 
+def _norm(texto) -> str:
+    """NFD sem acento + casefold + espaços colapsados (busca/filtros)."""
+    nfd = unicodedata.normalize("NFD", str(texto or ""))
+    sem_acento = "".join(c for c in nfd if unicodedata.category(c) != "Mn")
+    return " ".join(sem_acento.casefold().split())
+
+
+def _canon_municipio(nome) -> str:
+    """Chave canônica de município: só alfanuméricos normalizados.
+
+    Igualdade por esta chave — ``Almas`` != ``Palmas`` (substring não casa),
+    ``dianopolis`` == ``Dianópolis``.
+    """
+    return "".join(c for c in _norm(nome) if c.isalnum())
+
+
+def _is_estadual(opp: dict) -> bool:
+    """Abrangência estadual: rótulo "Todos os 139..." ou emenda live com
+    ``detalhes.escopo == "estadual"`` (gasto TOCANTINS (UF), sem município)."""
+    if any(
+        "todos os 139" in _norm(m)
+        for m in opp.get("municipios_elegiveis") or []
+    ):
+        return True
+    return (opp.get("detalhes") or {}).get("escopo") == "estadual"
+
+
+_REGIAO_POR_MUNICIPIO: dict[str, Optional[str]] = {}
+
+
+def _regiao_do_municipio(nome: str) -> Optional[str]:
+    """Região de planejamento do município (mapa em ``src.territorial``)."""
+    chave = _canon_municipio(nome)
+    if chave not in _REGIAO_POR_MUNICIPIO:
+        profile = territorial.get_municipality_profile(nome)
+        regiao = (profile or {}).get("regiao")
+        _REGIAO_POR_MUNICIPIO[chave] = (
+            regiao if regiao and _norm(regiao) != "nao mapeado" else None
+        )
+    return _REGIAO_POR_MUNICIPIO[chave]
+
+
+def _regioes_efetivas(opp: dict) -> set[str]:
+    """Regiões normalizadas declaradas + derivadas dos municípios elegíveis
+    (itens live vêm com ``regioes=[]`` mas município conhecido)."""
+    regs = {_norm(r) for r in opp.get("regioes") or [] if r}
+    for m in opp.get("municipios_elegiveis") or []:
+        if "todos os 139" in _norm(m):
+            continue
+        derivada = _regiao_do_municipio(m)
+        if derivada:
+            regs.add(_norm(derivada))
+    return regs
+
+
 def list_opportunities(
     categoria: Optional[str] = None,
     regiao: Optional[str] = None,
     search: Optional[str] = None,
     vocacao_tag: Optional[str] = None,
 ) -> list[dict]:
-    """Lista oportunidades orçamentárias e regulatórias com filtros flexíveis."""
+    """Lista oportunidades orçamentárias e regulatórias com filtros flexíveis.
+
+    Busca/categoria sem acento (NFD+casefold); região por igualdade exata
+    normalizada (``Norte`` != ``Meio Norte``), derivando dos municípios
+    quando o item não declara regiões; item estadual casa busca por nome
+    de município conhecido e qualquer filtro de região.
+    """
     results = _base_efetiva()
-    if categoria:
-        cat_clean = categoria.strip().lower()
-        results = [o for o in results if cat_clean in o["categoria"].lower()]
-    if regiao:
-        reg_clean = regiao.strip().lower()
+    if categoria and categoria.strip():
+        cat_clean = _norm(categoria)
+        results = [o for o in results if cat_clean in _norm(o.get("categoria"))]
+    if regiao and regiao.strip():
+        reg_clean = _norm(regiao)
+        # Estadual vale para qualquer região conhecida (não p/ texto livre).
+        regiao_conhecida = reg_clean in {
+            _norm(m.get("regiao"))
+            for m in territorial.MUNICIPALITIES_DATA
+            if m.get("regiao")
+        }
         results = [
             o for o in results
-            if any(reg_clean in r.lower() for r in o["regioes"])
+            if (regiao_conhecida and _is_estadual(o))
+            or reg_clean in _regioes_efetivas(o)
         ]
     if vocacao_tag and vocacao_tag.strip():
-        tag_clean = vocacao_tag.strip().lower()
+        tag_clean = _norm(vocacao_tag)
         results = [
             o for o in results
-            if tag_clean in (o.get("vocacao_tags") or [])
+            if tag_clean in {_norm(t) for t in o.get("vocacao_tags") or []}
         ]
-    if search:
-        s_clean = search.strip().lower()
-        results = [
-            o for o in results
-            if s_clean in o["titulo"].lower()
-            or s_clean in o["descricao"].lower()
-            or s_clean in o["fonte"].lower()
-            or s_clean in o.get("orgao_concessor", "").lower()
-            or s_clean in o.get("categoria", "").lower()
-            or any(s_clean in m.lower() for m in o["municipios_elegiveis"])
-        ]
+    if search and search.strip():
+        s_clean = _norm(search)
+        # Busca por município conhecido: item estadual ("Todos os 139")
+        # também casa — ele vale para aquele município.
+        busca_municipio = (
+            territorial.get_municipality_profile(search.strip()) is not None
+        )
+        # Município casa em fronteira de palavra: "almas" não casa "Palmas",
+        # mas "dianop"/"tocantins" casam "Dianópolis"/"Paraíso do Tocantins".
+        mun_re = re.compile(r"(?<!\w)" + re.escape(s_clean))
+
+        def _casa(o: dict) -> bool:
+            if busca_municipio and _is_estadual(o):
+                return True
+            if any(
+                s_clean in _norm(o.get(campo))
+                for campo in ("titulo", "descricao", "fonte",
+                              "orgao_concessor", "categoria")
+            ):
+                return True
+            return any(
+                mun_re.search(_norm(m))
+                for m in o.get("municipios_elegiveis") or []
+            )
+
+        results = [o for o in results if _casa(o)]
     return results
 
 
@@ -292,16 +377,26 @@ def get_fomento_routed_for_municipality(municipio_nome: str) -> dict:
 
 
 def get_opportunities_for_municipality(municipio_nome: str) -> list[dict]:
-    """Retorna todas as oportunidades abertas aplicáveis a um determinado município."""
-    nome_clean = municipio_nome.strip().lower()
+    """Retorna todas as oportunidades abertas aplicáveis a um determinado município.
+
+    Igualdade canonicalizada (sem acento/caixa): ``Almas`` não casa itens de
+    ``Palmas`` nem vice-versa; nome vazio → ``[]`` (nunca casa tudo).
+    Itens estaduais ("Todos os 139" / escopo estadual) valem para qualquer
+    município nomeado.
+    """
+    if not municipio_nome or not municipio_nome.strip():
+        return []
+    alvo = _canon_municipio(municipio_nome)
+    if not alvo:
+        return []
     matches = []
     for opp in _base_efetiva():
-        elegiveis = [m.lower() for m in opp["municipios_elegiveis"]]
-        if "todos os 139 municípios do tocantins" in elegiveis or any(
-            "todos os 139" in m for m in elegiveis
-        ):
+        if _is_estadual(opp):
             matches.append(opp)
-        elif any(nome_clean in m for m in elegiveis):
+        elif any(
+            _canon_municipio(m) == alvo
+            for m in opp.get("municipios_elegiveis") or []
+        ):
             matches.append(opp)
     return matches
 

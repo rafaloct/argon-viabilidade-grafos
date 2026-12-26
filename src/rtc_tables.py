@@ -28,6 +28,7 @@ import hashlib
 import json
 import re
 import unicodedata
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -198,6 +199,67 @@ ALIQUOTA_REFERENCIA_ESTRESSE = 0.28  # cenário alto (estimativas ~27,9–28,1%)
 
 CENARIOS_ALIQUOTA_IVA = ("trava_265", "oficial", "estresse_28", "manual")
 
+# F07: sem tabela oficial da referência plena, o cenário "oficial" usa a
+# trava legal — e a premissa tem data de revalidação explícita. A data é a
+# mesma já gravada nas linhas normativas (REVALIDATE_REFERENCIA_IVA abaixo).
+REVALIDAR_APOS_REFERENCIA_IVA = "2026-12-15"
+
+
+def _referencia_oficial_snapshot() -> Optional[float]:
+    """Referência plena (2027+) da tabela ALIQUOTA_REFERENCIA, se publicada.
+
+    O snapshot atual só traz o ano-teste 2026 (CBS 0,9% + IBS 0,1%), que
+    NÃO é a referência plena — nesse caso devolve ``None``. Só soma quando
+    os três tributos têm vigência iniciada em 2027 ou depois.
+    """
+    valores: Dict[int, float] = {}
+    for row in load_table("aliquota_referencia"):
+        inicio = str(row.get("ALRE_INICIO_VIGENCIA") or "")
+        if inicio < "2027-01-01":
+            continue
+        tbto, valor = row.get("ALRE_TBTO_ID"), row.get("ALRE_VALOR")
+        if tbto in (TBTO_ID_CBS, TBTO_ID_IBS_UF, TBTO_ID_IBS_MUN) and valor is not None:
+            valores[tbto] = float(valor) / 100.0
+    if len(valores) != 3:
+        return None
+    return sum(valores.values())
+
+
+def revalidacao_referencia_iva(
+    hoje: Optional[Any] = None,
+) -> Dict[str, Any]:
+    """Status de revalidação da premissa da alíquota de referência (F07).
+
+    ``revalidar_apos`` é a data-limite legal de fixação da referência;
+    ``alerta_vencido`` fica ``True`` quando essa data já passou e a tabela
+    oficial da referência plena continua ausente do snapshot — a premissa
+    (trava de 26,5%) precisa ser revalidada contra a fonte oficial.
+    ``hoje`` aceita ``date``/``datetime``/ISO ``YYYY-MM-DD`` (testes).
+    """
+    if hoje is None:
+        hoje_d = date.today()
+    elif isinstance(hoje, datetime):
+        hoje_d = hoje.date()
+    elif isinstance(hoje, date):
+        hoje_d = hoje
+    else:
+        hoje_d = date.fromisoformat(str(hoje)[:10])
+    limite = date.fromisoformat(REVALIDAR_APOS_REFERENCIA_IVA)
+    oficial_fixada = _referencia_oficial_snapshot() is not None
+    vencido = hoje_d > limite and not oficial_fixada
+    return {
+        "revalidar_apos": REVALIDAR_APOS_REFERENCIA_IVA,
+        "alerta_vencido": vencido,
+        "referencia_oficial_fixada": oficial_fixada,
+        "alerta": (
+            "Revalidação vencida: a data-limite de fixação da alíquota de "
+            "referência passou e a tabela oficial da referência plena não "
+            "está no snapshot — premissa da trava de 26,5% (ADCT art. 127) "
+            "deve ser revalidada contra a fonte oficial."
+            if vencido else None
+        ),
+    }
+
 
 def aliquota_iva_referencia(
     cenario: Optional[str],
@@ -208,10 +270,10 @@ def aliquota_iva_referencia(
     Retorna ``(valor_decimal, fonte)``:
     - ``estresse_28`` → 28% (cenário alto);
     - ``manual`` → ``manual_ref`` (input ``aliquota_referencia_iva``);
-    - ``oficial`` → tabelas oficiais do snapshot (ALIQUOTA_REFERENCIA/
-      ALIQUOTA_PADRAO) quando vigentes — ainda só publicadas para o
-      ano-teste 2026, que não é a referência plena: fallback a
-      ``manual_ref`` com fonte honesta ``fallback_nao_fixada``;
+    - ``oficial`` → tabela oficial do snapshot quando a referência plena
+      (2027+) estiver publicada; sem ela, fallback à **trava legal de
+      26,5%** (``ALIQUOTA_REFERENCIA_TRAVA``) — nunca ao ``manual_ref``,
+      para a fonte declarada ser coerente com o valor usado (F07);
     - ``trava_265`` (e qualquer outro valor) → 26,5% (trava do ADCT).
     """
     if cenario == "estresse_28":
@@ -219,11 +281,14 @@ def aliquota_iva_referencia(
     if cenario == "manual":
         return manual_ref, "input_aliquota_referencia_iva"
     if cenario == "oficial":
+        oficial = _referencia_oficial_snapshot()
+        if oficial is not None:
+            return oficial, "oficial_snapshot_aliquota_referencia"
         # A base oficial (V0059) só traz as alíquotas do ano-teste 2026 —
         # a referência plena 2027+ ainda não foi fixada por resolução
-        # (previsão até 15/12/2026). Honestamente: sem fallback silencioso,
-        # a fonte registra que se usou a trava legal.
-        return manual_ref, "fallback_trava_ec132_referencia_nao_fixada"
+        # (previsão até 15/12/2026). Sem tabela, o valor é a trava legal
+        # (0,265), coerente com a fonte registrada.
+        return ALIQUOTA_REFERENCIA_TRAVA, "fallback_trava_ec132_referencia_nao_fixada"
     return ALIQUOTA_REFERENCIA_TRAVA, "trava_ec132_adct_art127"
 
 
@@ -275,46 +340,7 @@ def _ncm_digitos(ncm: Optional[str]) -> Optional[str]:
     return digitos or None
 
 
-def classificar_ncm(ncm: Optional[str]) -> Optional[Dict[str, Any]]:
-    """Classificação tributária oficial do produto pelo NCM.
-
-    Encadeia ``NCM_APLICAVEL`` (NCM → CLTR_ID, com casamento exato e, em
-    seguida, maior prefixo — hierarquia TIPI), ``CLASSIFICACAO_TRIBUTARIA``
-    (cClassTrib/CST/descrição/anexo), ``SITUACAO_TRIBUTARIA`` e
-    ``PERCENTUAL_REDUCAO`` (redução por tributo, 0-100%).
-
-    Retorna ``None`` quando o NCM não é informado ou não mapeia para
-    nenhuma classificação — o chamador mantém a heurística por
-    palavras-chave nesse caso (fallback honesto, sinalizado).
-    """
-    digitos = _ncm_digitos(ncm)
-    if not digitos:
-        return None
-    aplicaveis = load_table("ncm_aplicavel")
-    # Casamento exato dos 8 dígitos; senão maior prefixo cadastrado.
-    match = [r for r in aplicaveis if str(r.get("NCMA_NCM_CD")) == digitos]
-    if not match:
-        prefixos = [
-            r for r in aplicaveis
-            if digitos.startswith(str(r.get("NCMA_NCM_CD") or ""))
-        ]
-        if prefixos:
-            melhor = max(len(str(r["NCMA_NCM_CD"])) for r in prefixos)
-            match = [r for r in prefixos if len(str(r["NCMA_NCM_CD"])) == melhor]
-    if not match:
-        return None
-    ncma = max(match, key=lambda r: str(r.get("NCMA_INICIO_VIGENCIA") or ""))
-    cltr_id = ncma.get("NCMA_CLTR_ID")
-    cltr = next(
-        (r for r in load_table("classificacao_tributaria") if r.get("CLTR_ID") == cltr_id),
-        None,
-    )
-    if cltr is None:
-        return None
-    sitr = next(
-        (r for r in load_table("situacao_tributaria") if r.get("SITR_ID") == cltr.get("CLTR_SITR_ID")),
-        None,
-    )
+def _reducoes_cltr(cltr_id: Any) -> Dict[str, float]:
     reducoes = {"cbs": 0.0, "ibs_uf": 0.0, "ibs_mun": 0.0}
     for row in load_table("percentual_reducao"):
         if row.get("PERE_CLTR_ID") != cltr_id:
@@ -326,17 +352,169 @@ def classificar_ncm(ncm: Optional[str]) -> Optional[Dict[str, Any]]:
             reducoes["ibs_uf"] = max(reducoes["ibs_uf"], valor)
         elif row.get("PERE_TBTO_ID") == TBTO_ID_IBS_MUN:
             reducoes["ibs_mun"] = max(reducoes["ibs_mun"], valor)
-    aliquota_zero = all(v >= 100.0 for v in reducoes.values())
+    return reducoes
+
+
+def _candidato_cltr(cltr_id: Any, ncma_ids: List[Any]) -> Optional[Dict[str, Any]]:
+    cltr = next(
+        (r for r in load_table("classificacao_tributaria") if r.get("CLTR_ID") == cltr_id),
+        None,
+    )
+    if cltr is None:
+        return None
+    sitr = next(
+        (r for r in load_table("situacao_tributaria") if r.get("SITR_ID") == cltr.get("CLTR_SITR_ID")),
+        None,
+    )
+    reducoes = _reducoes_cltr(cltr_id)
     return {
-        "ncm": digitos,
-        "ncm_aplicavel_id": ncma.get("NCMA_ID"),
         "cltr_id": cltr_id,
         "cclasstrib": cltr.get("CLTR_CD"),
         "cst": (sitr or {}).get("SITR_CD"),
         "descricao": cltr.get("CLTR_DESCRICAO"),
         "anexo": cltr.get("CLTR_ANEXO"),
         "reducao_pct": reducoes,
-        "aliquota_zero": aliquota_zero,
+        "aliquota_zero": all(v >= 100.0 for v in reducoes.values()),
+        "ncm_aplicavel_ids": list(ncma_ids),
+    }
+
+
+def classificar_ncm(ncm: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Classificação tributária oficial do produto pelo NCM.
+
+    Encadeia ``NCM_APLICAVEL`` (NCM → CLTR_ID, com casamento exato e, em
+    seguida, maior prefixo — hierarquia TIPI), ``CLASSIFICACAO_TRIBUTARIA``
+    (cClassTrib/CST/descrição/anexo), ``SITUACAO_TRIBUTARIA`` e
+    ``PERCENTUAL_REDUCAO`` (redução por tributo, 0-100%).
+
+    F05 — ambiguidade e exceção, sem chute:
+    - linhas de ``EXCECAO_NCM_APLICAVEL`` excluem o ``NCMA_ID`` apontado
+      quando o código da exceção é prefixo do NCM consultado (ex.: o
+      prefixo ``0207`` da cesta não vale para o subcódigo excetuado
+      ``02074300``); se a exclusão esvazia o nível mais específico, tenta
+      o prefixo seguinte; se esvazia tudo, devolve classificação
+      explícita sem redução (``excecao_ncm_aplicavel=True``) — nunca
+      ``None``, para a heurística por nome não reintroduzir o benefício;
+    - se o nível vencedor mapeia para **mais de um CLTR distinto**
+      (o mesmo NCM consta de anexos/regimes diferentes conforme o
+      adquirente/operação), devolve ``ambiguo=True`` com ``candidatos``
+      e **redução zero** no topo — nenhuma redução é aplicada sem o
+      enquadramento ser resolvido.
+
+    Retorna ``None`` quando o NCM não é informado ou não mapeia para
+    nenhuma classificação — o chamador mantém a heurística por
+    palavras-chave nesse caso (fallback honesto, sinalizado).
+    """
+    digitos = _ncm_digitos(ncm)
+    if not digitos:
+        return None
+    # Exceções aplicáveis a este NCM: NCMA_IDs a excluir. O snapshot traz
+    # linhas duplicadas equivalentes (mesmo código/CLTR/anexo, IDs
+    # distintos) e a exceção aponta só uma delas — a exclusão vale para
+    # todas as equivalentes, senão a duplicata reintroduz o benefício
+    # excetuado (ex.: 02074300 fora da cesta apesar do prefixo 0207).
+    aplicaveis = load_table("ncm_aplicavel")
+    por_id = {r.get("NCMA_ID"): r for r in aplicaveis}
+    excluidos = set()
+    for r in load_table("excecao_ncm_aplicavel"):
+        codigo_exc = str(r.get("ENCM_NCM_CD") or "")
+        if not codigo_exc or not digitos.startswith(codigo_exc):
+            continue
+        alvo = por_id.get(r.get("ENCM_NCMA_ID"))
+        if alvo is None:
+            excluidos.add(r.get("ENCM_NCMA_ID"))
+            continue
+        chave = (alvo.get("NCMA_NCM_CD"), alvo.get("NCMA_CLTR_ID"), alvo.get("NCMA_ANXO_ID"))
+        excluidos.update(
+            x.get("NCMA_ID") for x in aplicaveis
+            if (x.get("NCMA_NCM_CD"), x.get("NCMA_CLTR_ID"), x.get("NCMA_ANXO_ID")) == chave
+        )
+    # Níveis de casamento, do mais específico (exato) ao prefixo mais curto.
+    por_codigo: Dict[str, List[Dict[str, Any]]] = {}
+    for r in aplicaveis:
+        codigo = str(r.get("NCMA_NCM_CD") or "")
+        if codigo and digitos.startswith(codigo):
+            por_codigo.setdefault(codigo, []).append(r)
+    if not por_codigo:
+        return None
+    match: List[Dict[str, Any]] = []
+    excecoes_aplicadas: List[Any] = []
+    for codigo in sorted(por_codigo, key=len, reverse=True):
+        linhas = por_codigo[codigo]
+        restantes = [r for r in linhas if r.get("NCMA_ID") not in excluidos]
+        excecoes_aplicadas.extend(
+            r.get("NCMA_ID") for r in linhas if r.get("NCMA_ID") in excluidos
+        )
+        if restantes:
+            match = restantes
+            break
+    sem_reducao = {"cbs": 0.0, "ibs_uf": 0.0, "ibs_mun": 0.0}
+    if not match:
+        # Todas as classificações do prefixo foram excetuadas para este
+        # subcódigo: sem redução, explicitamente.
+        return {
+            "ncm": digitos,
+            "ncm_aplicavel_id": None,
+            "cltr_id": None,
+            "cclasstrib": None,
+            "cst": None,
+            "descricao": None,
+            "anexo": None,
+            "reducao_pct": dict(sem_reducao),
+            "aliquota_zero": False,
+            "ambiguo": False,
+            "candidatos": [],
+            "excecao_ncm_aplicavel": True,
+            "excecoes_excluidas": excecoes_aplicadas,
+            "fonte": "snapshot_rfb_excecao_ncm_aplicavel",
+        }
+    # Agrupa por CLTR distinto (duplicatas por anexo não são ambiguidade).
+    ids_por_cltr: Dict[Any, List[Any]] = {}
+    for r in match:
+        ids_por_cltr.setdefault(r.get("NCMA_CLTR_ID"), []).append(r.get("NCMA_ID"))
+    candidatos = [
+        c for c in (
+            _candidato_cltr(cltr_id, ids)
+            for cltr_id, ids in sorted(
+                ids_por_cltr.items(), key=lambda kv: (kv[0] is None, kv[0])
+            )
+        )
+        if c is not None
+    ]
+    if not candidatos:
+        return None
+    if len(candidatos) > 1:
+        return {
+            "ncm": digitos,
+            "ncm_aplicavel_id": None,
+            "cltr_id": None,
+            "cclasstrib": None,
+            "cst": None,
+            "descricao": None,
+            "anexo": None,
+            "reducao_pct": dict(sem_reducao),
+            "aliquota_zero": False,
+            "ambiguo": True,
+            "candidatos": candidatos,
+            "excecao_ncm_aplicavel": False,
+            "excecoes_excluidas": excecoes_aplicadas,
+            "fonte": "snapshot_rfb_ncm_aplicavel_ambiguo",
+        }
+    unico = candidatos[0]
+    return {
+        "ncm": digitos,
+        "ncm_aplicavel_id": unico["ncm_aplicavel_ids"][0],
+        "cltr_id": unico["cltr_id"],
+        "cclasstrib": unico["cclasstrib"],
+        "cst": unico["cst"],
+        "descricao": unico["descricao"],
+        "anexo": unico["anexo"],
+        "reducao_pct": unico["reducao_pct"],
+        "aliquota_zero": unico["aliquota_zero"],
+        "ambiguo": False,
+        "candidatos": candidatos,
+        "excecao_ncm_aplicavel": False,
+        "excecoes_excluidas": excecoes_aplicadas,
         "fonte": "snapshot_rfb_ncm_aplicavel",
     }
 
