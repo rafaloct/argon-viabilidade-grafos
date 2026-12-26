@@ -31,6 +31,7 @@ chegou; por isso não aparece como achado, e sim no estado das camadas.
 | 9 | Selo da aba Demonstrativos com contraste 3,62:1; o mínimo é 4,5 | Médio | Baixo | Fundação |
 | 10 | 99 cores escritas na web e 42 no app; parte repete token com outro valor | Baixo | Alto | Fundação |
 | 11 | Radar da equipe tem 21.500 px de altura em 360, com 12 itens por grupo | Baixo | Médio | Fluxo |
+| 12 | Simulador em 360: a barra dos 9 módulos fica presa no topo e cobre 320 de 740 px; em 1280, “Giro · dinheiro parado” é cortado (visto nas imagens da camada 1) | Alto | Baixo | Componentes |
 
 O botão de ajuda (“!”) também aparece na medição automática, mas é falso alarme:
 o fundo dele é um degradê, que o medidor não lê.
@@ -38,7 +39,7 @@ o fundo dele é um degradê, que o medidor não lê.
 ## Plano
 
 1. **Fundação:** achados 8 e 9; tokens de letra e espaço; piso de 12 px.
-2. **Componentes:** achados 1, 2, 3, 4 e 7; faixa editorial no lugar dos blocos
+2. **Componentes:** achados 1, 2, 3, 4, 7 e 12; faixa editorial no lugar dos blocos
    de indicador, com os mesmos seis números; revisão de volta, marcador e fontes.
 3. **Fluxo:** achados 5 e 6; conferência das abas em uma linha e do resumo de 1
    folha.

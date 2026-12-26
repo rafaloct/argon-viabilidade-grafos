@@ -21,11 +21,12 @@ cor, canto ou sombra solta na tela.
 | Texto | `#231B15`, `#4A443A`, `#5F594C` | principal, secundário, apoio |
 | Alerta e perigo | `#7A4E0A`, `#A8321A` | sempre com palavra, nunca só a cor |
 
-- **Tipografia:** Fraunces em título; Plus Jakarta Sans no resto. Corpo com 14 px
-  ou mais, apoio com 12 px ou mais.
+- **Tipografia:** Fraunces em título; Plus Jakarta Sans no resto. Só tamanho da
+  escala: na web `--text-xs` a `--text-2xl`; no app 12, 13, 14, 15, 16, 17, 19,
+  22, 24, 28 e 34. Nada abaixo de 12 px. Teste reprova tamanho solto.
 - **Números:** algarismos de largura igual (`tabular-nums` na web, `cifra()` no
   app), à direita na tabela. Valor e “R$” não se separam na quebra de linha.
-- **Espaço:** múltiplos de 4 px (4, 8, 12, 16, 24, 32).
+- **Espaço:** em peça nova, múltiplos de 4 px (4, 8, 12, 16, 24, 32).
 - **Canto:** 2 px em marca e barra, 4 px no resto. Círculo só em foto e marcador.
 - **Sombra:** só no que passa por cima da página. O resto se separa por fio.
 

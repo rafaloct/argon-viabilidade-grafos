@@ -116,7 +116,7 @@
     .top-gov-bar {
       background: var(--band);
       padding: 0.5rem 1.25rem;
-      font-size: 0.78rem;
+      font-size: var(--text-sm);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -142,11 +142,11 @@
     }
     .top-gov-bar .entities {
       color: #cbd6d0;
-      font-size: 0.78rem;
+      font-size: var(--text-sm);
     }
     .top-gov-bar .status-pill {
       color: #cbd6d0;
-      font-size: 0.78rem;
+      font-size: var(--text-sm);
       font-weight: 600;
       display: flex;
       align-items: center;
@@ -167,7 +167,7 @@
       display: inline-block;
       padding: 0.2rem 0.55rem;
       border-radius: var(--radius-sm);
-      font-size: 0.76rem;
+      font-size: var(--text-xs);
       font-weight: 700;
       margin-right: 0.4rem;
       margin-bottom: 0.4rem;
@@ -203,14 +203,14 @@
     .doc-row {
       display: flex; align-items: flex-start; gap: 0.6rem;
       padding: 0.55rem 0.2rem; border-bottom: 1px dashed #e3d9bd;
-      font-size: 0.9rem;
+      font-size: var(--text-base);
     }
     .doc-row:last-child { border-bottom: none; }
     .doc-row > :last-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .doc-row .doc-badge { min-width: 118px; flex-shrink: 0; }
-    .doc-row .doc-why { color: var(--text-muted); font-size: 0.78rem; margin-top: 0.15rem; }
+    .doc-row .doc-why { color: var(--text-muted); font-size: var(--text-sm); margin-top: 0.15rem; }
     .doc-section-title {
-      font-family: var(--font-display); font-size: 1.02rem; font-weight: 700;
+      font-family: var(--font-display); font-size: var(--text-md); font-weight: 700;
       color: var(--text); margin: 1.1rem 0 0.35rem;
       border-bottom: 2px solid var(--dourado); padding-bottom: 0.25rem;
     }
@@ -220,7 +220,7 @@
       border-radius: var(--radius-sm); padding: 0.9rem 1rem;
     }
     .proto-gate {
-      display: inline-block; font-weight: 700; font-size: 0.85rem;
+      display: inline-block; font-weight: 700; font-size: var(--text-sm);
       padding: 0.4rem 0.75rem; border-radius: var(--radius-sm); border: 1px solid transparent;
     }
     .proto-gate.warn {
@@ -239,9 +239,9 @@
       height: 100%; transition: width 0.4s;
       background: linear-gradient(90deg, var(--accent-vereda-verde), var(--semantic-floresta-ok));
     }
-    .proto-bar-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem; }
+    .proto-bar-label { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.25rem; }
     .doc-status {
-      font-size: 0.75rem; padding: 0.25rem 0.45rem; border-radius: var(--radius-sm);
+      font-size: var(--text-xs); padding: 0.25rem 0.45rem; border-radius: var(--radius-sm);
       border: 1.5px solid var(--card-border); background: var(--input-bg);
       font-weight: 700; cursor: pointer; font-family: inherit; color: var(--text);
     }
@@ -250,11 +250,11 @@
     .doc-status[data-status="pronto"]      { border-color: rgba(46, 111, 64, 0.5);  color: var(--accent); }
     .doc-status[data-status="dispensado"]  { border-color: var(--card-border);       color: var(--text-muted); }
     .doc-guia {
-      margin-top: 0.35rem; font-size: 0.78rem; border: none;
+      margin-top: 0.35rem; font-size: var(--text-sm); border: none;
       background: transparent; padding: 0;
     }
     .doc-guia > summary {
-      cursor: pointer; color: var(--primary); font-weight: 700; font-size: 0.78rem;
+      cursor: pointer; color: var(--primary); font-weight: 700; font-size: var(--text-sm);
       list-style: none; display: flex; align-items: center; gap: 0.35rem;
     }
     .doc-guia > summary::-webkit-details-marker { display: none; }
@@ -267,11 +267,11 @@
     }
     .doc-meta {
       margin-top: 0.35rem; display: flex; gap: 0.9rem; flex-wrap: wrap;
-      color: var(--text-muted); font-size: 0.74rem;
+      color: var(--text-muted); font-size: var(--text-xs);
     }
-    .doc-link { color: var(--primary); font-weight: 700; text-decoration: none; font-size: 0.75rem; }
+    .doc-link { color: var(--primary); font-weight: 700; text-decoration: none; font-size: var(--text-xs); }
     .doc-link:hover { text-decoration: underline; }
-    .roteiro-list { margin: 0.3rem 0 0.2rem; padding-left: 1.3rem; font-size: 0.82rem; }
+    .roteiro-list { margin: 0.3rem 0 0.2rem; padding-left: 1.3rem; font-size: var(--text-sm); }
     .roteiro-list li { margin-bottom: 0.35rem; }
     .roteiro-list li .muted { color: var(--text-muted); }
     /* ---- Gestão de processos (atendimento → despacho) ---- */
@@ -280,10 +280,10 @@
       border-radius: var(--radius-sm); background: var(--card-inner); padding: 0.9rem 1rem;
     }
     .proc-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
-    .proc-numero { font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+    .proc-numero { font-family: var(--font-display); font-weight: 700; font-size: var(--text-md); }
     .proc-status-pill {
       display: inline-block; padding: 0.2rem 0.6rem; border-radius: var(--radius-sm);
-      font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+      font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
       background: var(--border-papel); color: var(--text);
     }
     .proc-status-pill[data-status="recebido"] { background: #EFE3C2; color: #7A5B18; }
@@ -296,11 +296,11 @@
     .proc-status-pill[data-status="concluido"] { background: var(--primary); color: #fff; }
     .proc-status-pill[data-status="arquivado"] { background: #DDD5C4; color: var(--text-muted); }
     .proc-transitions { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.5rem 0; }
-    .proc-transitions .btn { padding: 0.3rem 0.65rem; font-size: 0.76rem; }
+    .proc-transitions .btn { padding: 0.3rem 0.65rem; font-size: var(--text-xs); }
     .proc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-top: 0.6rem; }
     @media (max-width: 720px) { .proc-grid { grid-template-columns: 1fr; } }
-    .proc-col-title { font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 0.35rem; }
-    .mov-item { position: relative; padding: 0 0 0.7rem 1.1rem; font-size: 0.8rem; }
+    .proc-col-title { font-weight: 700; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 0.35rem; }
+    .mov-item { position: relative; padding: 0 0 0.7rem 1.1rem; font-size: var(--text-sm); }
     .mov-item::before {
       content: ''; position: absolute; left: 0.28rem; top: 0.42rem; width: 0.5rem; height: 0.5rem;
       border-radius: 50%; background: var(--dourado); border: 2px solid var(--card-inner);
@@ -310,36 +310,36 @@
       background: var(--border-papel);
     }
     .mov-item:last-child::after { display: none; }
-    .mov-tipo { font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--accent); }
+    .mov-tipo { font-weight: 700; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.03em; color: var(--accent); }
     .mov-tipo[data-tipo="despacho"] { color: var(--primary); }
-    .mov-data { color: var(--text-muted); font-size: 0.72rem; }
-    .mov-autor { color: var(--text-muted); font-size: 0.72rem; font-style: italic; }
+    .mov-data { color: var(--text-muted); font-size: var(--text-xs); }
+    .mov-autor { color: var(--text-muted); font-size: var(--text-xs); font-style: italic; }
     .anexo-item {
       display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem;
       border: 1px solid var(--border-papel); border-radius: var(--radius-sm); background: var(--surface, #fff);
-      font-size: 0.8rem; margin-bottom: 0.35rem;
+      font-size: var(--text-sm); margin-bottom: 0.35rem;
     }
-    .anexo-doc { font-size: 0.68rem; color: var(--text-muted); }
+    .anexo-doc { font-size: var(--text-xs); color: var(--text-muted); }
     .proc-form { display: flex; gap: 0.45rem; flex-wrap: wrap; margin-top: 0.5rem; }
     .proc-form input, .proc-form select, .proc-form textarea {
-      font: inherit; font-size: 0.8rem; padding: 0.35rem 0.5rem;
+      font: inherit; font-size: var(--text-sm); padding: 0.35rem 0.5rem;
       border: 1px solid var(--border-papel); border-radius: var(--radius-sm); background: var(--surface, #fff);
     }
     .proc-form textarea { width: 100%; min-height: 2.4rem; }
-    .proc-form input[type="file"] { font-size: 0.72rem; }
-    .proc-empty { color: var(--text-muted); font-size: 0.8rem; font-style: italic; }
-    .proc-kv { font-size: 0.78rem; color: var(--text-muted); }
+    .proc-form input[type="file"] { font-size: var(--text-xs); }
+    .proc-empty { color: var(--text-muted); font-size: var(--text-sm); font-style: italic; }
+    .proc-kv { font-size: var(--text-sm); color: var(--text-muted); }
     /* ---- Embrapa: ZARC (só equipe) ---- */
     .agro-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin: 0.8rem 0; background: var(--border-papel); border-top: 2px solid var(--primary); border-bottom: 1px solid var(--border-papel); }
     .agro-numeros > div { background: var(--card-bg); padding: 0.8rem 0.9rem; }
-    .agro-numeros dt { font-size: 0.8rem; color: var(--text-soft); }
-    .agro-numeros dd { margin: 0.15rem 0 0; font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .agro-numeros dt { font-size: var(--text-sm); color: var(--text-soft); }
+    .agro-numeros dd { margin: 0.15rem 0 0; font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
     .agro-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 0.8rem; align-items: end; }
     .agro-form > div { min-width: 0; }
-    .agro-form label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.3rem; }
-    .agro-form select, .agro-form input { display: block; width: 100%; height: 48px; margin: 0; font: inherit; font-size: 1rem; }
+    .agro-form label { display: block; font-weight: 600; font-size: var(--text-base); margin-bottom: 0.3rem; }
+    .agro-form select, .agro-form input { display: block; width: 100%; height: 48px; margin: 0; font: inherit; font-size: var(--text-md); }
     .agro-form select, .agro-form input, .agro-tela .btn, .agro-tela summary { min-height: 48px; box-sizing: border-box; }
-    .agro-tela .btn { font-size: 0.95rem; }
+    .agro-tela .btn { font-size: var(--text-base); }
     .agro-tela summary { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; }
     .agro-tela summary::before { content: ''; flex: none; width: 8px; height: 8px; border: solid var(--primary); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
     .agro-tela details[open] > summary::before { transform: rotate(45deg); }
@@ -349,7 +349,7 @@
     .agro-tela .agro-acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
     .agro-aviso { border-top: 2px solid var(--ocre); background: var(--areia); color: var(--text); padding: 0.85rem 1rem; margin-top: 0.9rem; }
     .agro-aviso p { margin: 0.3rem 0 0; }
-    .agro-tabela { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-bottom: 0.8rem; }
+    .agro-tabela { width: 100%; border-collapse: collapse; font-size: var(--text-base); margin-bottom: 0.8rem; }
     .agro-tabela th, .agro-tabela td { text-align: left; padding: 0.5rem 0.4rem; border-bottom: 1px solid var(--border-papel); overflow-wrap: break-word; }
     @media (max-width: 560px) { .agro-tela .agro-acoes .btn { flex: 1 1 100%; } }
     /* Tipografia editorial: serifada para títulos/display, sans para corpo e formulários */
@@ -357,8 +357,8 @@
       font-family: var(--font-display);
       letter-spacing: -0.015em;
     }
-    h1 { font-size: 2.1rem; margin: 0.6rem 0 0.3rem 0; color: var(--text); font-weight: 700; }
-    p.lead { color: var(--text-muted); font-size: 1rem; max-width: 950px; }
+    h1 { font-size: var(--text-2xl); margin: 0.6rem 0 0.3rem 0; color: var(--text); font-weight: 700; }
+    p.lead { color: var(--text-muted); font-size: var(--text-md); max-width: 950px; }
     .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
     .btn {
       display: inline-flex;
@@ -390,23 +390,23 @@
     /* ===== e-FNO campo-a-campo + checklist de protocolo (FILA-EFNO-01) ===== */
     .efno-aba { margin: 1rem 0; border: 1px solid var(--card-border); border-radius: var(--radius-sm); overflow: hidden; }
     .efno-aba-titulo {
-      font-family: var(--font-display); font-weight: 700; font-size: 0.95rem;
+      font-family: var(--font-display); font-weight: 700; font-size: var(--text-base);
       background: var(--band); color: var(--text);
       padding: 0.55rem 0.85rem; border-bottom: 1px solid var(--card-border);
       display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
     }
-    .efno-campos { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .efno-campos { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
     .efno-campos td { padding: 0.45rem 0.85rem; border-bottom: 1px dashed #e3d9bd; vertical-align: middle; }
     .efno-campos tr:last-child td { border-bottom: none; }
     .efno-campos tr:nth-child(even) { background: var(--areia); }
     .efno-rot { color: var(--text); }
     .efno-val code {
-      font-family: var(--font-mono); font-size: 0.84rem; color: #4A443A;
+      font-family: var(--font-mono); font-size: var(--text-sm); color: #4A443A;
       background: var(--bg-territorial); padding: 0.2rem 0.45rem; border-radius: var(--radius-sm);
       display: inline-block; max-width: 340px; overflow-wrap: anywhere;
     }
     .btn-copy {
-      padding: 0.28rem 0.7rem; font-size: 0.76rem; font-weight: 700;
+      padding: 0.28rem 0.7rem; font-size: var(--text-xs); font-weight: 700;
       border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
       background: var(--card-bg); color: var(--text); cursor: pointer;
       font-family: inherit; transition: all 0.15s ease;
@@ -415,23 +415,23 @@
     .btn-copy.copied { background: var(--accent); border-color: var(--accent); color: #fdf8ea; }
     .efno-ck-grupo { margin: 0.9rem 0 0.4rem; }
     .efno-ck-titulo {
-      font-family: var(--font-display); font-weight: 700; font-size: 0.92rem; color: var(--text);
+      font-family: var(--font-display); font-weight: 700; font-size: var(--text-base); color: var(--text);
       border-bottom: 2px solid var(--dourado); padding-bottom: 0.2rem; margin-bottom: 0.35rem;
     }
     .efno-ck-list { list-style: none; margin: 0; padding: 0; }
-    .efno-ck-item { display: flex; gap: 0.5rem; padding: 0.3rem 0.15rem; font-size: 0.86rem; border-bottom: 1px dashed #ece2c6; }
+    .efno-ck-item { display: flex; gap: 0.5rem; padding: 0.3rem 0.15rem; font-size: var(--text-sm); border-bottom: 1px dashed #ece2c6; }
     .efno-ck-item:last-child { border-bottom: none; }
     .efno-ck-marca {
       flex-shrink: 0; width: 1.15rem; height: 1.15rem; border-radius: var(--radius-sm);
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 0.75rem; font-weight: 700; border: 1px solid var(--border-strong);
+      font-size: var(--text-xs); font-weight: 700; border: 1px solid var(--border-strong);
       margin-top: 0.1rem;
     }
     .efno-ck-ok .efno-ck-marca { background: var(--areia); color: var(--accent); border-color: rgba(46,111,64,0.35); }
     .efno-ck-atencao .efno-ck-marca { background: rgba(138,92,14,0.12); color: var(--warning); border-color: rgba(138,92,14,0.35); }
     .efno-ck-pendente .efno-ck-marca { background: rgba(165,63,39,0.08); color: #A8321A; border-color: rgba(165,63,39,0.3); }
     .efno-ck-marca .ico { width: 0.85rem; height: 0.85rem; }
-    .efno-ck-det { color: var(--text-muted); font-size: 0.8rem; }
+    .efno-ck-det { color: var(--text-muted); font-size: var(--text-sm); }
     
     .stepper-bar {
       display: flex;
@@ -466,8 +466,8 @@
     }
     .step-item.active .step-num { color: var(--dourado-suave); }
     .step-item.active .step-name { color: var(--accent-capim-dourado); }
-    .step-num { font-size: 0.65rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
-    .step-name { font-size: 0.78rem; font-weight: 700; color: var(--text); margin-top: 0.1rem; white-space: nowrap; }
+    .step-num { font-size: var(--text-xs); text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+    .step-name { font-size: var(--text-sm); font-weight: 700; color: var(--text); margin-top: 0.1rem; white-space: nowrap; }
 
     /* BOTÃO DE EXCLAMAÇÃO '!' E PAINEL EXPLICATIVO EM LINGUAGEM NATURAL */
     /* Marca de 20px com área de toque de 48px. A margem negativa mantém a linha do rótulo */
@@ -482,7 +482,7 @@
       border: 0;
       background: radial-gradient(circle, var(--primary) 9.5px, transparent 10px);
       color: #fff;
-      font-size: 0.72rem;
+      font-size: var(--text-xs);
       font-weight: 800;
       line-height: 1;
       cursor: pointer;
@@ -499,7 +499,7 @@
       border-radius: var(--radius-sm);
       padding: 0.85rem 1rem;
       margin: 0.75rem 0;
-      font-size: 0.84rem;
+      font-size: var(--text-sm);
       line-height: 1.55;
       color: #4A443A;
     }
@@ -514,7 +514,7 @@
     .explain-title {
       font-weight: 700;
       color: #1B4D4F;
-      font-size: 0.86rem;
+      font-size: var(--text-sm);
       margin-bottom: 0.35rem;
       display: flex;
       align-items: center;
@@ -526,7 +526,7 @@
     .explain-label {
       font-weight: 700;
       color: var(--text);
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
     }
 
     /* ORÇAMENTO DISCRIMINADO (M30) — seção colapsável de itens e quadro de pessoal */
@@ -539,7 +539,7 @@
     }
     .disc-panel > summary {
       cursor: pointer;
-      font-size: 0.88rem;
+      font-size: var(--text-sm);
       font-weight: 700;
       color: var(--primary);
       list-style: none;
@@ -553,16 +553,16 @@
     .disc-hint {
       margin-left: auto;
       font-weight: 400;
-      font-size: 0.76rem;
+      font-size: var(--text-xs);
       color: var(--text-muted);
     }
     .disc-note {
-      font-size: 0.78rem;
+      font-size: var(--text-sm);
       color: var(--text-muted);
       margin: 0.55rem 0 0.9rem 0;
     }
     .disc-subtitle {
-      font-size: 0.78rem;
+      font-size: var(--text-sm);
       font-weight: 700;
       color: #4A443A;
       text-transform: uppercase;
@@ -572,11 +572,11 @@
     .disc-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.82rem;
+      font-size: var(--text-sm);
     }
     .disc-table th {
       text-align: left;
-      font-size: 0.72rem;
+      font-size: var(--text-xs);
       text-transform: uppercase;
       color: var(--text-muted);
       font-weight: 700;
@@ -593,17 +593,17 @@
     .disc-table input, .disc-table select {
       width: 100%;
       padding: 0.4rem 0.55rem;
-      font-size: 0.84rem;
+      font-size: var(--text-sm);
       border-radius: var(--radius-sm);
     }
     .disc-add {
       margin-top: 0.5rem;
       padding: 0.35rem 0.75rem;
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
     }
     .disc-remove {
       padding: 0.2rem 0.55rem;
-      font-size: 0.85rem;
+      font-size: var(--text-sm);
       line-height: 1;
     }
 
@@ -638,7 +638,7 @@
       gap: 0.5rem;
     }
     .module-title {
-      font-size: 1rem;
+      font-size: var(--text-md);
       font-weight: 700;
       color: var(--text);
       display: flex;
@@ -652,7 +652,7 @@
       border: 1px solid rgba(27, 77, 79, 0.2);
       padding: 0.15rem 0.5rem;
       border-radius: var(--radius-sm);
-      font-size: 0.72rem;
+      font-size: var(--text-xs);
       font-weight: 800;
       letter-spacing: 0.04em;
     }
@@ -726,7 +726,7 @@
       padding: 1.75rem;
       margin-bottom: 1.5rem;
     }
-    .panel-title { font-size: 1.38rem; color: var(--text); margin-bottom: 0.35rem; font-weight: 700; line-height: 1.25; }
+    .panel-title { font-size: var(--text-lg); color: var(--text); margin-bottom: 0.35rem; font-weight: 700; line-height: 1.25; }
     .panel-subtitle { color: var(--text-muted); font-size: var(--text-base); margin-bottom: 1.25rem; line-height: 1.55; }
     
     .form-grid {
@@ -739,14 +739,14 @@
     input:not([type=checkbox]):not([type=radio]):not([type=range]), select, summary, .wiz-mode-toggle button { min-height: 48px; box-sizing: border-box; }
     summary { align-content: center; }
     .maplibregl-ctrl-group button { width: 48px !important; height: 48px !important; }
-    label { font-size: 0.84rem; font-weight: 600; color: #4A443A; }
+    label { font-size: var(--text-sm); font-weight: 600; color: #4A443A; }
     input, select, textarea {
       padding: 0.65rem 0.85rem;
       border-radius: var(--radius-sm);
       background: var(--input-bg);
       border: 1px solid var(--border-strong);
       color: var(--text);
-      font-size: 0.92rem;
+      font-size: var(--text-base);
       font-family: inherit;
       transition: border-color 0.15s;
     }
@@ -778,8 +778,8 @@
     /* Última linha incompleta: o último item ocupa o resto da faixa */
     @media (min-width: 861px) { .kpi-grid > .kpi-card:last-child:nth-child(3n+1) { grid-column: span 3; } .kpi-grid > .kpi-card:last-child:nth-child(3n+2) { grid-column: span 2; } }
     @media (min-width: 521px) and (max-width: 860px) { .kpi-grid > .kpi-card:last-child:nth-child(odd) { grid-column: span 2; } }
-    .kpi-card .label { font-size: 0.8rem; color: var(--text-secondary); font-weight: 600; line-height: 1.35; }
-    .kpi-card .value { font-size: 1.48rem; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .kpi-card .label { font-size: var(--text-sm); color: var(--text-secondary); font-weight: 600; line-height: 1.35; }
+    .kpi-card .value { font-size: var(--text-xl); font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
     .kpi-card .value.blue { color: var(--primary); }
     .kpi-card .value.warn { color: var(--warning); }
     .kpi-card .value.purple { color: var(--purple); }
@@ -812,7 +812,7 @@
     .dto-state--error { border-style: solid; border-color: rgba(217, 78, 31, 0.35); background: #FDF3EE; color: #7C2B10; }
     .dto-state-art { flex-shrink: 0; width: 48px; height: 48px; color: var(--accent-vereda-verde); }
     .dto-state--error .dto-state-art { color: var(--semantic-fogo-alerta); }
-    .dto-state-title { font-family: var(--font-display); font-weight: 700; font-size: 0.98rem; color: var(--text-primary); margin-bottom: 0.2rem; }
+    .dto-state-title { font-family: var(--font-display); font-weight: 700; font-size: var(--text-base); color: var(--text-primary); margin-bottom: 0.2rem; }
     .dto-state-text { font-size: var(--text-sm); color: var(--text-muted); line-height: 1.5; margin: 0; }
     /* Swatches geométricos da legenda do mapa de dependências (substitui marcadores unicode) */
     .legend-item { display: inline-flex; align-items: center; gap: 0.32rem; font-weight: 700; }
@@ -836,7 +836,7 @@
       border: 1px solid rgba(27, 77, 79, 0.25);
       border-radius: var(--radius-sm);
       padding: 0.9rem 1.1rem;
-      font-size: 0.88rem;
+      font-size: var(--text-sm);
       color: #1B4D4F;
       margin-top: 1rem;
     }
@@ -860,11 +860,11 @@
       border-radius: var(--radius-sm);
       border: 1px solid var(--card-border);
     }
-    .tornado-label { flex: 0 0 260px; font-size: 0.85rem; font-weight: 600; }
+    .tornado-label { flex: 0 0 260px; font-size: var(--text-sm); font-weight: 600; }
     .tornado-bar-wrap { flex: 1; display: flex; align-items: center; height: 22px; background: var(--bg-territorial); border-radius: var(--radius-sm); overflow: hidden; position: relative; }
     .tornado-bar-fill { height: 100%; background: var(--accent-ceu-cerrado); border-radius: var(--radius-sm); transition: width 0.3s; }
     .tornado-bar-fill.negativo { background: var(--semantic-fogo-alerta); }
-    .tornado-val { flex: 0 0 120px; text-align: right; font-size: 0.85rem; font-weight: 700; color: var(--primary); font-family: var(--font-mono); }
+    .tornado-val { flex: 0 0 120px; text-align: right; font-size: var(--text-sm); font-weight: 700; color: var(--primary); font-family: var(--font-mono); }
 
     .hist-container {
       display: flex;
@@ -897,7 +897,7 @@
       transition: height 0.4s;
     }
     .hist-bar.negativo { background: var(--semantic-fogo-alerta); }
-    .hist-label { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.35rem; text-align: center; }
+    .hist-label { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.35rem; text-align: center; }
 
     /* Painel da Planilha (14 seções K-Dense) — cabeçalhos papel e zebra
        para leitura financeira prolongada sem fadiga visual */
@@ -914,15 +914,15 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.1rem; margin-top: 1.5rem; }
     .card { background: var(--card-inner); border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 1.25rem; transition: border-color 0.15s; }
     .card:hover { border-color: rgba(27, 77, 79, 0.4); }
-    .card h3 { font-size: 1.1rem; color: var(--primary); margin-bottom: 0.4rem; font-weight: 700; }
-    .card p { color: var(--text-muted); font-size: 0.88rem; }
-    .card code { display: inline-block; margin-top: 0.6rem; padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); background: var(--bg-territorial); font-family: var(--font-mono); font-size: 0.82rem; color: #4A443A; }
+    .card h3 { font-size: var(--text-md); color: var(--primary); margin-bottom: 0.4rem; font-weight: 700; }
+    .card p { color: var(--text-muted); font-size: var(--text-sm); }
+    .card code { display: inline-block; margin-top: 0.6rem; padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); background: var(--bg-territorial); font-family: var(--font-mono); font-size: var(--text-sm); color: #4A443A; }
 
     footer {
       margin-top: 3.5rem;
       text-align: center;
       color: var(--text-muted);
-      font-size: 0.85rem;
+      font-size: var(--text-sm);
       border-top: 1px solid var(--card-border);
       padding-top: 1.75rem;
     }
@@ -933,7 +933,7 @@
       border-radius: var(--radius-sm);
       overflow-x: auto;
       font-family: var(--font-mono);
-      font-size: 0.85rem;
+      font-size: var(--text-sm);
       color: #1B4D4F;
       max-height: 280px;
     }
@@ -941,8 +941,8 @@
     /* ================= TRILHA GUIADA DO PRODUTOR (FLAT CERRADO) ================= */
     .trilha-hero { max-width: 780px; margin: 0 auto 1.75rem auto; padding: 1.5rem 0 0.5rem; }
     .trilha-hero h2 { font-size: clamp(1.8rem, 5vw, 2.4rem); color: var(--text); margin: 0 0 0.6rem 0; font-weight: 700; line-height: 1.15; }
-    .trilha-hero p { color: var(--text-muted); font-size: 1rem; max-width: 640px; }
-    .trilha-hero .trilha-gratis { margin-top: 0.7rem; color: var(--primary); font-size: 0.86rem; font-weight: 700; }
+    .trilha-hero p { color: var(--text-muted); font-size: var(--text-md); max-width: 640px; }
+    .trilha-hero .trilha-gratis { margin-top: 0.7rem; color: var(--primary); font-size: var(--text-sm); font-weight: 700; }
 
     .trilha-rail { display: flex; align-items: flex-start; max-width: 760px; margin: 0 auto 2rem auto; }
     .trilha-dot-wrap { flex: 1; text-align: center; position: relative; }
@@ -953,7 +953,7 @@
     .trilha-dot {
       width: 32px; height: 32px; border-radius: 50%; margin: 0 auto;
       background: var(--card-bg); border: 2px solid var(--card-border);
-      color: var(--text-muted); font-weight: 800; font-size: 0.85rem;
+      color: var(--text-muted); font-weight: 800; font-size: var(--text-sm);
       display: flex; align-items: center; justify-content: center;
       position: relative; z-index: 1;
       transition: all 0.15s ease;
@@ -965,7 +965,7 @@
     .trilha-dot-wrap.active .trilha-dot {
       border-color: var(--accent-vereda-verde); color: var(--accent-vereda-verde);
     }
-    .trilha-dot-label { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-top: 0.4rem; }
+    .trilha-dot-label { font-size: var(--text-xs); font-weight: 700; color: var(--text-muted); margin-top: 0.4rem; }
     .trilha-dot-wrap.active .trilha-dot-label { color: var(--accent-vereda-verde); }
 
     .trilha-step { display: none; max-width: 780px; margin: 0 auto; }
@@ -981,17 +981,17 @@
       margin-bottom: 1.35rem;
       box-shadow: var(--shadow-sm);
     }
-    .trilha-card h3 { font-size: 1.24rem; color: var(--text); margin-bottom: 0.35rem; line-height: 1.3; }
+    .trilha-card h3 { font-size: var(--text-lg); color: var(--text); margin-bottom: 0.35rem; line-height: 1.3; }
     .trilha-card .trilha-sub { color: var(--text-muted); font-size: var(--text-sm); margin-bottom: 1.35rem; line-height: 1.55; }
-    .trilha-disclaimer { font-size: 0.78rem; color: var(--text-muted); border-top: 1px dashed var(--border, #d8d0c8); padding-top: 0.7rem; margin-top: 1rem; }
+    .trilha-disclaimer { font-size: var(--text-sm); color: var(--text-muted); border-top: 1px dashed var(--border, #d8d0c8); padding-top: 0.7rem; margin-top: 1rem; }
     .trilha-nav { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
-    .trilha-hint { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.3rem; }
+    .trilha-hint { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.3rem; }
     .trilha-hint b { color: var(--primary); }
 
     /* "Por que perguntamos isso" — linha de contexto em linguagem simples */
     .trilha-why {
       display: block;
-      font-size: 0.74rem;
+      font-size: var(--text-xs);
       color: var(--text-muted);
       line-height: 1.45;
       margin-top: 0.1rem;
@@ -1007,7 +1007,7 @@
       border: none;
       padding: 0.1rem 0;
       color: var(--primary);
-      font-size: 0.74rem;
+      font-size: var(--text-xs);
       font-weight: 700;
       font-family: inherit;
       cursor: pointer;
@@ -1023,7 +1023,7 @@
       background: #fbf2d8;
     }
     .est-flag {
-      font-size: 0.7rem;
+      font-size: var(--text-xs);
       font-weight: 700;
       color: var(--warning);
       letter-spacing: 0.01em;
@@ -1032,7 +1032,7 @@
     .field-error {
       display: block;
       color: #B83B1D;
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
       font-weight: 600;
       margin-top: 0.3rem;
       line-height: 1.35;
@@ -1045,7 +1045,7 @@
     .field-status {
       display: block;
       color: var(--semantic-floresta-ok);
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
       font-weight: 600;
       margin-top: 0.3rem;
     }
@@ -1061,7 +1061,7 @@
     .trilha-preset-box select { margin-top: 0.45rem; width: 100%; }
     .trilha-fontes {
       display: none;
-      font-size: 0.72rem;
+      font-size: var(--text-xs);
       color: var(--text-muted);
       font-style: italic;
       border-top: 1px solid var(--card-border);
@@ -1073,7 +1073,7 @@
     .trilha-fontes b { color: var(--ocre); }
     /* Conferência dos dados públicos do CNPJ: formulário × consulta */
     .cnpj-busca { margin-top: 0.5rem; }
-    .cnpj-busca small, .cnpj-desligada { display: block; margin-top: 0.35rem; font-size: 0.8rem; line-height: 1.45; color: var(--text-muted); }
+    .cnpj-busca small, .cnpj-desligada { display: block; margin-top: 0.35rem; font-size: var(--text-sm); line-height: 1.45; color: var(--text-muted); }
     .cnpj-busca[hidden], .cnpj-desligada[hidden], .cnpj-conf[hidden] { display: none; }
     .cnpj-conf {
       background: #fff;
@@ -1083,10 +1083,10 @@
       padding: 1rem 1.1rem;
       margin: 1rem 0;
     }
-    .cnpj-conf h4 { margin: 0 0 0.2rem; font-size: 1.05rem; }
-    .cnpj-conf small { display: block; font-size: 0.76rem; font-weight: 400; color: var(--text-muted); }
-    .cnpj-fonte { margin: 0 0 0.7rem; font-size: 0.82rem; color: var(--text-muted); }
-    .cnpj-alerta { margin: 0 0 0.6rem; padding: 0.55rem 0.7rem; border-radius: var(--radius-sm); background: #fdf3dc; color: #7a4a00; font-size: 0.86rem; }
+    .cnpj-conf h4 { margin: 0 0 0.2rem; font-size: var(--text-md); }
+    .cnpj-conf small { display: block; font-size: var(--text-xs); font-weight: 400; color: var(--text-muted); }
+    .cnpj-fonte { margin: 0 0 0.7rem; font-size: var(--text-sm); color: var(--text-muted); }
+    .cnpj-alerta { margin: 0 0 0.6rem; padding: 0.55rem 0.7rem; border-radius: var(--radius-sm); background: #fdf3dc; color: #7a4a00; font-size: var(--text-sm); }
     .cnpj-linhas { list-style: none; margin: 0; padding: 0; }
     .cnpj-linhas li {
       display: grid;
@@ -1095,16 +1095,16 @@
       align-items: center;
       padding: 0.6rem 0;
       border-top: 1px solid var(--card-border);
-      font-size: 0.9rem;
+      font-size: var(--text-base);
       overflow-wrap: anywhere;
     }
     .cnpj-linhas li > * { min-width: 0; }
-    .cnpj-igual { color: var(--text-muted); font-size: 0.84rem; }
+    .cnpj-igual { color: var(--text-muted); font-size: var(--text-sm); }
     .cnpj-usar { display: flex; align-items: center; gap: 0.45rem; margin: 0; font-weight: 600; cursor: pointer; min-height: 48px; }
     .cnpj-usar input { width: 1.15rem; height: 1.15rem; flex: none; }
-    .cnpj-info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border); font-size: 0.9rem; }
+    .cnpj-info { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem 1rem; padding: 0.7rem 0; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border); font-size: var(--text-base); }
     .cnpj-regime { padding: 0.8rem 0; }
-    .cnpj-regime label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.3rem; }
+    .cnpj-regime label { display: block; font-weight: 600; font-size: var(--text-base); margin-bottom: 0.3rem; }
     .cnpj-regime select { max-width: 22rem; width: 100%; margin-bottom: 0.3rem; }
     .cnpj-acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; }
     @media (max-width: 640px) {
@@ -1122,7 +1122,7 @@
       border-radius: var(--radius-sm);
       padding: 0.8rem 1rem;
       margin-bottom: 1rem;
-      font-size: 0.86rem;
+      font-size: var(--text-sm);
       color: #2c4a6b;
     }
     .trilha-cadeia-box .cadeia-inner {
@@ -1141,7 +1141,7 @@
     .trilha-cadeia-box .cadeia-dismiss {
       background: transparent;
       border: none;
-      font-size: 1.15rem;
+      font-size: var(--text-md);
       line-height: 1;
       color: var(--text-muted);
       cursor: pointer;
@@ -1162,22 +1162,22 @@
       width: 26px; height: 26px; border-radius: 50%; background: var(--card-inner);
       border: 2px solid var(--card-border); color: var(--text-muted);
       display: inline-flex; align-items: center; justify-content: center;
-      font-size: 0.75rem; font-weight: 800; position: relative; z-index: 1; transition: all 0.2s;
+      font-size: var(--text-xs); font-weight: 800; position: relative; z-index: 1; transition: all 0.2s;
     }
     .wiz-dot-wrap.done .wiz-dot { background: var(--accent-vereda-verde); border-color: var(--accent-vereda-verde); color: #fff; }
     .wiz-dot-wrap.done::before { background: var(--accent-vereda-verde); }
     .wiz-dot-wrap.active .wiz-dot { background: var(--ocre); border-color: var(--ocre); color: #fff; box-shadow: 0 0 0 3px rgba(138, 92, 14, 0.15); }
-    .wiz-dot-label { font-size: 0.72rem; font-weight: 700; line-height: 1.25; color: var(--text-muted); margin-top: 0.3rem; overflow-wrap: break-word; }
+    .wiz-dot-label { font-size: var(--text-xs); font-weight: 700; line-height: 1.25; color: var(--text-muted); margin-top: 0.3rem; overflow-wrap: break-word; }
     .wiz-dot-wrap.active .wiz-dot-label { color: var(--ocre); }
     .wiz-mode-toggle { display: flex; gap: 0.3rem; flex-shrink: 0; }
     .wiz-mode-toggle button {
-      font-size: 0.72rem; font-weight: 700; padding: 0.35rem 0.7rem; border-radius: var(--radius-sm);
+      font-size: var(--text-xs); font-weight: 700; padding: 0.35rem 0.7rem; border-radius: var(--radius-sm);
       border: 1px solid var(--card-border); background: var(--card-inner); color: var(--text-muted); cursor: pointer;
     }
     .wiz-mode-toggle button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .wiz-progress { height: 7px; background: #e8dfc4; border-radius: var(--radius-sm); overflow: hidden; margin-top: 0.8rem; }
     #wizProgressFill { height: 100%; width: 16.66%; background: linear-gradient(90deg, var(--accent-capim-dourado), var(--ocre)); transition: width 0.3s ease; border-radius: var(--radius-sm); }
-    #wizStageHead { margin-top: 0.7rem; padding: 0.6rem 0.9rem; background: var(--bg-territorial); border: 1px solid var(--border-papel); border-radius: var(--radius-sm); font-size: 0.85rem; }
+    #wizStageHead { margin-top: 0.7rem; padding: 0.6rem 0.9rem; background: var(--bg-territorial); border: 1px solid var(--border-papel); border-radius: var(--radius-sm); font-size: var(--text-sm); }
     #wizStageHead b { color: var(--primary); }
     #wizStageHead span { color: var(--text-muted); margin-left: 0.5rem; }
     .wiz-nav { display: flex; justify-content: space-between; gap: 0.75rem; margin-top: 0.4rem; flex-wrap: wrap; }
@@ -1185,13 +1185,13 @@
     #viabilityForm.wiz-guided [data-wstage].wiz-on { display: block; }
     #expertZone.wiz-guided .stepper-bar { display: none; }
     .wiz-cond-off { display: none !important; }
-    .wiz-cond-hint { display: none; margin-top: 0.75rem; padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); background: #F3F2EC; border: 1px dashed var(--ocre); font-size: 0.8rem; color: #4A443A; }
+    .wiz-cond-hint { display: none; margin-top: 0.75rem; padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); background: #F3F2EC; border: 1px dashed var(--ocre); font-size: var(--text-sm); color: #4A443A; }
     .wiz-cond-hint.on { display: block; }
-    .wiz-porte-box { margin-bottom: 0.9rem; padding: 0.7rem 0.9rem; background: #eef4ee; border: 1px solid rgba(46, 111, 64, 0.3); border-radius: var(--radius-sm); font-size: 0.84rem; color: #2A6239; }
+    .wiz-porte-box { margin-bottom: 0.9rem; padding: 0.7rem 0.9rem; background: #eef4ee; border: 1px solid rgba(46, 111, 64, 0.3); border-radius: var(--radius-sm); font-size: var(--text-sm); color: #2A6239; }
     .wiz-porte-box .wiz-porte-val { font-weight: 800; }
     .wiz-rev-group { margin-bottom: 1rem; }
-    .wiz-rev-head { display: flex; justify-content: space-between; align-items: center; margin: 0 0 0.4rem 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ocre); }
-    .wiz-rev-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    .wiz-rev-head { display: flex; justify-content: space-between; align-items: center; margin: 0 0 0.4rem 0; font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.05em; color: var(--ocre); }
+    .wiz-rev-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
     .wiz-rev-table td { padding: 0.35rem 0.5rem; border-bottom: 1px dashed var(--card-border); vertical-align: top; }
 
     /* ===== UX-3 — Ajuda contextual: cards "por que pedimos isso" + exercícios por etapa ===== */
@@ -1202,13 +1202,13 @@
       border-left: 3px solid var(--accent-capim-dourado);
       border-radius: var(--radius-sm);
       padding: 0.75rem 0.95rem;
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
       line-height: 1.5;
       color: #4A443A;
     }
     .why-card .why-title {
       display: flex; align-items: center; gap: 0.4rem;
-      font-size: 0.82rem; font-weight: 800; color: var(--ocre-darkest);
+      font-size: var(--text-sm); font-weight: 800; color: var(--ocre-darkest);
       margin-bottom: 0.35rem;
     }
     .why-card dl { margin: 0; display: grid; gap: 0.3rem; }
@@ -1222,27 +1222,27 @@
       background: #eef4ee;
       border: 1px dashed rgba(46, 111, 64, 0.45);
       border-radius: var(--radius-sm);
-      font-size: 0.82rem; line-height: 1.5; color: #2A6239;
+      font-size: var(--text-sm); line-height: 1.5; color: #2A6239;
     }
     .wiz-exercise .ico { flex-shrink: 0; width: 1.05em; height: 1.05em; margin-top: 0.1em; }
     .wiz-exercise b { color: #245a34; }
     .wiz-rev-table td:first-child { color: var(--text-muted); width: 46%; }
     .wiz-rev-table td:last-child { font-weight: 600; color: var(--text); }
-    .wiz-rev-edit { font-size: 0.72rem; font-weight: 700; color: var(--primary); cursor: pointer; white-space: nowrap; background: none; border: none; padding: 0; text-transform: none; letter-spacing: normal; }
+    .wiz-rev-edit { font-size: var(--text-xs); font-weight: 700; color: var(--primary); cursor: pointer; white-space: nowrap; background: none; border: none; padding: 0; text-transform: none; letter-spacing: normal; }
     .wiz-rev-edit:hover { text-decoration: underline; }
-    .wiz-warn-box { margin-bottom: 0.9rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); background: #F3F2EC; border: 1px solid rgba(138, 92, 14, 0.45); font-size: 0.82rem; color: #4A443A; }
-    .wiz-ok-box { margin-bottom: 0.9rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); background: #eef4ee; border: 1px solid rgba(46, 111, 64, 0.35); font-size: 0.82rem; color: #2A6239; }
+    .wiz-warn-box { margin-bottom: 0.9rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); background: #F3F2EC; border: 1px solid rgba(138, 92, 14, 0.45); font-size: var(--text-sm); color: #4A443A; }
+    .wiz-ok-box { margin-bottom: 0.9rem; padding: 0.7rem 0.9rem; border-radius: var(--radius-sm); background: #eef4ee; border: 1px solid rgba(46, 111, 64, 0.35); font-size: var(--text-sm); color: #2A6239; }
     /* ---- UX-8: revisão estilo WIC — status por seção, pendências destacadas ---- */
-    .wiz-rev-status { display: inline-block; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; border-radius: var(--radius-sm); padding: 0.1rem 0.55rem; margin-left: 0.45rem; vertical-align: middle; }
+    .wiz-rev-status { display: inline-block; font-size: var(--text-xs); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; border-radius: var(--radius-sm); padding: 0.1rem 0.55rem; margin-left: 0.45rem; vertical-align: middle; }
     .wiz-rev-status.ok { color: #2A6239; background: var(--areia); border: 1px solid rgba(46, 111, 64, 0.35); }
     .wiz-rev-status.warn { color: #8a5c0e; background: #F3F2EC; border: 1px solid rgba(138, 92, 14, 0.45); }
-    .wiz-rev-pend { margin: 0.3rem 0 0; padding: 0.45rem 0.7rem 0.45rem 1.3rem; border-left: 3px solid #D94E1F; background: #F3F2EC; font-size: 0.78rem; color: #4A443A; border-radius: 0; }
+    .wiz-rev-pend { margin: 0.3rem 0 0; padding: 0.45rem 0.7rem 0.45rem 1.3rem; border-left: 3px solid #D94E1F; background: #F3F2EC; font-size: var(--text-sm); color: #4A443A; border-radius: 0; }
     .wiz-rev-pend li { margin-bottom: 0.15rem; }
-    .wiz-steps { margin: 0.8rem 0 0; padding: 0.75rem 1rem; border: 1px solid rgba(29, 78, 137, 0.3); background: #eef4fb; border-radius: var(--radius-sm); font-size: 0.84rem; color: #2c4a6b; }
+    .wiz-steps { margin: 0.8rem 0 0; padding: 0.75rem 1rem; border: 1px solid rgba(29, 78, 137, 0.3); background: #eef4fb; border-radius: var(--radius-sm); font-size: var(--text-sm); color: #2c4a6b; }
     .wiz-steps ol { margin: 0.45rem 0 0 1.15rem; padding: 0; }
     .wiz-steps li { margin-bottom: 0.35rem; }
-    .wiz-steps .wiz-steps-prog { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; }
-    .wiz-kpi-strip { display: flex; gap: 1.2rem; flex-wrap: wrap; padding: 0.65rem 0.9rem; background: #eef4ee; border: 1px solid rgba(46, 111, 64, 0.3); border-radius: var(--radius-sm); font-size: 0.82rem; color: #2A6239; }
+    .wiz-steps .wiz-steps-prog { font-size: var(--text-sm); color: var(--text-muted); margin-top: 0.2rem; }
+    .wiz-kpi-strip { display: flex; gap: 1.2rem; flex-wrap: wrap; padding: 0.65rem 0.9rem; background: #eef4ee; border: 1px solid rgba(46, 111, 64, 0.3); border-radius: var(--radius-sm); font-size: var(--text-sm); color: #2A6239; }
     .wiz-nav .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
 
     /* ===== UX-4: COACH CONTEXTUAL DETERMINÍSTICO (templates por nó do DAG) ===== */
@@ -1250,15 +1250,15 @@
       margin-top: 0.7rem; padding: 0.7rem 0.95rem;
       background: #f7f2e2; border: 1px solid var(--border-papel);
       border-left: 3px solid var(--accent-capim-dourado);
-      border-radius: var(--radius-sm); font-size: 0.82rem; line-height: 1.5; color: #4A443A;
+      border-radius: var(--radius-sm); font-size: var(--text-sm); line-height: 1.5; color: #4A443A;
     }
-    .coach-head { display: flex; align-items: center; gap: 0.45rem; font-weight: 800; color: var(--ocre-darkest); font-size: 0.84rem; }
-    .coach-progress { margin-left: auto; font-weight: 800; font-size: 0.78rem; color: #2A6239; }
+    .coach-head { display: flex; align-items: center; gap: 0.45rem; font-weight: 800; color: var(--ocre-darkest); font-size: var(--text-sm); }
+    .coach-progress { margin-left: auto; font-weight: 800; font-size: var(--text-sm); color: #2A6239; }
     .coach-item { margin-top: 0.55rem; padding: 0.55rem 0.75rem; background: #fffdf4; border: 1px dashed var(--card-border); border-radius: var(--radius-sm); }
     .coach-item.warn { border-left: 3px solid var(--ocre); }
     .coach-item.ok { border-left: 3px solid #2E6F40; }
     .coach-item .ci-t { font-weight: 800; color: #4a3b20; }
-    .coach-item .ci-doc { display: inline-block; margin-top: 0.28rem; padding: 0.1rem 0.5rem; background: var(--bg-territorial); border-radius: var(--radius-sm); font-size: 0.72rem; color: #4A443A; }
+    .coach-item .ci-doc { display: inline-block; margin-top: 0.28rem; padding: 0.1rem 0.5rem; background: var(--bg-territorial); border-radius: var(--radius-sm); font-size: var(--text-xs); color: #4A443A; }
     .coach-item .ci-ex { color: var(--text-muted); font-style: italic; }
     .coach-item b { color: var(--primary); }
     @media (max-width: 640px) { .wiz-dot-label { display: none; } }
@@ -1266,7 +1266,7 @@
     .mun-info-card {
       display: none; background: var(--bg-territorial); border: 1px solid var(--border-papel);
       border-left: 4px solid var(--accent-vereda-verde); border-radius: var(--radius-sm);
-      padding: 0.9rem 1.1rem; margin-top: 1rem; font-size: 0.86rem; color: var(--text-secondary);
+      padding: 0.9rem 1.1rem; margin-top: 1rem; font-size: var(--text-sm); color: var(--text-secondary);
     }
     .mun-info-card.open { display: block; }
     /* Card de contrapartida/financiamento na Etapa 3 — borda terra */
@@ -1278,16 +1278,16 @@
     .verdict-card.viavel { background: #EDF6F3; border-color: var(--accent-vereda-verde); }
     .verdict-card.viavel .verdict-icon { color: var(--accent-capim-dourado); }
     .verdict-card.ressalva { background: #f6efd7; border-color: rgba(138, 92, 14, 0.4); }
-    .verdict-icon { font-size: 1.6rem; line-height: 1; }
+    .verdict-icon { font-size: var(--text-xl); line-height: 1; }
     .ico { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.12em; flex-shrink: 0; display: inline-block; }
     h1 .ico, h2 .ico { width: 1.1em; height: 1.1em; }
     .btn .ico { width: 1.05em; height: 1.05em; }
-    .verdict-title { font-weight: 800; font-size: 1.05rem; color: var(--text); }
-    .verdict-text { font-size: 0.86rem; color: #4A443A; margin-top: 0.25rem; }
+    .verdict-title { font-weight: 800; font-size: var(--text-md); color: var(--text); }
+    .verdict-text { font-size: var(--text-sm); color: #4A443A; margin-top: 0.25rem; }
     .trilha-doc-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.85rem 0; }
     .trilha-status {
       display: none; margin-top: 0.75rem; padding: 0.75rem 1rem; border-radius: var(--radius-sm);
-      background: #f0ecda; border: 1px solid rgba(27, 77, 79, 0.3); font-size: 0.85rem; color: #231B15;
+      background: #f0ecda; border: 1px solid rgba(27, 77, 79, 0.3); font-size: var(--text-sm); color: #231B15;
     }
     .trilha-status.open { display: block; }
     /* ---- Experiência dinâmica: prévia ao vivo, guard anti-template e "e se" ---- */
@@ -1305,17 +1305,17 @@
     }
     .trilha-live.open { display: block; }
     .trilha-live .live-title {
-      font-size: 0.7rem; font-weight: 800; text-transform: uppercase;
+      font-size: var(--text-xs); font-weight: 800; text-transform: uppercase;
       letter-spacing: 0.05em; color: var(--ocre-darkest);
       display: flex; align-items: center; gap: 0.4rem;
     }
     .trilha-live .live-toggle {
       margin-left: auto; border: none; background: none; cursor: pointer;
-      color: var(--ocre-darkest); font-size: 0.8rem; line-height: 1;
+      color: var(--ocre-darkest); font-size: var(--text-sm); line-height: 1;
       padding: 0.15rem 0.3rem; font-family: inherit;
     }
     .trilha-live .live-toggle:hover { color: var(--primary); }
-    .trilha-live .live-mini { display: none; font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem; }
+    .trilha-live .live-mini { display: none; font-size: var(--text-sm); color: var(--text-muted); margin-top: 0.35rem; }
     .trilha-live.mini .live-mini { display: block; }
     .trilha-live.mini .live-kpis, .trilha-live.mini .live-note { display: none; }
     .trilha-live .live-dot {
@@ -1324,12 +1324,12 @@
     }
     @keyframes livePulse { 50% { opacity: 0.3; } }
     .live-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.4rem 0.9rem; margin-top: 0.5rem; }
-    .live-kpis .lk { font-size: 0.75rem; color: var(--text-muted); }
-    .live-kpis .lk b { display: block; font-family: var(--font-mono); font-size: 0.95rem; font-variant-numeric: tabular-nums; color: var(--text); }
-    .live-note { font-size: 0.7rem; color: var(--text-muted); margin-top: 0.45rem; }
+    .live-kpis .lk { font-size: var(--text-xs); color: var(--text-muted); }
+    .live-kpis .lk b { display: block; font-family: var(--font-mono); font-size: var(--text-base); font-variant-numeric: tabular-nums; color: var(--text); }
+    .live-note { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.45rem; }
     .template-guard {
       display: none; margin: 0.9rem 0 0; padding: 0.75rem 1rem; border-radius: var(--radius-sm);
-      background: #F3F2EC; border: 1px dashed var(--ocre); font-size: 0.83rem; line-height: 1.45;
+      background: #F3F2EC; border: 1px dashed var(--ocre); font-size: var(--text-sm); line-height: 1.45;
     }
     .template-guard.open { display: block; }
     .template-guard b { color: var(--ocre-darkest); }
@@ -1339,28 +1339,28 @@
       border-left: 4px solid var(--agua); border-radius: var(--radius-sm);
       padding: 0.95rem 1.1rem; margin-bottom: 1.25rem;
     }
-    .ai-assist-head { display: flex; align-items: center; gap: 0.5rem; font-size: 0.95rem; }
+    .ai-assist-head { display: flex; align-items: center; gap: 0.5rem; font-size: var(--text-base); }
     .ai-badge {
-      font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+      font-size: var(--text-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
       background: var(--agua); color: #fff; border-radius: var(--radius-sm); padding: 0.14rem 0.55rem;
     }
     .ai-assist textarea {
       width: 100%; border: 1px solid var(--card-border); border-radius: var(--radius-sm);
-      padding: 0.6rem 0.75rem; font: inherit; font-size: 0.9rem; resize: vertical;
+      padding: 0.6rem 0.75rem; font: inherit; font-size: var(--text-base); resize: vertical;
       background: #fff; color: var(--text); margin-top: 0.55rem;
     }
     .ai-assist-actions { display: flex; gap: 0.5rem; margin-top: 0.55rem; flex-wrap: wrap; }
     .ai-mic.rec { border-color: var(--ocre-deep); color: var(--ocre-deep); animation: livePulse 1.2s ease-in-out infinite; }
     .ai-assist-reply {
       display: none; margin-top: 0.7rem; padding: 0.7rem 0.85rem; border-radius: var(--radius-sm);
-      background: #fff; border: 1px solid rgba(27, 77, 79, 0.2); font-size: 0.85rem; line-height: 1.5;
+      background: #fff; border: 1px solid rgba(27, 77, 79, 0.2); font-size: var(--text-sm); line-height: 1.5;
     }
     .ai-assist-reply.open { display: block; }
     /* ---- UXF-5 — dobra inicial: assistente recolhido em gaveta sob demanda ---- */
     .ai-gaveta { margin: 0 0 0.9rem 0; }
     .ai-gaveta > summary {
       cursor: pointer; list-style: none; display: flex; align-items: center;
-      gap: 0.45rem; font-size: 0.84rem; font-weight: 700; color: var(--agua);
+      gap: 0.45rem; font-size: var(--text-sm); font-weight: 700; color: var(--agua);
       padding: 0.3rem 0;
     }
     .ai-gaveta > summary::-webkit-details-marker { display: none; }
@@ -1370,7 +1370,7 @@
     /* entrada única do Modo Analista (cabeçalho) */
     .header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
     .mode-link {
-      font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--agua);
+      font: inherit; font-size: var(--text-sm); font-weight: 700; color: var(--agua);
       background: none; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
       min-height: 48px; padding: 0.5rem 0.95rem; cursor: pointer; white-space: nowrap;
       flex-shrink: 0; align-self: center;
@@ -1379,36 +1379,36 @@
     .ai-msg { margin-bottom: 0.45rem; }
     .ai-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.4rem 0; }
     .ai-chip {
-      font-size: 0.72rem; font-weight: 700; background: var(--areia);
+      font-size: var(--text-xs); font-weight: 700; background: var(--areia);
       color: var(--agua); border-radius: var(--radius-sm); padding: 0.2rem 0.6rem;
     }
-    .ai-miss { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.4rem; }
+    .ai-miss { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.4rem; }
     /* ===== UX-7 — Entrada multimodal por seção ===== */
     .trilha-multi { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 0.9rem 0; }
-    .trilha-multi .btn { font-size: 0.8rem; padding: 0.45rem 0.85rem; }
+    .trilha-multi .btn { font-size: var(--text-sm); padding: 0.45rem 0.85rem; }
     .falar-slot { margin-bottom: 0.4rem; }
     .falar-slot .ai-assist { margin-bottom: 0.9rem; }
     .ai-memorial {
       margin-top: 1.25rem; border: 1px solid var(--card-border); border-radius: var(--radius-sm);
       padding: 1rem 1.1rem; background: #f7f9f7; border-top: 3px solid var(--agua);
     }
-    .ai-memorial h4 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+    .ai-memorial h4 { margin: 0 0 0.3rem; font-size: var(--text-base); }
     .ai-mem-sec { margin-top: 0.8rem; }
-    .ai-mem-sec h5 { margin: 0 0 0.25rem; font-size: 0.8rem; color: var(--agua); text-transform: uppercase; letter-spacing: 0.04em; }
-    .ai-mem-sec p { margin: 0; font-size: 0.85rem; line-height: 1.55; color: var(--text-secondary); }
-    .ai-mem-status, .ai-mem-foot { font-size: 0.76rem; color: var(--text-muted); margin-top: 0.7rem; }
+    .ai-mem-sec h5 { margin: 0 0 0.25rem; font-size: var(--text-sm); color: var(--agua); text-transform: uppercase; letter-spacing: 0.04em; }
+    .ai-mem-sec p { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--text-secondary); }
+    .ai-mem-status, .ai-mem-foot { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.7rem; }
     .ai-mem-foot { border-top: 1px dashed var(--card-border); padding-top: 0.5rem; }
     .whatif-panel {
       margin-top: 1.25rem; border: 1px solid var(--card-border); border-radius: var(--radius-sm);
       padding: 1rem 1.1rem; background: #fffdf6;
     }
-    .whatif-panel h4 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+    .whatif-panel h4 { margin: 0 0 0.3rem; font-size: var(--text-base); }
     .whatif-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.6rem 1.25rem; margin-top: 0.6rem; }
-    .whatif-grid label { font-size: 0.78rem; font-weight: 700; display: block; margin-bottom: 0.15rem; }
-    .whatif-grid .wi-val { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-muted); font-weight: 400; }
+    .whatif-grid label { font-size: var(--text-sm); font-weight: 700; display: block; margin-bottom: 0.15rem; }
+    .whatif-grid .wi-val { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-muted); font-weight: 400; }
     .whatif-grid input[type="range"] { width: 100%; accent-color: var(--ocre-deep); }
     .sim-badge {
-      display: inline-block; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em;
+      display: inline-block; font-size: var(--text-xs); font-weight: 800; letter-spacing: 0.06em;
       color: var(--ocre-darkest); background: #F3F2EC; border: 1px dashed var(--ocre);
       border-radius: var(--radius-sm); padding: 0.15rem 0.6rem; text-transform: uppercase;
       vertical-align: middle; margin-left: 0.5rem;
@@ -1418,19 +1418,19 @@
       margin-top: 1.25rem; border: 1px solid var(--card-border); border-radius: var(--radius-sm);
       padding: 1rem 1.1rem; background: #fbf8ef; border-top: 3px solid var(--ocre);
     }
-    .cred-review h4 { margin: 0; font-size: 0.95rem; }
+    .cred-review h4 { margin: 0; font-size: var(--text-base); }
     .cr-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
-    .cr-counts { font-size: 0.74rem; color: var(--text-muted); margin-top: 0.4rem; }
-    .cr-list { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.84rem; color: var(--text-secondary); }
+    .cr-counts { font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.4rem; }
+    .cr-list { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: var(--text-sm); color: var(--text-secondary); }
     .cr-list li { margin-bottom: 0.4rem; }
-    .cr-why { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.1rem; }
-    .cr-how { font-size: 0.78rem; color: var(--agua); margin-top: 0.1rem; }
+    .cr-why { font-size: var(--text-sm); color: var(--text-muted); margin-top: 0.1rem; }
+    .cr-how { font-size: var(--text-sm); color: var(--agua); margin-top: 0.1rem; }
     .cred-review details { margin-top: 0.6rem; }
-    .cred-review summary { cursor: pointer; font-size: 0.8rem; font-weight: 700; color: var(--agua); }
+    .cred-review summary { cursor: pointer; font-size: var(--text-sm); font-weight: 700; color: var(--agua); }
     .cr-sec { margin-top: 0.65rem; }
-    .cr-sec h5 { margin: 0 0 0.2rem; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+    .cr-sec h5 { margin: 0 0 0.2rem; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
     .cr-foot {
-      font-size: 0.72rem; color: var(--text-muted); font-style: italic;
+      font-size: var(--text-xs); color: var(--text-muted); font-style: italic;
       margin-top: 0.75rem; border-top: 1px dashed var(--card-border); padding-top: 0.5rem;
     }
     /* ---- Pré-check socioambiental (M93): autodeclaração + chips por critério ---- */
@@ -1440,13 +1440,13 @@
       gap: 0.55rem 0.8rem; margin-top: 0.6rem;
     }
     .socio-grid label {
-      display: block; font-size: 0.74rem; font-weight: 700;
+      display: block; font-size: var(--text-xs); font-weight: 700;
       color: var(--text-secondary); margin-bottom: 0.2rem;
     }
     .socio-grid select { width: 100%; }
     .socio-crit li { margin-bottom: 0.5rem; }
     .socio-crit .socio-restritivo { border-left: 3px solid #D94E1F; padding-left: 0.55rem; }
-    .socio-where { font-size: 0.76rem; color: var(--agua); margin-top: 0.12rem; }
+    .socio-where { font-size: var(--text-xs); color: var(--agua); margin-top: 0.12rem; }
 
     /* ===== UXF-11 — Auditoria mobile 375px: nada estoura o viewport =====
        Medido em navegador real (Chromium 375×812): tabela de itens da
@@ -1473,7 +1473,7 @@
       .top-gov-bar { padding: 0.5rem 0.85rem; gap: 0.35rem 0.5rem; }
       .top-gov-bar .status-pill { width: 100%; justify-content: flex-start; }
       .nav-tabs { padding: 0.3rem; gap: 0.24rem; margin-bottom: 0.95rem; max-width: 100%; min-width: 0; box-sizing: border-box; }
-      .tab-btn, .tab-mais { padding: 0.36rem 0.5rem; font-size: 0.8rem; line-height: 1.2; max-width: 100%; }
+      .tab-btn, .tab-mais { padding: 0.36rem 0.5rem; font-size: var(--text-sm); line-height: 1.2; max-width: 100%; }
       .nav-tabs .tab-btn .ico { display: none; }
       .context-bar { padding: 0.5rem 0.7rem; }
       .dto-state { flex-direction: column; align-items: flex-start; gap: 0.65rem; }
@@ -1499,7 +1499,7 @@
       margin-bottom: 0.75rem;
     }
     .dto-map-title {
-      font-size: 0.95rem;
+      font-size: var(--text-base);
       font-weight: 700;
       color: var(--text-primary);
       display: flex;
@@ -1536,20 +1536,20 @@
       box-shadow: var(--shadow-md);
       padding: 0.55rem 0.75rem;
       max-width: 265px;
-      font-size: 0.76rem;
+      font-size: var(--text-xs);
       line-height: 1.45;
       color: var(--text-primary);
       display: none;
     }
     .dto-map-tooltip-title {
       font-weight: 700;
-      font-size: 0.84rem;
+      font-size: var(--text-sm);
       color: var(--text-primary);
       margin-bottom: 0.18rem;
     }
     .dto-map-tooltip-meta {
       color: var(--text-secondary);
-      font-size: 0.73rem;
+      font-size: var(--text-xs);
     }
     .dto-map-legend {
       display: flex;
@@ -1557,7 +1557,7 @@
       align-items: center;
       gap: 0.45rem 0.95rem;
       margin-top: 0.65rem;
-      font-size: 0.75rem;
+      font-size: var(--text-xs);
       color: var(--text-secondary);
     }
     .dto-map-legend-item {
@@ -1575,7 +1575,7 @@
     }
     .dto-map-caption {
       margin-top: 0.45rem;
-      font-size: 0.72rem;
+      font-size: var(--text-xs);
       color: var(--text-muted);
       display: flex;
       justify-content: space-between;
@@ -1586,7 +1586,7 @@
       padding: 1.2rem;
       text-align: center;
       color: var(--text-secondary);
-      font-size: 0.84rem;
+      font-size: var(--text-sm);
     }
     @media (max-width: 767px) {
       .nav-tabs {
@@ -1598,7 +1598,7 @@
       }
       .tab-btn {
         padding: 0.36rem 0.52rem;
-        font-size: 0.74rem;
+        font-size: var(--text-xs);
         line-height: 1.2;
         white-space: normal;
         text-align: center;
@@ -1655,7 +1655,7 @@
       font: 600 0.8rem var(--font-sans);
       cursor: pointer;
     }
-    @media (max-width: 767px) { .dto-filter-chips { gap: 0; } .dto-filter-chip { padding: 0 0.42rem; font-size: 0.78rem; } }
+    @media (max-width: 767px) { .dto-filter-chips { gap: 0; } .dto-filter-chip { padding: 0 0.42rem; font-size: var(--text-sm); } }
     .dto-filter-chip:hover, .dto-map-layer-btn:hover { color: var(--text-primary); background: var(--areia); }
     .dto-filter-chip.active, .dto-map-layer-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 700; }
     .dto-active-chips {
@@ -1677,7 +1677,7 @@
       background: #EDF6F3;
       border: 1px solid rgba(27, 77, 79, 0.28);
       color: #1B4D4F;
-      font-size: 0.72rem;
+      font-size: var(--text-xs);
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
@@ -1690,7 +1690,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 0.5rem;
-      font-size: 0.8rem;
+      font-size: var(--text-sm);
       font-weight: 700;
       color: var(--primary);
     }
@@ -1713,7 +1713,7 @@
     .dto-filter-drawer[open] .dto-filter-drawer-caret {
       transform: rotate(90deg);
     }
-    .dto-filter-count-badge { font-size: 0.76rem; font-weight: 600; color: var(--text-muted); }
+    .dto-filter-count-badge { font-size: var(--text-xs); font-weight: 600; color: var(--text-muted); }
     /* Radar de oportunidades: situação, valor, prazo e lugar antes do texto. */
     #opportunitiesGrid { display: block; }
     .opp-group { margin-bottom: 1.6rem; }
@@ -1722,8 +1722,8 @@
       padding-bottom: 0.45rem; margin-bottom: 0.75rem;
       border-bottom: 2px solid var(--primary);
     }
-    .opp-group-head h3 { margin: 0; font-size: 1.08rem; color: var(--text); }
-    .opp-group-head span { font-size: 0.8rem; color: #4A443A; }
+    .opp-group-head h3 { margin: 0; font-size: var(--text-md); color: var(--text); }
+    .opp-group-head span { font-size: var(--text-sm); color: #4A443A; }
     .opp-card {
       background: #FFFFFF; border: 1px solid var(--card-border);
       border-left: 4px solid var(--opp-tom, #6F6654); border-radius: var(--radius-sm);
@@ -1736,33 +1736,33 @@
     .opp-status {
       display: inline-block; padding: 0.2rem 0.6rem; border-radius: var(--radius-sm);
       background: var(--opp-fundo); color: var(--opp-tom);
-      font-size: 0.78rem; font-weight: 700; line-height: 1.4;
+      font-size: var(--text-sm); font-weight: 700; line-height: 1.4;
     }
-    .opp-card h4 { margin: 0.55rem 0 0.1rem; font-size: 1.02rem; line-height: 1.4; color: var(--text); }
-    .opp-cat { font-size: 0.78rem; color: #4A443A; }
+    .opp-card h4 { margin: 0.55rem 0 0.1rem; font-size: var(--text-md); line-height: 1.4; color: var(--text); }
+    .opp-cat { font-size: var(--text-sm); color: #4A443A; }
     .opp-facts {
       display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem 1rem;
       margin: 0.7rem 0; padding: 0.65rem 0;
       border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border);
     }
     .opp-facts > div, .opp-foot details { min-width: 0; }
-    .opp-facts dt { font-size: 0.72rem; color: #6F6654; }
-    .opp-facts dd { margin: 0; font-size: 0.86rem; font-weight: 700; line-height: 1.4; color: var(--text); }
+    .opp-facts dt { font-size: var(--text-xs); color: #6F6654; }
+    .opp-facts dd { margin: 0; font-size: var(--text-sm); font-weight: 700; line-height: 1.4; color: var(--text); }
     .opp-facts .opp-valor { grid-column: 1 / -1; }
-    .opp-facts .opp-valor dd { font-size: 1.3rem; line-height: 1.3; color: var(--primary); }
-    .opp-facts .opp-valor--sem dd { font-size: 0.88rem; font-weight: 600; color: #6F6654; }
+    .opp-facts .opp-valor dd { font-size: var(--text-lg); line-height: 1.3; color: var(--primary); }
+    .opp-facts .opp-valor--sem dd { font-size: var(--text-sm); font-weight: 600; color: #6F6654; }
     .opp-desc {
-      margin: 0; font-size: 0.86rem; line-height: 1.55; color: #4A443A;
+      margin: 0; font-size: var(--text-sm); line-height: 1.55; color: #4A443A;
     }
     .opp-motivo {
       margin: 0 0 0.6rem; padding: 0.5rem 0.65rem; border-radius: var(--radius-sm);
-      background: #FBE9E4; color: #7A2412; font-size: 0.82rem; line-height: 1.5;
+      background: #FBE9E4; color: #7A2412; font-size: var(--text-sm); line-height: 1.5;
     }
     .opp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.3rem 1rem; margin-top: 0.55rem; }
-    .opp-foot details { font-size: 0.84rem; }
+    .opp-foot details { font-size: var(--text-sm); }
     .opp-foot details[open] { flex: 1 1 100%; }
     .opp-foot summary { cursor: pointer; font-weight: 700; color: var(--primary); padding: 0.35rem 0; }
-    .opp-link { font-size: 0.84rem; font-weight: 700; color: var(--primary); padding: 0.35rem 0; }
+    .opp-link { font-size: var(--text-sm); font-weight: 700; color: var(--primary); padding: 0.35rem 0; }
     .opp-more { display: block; width: 100%; margin-top: 0.2rem; }
     .dto-sheet-backdrop {
       display: none;
@@ -1787,23 +1787,23 @@
         gap: 0.2rem;
       }
       #territorialKpiGrid .label {
-        font-size: 0.74rem;
+        font-size: var(--text-xs);
         line-height: 1.3;
       }
       #territorialKpiGrid .value {
-        font-size: 1.02rem;
+        font-size: var(--text-md);
         margin-top: 0.05rem;
       }
       #territorialKpiGrid .value.dto-kpi-empty-val {
-        font-size: 0.84rem !important;
+        font-size: var(--text-sm) !important;
       }
       #territorialKpiGrid .dto-kpi-sub,
       #territorialKpiGrid .dto-kpi-split {
-        font-size: 0.74rem;
+        font-size: var(--text-xs);
         line-height: 1.35;
       }
       #territorialKpiGrid .dto-kpi-pill {
-        font-size: 0.7rem;
+        font-size: var(--text-xs);
       }
       #tab-cidades .dto-filter-row > * {
         width: 100% !important;
@@ -1862,7 +1862,7 @@
       gap: 0.4rem;
     }
     .dto-kpi-sub {
-      font-size: 0.74rem;
+      font-size: var(--text-xs);
       color: var(--text-muted);
       line-height: 1.4;
       margin-top: 0.2rem;
@@ -1875,16 +1875,16 @@
       flex-direction: column;
       gap: 0.16rem;
       margin-top: 0.22rem;
-      font-size: 0.73rem;
+      font-size: var(--text-xs);
       color: var(--text-secondary);
     }
-    .dto-kpi-pill { font-size: 0.72rem; font-weight: 600; line-height: 1.35; text-align: right; color: var(--text-muted); }
+    .dto-kpi-pill { font-size: var(--text-xs); font-weight: 600; line-height: 1.35; text-align: right; color: var(--text-muted); }
     .dto-kpi-pill--ok { color: var(--accent); }
     .dto-kpi-pill--warn { color: var(--warning); }
     .dto-kpi-pill--info { color: var(--text-muted); }
     .dto-kpi-pill--muted { color: var(--text-muted); }
     .dto-kpi-empty-val {
-      font-size: 1.02rem !important;
+      font-size: var(--text-md) !important;
       line-height: 1.25;
       color: var(--text-secondary) !important;
       font-family: var(--font-sans) !important;
@@ -1914,7 +1914,7 @@
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-papel);
       background: var(--bg-cerrado-papel);
-      font-size: 0.74rem;
+      font-size: var(--text-xs);
       color: var(--text-secondary);
     }
     .dto-freshness-pills {
@@ -1923,7 +1923,7 @@
       gap: 0.38rem;
       align-items: center;
     }
-    .dto-freshness-pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.74rem; color: var(--text-secondary); }
+    .dto-freshness-pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--text-xs); color: var(--text-secondary); }
     .dto-freshness-dot {
       width: 7px;
       height: 7px;
@@ -1946,7 +1946,7 @@
       border: 1px solid rgba(27, 77, 79, 0.25);
       background: #EDF6F3;
       color: #1B4D4F;
-      font-size: 0.78rem;
+      font-size: var(--text-sm);
       font-weight: 600;
     }
 
@@ -1958,12 +1958,12 @@
     }
     .sub-abas .btn-primary, .sub-abas .btn-primary:hover { color: var(--primary); border-bottom-color: var(--primary); }
     .btn-texto {
-      min-height: 48px; padding: 0 0.4rem; border: 0; background: none; font: inherit; font-size: 0.82rem;
+      min-height: 48px; padding: 0 0.4rem; border: 0; background: none; font: inherit; font-size: var(--text-sm);
       font-weight: 700; color: var(--primary); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
     }
     .tabela-rol { max-height: min(70vh, 640px); overflow: auto; border-top: 2px solid var(--primary); }
-    .densa { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
-    .densa caption { text-align: left; padding: 0.5rem 0; font-size: 0.78rem; line-height: 1.5; color: var(--text-muted); }
+    .densa { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+    .densa caption { text-align: left; padding: 0.5rem 0; font-size: var(--text-sm); line-height: 1.5; color: var(--text-muted); }
     .densa th, .densa td { padding: 0 0.35rem; border-bottom: 1px solid var(--border-papel); text-align: left; vertical-align: middle; overflow-wrap: break-word; }
     .densa th:first-child { padding-left: 0; }
     .densa .num { text-align: right; }
@@ -1980,13 +1980,13 @@
       line-height: 1.3; color: var(--primary); text-align: left; cursor: pointer;
     }
     .densa .linha-abrir:hover { text-decoration: underline; text-underline-offset: 3px; }
-    .densa .sub { display: block; margin-top: -0.65rem; padding-bottom: 0.45rem; font-weight: 400; font-size: 0.76rem; color: var(--text-muted); }
+    .densa .sub { display: block; margin-top: -0.65rem; padding-bottom: 0.45rem; font-weight: 400; font-size: var(--text-xs); color: var(--text-muted); }
     .densa tbody tr:hover { background: var(--areia); }
     .so-papel { display: none; }
     .so-tela { margin: 0.8rem 0; }
     .com-foto { display: flex; align-items: center; gap: 0.5rem; }
     .lista-autores { margin-top: 0.7rem; border-top: 1px solid var(--border-papel); }
-    .lista-autores > summary { cursor: pointer; font-size: 0.84rem; font-weight: 700; color: var(--primary); }
+    .lista-autores > summary { cursor: pointer; font-size: var(--text-sm); font-weight: 700; color: var(--primary); }
     @media (min-width: 768px) {
       #munDetailDrawer {
         position: fixed; top: 0; right: 0; bottom: 0; z-index: 1200; width: min(480px, 94vw); margin: 0 !important;
@@ -2001,10 +2001,10 @@
       display: flex; justify-content: space-between; align-items: center; gap: 1rem; position: sticky; top: 0; z-index: 3;
       padding: 0.8rem 0; margin-bottom: 0.9rem; background: var(--card-bg); border-bottom: 1px solid var(--border-papel);
     }
-    .dto-sheet-header h3 { margin: 0; font-size: 1.2rem; }
-    .painel-sec { margin: 1.5rem 0 0.3rem; font-size: 0.98rem; }
+    .dto-sheet-header h3 { margin: 0; font-size: var(--text-lg); }
+    .painel-sec { margin: 1.5rem 0 0.3rem; font-size: var(--text-base); }
     .ficha { margin: 0; }
-    .ficha > div { display: grid; grid-template-columns: 8.6rem minmax(0, 1fr); gap: 0.8rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border-papel); font-size: 0.86rem; line-height: 1.45; }
+    .ficha > div { display: grid; grid-template-columns: 8.6rem minmax(0, 1fr); gap: 0.8rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border-papel); font-size: var(--text-sm); line-height: 1.45; }
     .ficha dt { color: var(--text-muted); }
     .ficha dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
     .opp-painel { border-width: 1px 0 0; padding: 0.9rem 0; margin: 0; }
@@ -2019,12 +2019,12 @@
       border: 0; background: none; font: inherit; text-align: left; color: var(--text); cursor: pointer;
     }
     .autoria:hover strong { text-decoration: underline; text-underline-offset: 3px; }
-    .autoria-txt { min-width: 0; line-height: 1.4; font-size: 0.88rem; }
+    .autoria-txt { min-width: 0; line-height: 1.4; font-size: var(--text-sm); }
     .autoria-txt strong { display: block; color: var(--primary); }
-    .autoria-rot { font-size: 0.76rem; line-height: 1.5; color: var(--text-muted); }
+    .autoria-rot { font-size: var(--text-xs); line-height: 1.5; color: var(--text-muted); }
     .autor-topo { display: flex; gap: 1rem; align-items: center; }
-    .autor-topo p { margin: 0.1rem 0; font-size: 0.86rem; line-height: 1.5; }
-    .autor-topo .autor-nome { font-family: var(--font-serif); font-size: 1.15rem; font-weight: 700; }
+    .autor-topo p { margin: 0.1rem 0; font-size: var(--text-sm); line-height: 1.5; }
+    .autor-topo .autor-nome { font-family: var(--font-serif); font-size: var(--text-md); font-weight: 700; }
     .marca {
       display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0;
       border-radius: 50%; background: none; font: 700 0.95rem var(--font-sans); cursor: pointer;
@@ -2042,23 +2042,23 @@
       .stepper-bar { flex-wrap: wrap; overflow: visible; }
       .stepper-bar .step-item { flex: 1 1 44%; min-width: 0; }
       .stepper-bar .step-name { white-space: normal; }
-      .densa { font-size: 0.79rem; }
-      .densa thead button { font-size: 0.76rem; }
+      .densa { font-size: var(--text-sm); }
+      .densa thead button { font-size: var(--text-xs); }
       #autoresTabela .avatar { display: none; }
-      #autoresTabela .densa { font-size: 0.74rem; }
+      #autoresTabela .densa { font-size: var(--text-xs); }
       #autoresTabela :is(th, td) { padding: 0 0.2rem; }
       #autoresTabela :is(th, td):first-child { padding-left: 0; }
       #autoresTabela :is(th, td):last-child { padding-right: 0; }
     }
     .leg-marca {
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
-      background: var(--bg-territorial); color: var(--primary); font-size: 0.68rem; font-weight: 700; box-shadow: 0 0 0 1px var(--vereda-escura);
+      background: var(--bg-territorial); color: var(--primary); font-size: var(--text-xs); font-weight: 700; box-shadow: 0 0 0 1px var(--vereda-escura);
     }
     .leg-grupo { background: var(--vereda-escura); color: #fff; box-shadow: 0 0 0 2px var(--accent-capim-dourado); }
     .dto-map-acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; width: 100%; }
-    .liga { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 48px; margin: 0; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .liga { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 48px; margin: 0; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
     .liga input { width: 20px; height: 20px; accent-color: var(--primary); }
-    .sel-completo { display: block; margin-top: 0.25rem; font-size: 0.78rem; line-height: 1.4; color: var(--text-secondary); }
+    .sel-completo { display: block; margin-top: 0.25rem; font-size: var(--text-sm); line-height: 1.4; color: var(--text-secondary); }
     /* Abas em uma linha: o que não cabe vai para "Mais" */
     .abas-mais { position: relative; margin-left: auto; }
     .abas-mais > button::after { content: ""; width: 7px; height: 7px; margin: -4px 0 0 0.3rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -2321,8 +2321,8 @@
     <header style="margin-bottom: 1.5rem; border-bottom: none; padding-bottom: 0.25rem;">
       <div class="header-row">
         <div>
-          <h1 style="font-size: 1.6rem; margin: 0;">Desenvolve TO <span style="color: var(--text-muted); font-weight: 600;">— Argon Viabilidade</span></h1>
-          <p class="lead" style="font-size: 0.92rem;">Viabilidade econômico-financeira de projetos para o Tocantins — FNO / Banco da Amazônia, BNDES, Pronampe e Tocantins 2045.</p>
+          <h1 style="font-size: var(--text-xl); margin: 0;">Desenvolve TO <span style="color: var(--text-muted); font-weight: 600;">— Argon Viabilidade</span></h1>
+          <p class="lead" style="font-size: var(--text-base);">Viabilidade econômico-financeira de projetos para o Tocantins — FNO / Banco da Amazônia, BNDES, Pronampe e Tocantins 2045.</p>
         </div>
         <button type="button" class="mode-link" id="analistaLink" onclick="toggleAnalista()">Visão do Analista →</button>
       </div>
@@ -2454,7 +2454,7 @@
           <div id="trilhaCadeiaSugestao" class="trilha-cadeia-box"></div>
 
           <div class="trilha-preset-box">
-            <label for="trilhaPreset" style="font-weight: 700; font-size: 0.88rem;">Quer começar de um modelo de referência sintético?</label>
+            <label for="trilhaPreset" style="font-weight: 700; font-size: var(--text-sm);">Quer começar de um modelo de referência sintético?</label>
             <span class="trilha-why"><b>Por que perguntamos:</b> os números são de um modelo de referência sintético, só como ponto de partida — você revisa tudo.</span>
             <select id="trilhaPreset" onchange="applyTrilhaPreset()">
               <option value="">Carregando modelos de referência sintéticos…</option>
@@ -2609,7 +2609,7 @@
               <input type="file" id="capexOrcamentoFile" accept="image/*,application/pdf" hidden onchange="capexUploadChange(this)">
               <button type="button" class="btn btn-secondary disc-add" id="btnCapexUpload" style="margin-top: 0;" onclick="capexUploadPick()"><svg class="ico" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg> anexar foto ou PDF do orçamento</button>
               <div class="disc-note" id="capexUploadMsg" style="margin: 0.45rem 0 0 0;"></div>
-              <button type="button" class="btn btn-secondary" id="btnCapexRetry" hidden onclick="capexUploadRetry()" style="margin-top: 0.35rem; font-size: 0.76rem; padding: 0.3rem 0.7rem;">tentar novamente com o mesmo arquivo</button>
+              <button type="button" class="btn btn-secondary" id="btnCapexRetry" hidden onclick="capexUploadRetry()" style="margin-top: 0.35rem; font-size: var(--text-xs); padding: 0.3rem 0.7rem;">tentar novamente com o mesmo arquivo</button>
 
               <div id="capexPreview" hidden style="margin-top: 0.6rem;">
                 <div class="disc-subtitle" style="margin-top: 0.3rem;">Itens lidos do orçamento</div>
@@ -2624,7 +2624,7 @@
                   </thead>
                   <tbody id="capexPreviewItens"></tbody>
                 </table>
-                <div id="capexPreviewTotal" style="font-size: 0.85rem; font-weight: 700; margin-top: 0.4rem;"></div>
+                <div id="capexPreviewTotal" style="font-size: var(--text-sm); font-weight: 700; margin-top: 0.4rem;"></div>
                 <div id="capexPreviewAvisos" class="disc-note" style="margin: 0.3rem 0 0 0;"></div>
                 <p class="disc-note" style="margin: 0.2rem 0 0.5rem;">Confira os itens antes de adicionar — a IA pode errar na leitura do orçamento.</p>
                 <button type="button" class="btn btn-primary disc-add" id="btnCapexAplicar" style="margin-top: 0;" onclick="aplicarCapexPreview()">adicionar à lista</button>
@@ -2675,7 +2675,7 @@
                 <input type="range" id="wiFinanciamento" min="0" max="100" value="80" step="1" oninput="whatIfInput()">
               </div>
             </div>
-            <div id="whatIfStatus" style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.55rem;"></div>
+            <div id="whatIfStatus" style="font-size: var(--text-sm); color: var(--text-muted); margin-top: 0.55rem;"></div>
             <div class="trilha-nav" style="margin-top: 0.6rem;">
               <button class="btn btn-secondary" onclick="whatIfReset()">Restaurar valores</button>
               <button class="btn btn-primary" onclick="whatIfApply()">Aplicar este cenário ao projeto</button>
@@ -2876,10 +2876,10 @@
         
         <div style="background: var(--bg-territorial); border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 1rem 1.25rem; margin-bottom: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-            <label style="font-weight: 700; color: var(--text); font-size: 0.9rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11zM12 10m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg> Modelos Pré-Calibrados do Tocantins (Bases Territoriais 2045):</label>
-            <span style="font-size: 0.78rem; color: var(--text-muted);">Selecione para carregar um modelo de referência sintético</span>
+            <label style="font-weight: 700; color: var(--text); font-size: var(--text-base);"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21s-7-5.7-7-11a7 7 0 1 1 14 0c0 5.3-7 11-7 11zM12 10m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"/></svg> Modelos Pré-Calibrados do Tocantins (Bases Territoriais 2045):</label>
+            <span style="font-size: var(--text-sm); color: var(--text-muted);">Selecione para carregar um modelo de referência sintético</span>
           </div>
-          <select id="presetSelect" onchange="applyPreset()" style="width: 100%; font-size: 0.95rem; padding: 0.7rem 0.9rem;">
+          <select id="presetSelect" onchange="applyPreset()" style="width: 100%; font-size: var(--text-base); padding: 0.7rem 0.9rem;">
             <option value="charque">Frigorífico &amp; Charque Bovina — Duty Charque Ltda (Palmas/TO — R$ 377 mil / FNO Banco da Amazônia) — modelo de referência sintético</option>
             <option value="graos">Agroindústria de Beneficiamento de Grãos — Porto Grãos S/A (Porto Nacional/TO — R$ 850 mil / FNO + BNDES) — modelo de referência sintético</option>
             <option value="solar">Usina Solar Fotovoltaica e Geração Distribuída — Araguaína Sol Ltda (Araguaína/TO — R$ 600 mil / Pronampe + FNO) — modelo de referência sintético</option>
@@ -3095,14 +3095,14 @@
               </div>
               <div class="form-group">
                 <label>CSLL Desembolsada em Caixa (L2)</label>
-                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #4A443A; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: var(--radius-sm); background: var(--bg-territorial); cursor: pointer;" title="Quando marcado, a CSLL sai de caixa no ano seguinte à competência (mesma convenção temporal do IRPJ)" onclick="document.getElementById('csllEmCaixa').click()">
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: var(--text-sm); font-weight: 500; color: #4A443A; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: var(--radius-sm); background: var(--bg-territorial); cursor: pointer;" title="Quando marcado, a CSLL sai de caixa no ano seguinte à competência (mesma convenção temporal do IRPJ)" onclick="document.getElementById('csllEmCaixa').click()">
                   <input type="checkbox" id="csllEmCaixa" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
                   CSLL paga no ano seguinte (competência → caixa +1)
                 </div>
               </div>
               <div class="form-group">
                 <label>Apuração Detalhada do ICMS (L7)</label>
-                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #4A443A; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: var(--radius-sm); background: var(--bg-territorial); cursor: pointer;" title="Quando marcado, aplica crédito de entradas à alíquota de compras, CIAP do ativo imobilizado (1/48 avos) e piso zero com saldo credor" onclick="document.getElementById('icmsCreditoDetalhado').click()">
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: var(--text-sm); font-weight: 500; color: #4A443A; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: var(--radius-sm); background: var(--bg-territorial); cursor: pointer;" title="Quando marcado, aplica crédito de entradas à alíquota de compras, CIAP do ativo imobilizado (1/48 avos) e piso zero com saldo credor" onclick="document.getElementById('icmsCreditoDetalhado').click()">
                   <input type="checkbox" id="icmsCreditoDetalhado" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
                   Crédito real de entradas + CIAP + saldo credor
                 </div>
@@ -3351,7 +3351,7 @@
               </div>
               <div class="form-group">
                 <label>ICMS Substituição Tributária (Consultivo)</label>
-                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: 0.84rem; font-weight: 500; color: #4A443A; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: var(--radius-sm); background: var(--bg-territorial); cursor: pointer;" title="Quando marcado, apura o ICMS-ST devido nas vendas para outros UFs (base PVPA = receita interestadual x (1 + MVA)). Bloco estritamente consultivo — não altera deduções de vendas, DRE nem fluxo de caixa" onclick="document.getElementById('aplicarIcmsSt').click()">
+                <div style="display: flex; align-items: center; gap: 0.55rem; font-size: var(--text-sm); font-weight: 500; color: #4A443A; padding: 0.65rem 0.85rem; border: 1px solid var(--card-border); border-radius: var(--radius-sm); background: var(--bg-territorial); cursor: pointer;" title="Quando marcado, apura o ICMS-ST devido nas vendas para outros UFs (base PVPA = receita interestadual x (1 + MVA)). Bloco estritamente consultivo — não altera deduções de vendas, DRE nem fluxo de caixa" onclick="document.getElementById('aplicarIcmsSt').click()">
                   <input type="checkbox" id="aplicarIcmsSt" style="width: 1rem; height: 1rem; padding: 0; margin: 0; accent-color: var(--primary);" onclick="event.stopPropagation()">
                   Apurar ICMS-ST nas vendas interestaduais
                 </div>
@@ -3428,7 +3428,7 @@
             </div>
 
             <div class="doc-actions" style="margin-top: 1rem;">
-              <span style="font-size: 0.88rem; font-weight: 700; color: var(--text);">Minutas e relatórios para conferência interna:</span>
+              <span style="font-size: var(--text-sm); font-weight: 700; color: var(--text);">Minutas e relatórios para conferência interna:</span>
               <button type="button" class="btn btn-accent" onclick="exportXLSXFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4a2 2 0 0 1 2-2h13v18H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13M9 7h6"/></svg> Planilha recalculada pelo motor (.xlsx)</button>
               <button type="button" class="btn btn-primary" onclick="openDoc('carta_consulta', 'html')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"/></svg> Carta Consulta (HTML)</button>
               <button type="button" class="btn btn-secondary" onclick="openDoc('carta_consulta', 'pdf')"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 12h6"/></svg> Carta Consulta (PDF)</button>
@@ -3438,16 +3438,16 @@
               <button type="button" class="btn btn-primary" onclick="exportPacote()" title="ZIP com workbook + deck + PDFs + Carta Consulta + payload e-FNO + manifesto (pipeline projeto → vault)"><svg class="ico" viewBox="0 0 24 24"><path d="M21 8v13H3V8M1 3h22v5H1zM10 12h4"/></svg> Pacote Completo de Export (.zip)</button>
               <button type="button" class="btn btn-accent" id="btnGoogleDoc" onclick="exportGoogleDoc('definitivo')" title="Gera o Projeto Definitivo como Google Doc; o compartilhamento é escolhido no seletor ao lado"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13l3 3 4-4"/></svg> Google Doc (Definitivo)</button>
               <button type="button" class="btn btn-secondary" onclick="exportGoogleDoc('carta_consulta')" title="Gera a Carta Consulta como Google Doc; o compartilhamento é escolhido no seletor ao lado"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6"/></svg> Google Doc (Carta)</button>
-              <select id="googleDocShare" title="Compartilhamento do Google Doc gerado" style="font-size: 0.8rem;">
+              <select id="googleDocShare" title="Compartilhamento do Google Doc gerado" style="font-size: var(--text-sm);">
                 <option value="anyone_reader" selected>Link público: somente leitura</option>
                 <option value="anyone_writer">Link público: qualquer um EDITA</option>
                 <option value="restricted">Restrito à conta Google da equipe</option>
               </select>
-              <span id="googleDocStatus" style="font-size: 0.8rem; color: var(--muted);"></span>
+              <span id="googleDocStatus" style="font-size: var(--text-sm); color: var(--muted);"></span>
             </div>
             <div class="doc-actions" style="margin-top: 0.75rem; align-items: center;">
               <button type="button" class="btn btn-accent" id="btnCheckoutTaxa" onclick="checkoutTaxaElaboracao()" title="Checkout Mercado Pago da taxa de elaboração (2% do financiamento — item custo_projeto_total do cálculo)"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M9 21v-6h6v6"/></svg> Pagar Taxa de Elaboração (Mercado Pago)</button>
-              <span id="checkoutTaxaStatus" style="font-size: 0.8rem; color: var(--muted);"></span>
+              <span id="checkoutTaxaStatus" style="font-size: var(--text-sm); color: var(--muted);"></span>
             </div>
           </div>
 
@@ -3478,7 +3478,7 @@
             <div id="wizNextSteps"></div>
 
             <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; margin-bottom: 0.25rem;">
-              <button type="submit" class="btn btn-accent" id="btnSubmit" style="font-size: 1rem; padding: 0.75rem 1.4rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Recalcular Viabilidade (Módulos 1 a 9)</button>
+              <button type="submit" class="btn btn-accent" id="btnSubmit" style="font-size: var(--text-md); padding: 0.75rem 1.4rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Recalcular Viabilidade (Módulos 1 a 9)</button>
               <button type="button" class="btn btn-primary" onclick="exportXLSXFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20h16M8 16v-6m4 6V8m4 8v-4"/></svg> Exportar Planilha Excel (.xlsx)</button>
               <button type="button" class="btn btn-secondary" onclick="exportEFNOFromSimulator()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg> Exportar mapa e-FNO (interno)</button>
               <button type="button" class="btn btn-secondary" onclick="viewInCytoscape()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-2.5 0a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M12 3v4m0 10v4M3 12h4m10 0h4M5.5 5.5l2.8 2.8m7.4 7.4l2.8 2.8m0-13l-2.8 2.8M8.3 15.7l-2.8 2.8"/></svg> Ver Dependências</button>
@@ -3496,12 +3496,12 @@
         <!-- CONSOLE DE EXECUÇÃO E AUDITORIA EM TEMPO REAL (TRANSPARÊNCIA TOTAL BANCÁRIA) -->
         <div id="auditLogBox" style="background: #123638; border: 1px solid #C7C3B4; border-radius: var(--radius-sm); padding: 1rem; margin-top: 1rem; margin-bottom: 1.5rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
-            <div style="font-size: 0.82rem; font-weight: 700; color: #e9c568; text-transform: uppercase;">
+            <div style="font-size: var(--text-sm); font-weight: 700; color: #e9c568; text-transform: uppercase;">
               <svg class="ico" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5zM9 12l2 2 4-4"/></svg> Trilha de Execução e Auditoria do Cálculo
             </div>
-            <span class="badge" style="background: rgba(169, 191, 132, 0.15); color: #a9bf84; margin: 0; font-size: 0.72rem;">100% Determinístico &bull; Centavo a Centavo</span>
+            <span class="badge" style="background: rgba(169, 191, 132, 0.15); color: #a9bf84; margin: 0; font-size: var(--text-xs);">100% Determinístico &bull; Centavo a Centavo</span>
           </div>
-          <div id="auditLogLines" style="font-family: var(--font-mono); font-size: 0.82rem; color: #cdc3a3; line-height: 1.6; max-height: 160px; overflow-y: auto;">
+          <div id="auditLogLines" style="font-family: var(--font-mono); font-size: var(--text-sm); color: #cdc3a3; line-height: 1.6; max-height: 160px; overflow-y: auto;">
             <div style="color: #8fc3c7;">[Sistema Inicializado] Aguardando acionamento do motor de viabilidade...</div>
           </div>
         </div>
@@ -3514,7 +3514,7 @@
             <strong>Fundo Competente:</strong> <span id="enqFundo">FNO (Banco da Amazônia)</span> &bull; 
             <strong>Porte:</strong> <span id="enqPorte">EPP</span> &bull; 
             <strong>Invariante Usos == Fontes:</strong> <span id="enqInvariante" style="color: var(--accent); font-weight: bold;">— (aguardando cálculo)</span>
-            <div id="enqCapaLine" style="margin-top: 0.35rem; font-size: 0.8rem; color: var(--text-muted);"></div>
+            <div id="enqCapaLine" style="margin-top: 0.35rem; font-size: var(--text-sm); color: var(--text-muted);"></div>
           </div>
 
           <div class="info-box" id="regionalPolicyBox" style="background: var(--areia); border-color: rgba(46, 111, 64, 0.3); color: #2A6239; margin-bottom: 1.5rem;">
@@ -3522,7 +3522,7 @@
               <strong><svg class="ico" viewBox="0 0 24 24"><path d="M4 9l8-6 8 6M5 9v9m14-9v9M3 18h18M8 11v5m4-5v5m4-5v5"/></svg> Enquadramento PNDR &amp; Tocantins 2045:</strong>
               <span id="policyScoreBadge" class="badge" style="background: var(--areia); color: #2A6239; margin: 0;">Índice interno TrioVia: —/100 (sem valor oficial)</span>
             </div>
-            <div id="policyDetailsText" style="font-size: 0.84rem; color: #4A443A; line-height: 1.5;"></div>
+            <div id="policyDetailsText" style="font-size: var(--text-sm); color: #4A443A; line-height: 1.5;"></div>
           </div>
 
           <!-- MÓDULO 6: DEMONSTRAÇÃO DO RESULTADO DO EXERCÍCIO (DRE 6 ANOS) -->
@@ -3550,7 +3550,7 @@
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-              <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">Projeção contábil e fiscal de 6 anos com apuração de Receita Líquida, CPV, EBITDA, Depreciação Fiscal (IN RFB 1.700) e Lucro Líquido:</p>
+              <p style="font-size: var(--text-sm); color: var(--text-muted); margin: 0;">Projeção contábil e fiscal de 6 anos com apuração de Receita Líquida, CPV, EBITDA, Depreciação Fiscal (IN RFB 1.700) e Lucro Líquido:</p>
             </div>
             <div id="statementViewDRE" style="overflow-x: auto;">
               <div class="dto-state">
@@ -3593,7 +3593,7 @@
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-              <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">Cálculo do ciclo financeiro, giro próprio e financiamento associado FNO garantindo equilíbrio centesimal exato:</p>
+              <p style="font-size: var(--text-sm); color: var(--text-muted); margin: 0;">Cálculo do ciclo financeiro, giro próprio e financiamento associado FNO garantindo equilíbrio centesimal exato:</p>
             </div>
             <div id="statementViewUsosFontes">
               <div class="dto-state">
@@ -3637,8 +3637,8 @@
             </div>
 
             <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem; flex-wrap: wrap;">
-              <button type="button" class="btn btn-secondary active" id="btnTabFC" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="switchStatementsTab('fc')"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2v20M17 6.5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6.5"/></svg> Fluxo de Caixa Livre (6 Anos)</button>
-              <button type="button" class="btn btn-secondary" id="btnTabDivida" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="switchStatementsTab('divida')"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> Cronograma da Dívida (Amortização + Juros)</button>
+              <button type="button" class="btn btn-secondary active" id="btnTabFC" style="padding: 0.35rem 0.75rem; font-size: var(--text-sm);" onclick="switchStatementsTab('fc')"><svg class="ico" viewBox="0 0 24 24"><path d="M12 2v20M17 6.5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6.5"/></svg> Fluxo de Caixa Livre (6 Anos)</button>
+              <button type="button" class="btn btn-secondary" id="btnTabDivida" style="padding: 0.35rem 0.75rem; font-size: var(--text-sm);" onclick="switchStatementsTab('divida')"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> Cronograma da Dívida (Amortização + Juros)</button>
             </div>
             <div id="statementViewFC" style="overflow-x: auto;">
               <div class="dto-state">
@@ -3681,7 +3681,7 @@
               </div>
             </div>
 
-            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.75rem;">Métricas centrais desta leitura interna pré-protocolo:</p>
+            <p style="font-size: var(--text-sm); color: var(--text-muted); margin-bottom: 0.75rem;">Métricas centrais desta leitura interna pré-protocolo:</p>
             
             <div class="kpi-grid">
               <div class="kpi-card">
@@ -3818,7 +3818,7 @@
 
           <!-- DOSSIÊS E RELATÓRIOS OFICIAIS EXPORTÁVEIS (movidos para a etapa Documentos do wizard) -->
           <div class="doc-actions" style="margin-top: 1.5rem; align-items: center;">
-            <span style="font-size: 0.85rem; color: var(--muted);">Os arquivos de exportação (Carta Consulta, Projeto Definitivo, planilha recalculada pelo motor, pacote .zip e Google Doc) estão na etapa <b>5 — Documentos</b> do assistente acima.</span>
+            <span style="font-size: var(--text-sm); color: var(--muted);">Os arquivos de exportação (Carta Consulta, Projeto Definitivo, planilha recalculada pelo motor, pacote .zip e Google Doc) estão na etapa <b>5 — Documentos</b> do assistente acima.</span>
             <button type="button" class="btn btn-secondary" onclick="wizSetMode('guided'); wizGoTo(5);"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6"/></svg> Ir para Documentos</button>
           </div>
         </div>
@@ -3856,12 +3856,12 @@
              vazio honesto. A aba nunca fica em branco sem explicação. -->
         <div id="sheetTabStatus" role="status" aria-live="polite" style="display:none;"></div>
 
-        <h3 style="font-size: 1rem; color: var(--primary); margin: 1.25rem 0 0.5rem 0;"><svg class="ico" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg> Células-Âncora e Pontes Recalculadas pelo Motor</h3>
+        <h3 style="font-size: var(--text-md); color: var(--primary); margin: 1.25rem 0 0.5rem 0;"><svg class="ico" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg> Células-Âncora e Pontes Recalculadas pelo Motor</h3>
         <div id="anchorCardsGrid" class="grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 0.5rem; margin-bottom: 1.5rem;">
           <!-- Inserido dinamicamente via JS -->
         </div>
 
-        <h3 style="font-size: 1rem; color: var(--text); margin-bottom: 0.5rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M16 8l-2.5 5.5L8 16l2.5-5.5z"/></svg> Navegador das 14 Seções Verticais (Abas Conceituais)</h3>
+        <h3 style="font-size: var(--text-md); color: var(--text); margin-bottom: 0.5rem;"><svg class="ico" viewBox="0 0 24 24"><path d="M12 12m-9 0a9 9 0 1 0 18 0 9 9 0 1 0-18 0M16 8l-2.5 5.5L8 16l2.5-5.5z"/></svg> Navegador das 14 Seções Verticais (Abas Conceituais)</h3>
         <div id="sectionPills" style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.25rem;">
           <!-- Inserido dinamicamente via JS -->
         </div>
@@ -3899,7 +3899,7 @@
           <button class="btn btn-secondary" id="btnGraphFull" onclick="renderGraphView('full')"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg> Mapa Completo</button>
           <button class="btn btn-secondary" id="btnGraphGrouped" onclick="renderGraphView('grouped')"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg> Agrupar por Bloco</button>
           <input type="text" id="graphFilterInput" placeholder="Buscar (ex.: vpl, obras)" style="max-width: 250px;" oninput="filterGraphNodes()">
-          <span style="font-size: 0.8rem; color: var(--text-muted);">
+          <span style="font-size: var(--text-sm); color: var(--text-muted);">
             Legenda:
             <span class="legend-item" style="color: #1B4D4F;"><span class="legend-dot"></span>Entrada</span> |
             <span class="legend-item" style="color: #8a5c0e;"><span class="legend-dot"></span>Cálculo</span> |
@@ -3909,7 +3909,7 @@
           </span>
         </div>
 
-        <div id="traceBanner" style="display:none; background: rgba(29,78,137,0.08); border: 1px solid rgba(29,78,137,0.35); border-radius: var(--radius-sm); padding: 0.55rem 0.8rem; margin-bottom: 0.6rem; font-size: 0.84rem; color: var(--text);">
+        <div id="traceBanner" style="display:none; background: rgba(29,78,137,0.08); border: 1px solid rgba(29,78,137,0.35); border-radius: var(--radius-sm); padding: 0.55rem 0.8rem; margin-bottom: 0.6rem; font-size: var(--text-sm); color: var(--text);">
           <svg class="ico" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg>
           <strong>Explique este número:</strong> cadeia de cálculo a montante de <code id="traceBannerNode" style="font-weight:700;"></code> — <span id="traceBannerCount"></span>.
           <button type="button" class="btn btn-secondary btn-voltar" style="margin-left: 0.6rem;" onclick="exitTraceView()">Voltar para o mapa</button>
@@ -3958,7 +3958,7 @@
             </div>
             <div class="kpi-card">
               <div class="label">Variável Mais Elástica</div>
-              <div class="value warn" id="tornadoTopVar" style="font-size: 1.1rem;">—</div>
+              <div class="value warn" id="tornadoTopVar" style="font-size: var(--text-md);">—</div>
             </div>
           </div>
 
@@ -4021,7 +4021,7 @@
             </div>
           </div>
 
-          <h4 style="margin-top: 1rem; color: #4A443A; font-size: 0.95rem;" title="VPL — dinheiro que sobra: Quanto o projeto vale em dinheiro de hoje depois de pagar tudo — acima de zero, o negócio enriquece o dono.">Histograma de Frequências do VPL:</h4>
+          <h4 style="margin-top: 1rem; color: #4A443A; font-size: var(--text-base);" title="VPL — dinheiro que sobra: Quanto o projeto vale em dinheiro de hoje depois de pagar tudo — acima de zero, o negócio enriquece o dono.">Histograma de Frequências do VPL:</h4>
           <div class="hist-container" id="mcHistogram"></div>
         </div>
       </div>
@@ -4095,7 +4095,7 @@
         <!-- KPI BAR DINÂMICA DO OBSERVATÓRIO (6 KPIs · SPEC §4.2 · FILA-KPI-04) -->
         <div id="territorialSliceBanner" class="dto-slice-banner" role="status" aria-live="polite">
           <span id="territorialSliceText">Recorte: Estado inteiro (139 municípios)</span>
-          <button type="button" class="btn btn-secondary" onclick="resetTerritorialFiltersAndMap()" style="padding: 0.2rem 0.55rem; font-size: 0.72rem;">Limpar recorte</button>
+          <button type="button" class="btn btn-secondary" onclick="resetTerritorialFiltersAndMap()" style="padding: 0.2rem 0.55rem; font-size: var(--text-xs);">Limpar recorte</button>
         </div>
 
         <div id="territorialKpiGrid" class="kpi-grid" style="margin: 0.85rem 0;">
@@ -4484,8 +4484,8 @@
     <footer>
       <div class="motif-divider" aria-hidden="true" style="margin-bottom: 1.2rem;"></div>
       <p>Desenvolve TO &bull; TrioVia &bull; ferramenta de apoio à análise &bull; Tocantins 2045</p>
-      <p style="font-size: 0.78rem; margin-top: 0.4rem;">Feito no cerrado, para o cerrado — identidade Capim Dourado / Jalapão.</p>
-      <p style="font-size: 0.85rem; margin-top: 0.6rem;"><a href="/manual" style="color: inherit; text-decoration: underline;">Manual de uso da plataforma (ebook)</a></p>
+      <p style="font-size: var(--text-sm); margin-top: 0.4rem;">Feito no cerrado, para o cerrado — identidade Capim Dourado / Jalapão.</p>
+      <p style="font-size: var(--text-sm); margin-top: 0.6rem;"><a href="/manual" style="color: inherit; text-decoration: underline;">Manual de uso da plataforma (ebook)</a></p>
     </footer>
   </div>
 
@@ -5147,7 +5147,7 @@
       }
       if (status) {
         status.style.display = 'block';
-        status.innerHTML = '<div style="padding: 0.9rem 0; color: var(--text-muted); font-size: 0.9rem;">Carregando as 14 seções da planilha…</div>';
+        status.innerHTML = '<div style="padding: 0.9rem 0; color: var(--text-muted); font-size: var(--text-base);">Carregando as 14 seções da planilha…</div>';
       }
       try {
         const data = await parseJsonResponse(await fetch('/sheet-sections'));
@@ -5183,11 +5183,11 @@
           grid.innerHTML += html`
             <div class="card" style="padding: 0.85rem; cursor: pointer; border-left: 3px solid var(--primary);" onclick='selectSheetSection(${JSON.stringify(info.secao_id || '')})'>
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <code style="font-size: 1rem; font-weight: 700; color: var(--accent);">${cell}</code>
-                <span style="font-size: 0.72rem; color: var(--text-muted);">${rawHtml(info.status.includes('Corrigida') ? '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4m0 3h.01"/></svg> Anomalia Corrigida' : dtoIco('check-circle') + ' Recalculada')}</span>
+                <code style="font-size: var(--text-md); font-weight: 700; color: var(--accent);">${cell}</code>
+                <span style="font-size: var(--text-xs); color: var(--text-muted);">${rawHtml(info.status.includes('Corrigida') ? '<svg class="ico" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4m0 3h.01"/></svg> Anomalia Corrigida' : dtoIco('check-circle') + ' Recalculada')}</span>
               </div>
-              <div style="font-weight: 600; font-size: 0.85rem; margin-top: 0.3rem;">${info.nome}</div>
-              <p style="font-size: 0.78rem; margin-top: 0.25rem;">${info.papel}</p>
+              <div style="font-weight: 600; font-size: var(--text-sm); margin-top: 0.3rem;">${info.nome}</div>
+              <p style="font-size: var(--text-sm); margin-top: 0.25rem;">${info.papel}</p>
             </div>
           `;
         });
@@ -5201,7 +5201,7 @@
           const bg = isActive ? 'var(--primary)' : 'var(--card-bg)';
           const color = isActive ? '#fdf8ea' : 'var(--text)';
           pillsContainer.innerHTML += html`
-            <button class="btn" style="padding: 0.35rem 0.75rem; font-size: 0.82rem; background: ${bg}; color: ${color}; border: 1px solid var(--card-border);" onclick='selectSheetSection(${JSON.stringify(sec.id || '')})'>
+            <button class="btn" style="padding: 0.35rem 0.75rem; font-size: var(--text-sm); background: ${bg}; color: ${color}; border: 1px solid var(--card-border);" onclick='selectSheetSection(${JSON.stringify(sec.id || '')})'>
               ${sec.nome_aba_virtual}
             </button>
           `;
@@ -5236,27 +5236,27 @@
         <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.5rem;">
           <div>
             <span class="badge badge-primary">Seção ${sec.numero} de 14</span>
-            <span class="badge" style="background: rgba(109, 74, 134,0.15); color: #7d5a99;">Aba Virtual: ${sec.nome_aba_virtual}</span>
-            <h3 style="font-size: 1.3rem; color: var(--text); margin-top: 0.4rem;">${sec.titulo}</h3>
+            <span class="badge" style="background: var(--card-bg); color: var(--purple); border: 1px solid currentColor;">Aba Virtual: ${sec.nome_aba_virtual}</span>
+            <h3 style="font-size: var(--text-lg); color: var(--text); margin-top: 0.4rem;">${sec.titulo}</h3>
           </div>
           <div>
-            ${rawHtml(sec.celulas_ancora.map(c => html`<code style="font-size: 0.85rem; color: var(--accent); background: var(--bg-territorial); padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); margin-left: 0.25rem;">Âncora: ${c}</code>`).join(''))}
+            ${rawHtml(sec.celulas_ancora.map(c => html`<code style="font-size: var(--text-sm); color: var(--accent); background: var(--bg-territorial); padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); margin-left: 0.25rem;">Âncora: ${c}</code>`).join(''))}
           </div>
         </div>
-        <p style="color: var(--text-muted); margin-top: 0.6rem; font-size: 0.95rem;">${sec.descricao}</p>
+        <p style="color: var(--text-muted); margin-top: 0.6rem; font-size: var(--text-base);">${sec.descricao}</p>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1rem;">
           <div style="background: var(--bg-territorial); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--card-border);">
-            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--primary); font-weight: 700;">Inputs Humanos Requeridos (MVPS)</div>
-            <div style="margin-top: 0.4rem; font-size: 0.85rem;">
+            <div style="font-size: var(--text-xs); text-transform: uppercase; color: var(--primary); font-weight: 700;">Inputs Humanos Requeridos (MVPS)</div>
+            <div style="margin-top: 0.4rem; font-size: var(--text-sm);">
               ${rawHtml(sec.inputs_humanos_mvps.length > 0
                 ? sec.inputs_humanos_mvps.map(i => html`<span class="badge" style="background: var(--areia); color: #1B4D4F; font-family: monospace;">${i}</span>`).join(' ')
-                : '<span style="color: var(--text-muted); font-size: 0.8rem;">Nenhum (100% derivado do cálculo)</span>')}
+                : '<span style="color: var(--text-muted); font-size: var(--text-sm);">Nenhum (100% derivado do cálculo)</span>')}
             </div>
           </div>
           <div style="background: var(--bg-territorial); padding: 0.85rem; border-radius: var(--radius-sm); border: 1px solid var(--card-border);">
-            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--accent); font-weight: 700;">KPIs e Variáveis Produzidas</div>
-            <div style="margin-top: 0.4rem; font-size: 0.85rem;">
+            <div style="font-size: var(--text-xs); text-transform: uppercase; color: var(--accent); font-weight: 700;">KPIs e Variáveis Produzidas</div>
+            <div style="margin-top: 0.4rem; font-size: var(--text-sm);">
               ${rawHtml(sec.kpis_produzidos.map(k => html`<span class="badge" style="background: var(--areia); color: #2A6239; font-family: monospace;">${k}</span>`).join(' '))}
             </div>
           </div>
@@ -5313,7 +5313,7 @@
       const dre = data.dre_detalhada;
       const dreView = document.getElementById('statementViewDRE');
       if (dreView && dre) {
-        let h = html`<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+        let h = html`<table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm); text-align: right;">
           <thead>
             <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
               <th style="text-align: left; padding: 0.5rem;">Demonstração do Resultado (DRE)</th>
@@ -5350,7 +5350,7 @@
       const fc = data.fluxo_caixa_detalhado;
       const fcView = document.getElementById('statementViewFC');
       if (fcView && fc) {
-        let h = html`<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+        let h = html`<table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm); text-align: right;">
           <thead>
             <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
               <th style="text-align: left; padding: 0.5rem;">Fluxo de Caixa Livre Operacional</th>
@@ -5386,7 +5386,7 @@
       const div = data.cronograma_divida;
       const divView = document.getElementById('statementViewDivida');
       if (divView && div) {
-        let h = html`<table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+        let h = html`<table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm); text-align: right;">
           <thead>
             <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
               <th style="text-align: center; padding: 0.5rem;">Ano</th>
@@ -5434,8 +5434,8 @@
             .concat(Object.keys(fases).filter(k => ordemFases.indexOf(k) < 0));
           let totDes = 0, totJur = 0, totAmo = 0;
           let hM = html`<div style="margin-top: 1.25rem;">
-            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">Demonstrativo Mensal da Dívida — consolidado por fase (seção 3.1 do documento legado)</div>
-            <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+            <div style="font-size: var(--text-sm); font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">Demonstrativo Mensal da Dívida — consolidado por fase (seção 3.1 do documento legado)</div>
+            <table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm); text-align: right;">
               <thead>
                 <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
                   <th style="text-align: left; padding: 0.5rem;">Fase do Contrato</th>
@@ -5466,7 +5466,7 @@
               <td style="padding: 0.4rem 0.5rem;">${fmtBRL(totAmo)}</td>
             </tr>
           </tbody></table>
-          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.35rem;">Saldo devedor ao fim do mês 72: <strong style="color: ${saldoFinalMensal <= 0.01 ? '#2E6F40' : 'var(--warning)'};">${fmtBRL(saldoFinalMensal)}</strong></div>
+          <div style="font-size: var(--text-sm); color: var(--text-muted); margin-top: 0.35rem;">Saldo devedor ao fim do mês 72: <strong style="color: ${saldoFinalMensal <= 0.01 ? '#2E6F40' : 'var(--warning)'};">${fmtBRL(saldoFinalMensal)}</strong></div>
         </div>`;
           h += hM;
         }
@@ -5507,7 +5507,7 @@
             <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.85rem;">
               <span class="badge" style="${polStyle} margin: 0;" title="DSCR — folga de caixa p/ banco: Mesma métrica do ICSD em sigla internacional: quantas vezes o caixa anual cobre a parcela do financiamento.">DSCR mín. observado ${fmtNum(pol.dscr_minimo_observado)} (piso política ${fmtNum(pol.piso_dscr)})</span>
               ${rawHtml(basaBadge)}
-              <span style="font-size: 0.78rem; color: var(--text-muted);">${polNota}</span>
+              <span style="font-size: var(--text-sm); color: var(--text-muted);">${polNota}</span>
             </div>`;
         }
         solvView.innerHTML = html`
@@ -5519,22 +5519,22 @@
                 <button type="button" class="help-btn" onclick="toggleExplain('exp-icsd-solv')" title="O que é o ICSD?" aria-label="Ajuda: O que é o ICSD?" aria-expanded="false" aria-controls="exp-icsd-solv">!</button>
               </div>
               <div class="value ${solv.media_icsd >= (pol && pol.piso_dscr ? pol.piso_dscr : 1.3) ? '' : 'warn'}">${solv.media_icsd.toFixed(2)}x</div>
-              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Mínimo política: ${fmtNum(pol && pol.piso_dscr ? pol.piso_dscr : 1.3)}x · BASA: ICSD ${fmtNum(solv.dscr_minimo_basa_equivalente || 1.43)}x</div>
+              <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.3rem;">Mínimo política: ${fmtNum(pol && pol.piso_dscr ? pol.piso_dscr : 1.3)}x · BASA: ICSD ${fmtNum(solv.dscr_minimo_basa_equivalente || 1.43)}x</div>
             </div>
             <div class="kpi-card">
               <div class="label" title="O dinheiro que a operação gera por ano antes de pagar banco, imposto de renda e o desgaste das máquinas."><span class="pl-term">Caixa gerado pela operação</span> (margem EBITDA)</div>
               <div class="value blue">${solv.margem_ebitda_media_pct}%</div>
-              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Geração operacional / vendas</div>
+              <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.3rem;">Geração operacional / vendas</div>
             </div>
             <div class="kpi-card">
               <div class="label" title="Percentual das vendas que sobra como lucro depois de pagar todos os custos e impostos."><span class="pl-term">Lucro limpo sobre as vendas</span> (margem líquida)</div>
               <div class="value">${solv.margem_liquida_media_pct}%</div>
-              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Retorno líquido pós-tributos</div>
+              <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.3rem;">Retorno líquido pós-tributos</div>
             </div>
             <div class="kpi-card">
               <div class="label" title="Usos e Fontes — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">Resíduo Usos vs Fontes</div>
               <div class="value" style="color: #2A6239;">R$ 0,00</div>
-              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.3rem;">Balanço centesimal exato</div>
+              <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.3rem;">Balanço centesimal exato</div>
             </div>
           </div>
           <div id="exp-icsd-solv" class="explain-panel">
@@ -5570,7 +5570,7 @@
           .filter(k => (Number(catPre[k]) || 0) > 0)
           .map(k => `${rotuloPreOp[k] || k} ${fmtBRL(catPre[k])}`);
         const preOpHtml = partesPreOp.length
-          ? html`<div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 0.4rem; line-height: 1.5;">Inclui despesas pré-operacionais: ${partesPreOp.join(' &middot; ')}</div>`
+          ? html`<div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.4rem; line-height: 1.5;">Inclui despesas pré-operacionais: ${partesPreOp.join(' &middot; ')}</div>`
           : '';
         // Split realizado x a realizar (usos_fontes_split_realizado — investimento
         // já executado, ex.: terreno, vs. o que ainda será aplicado no projeto).
@@ -5611,16 +5611,16 @@
         ufView.innerHTML = html`
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem;">
             <div style="background: var(--bg-territorial); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--card-border);">
-              <h5 style="color: var(--primary); font-size: 0.95rem; margin-bottom: 0.75rem;" title="Usos — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">1. Aplicação de Recursos (USOS)</h5>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
+              <h5 style="color: var(--primary); font-size: var(--text-base); margin-bottom: 0.75rem;" title="Usos — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">1. Aplicação de Recursos (USOS)</h5>
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: var(--text-sm); border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <span>Investimento Fixo (Obras + Máq + Móv):</span>
                 <strong>${fmtBRL(data.resumo_investimento.inv_fixo_total_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: var(--text-sm); border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <span title="Capital de giro — dinheiro para girar: Recurso para pagar as contas do dia a dia (matéria-prima, salário, energia) até as vendas virarem caixa."><span class="pl-term">Dinheiro para girar</span> (capital de giro inicial + NCG):</span>
                 <strong>${fmtBRL(uf.usos_total_rs - data.resumo_investimento.inv_fixo_total_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: 0.95rem; font-weight: 700; color: var(--text); margin-top: 0.5rem; border-top: 2px solid var(--primary);">
+              <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: var(--text-base); font-weight: 700; color: var(--text); margin-top: 0.5rem; border-top: 2px solid var(--primary);">
                 <span>TOTAL DOS USOS:</span>
                 <span style="color: var(--primary);">${fmtBRL(uf.usos_total_rs)}</span>
               </div>
@@ -5628,26 +5628,26 @@
             </div>
 
             <div style="background: var(--bg-territorial); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--card-border);">
-              <h5 style="color: var(--accent); font-size: 0.95rem; margin-bottom: 0.75rem;" title="Fontes — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">2. Origem dos Recursos (FONTES)</h5>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
+              <h5 style="color: var(--accent); font-size: var(--text-base); margin-bottom: 0.75rem;" title="Fontes — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">2. Origem dos Recursos (FONTES)</h5>
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: var(--text-sm); border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <span title="FNO — crédito barato do governo: Linha de financiamento com juros subsidiados do governo federal para empresas da Amazônia Legal, operada pelo Banco da Amazônia.">Financiamento FNO (Banco da Amazônia):</span>
                 <strong>${fmtBRL(uf.financiamento_fomento_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: var(--text-sm); border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <span>Capital Próprio do Proponente:</span>
                 <strong>${fmtBRL(uf.recursos_proprios_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: 0.85rem; border-bottom: 1px solid rgba(43,36,24,0.05);">
+              <div style="display: flex; justify-content: space-between; padding: 0.3rem 0; font-size: var(--text-sm); border-bottom: 1px solid rgba(43,36,24,0.05);">
                 <span>Crédito de Terceiros / Fornecedores:</span>
                 <strong>${fmtBRL(uf.recursos_terceiros_giro_rs)}</strong>
               </div>
-              <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: 0.95rem; font-weight: 700; color: var(--text); margin-top: 0.5rem; border-top: 2px solid var(--accent);">
+              <div style="display: flex; justify-content: space-between; padding: 0.5rem 0; font-size: var(--text-base); font-weight: 700; color: var(--text); margin-top: 0.5rem; border-top: 2px solid var(--accent);">
                 <span>TOTAL DAS FONTES:</span>
                 <span style="color: var(--accent);">${fmtBRL(uf.fontes_total_rs)}</span>
               </div>
             </div>
           </div>
-          <div style="margin-top: 1rem; text-align: center; font-size: 0.85rem; color: #2A6239; font-weight: 600;">
+          <div style="margin-top: 1rem; text-align: center; font-size: var(--text-sm); color: #2A6239; font-weight: 600;">
             ${dtoIco('check-circle')} Balanço Fechado: Total de Usos (${fmtBRL(uf.usos_total_rs)}) ≡ Total de Fontes (${fmtBRL(uf.fontes_total_rs)}) &bull; Resíduo: R$ 0,00
           </div>
           ${rawHtml(splitHtml)}
@@ -5664,7 +5664,7 @@
 
         // AUD-MET-13: alertas metodológicos de TIR indefinida/ambígua e payback não alcançado.
         (Array.isArray(indAv.alertas_viabilidade) ? indAv.alertas_viabilidade : []).forEach(a => {
-          hA += html`<div style="padding:0.55rem 0.8rem; margin:0 0 0.6rem 0; border-left:4px solid var(--warning); background:rgba(217,119,6,0.07); border-radius: var(--radius-sm); font-size:0.8rem; color:var(--text);">${dtoIco('alert')} ${escapeHtml(a)}</div>`;
+          hA += html`<div style="padding:0.55rem 0.8rem; margin:0 0 0.6rem 0; border-left:4px solid var(--warning); background:rgba(217,119,6,0.07); border-radius: var(--radius-sm); font-size: var(--text-sm); color:var(--text);">${dtoIco('alert')} ${escapeHtml(a)}</div>`;
         });
 
         // TIR do projeto (desalavancada, FCFF) × TIR do acionista (alavancada, FCFE) — metodologia UNIDO/COMFAR.
@@ -5674,12 +5674,12 @@
               <div class="kpi-card">
                 <div class="label" title="Rentabilidade do empreendimento: Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação.">TIR do Projeto &mdash; desalavancada (FCFF)</div>
                 <div class="value blue">${fmtPct(indAv.tir_projeto_fcff_pct)}</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">retorno do empreendimento antes do serviço da dívida</div>
+                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">retorno do empreendimento antes do serviço da dívida</div>
               </div>
               <div class="kpi-card">
                 <div class="label" title="Rentabilidade do acionista: Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação.">TIR do Acionista &mdash; alavancada (FCFE)</div>
                 <div class="value">${fmtPct(indAv.tir_acionista_fcfe_pct)}</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">retorno sobre o capital próprio aportado</div>
+                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">retorno sobre o capital próprio aportado</div>
               </div>
             </div>`;
         }
@@ -5692,7 +5692,7 @@
               <div class="kpi-card">
                 <div class="label" title="Taxa Interna de Retorno Modificada (TIRM/MIRR): rentabilidade assumindo reinvestimento dos fluxos positivos e financiamento dos negativos à TMA — métrica bancária canônica para fluxos não convencionais.">TIRM (MIRR) &mdash; métrica canônica</div>
                 <div class="value blue">${fmtPct(indAv.tir_modificada_6_anos_pct)}</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">taxa de financiamento e reinvestimento = TMA${indAv.tir_status === 'multiplas_raizes' ? ' • TIR ambígua — decisão pela TIRM e pelo VPL' : ''}</div>
+                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">taxa de financiamento e reinvestimento = TMA${indAv.tir_status === 'multiplas_raizes' ? ' • TIR ambígua — decisão pela TIRM e pelo VPL' : ''}</div>
               </div>
             </div>`;
         }
@@ -5701,9 +5701,9 @@
         const tirH = Array.isArray(indAv.tir_por_horizonte) ? indAv.tir_por_horizonte : [];
         if (tirH.length) {
           hA += html`
-            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 0.5rem 0 0.4rem 0;" title="Rentabilidade (TIR): Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação.">Rentabilidade (TIR) por Horizonte de Análise</div>
+            <div style="font-size: var(--text-sm); font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 0.5rem 0 0.4rem 0;" title="Rentabilidade (TIR): Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação.">Rentabilidade (TIR) por Horizonte de Análise</div>
             <div style="overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+            <table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm); text-align: right;">
               <thead>
                 <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
                   <th style="text-align: left; padding: 0.5rem;">Horizonte</th>
@@ -5743,9 +5743,9 @@
           .concat(Object.keys(est).filter(k => ordemEst.indexOf(k) < 0));
         if (estKeys.length) {
           hA += html`
-            <div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 1rem 0 0.4rem 0;">Cenários de Estresse (choques determinísticos sobre o cálculo completo)</div>
+            <div style="font-size: var(--text-sm); font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin: 1rem 0 0.4rem 0;">Cenários de Estresse (choques determinísticos sobre o cálculo completo)</div>
             <div style="overflow-x: auto;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: right;">
+            <table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm); text-align: right;">
               <thead>
                 <tr style="border-bottom: 2px solid var(--card-border); color: var(--text);">
                   <th style="text-align: left; padding: 0.5rem;">Cenário</th>
@@ -5908,12 +5908,12 @@
                 <div class="kpi-card">
                   <div class="label">Mão de Obra Direta (MOD) — anual</div>
                   <div class="value blue">${fmtBRL(modAnual)}</div>
-                  <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">produção (13 salários/ano)</div>
+                  <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">produção (13 salários/ano)</div>
                 </div>
                 <div class="kpi-card">
                   <div class="label">Mão de Obra Indireta (MOI) — anual</div>
                   <div class="value">${fmtBRL(moiAnual)}</div>
-                  <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">apoio/administrativo (13 salários/ano)</div>
+                  <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">apoio/administrativo (13 salários/ano)</div>
                 </div>
               </div>`;
             if (itensPes.length) {
@@ -6084,17 +6084,17 @@
               <div class="kpi-card">
                 <div class="label" title="TMA — taxa mínima de comparação: Taxa de referência para comparar o projeto — se render menos que ela, melhor deixar o dinheiro aplicado."><span class="pl-term">Taxa mínima de comparação</span> (TMA efetiva)</div>
                 <div class="value blue">${fmtPct((Number(aud.tma_efetiva_aa) || 0) * 100)}</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">${rotuloTma[aud.metodo_tma] || aud.metodo_tma}</div>
+                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">${rotuloTma[aud.metodo_tma] || aud.metodo_tma}</div>
               </div>
               <div class="kpi-card">
                 <div class="label">Custo do Capital Próprio (a.a.)</div>
                 <div class="value">${fmtPct((Number(cc.custo_equity_anual) || 0) * 100)}</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">peso equity ${fmtPct((Number(cc.peso_equity) || 0) * 100, 1)}</div>
+                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">peso equity ${fmtPct((Number(cc.peso_equity) || 0) * 100, 1)}</div>
               </div>
               <div class="kpi-card">
                 <div class="label">Custo da Dívida pós-Imposto (a.a.)</div>
                 <div class="value warn">${fmtPct((Number(cc.custo_divida_pos_imposto_aa) || 0) * 100)}</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">peso dívida ${fmtPct((Number(cc.peso_divida) || 0) * 100, 1)}</div>
+                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">peso dívida ${fmtPct((Number(cc.peso_divida) || 0) * 100, 1)}</div>
               </div>
             </div>
             <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.75rem;">${rawHtml(convHtml)}
@@ -6136,7 +6136,7 @@
           ];
           const nAnosR = Math.max(0, ...linhasReg.map(([k]) => Array.isArray(reg[k]) ? reg[k].length : 0));
           if (nAnosR > 0) {
-            hR = html`<div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">IRPJ + CSLL por regime estatutário &mdash; carga anual comparada</div>
+            hR = html`<div style="font-size: var(--text-sm); font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">IRPJ + CSLL por regime estatutário &mdash; carga anual comparada</div>
             <div style="overflow-x: auto;">
             <table class="disc-table" style="text-align: right;">
               <thead>
@@ -6155,7 +6155,7 @@
                 : (efetivo ? 'font-weight: 700; background: rgba(43,36,24,0.02);' : '');
               const fmt = tipo === 'pct' ? (v) => fmtPct(v) : (v) => fmtBRL(v);
               hR += html`<tr style="${estilo}">
-                <td style="text-align: left;">${rotulo}${rawHtml(selecionada ? ' <span class="badge" style="margin: 0 0 0 0.3rem; background: var(--areia); color: #2A6239; font-size: 0.65rem;">em uso</span>' : '')}</td>
+                <td style="text-align: left;">${rotulo}${rawHtml(selecionada ? ' <span class="badge" style="margin: 0 0 0 0.3rem; background: var(--areia); color: #2A6239; font-size: var(--text-xs);">em uso</span>' : '')}</td>
                 ${rawHtml(Array.from({ length: nAnosR }, (_, i) => html`<td style="text-align: right;">${serie[i] !== undefined ? fmt(serie[i]) : '—'}</td>`).join(''))}
               </tr>`;
             });
@@ -6179,27 +6179,27 @@
           const cesta = !!ref.produto_cesta_basica_nacional;
           const crono = Array.isArray(ref.cronograma_transicao) ? ref.cronograma_transicao : [];
           const fontes = Array.isArray(ref.fontes_primarias) ? ref.fontes_primarias : [];
-          hF = html`<div style="font-size: 0.8rem; font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">Reforma Tributária do Consumo &mdash; sistema atual vs. IVA dual (IBS + CBS)</div>
+          hF = html`<div style="font-size: var(--text-sm); font-weight: 700; color: var(--text); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 0.4rem;">Reforma Tributária do Consumo &mdash; sistema atual vs. IVA dual (IBS + CBS)</div>
           <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 0;">
             <div class="kpi-card">
               <div class="label">Carga Atual sobre a ROB</div>
               <div class="value blue">${fmtPct(ref.carga_consumo_atual_pct_rob)}</div>
-              <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">ICMS + PIS/COFINS médio das deduções</div>
+              <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">ICMS + PIS/COFINS médio das deduções</div>
             </div>
             <div class="kpi-card">
               <div class="label">Carga IVA Dual Estimada</div>
               <div class="value ${cesta ? '' : 'warn'}">${fmtPct(ref.carga_iva_dual_estimada_pct)}</div>
-              <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">${cesta ? 'alíquota zero — Cesta Básica Nacional' : 'alíquota de referência estimada'}</div>
+              <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">${cesta ? 'alíquota zero — Cesta Básica Nacional' : 'alíquota de referência estimada'}</div>
             </div>
             <div class="kpi-card">
               <div class="label">Impacto na Dedução</div>
               <div class="value" style="color: ${(Number(ref.impacto_estimado_na_deducao_pct) || 0) <= 0 ? '#2E6F40' : 'var(--danger)'};">${fmtPct(ref.impacto_estimado_na_deducao_pct, 1)} p.p.</div>
-              <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">variação da carga sobre vendas pós-2033</div>
+              <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">variação da carga sobre vendas pós-2033</div>
             </div>
             <div class="kpi-card">
               <div class="label">Trava Legal do IVA</div>
               <div class="value purple">${fmtPct(aliStatus.trava_legal_pct, 1)}</div>
-              <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">${aliStatus.aliquota_oficial_fixada ? 'alíquota oficial fixada' : 'alíquota de referência ainda não fixada'}</div>
+              <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.2rem;">${aliStatus.aliquota_oficial_fixada ? 'alíquota oficial fixada' : 'alíquota de referência ainda não fixada'}</div>
             </div>
           </div>`;
           if (crono.length) {
@@ -6236,7 +6236,7 @@
               <span>Fontes Primárias Oficiais</span>
               <span class="disc-hint">${fontes.length} referências legislativas e técnicas</span>
             </summary>
-            <ul style="margin: 0.5rem 0 0 1.1rem; font-size: 0.82rem; color: var(--text-muted); line-height: 1.7;">` +
+            <ul style="margin: 0.5rem 0 0 1.1rem; font-size: var(--text-sm); color: var(--text-muted); line-height: 1.7;">` +
             fontes.map(f => html`<li><a href="${_safeHref(f.url || '#')}" target="_blank" rel="noopener" style="color: var(--primary);">${f.nome || f.url}</a>${rawHtml(f.orgao ? html` <span style="color: var(--text-muted);">— ${f.orgao}</span>` : '')}</li>`).join('') +
             html`</ul></details>`;
           }
@@ -6251,7 +6251,7 @@
               <span>Motor de referência do Fisco — ${rtcPortaria.titulo || 'Portaria Cotec nº 342/2026'}</span>
               <span class="disc-hint">${rtcComps.length} repositórios oficiais (MIT) com hash de verificação</span>
             </summary>
-            <ul style="margin: 0.5rem 0 0 1.1rem; font-size: 0.82rem; color: var(--text-muted); line-height: 1.7;">` +
+            <ul style="margin: 0.5rem 0 0 1.1rem; font-size: var(--text-sm); color: var(--text-muted); line-height: 1.7;">` +
             rtcComps.map(c => html`<li><a href="${_safeHref(c.url || '#')}" target="_blank" rel="noopener" style="color: var(--primary);">${c.repositorio || c.nome}</a> <span style="color: var(--text-muted);">v${c.versao || '—'} · commit ${c.sha1_commit || '—'}${c.em_escopo === false ? ' · fora de escopo' : ''}</span></li>`).join('') +
             html`</ul>
             <p class="disc-note" style="margin-top: 0.4rem;"><strong>Verificação:</strong> ${rtcFonte.verificacao || ''}</p>` +
@@ -6858,7 +6858,7 @@
           contAlert.innerHTML = html`<strong>Atenção — parâmetros do modelo "Charque (kg)" pendentes de confirmação
             (produto: ${cont.produto_projeto || 'não informado'}):</strong>
             <ul style="margin: 0.4rem 0 0.2rem 1.1rem; padding: 0;">${rawHtml(lista)}</ul>
-            <div style="font-size: 0.78rem;">${cont.recomendacao || ''}</div>`;
+            <div style="font-size: var(--text-sm);">${cont.recomendacao || ''}</div>`;
           contAlert.style.display = 'block';
         } else {
           contAlert.style.display = 'none';
@@ -7159,19 +7159,19 @@
       ].map(([nome, ok, val]) => html`
         <div class="kpi-card" style="min-width: 150px;">
           <div class="label">${nome}</div>
-          <div class="value ${ok ? '' : 'warn'}" style="font-size: 1.1rem;">${val}</div>
+          <div class="value ${ok ? '' : 'warn'}" style="font-size: var(--text-md);">${val}</div>
         </div>`).join('');
 
       box.innerHTML = html`
         <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.4rem;">
-          <span class="badge ${cls}" style="font-size:0.9rem; padding:0.4rem 0.8rem;">${verdicto}</span>
+          <span class="badge ${cls}" style="font-size: var(--text-base); padding:0.4rem 0.8rem;">${verdicto}</span>
         </div>
         <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.5rem;">${rawHtml(gates)}</div>
         <div class="doc-section-title">1. Identificação do proponente</div>${rawHtml(s1)}
         <div class="doc-section-title">2. Do empreendimento</div>${rawHtml(s2)}
         <div class="doc-section-title">3. Financeiro e garantias</div>${rawHtml(s3)}
         <div class="doc-section-title">4. Enquadramento nas linhas de crédito</div>${rawHtml(s4)}
-        <p style="margin-top:0.8rem; font-size:0.78rem; color:var(--text-muted);">Checklist gerado automaticamente a partir da avaliação do projeto. Documentos externos (certidões, licenças, matrículas) devem ser providenciados pelo proponente junto aos órgãos competentes antes da contratação.</p>`;
+        <p style="margin-top:0.8rem; font-size: var(--text-sm); color:var(--text-muted);">Checklist gerado automaticamente a partir da avaliação do projeto. Documentos externos (certidões, licenças, matrículas) devem ser providenciados pelo proponente junto aos órgãos competentes antes da contratação.</p>`;
 
       // Documentos bloqueantes de protocolo por linha elegível (base oficial do servidor)
       loadProtocoloChecklists(linhasEl);
@@ -7238,7 +7238,7 @@
             const label = {carta_consulta_html:'Carta Consulta (HTML)', carta_consulta_pdf:'Carta Consulta (PDF)',
               projeto_definitivo_html:'Projeto Definitivo (HTML)', projeto_definitivo_pdf:'Projeto Definitivo (PDF)',
               apresentacao_pptx:'Apresentação Bancária (PPTX)'}[k] || k;
-            return html`<a href="${_safeHref(url)}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:0.35rem 0.7rem; font-size:0.78rem;">${dtoIco('download')} ${label}</a>`;
+            return html`<a href="${_safeHref(url)}" target="_blank" rel="noopener" class="btn btn-secondary" style="padding:0.35rem 0.7rem; font-size: var(--text-sm);">${dtoIco('download')} ${label}</a>`;
           }).join(''))}
         </div>` : '';
 
@@ -7279,7 +7279,7 @@
           return html`<div class="doc-row" data-docid="${d.doc_id}" data-status="${d.status || 'pendente'}" data-bloqueante="${d.bloqueia_protocolo ? 1 : 0}">
             <span class="doc-badge">${rawHtml(_docStatusSel(d.doc_id, d.status || 'pendente', isPlat))}</span>
             <div style="flex:1;">
-              <div style="font-weight:600; font-size:0.84rem;">${d.doc} ${rawHtml(d.bloqueia_protocolo ? '<span class="badge badge-danger">BLOQUEANTE</span>' : '')}</div>
+              <div style="font-weight:600; font-size: var(--text-sm);">${d.doc} ${rawHtml(d.bloqueia_protocolo ? '<span class="badge badge-danger">BLOQUEANTE</span>' : '')}</div>
               <div class="doc-why">${d.fase} · ${d.orgao_emissor || '—'}</div>
               ${rawHtml(guiaHtml)}
             </div>
@@ -7356,7 +7356,7 @@
           <input id="loginSenha" aria-label="Senha" type="password" autocomplete="current-password" placeholder="Senha" style="flex:1; min-width:120px;">
           <button id="loginBtn" type="submit" class="btn btn-primary">Entrar →</button>
         </form>
-        <p id="loginErro" role="alert" style="display:none; color:var(--danger,#B3400F); font-size:0.82rem; margin:0.5rem 0 0;"></p>
+        <p id="loginErro" role="alert" style="display:none; color:var(--danger,#B3400F); font-size: var(--text-sm); margin:0.5rem 0 0;"></p>
       </div>`;
     }
 
@@ -7428,13 +7428,13 @@
           <thead><tr><th>Processo</th><th>Projeto</th><th>Status</th><th>Responsável</th><th>Destino</th><th>Atualizado</th><th></th></tr></thead>
           <tbody>${rawHtml(lista.map(p => html`<tr>
             <td><strong>${p.numero || '—'}</strong></td>
-            <td style="font-size:0.72rem;">${(p.project_id || '').slice(0, 8)}…</td>
+            <td style="font-size: var(--text-xs);">${(p.project_id || '').slice(0, 8)}…</td>
             <td><span class="proc-status-pill" data-status="${p.status}">${_PROC_STATUS[p.status] || p.status}</span></td>
             <td>${rawHtml(p.responsavel ? escapeHtml(p.responsavel) : html`<span class="badge badge-accent">${dtoIco('inbox')} na fila</span>`)}</td>
-            <td style="font-size:0.78rem;">${p.orgao_destino || '—'}</td>
-            <td style="font-size:0.74rem;">${(p.updated_at || '').slice(0, 16).replace('T', ' ')}</td>
-            <td><button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="filaAbrir(${JSON.stringify(p.id)})">abrir</button>
-              ${rawHtml(!p.responsavel ? html`<button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size:0.72rem;" onclick="procAssumir(${JSON.stringify(p.id)})">assumir</button>` : '')}</td>
+            <td style="font-size: var(--text-sm);">${p.orgao_destino || '—'}</td>
+            <td style="font-size: var(--text-xs);">${(p.updated_at || '').slice(0, 16).replace('T', ' ')}</td>
+            <td><button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size: var(--text-xs);" onclick="filaAbrir(${JSON.stringify(p.id)})">abrir</button>
+              ${rawHtml(!p.responsavel ? html`<button class="btn btn-secondary" style="padding:0.2rem 0.5rem; font-size: var(--text-xs);" onclick="procAssumir(${JSON.stringify(p.id)})">assumir</button>` : '')}</td>
           </tr>`).join(''))}</tbody></table>`
           : '<div class="proc-empty">Nenhum processo na fila. Abra um processo a partir do passo Protocolo de um projeto avaliado.</div>';
         const a = _auth();
@@ -7730,15 +7730,15 @@
       const pr = p.prontidao || {};
       const rz = pr.resumo || {};
       const prontidaoHtml = rz.total ? html`
-        <div class="proc-prontidao ${pr.pode_despachar ? 'ok' : 'pend'}" style="margin:0.5rem 0; padding:0.55rem 0.8rem; border-radius: var(--radius-sm); font-size:0.82rem; border:1px solid ${pr.pode_despachar ? 'var(--success,#1F7A44)' : 'var(--accent,#B3400F)'};">
+        <div class="proc-prontidao ${pr.pode_despachar ? 'ok' : 'pend'}" style="margin:0.5rem 0; padding:0.55rem 0.8rem; border-radius: var(--radius-sm); font-size: var(--text-sm); border:1px solid ${pr.pode_despachar ? 'var(--success,#1F7A44)' : 'var(--accent,#B3400F)'};">
           ${rawHtml(pr.pode_despachar
             ? html`${dtoIco('check-circle')} <strong>Dossiê apto a despacho</strong> — ${rz.pronto || 0}/${rz.total || 0} documentos prontos`
             : html`${dtoIco('hourglass')} <strong>${rz.bloqueantes_pendentes || 0} documento(s) bloqueante(s) pendente(s)</strong> — ${rz.pronto || 0}/${rz.total || 0} prontos · ${pr.docs_com_anexo || 0} com anexo vinculado`)}
-          ${rawHtml((pr.anexos_suspeitos || []).length ? html`<div style="margin-top:0.3rem; font-size:0.76rem; color:var(--danger,#B3400F);">${dtoIco('alert')} ${pr.anexos_suspeitos.length} anexo(s) com inconsistência apontada pela IA — revise antes do despacho</div>` : '')}
-          ${rawHtml((pr.bloqueantes_sem_anexo || []).length ? html`<div style="margin-top:0.3rem; font-size:0.76rem;">faltam anexar/verificar: ${pr.bloqueantes_sem_anexo.join(', ')}</div>` : '')}
+          ${rawHtml((pr.anexos_suspeitos || []).length ? html`<div style="margin-top:0.3rem; font-size: var(--text-xs); color:var(--danger,#B3400F);">${dtoIco('alert')} ${pr.anexos_suspeitos.length} anexo(s) com inconsistência apontada pela IA — revise antes do despacho</div>` : '')}
+          ${rawHtml((pr.bloqueantes_sem_anexo || []).length ? html`<div style="margin-top:0.3rem; font-size: var(--text-xs);">faltam anexar/verificar: ${pr.bloqueantes_sem_anexo.join(', ')}</div>` : '')}
         </div>` : '';
       const acaoHtml = (pr.proxima_acao || {}).texto
-        ? html`<div class="proc-acao" style="font-size:0.8rem; margin:0.4rem 0; color:var(--text-muted);">${dtoIco('chevron-right')} ${pr.proxima_acao.texto}</div>` : '';
+        ? html`<div class="proc-acao" style="font-size: var(--text-sm); margin:0.4rem 0; color:var(--text-muted);">${dtoIco('chevron-right')} ${pr.proxima_acao.texto}</div>` : '';
       const editForm = podeOperar ? html`
         <div class="proc-form">
           <input id="editResp" placeholder="Responsável" value="${p.responsavel || ''}" style="flex:1;">
@@ -7770,7 +7770,7 @@
           <input id="andTextoGestor" placeholder="Cole aqui o retorno do gestor para a IA interpretar…" style="flex:3;">
           <button class="btn btn-secondary" title="Classifica o retorno e sugere docs a reabrir" onclick="procInterpretar(${JSON.stringify(p.id)})">${dtoIco('bot')} interpretar</button>
         </div>
-        <div id="andInterpretacao" style="font-size:0.78rem;"></div>` : '';
+        <div id="andInterpretacao" style="font-size: var(--text-sm);"></div>` : '';
       const movHtml = movs.length ? movs.map(m => html`
         <div class="mov-item">
           <span class="mov-tipo" data-tipo="${m.tipo}">${_MOV_TIPO[m.tipo] || m.tipo}</span>
@@ -8067,7 +8067,7 @@
         html`<div class="memorial-secao" style="margin-top:0.5rem;">
           <h4>Passo ${a.ordem} — ${escapeHtml(a.entidade_competente)}</h4>
           <p class="proc-kv"><b>Onde ir:</b> ${escapeHtml(a.onde_ir)} · <b>Quem procurar:</b> ${escapeHtml(a.quem_procurar)}</p>
-          <p style="font-size:0.84rem;"><b>Demanda:</b> ${escapeHtml(a.demanda_a_resolver)}</p>
+          <p style="font-size: var(--text-sm);"><b>Demanda:</b> ${escapeHtml(a.demanda_a_resolver)}</p>
           <p class="proc-kv"><b>Saída exigida:</b> ${escapeHtml(a.comprovante_saida)}</p>
         </div>`
       ).join('');
@@ -8078,9 +8078,9 @@
         </div>
         <div class="memorial-secao">
           <h4>${dtoIco('worker')} Conformidade Trabalhista e Geração de Empregos (${trab.empregos_diretos_formais || 0} diretos + ${trab.empregos_indiretos_estimados_to1993 || 0} indiretos Matriz 1993)</h4>
-          <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${rawHtml(obsHtml)}</ul>
+          <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size: var(--text-sm);">${rawHtml(obsHtml)}</ul>
           <h4 style="margin-top:0.5rem;">${dtoIco('search')} Revisão Preventiva do Plano</h4>
-          <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size:0.84rem;">${rawHtml(revHtml)}</ul>
+          <ul style="margin:0.4rem 0; padding-left:1.2rem; font-size: var(--text-sm);">${rawHtml(revHtml)}</ul>
           ${rawHtml(sensHtml)}
           ${rawHtml(garHtml)}
           ${rawHtml(incHtml)}
@@ -8088,7 +8088,7 @@
           ${rawHtml(przHtml)}
         </div>
         ${rawHtml(agsHtml)}
-        ${rawHtml(d.resumo_whatsapp_portador ? html`<details style="margin-top:0.65rem;"><summary style="cursor:pointer; font-size:0.84rem; font-weight:600;">${dtoIco('whatsapp')} Resumo Mobile p/ WhatsApp do Portador</summary><pre style="white-space:pre-wrap; font-size:0.79rem; background:rgba(43,36,24,0.04); padding:0.65rem; border-radius: var(--radius-sm); margin-top:0.4rem;">${escapeHtml(d.resumo_whatsapp_portador)}</pre></details>` : '')}
+        ${rawHtml(d.resumo_whatsapp_portador ? html`<details style="margin-top:0.65rem;"><summary style="cursor:pointer; font-size: var(--text-sm); font-weight:600;">${dtoIco('whatsapp')} Resumo Mobile p/ WhatsApp do Portador</summary><pre style="white-space:pre-wrap; font-size: var(--text-sm); background:rgba(43,36,24,0.04); padding:0.65rem; border-radius: var(--radius-sm); margin-top:0.4rem;">${escapeHtml(d.resumo_whatsapp_portador)}</pre></details>` : '')}
       `;
     }
 
@@ -8321,9 +8321,9 @@
           const bloq = c.documentos.filter(d => d.bloqueia_protocolo);
           const outros = c.documentos.filter(d => !d.bloqueia_protocolo);
           const fontes = (c.fontes_oficiais || []).map(f => html`
-            <div style="padding:0.35rem 0.5rem; border-bottom:1px solid #eee0c0; font-size:0.8rem;">
+            <div style="padding:0.35rem 0.5rem; border-bottom:1px solid #eee0c0; font-size: var(--text-sm);">
               <a href="${_safeHref(f.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--primary); font-weight:600; text-decoration:none;">${f.titulo} ${dtoIco('external')}</a>
-              <span class="badge" style="font-size:0.68rem; margin-left:0.4rem;">${f.tipo}</span>
+              <span class="badge" style="font-size: var(--text-xs); margin-left:0.4rem;">${f.tipo}</span>
               ${rawHtml(f.contem ? html`<div style="color:var(--text-muted); margin-top:0.15rem;">${f.contem}</div>` : '')}
             </div>`).join('');
           const blocoFontes = fontes ? html`
@@ -8332,14 +8332,14 @@
           const linhaDoc = (d, bloqueante) => html`<tr>
             <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0;">${d.fase}</td>
             <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0;">${d.doc}</td>
-            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0; font-size:0.78rem;">${d.orgao_emissor || '—'}</td>
-            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0; font-size:0.78rem;">${d.base_legal || '—'}</td>
+            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0; font-size: var(--text-sm);">${d.orgao_emissor || '—'}</td>
+            <td style="padding:0.3rem 0.5rem; border-bottom:1px solid #eee0c0; font-size: var(--text-sm);">${d.base_legal || '—'}</td>
           </tr>`;
           return html`<details style="margin-top:0.6rem; border:1px solid var(--card-border); border-radius: var(--radius-sm); padding:0.5rem 0.8rem; background:var(--card-bg);">
             <summary style="cursor:pointer; font-weight:700;">${c.nome} — <span class="badge badge-danger">${bloq.length} docs bloqueantes</span> <span class="badge">${c.total_documentos} no total</span></summary>
-            <p style="font-size:0.8rem; color:var(--text-muted); margin:0.4rem 0;">Gestor: ${c.gestor}. Itens marcados como bloqueantes impedem o protocolo (fases de cadastro e projeto).</p>
-            <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
-              <thead><tr style="text-align:left; color:var(--text-muted); font-size:0.75rem;">
+            <p style="font-size: var(--text-sm); color:var(--text-muted); margin:0.4rem 0;">Gestor: ${c.gestor}. Itens marcados como bloqueantes impedem o protocolo (fases de cadastro e projeto).</p>
+            <table style="width:100%; border-collapse:collapse; font-size: var(--text-sm);">
+              <thead><tr style="text-align:left; color:var(--text-muted); font-size: var(--text-xs);">
                 <th style="padding:0.3rem 0.5rem;">Fase</th><th style="padding:0.3rem 0.5rem;">Documento</th><th style="padding:0.3rem 0.5rem;">Órgão</th><th style="padding:0.3rem 0.5rem;">Base legal</th>
               </tr></thead>
               <tbody>${rawHtml(bloq.map(d => linhaDoc(d, true)).join(''))}${rawHtml(outros.map(d => linhaDoc(d, false)).join(''))}</tbody>
@@ -8653,7 +8653,7 @@
         <div><strong>Valor:</strong> ${d.value}</div>
         <div><strong>Linhagem:</strong> ${anc.size - 1} ponto(s) a montante (${directIns} conexão(ões) direta(s))</div>
         <div style="margin-top: 0.55rem;">
-          <button type="button" class="btn btn-secondary" style="font-size: 0.8rem;" onclick="renderTraceView('${d.id}')"><svg class="ico" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg> Explique este número (rastrear origem)</button>
+          <button type="button" class="btn btn-secondary" style="font-size: var(--text-sm);" onclick="renderTraceView('${d.id}')"><svg class="ico" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg> Explique este número (rastrear origem)</button>
         </div>
       `;
     }
@@ -8890,7 +8890,7 @@
           const barCls = (b.faixa_inicio !== undefined && b.faixa_inicio < 0) ? 'hist-bar negativo' : 'hist-bar';
           histContainer.innerHTML += html`
             <div class="hist-col">
-              <div style="font-size: 0.7rem; color: var(--text); margin-bottom: 2px;">${b.frequencia}</div>
+              <div style="font-size: var(--text-xs); color: var(--text); margin-bottom: 2px;">${b.frequencia}</div>
               <div class="${barCls}" style="height: ${heightPct}%;"></div>
               <div class="hist-label">${fmtBRL(b.faixa_inicio).replace(',00', '')}</div>
             </div>
@@ -10491,7 +10491,7 @@
       const pid = parseInt(String(det.id_plano_acao), 10);
       const execTrigger = (Number.isFinite(pid) && pid > 0)
         ? html`<div class="opp-exec" style="margin-top: 0.35rem;">
-            <button type="button" title="Consultar empenhos e plano de trabalho no Transferegov" onclick="_carregarExecucao(${pid}, this)" style="background: none; border: none; padding: 0.15rem 0; cursor: pointer; font-size: 0.74rem; font-weight: 700; color: var(--primary);">${dtoIco('chevron-right')} Execução financeira</button>
+            <button type="button" title="Consultar empenhos e plano de trabalho no Transferegov" onclick="_carregarExecucao(${pid}, this)" style="background: none; border: none; padding: 0.15rem 0; cursor: pointer; font-size: var(--text-xs); font-weight: 700; color: var(--primary);">${dtoIco('chevron-right')} Execução financeira</button>
           </div>`
         : '';
       return rows + execTrigger;
@@ -10511,7 +10511,7 @@
     function _execucaoHTML(d) {
       if (!d || typeof d !== 'object' || !d.disponivel) {
         const erro = (d && d.erro)
-          ? html`<div style="font-size: 0.66rem; color: var(--text-muted);" title="${escapeHtml(d.erro)}">${escapeHtml(d.erro)}</div>`
+          ? html`<div style="font-size: var(--text-xs); color: var(--text-muted);" title="${escapeHtml(d.erro)}">${escapeHtml(d.erro)}</div>`
           : '';
         return html`<div style="color: var(--text-muted); padding: 0.3rem 0;">Execução ainda não disponível para este plano.${rawHtml(erro)}</div>`;
       }
@@ -10538,7 +10538,7 @@
         htmlFrag += html`<div style="color: var(--text-muted); padding: 0.15rem 0; font-style: italic;">Listagem parcial — demais empenhos no portal Transferegov.</div>`;
       }
       if (d.erro) {
-        htmlFrag += html`<div style="font-size: 0.66rem; color: var(--text-muted); padding-top: 0.15rem;" title="${escapeHtml(d.erro)}">${escapeHtml(d.erro)}</div>`;
+        htmlFrag += html`<div style="font-size: var(--text-xs); color: var(--text-muted); padding-top: 0.15rem;" title="${escapeHtml(d.erro)}">${escapeHtml(d.erro)}</div>`;
       }
       return htmlFrag + '</div>';
     }
@@ -10552,7 +10552,7 @@
         box.innerHTML = _execucaoHTML(data);
       } catch (e) {
         box.innerHTML = '<span style="color: var(--text-muted);">Falha ao consultar execução </span>'
-          + html`<button type="button" onclick="_carregarExecucao(${parseInt(String(idPlanoAcao), 10) || 0}, this)" style="background: none; border: none; padding: 0; cursor: pointer; font-size: 0.74rem; font-weight: 700; color: var(--primary);">tentar novamente</button>`;
+          + html`<button type="button" onclick="_carregarExecucao(${parseInt(String(idPlanoAcao), 10) || 0}, this)" style="background: none; border: none; padding: 0; cursor: pointer; font-size: var(--text-xs); font-weight: 700; color: var(--primary);">tentar novamente</button>`;
       }
     }
 
@@ -10725,8 +10725,8 @@
         htmlFrag += html`<h4 class="painel-sec">Programas estaduais e federais que valem para os 139 municípios (${estOpps.length})</h4>`;
         htmlFrag += estOpps.map(o => _oppCardHTML(o, true)).join('');
         htmlFrag += html`<div id="drawerBcbSicorBox" style="margin-top: 1rem; padding: 0.75rem; border: 1px solid var(--card-border); border-radius: var(--radius-sm); background: #fffdf6;">
-          <div style="font-size: 0.85rem; font-weight: 700; color: var(--text);">Crédito Rural Realizado (BCB MDCR/SICOR)</div>
-          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;">Consultando API OData do Banco Central para ${escapeHtml(nome)}…</div>
+          <div style="font-size: var(--text-sm); font-weight: 700; color: var(--text);">Crédito Rural Realizado (BCB MDCR/SICOR)</div>
+          <div style="font-size: var(--text-sm); color: var(--text-muted); margin-top: 0.25rem;">Consultando API OData do Banco Central para ${escapeHtml(nome)}…</div>
         </div>`;
 
         const roteado = data.fomento_roteado && Array.isArray(data.fomento_roteado.linhas_financeiras)
@@ -10735,13 +10735,13 @@
         if (roteado && (roteado.linhas_financeiras.length || (roteado.capacitacao_sistema_s || []).length)) {
           const allRoteado = [...roteado.linhas_financeiras, ...(roteado.capacitacao_sistema_s || [])].slice(0, 6);
           htmlFrag += html`<div style="margin-top: 1rem;">
-            <h4 style="color: var(--text); font-size: 0.92rem; margin-bottom: 0.45rem;">Fontes de Fomento Roteadas pela Vocação (${allRoteado.length}):</h4>
+            <h4 style="color: var(--text); font-size: var(--text-base); margin-bottom: 0.45rem;">Fontes de Fomento Roteadas pela Vocação (${allRoteado.length}):</h4>
             <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">`;
           allRoteado.forEach(rf => {
             const matchTags = (rf.vocacao_match || []).map(t => VOCACAO_TAG_LABELS[t] || t).join(', ');
             htmlFrag += html`<a href="${_safeHref(rf.url_oficial)}" target="_blank" rel="noopener noreferrer" class="card" style="flex: 1 1 240px; padding: 0.55rem 0.7rem; text-decoration: none; border: 1px solid var(--card-border); background: #fffdf6;">
-              <div style="font-size: 0.78rem; font-weight: 700; color: var(--primary);">${escapeHtml(rf.programa)}</div>
-              <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 0.15rem;">Match: ${matchTags || 'Geral'} · ${escapeHtml(rf.status)}</div>
+              <div style="font-size: var(--text-sm); font-weight: 700; color: var(--primary);">${escapeHtml(rf.programa)}</div>
+              <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.15rem;">Match: ${matchTags || 'Geral'} · ${escapeHtml(rf.status)}</div>
             </a>`;
           });
           htmlFrag += html`</div></div>`;
@@ -10758,8 +10758,8 @@
             if (!bcb || !bcb.disponivel) {
               const motivo = (bcb && bcb.erro) ? bcb.erro : 'fonte BCB OData indisponível';
               box.innerHTML = html`
-                <div style="font-size: 0.85rem; font-weight: 700; color: var(--text);">Crédito Rural Realizado (BCB MDCR/SICOR)</div>
-                <div style="font-size: 0.78rem; color: #9A3412; margin-top: 0.25rem;">Indicador BCB MDCR/SICOR indisponível no momento (${escapeHtml(motivo)}).</div>
+                <div style="font-size: var(--text-sm); font-weight: 700; color: var(--text);">Crédito Rural Realizado (BCB MDCR/SICOR)</div>
+                <div style="font-size: var(--text-sm); color: #9A3412; margin-top: 0.25rem;">Indicador BCB MDCR/SICOR indisponível no momento (${escapeHtml(motivo)}).</div>
               `;
               return;
             }
@@ -10769,21 +10769,21 @@
             const prods = (bcb.principais_produtos || []).map(p => `${p.produto} (${brl(p.valor_rs)})`).join(' · ') || 'Sem contratos no exercício';
             box.innerHTML = html`
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-                <span style="font-size: 0.85rem; font-weight: 700; color: var(--text);">Crédito Rural Realizado — BCB MDCR/SICOR (${escapeHtml(bcb.ano_referencia || '')})</span>
-                <span style="font-size: 0.72rem; color: var(--text-muted);">IBGE ${escapeHtml(bcb.codigo_ibge || '')}${bcb.stale_cache ? ' · cache' : ''}</span>
+                <span style="font-size: var(--text-sm); font-weight: 700; color: var(--text);">Crédito Rural Realizado — BCB MDCR/SICOR (${escapeHtml(bcb.ano_referencia || '')})</span>
+                <span style="font-size: var(--text-xs); color: var(--text-muted);">IBGE ${escapeHtml(bcb.codigo_ibge || '')}${bcb.stale_cache ? ' · cache' : ''}</span>
               </div>
-              <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.35rem; font-size: 0.8rem;">
+              <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.35rem; font-size: var(--text-sm);">
                 <span>Total: <strong>${brl(bcb.total_credito_rural_rs)}</strong></span>
                 <span>Custeio: <strong>${brl(bcb.total_custeio_rs)}</strong> (${bcb.qtd_registros_custeio || 0} reg.)</span>
                 <span>Investimento: <strong>${brl(bcb.total_investimento_rs)}</strong> (${bcb.qtd_registros_investimento || 0} reg.)</span>
               </div>
-              <div style="font-size: 0.74rem; color: #4A443A; margin-top: 0.25rem;">Principais produtos: ${prods}</div>
+              <div style="font-size: var(--text-xs); color: #4A443A; margin-top: 0.25rem;">Principais produtos: ${prods}</div>
             `;
           })
           .catch(() => {
             const box = document.getElementById('drawerBcbSicorBox');
             if (box) {
-              box.innerHTML = html`<div style="font-size: 0.85rem; font-weight: 700; color: var(--text);">Crédito Rural Realizado (BCB MDCR/SICOR)</div><div style="font-size: 0.78rem; color: #9A3412; margin-top: 0.25rem;">Fonte BCB MDCR/SICOR indisponível no momento.</div>`;
+              box.innerHTML = html`<div style="font-size: var(--text-sm); font-weight: 700; color: var(--text);">Crédito Rural Realizado (BCB MDCR/SICOR)</div><div style="font-size: var(--text-sm); color: #9A3412; margin-top: 0.25rem;">Fonte BCB MDCR/SICOR indisponível no momento.</div>`;
             }
           });
       } catch (err) {
@@ -12203,15 +12203,15 @@
 
       document.getElementById('trilhaKpis').innerHTML = html`
         <div class="kpi-card"><div class="label" title="Usos e Fontes — a balança: o que entra = o que sai: Tudo que será gasto no projeto (usos) tem que ser exatamente igual a tudo que entra de recurso (fontes).">Investimento total</div><div class="value purple">${fmtBRL(uf.usos_total_rs)}</div>
-          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">obras + máquinas + giro inicial</div></div>
+          <div style="font-size: var(--text-xs);color:var(--text-muted);margin-top:0.2rem;">obras + máquinas + giro inicial</div></div>
         <div class="kpi-card"><div class="label" title="FNO — crédito barato do governo: Linha de financiamento com juros subsidiados do governo federal para empresas da Amazônia Legal, operada pelo Banco da Amazônia."><span class="pl-term">Crédito barato do governo</span> (FNO estimado)</div><div class="value blue">${fmtBRL(uf.financiamento_fomento_rs)}</div>
-          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">Banco da Amazônia</div></div>
+          <div style="font-size: var(--text-xs);color:var(--text-muted);margin-top:0.2rem;">Banco da Amazônia</div></div>
         <div class="kpi-card"><div class="label" title="Quanto o projeto vale em dinheiro de hoje depois de pagar tudo — acima de zero, o negócio enriquece o dono."><span class="pl-term">Dinheiro que sobra</span> (VPL)</div><div class="value">${fmtBRL(vpl)}</div>
-          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">lucro em valor de hoje, a 12% a.a.</div></div>
+          <div style="font-size: var(--text-xs);color:var(--text-muted);margin-top:0.2rem;">lucro em valor de hoje, a 12% a.a.</div></div>
         <div class="kpi-card"><div class="label" title="Quanto o projeto rende por ano, em %, como se fosse a taxa de uma aplicação."><span class="pl-term">Rentabilidade</span> (TIR)</div><div class="value warn">${tir.toFixed(1)}% a.a.</div>
-          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">payback em ${payback.toFixed(1)} anos</div></div>
+          <div style="font-size: var(--text-xs);color:var(--text-muted);margin-top:0.2rem;">payback em ${payback.toFixed(1)} anos</div></div>
         <div class="kpi-card"><div class="label" title="Quantas vezes o caixa gerado no ano cobre a parcela do financiamento — o piso mínimo depende da linha de crédito."><span class="pl-term">Folga de caixa p/ banco</span> (ICSD)</div><div class="value ${icsd >= pisoTrilha ? '' : 'warn'}">${icsd ? icsd.toFixed(2) + 'x' : '—'}</div>
-          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem;">mínimo política: ${fmtNum(pisoTrilha)}x · BASA ${fmtNum(dscrBasaTrilha)}x</div></div>
+          <div style="font-size: var(--text-xs);color:var(--text-muted);margin-top:0.2rem;">mínimo política: ${fmtNum(pisoTrilha)}x · BASA ${fmtNum(dscrBasaTrilha)}x</div></div>
       `;
     }
 

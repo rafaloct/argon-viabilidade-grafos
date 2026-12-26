@@ -20,7 +20,7 @@ class _Moldura extends StatelessWidget {
       ExcludeSemantics(
         child: Text(
           rotulo,
-          style: sans(13.44, cor: Cerrado.textoSuave, peso: FontWeight.w600),
+          style: sans(14, cor: Cerrado.textoSuave, peso: FontWeight.w600),
         ),
       ),
       const SizedBox(height: 5.6),
@@ -33,7 +33,7 @@ class _Moldura extends StatelessWidget {
               TextSpan(
                 text: 'Por que perguntamos: ',
                 style: sans(
-                  11.84,
+                  12,
                   cor: Cerrado.solo,
                   peso: FontWeight.w700,
                   altura: 1.45,
@@ -42,7 +42,7 @@ class _Moldura extends StatelessWidget {
               TextSpan(text: porque),
             ],
           ),
-          style: sans(11.84, altura: 1.45),
+          style: sans(12, altura: 1.45),
         ),
       ],
     ],
@@ -77,10 +77,10 @@ class CampoTexto extends StatelessWidget {
       keyboardType: numerico
           ? const TextInputType.numberWithOptions(decimal: true)
           : null,
-      style: sans(14.72, cor: Cerrado.texto, altura: 1.25),
+      style: sans(15, cor: Cerrado.texto, altura: 1.25),
       decoration: InputDecoration(
         hintText: dica.isEmpty ? null : dica,
-        hintStyle: sans(13.6, cor: Cerrado.textoSuave, altura: 1.25),
+        hintStyle: sans(14, cor: Cerrado.textoSuave, altura: 1.25),
       ),
     ),
   );
@@ -119,7 +119,7 @@ class CampoLista extends StatelessWidget {
         contentPadding: EdgeInsets.symmetric(horizontal: 14),
       ),
       menuMaxHeight: 420,
-      style: sans(14.4, cor: Cerrado.texto, altura: 1.25),
+      style: sans(14, cor: Cerrado.texto, altura: 1.25),
       items: [
         for (final e in {
           ...opcoes,

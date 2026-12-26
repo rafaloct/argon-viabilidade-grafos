@@ -44,6 +44,20 @@ Widget _app(Widget corpo) => MaterialApp(
 );
 
 void main() {
+  test('letra sai de uma escala só, com piso de 12', () {
+    const escala = {12, 13, 14, 15, 16, 17, 19, 22, 24, 28, 34};
+    final fora = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      for (final m in RegExp(
+        r'\b(?:sans|cifra|titulo|mono)\(\s*(\d+(?:\.\d+)?)',
+      ).allMatches(f.readAsStringSync())) {
+        if (!escala.contains(num.parse(m[1]!))) fora.add('${f.path}: ${m[0]}');
+      }
+    }
+    expect(fora, isEmpty);
+  });
+
   test('texto tem contraste AA (4,5:1) em todos os fundos', () {
     void par(String nome, Color texto, Color fundo, double minimo) {
       final c = _contraste(texto, fundo);

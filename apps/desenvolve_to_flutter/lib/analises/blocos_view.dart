@@ -41,7 +41,7 @@ class BlocosView extends StatelessWidget {
             ListaSelos() => _ListaView(b),
             Secao() => Semantics(
               header: true,
-              child: Text(b.titulo, style: titulo(17.6, altura: 1.35)),
+              child: Text(b.titulo, style: titulo(17, altura: 1.35)),
             ),
           },
         ),
@@ -102,7 +102,7 @@ class CartoesView extends StatelessWidget {
       Text(
         k.rotulo,
         style: sans(
-          12.8,
+          13,
           cor: Cerrado.textoSuave,
           peso: FontWeight.w600,
           altura: 1.35,
@@ -133,7 +133,7 @@ class CartoesView extends StatelessWidget {
     ],
   );
 
-  Widget _apoio(Cartao k) => Text(k.apoio, style: sans(12.2, altura: 1.45));
+  Widget _apoio(Cartao k) => Text(k.apoio, style: sans(12, altura: 1.45));
 
   Widget _valor(Cartao k, double tamanho) =>
       Text(k.valor, style: cifra(tamanho, cor: corDoTom(k.tom)));
@@ -183,7 +183,7 @@ class TabelaView extends StatelessWidget {
                             i,
                             estreito,
                             sans(
-                              11.84,
+                              12,
                               cor: Cerrado.textoSuave,
                               peso: FontWeight.w700,
                               altura: 1.35,
@@ -207,7 +207,7 @@ class TabelaView extends StatelessWidget {
                               estreito,
                               i == 0 || _textual
                                   ? sans(
-                                      12.48,
+                                      13,
                                       altura: 1.4,
                                       cor: l.forte
                                           ? Cerrado.vereda
@@ -217,7 +217,7 @@ class TabelaView extends StatelessWidget {
                                           : FontWeight.w400,
                                     )
                                   : cifra(
-                                      12.8,
+                                      13,
                                       altura: 1.4,
                                       cor: l.celulas[i].startsWith('-')
                                           ? Cerrado.perigo
@@ -239,7 +239,7 @@ class TabelaView extends StatelessWidget {
           if (t.nota.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 7),
-              child: Text(t.nota, style: sans(12.16, altura: 1.5)),
+              child: Text(t.nota, style: sans(12, altura: 1.5)),
             ),
         ],
       );
@@ -311,12 +311,7 @@ class _TituloBloco extends StatelessWidget {
       header: true,
       child: Text(
         texto,
-        style: sans(
-          13.6,
-          cor: Cerrado.texto,
-          peso: FontWeight.w700,
-          altura: 1.4,
-        ),
+        style: sans(14, cor: Cerrado.texto, peso: FontWeight.w700, altura: 1.4),
       ),
     ),
   );
@@ -349,7 +344,7 @@ class _ParagrafoView extends StatelessWidget {
             Text(
               p.titulo,
               style: sans(
-                14.4,
+                14,
                 cor: neutro ? Cerrado.texto : cor,
                 peso: FontWeight.w700,
                 altura: 1.45,
@@ -362,7 +357,7 @@ class _ParagrafoView extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 760),
               child: Text(
                 p.texto,
-                style: sans(13.4, cor: Cerrado.textoSuave, altura: 1.6),
+                style: sans(14, cor: Cerrado.textoSuave, altura: 1.6),
               ),
             ),
           if (p.link.isNotEmpty)
@@ -394,7 +389,7 @@ class LinkTexto extends StatelessWidget {
             shape: const RoundedRectangleBorder(borderRadius: Raio.m),
             padding: const EdgeInsets.symmetric(horizontal: 4),
             minimumSize: const Size(48, 48),
-            textStyle: sans(13.2, peso: FontWeight.w700),
+            textStyle: sans(13, peso: FontWeight.w700),
           ),
         ),
         child: Text(
@@ -430,7 +425,7 @@ class Selo extends StatelessWidget {
         child: Text(
           texto,
           style: sans(
-            12.8,
+            13,
             cor: corDoTom(tom),
             peso: FontWeight.w700,
             altura: 1.4,
@@ -464,7 +459,7 @@ class _ListaView extends StatelessWidget {
               Text(
                 i.titulo,
                 style: sans(
-                  13.6,
+                  14,
                   cor: Cerrado.texto,
                   peso: FontWeight.w600,
                   altura: 1.45,
@@ -474,7 +469,7 @@ class _ListaView extends StatelessWidget {
                 if (d.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
-                    child: Text(d, style: sans(12.6, altura: 1.5)),
+                    child: Text(d, style: sans(13, altura: 1.5)),
                   ),
               if (i.link.isNotEmpty)
                 LinkTexto('Abrir fonte', i.link, contexto: i.titulo),
@@ -508,7 +503,7 @@ class TornadoView extends StatelessWidget {
                     child: Text(
                       b.rotulo,
                       style: sans(
-                        12.8,
+                        13,
                         cor: Cerrado.textoSuave,
                         peso: FontWeight.w600,
                         altura: 1.4,
@@ -519,7 +514,7 @@ class TornadoView extends StatelessWidget {
                   Text(
                     b.valor,
                     style: cifra(
-                      13.2,
+                      13,
                       cor: b.negativa ? Cerrado.perigo : Cerrado.floresta,
                     ),
                   ),
@@ -593,7 +588,7 @@ class HistogramaView extends StatelessWidget {
                         child: Text(
                           b.rotulo,
                           textAlign: TextAlign.center,
-                          style: sans(10.4, altura: 1.25),
+                          style: sans(12, altura: 1.25),
                         ),
                       ),
                     ],
@@ -640,7 +635,7 @@ class LegendaCores extends StatelessWidget {
               decoration: BoxDecoration(color: cor, borderRadius: Raio.p),
             ),
             const SizedBox(width: 6),
-            Flexible(child: Text(rotulo, style: sans(11.84, altura: 1.4))),
+            Flexible(child: Text(rotulo, style: sans(12, altura: 1.4))),
           ],
         ),
     ],

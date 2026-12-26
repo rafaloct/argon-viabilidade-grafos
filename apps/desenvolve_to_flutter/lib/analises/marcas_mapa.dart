@@ -275,7 +275,7 @@ class _CamadaMarcasState extends State<CamadaMarcas> {
                 Text(
                   titulo,
                   style: sans(
-                    13.6,
+                    14,
                     cor: Cerrado.texto,
                     peso: FontWeight.w700,
                     altura: 1.35,
@@ -284,7 +284,7 @@ class _CamadaMarcasState extends State<CamadaMarcas> {
                 for (final l in linhas)
                   Text(
                     l,
-                    style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.45),
+                    style: sans(13, cor: Cerrado.textoSuave, altura: 1.45),
                   ),
               ],
             ),
@@ -411,7 +411,7 @@ class LegendaMarcas extends StatelessWidget {
                   child: Text(
                     sinal,
                     textScaler: TextScaler.noScaling,
-                    style: cifra(11, cor: cor, altura: 1),
+                    style: cifra(12, cor: cor, altura: 1),
                   ),
                 ),
               ),
@@ -419,7 +419,7 @@ class LegendaMarcas extends StatelessWidget {
               Expanded(
                 child: Text(
                   texto,
-                  style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.45),
+                  style: sans(13, cor: Cerrado.textoSuave, altura: 1.45),
                 ),
               ),
             ],
@@ -428,7 +428,7 @@ class LegendaMarcas extends StatelessWidget {
       Text(
         'O marcador mostra investimento registrado na base, não a presença '
         'física da pessoa.',
-        style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.5),
+        style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
       ),
     ],
   );
@@ -521,7 +521,7 @@ class _ListaAutoresState extends State<ListaAutores> {
                   Text(p.autor),
                   Text(
                     p.municipio,
-                    style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.4),
+                    style: sans(13, cor: Cerrado.textoSuave, altura: 1.4),
                   ),
                 ],
               ),
@@ -530,11 +530,11 @@ class _ListaAutoresState extends State<ListaAutores> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(brl(p.valor), style: cifra(13.2)),
+                Text(brl(p.valor), style: cifra(13)),
                 Text(
                   '${p.quantidade} ${p.quantidade == 1 ? 'emenda' : 'emendas'}',
                   style: cifra(
-                    12.2,
+                    12,
                     cor: Cerrado.textoSuave,
                     peso: FontWeight.w400,
                   ),

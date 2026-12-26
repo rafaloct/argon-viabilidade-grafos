@@ -199,7 +199,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
         child: Text(
           'Calcule o projeto para ver ${_aba == Aba.resultado ? 'o resultado' : '“${_aba.rotulo}”'}. '
           'Pode usar os números de exemplo.',
-          style: sans(13.6, cor: Cerrado.textoSuave),
+          style: sans(14, cor: Cerrado.textoSuave),
         ),
       ),
       const SizedBox(height: 14),
@@ -446,7 +446,7 @@ class Aguarde extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        Expanded(child: Text(texto, style: sans(13.44))),
+        Expanded(child: Text(texto, style: sans(14))),
       ],
     ),
   );
@@ -464,7 +464,7 @@ class ErroComRetentativa extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(mensagem, style: sans(13.44, cor: Cerrado.perigo)),
+        Text(mensagem, style: sans(14, cor: Cerrado.perigo)),
         const SizedBox(height: 10),
         OutlinedButton(
           onPressed: tentar,
@@ -684,7 +684,7 @@ class _CenariosViewState extends State<CenariosView> {
                 child: Text(
                   rotulo,
                   style: sans(
-                    13.12,
+                    13,
                     cor: Cerrado.textoSuave,
                     peso: FontWeight.w600,
                   ),
@@ -935,7 +935,7 @@ class _EfnoViewState extends State<EfnoView> {
               child: SingleChildScrollView(
                 child: Text(
                   json,
-                  style: mono(11.52, cor: Cerrado.claro, altura: 1.5),
+                  style: mono(12, cor: Cerrado.claro, altura: 1.5),
                 ),
               ),
             ),
@@ -952,7 +952,7 @@ class _EfnoViewState extends State<EfnoView> {
       children: [
         Text(
           aba,
-          style: sans(13.12, cor: Cerrado.texto, peso: FontWeight.w700),
+          style: sans(13, cor: Cerrado.texto, peso: FontWeight.w700),
         ),
         for (final c in campos)
           Container(
@@ -963,16 +963,13 @@ class _EfnoViewState extends State<EfnoView> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    texto(c['rotulo']),
-                    style: sans(12.16, altura: 1.4),
-                  ),
+                  child: Text(texto(c['rotulo']), style: sans(12, altura: 1.4)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     texto(c['valor'], '—'),
-                    style: cifra(12.6, peso: FontWeight.w600, altura: 1.4),
+                    style: cifra(13, peso: FontWeight.w600, altura: 1.4),
                   ),
                 ),
                 IconButton(

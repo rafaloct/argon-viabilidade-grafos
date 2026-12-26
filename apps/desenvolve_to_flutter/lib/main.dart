@@ -260,7 +260,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
         Text(
           'Viabilidade econômico-financeira de projetos para o Tocantins — '
           'FNO / Banco da Amazônia, BNDES, Pronampe e Tocantins 2045.',
-          style: sans(13.6, cor: Cerrado.claroSuave, altura: 1.5),
+          style: sans(14, cor: Cerrado.claroSuave, altura: 1.5),
         ),
       ],
     );
@@ -276,7 +276,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           visualDensity: VisualDensity.standard,
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          textStyle: sans(13.6, peso: FontWeight.w700),
+          textStyle: sans(14, peso: FontWeight.w700),
         ),
       ),
       child: const Text('Acesso da equipe →'),
@@ -355,7 +355,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
       const SizedBox(height: 14),
       Text(
         'Gratuito • TrioVia — ferramenta de apoio à análise',
-        style: sans(13.2, cor: Cerrado.douradoSuave, peso: FontWeight.w700),
+        style: sans(13, cor: Cerrado.douradoSuave, peso: FontWeight.w700),
       ),
     ],
   );
@@ -397,7 +397,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
                 child: Text(
                   '${i + 1}. $rotulo',
                   style: sans(
-                    13.2,
+                    13,
                     altura: 1.35,
                     peso: i == ativo ? FontWeight.w700 : FontWeight.w600,
                     cor: i == ativo ? Cerrado.vereda : Cerrado.textoApagado,
@@ -434,7 +434,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
                 TextSpan(
                   text: 'Exemplo SINTÉTICO. ',
                   style: sans(
-                    13.6,
+                    14,
                     cor: Cerrado.textoSuave,
                     peso: FontWeight.w700,
                   ),
@@ -446,7 +446,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
                 ),
               ],
             ),
-            style: sans(13.6, cor: Cerrado.textoSuave),
+            style: sans(14, cor: Cerrado.textoSuave),
           ),
         ),
         if (padroes.isNotEmpty) ...[
@@ -455,7 +455,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
             child: Text(
               'Zero não é aceito nestes campos; o cálculo usa o valor padrão: '
               '${padroes.join(', ')}.',
-              style: sans(13.44, cor: Cerrado.textoSuave),
+              style: sans(14, cor: Cerrado.textoSuave),
             ),
           ),
         ],
@@ -463,7 +463,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
           const SizedBox(height: 12),
           CaixaContexto(
             erro: true,
-            child: Text(_erro!, style: sans(13.44, cor: Cerrado.perigo)),
+            child: Text(_erro!, style: sans(14, cor: Cerrado.perigo)),
           ),
         ],
         const SizedBox(height: 16),
@@ -496,7 +496,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
       '${brl(ind['vpl_liquido_12aa_rs'])} · TIR '
       '${pct(ind['tir_interna_6_anos_pct'] ?? 0, 1)} · ICSD '
       '${icsd == 0 ? '—' : '${dec(icsd)}x'}',
-      style: sans(12.8, cor: Cerrado.vereda, peso: FontWeight.w600),
+      style: sans(13, cor: Cerrado.vereda, peso: FontWeight.w600),
     );
   }
 
@@ -517,14 +517,11 @@ class _TrilhaPageState extends State<TrilhaPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SelectableText(
-                m.memorial,
-                style: mono(13.12, cor: Cerrado.claro),
-              ),
+              SelectableText(m.memorial, style: mono(13, cor: Cerrado.claro)),
               const SizedBox(height: 12),
               SelectableText(
                 'SHA-256: ${m.hash}',
-                style: mono(13.12, cor: Cerrado.douradoSuave),
+                style: mono(13, cor: Cerrado.douradoSuave),
               ),
             ],
           ),
@@ -543,14 +540,14 @@ class _TrilhaPageState extends State<TrilhaPage> {
           'Desenvolve TO • TrioVia • ferramenta de apoio à análise • '
           'Tocantins 2045',
           textAlign: TextAlign.center,
-          style: sans(13.6),
+          style: sans(14),
         ),
         const SizedBox(height: 6.4),
         Text(
           'Feito no cerrado, para o cerrado — identidade Capim Dourado / '
           'Jalapão.',
           textAlign: TextAlign.center,
-          style: sans(12.48),
+          style: sans(13),
         ),
       ],
     );

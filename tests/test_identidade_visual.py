@@ -185,3 +185,13 @@ def test_painel_fica_acima_do_fundo_escurecido():
     # Regra comum, fora de @media: vale para a folha do celular também
     painel = int(re.search(r"\n    #munDetailDrawer \{ z-index: (\d+); overflow-y: auto", CSS).group(1))
     assert painel > fundo
+
+
+def test_letra_sai_da_escala_com_piso_de_12px():
+    assert re.findall(r"font-size: ?[\d.]+rem", HTML) == []
+    escala = re.findall(r"--text-(?:xs|sm|base|md|lg|xl|2xl): ([\d.]+)rem", CSS)
+    assert len(escala) == 7 and min(map(float, escala)) * 16 >= 12
+
+
+def test_selo_da_planilha_usa_cor_medida():
+    assert "#7d5a99" not in HTML

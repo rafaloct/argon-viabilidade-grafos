@@ -250,7 +250,7 @@ class BarraGoverno extends StatelessWidget {
               TextSpan(
                 text: 'TRIOVIA',
                 style: sans(
-                  12.5,
+                  13,
                   cor: Cerrado.douradoSuave,
                   peso: FontWeight.w700,
                   espaco: 0.6,
@@ -259,11 +259,11 @@ class BarraGoverno extends StatelessWidget {
               const TextSpan(text: '  ferramenta de apoio à análise'),
             ],
           ),
-          style: sans(12.5, cor: Cerrado.claro, peso: FontWeight.w600),
+          style: sans(13, cor: Cerrado.claro, peso: FontWeight.w600),
         ),
         Text(
           'Tocantins 2045 · Leitura interna pré-protocolo',
-          style: sans(12.5, cor: Cerrado.claroSuave),
+          style: sans(13, cor: Cerrado.claroSuave),
         ),
       ],
     ),
@@ -434,7 +434,7 @@ ButtonStyle linhaLista() => focoVisivel(
     shape: const RoundedRectangleBorder(borderRadius: Raio.p),
     minimumSize: const Size(48, 52),
     padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-    textStyle: sans(13.6, peso: FontWeight.w700, altura: 1.35),
+    textStyle: sans(14, peso: FontWeight.w700, altura: 1.35),
   ),
 );
 
@@ -448,7 +448,7 @@ ButtonStyle botaoLeve() => focoVisivel(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
     visualDensity: VisualDensity.standard,
     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    textStyle: sans(13.2, peso: FontWeight.w700, altura: 1.25),
+    textStyle: sans(13, peso: FontWeight.w700, altura: 1.25),
   ),
 );
 
@@ -551,7 +551,7 @@ class _FaixaAbasState extends State<FaixaAbas> {
               visualDensity: VisualDensity.standard,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               textStyle: sans(
-                13.6,
+                14,
                 peso: ativa ? FontWeight.w700 : FontWeight.w600,
                 altura: 1.25,
               ),

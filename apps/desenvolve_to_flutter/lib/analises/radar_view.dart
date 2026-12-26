@@ -51,7 +51,7 @@ class ResumoRadarView extends StatelessWidget {
           'As linhas e os programas sem dia final vêm do cadastro do próprio '
               'Radar.',
         ].join(' '),
-        style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.5),
+        style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
       ),
       const SizedBox(height: 22),
       _cabecalho('Como usar'),
@@ -217,10 +217,7 @@ class _Numero extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          definicao,
-          style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.5),
-        ),
+        Text(definicao, style: sans(13, cor: Cerrado.textoSuave, altura: 1.5)),
       ],
     ),
   );
@@ -241,7 +238,7 @@ class _Passo extends StatelessWidget {
         Text(
           '$numero. $nome',
           style: sans(
-            14.4,
+            14,
             cor: Cerrado.vereda,
             peso: FontWeight.w700,
             altura: 1.4,
@@ -284,7 +281,7 @@ class _Sigla extends StatelessWidget {
         TextSpan(text: glossarioRadar[sigla]),
       ],
     ),
-    style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.5),
+    style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
   );
 }
 
@@ -356,7 +353,7 @@ class _RadarOportunidadesState extends State<RadarOportunidades> {
             style: titulo(19, altura: 1.4),
           ),
         ),
-        Text(s.apoio, style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.5)),
+        Text(s.apoio, style: sans(13, cor: Cerrado.textoSuave, altura: 1.5)),
       ],
     ),
   );
@@ -417,7 +414,7 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
             child: Text(
               nome,
               style: sans(
-                15.4,
+                15,
                 cor: Cerrado.texto,
                 peso: FontWeight.w700,
                 altura: 1.4,
@@ -427,7 +424,7 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
           const SizedBox(height: 2),
           Text(
             '${texto(o['categoria'])} · ${ondeOportunidade(o)}',
-            style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.5),
+            style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
           ),
           for (final s in widget.siglas) _Sigla(s),
           if (tom == Tom.ruim)
@@ -440,7 +437,7 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
               ),
               child: Text(
                 'Por que está impedida: ${motivoImpedimento(o)}',
-                style: sans(12.8, cor: Cerrado.perigo, altura: 1.5),
+                style: sans(13, cor: Cerrado.perigo, altura: 1.5),
               ),
             ),
           const SizedBox(height: 12),
@@ -480,7 +477,7 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
             if (descricao.isNotEmpty && descricao != nome)
               Text(
                 descricao,
-                style: sans(13.2, cor: Cerrado.textoSuave, altura: 1.55),
+                style: sans(13, cor: Cerrado.textoSuave, altura: 1.55),
               ),
             for (final d in [
               if (texto(o['status']).isNotEmpty)
@@ -491,7 +488,7 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
                 padding: const EdgeInsets.only(top: 3),
                 child: Text(
                   d,
-                  style: sans(12.6, cor: Cerrado.textoSuave, altura: 1.5),
+                  style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
                 ),
               ),
           ],
@@ -525,16 +522,13 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              rotulo,
-              style: sans(12.2, cor: Cerrado.textoSuave, altura: 1.4),
-            ),
+            Text(rotulo, style: sans(12, cor: Cerrado.textoSuave, altura: 1.4)),
             Text(
               valor,
               style: forte
                   ? cifra(17, cor: Cerrado.vereda)
                   : sans(
-                      13.4,
+                      14,
                       cor: Cerrado.texto,
                       peso: FontWeight.w600,
                       altura: 1.45,

@@ -93,7 +93,7 @@ class _DependenciasViewState extends State<DependenciasView> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: achados.isEmpty
-                ? Text('Nenhum ponto com “$q”.', style: sans(12.8))
+                ? Text('Nenhum ponto com “$q”.', style: sans(13))
                 : _chips(achados.take(30)),
           ),
         Text(
@@ -113,7 +113,7 @@ class _DependenciasViewState extends State<DependenciasView> {
                     '${_d.pontos.length} pontos separados por seção da '
                         'planilha.',
                 },
-          style: sans(12.8),
+          style: sans(13),
         ),
         if (_rastreado != null)
           Align(
@@ -146,7 +146,7 @@ class _DependenciasViewState extends State<DependenciasView> {
         ActionChip(
           materialTapTargetSize: MaterialTapTargetSize.padded,
           shape: const RoundedRectangleBorder(borderRadius: Raio.m),
-          label: Text(k, style: mono(11.2, altura: 1.3)),
+          label: Text(k, style: mono(12, altura: 1.3)),
           backgroundColor: k == _ponto ? Cerrado.territorial : Cerrado.cartao,
           side: BorderSide(color: _cor(_d.pontos[k]!.tipo)),
           onPressed: () => setState(() => _ponto = k),
@@ -178,7 +178,7 @@ class _DependenciasViewState extends State<DependenciasView> {
                 Text(
                   '$g (${grupos[g]!.length})',
                   style: sans(
-                    12.8,
+                    13,
                     cor: Cerrado.textoSuave,
                     peso: FontWeight.w700,
                   ),
@@ -415,7 +415,7 @@ class _MapaPainter extends CustomPainter {
         text: TextSpan(
           text: k,
           style: sans(
-            10.4,
+            12,
             altura: 1.15,
             cor: apagado ? const Color(0x55231B15) : Cerrado.texto,
           ),

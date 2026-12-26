@@ -48,7 +48,7 @@ class AcaoTexto extends StatelessWidget {
             minimumSize: const Size(48, 48),
             visualDensity: VisualDensity.standard,
             shape: RoundedRectangleBorder(borderRadius: Raio.m),
-            textStyle: sans(13.2, peso: FontWeight.w700, altura: 1.35),
+            textStyle: sans(13, peso: FontWeight.w700, altura: 1.35),
           ),
         ),
         child: Text(rotulo, semanticsLabel: lido),
@@ -160,12 +160,12 @@ class AutoriaEmenda extends StatelessWidget {
           children: [
             Text(
               'Autoria da emenda, segundo a fonte',
-              style: sans(12.2, cor: Cerrado.textoSuave, altura: 1.4),
+              style: sans(12, cor: Cerrado.textoSuave, altura: 1.4),
             ),
             Text(
               nome,
               style: sans(
-                13.4,
+                14,
                 cor: Cerrado.texto,
                 peso: FontWeight.w600,
                 altura: 1.45,
@@ -173,12 +173,12 @@ class AutoriaEmenda extends StatelessWidget {
             ),
             Text(
               cargoAutor(nome),
-              style: sans(12.2, cor: Cerrado.textoSuave, altura: 1.4),
+              style: sans(12, cor: Cerrado.textoSuave, altura: 1.4),
             ),
             if (fotoDoAutor(nome) != null)
               Text(
                 creditoFoto,
-                style: sans(11.8, cor: Cerrado.textoSuave, altura: 1.4),
+                style: sans(12, cor: Cerrado.textoSuave, altura: 1.4),
               ),
           ],
         ),
@@ -217,7 +217,7 @@ class LinhaDoTempo extends StatelessWidget {
                     'dia final. Quando a fonte informar, ela aparece aqui.'
               : 'Só ${inteiro(r.comDiaFinal)} de ${inteiro(total)} informam o '
                     'dia final. Dias contados de ${diaMesAno(base)}.',
-          style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.5),
+          style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
         ),
         const SizedBox(height: 10),
         for (final (f, l) in faixas)
@@ -256,7 +256,7 @@ class LinhaDoTempo extends StatelessWidget {
                 ),
               ],
             ),
-            style: sans(13.4, cor: Cerrado.texto, altura: 1.5),
+            style: sans(14, cor: Cerrado.texto, altura: 1.5),
           ),
           if (semDia) ...[
             const SizedBox(height: 6),
@@ -352,7 +352,7 @@ class BuscaAgrupada extends StatelessWidget {
         header: true,
         child: Text(
           '$nome (${itens.length})',
-          style: sans(12.6, cor: Cerrado.textoSuave, peso: FontWeight.w700),
+          style: sans(13, cor: Cerrado.textoSuave, peso: FontWeight.w700),
         ),
       ),
       for (final i in itens.take(_limite))
@@ -360,7 +360,7 @@ class BuscaAgrupada extends StatelessWidget {
       if (itens.length > _limite)
         Text(
           'Mais ${itens.length - _limite}. Escreva mais letras para achar.',
-          style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.5),
+          style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
         ),
     ],
   ];
@@ -386,7 +386,7 @@ class Trilha extends StatelessWidget {
             ExcludeSemantics(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text('/', style: sans(13.2, cor: Cerrado.textoSuave)),
+                child: Text('/', style: sans(13, cor: Cerrado.textoSuave)),
               ),
             ),
           if (ir == null)
@@ -395,7 +395,7 @@ class Trilha extends StatelessWidget {
               child: Text(
                 nome,
                 style: sans(
-                  13.2,
+                  13,
                   cor: Cerrado.texto,
                   peso: FontWeight.w600,
                   altura: 1.4,
@@ -496,7 +496,7 @@ class SalvosView extends StatelessWidget {
               Text(
                 'Só você vê. Não há conta, e a lista some se você limpar os '
                 'dados do navegador.',
-                style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.5),
+                style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
               ),
               AcaoTexto('Apagar todos os salvos', favoritos.apagarTodos),
             ],
@@ -617,7 +617,7 @@ class MetodologiaRadar extends StatelessWidget {
             header: true,
             child: Text(
               nome,
-              style: sans(13.6, cor: Cerrado.texto, peso: FontWeight.w700),
+              style: sans(14, cor: Cerrado.texto, peso: FontWeight.w700),
             ),
           ),
           Text(
@@ -630,7 +630,7 @@ class MetodologiaRadar extends StatelessWidget {
           Text(
             'Fotos: coletadas em $coletaFotos, sem alteração do arquivo. '
             '$licencaFoto',
-            style: sans(12.6, cor: Cerrado.textoSuave, altura: 1.5),
+            style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
           ),
           AcaoTexto('Abrir os termos da Câmara', () => abrirLink(termosFoto)),
           Wrap(

@@ -481,7 +481,7 @@ class _TerritorioViewState extends State<TerritorioView> {
                 : !_v.filtrada
                 ? 'Mostrando todas as ${inteiro(opps.length)}.'
                 : '${inteiro(opps.length)} com os filtros escolhidos.',
-            style: sans(13.6, cor: Cerrado.texto, peso: FontWeight.w700),
+            style: sans(14, cor: Cerrado.texto, peso: FontWeight.w700),
           ),
         ),
         const SizedBox(height: 14),
@@ -541,7 +541,7 @@ class _TerritorioViewState extends State<TerritorioView> {
         ),
         const SizedBox(height: 12),
         if (muns.isEmpty)
-          Text('Nenhum município com esses filtros.', style: sans(13.12)),
+          Text('Nenhum município com esses filtros.', style: sans(13)),
         for (final m in muns.take(_mostrarMun))
           _municipioLista(m, contagem, inv),
         const SizedBox(height: 8),
@@ -587,7 +587,7 @@ class _TerritorioViewState extends State<TerritorioView> {
     final nome = texto(m['nome']);
     final detalhes = [
       for (final l in [inv.linha(nome), ...linhasMunicipio(m, contagem)])
-        Text(l, style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.45)),
+        Text(l, style: sans(13, cor: Cerrado.textoSuave, altura: 1.45)),
     ];
     return MergeSemantics(
       child: DecoratedBox(
@@ -839,7 +839,7 @@ class _TerritorioViewState extends State<TerritorioView> {
                     child: Text(
                       'Mostrar autores das emendas no mapa',
                       style: sans(
-                        13.6,
+                        14,
                         cor: Cerrado.texto,
                         peso: FontWeight.w600,
                       ),
@@ -872,7 +872,7 @@ class _TerritorioViewState extends State<TerritorioView> {
           _ =>
             'Cor: quantas oportunidades citam o município, em qualquer '
                 'situação. As que valem para todo o Tocantins não entram.',
-        }, style: sans(12.8, cor: Cerrado.texto, altura: 1.5)),
+        }, style: sans(13, cor: Cerrado.texto, altura: 1.5)),
         const SizedBox(height: 6),
         LegendaCores(legenda),
         const SizedBox(height: 10),
@@ -881,7 +881,7 @@ class _TerritorioViewState extends State<TerritorioView> {
         Text(
           'Mais claro: fora dos filtros. Toque em um município, ou escolha na '
           'lista, para ver a ficha.',
-          style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.5),
+          style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
         ),
         if (pares.isNotEmpty) ...[
           const SizedBox(height: 16),
