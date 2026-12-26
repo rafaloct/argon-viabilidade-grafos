@@ -19,7 +19,10 @@ _pedidos: Dict[str, List[float]] = {}
 _trava = threading.Lock()
 
 
-def _com_limite(ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> None:
+def _com_limite(somente_cache: bool = Query(False),
+                ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> None:
+    if somente_cache:
+        return   # não sai chamada: não há orçamento a proteger
     agora = time.monotonic()
     with _trava:
         recentes = [t for t in _pedidos.get(ctx.user["id"], []) if agora - t < 3600]
@@ -33,6 +36,8 @@ def _responder(consulta: Callable[..., Dict[str, Any]], *args: Any) -> Dict[str,
         return consulta(*args)
     except agro.AgroEntradaInvalida as exc:
         raise HTTPException(422, str(exc)) from None
+    except agro.AgroGastariaQuota as exc:
+        raise HTTPException(409, {"motivo": "gastaria_quota", "mensagem": str(exc), "custo": exc.custo}) from None
     except agro.AgroIndisponivel as exc:
         raise HTTPException(503, {"motivo": exc.motivo, "mensagem": str(exc)}) from None
 
@@ -44,14 +49,16 @@ def situacao() -> dict:
 
 
 @router.get("/culturas", dependencies=[Depends(_com_limite)])
-def culturas() -> dict:
-    return _responder(agro.culturas)
+def culturas(somente_cache: bool = Query(False)) -> dict:
+    """Com ``somente_cache=true`` nunca consulta a Embrapa: 409 com o ``custo`` se não estiver guardada."""
+    return _responder(agro.culturas, somente_cache)
 
 
 @router.get("/zarc", dependencies=[Depends(_com_limite)])
 def zarc(municipio: str = Query(..., max_length=80), cultura_id: int = Query(..., ge=1),
-         plantio: Optional[date] = Query(None)) -> dict:
-    return _responder(agro.zarc, municipio, cultura_id, plantio)
+         plantio: Optional[date] = Query(None), somente_cache: bool = Query(False)) -> dict:
+    """``somente_cache`` como em ``/culturas``."""
+    return _responder(agro.zarc, municipio, cultura_id, plantio, somente_cache)
 
 
 @router.get("/clima", dependencies=[Depends(_com_limite)])

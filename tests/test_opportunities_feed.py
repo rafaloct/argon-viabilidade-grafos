@@ -104,6 +104,15 @@ def test_doe_sem_url_nem_tenta_http(monkeypatch):
 # Normalização e merge
 # ---------------------------------------------------------------------------
 
+def test_grafia_antiga_do_beneficiario_acha_o_municipio():
+    item = feed._normalizar_transferegov({
+        "id_plano_acao": 998,
+        "valor_investimento_plano_acao": 1000.0,
+        "_beneficiario_nome": "MUNICIPIO DE COUTO DE MAGALHAES",
+    })
+    assert item["municipios_elegiveis"] == ["Couto Magalhães"]
+
+
 def test_merge_live_adiciona_item_normalizado(monkeypatch):
     monkeypatch.setattr(feed, "fetch_transferegov", lambda **k: [
         {

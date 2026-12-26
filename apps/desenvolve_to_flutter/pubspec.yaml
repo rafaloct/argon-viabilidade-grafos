@@ -23,6 +23,9 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # Fonte, termos e data de cada foto em lib/analises/parlamentares.dart.
+    - assets/parlamentares/
   # Mesmas fontes da interface anterior (licença OFL em fonts/OFL-*.txt).
   fonts:
     - family: Fraunces
