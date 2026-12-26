@@ -247,7 +247,7 @@ void main() {
   ) async {
     for (final largura in [320.0, 390.0, 768.0, 1280.0]) {
       await _abrir(t, largura);
-      expect(find.text('GOVERNO DO ESTADO DO TOCANTINS'), findsOneWidget);
+      expect(find.textContaining('ferramenta de apoio à análise'), findsWidgets); // F01: sem selo institucional sem lastro
       expect(find.textContaining('Argon Viabilidade'), findsOneWidget);
       expect(find.textContaining('Da sua ideia no cerrado'), findsOneWidget);
       await _tocar(t, find.text('Calcular viabilidade →'));
