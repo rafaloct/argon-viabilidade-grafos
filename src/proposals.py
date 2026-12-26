@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional
 
-from src import checklist_documental
+from src import checklist_documental, documento_fiscal
 
 TIPOS_PROPOSTA = {
     "plano_negocios",
@@ -167,8 +167,7 @@ def classify_proposal(payload: Dict[str, Any]) -> Dict[str, Any]:
     porte = _detect_porte(payload.get("receita_bruta_anual"), payload.get("porte"))
     uf = str(payload.get("uf") or "").strip().upper()[:2]
     municipio = payload.get("municipio")
-    has_cnpj = bool(re.sub(r"\D", "", str(payload.get("cnpj_cpf") or "")) and
-                    len(re.sub(r"\D", "", str(payload.get("cnpj_cpf") or ""))) == 14)
+    has_cnpj = len(documento_fiscal.normalizar(payload.get("cnpj_cpf"))) == 14
     d = _norm(descricao) + " " + _norm(payload.get("titulo"))
 
     editais: List[Dict[str, Any]] = []

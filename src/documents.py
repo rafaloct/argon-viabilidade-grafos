@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities, participantes_societario, regional_policies, socioambiental
+from src import checklist_documental, checkup_basa, despacho_agencia, documento_fiscal, endividamento_scr, guia_banco, opportunities, participantes_societario, regional_policies, socioambiental
 
 
 
@@ -3950,30 +3950,6 @@ class EFNOPendenciaCadastral(ValueError):
         super().__init__(" ".join(self.pendencias))
 
 
-def _dv_mod11(digits: str, pesos: List[int]) -> int:
-    soma = sum(int(d) * p for d, p in zip(digits, pesos))
-    resto = soma % 11
-    return 0 if resto < 2 else 11 - resto
-
-
-def _cnpj_dv_ok(digits: str) -> bool:
-    if len(digits) != 14 or len(set(digits)) == 1:
-        return False
-    base = digits[:12]
-    d1 = _dv_mod11(base, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
-    d2 = _dv_mod11(base + str(d1), [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])
-    return digits == f"{base}{d1}{d2}"
-
-
-def _cpf_dv_ok(digits: str) -> bool:
-    if len(digits) != 11 or len(set(digits)) == 1:
-        return False
-    base = digits[:9]
-    d1 = _dv_mod11(base, [10, 9, 8, 7, 6, 5, 4, 3, 2])
-    d2 = _dv_mod11(base + str(d1), [11, 10, 9, 8, 7, 6, 5, 4, 3, 2])
-    return digits == f"{base}{d1}{d2}"
-
-
 def efno_pendencias_documento(cnpj_ou_cpf: Any) -> List[str]:
     """Pendências do documento do proponente que invalidam o protocolo e-FNO.
 
@@ -3981,7 +3957,7 @@ def efno_pendencias_documento(cnpj_ou_cpf: Any) -> List[str]:
     ``_efnoPendenciasLocais``): ausente, placeholder do modelo, dígito
     verificador inválido (CNPJ 14 / CPF 11) ou comprimento incompatível.
     """
-    digits = re.sub(r"\D", "", str(cnpj_ou_cpf or ""))
+    digits = documento_fiscal.normalizar(cnpj_ou_cpf)
     if not digits:
         return [
             "CNPJ/CPF do proponente não informado — o portal e-FNO exige "
@@ -3993,12 +3969,12 @@ def efno_pendencias_documento(cnpj_ou_cpf: Any) -> List[str]:
             "(00.000.000/0001-91), não o do proponente — substitua pelo "
             "CNPJ/CPF real da empresa."
         ]
-    if len(digits) == 14 and not _cnpj_dv_ok(digits):
+    if len(digits) == 14 and not documento_fiscal.cnpj_valido(digits):
         return ["CNPJ com dígitos verificadores inválidos — confira o número informado."]
-    if len(digits) == 11 and not _cpf_dv_ok(digits):
+    if len(digits) == 11 and not documento_fiscal.cpf_valido(digits):
         return ["CPF com dígitos verificadores inválidos — confira o número informado."]
     if len(digits) not in (11, 14):
-        return ["Documento incompleto — CPF tem 11 dígitos, CNPJ tem 14."]
+        return ["Documento incompleto — CPF tem 11 números, CNPJ tem 14 caracteres."]
     return []
 
 
@@ -4040,7 +4016,7 @@ def generate_efno_payload(
     pendencias_doc = efno_pendencias_documento(getattr(inp, "cnpj_ou_cpf", ""))
     if pendencias_doc and not confirmar_pendencia_cnpj:
         raise EFNOPendenciaCadastral(pendencias_doc)
-    _doc_digits = re.sub(r"\D", "", str(getattr(inp, "cnpj_ou_cpf", "") or ""))
+    _doc_digits = documento_fiscal.normalizar(getattr(inp, "cnpj_ou_cpf", ""))
     _tipo_doc = (
         "nao_informado" if not _doc_digits
         else "CNPJ" if len(_doc_digits) == 14
