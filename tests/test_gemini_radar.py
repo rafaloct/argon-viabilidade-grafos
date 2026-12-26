@@ -123,6 +123,7 @@ def test_status_fonte_conta_pos_dedup_e_pos_recorte(monkeypatch):
         "nome_parlamentar_emenda_plano_acao": "BANCADA DO TOCANTINS",
         "nome_objeto": "Plano de ação",
     }])
+    monkeypatch.setattr(feed, "fetch_transferegov_programas", lambda **k: None)
     monkeypatch.setattr(feed, "fetch_doe_to", lambda **k: None)
 
     base = feed.get_opportunities([])

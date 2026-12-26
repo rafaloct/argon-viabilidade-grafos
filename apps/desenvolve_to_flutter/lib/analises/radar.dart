@@ -55,11 +55,17 @@ Map<SituacaoRadar, List<Map<String, dynamic>>> agruparRadar(
   for (final o in opps) {
     r[situacaoRadar(o)]!.add(o);
   }
-  // Primeiro as que já dizem quem pode; em cada parte, a ordem do servidor.
+  // Primeiro o que tem dia final, do mais próximo ao mais distante; depois as
+  // que já dizem quem pode. No resto, vale a ordem do servidor.
   final p = r[SituacaoRadar.procurar]!;
+  final comDia = [
+    for (final o in p)
+      if (diaFinal(o) case final d?) (d, o),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
   r[SituacaoRadar.procurar] = [
-    ...p.where((o) => _publico(o).isNotEmpty),
-    ...p.where((o) => _publico(o).isEmpty),
+    for (final (_, o) in comDia) o,
+    ...p.where((o) => diaFinal(o) == null && _publico(o).isNotEmpty),
+    ...p.where((o) => diaFinal(o) == null && _publico(o).isEmpty),
   ];
   return r;
 }

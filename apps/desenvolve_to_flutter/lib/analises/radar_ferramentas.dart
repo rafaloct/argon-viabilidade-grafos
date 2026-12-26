@@ -270,7 +270,12 @@ class LinhaDoTempo extends StatelessWidget {
   Widget _item(Map<String, dynamic> o) {
     final dia = diaFinal(o);
     return AcaoTexto(
-      '${dia == null ? '' : '${diaMesAno(dia)} · '}${texto(o['titulo'])}',
+      // A fonte repete títulos; quem pode é o que diferencia um do outro.
+      [
+        if (dia != null) diaMesAno(dia),
+        texto(o['titulo']),
+        if (dia != null) texto(mapa(o['detalhes'])['publico_alvo']),
+      ].where((s) => s.isNotEmpty).join(' · '),
       () => aoAbrir(o),
     );
   }
@@ -547,8 +552,10 @@ class MetodologiaRadar extends StatelessWidget {
     (
       'De onde vêm os dados',
       'Transferegov, Portal da Transparência e Diário Oficial do Estado (DOE) '
-          'são lidos automaticamente. Linhas de crédito e programas vêm de um '
-          'cadastro mantido pelo Desenvolve TO.',
+          'são lidos automaticamente. Do Transferegov vêm as emendas e os '
+          'programas do Tocantins que recebem propostas, com o dia final. As '
+          'linhas de crédito e os outros programas vêm de um cadastro mantido '
+          'pelo Desenvolve TO.',
     ),
     (
       'Situação',
@@ -565,7 +572,8 @@ class MetodologiaRadar extends StatelessWidget {
     (
       'Prazos',
       'São contados da data-base, com o primeiro e o último dia incluídos. Só '
-          'vale dia completo: “Exercício 2026” não vira data.',
+          'vale dia completo: “Exercício 2026” não vira data. O dia final é o '
+          'que está no Transferegov; o órgão pode mudar ou encerrar antes.',
     ),
     (
       'Autoria e fotos',
