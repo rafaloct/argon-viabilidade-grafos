@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Radar: programa vencido sai da lista na virada do dia; fonte que falha é relida em 30 minutos, sem esperar a leitura diária.
 - Radar: programas do Transferegov que recebem propostas do Tocantins, com o dia final oficial; os prazos mais próximos aparecem primeiro.
 - Radar: o endereço guarda a tela e pode ser compartilhado; busca única por município, programa, órgão e autor; ficha do município com trilha; prazos em 7, 30 e 60 dias; salvos só no aparelho; metodologia e limites.
 - Radar: mapa de investimento por município (valor ou quantidade de emendas) com lista ordenável, e autoria da emenda com foto oficial da Câmara ou iniciais.
