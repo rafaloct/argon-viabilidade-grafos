@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import binascii
 import dataclasses
+import hashlib
 import json
 import logging
 import mimetypes
@@ -14,6 +15,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import httpx
@@ -198,6 +200,26 @@ def _flutter_web_dir() -> str:
     return os.environ.get("FLUTTER_WEB_DIR", "").strip() or _FLUTTER_WEB_DEFAULT
 
 
+@lru_cache(maxsize=4)
+def _versao_flutter(base: str, _publicado_em: int) -> str:
+    """Impressão digital do build: muda quando qualquer arquivo dele muda."""
+    resumo = hashlib.sha256()
+    for pasta, subpastas, arquivos in os.walk(base):
+        subpastas.sort()
+        for nome in sorted(arquivos):
+            caminho = os.path.join(pasta, nome)
+            resumo.update(os.path.relpath(caminho, base).encode())
+            with open(caminho, "rb") as f:
+                resumo.update(hashlib.file_digest(f, "sha256").digest())
+    return "v-" + resumo.hexdigest()[:16]
+
+
+def _versao_flutter_atual() -> str:
+    base = os.path.realpath(_flutter_web_dir())
+    indice = os.stat(os.path.join(base, "index.html"))
+    return _versao_flutter(base, indice.st_mtime_ns)
+
+
 def _legacy_index() -> HTMLResponse:
     if os.path.isfile(_STATIC_INDEX_FILE):
         try:
@@ -214,8 +236,14 @@ def index() -> HTMLResponse:
     if os.path.isfile(flutter_index):
         try:
             with open(flutter_index, "r", encoding="utf-8") as f:
+                # Endereço próprio por build: navegador e CDN guardavam fonte e
+                # código da versão anterior depois de um deploy.
                 return HTMLResponse(
-                    content=f.read(),
+                    content=f.read().replace(
+                        '<base href="/flutter/">',
+                        f'<base href="/flutter/{_versao_flutter_atual()}/">',
+                        1,
+                    ),
                     headers={"Cache-Control": "no-cache"},
                 )
         except Exception:
@@ -236,6 +264,10 @@ _FLUTTER_NO_CACHE = {"flutter_bootstrap.js", "main.dart.js", "flutter_service_wo
 @app.get("/flutter/{asset_path:path}")
 def flutter_asset(asset_path: str) -> FileResponse:
     base = os.path.realpath(_flutter_web_dir())
+    versao, _, resto = asset_path.partition("/")
+    com_versao = re.fullmatch(r"v-[0-9a-f]{16}", versao) is not None
+    if com_versao:
+        asset_path = resto
     target = os.path.realpath(os.path.join(base, asset_path))
     if target != base and not target.startswith(base + os.sep):
         raise HTTPException(status_code=404, detail="Asset Flutter não encontrado")
@@ -246,11 +278,18 @@ def flutter_asset(asset_path: str) -> FileResponse:
         media_type = "application/wasm"
     elif target.endswith(".js"):
         media_type = "text/javascript; charset=utf-8"
-    cache = (
-        "no-cache"
-        if os.path.basename(target) in _FLUTTER_NO_CACHE
-        else "public, max-age=86400"
-    )
+    if com_versao:
+        # Página aberta antes do deploy pede a versão velha e recebe a nova:
+        # serve, mas não deixa ninguém guardar com o endereço trocado.
+        cache = (
+            "public, max-age=31536000, immutable"
+            if versao == _versao_flutter_atual()
+            else "no-store"
+        )
+    elif os.path.basename(target) in _FLUTTER_NO_CACHE:
+        cache = "no-cache"
+    else:
+        cache = "public, max-age=86400"
     return FileResponse(target, media_type=media_type, headers={"Cache-Control": cache})
 
 
