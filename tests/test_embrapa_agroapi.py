@@ -351,7 +351,64 @@ def test_clima_antigo_vale_ate_48h(embrapa, relogio):
     assert _motivo(agro.clima, "Palmas") == "falha_na_embrapa"
 
 
+# --- Só o que está guardado ---------------------------------------------------
+
+def _custo(consulta, *args):
+    with pytest.raises(agro.AgroGastariaQuota) as exc:
+        consulta(*args, somente_cache=True)
+    return exc.value.custo
+
+
+def test_somente_cache_nunca_sai_e_diz_o_custo_exato(embrapa, relogio):
+    assert _custo(agro.culturas) == 2            # token + culturas
+    assert _custo(agro.zarc, "Palmas", 60) == 3  # token + culturas + zoneamento
+    assert embrapa.pedidos == [] and agro.situacao()["usadas"] == 0
+    agro.culturas()
+    assert _custo(agro.zarc, "Palmas", 60) == 1  # token ainda na memória
+    agro._token.clear()
+    custo = _custo(agro.zarc, "Palmas", 60)
+    antes = len(embrapa.pedidos)
+    agro.zarc("Palmas", 60)
+    assert len(embrapa.pedidos) - antes == custo == 2
+
+
+def test_somente_cache_devolve_o_guardado_e_marca_o_antigo(embrapa, relogio):
+    agro.zarc("Palmas", 60)
+    gastos = len(embrapa.pedidos)
+    atual = agro.zarc("Palmas", 60, date(2026, 11, 5), somente_cache=True)
+    assert atual["desatualizado"] is False and "custo_atualizar" not in atual and atual["plantio"]["riscos"]
+    relogio[0] += 31 * agro.DIA
+    antigo = agro.zarc("Palmas", 60, somente_cache=True)
+    assert antigo["desatualizado"] is True and antigo["custo_atualizar"] == 2
+    relogio[0] += 150 * agro.DIA
+    assert _custo(agro.zarc, "Palmas", 60) == 3   # velho demais; a lista de culturas também venceu
+    assert len(embrapa.pedidos) == gastos
+
+
+def test_somente_cache_funciona_com_o_limite_esgotado(embrapa, monkeypatch):
+    agro.zarc("Palmas", 60)
+    monkeypatch.setenv("EMBRAPA_AGROAPI_ORCAMENTO", "3")
+    assert agro.situacao()["restantes"] == 0
+    assert agro.zarc("Palmas", 60, somente_cache=True)["janelas"]
+
+
+def test_situacao_diz_quando_foi_a_ultima_resposta(embrapa):
+    assert agro.situacao()["ultima_resposta_em"] is None
+    agro.culturas()
+    assert agro.situacao()["ultima_resposta_em"] == "2026-12-26T12:00:00+00:00"
+
+
 # --- Rotas -------------------------------------------------------------------
+
+def test_rota_somente_cache_responde_409_sem_gastar_nem_contar_pedido(embrapa, auth_ok):
+    cliente = TestClient(api.app)
+    for _ in range(31):
+        r = cliente.get("/interno/agro/zarc?municipio=Palmas&cultura_id=60&somente_cache=true")
+        assert r.status_code == 409
+    assert r.json()["detail"]["motivo"] == "gastaria_quota" and r.json()["detail"]["custo"] == 3
+    assert cliente.get("/interno/agro/culturas?somente_cache=true").status_code == 409
+    assert embrapa.pedidos == []
+
 
 ROTAS = ["/interno/agro/situacao", "/interno/agro/culturas",
          "/interno/agro/zarc?municipio=Palmas&cultura_id=60", "/interno/agro/clima?municipio=Palmas"]

@@ -1,9 +1,11 @@
 # Embrapa AgroAPI: ZARC e previsão do tempo
 
 Serviço interno que consulta o zoneamento de plantio (Agritec v2) e a previsão
-do tempo (ClimAPI v1). **Desligado por padrão.** Ainda não tem tela.
+do tempo (ClimAPI v1). **Desligado por padrão.** A equipe usa pela tela
+"Embrapa: época de plantio".
 
-Código: `src/embrapa_agroapi.py` e `src/api_agro.py`. Testes: `tests/test_embrapa_agroapi.py`.
+Código: `src/embrapa_agroapi.py` e `src/api_agro.py`. Testes: `tests/test_embrapa_agroapi.py`
+e `tests/test_tela_agro.py`.
 
 ## O que a Embrapa documenta
 
@@ -27,9 +29,23 @@ assume o pior caso: soma tudo, inclusive o token.
 | `GET /interno/agro/zarc?municipio=&cultura_id=&plantio=AAAA-MM-DD` | Janelas por ciclo e solo e, com a data, o menor risco (20, 30 ou 40%) |
 | `GET /interno/agro/clima?municipio=` | Chuva, temperatura máxima e mínima da rodada mais recente |
 
-`desatualizado: true` avisa que a Embrapa falhou e a resposta é a última guardada.
+`culturas` e `zarc` aceitam `somente_cache=true`: nunca consultam a Embrapa. Sem
+resposta guardada, devolvem 409 com o `custo` (idas à Embrapa, contando o token).
+
+`desatualizado: true` avisa que a resposta guardada passou do prazo; com
+`somente_cache`, `custo_atualizar` diz quanto custa renová-la.
 Erros: 422 para entrada inválida, 429 para excesso de pedidos da pessoa e 503,
 com `motivo`, quando não há resposta possível.
+
+## Tela da equipe
+
+Abre pelo botão **Embrapa: época de plantio**, na Gestão de Atendimento, só depois
+do login. Mostra o contador e consulta o ZARC por município e cultura.
+
+- Abrir a tela, escolher campos e consultar usam `somente_cache=true`: gasto zero.
+- Se a resposta não estiver guardada, a tela mostra o custo e só busca depois do
+  clique em "Buscar e gastar".
+- O clima fica fora da tela: uma consulta completa gasta até 5.
 
 ## Como a quota é protegida
 
@@ -71,7 +87,6 @@ aviso ou bloqueio. Hoje o serviço só informa.
 
 ## Falta para produção
 
-- Conferir as respostas reais em staging; até aqui tudo foi simulado.
 - Contratar um plano ou decidir o que fazer quando o mês gratuito acabar.
 - Confirmar com a Embrapa os termos de cache e de exibição a terceiros.
 - Rever o contador se houver mais de uma réplica: o SQLite serve a uma máquina só.
