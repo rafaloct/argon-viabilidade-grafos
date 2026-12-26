@@ -6640,16 +6640,18 @@
       return inputs;
     }
 
-    async function evaluateProject() {
+    // Salva o projeto por padrão, porque todo clique de calcular é ação do
+    // usuário. A prévia da abertura passa persist: false e não grava nada.
+    async function evaluateProject({ persist = true } = {}) {
       const btn = document.getElementById('btnSubmit');
       btn.disabled = true;
-      btn.innerText = 'Calculando e Persistindo...';
+      btn.innerText = persist ? 'Calculando e Persistindo...' : 'Calculando...';
 
       graphDataCache = null; // invalida o grafo cacheado — inputs mudaram
       const payload = { inputs: getSimulatorInputs() };
 
       try {
-        const data = await fetchJsonWithRetry('/projects/evaluate?persist=true&persist_graph=true', {
+        const data = await fetchJsonWithRetry('/projects/evaluate' + (persist ? '?persist=true&persist_graph=true' : ''), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -12376,19 +12378,31 @@
       if (show) { wizInit(); switchTab('simulador'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     }
 
+    // Destino do botão "Acesso da equipe": abre a Gestão de Atendimento já no
+    // login (ou na fila, se houver sessão).
+    function abrirGestao() {
+      toggleExpertMode(true);
+      switchTab('processos');
+      const alvo = document.getElementById('loginEmail') || document.getElementById('filaTabela');
+      if (!alvo) return;
+      alvo.scrollIntoView({ block: 'center' });
+      alvo.focus({ preventScroll: true });
+    }
+
     // UXF-5 — acionador único do cabeçalho: alterna Trilha do Produtor ↔ Visão do Analista
     function toggleAnalista() {
       toggleExpertMode(document.getElementById('expertZone').style.display !== 'block');
     }
 
-    // Inicialização automática: avalia o projeto pré-calibrado para que todos os 9 módulos apareçam preenchidos
+    // Inicialização automática: avalia o projeto pré-calibrado, sem salvar, para que todos os 9 módulos apareçam preenchidos
     window.addEventListener('DOMContentLoaded', () => {
       initTrilhaMunicipios();
       initTrilhaPresets();
       aiMicInit();
       wizInit();
-      evaluateProject();
+      evaluateProject({ persist: false });
       if (['#tecnico', '#expert', '#simulador'].includes(location.hash)) toggleExpertMode(true);
+      if (location.hash === '#gestao') abrirGestao();
     });
   </script>
 </body>

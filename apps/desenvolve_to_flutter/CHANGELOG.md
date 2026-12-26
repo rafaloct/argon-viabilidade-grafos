@@ -1,6 +1,11 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Todas as análises da interface anterior (resultado, demonstrativos, sensibilidade, risco, "E se…?", avaliação do banco, dependências, planilha, e-FNO, documentos e municípios) agora calculam no motor do servidor, com os mesmos números do `/legado`; antes a tela usava uma conta local simplificada.
+- Sensibilidade e Monte Carlo respondem em segundos: a busca das raízes da TIR foi vetorizada, sem mudar resultado.
+- Tela inicial com a identidade da interface anterior (Capim Dourado /
+  Jalapão): barra do governo, trançado, tipografia, passos e cartões.
+- "Acesso da equipe" abre direto no login.
 - Exportação do memorial de viabilidade em JSON estruturado e CSV
   ano a ano, determinística e testada, com o mesmo SHA-256 do memorial.
 - Estado/retomada atualizado: PR #131 mesclado, release v0.1.0, repo

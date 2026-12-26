@@ -1011,7 +1011,12 @@ class FinancialViabilityDAG:
             totais["folha_indireta_anual_rs"] = moi
         return dataclasses.replace(inp, **totais) if totais else inp
 
-    def evaluate(self, include_stress: bool = True) -> Dict[str, Any]:
+    def evaluate(self, include_stress: bool = True, somente_retorno: bool = False) -> Dict[str, Any]:
+        """Avalia o projeto. ``somente_retorno`` para logo depois de VPL, TIR e
+        payback e devolve só esses três, com os mesmos valores da avaliação
+        completa: a simulação de risco e a sensibilidade rodam milhares de
+        cenários e descartavam todo o resto (projeção mensal, garantias,
+        checklists), a ponto de a resposta estourar o tempo do navegador."""
         self.inp.validate()
         # AUD-MET-14: o grafo é reconstruído do zero a cada avaliação —
         # re-execução na mesma instância não acumula nós/arestas duplicados.
@@ -1587,7 +1592,7 @@ class FinancialViabilityDAG:
             (fin_total + aporte_proprio_total)
             - (inv_fixo_total + custo_projeto_total + tarifas_basa_total_rs)
         )
-        fleuriet_mensal = _fleuriet.build_fleuriet_mensal(
+        fleuriet_mensal = None if somente_retorno else _fleuriet.build_fleuriet_mensal(
             acc_anual=necessidades_giro,
             pcc_anual=pcc_anual,
             cdg_inicial=cdg_inicial,
@@ -1692,6 +1697,13 @@ class FinancialViabilityDAG:
                 payback_descontado_anos = t + (abs(prev) / fd)
                 break
         payback_status = "ok" if payback_descontado_anos is not None else "nao_recupera"
+        retorno = {
+            "vpl_liquido_12aa_rs": mq(vpl_liquido, 2),
+            "tir_interna_6_anos_pct": mq(tir_periodo_6y * 100.0, 2) if tir_periodo_6y is not None else None,
+            "payback_descontado_anos": mq(payback_descontado_anos, 2) if payback_descontado_anos is not None else None,
+        }
+        if somente_retorno:
+            return {"indicadores_viabilidade": retorno}
 
         # TIR por horizonte (3, 4, 5 e 6 anos), TIR descontada e TIR mensal —
         # reproduz o quadro "T.I.R PERÍODO / ANUAL / MENSAL" do documento legado.
@@ -2690,8 +2702,8 @@ class FinancialViabilityDAG:
             "trilha_auditoria": trilha_auditoria,
             "indicadores_viabilidade": {
                 "vp_fluxos_descontados_rs": mq(vp_fluxos, 2),
-                "vpl_liquido_12aa_rs": mq(vpl_liquido, 2),
-                "tir_interna_6_anos_pct": mq(tir_periodo_6y * 100.0, 2) if tir_periodo_6y is not None else None,
+                "vpl_liquido_12aa_rs": retorno["vpl_liquido_12aa_rs"],
+                "tir_interna_6_anos_pct": retorno["tir_interna_6_anos_pct"],
                 "tir_status": tir_status,
                 "tir_raizes_pct": [mq(r_ * 100.0, 2) for r_ in raizes_tir],
                 "tir_modificada_6_anos_pct": mq(tir_modificada_6y * 100.0, 2) if tir_modificada_6y is not None else None,
@@ -2699,7 +2711,7 @@ class FinancialViabilityDAG:
                 "tir_projeto_fcff_pct": mq(tir_projeto_fcff * 100.0, 2) if tir_projeto_fcff is not None else None,
                 "tir_acionista_fcfe_pct": mq(tir_acionista_fcfe * 100.0, 2) if tir_acionista_fcfe is not None else None,
                 "tir_por_horizonte": tir_por_horizonte,
-                "payback_descontado_anos": mq(payback_descontado_anos, 2) if payback_descontado_anos is not None else None,
+                "payback_descontado_anos": retorno["payback_descontado_anos"],
                 "payback_descontado_meses": mq(payback_descontado_anos * 12.0, 1) if payback_descontado_anos is not None else None,
                 "payback_status": payback_status,
                 "alertas_viabilidade": alertas_viabilidade,
@@ -3025,7 +3037,9 @@ class FinancialViabilityDAG:
         """Avalia o DAG com ``overrides`` de inputs; ``None``s em cenário
         matematicamente inviável (não contamina índices nem o Tornado)."""
         try:
-            res = FinancialViabilityDAG(dataclasses.replace(self.inp, **overrides)).evaluate(include_stress=False)
+            res = FinancialViabilityDAG(dataclasses.replace(self.inp, **overrides)).evaluate(
+                include_stress=False, somente_retorno=True
+            )
             ind = res["indicadores_viabilidade"]
             return (
                 ind["vpl_liquido_12aa_rs"],
