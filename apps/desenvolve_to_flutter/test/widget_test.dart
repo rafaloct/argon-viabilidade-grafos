@@ -123,7 +123,7 @@ void main() {
       ('Sensibilidade', 'R\$ 2.413.675,28'),
       ('Demonstrativos', 'Demonstração do Resultado (DRE)'),
       ('E se…?', 'Aplicar cenário'),
-      ('Avaliação do banco', 'Pré-check socioambiental (BASA Ambiental)'),
+      ('Leitura pré-protocolo', 'Pré-check socioambiental (referência interna)'),
       ('Planilha 14 seções', 'Seção 1 de 14 — Identificação'),
       ('Documentos & Liberação', 'Documentos pendentes'),
       ('Resultado', 'Teste de estresse'),
@@ -257,7 +257,7 @@ void main() {
         'Sensibilidade',
         'Risco',
         'E se…?',
-        'Avaliação do banco',
+        'Leitura pré-protocolo',
         'Documentos & Liberação',
       ]) {
         await _tocar(t, find.text(aba));
