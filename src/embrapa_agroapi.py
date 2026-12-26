@@ -73,6 +73,14 @@ class AgroIndisponivel(RuntimeError):
         self.motivo = motivo
 
 
+class AgroGastariaQuota(RuntimeError):
+    """Pedido só com o que está guardado, e a resposta não está: ``custo`` = idas à Embrapa."""
+
+    def __init__(self, custo: int) -> None:
+        super().__init__("A resposta não está guardada. Buscar na Embrapa gasta consultas do limite.")
+        self.custo = custo
+
+
 class AgroEntradaInvalida(ValueError):
     """Município, cultura ou data fora do que o serviço atende."""
 
@@ -218,9 +226,13 @@ def _enviar(api: str, metodo: str, caminho: str, **kwargs: Any) -> httpx.Respons
         raise _falhou(api, type(exc).__name__) from None
 
 
+def _token_valido() -> bool:
+    return _token.get("de") == _credenciais() and _token.get("expira", 0) > _agora()
+
+
 def _obter_token() -> str:
     credenciais = _credenciais()
-    if _token.get("de") == credenciais and _token.get("expira", 0) > _agora():
+    if _token_valido():
         return _token["valor"]
     _token.clear()
     resp = _enviar("token", "POST", "/token", auth=credenciais, data={"grant_type": "client_credentials"})
@@ -260,32 +272,46 @@ def _buscar(api: str, caminho: str, params: Optional[dict], extrair: Callable[[A
     return dados
 
 
+def _fresco(guardado: Optional[Tuple[Any, float]], ttl: Tuple[int, int]) -> bool:
+    # Lista vazia também fica guardada, para não repetir a pergunta, mas só por um dia.
+    return guardado is not None and _agora() - guardado[1] < (ttl[0] if guardado[0] else min(ttl[0], DIA))
+
+
+def _custo(*itens: Tuple[str, Tuple[int, int]]) -> int:
+    """Idas à Embrapa para ter estes itens em dia, contando o token se ele não estiver na memória."""
+    idas = sum(not _fresco(_ler_cache(chave), ttl) for chave, ttl in itens)
+    return idas + (1 if idas and not _token_valido() else 0)
+
+
 def _consultar(api: str, chave: str, ttl: Tuple[int, int], caminho: str,
                params: Optional[dict], extrair: Callable[[Any], list],
-               vazio_se_404: bool = False) -> Dict[str, Any]:
-    """Cache fresco → Embrapa → cache vencido (marcado) → indisponível."""
+               vazio_se_404: bool = False, somente_cache: bool = False) -> Dict[str, Any]:
+    """Cache fresco → Embrapa → cache vencido (marcado) → indisponível.
+
+    Com ``somente_cache`` nunca sai chamada: devolve o guardado ou ``AgroGastariaQuota``.
+    """
     motivo = motivo_desligada()
     if motivo:
         raise AgroIndisponivel(motivo, "A consulta à Embrapa está desligada neste ambiente.")
-    fresco, aproveitavel = ttl
+    aproveitavel = ttl[1]
 
     def resposta(guardado: Tuple[Any, float], desatualizado: bool) -> Dict[str, Any]:
         quando = datetime.fromtimestamp(guardado[1], timezone.utc).isoformat(timespec="seconds")
         return {"dados": guardado[0], "consultado_em": quando, "desatualizado": desatualizado}
 
-    def valido(guardado: Optional[Tuple[Any, float]]) -> bool:
-        # Lista vazia também fica guardada, para não repetir a pergunta, mas só por um dia.
-        return bool(guardado) and _agora() - guardado[1] < (fresco if guardado[0] else min(fresco, DIA))
-
     guardado = _ler_cache(chave)
-    if valido(guardado):
+    if _fresco(guardado, ttl):
         return resposta(guardado, False)
+    if somente_cache:
+        if guardado and _agora() - guardado[1] < aproveitavel:
+            return resposta(guardado, True)
+        raise AgroGastariaQuota(_custo((chave, ttl)))
     # Uma ida por vez: pedidos iguais simultâneos esperam e leem o cache.
     if not _trava.acquire(timeout=2 * TIMEOUT_S):
         raise AgroIndisponivel("ocupada", "Há outra consulta à Embrapa em andamento. Tente de novo.")
     try:
         guardado = _ler_cache(chave)
-        if valido(guardado):
+        if _fresco(guardado, ttl):
             return resposta(guardado, False)
         try:
             dados = _buscar(api, caminho, params, extrair, vazio_se_404)
@@ -330,9 +356,10 @@ def _extrair_serie(corpo: Any) -> list:
     return [{"horas": int(p["horas"]), "valor": float(p["valor"])} for p in corpo]
 
 
-def culturas() -> Dict[str, Any]:
+def culturas(somente_cache: bool = False) -> Dict[str, Any]:
     """Culturas com zoneamento, da lista da própria Embrapa."""
-    return _consultar("agritec", "culturas", TTL_CULTURAS, "/agritec/v2/culturas", None, _extrair_culturas)
+    return _consultar("agritec", "culturas", TTL_CULTURAS, "/agritec/v2/culturas", None, _extrair_culturas,
+                      somente_cache=somente_cache)
 
 
 def _na_safra(plantio: date, safra: List[int]) -> bool:
@@ -362,20 +389,29 @@ def _riscos_na_data(plantio: date, janelas: List[dict]) -> List[dict]:
     return [{"ciclo": c, "solo": s, "menor_risco_pct": r} for (c, s), r in sorted(menor.items())]
 
 
-def zarc(municipio: str, cultura_id: int, plantio: Optional[date] = None) -> Dict[str, Any]:
+def zarc(municipio: str, cultura_id: int, plantio: Optional[date] = None,
+         somente_cache: bool = False) -> Dict[str, Any]:
     """Janelas de plantio do ZARC. Data, solo e ciclo são filtrados aqui, sem nova ida à Embrapa."""
     geo = _municipio(municipio)
-    cultura = next((c for c in culturas()["dados"] if c["id"] == cultura_id), None)
-    if cultura is None:
-        raise AgroEntradaInvalida("Cultura não encontrada na lista de zoneamento da Embrapa.")
     codigo = int(geo["codigo_ibge"])
-    r = _consultar("agritec", f"zarc:{codigo}:{cultura_id}", TTL_ZARC, "/agritec/v2/zoneamento",
-                   {"idCultura": cultura_id, "codigoIBGE": codigo, "risco": "todos"}, _extrair_zarc, vazio_se_404=True)
+    chave = f"zarc:{codigo}:{cultura_id}"
+    itens = (("culturas", TTL_CULTURAS), (chave, TTL_ZARC))
+    try:
+        cultura = next((c for c in culturas(somente_cache)["dados"] if c["id"] == cultura_id), None)
+        if cultura is None:
+            raise AgroEntradaInvalida("Cultura não encontrada na lista de zoneamento da Embrapa.")
+        r = _consultar("agritec", chave, TTL_ZARC, "/agritec/v2/zoneamento",
+                       {"idCultura": cultura_id, "codigoIBGE": codigo, "risco": "todos"}, _extrair_zarc,
+                       vazio_se_404=True, somente_cache=somente_cache)
+    except AgroGastariaQuota:
+        raise AgroGastariaQuota(_custo(*itens)) from None
     saida = {
         "municipio": geo["nome"], "codigo_ibge": codigo, "cultura": cultura,
         "janelas": r["dados"], "consultado_em": r["consultado_em"], "desatualizado": r["desatualizado"],
         "fonte": "Embrapa Agritec — Zoneamento Agrícola de Risco Climático (ZARC/MAPA)",
     }
+    if r["desatualizado"]:
+        saida["custo_atualizar"] = _custo(*itens)
     if plantio:
         riscos = _riscos_na_data(plantio, r["dados"])
         saida["plantio"] = {"data": plantio.isoformat(), "riscos": riscos,
@@ -416,8 +452,10 @@ def situacao() -> Dict[str, Any]:
             por_api = dict(con.execute("SELECT api, SUM(n) FROM uso WHERE ciclo = ? GROUP BY api", (_ciclo(),)))
             hoje = con.execute("SELECT COALESCE(SUM(n), 0) FROM uso WHERE dia = ?", (_dia(),)).fetchone()[0]
             pausas = [a for (a,) in con.execute("SELECT api FROM disjuntor WHERE aberto_ate > ?", (_agora(),))]
-            guardadas = con.execute("SELECT COUNT(*) FROM cache").fetchone()[0]
+            guardadas, ultima = con.execute("SELECT COUNT(*), MAX(obtido_em) FROM cache").fetchone()
         usadas = sum(por_api.values())
         saida.update(usadas=usadas, restantes=max(0, orcamento() - usadas), usadas_hoje=hoje,
-                     por_api=por_api, em_pausa=pausas, respostas_guardadas=guardadas)
+                     por_api=por_api, em_pausa=pausas, respostas_guardadas=guardadas,
+                     ultima_resposta_em=ultima and datetime.fromtimestamp(ultima, timezone.utc).isoformat(
+                         timespec="seconds"))
     return saida

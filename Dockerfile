@@ -38,6 +38,10 @@ COPY static/ ./static/
 # oficiais hasheados) — src/rules_fno.py valida vigência + integridade.
 COPY rules/ ./rules/
 
+# SÓ STAGING, não mesclar: liga a CONAB (PR #160) no volume que já existe.
+ENV CONAB_REFERENCIAS_ATIVA=true \
+    CONAB_REFERENCIAS_PASTA=/app/estado/conab
+
 USER app
 
 EXPOSE 8000

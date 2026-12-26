@@ -2,6 +2,8 @@
 
 Contrato operacional raiz para agentes autônomos (swe-2, Claude, Gemini, Devin) que atuam no desenvolvimento de ponta a ponta da plataforma **Desenvolve TO**, vinculada ao projeto **Tocantins 2045: Planejamento Estratégico de Desenvolvimento Econômico Sustentável** (Governo do Tocantins / SICS + Unitins + UFT + FAPTO) e à linhagem histórica do **Plano Estratégico de Desenvolvimento do Estado do Tocantins (1993–2010, ASPLAN)** (`T2D00003.pdf`).
 
+Mudança de tela segue também o [CLAUDE.md](./CLAUDE.md) (tokens, acessibilidade, arquitetura e proibições).
+
 Leitura obrigatória no início de toda sessão (Turn 0), junto com `CONTEXT_STATE.json` e o [Vault de Conhecimento](./docs/vault/INDEX_VAULT.md).
 
 ## 0. Vault de Conhecimento (Agentic Memory)

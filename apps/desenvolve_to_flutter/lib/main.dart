@@ -55,6 +55,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
   final _resultadoKey = GlobalKey();
 
   List<Map<String, dynamic>> _modelos = const [];
+  var _temConab = false;
   Calculo? _calculo;
   Map<String, dynamic>? _previa;
   String? _erro;
@@ -82,7 +83,10 @@ class _TrilhaPageState extends State<TrilhaPage> {
     try {
       final d = await _motor.ler('/presets/to');
       if (!mounted) return;
-      setState(() => _modelos = lista(d['presets']).map(mapa).toList());
+      setState(() {
+        _modelos = lista(d['presets']).map(mapa).toList();
+        _temConab = d['referencias_conab'] == true;
+      });
     } on Object {
       // Sem os modelos o formulário continua completo; a lista só não aparece.
     }
@@ -181,32 +185,26 @@ class _TrilhaPageState extends State<TrilhaPage> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              BarraGoverno(estreita: estreito),
+              _abertura(estreito: estreito, emLinha: largura >= 860),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1200),
                 child: Padding(
-                  padding: estreito
-                      ? const EdgeInsets.fromLTRB(10.4, 13.6, 10.4, 62)
-                      : const EdgeInsets.fromLTRB(20, 24, 20, 72),
+                  padding: EdgeInsets.fromLTRB(
+                    estreito ? 0 : 20,
+                    estreito ? 24 : 32,
+                    estreito ? 0 : 20,
+                    64,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _cabecalho(emLinha: largura >= 860),
-                      const SizedBox(height: 24),
-                      Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 780),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _chamada(),
-                              const SizedBox(height: 28),
-                              _passos(),
-                              const SizedBox(height: 32),
-                            ],
-                          ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: estreito ? 16 : 0,
                         ),
+                        child: _passos(),
                       ),
+                      const SizedBox(height: 28),
                       _premissas(estreito),
                       if (_desatualizado && _calculo != null)
                         const BlocosView([
@@ -240,7 +238,8 @@ class _TrilhaPageState extends State<TrilhaPage> {
     );
   }
 
-  Widget _cabecalho({required bool emLinha}) {
+  /// Faixa de vereda com a marca, o acesso da equipe e a chamada.
+  Widget _abertura({required bool estreito, required bool emLinha}) {
     final marca = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -251,124 +250,119 @@ class _TrilhaPageState extends State<TrilhaPage> {
               TextSpan(
                 text: '— Argon Viabilidade',
                 style: titulo(
-                  25.6,
-                  cor: Cerrado.textoApagado,
+                  22,
+                  cor: Cerrado.claroSuave,
                   peso: FontWeight.w600,
+                  altura: 1.3,
                 ),
               ),
             ],
           ),
-          style: titulo(25.6),
+          style: titulo(22, cor: Cerrado.claro, altura: 1.3),
         ),
+        const SizedBox(height: 4),
         Text(
           'Viabilidade econômico-financeira de projetos para o Tocantins — '
           'FNO / Banco da Amazônia, BNDES, Pronampe e Tocantins 2045.',
-          style: sans(14.72),
+          style: sans(14, cor: Cerrado.claroSuave, altura: 1.5),
         ),
       ],
     );
     final equipe = OutlinedButton(
       onPressed: _abrirEquipe,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: Cerrado.vereda,
-        side: const BorderSide(color: Color(0x471B4D4F)),
-        shape: const StadiumBorder(),
-        minimumSize: const Size(0, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        visualDensity: VisualDensity.standard,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: sans(13.12, peso: FontWeight.w700),
+      style: focoVisivel(
+        cor: Cerrado.douradoSuave,
+        OutlinedButton.styleFrom(
+          foregroundColor: Cerrado.claro,
+          side: const BorderSide(color: Cerrado.claroSuave),
+          shape: const RoundedRectangleBorder(borderRadius: Raio.m),
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: sans(14, peso: FontWeight.w700),
+        ),
       ),
       child: const Text('Acesso da equipe →'),
     );
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (emLinha)
-          Row(
-            children: [
-              Expanded(child: marca),
-              const SizedBox(width: 16),
-              equipe,
-            ],
-          )
-        else ...[
-          marca,
-          const SizedBox(height: 16),
-          equipe,
-        ],
-        const SizedBox(height: 22.4),
-        const Trancado(),
+        Container(
+          width: double.infinity,
+          color: Cerrado.veredaEscura,
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: estreito ? 16 : 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const BarraGoverno(),
+                  Container(height: 1, color: const Color(0xFF3B5C5D)),
+                  const SizedBox(height: 20),
+                  if (emLinha)
+                    Row(
+                      children: [
+                        Expanded(child: marca),
+                        const SizedBox(width: 16),
+                        equipe,
+                      ],
+                    )
+                  else ...[
+                    marca,
+                    const SizedBox(height: 14),
+                    Align(alignment: Alignment.centerLeft, child: equipe),
+                  ],
+                  SizedBox(height: estreito ? 32 : 52),
+                  _chamada(estreito),
+                  SizedBox(height: estreito ? 28 : 44),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const Fibras(),
       ],
     );
   }
 
-  Widget _chamada() {
-    return CustomPaint(
-      painter: const SerrasPainter(),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 34, 8, 8),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8.8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0x1A2E6F40),
-                border: Border.all(color: const Color(0x402E6F40)),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                'Gratuito • TrioVia — ferramenta de apoio à análise',
-                style: sans(
-                  12.16,
-                  cor: Cerrado.floresta,
-                  peso: FontWeight.w700,
-                ),
-              ),
+  Widget _chamada(bool estreito) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 820),
+        child: Semantics(
+          header: true,
+          child: Text(
+            'Da sua ideia no cerrado ao projeto organizado para conferência — '
+            'em 3 passos.',
+            style: titulo(
+              estreito ? 30 : 44,
+              cor: Cerrado.claro,
+              altura: 1.15,
+              aperto: 0.02,
             ),
-            const SizedBox(height: 18),
-            Text(
-              'Da sua ideia no cerrado ao projeto organizado para conferência — '
-              'em 3 passos.',
-              textAlign: TextAlign.center,
-              style: titulo(32, altura: 1.25, aperto: 0.02),
-            ),
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Text(
-                'Você responde perguntas simples, do seu jeito. A plataforma '
-                'recalcula os indicadores pelo motor e monta a minuta do '
-                'memorial para conferência, sem promessa de aprovação.',
-                textAlign: TextAlign.center,
-                style: sans(16),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (final cor in const [
-                  Cerrado.terra,
-                  Cerrado.dourado,
-                  Cerrado.vereda,
-                ])
-                  Container(
-                    width: 42,
-                    height: 5,
-                    margin: const EdgeInsets.symmetric(horizontal: 3.2),
-                    decoration: BoxDecoration(
-                      color: cor,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
-    );
-  }
+      const SizedBox(height: 14),
+      ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Text(
+          'Você responde perguntas simples, do seu jeito. A plataforma '
+          'recalcula os indicadores pelo motor e monta a minuta do '
+          'memorial para conferência, sem promessa de aprovação.',
+          style: sans(16, cor: Cerrado.claroSuave),
+        ),
+      ),
+      const SizedBox(height: 14),
+      Text(
+        'Gratuito • TrioVia — ferramenta de apoio à análise',
+        style: sans(13, cor: Cerrado.douradoSuave, peso: FontWeight.w700),
+      ),
+    ],
+  );
 
   /// Trilho de progresso: antes do cálculo o passo 1 está ativo; depois, os
   /// dois primeiros ficam concluídos e o memorial é o passo ativo.
@@ -378,83 +372,46 @@ class _TrilhaPageState extends State<TrilhaPage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < rotulos.length; i++)
+        for (final (i, rotulo) in rotulos.indexed) ...[
+          if (i > 0) const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _trilho(visivel: i > 0, feito: i <= ativo),
+            child: Semantics(
+              label:
+                  'Passo ${i + 1} de ${rotulos.length}: $rotulo, '
+                  '${i < ativo
+                      ? 'feito'
+                      : i == ativo
+                      ? 'atual'
+                      : 'a seguir'}',
+              excludeSemantics: true,
+              child: Container(
+                padding: const EdgeInsets.only(top: 8),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: i < ativo
+                          ? Cerrado.solo
+                          : i == ativo
+                          ? Cerrado.vereda
+                          : Cerrado.borda,
+                      width: 4,
                     ),
-                    _bolinha(i, ativo),
-                    Expanded(
-                      child: _trilho(
-                        visivel: i < rotulos.length - 1,
-                        feito: i < ativo,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 6.4),
-                Text(
-                  rotulos[i],
-                  textAlign: TextAlign.center,
+                child: Text(
+                  '${i + 1}. $rotulo',
                   style: sans(
-                    11.84,
-                    peso: FontWeight.w700,
+                    13,
+                    altura: 1.35,
+                    peso: i == ativo ? FontWeight.w700 : FontWeight.w600,
                     cor: i == ativo ? Cerrado.vereda : Cerrado.textoApagado,
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-      ],
-    );
-  }
-
-  Widget _trilho({required bool visivel, required bool feito}) => Container(
-    height: 2,
-    color: !visivel
-        ? Colors.transparent
-        : feito
-        ? Cerrado.terra
-        : Cerrado.borda,
-  );
-
-  Widget _bolinha(int i, int ativo) {
-    final feito = i < ativo;
-    final cor = i == ativo
-        ? Cerrado.vereda
-        : feito
-        ? Cerrado.terra
-        : Cerrado.borda;
-    return Container(
-      width: 32,
-      height: 32,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: feito ? Cerrado.terra : Cerrado.cartao,
-        shape: BoxShape.circle,
-        border: Border.all(color: cor, width: 2),
-        boxShadow: [
-          if (i == ativo)
-            const BoxShadow(color: Color(0x73D49B2A), spreadRadius: 3),
         ],
-      ),
-      child: Text(
-        '${i + 1}',
-        style: sans(
-          13.6,
-          altura: 1,
-          peso: FontWeight.w700,
-          cor: feito
-              ? Colors.white
-              : i == ativo
-              ? Cerrado.vereda
-              : Cerrado.textoApagado,
-        ),
-      ),
+      ],
     );
   }
 
@@ -472,6 +429,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
           formulario: _formulario,
           modelos: _modelos,
           aoMudar: _mudou,
+          lerConab: _temConab ? _motor.ler : null,
         ),
         const SizedBox(height: 20),
         CaixaContexto(
@@ -481,7 +439,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
                 TextSpan(
                   text: 'Exemplo SINTÉTICO. ',
                   style: sans(
-                    13.6,
+                    14,
                     cor: Cerrado.textoSuave,
                     peso: FontWeight.w700,
                   ),
@@ -493,7 +451,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
                 ),
               ],
             ),
-            style: sans(13.6, cor: Cerrado.textoSuave),
+            style: sans(14, cor: Cerrado.textoSuave),
           ),
         ),
         if (padroes.isNotEmpty) ...[
@@ -502,7 +460,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
             child: Text(
               'Zero não é aceito nestes campos; o cálculo usa o valor padrão: '
               '${padroes.join(', ')}.',
-              style: sans(13.44, cor: Cerrado.textoSuave),
+              style: sans(14, cor: Cerrado.textoSuave),
             ),
           ),
         ],
@@ -510,10 +468,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
           const SizedBox(height: 12),
           CaixaContexto(
             erro: true,
-            child: Text(
-              _erro!,
-              style: sans(13.44, cor: const Color(0xFF7C2B10)),
-            ),
+            child: Text(_erro!, style: sans(14, cor: Cerrado.perigo)),
           ),
         ],
         const SizedBox(height: 16),
@@ -546,7 +501,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
       '${brl(ind['vpl_liquido_12aa_rs'])} · TIR '
       '${pct(ind['tir_interna_6_anos_pct'] ?? 0, 1)} · ICSD '
       '${icsd == 0 ? '—' : '${dec(icsd)}x'}',
-      style: sans(12.8, cor: Cerrado.vereda, peso: FontWeight.w600),
+      style: sans(13, cor: Cerrado.vereda, peso: FontWeight.w600),
     );
   }
 
@@ -561,21 +516,17 @@ class _TrilhaPageState extends State<TrilhaPage> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF342916),
-            border: Border.all(color: const Color(0xFFD9CDAA)),
-            borderRadius: BorderRadius.circular(8),
+            color: Cerrado.veredaEscura,
+            borderRadius: Raio.m,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SelectableText(
-                m.memorial,
-                style: mono(13.12, cor: const Color(0xFFCDC3A3)),
-              ),
+              SelectableText(m.memorial, style: mono(13, cor: Cerrado.claro)),
               const SizedBox(height: 12),
               SelectableText(
                 'SHA-256: ${m.hash}',
-                style: mono(13.12, cor: Cerrado.douradoSuave),
+                style: mono(13, cor: Cerrado.douradoSuave),
               ),
             ],
           ),
@@ -587,23 +538,21 @@ class _TrilhaPageState extends State<TrilhaPage> {
   Widget _rodape() {
     return Column(
       children: [
-        const SizedBox(height: 35),
-        Container(height: 1, color: Cerrado.borda),
-        const SizedBox(height: 50),
-        const Trancado(),
+        const SizedBox(height: 32),
+        const Fibras(),
         const SizedBox(height: 19),
         Text(
           'Desenvolve TO • TrioVia • ferramenta de apoio à análise • '
           'Tocantins 2045',
           textAlign: TextAlign.center,
-          style: sans(13.6),
+          style: sans(14),
         ),
         const SizedBox(height: 6.4),
         Text(
           'Feito no cerrado, para o cerrado — identidade Capim Dourado / '
           'Jalapão.',
           textAlign: TextAlign.center,
-          style: sans(12.48),
+          style: sans(13),
         ),
       ],
     );

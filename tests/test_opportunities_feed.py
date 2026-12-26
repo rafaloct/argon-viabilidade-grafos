@@ -25,6 +25,7 @@ def _limpa_cache_feed(monkeypatch):
     monkeypatch.delenv("chave-api-dados", raising=False)
     monkeypatch.delenv("DOE_TO_FEED_URL", raising=False)
     monkeypatch.delenv("OPPS_TRANSFEREGOV_EXECUCAO_URL", raising=False)
+    monkeypatch.setattr(feed, "fetch_transferegov_programas", lambda **k: None)
     feed.reset_oportunidades_cache()
     feed.reset_execucao_cache()
     yield
@@ -103,6 +104,15 @@ def test_doe_sem_url_nem_tenta_http(monkeypatch):
 # ---------------------------------------------------------------------------
 # Normalização e merge
 # ---------------------------------------------------------------------------
+
+def test_grafia_antiga_do_beneficiario_acha_o_municipio():
+    item = feed._normalizar_transferegov({
+        "id_plano_acao": 998,
+        "valor_investimento_plano_acao": 1000.0,
+        "_beneficiario_nome": "MUNICIPIO DE COUTO DE MAGALHAES",
+    })
+    assert item["municipios_elegiveis"] == ["Couto Magalhães"]
+
 
 def test_merge_live_adiciona_item_normalizado(monkeypatch):
     monkeypatch.setattr(feed, "fetch_transferegov", lambda **k: [
@@ -367,7 +377,9 @@ def test_get_feed_status_shape(monkeypatch):
     _todas_fontes_falham(monkeypatch)
     feed.get_opportunities(STATIC)
     st = feed.get_feed_status()
-    assert set(st["fontes"]) == {"transferegov", "portal_transparencia", "doe_to"}
+    assert set(st["fontes"]) == {
+        "transferegov", "transferegov_programas", "portal_transparencia", "doe_to",
+    }
     for fonte in st["fontes"].values():
         assert "status" in fonte and "itens" in fonte
     assert "fonte" in st and "live" in st
@@ -409,7 +421,9 @@ def test_endpoint_opportunities_status(monkeypatch):
     resp = client.get("/territorial/opportunities/status")
     assert resp.status_code == 200
     data = resp.json()
-    assert set(data["fontes"]) == {"transferegov", "portal_transparencia", "doe_to"}
+    assert set(data["fontes"]) == {
+        "transferegov", "transferegov_programas", "portal_transparencia", "doe_to",
+    }
     assert data["fonte"] == "snapshot"
 
 

@@ -7,13 +7,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../cerrado.dart';
 import 'leitura.dart';
 
-const _ruim = Color(0xFFB83B1D);
-
 Color corDoTom(Tom t) => switch (t) {
   Tom.bom => Cerrado.floresta,
-  Tom.atencao => const Color(0xFF8A5C0E),
-  Tom.ruim => _ruim,
-  Tom.info => const Color(0xFF1D4E89),
+  Tom.atencao => Cerrado.alerta,
+  Tom.ruim => Cerrado.perigo,
+  Tom.info => Cerrado.rio,
   Tom.neutro => Cerrado.textoSuave,
 };
 
@@ -43,7 +41,7 @@ class BlocosView extends StatelessWidget {
             ListaSelos() => _ListaView(b),
             Secao() => Semantics(
               header: true,
-              child: Text(b.titulo, style: titulo(17.6, altura: 1.35)),
+              child: Text(b.titulo, style: titulo(17, altura: 1.35)),
             ),
           },
         ),
@@ -51,6 +49,8 @@ class BlocosView extends StatelessWidget {
   );
 }
 
+/// Indicadores numa faixa única. Em uma coluna, o número vai para a direita e
+/// alinha com os de cima e de baixo.
 class CartoesView extends StatelessWidget {
   const CartoesView(this.cartoes, {super.key});
 
@@ -58,59 +58,85 @@ class CartoesView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, c) => Grade(
-      colunas: (c.maxWidth / 225).floor().clamp(1, 4),
-      vao: 14,
-      children: [for (final k in cartoes.itens) _cartao(k)],
-    ),
-  );
-
-  Widget _cartao(Cartao k) => Container(
-    decoration: BoxDecoration(
-      color: Cerrado.cartao,
-      borderRadius: BorderRadius.circular(10),
-    ),
-    foregroundDecoration: BoxDecoration(
-      border: Border.all(color: Cerrado.bordaSutil),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Container(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Cerrado.dourado, width: 3)),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    builder: (context, c) {
+      final itens = cartoes.itens;
+      final cabem = (c.maxWidth / 225).floor().clamp(1, 4);
+      // Evita sobra de um item só na última linha (4 viram 2 e 2).
+      final colunas = itens.length <= cabem
+          ? itens.length.clamp(1, 4)
+          : cabem > 2 && itens.length % cabem == 1
+          ? cabem - 1
+          : cabem;
+      return FaixaEditorial(
+        colunas: colunas,
         children: [
-          Text(
-            k.rotulo.toUpperCase(),
-            style: sans(11.2, peso: FontWeight.w700, altura: 1.35, espaco: 0.4),
-          ),
-          const SizedBox(height: 7),
-          // Valor curto cabe em uma linha; nome de variável pode quebrar.
-          if (k.valor.length <= 22)
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(k.valor, style: _valor(k, 20)),
-            )
-          else
-            Text(k.valor, style: _valor(k, 14.5)),
-          if (k.apoio.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(k.apoio, style: sans(11.84, altura: 1.45)),
-          ],
+          for (final k in itens)
+            MergeSemantics(child: colunas == 1 ? _emLinha(k) : _empilhado(k)),
         ],
-      ),
-    ),
+      );
+    },
   );
 
-  TextStyle _valor(Cartao k, double tamanho) => mono(
-    tamanho,
-    cor: corDoTom(k.tom),
-    peso: FontWeight.w700,
-    altura: 1.35,
-  ).copyWith(letterSpacing: -0.4);
+  // Valor curto cabe em uma linha; nome de variável pode quebrar.
+  static bool _curto(Cartao k) => k.valor.length <= 22;
+
+  Widget _emLinha(Cartao k) => _curto(k)
+      ? Row(
+          children: [
+            Expanded(child: _legenda(k)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: _valor(k, 19),
+              ),
+            ),
+          ],
+        )
+      : _empilhado(k);
+
+  Widget _empilhado(Cartao k) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        k.rotulo,
+        style: sans(
+          13,
+          cor: Cerrado.textoSuave,
+          peso: FontWeight.w600,
+          altura: 1.35,
+        ),
+      ),
+      const SizedBox(height: 4),
+      if (_curto(k))
+        FittedBox(fit: BoxFit.scaleDown, child: _valor(k, 24))
+      else
+        _valor(k, 15),
+      if (k.apoio.isNotEmpty) ...[const SizedBox(height: 2), _apoio(k)],
+    ],
+  );
+
+  Widget _legenda(Cartao k) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        k.rotulo,
+        style: sans(
+          13,
+          cor: Cerrado.texto,
+          peso: FontWeight.w600,
+          altura: 1.35,
+        ),
+      ),
+      if (k.apoio.isNotEmpty) _apoio(k),
+    ],
+  );
+
+  Widget _apoio(Cartao k) => Text(k.apoio, style: sans(12, altura: 1.45));
+
+  Widget _valor(Cartao k, double tamanho) =>
+      Text(k.valor, style: cifra(tamanho, cor: corDoTom(k.tom)));
 }
 
 class TabelaView extends StatelessWidget {
@@ -127,15 +153,12 @@ class TabelaView extends StatelessWidget {
         children: [
           if (t.titulo.isNotEmpty) _TituloBloco(t.titulo),
           Container(
-            decoration: BoxDecoration(
-              color: Cerrado.cartao,
-              borderRadius: BorderRadius.circular(8),
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: Cerrado.vereda, width: 2),
+                bottom: BorderSide(color: Cerrado.borda),
+              ),
             ),
-            foregroundDecoration: BoxDecoration(
-              border: Border.all(color: Cerrado.borda),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            clipBehavior: Clip.antiAlias,
             child: _Rolagem(
               child: ConstrainedBox(
                 constraints: BoxConstraints(minWidth: c.maxWidth),
@@ -160,7 +183,7 @@ class TabelaView extends StatelessWidget {
                             i,
                             estreito,
                             sans(
-                              11.84,
+                              12,
                               cor: Cerrado.textoSuave,
                               peso: FontWeight.w700,
                               altura: 1.35,
@@ -184,7 +207,7 @@ class TabelaView extends StatelessWidget {
                               estreito,
                               i == 0 || _textual
                                   ? sans(
-                                      12.48,
+                                      13,
                                       altura: 1.4,
                                       cor: l.forte
                                           ? Cerrado.vereda
@@ -193,17 +216,17 @@ class TabelaView extends StatelessWidget {
                                           ? FontWeight.w700
                                           : FontWeight.w400,
                                     )
-                                  : mono(
-                                      12.16,
+                                  : cifra(
+                                      13,
                                       altura: 1.4,
                                       cor: l.celulas[i].startsWith('-')
-                                          ? _ruim
+                                          ? Cerrado.perigo
                                           : l.forte
                                           ? Cerrado.texto
                                           : Cerrado.textoSuave,
                                       peso: l.forte
                                           ? FontWeight.w700
-                                          : FontWeight.w500,
+                                          : FontWeight.w400,
                                     ),
                             ),
                         ],
@@ -216,7 +239,7 @@ class TabelaView extends StatelessWidget {
           if (t.nota.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 7),
-              child: Text(t.nota, style: sans(12.16, altura: 1.5)),
+              child: Text(t.nota, style: sans(12, altura: 1.5)),
             ),
         ],
       );
@@ -288,12 +311,7 @@ class _TituloBloco extends StatelessWidget {
       header: true,
       child: Text(
         texto,
-        style: sans(
-          13.6,
-          cor: Cerrado.texto,
-          peso: FontWeight.w700,
-          altura: 1.4,
-        ),
+        style: sans(14, cor: Cerrado.texto, peso: FontWeight.w700, altura: 1.4),
       ),
     ),
   );
@@ -306,42 +324,45 @@ class _ParagrafoView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cor = p.tom == Tom.neutro ? Cerrado.vereda : corDoTom(p.tom);
+    final neutro = p.tom == Tom.neutro;
+    final cor = corDoTom(p.tom);
     return Container(
-      decoration: BoxDecoration(
-        color: Cerrado.territorial,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: cor, width: 4)),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (p.titulo.isNotEmpty)
-              Text(
-                p.titulo,
-                style: sans(
-                  13.6,
-                  cor: p.tom == Tom.neutro ? Cerrado.texto : cor,
-                  peso: FontWeight.w700,
-                  altura: 1.45,
-                ),
+      // Explicação comum é só texto; a faixa fica para o que tem um recado.
+      decoration: neutro
+          ? null
+          : BoxDecoration(
+              color: Cerrado.papel,
+              border: Border(top: BorderSide(color: cor, width: 2)),
+            ),
+      padding: neutro
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (p.titulo.isNotEmpty)
+            Text(
+              p.titulo,
+              style: sans(
+                14,
+                cor: neutro ? Cerrado.texto : cor,
+                peso: FontWeight.w700,
+                altura: 1.45,
               ),
-            if (p.titulo.isNotEmpty && p.texto.isNotEmpty)
-              const SizedBox(height: 4),
-            if (p.texto.isNotEmpty)
-              Text(
+            ),
+          if (p.titulo.isNotEmpty && p.texto.isNotEmpty)
+            const SizedBox(height: 4),
+          if (p.texto.isNotEmpty)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Text(
                 p.texto,
-                style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.6),
+                style: sans(14, cor: Cerrado.textoSuave, altura: 1.6),
               ),
-            if (p.link.isNotEmpty)
-              LinkTexto('Abrir fonte', p.link, contexto: p.titulo),
-          ],
-        ),
+            ),
+          if (p.link.isNotEmpty)
+            LinkTexto('Abrir fonte', p.link, contexto: p.titulo),
+        ],
       ),
     );
   }
@@ -359,26 +380,31 @@ class LinkTexto extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
-    child: Semantics(
-      button: true,
-      label: contexto.isEmpty ? rotulo : 'Abrir fonte de $contexto',
-      onTap: () => abrirLink(url),
-      child: ExcludeSemantics(
-        child: TextButton(
-          onPressed: () => abrirLink(url),
-          style: TextButton.styleFrom(
+    child: MergeSemantics(
+      child: TextButton(
+        onPressed: () => abrirLink(url),
+        style: focoVisivel(
+          TextButton.styleFrom(
             foregroundColor: Cerrado.vereda,
-            padding: EdgeInsets.zero,
+            shape: const RoundedRectangleBorder(borderRadius: Raio.m),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             minimumSize: const Size(48, 48),
-            textStyle: sans(12.48, peso: FontWeight.w700),
+            textStyle: sans(13, peso: FontWeight.w700),
           ),
-          child: Text('$rotulo →'),
+        ),
+        child: Text(
+          '$rotulo →',
+          semanticsLabel: contexto.isEmpty
+              ? rotulo
+              : 'Abrir fonte de $contexto',
         ),
       ),
     ),
   );
 }
 
+/// Situação escrita, com uma marca quadrada na cor dela. Sem fundo colorido:
+/// a palavra informa, a cor só reforça.
 class Selo extends StatelessWidget {
   const Selo(this.texto, this.tom, {super.key});
 
@@ -386,21 +412,28 @@ class Selo extends StatelessWidget {
   final Tom tom;
 
   @override
-  Widget build(BuildContext context) {
-    final cor = corDoTom(tom);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-      decoration: BoxDecoration(
-        color: cor.withValues(alpha: 0.1),
-        border: Border.all(color: cor.withValues(alpha: 0.3)),
-        borderRadius: BorderRadius.circular(5),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 9,
+        height: 9,
+        margin: const EdgeInsets.only(right: 7),
+        color: corDoTom(tom),
       ),
-      child: Text(
-        texto,
-        style: sans(10.6, cor: cor, peso: FontWeight.w700, altura: 1.4),
+      Flexible(
+        child: Text(
+          texto,
+          style: sans(
+            13,
+            cor: corDoTom(tom),
+            peso: FontWeight.w700,
+            altura: 1.4,
+          ),
+        ),
       ),
-    );
-  }
+    ],
+  );
 }
 
 class _ListaView extends StatelessWidget {
@@ -415,38 +448,28 @@ class _ListaView extends StatelessWidget {
       if (l.titulo.isNotEmpty) _TituloBloco(l.titulo),
       for (final i in l.itens)
         Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-          decoration: BoxDecoration(
-            color: Cerrado.cartao,
-            border: Border.all(color: Cerrado.bordaSutil),
-            borderRadius: BorderRadius.circular(8),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: Cerrado.borda)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (i.selo.isNotEmpty) Selo(i.selo, i.tom),
-                  Text(
-                    i.titulo,
-                    style: sans(
-                      12.96,
-                      cor: Cerrado.texto,
-                      peso: FontWeight.w600,
-                      altura: 1.45,
-                    ),
-                  ),
-                ],
+              if (i.selo.isNotEmpty) Selo(i.selo, i.tom),
+              Text(
+                i.titulo,
+                style: sans(
+                  14,
+                  cor: Cerrado.texto,
+                  peso: FontWeight.w600,
+                  altura: 1.45,
+                ),
               ),
               for (final d in i.detalhes)
                 if (d.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
-                    child: Text(d, style: sans(12.16, altura: 1.5)),
+                    child: Text(d, style: sans(13, altura: 1.5)),
                   ),
               if (i.link.isNotEmpty)
                 LinkTexto('Abrir fonte', i.link, contexto: i.titulo),
@@ -480,7 +503,7 @@ class TornadoView extends StatelessWidget {
                     child: Text(
                       b.rotulo,
                       style: sans(
-                        12.8,
+                        13,
                         cor: Cerrado.textoSuave,
                         peso: FontWeight.w600,
                         altura: 1.4,
@@ -490,10 +513,9 @@ class TornadoView extends StatelessWidget {
                   const SizedBox(width: 10),
                   Text(
                     b.valor,
-                    style: mono(
-                      12.8,
-                      peso: FontWeight.w700,
-                      cor: b.negativa ? _ruim : Cerrado.floresta,
+                    style: cifra(
+                      13,
+                      cor: b.negativa ? Cerrado.perigo : Cerrado.floresta,
                     ),
                   ),
                 ],
@@ -503,15 +525,15 @@ class TornadoView extends StatelessWidget {
                 height: 16,
                 decoration: BoxDecoration(
                   color: Cerrado.territorial,
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: Raio.p,
                 ),
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(
                   widthFactor: b.fracao.clamp(0.005, 1),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: b.negativa ? _ruim : Cerrado.vereda,
-                      borderRadius: BorderRadius.circular(4),
+                      color: b.negativa ? Cerrado.perigo : Cerrado.vereda,
+                      borderRadius: Raio.p,
                     ),
                   ),
                 ),
@@ -548,15 +570,15 @@ class HistogramaView extends StatelessWidget {
                   width: 72,
                   child: Column(
                     children: [
-                      Text(b.valor, style: mono(11.52, peso: FontWeight.w700)),
+                      Text(b.valor, style: cifra(12)),
                       const SizedBox(height: 3),
                       Container(
                         height: 150 * b.fracao + 2,
                         margin: const EdgeInsets.symmetric(horizontal: 4),
                         decoration: BoxDecoration(
-                          color: b.negativa ? _ruim : Cerrado.vereda,
+                          color: b.negativa ? Cerrado.perigo : Cerrado.vereda,
                           borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(4),
+                            top: Radius.circular(2),
                           ),
                         ),
                       ),
@@ -566,7 +588,7 @@ class HistogramaView extends StatelessWidget {
                         child: Text(
                           b.rotulo,
                           textAlign: TextAlign.center,
-                          style: sans(9.6, altura: 1.3),
+                          style: sans(12, altura: 1.25),
                         ),
                       ),
                     ],
@@ -590,7 +612,7 @@ class _LegendaSinal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      LegendaCores([(positivo, Cerrado.vereda), (negativo, _ruim)]);
+      LegendaCores([(positivo, Cerrado.vereda), (negativo, Cerrado.perigo)]);
 }
 
 class LegendaCores extends StatelessWidget {
@@ -610,13 +632,10 @@ class LegendaCores extends StatelessWidget {
             Container(
               width: 11,
               height: 11,
-              decoration: BoxDecoration(
-                color: cor,
-                borderRadius: BorderRadius.circular(3),
-              ),
+              decoration: BoxDecoration(color: cor, borderRadius: Raio.p),
             ),
             const SizedBox(width: 6),
-            Flexible(child: Text(rotulo, style: sans(11.84, altura: 1.4))),
+            Flexible(child: Text(rotulo, style: sans(12, altura: 1.4))),
           ],
         ),
     ],

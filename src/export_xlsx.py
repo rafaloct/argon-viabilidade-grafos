@@ -653,7 +653,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     row_idx += 1
 
     razao = getattr(inputs, "razao_social", "Duty Indústria e Comércio de Charque Ltda")
-    cnpj = getattr(inputs, "cnpj_ou_cpf", "00.000.000/0001-91") or "00.000.000/0001-91"
+    cnpj = getattr(inputs, "cnpj_ou_cpf", None) or "Sem registro na base"
     municipio = getattr(inputs, "municipio", "Palmas")
     setor = getattr(inputs, "setor", "Indústria / Agroindústria")
     vetor = getattr(inputs, "vetor_tocantins_2045_code", "Diversificação e Sofisticação Econômica")
