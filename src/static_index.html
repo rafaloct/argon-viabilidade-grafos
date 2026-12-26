@@ -7193,11 +7193,12 @@
       return html`<div class="proc-panel" style="max-width:520px; background:var(--bg-surface-card); box-shadow:var(--shadow-sm);">
         <div class="doc-section-title" style="margin-top:0; display:flex; align-items:center; gap:0.45rem;">${dtoIco('lock')} Acesso da equipe de apoio</div>
         <p class="proc-kv" style="margin-bottom:0.6rem;">${motivo || 'A gestão de processos é restrita à equipe. Entre com suas credenciais.'}</p>
-        <div class="proc-form">
-          <input id="loginEmail" type="email" placeholder="E-mail institucional" style="flex:2; min-width:170px;">
-          <input id="loginSenha" type="password" placeholder="Senha" style="flex:1; min-width:120px;" onkeydown="if(event.key==='Enter')doLogin()">
-          <button class="btn btn-primary" onclick="doLogin()">Entrar →</button>
-        </div>
+        <form class="proc-form" onsubmit="event.preventDefault();doLogin()">
+          <input id="loginEmail" type="email" autocomplete="username" placeholder="E-mail do operador" style="flex:2; min-width:170px;">
+          <input id="loginSenha" type="password" autocomplete="current-password" placeholder="Senha" style="flex:1; min-width:120px;">
+          <button id="loginBtn" type="submit" class="btn btn-primary">Entrar →</button>
+        </form>
+        <p id="loginErro" role="alert" style="display:none; color:var(--danger,#B3400F); font-size:0.82rem; margin:0.5rem 0 0;"></p>
       </div>`;
     }
 
@@ -7207,22 +7208,30 @@
       return _supaCfg;
     }
 
+    function _loginErro(msg) {
+      const el = document.getElementById('loginErro');
+      if (el) { el.textContent = msg; el.style.display = msg ? 'block' : 'none'; }
+    }
+
     async function doLogin() {
-      const email = (document.getElementById('loginEmail') || {}).value || '';
+      const email = ((document.getElementById('loginEmail') || {}).value || '').trim().toLowerCase();
       const senha = (document.getElementById('loginSenha') || {}).value || '';
-      if (!email || !senha) { alert('Informe e-mail e senha.'); return; }
+      const btn = document.getElementById('loginBtn');
+      if (!email || !senha) { _loginErro('Informe o e-mail do operador e a senha.'); return; }
+      _loginErro('');
+      if (btn) { btn.disabled = true; btn.textContent = 'Entrando…'; }
       try {
         const cfg = await _supaConfig();
         const resp = await fetch(`${cfg.supabase_url}/auth/v1/token?grant_type=password`, {
           method: 'POST',
           headers: {'apikey': cfg.supabase_anon_key, 'Content-Type': 'application/json'},
-          body: JSON.stringify({email: email.trim(), password: senha}),
+          body: JSON.stringify({email: email, password: senha}),
         });
         const d = await resp.json();
-        if (!resp.ok || !d.access_token) { alert('Login recusado: ' + (d.error_description || d.msg || resp.status)); return; }
+        if (!resp.ok || !d.access_token) { _loginErro('Login recusado — confira o e-mail do operador e a senha. (' + (d.error_description || d.msg || resp.status) + ')'); return; }
         sessionStorage.setItem('dto_auth', JSON.stringify({access_token: d.access_token, email}));
         await loadFilaProcessos();
-      } catch (e) { alert('Falha no login: ' + e.message); }
+      } catch (e) { _loginErro('Falha no login: ' + e.message); } finally { if (btn) { btn.disabled = false; btn.textContent = 'Entrar →'; } }
     }
 
     function doLogout() {
