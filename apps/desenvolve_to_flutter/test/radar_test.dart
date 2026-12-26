@@ -153,6 +153,20 @@ void main() {
     );
   });
 
+  test('quem tem dia final vem antes, do mais próximo ao mais distante', () {
+    Map<String, dynamic> com(String id, String prazo) => {
+      ..._opp(id, 'Programa federal com prazo', 'Aberto para propostas'),
+      'cobertura': 'live',
+      'prazo_submissao': prazo,
+    };
+    final (longe, perto) = (
+      com('L', 'Até 15/02/2027'),
+      com('P', 'Até 31/12/2026'),
+    );
+    final g = agruparRadar([_linha, longe, perto]);
+    expect(g[SituacaoRadar.procurar], [perto, longe, _linha]);
+  });
+
   test('situação impedida ou incerta nunca aparece como positiva', () {
     expect(tomSituacao('Impedido por Rejeição do Plano'), Tom.ruim);
     expect(tomSituacao('Ativo · orçamento pendente'), Tom.atencao);

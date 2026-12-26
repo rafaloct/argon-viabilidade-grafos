@@ -314,6 +314,20 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('títulos iguais se distinguem por quem pode', (t) async {
+      Map<String, dynamic> igual(String quem) => {
+        ..._base[6],
+        'titulo': 'Ação repetida',
+        'prazo_submissao': 'Até 30/12/2026',
+        'detalhes': {'publico_alvo': quem},
+      };
+      final r = ResumoRadar([igual('Prefeituras'), igual('Consórcios')], _feed);
+      await _abrir(t, LinhaDoTempo(r, aoAbrir: (_) {}));
+      for (final quem in ['Prefeituras', 'Consórcios']) {
+        expect(find.text('30/12/2026 · Ação repetida · $quem'), findsOneWidget);
+      }
+    });
   });
 
   group('busca agrupada', () {

@@ -156,6 +156,7 @@ def test_e2e_chromium_375px_and_1280px_split_view(monkeypatch):
     fomento_sources.reset_bcb_sicor_cache()
     monkeypatch.setattr(territorial, "fetch_municipios_ibge", lambda **k: None)
     monkeypatch.setattr(opportunities_feed, "fetch_transferegov", lambda **k: None)
+    monkeypatch.setattr(opportunities_feed, "fetch_transferegov_programas", lambda **k: None)
     monkeypatch.setattr(opportunities_feed, "fetch_emendas_portal_transparencia", lambda **k: None)
     monkeypatch.setattr(opportunities_feed, "fetch_doe_to", lambda **k: None)
     monkeypatch.setattr(
