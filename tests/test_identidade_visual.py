@@ -195,3 +195,24 @@ def test_letra_sai_da_escala_com_piso_de_12px():
 
 def test_selo_da_planilha_usa_cor_medida():
     assert "#7d5a99" not in HTML
+
+
+def test_tabela_larga_vira_bloco_no_celular_e_continua_tabela_para_leitor():
+    assert "content: attr(data-rot)" in CSS
+    for papel in ("'table'", "'rowgroup'", "'row'", "'columnheader'"):
+        assert f"setAttribute('role', {papel})" in HTML
+
+
+def test_painel_que_cobre_a_pagina_prende_o_foco():
+    assert "_prenderFoco(e);" in HTML
+    assert "setAttribute('aria-modal'" in HTML and "removeAttribute('aria-modal')" in HTML
+
+
+def test_autor_volta_para_a_ficha_e_endereco_guarda_o_lugar():
+    assert "Voltar para a ficha de ${voltar}" in HTML
+    assert "_lembrarLugar('municipio='" in HTML and "_lembrarLugar('aba=' + name)" in HTML
+
+
+def test_faixa_de_indicadores_tem_os_mesmos_seis_numeros():
+    assert HTML.count("data-kpi=") == 6
+    assert HTML.index('id="territorialSplitLayout"') < HTML.index('id="territorialFreshnessBar"')

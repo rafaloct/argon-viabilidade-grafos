@@ -48,3 +48,22 @@ Ficam para depois: o 10 inteiro, porque trocar 99 cores de uma vez esconde
 regressão, e o 11, que pede decisão sobre a leitura do Radar.
 
 Não mudam: regra de cálculo, dados, cor do mapa e número de abas.
+
+## Resultado por camada
+
+| Camada | Achados resolvidos | Evidência |
+|---|---|---|
+| Fundação | 8, 9 | `camada1-360.jpg`, `camada1-1280.jpg` |
+| Componentes | 1, 2, 3, 4, 12 e parte do 7 | `camada2-360.jpg`, `camada2-1280.jpg` |
+| Fluxo | 5, 6 | `camada3-fluxo-e-folhas.jpg` e os dois PDFs |
+
+Medida final em 360 e 1280 px, nas 13 telas da equipe: nenhuma falha de
+contraste, alvo ou nome, nenhum texto fora da tela e nenhuma rolagem lateral.
+
+O achado 7 está resolvido em 1280 (uma linha em vez de duas). Em 360 os seis
+números continuam em duas colunas, antes do mapa.
+
+O achado 1 vale quando há fundo escuro atrás do painel. Em 1280 o painel fica ao
+lado, a página continua em uso e o foco circula livre, de propósito.
+
+Ficam abertos: 10 e 11, com o motivo dito no plano.

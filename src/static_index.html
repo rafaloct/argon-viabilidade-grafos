@@ -4686,7 +4686,26 @@
       if (name === 'agro') {
         loadAgro();
       }
+      if (typeof _lembrarLugar === 'function') _lembrarLugar('aba=' + name);
     }
+
+    // O endereço guarda a aba e o município abertos: recarregar ou mandar o link volta ao mesmo lugar.
+    // Só começa a gravar depois de ler o endereço com que a página abriu.
+    let _lugarLigado = false;
+    function _lembrarLugar(lugar) {
+      if (_lugarLigado) history.replaceState(null, '', lugar ? '#' + lugar : location.pathname + location.search);
+    }
+    window.addEventListener('load', () => {
+      const [, tipo, chave] = /^#(aba|municipio)=(.+)$/.exec(location.hash) || [];
+      _lugarLigado = true;
+      if (!tipo) return;
+      let alvo = '';
+      try { alvo = decodeURIComponent(chave); } catch (e) { return; }
+      if (tipo === 'aba' && !(alvo in _TAB_LABELS)) return;
+      toggleExpertMode(true);
+      switchTab(tipo === 'aba' ? alvo : 'cidades');
+      if (tipo === 'municipio') openMunicipalityOpportunities(alvo);
+    });
 
     function goToModule(modIndex) {
       // Módulos de entrada (1-5) vivem no wizard: abre a etapa correspondente.
@@ -6253,7 +6272,7 @@
               <span class="disc-hint">${rtcComps.length} repositórios oficiais (MIT) com hash de verificação</span>
             </summary>
             <ul style="margin: 0.5rem 0 0 1.1rem; font-size: var(--text-sm); color: var(--text-muted); line-height: 1.7;">` +
-            rtcComps.map(c => html`<li><a href="${_safeHref(c.url || '#')}" target="_blank" rel="noopener" style="color: var(--primary);">${c.repositorio || c.nome}</a> <span style="color: var(--text-muted);">v${c.versao || '—'} · commit ${c.sha1_commit || '—'}${c.em_escopo === false ? ' · fora de escopo' : ''}</span></li>`).join('') +
+            rtcComps.map(c => html`<li><a href="${_safeHref(c.url || '#')}" target="_blank" rel="noopener" style="color: var(--primary);">${c.repositorio || c.nome}</a> <span style="color: var(--text-muted); overflow-wrap: anywhere;">v${c.versao || '—'} · commit ${c.sha1_commit || '—'}${c.em_escopo === false ? ' · fora de escopo' : ''}</span></li>`).join('') +
             html`</ul>
             <p class="disc-note" style="margin-top: 0.4rem;"><strong>Verificação:</strong> ${rtcFonte.verificacao || ''}</p>` +
             (rtcFonte.ncm_produto ? html`<p class="disc-note"><strong>NCM do produto:</strong> ${rtcFonte.ncm_produto} — ${rtcFonte.ncm_produto_observacao || ''}</p>` : '') +
@@ -10706,6 +10725,8 @@
         selectMunicipalityOnMap(centRec.codarea, centRec.nome || nome);
       }
       _abrirPainel(html`${nome} / TO`);
+      _painelMun = nome;
+      _lembrarLugar('municipio=' + encodeURIComponent(nome));
       content.innerHTML = '<p style="color: var(--text-muted);">Consultando as fontes de oportunidades…</p>';
 
       try {
@@ -11195,7 +11216,12 @@
       document.getElementById('munDrawerFechar').focus({ preventScroll: true });
     }
 
+    // Ficha aberta no painel: o autor visto a partir dela sabe para onde voltar.
+    let _painelMun = null;
     function openAutorDrill(nome, municipio) {
+      const voltar = !municipio && _painelMun;
+      municipio = municipio || _painelMun;
+      _painelMun = voltar || null;
       const p = _pessoaAutor(nome);
       const chave = _normGeoName(nome);
       const todas = _toAllOpportunities.filter(o => _normGeoName(_autorEmenda(o)) === chave);
@@ -11207,6 +11233,7 @@
       const outras = todas.filter(o => !aqui(o));
       _abrirPainel(html`Emendas de ${p.nome}`);
       document.getElementById('drawerMunContent').innerHTML = html`
+        ${voltar ? rawHtml(html`<p><button type="button" class="btn btn-secondary btn-voltar" onclick='openMunicipalityOpportunities(${JSON.stringify(voltar)})'>Voltar para a ficha de ${voltar}</button></p>`) : ''}
         <div class="autor-topo">${rawHtml(_avatarHTML(nome, 88))}<div>
           <p class="autor-nome">${p.nome}</p><p>${p.cargo}</p>
           <p><strong>${_brlInteiro(valor)}</strong> em ${_nEmendas(contam.length)}${impedidas ? `. Fora da conta: ${impedidas} com impedimento` : ''}</p>
@@ -11214,7 +11241,7 @@
             : rawHtml('<p class="autoria-rot">Sem foto oficial registrada: aparecem as iniciais.</p>')}
         </div></div>
         <p class="autoria-rot">Os valores são de emendas registradas na base. Não indicam presença física da pessoa nem obra entregue.</p>
-        ${municipio ? rawHtml(html`<button type="button" class="btn btn-secondary" onclick='openMunicipalityOpportunities(${JSON.stringify(municipio)})'>Abrir a ficha de ${municipio}</button>`) : ''}
+        ${municipio && !voltar ? rawHtml(html`<button type="button" class="btn btn-secondary" onclick='openMunicipalityOpportunities(${JSON.stringify(municipio)})'>Abrir a ficha de ${municipio}</button>`) : ''}
         ${rawHtml(municipio ? lista('Em ' + municipio, todas.filter(aqui)) : '')}
         ${rawHtml(lista(municipio ? 'Em outros lugares' : 'Emendas na base', outras))}`;
     }
@@ -11393,6 +11420,8 @@
       if (backdrop) backdrop.classList.remove('open');
       if (_painelOrigem && _painelOrigem.isConnected) _painelOrigem.focus({ preventScroll: true });
       _painelOrigem = null;
+      if (_painelMun) _lembrarLugar('aba=cidades');
+      _painelMun = null;
     }
 
     if (typeof window !== 'undefined') {
@@ -13404,6 +13433,7 @@
       // No modo técnico quem volta é o botão "Voltar para a Visão do Produtor", no alto da tela.
       if (al) al.hidden = !!show;
       if (show) { wizInit(); switchTab('simulador'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      else _lembrarLugar('');
     }
 
     // Destino do botão "Acesso da equipe": abre a Gestão de Atendimento já no
@@ -13543,7 +13573,7 @@
       if (location.hash === '#gestao') abrirGestao();
       if (location.hash === '#radar') abrirRadarImpressao();
     });
-    window.addEventListener('load', abrirFolhaPeloEndereco);
+    window.addEventListener('load', abrirFolhaPeloEndereco, { capture: true });
   </script>
 </body>
 </html>

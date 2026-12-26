@@ -55,7 +55,9 @@ As fotos oficiais de autores de emenda continuam: são informação da fonte.
 ## Texto e impressão
 
 - Nenhum texto termina em reticências. Campo estreito repete a escolha por
-  extenso embaixo; tabela larga rola dentro dela e aceita teclado.
+  extenso embaixo. No celular, tabela larga vira blocos: o título da coluna
+  aparece ao lado de cada valor, e o leitor de tela continua ouvindo uma tabela.
+- O resumo de 1 folha (município ou oportunidade) existe além da versão completa.
 - Na impressão ficam conteúdo, fonte e números, em preto sobre branco, sem menu,
   mapa ou botão. Cartão e linha não se partem entre folhas.
 
