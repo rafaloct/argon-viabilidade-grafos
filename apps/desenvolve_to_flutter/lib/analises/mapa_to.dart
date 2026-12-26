@@ -491,7 +491,6 @@ class ReguaLuz extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              flex: 3,
               child: Text(
                 _curto(legenda.first.$1),
                 style: rotulo(cor: Cerrado.textoApagado),
@@ -499,7 +498,6 @@ class ReguaLuz extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              flex: 5,
               child: Text(
                 _curto(legenda.last.$1),
                 textAlign: TextAlign.right,
