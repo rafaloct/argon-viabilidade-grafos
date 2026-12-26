@@ -13,6 +13,7 @@ import 'campos.dart';
 import 'formato.dart';
 import 'leitura.dart';
 import 'painel.dart';
+import 'radar_view.dart';
 import 'territorio.dart';
 
 const _semDado = Color(0xFFCFC6B0);
@@ -73,7 +74,6 @@ class _TerritorioViewState extends State<TerritorioView> {
   var _categoria = '';
   var _camada = 0;
   var _mostrarMun = 12;
-  var _mostrarOpp = 6;
   String? _municipio;
   Timer? _espera;
   final _campoBusca = TextEditingController();
@@ -96,7 +96,6 @@ class _TerritorioViewState extends State<TerritorioView> {
   void _filtrar(void Function() mudar) => setState(() {
     mudar();
     _mostrarMun = 12;
-    _mostrarOpp = 6;
   });
 
   @override
@@ -252,38 +251,14 @@ class _TerritorioViewState extends State<TerritorioView> {
           ),
         const SizedBox(height: 18),
         BlocosView([
-          Secao('Oportunidades de fomento (${opps.length})'),
-          _oportunidades(opps.take(_mostrarOpp)),
+          Secao('Oportunidades de fomento (${inteiro(opps.length)})'),
         ]),
-        if (opps.length > _mostrarOpp)
-          OutlinedButton(
-            onPressed: () => setState(() => _mostrarOpp += 60),
-            style: botaoLeve(),
-            child: const Text('Carregar mais oportunidades'),
-          ),
+        if (opps.isEmpty)
+          Text('Nenhuma oportunidade com esses filtros.', style: sans(13.12)),
+        RadarOportunidades(opps, key: ObjectKey(dadosOpp)),
       ],
     );
   }
-
-  ListaSelos _oportunidades(
-    Iterable<Map<String, dynamic>> opps,
-  ) => ListaSelos('', [
-    for (final o in opps)
-      ItemSelo(
-        texto(o['titulo']),
-        selo: texto(o['categoria']),
-        tom: Tom.info,
-        detalhes: [
-          texto(o['descricao']),
-          'Valor: ${valorOportunidade(o)} · Prazo: '
-              '${texto(o['prazo_submissao'], 'não informado')}',
-          'Órgão: ${texto(o['orgao_concessor'], texto(o['orgao_operador'], '—'))}',
-          'Municípios: ${estadual(o) ? 'todo o Tocantins' : lista(o['municipios_elegiveis']).join(', ')}',
-          ...fichaOportunidade(o),
-        ],
-        link: texto(o['link_oficial'], texto(o['url_oficial'])),
-      ),
-  ]);
 
   Widget _ficha(String nome, Map<String, String> rotulos) {
     final base = '/territorial/municipalities/${Uri.encodeComponent(nome)}';
@@ -305,36 +280,40 @@ class _TerritorioViewState extends State<TerritorioView> {
               ),
           ]);
           final oport = lista(d['oportunidades']).map(mapa).toList();
-          return BlocosView([
-            Paragrafo(
-              [
-                'Região: ${texto(m['regiao'], '—')} · PNDR: '
-                    '${parcial ? 'não auditado' : texto(m['tipologia_pndr'], '—')}',
-                'Vocação: ${texto(m['vocacao_principal'], '—')}',
-                if (lista(m['vocacao_tags']).isNotEmpty)
-                  'Cadeias: ${lista(m['vocacao_tags']).map((t) => rotulos[t] ?? t).join(', ')}',
-                'FNO: ${parcial
-                    ? 'apenas dados do IBGE'
-                    : m['prioritario_fno'] == true
-                    ? 'município prioritário'
-                    : 'polo FNO'}',
-                if (lista(m['incentivos_estaduais']).isNotEmpty)
-                  'Incentivos: ${lista(m['incentivos_estaduais']).join(', ')}',
-                '${cru(d['total_oportunidades'] ?? oport.length)} '
-                    'oportunidade(s) para o município',
-              ].join('\n'),
-              titulo: texto(m['nome'], nome),
-              tom: Tom.info,
-            ),
-            if (lista(f['linhas_financeiras']).isNotEmpty)
-              linhas('Linhas financeiras indicadas', 'linhas_financeiras'),
-            if (lista(f['capacitacao_sistema_s']).isNotEmpty)
-              linhas('Capacitação (Sistema S)', 'capacitacao_sistema_s'),
-            if (oport.isNotEmpty) ...[
-              const Secao('Oportunidades do município'),
-              _oportunidades(oport.take(6)),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              BlocosView([
+                Paragrafo(
+                  [
+                    'Região: ${texto(m['regiao'], '—')} · PNDR: '
+                        '${parcial ? 'não auditado' : texto(m['tipologia_pndr'], '—')}',
+                    'Vocação: ${texto(m['vocacao_principal'], '—')}',
+                    if (lista(m['vocacao_tags']).isNotEmpty)
+                      'Cadeias: ${lista(m['vocacao_tags']).map((t) => rotulos[t] ?? t).join(', ')}',
+                    'FNO: ${parcial
+                        ? 'apenas dados do IBGE'
+                        : m['prioritario_fno'] == true
+                        ? 'município prioritário'
+                        : 'polo FNO'}',
+                    if (lista(m['incentivos_estaduais']).isNotEmpty)
+                      'Incentivos: ${lista(m['incentivos_estaduais']).join(', ')}',
+                    '${cru(d['total_oportunidades'] ?? oport.length)} '
+                        'oportunidade(s) para o município',
+                  ].join('\n'),
+                  titulo: texto(m['nome'], nome),
+                  tom: Tom.info,
+                ),
+                if (lista(f['linhas_financeiras']).isNotEmpty)
+                  linhas('Linhas financeiras indicadas', 'linhas_financeiras'),
+                if (lista(f['capacitacao_sistema_s']).isNotEmpty)
+                  linhas('Capacitação (Sistema S)', 'capacitacao_sistema_s'),
+                if (oport.isNotEmpty) const Secao('Oportunidades do município'),
+              ]),
+              for (final o in oport.take(6)) CartaoOportunidade(o),
+              const SizedBox(height: 14),
             ],
-          ]);
+          );
         }),
         _carregar('$base/credito-rural', (d) => BlocosView(creditoRural(d))),
       ],
