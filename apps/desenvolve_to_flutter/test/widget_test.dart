@@ -162,7 +162,7 @@ void main() {
     await _tocar(t, find.text('Demonstrativos'));
     await _tocar(t, find.text('Solvência'));
     expect(find.text('7,39x'), findsOneWidget);
-    expect(find.text('Política de crédito'), findsOneWidget);
+    expect(find.text('Piso interno de ICSD'), findsOneWidget);
   });
 
   testWidgets('mudar premissa avisa e o novo cálculo troca as análises', (
