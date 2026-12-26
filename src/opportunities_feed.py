@@ -18,7 +18,10 @@ Fontes:
    (env do Dokploy); sem chave a fonte é pulada ("sem_chave"). A API não
    filtra por destino: a coleta pagina por ``tipoEmenda`` × exercício e o
    filtro de localidade do TO é aplicado client-side.
-3. DOE-TO — feed configurável via ``DOE_TO_FEED_URL`` (endpoint JSON do
+3. Programas do Transferegov — ``discricionarias/todos-programas`` da mesma
+   API pública, só os do Tocantins que recebem propostas voluntárias hoje.
+   É a única fonte que traz o dia final do prazo.
+4. DOE-TO — feed configurável via ``DOE_TO_FEED_URL`` (endpoint JSON do
    Diário Oficial / SICS). Sem URL a fonte é pulada ("nao_configurado").
 
 Regra de honestidade: nunca inventar abrangência — ``municipios_elegiveis``
@@ -42,7 +45,7 @@ import re
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import urlencode
 
@@ -61,6 +64,23 @@ TRANSFEREGOV_BENEFICIARIOS_URL_DEFAULT = (
 # execução (empenhos-especiais / planos-trabalho-especiais).
 TRANSFEREGOV_EXECUCAO_URL_DEFAULT = (
     "https://api-publica.transferegov.gestao.gov.br/especiais"
+)
+TRANSFEREGOV_PROGRAMAS_URL_DEFAULT = (
+    "https://api-publica.transferegov.gestao.gov.br"
+    "/discricionarias/todos-programas"
+)
+TRANSFEREGOV_PROGRAMAS_PORTAL_URL = (
+    "https://discricionarias.transferegov.sistema.gov.br"
+    "/voluntarias/programa/ConsultarPrograma/ConsultarPrograma.do"
+)
+# Resposta de ~3 MB, lenta e com 502 ocasional: o tempo das outras não basta.
+_PROGRAMAS_TIMEOUT_S = 45.0
+_PROGRAMAS_RETRIES = 2
+# A API só filtra data por igualdade; estas são as faixas dela ainda no prazo.
+_PROGRAMAS_NO_PRAZO = (
+    "EXPIRACAO_PROG_MUITO_PROX",
+    "EXPIRACAO_PROG_PROX",
+    "EXPIRACAO_PROG_DISTANTE",
 )
 EMENDAS_URL_DEFAULT = (
     "https://api.portaldatransparencia.gov.br/api-de-dados/emendas"
@@ -730,6 +750,141 @@ def _municipios_do_item(item: dict) -> list[str]:
         if limpos:
             return limpos
     return []
+
+
+_PROPONENTE = {
+    "administracao publica municipal": "Prefeituras e órgãos municipais",
+    "administracao publica estadual ou do distrito federal": (
+        "Governo do Estado e órgãos estaduais"
+    ),
+    "organizacao da sociedade civil": "Organizações da sociedade civil",
+    "consorcio publico": "Consórcios públicos",
+    "empresa publica/sociedade de economia mista": (
+        "Empresas públicas e sociedades de economia mista"
+    ),
+}
+
+
+def _hoje_brasilia() -> date:
+    return datetime.now(timezone(timedelta(hours=-3))).date()
+
+
+def _data_iso(v: object) -> Optional[date]:
+    try:
+        return date.fromisoformat(str(v or "")[:10])
+    except ValueError:
+        return None
+
+
+def _programa_recebe_proposta(item: dict, hoje: date) -> bool:
+    """Disponível no Transferegov, para o TO e com hoje dentro da janela."""
+    ini = _data_iso(item.get("dt_prog_ini_receb_prop"))
+    fim = _data_iso(item.get("dt_prog_fim_receb_prop"))
+    return (
+        item.get("sit_programa") == "DISPONIBILIZADO"
+        and item.get("uf_programa") == "TO"
+        and ini is not None
+        and fim is not None
+        and ini <= hoje <= fim
+    )
+
+
+def fetch_transferegov_programas(
+    timeout: float = _PROGRAMAS_TIMEOUT_S,
+    retries: int = _PROGRAMAS_RETRIES,
+) -> Optional[list[dict]]:
+    """Programas que recebem propostas do TO hoje. None se faltar uma parte.
+
+    Uma resposta incompleta não vira lista: a tela diria que há menos prazos
+    vencendo do que há.
+    """
+    url = (
+        os.environ.get("OPPS_TRANSFEREGOV_PROGRAMAS_URL", "").strip()
+        or TRANSFEREGOV_PROGRAMAS_URL_DEFAULT
+    )
+
+    def _faixa(faixa: str) -> Optional[list[dict]]:
+        itens: list[dict] = []
+        pagina, total = 1, 1
+        while pagina <= total:
+            if pagina > _TRANSFEREGOV_MAX_PAGINAS:
+                return None
+            filtro = urlencode(
+                {
+                    "uf_programa": "TO",
+                    "sit_programa": "DISPONIBILIZADO",
+                    "expiracao_prog_prop_voluntaria": faixa,
+                    "pagina": pagina,
+                    "tamanho_da_pagina": 200,
+                }
+            )
+            payload = _request_json(f"{url}?{filtro}", timeout, retries)
+            # "data" vazia é resposta válida; sem "data" a fonte falhou.
+            if not isinstance(payload, dict) or not isinstance(
+                payload.get("data"), list
+            ):
+                return None
+            itens += [x for x in payload["data"] if isinstance(x, dict)]
+            total = _paginas(payload)
+            pagina += 1
+        return itens
+
+    with ThreadPoolExecutor(max_workers=len(_PROGRAMAS_NO_PRAZO)) as pool:
+        partes = list(pool.map(_faixa, _PROGRAMAS_NO_PRAZO))
+    if any(p is None for p in partes):
+        return None
+    hoje = _hoje_brasilia()
+    # A fonte repete o programa em várias linhas; os proponentes se somam.
+    por_id: dict = {}
+    for p in (p for parte in partes for p in parte or []):
+        if p.get("id_programa") and _programa_recebe_proposta(p, hoje):
+            rec = por_id.setdefault(p["id_programa"], {**p, "_naturezas": []})
+            natureza = str(p.get("natureza_juridica_programa") or "").strip()
+            if natureza and natureza not in rec["_naturezas"]:
+                rec["_naturezas"].append(natureza)
+    return list(por_id.values())
+
+
+def _normalizar_programa(item: dict) -> dict:
+    naturezas = {_sem_acento_casefold(n): n for n in item.get("_naturezas") or []}
+    fim = _data_iso(item.get("dt_prog_fim_receb_prop"))
+    ini = _data_iso(item.get("dt_prog_ini_receb_prop"))
+    rec = {
+        "titulo": " ".join(str(item.get("nome_programa") or "").split()),
+        "descricao": " ".join(str(item.get("descricao") or "").split()),
+        "orgao": item.get("desc_orgao_sup_programa"),
+        "prazo": f"Até {fim:%d/%m/%Y}" if fim else None,
+        "status": "Aberto para propostas",
+    }
+    # Qualquer prefeitura do TO pode propor; para os demais proponentes a fonte
+    # não liga o programa a município.
+    if "administracao publica municipal" in naturezas:
+        rec["municipio"] = ["Todos os 139 municípios do Tocantins"]
+    pares = [
+        ("publico_alvo", "; ".join(_PROPONENTE.get(k, n) for k, n in naturezas.items())),
+        ("codigo_programa", item.get("cod_programa")),
+        ("modalidade", item.get("modalidade_programa")),
+        ("inicio_propostas", f"{ini:%d/%m/%Y}" if ini else None),
+        ("fim_propostas", f"{fim:%d/%m/%Y}" if fim else None),
+        (
+            "criterios_selecao",
+            " ".join(str(item.get("criterios_de_selecao") or "").split()),
+        ),
+    ]
+    return _oportunidade(
+        id_=f"OPP-TGOV-PROG-{item['id_programa']}",
+        categoria="Programa federal com prazo",
+        fonte="API Transferegov (live)",
+        item=rec,
+        titulo_keys=("titulo",),
+        descricao_keys=("descricao",),
+        valor_keys=(),
+        orgao_keys=("orgao",),
+        status_keys=("status",),
+        prazo_keys=("prazo",),
+        link_default=TRANSFEREGOV_PROGRAMAS_PORTAL_URL,
+        detalhes={k: v for k, v in pares if v},
+    )
 
 
 def _oportunidade(
@@ -1402,6 +1557,11 @@ def _coletar_live() -> tuple[list[dict], dict]:
             r["_fonte_origem"] = origem
         return recs
 
+    # Fonte lenta: corre junto com todas as outras para não somar tempo.
+    pool_programas = ThreadPoolExecutor(max_workers=1)
+    programas = pool_programas.submit(fetch_transferegov_programas)
+    pool_programas.shutdown(wait=False)
+
     raw = fetch_transferegov()
     fontes["transferegov"] = _st("ok" if raw is not None else "falha", 0, ts)
     itens += _tag("transferegov", [_normalizar_transferegov(r) for r in raw or []])
@@ -1430,6 +1590,15 @@ def _coletar_live() -> tuple[list[dict], dict]:
         itens += _tag("doe_to", doe)
     else:
         fontes["doe_to"] = _st("nao_configurado", 0, ts)
+
+    raw = programas.result()
+    fontes["transferegov_programas"] = _st(
+        "ok" if raw is not None else "falha", 0, ts
+    )
+    itens += _tag(
+        "transferegov_programas",
+        [_normalizar_programa(r) for r in raw or []],
+    )
 
     itens = _merge_opportunities([], itens)
     for r in itens:

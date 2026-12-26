@@ -50,7 +50,8 @@ class ResumoRadarView extends StatelessWidget {
                 'leu as fontes automáticas.'
           else
             'Data-base não informada pelo servidor.',
-          'As linhas e os programas vêm do cadastro do próprio Radar.',
+          'As linhas e os programas sem dia final vêm do cadastro do próprio '
+              'Radar.',
         ].join(' '),
         style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.5),
       ),
@@ -137,6 +138,9 @@ class ResumoRadarView extends StatelessWidget {
               '${procurar == 1 ? 'A que dá para procurar não' : 'Nenhuma das ${inteiro(procurar)}'} '
                   'informa o dia final do prazo. Confirme na fonte antes de '
                   'decidir.',
+            if (r.vencemEm30Dias case final v? when v > 0)
+              '${inteiro(v)} ${v == 1 ? 'vence' : 'vencem'} em 30 dias. '
+                  'Confira na fonte se você pode pedir.',
           ].join(' '),
           style: sans(14, cor: Cerrado.textoSuave, altura: 1.55),
         ),
