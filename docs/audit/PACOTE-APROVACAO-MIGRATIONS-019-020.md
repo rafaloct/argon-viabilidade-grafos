@@ -1,7 +1,7 @@
 # Pacote de aprovação: migrations 019 e 020 em produção
 
 **Situação:** 019 **aplicada em 2026-12-25 18:08 UTC**, com aprovação do Rafael
-(evidência no fim). 020 **não aplicada**: depende de sim separado. Qualquer acesso
+(evidência no fim). 020 **aplicada em 2026-12-25 21:31 UTC**, também aprovada. Qualquer novo acesso
 ao banco de produção, inclusive só leitura, também depende dele.
 **Banco:** Supabase do Desenvolve TO (produção). **Preparado em:** 2026-12-25.
 
@@ -132,3 +132,13 @@ SHA-256 dos arquivos a aprovar (se mudarem, a aprovação não vale):
 - **Operador real (simulado no banco):** nível 4, com acesso aos 3 processos e ao anexo.
 - **API pública do Supabase sem login:** 401 nas 4 tabelas.
 - **Pendente:** passo 5, o teste de uso do Rafael na tela.
+
+## Registro da aplicação da 020
+
+- **Conferência:** 019 ativa, tabelas ausentes, #135 no ar (`/proposals` sem login: 401).
+  Chave privilegiada presente na API de produção, provada pelo tipo de chave no log do
+  Supabase; o valor não foi lido.
+- **Aplicação:** histórico `20261225213116`, SHA-256 igual ao aprovado.
+- **Verificação:** `supabase/verificacao/020.sql` com 11 de 11 em `true`; 0 propostas gravadas.
+- **Aberto:** `POST /intake` segue sem login e agora consegue gravar.
+- **Pendente:** `/proposals` com login de operador.
