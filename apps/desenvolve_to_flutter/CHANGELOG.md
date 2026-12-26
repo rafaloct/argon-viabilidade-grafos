@@ -1,6 +1,9 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Vocação de município só com fonte oficial, ano e valor; 23 municípios ficam “sem registro na base”. Dado ausente não aparece mais como zero ou código inventado.
+- Mapa mostra o Tocantins inteiro, também no celular; municípios em tabela com painel lateral; resumo de município ou oportunidade em 1 folha.
+- Tela da equipe no celular: tabelas viram blocos em vez de rolar para o lado; do autor volta-se à ficha; o endereço guarda aba e município.
 - Novo visual: fundo de areia, abertura em verde de vereda, azul de rio no mapa e dourado só em fio. Indicadores em faixa com números alinhados, análises em uma linha de abas, um só botão “Voltar para …”, foco do teclado visível e contraste medido por teste. Nenhum cálculo ou dado mudou.
 - Mapa: autores das emendas aparecem com foto oficial ou iniciais, em grupos que se abrem, com lista ordenável dos mesmos dados.
 - Municípios em linhas, no lugar dos cartões; opções compridas quebram linha em vez de cortar o texto.
