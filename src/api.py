@@ -1005,7 +1005,7 @@ def project_documentacao_status(project_id: str, body: DocStatusRequest) -> dict
 # -----------------------------------------------------------------------------
 # Gestão de processos de atendimento (equipe de apoio → despacho ao gestor)
 # Autenticação: Bearer JWT do Supabase Auth; papéis na tabela 'operadores'
-#   leitor: consulta | operador: + movimenta, anexa, anota, edita
+#   leitor: consulta somente os próprios | operador: + movimenta, anexa, anota, edita
 #   supervisor: + despacha e remove anexos | admin: gerencia operadores
 # -----------------------------------------------------------------------------
 
@@ -1065,9 +1065,37 @@ def _e_gestao(ctx: auth.AuthCtx) -> bool:
     return auth.ROLE_LEVEL.get(ctx.papel, 0) >= auth.ROLE_LEVEL["supervisor"]
 
 
+def _e_leitor(ctx: auth.AuthCtx) -> bool:
+    return ctx.papel == "leitor"
+
+
+def _processo_visivel_ao_leitor(proc: Optional[dict], ctx: auth.AuthCtx) -> bool:
+    """Leitor é somente leitura dos próprios processos (sem fila/terceiros).
+
+    A RLS da migration 022 impõe a mesma regra no banco; esta conferência
+    protege também a janela entre deploy da API e aplicação da migration.
+    """
+    if not _e_leitor(ctx):
+        return proc is not None
+    if not proc:
+        return False
+    responsavel = str(proc.get("responsavel") or "").strip().lower()
+    identidades = {
+        str(ctx.nome or "").strip().lower(),
+        str(ctx.operador.get("email") or "").strip().lower(),
+        str(ctx.user.get("email") or "").strip().lower(),
+    }
+    return bool(responsavel) and responsavel in identidades
+
+
+def _detalhar_processo_visivel(processo_id: str, ctx: auth.AuthCtx) -> Optional[dict]:
+    proc = processos.detalhar_processo(ctx.client, processo_id)
+    return proc if _processo_visivel_ao_leitor(proc, ctx) else None
+
+
 @app.post("/processos", status_code=201)
 def processo_criar(body: ProcessoCreate,
-                   ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+                   ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
     """Abre um processo de atendimento sobre um projeto avaliado.
 
     A gestão abre processo sobre qualquer projeto; os demais, só sobre projeto
@@ -1103,11 +1131,15 @@ def processo_listar(status: Optional[str] = Query(None),
     """Lista processos de atendimento.
 
     Gestão (supervisor/admin) vê tudo por padrão e pode filtrar qualquer
-    responsável. Demais papéis veem a fila + os próprios processos
-    (``minhas_fila``) — não enxergam processos de terceiros.
+    responsável. Operador vê a fila + os próprios processos
+    (``minhas_fila``). Leitor vê somente os próprios (``minhas``), mesmo
+    se pedir outra visão — sem fila nem processos de terceiros.
     """
     if _e_gestao(ctx):
         vis = visao or "todas"
+    elif _e_leitor(ctx):
+        vis = "minhas"
+        responsavel = None
     else:
         vis = visao if visao in ("fila", "minhas", "minhas_fila") else "minhas_fila"
         responsavel = None  # filtro por terceiro só vale para a gestão
@@ -1124,7 +1156,7 @@ def processo_listar(status: Optional[str] = Query(None),
 @app.post("/processos/{processo_id}/assumir")
 def processo_assumir(processo_id: str,
                      body: Optional[ProcessoAssumirReq] = None,
-                     ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+                     ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
     """Assume o processo da fila para si (``responsavel`` := usuário logado).
 
     A gestão pode atribuir a outra pessoa via ``body.responsavel`` e
@@ -1150,7 +1182,7 @@ def processo_assumir(processo_id: str,
 @app.post("/processos/{processo_id}/devolver")
 def processo_devolver(processo_id: str,
                       body: Optional[ProcessoDevolverReq] = None,
-                      ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+                      ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
     """Devolve o processo à fila (``responsavel`` := NULL).
 
     O responsável devolve o próprio; a gestão devolve qualquer um.
@@ -1210,7 +1242,7 @@ def processo_interpretar_andamento(
     protocolo, prazo, itens exigidos e doc_ids do checklist relacionados —
     pré-preenche o formulário de andamento e sugere docs a reabrir."""
     try:
-        proc = processos.detalhar_processo(ctx.client, processo_id)
+        proc = _detalhar_processo_visivel(processo_id, ctx)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
     if proc is None:
@@ -1229,7 +1261,7 @@ def processo_detalhe(processo_id: str,
     """Detalhe: projeto vinculado, anexos, histórico de movimentações e
     próximos status permitidos."""
     try:
-        proc = processos.detalhar_processo(ctx.client, processo_id)
+        proc = _detalhar_processo_visivel(processo_id, ctx)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
     if proc is None:
@@ -1248,7 +1280,7 @@ def processo_memorial(processo_id: str, kind: str = "carta_consulta",
     if kind not in ("carta_consulta", "definitivo"):
         raise HTTPException(422, "kind deve ser 'carta_consulta' ou 'definitivo'")
     try:
-        proc = processos.detalhar_processo(ctx.client, processo_id)
+        proc = _detalhar_processo_visivel(processo_id, ctx)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
     if proc is None:
@@ -1475,6 +1507,9 @@ def processo_anexo_download(processo_id: str, anexo_id: str,
                                                  "processo_id": f"eq.{processo_id}"})
     if not rows:
         raise HTTPException(status_code=404, detail="Anexo não encontrado.")
+    proc_rows = ctx.client.select("processos", {"id": f"eq.{processo_id}"})
+    if not proc_rows or not _processo_visivel_ao_leitor(proc_rows[0], ctx):
+        raise HTTPException(status_code=404, detail="Anexo não encontrado.")
     anexo = rows[0]
     try:
         dados = processos.download_anexo(anexo, token=ctx.token)
@@ -1507,7 +1542,7 @@ def processo_zip(processo_id: str,
                  ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))):
     """ZIP de despacho: anexos + documentos gerados (Carta/Definitivo PDF)
     + manifesto com histórico de movimentações."""
-    proc = processos.detalhar_processo(ctx.client, processo_id)
+    proc = _detalhar_processo_visivel(processo_id, ctx)
     if proc is None:
         raise HTTPException(status_code=404, detail="Processo não encontrado.")
     gerados: dict = {}
@@ -3803,7 +3838,7 @@ def processo_despacho_preparado(
     """Despacho preparado para agência competente enriquecido com os anexos
     reais já acumulados no processo (`processo_anexos`) e status documental."""
     try:
-        proc = processos.detalhar_processo(ctx.client, processo_id)
+        proc = _detalhar_processo_visivel(processo_id, ctx)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
     if proc is None:
@@ -4278,15 +4313,36 @@ def intake(body: IntakeRequest) -> dict:
     }
 
 
-@app.get("/proposals", dependencies=[Depends(auth.require_role("leitor"))])
+def _projetos_do_leitor(ctx: auth.AuthCtx) -> Optional[set]:
+    """Projetos próprios do leitor; ``None`` = papel sem esse recorte.
+
+    ``proposals`` só é legível pelo backend (service_role, migration 020),
+    então a posse é conferida aqui com a membership do JWT do leitor
+    (``project_operadores``, migration 021). Falha de consulta nega tudo.
+    """
+    if not _e_leitor(ctx):
+        return None
+    try:
+        rows = ctx.client.select("project_operadores", {"select": "project_id"})
+    except Exception:
+        return set()
+    return {str(r.get("project_id")) for r in rows if r.get("project_id")}
+
+@app.get("/proposals")
 def list_proposals(
     status: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=200),
+    ctx: auth.AuthCtx = Depends(auth.require_role("leitor")),
 ) -> dict:
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)
+    proprios = _projetos_do_leitor(ctx)
+    if proprios is not None and not proprios:
+        return {"total": 0, "proposals": []}
     params: Dict[str, Any] = {"order": "created_at.desc", "limit": str(limit)}
+    if proprios is not None:
+        params["project_id"] = f"in.({','.join(sorted(proprios))})"
     if status:
         params["status"] = f"eq.{status}"
     try:
@@ -4296,8 +4352,9 @@ def list_proposals(
     return {"total": len(rows), "proposals": rows}
 
 
-@app.get("/proposals/{proposal_id}", dependencies=[Depends(auth.require_role("leitor"))])
-def get_proposal(proposal_id: str) -> dict:
+@app.get("/proposals/{proposal_id}")
+def get_proposal(proposal_id: str,
+                 ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)
@@ -4308,13 +4365,16 @@ def get_proposal(proposal_id: str) -> dict:
         )
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
-    if not rows:
+    proprios = _projetos_do_leitor(ctx)
+    if not rows or (proprios is not None
+                    and str(rows[0].get("project_id") or "") not in proprios):
         raise HTTPException(status_code=404, detail="Proposta não encontrada.")
     return {"proposal": rows[0], "documents": docs}
 
 
-@app.get("/proposals/{proposal_id}/checklist", dependencies=[Depends(auth.require_role("leitor"))])
-def proposal_checklist(proposal_id: str) -> dict:
+@app.get("/proposals/{proposal_id}/checklist")
+def proposal_checklist(proposal_id: str,
+                       ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
     """E3 — checklist documental da proposta (classificação persistida + catálogo)."""
     client = db.get_client()
     if client is None:
@@ -4323,7 +4383,9 @@ def proposal_checklist(proposal_id: str) -> dict:
         rows = client.select("proposals", {"id": f"eq.{proposal_id}"})
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
-    if not rows:
+    proprios = _projetos_do_leitor(ctx)
+    if not rows or (proprios is not None
+                    and str(rows[0].get("project_id") or "") not in proprios):
         raise HTTPException(status_code=404, detail="Proposta não encontrada.")
     row = rows[0]
     stored = row.get("classificacao") or {}

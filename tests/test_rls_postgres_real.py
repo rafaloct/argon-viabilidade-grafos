@@ -549,3 +549,95 @@ def test_operador_nao_abre_processo_sobre_projeto_sem_dono(separado):
     with pytest.raises(ValueError, match="Projeto não encontrado"):
         processos.criar_processo(bia, str(solto))
     assert processos.criar_processo(bia, donos["Bia"][0])["status"] == "recebido"
+
+
+# ---------------------------------------------------------------------------
+# 022: leitor somente leitura dos proprios (sem fila/criar/assumir/devolver)
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(params=[["019", "020", "021", "022"],
+                        RESTANTES + ["019", "020", "021", "022"],
+                        ["019", "020", "021", "022", "022"]],
+                ids=["producao+022", "todas+022", "022-reaplicada"])
+def leitor_restrito(request):
+    for conn, ids in _banco(request.param):
+        pid, fila = ids
+        proprios = {}
+        for papel in ("leitor", "operador"):
+            proc = conn.execute(
+                f"INSERT INTO {G}.processos (project_id, responsavel) VALUES (%s, %s) RETURNING id",
+                (pid, papel)).fetchone()[0]
+            conn.execute(
+                f"INSERT INTO {G}.processo_anexos (processo_id, nome_arquivo, storage_path) "
+                "VALUES (%s, 'a.pdf', %s)", (proc, f"{proc}/a.pdf"))
+            conn.execute(
+                "INSERT INTO storage.objects (bucket_id, name) VALUES ('processos-anexos', %s)",
+                (f"{proc}/a.pdf",))
+            proprios[papel] = proc
+        yield conn, pid, fila, proprios
+
+
+def test_022_leitor_ve_somente_proprio_sem_fila(leitor_restrito):
+    conn, _, fila, proprios = leitor_restrito
+    uid = PAPEIS["leitor"]
+    assert _como(conn, "authenticated", uid, f"SELECT 1 FROM {G}.processos") == 1
+    assert _como(conn, "authenticated", uid,
+                 f"SELECT 1 FROM {G}.processos WHERE id = %s", (proprios["leitor"],)) == 1
+    assert _como(conn, "authenticated", uid,
+                 f"SELECT 1 FROM {G}.processos WHERE id = %s", (fila,)) == 0
+    assert _como(conn, "authenticated", uid,
+                 f"SELECT 1 FROM {G}.processos WHERE id = %s", (proprios["operador"],)) == 0
+    assert _como(conn, "authenticated", uid, f"SELECT 1 FROM {G}.processo_anexos") == 1
+    assert _como(conn, "authenticated", uid,
+                 "SELECT 1 FROM storage.objects WHERE bucket_id = 'processos-anexos' "
+                 "AND name LIKE %s", (f"{proprios['leitor']}/%",)) == 1
+    assert _como(conn, "authenticated", uid,
+                 "SELECT 1 FROM storage.objects WHERE bucket_id = 'processos-anexos' "
+                 "AND name LIKE %s", (f"{proprios['operador']}/%",)) == 0
+
+
+def test_022_leitor_nao_cria_assume_devolve_nem_escreve(leitor_restrito):
+    conn, pid, fila, proprios = leitor_restrito
+    uid = PAPEIS["leitor"]
+    meu = proprios["leitor"]
+    assert not _como(conn, "authenticated", uid,
+                     f"INSERT INTO {G}.processos (project_id, responsavel) VALUES (%s, 'leitor')",
+                     (pid,))
+    assert not _como(conn, "authenticated", uid,
+                     f"UPDATE {G}.processos SET responsavel = 'leitor' WHERE id = %s", (fila,))
+    assert not _como(conn, "authenticated", uid,
+                     f"UPDATE {G}.processos SET responsavel = NULL WHERE id = %s", (meu,))
+    assert not _como(conn, "authenticated", uid,
+                     f"INSERT INTO {G}.processo_movimentacoes (processo_id) VALUES (%s)", (meu,))
+    assert not _como(conn, "authenticated", uid,
+                     f"INSERT INTO {G}.processo_anexos (processo_id, nome_arquivo, storage_path) "
+                     "VALUES (%s, 'b.pdf', 'b')", (meu,))
+    assert not _como(conn, "authenticated", uid,
+                     "INSERT INTO storage.objects (bucket_id, name) VALUES ('processos-anexos', %s)",
+                     (f"{meu}/b.pdf",))
+
+
+def test_022_operador_mantem_fila_e_movimentacao(leitor_restrito):
+    conn, pid, fila, proprios = leitor_restrito
+    uid = PAPEIS["operador"]
+    assert _como(conn, "authenticated", uid,
+                 f"SELECT 1 FROM {G}.processos WHERE id = %s", (fila,)) == 1
+    assert _como(conn, "authenticated", uid,
+                 f"INSERT INTO {G}.processos (project_id) VALUES (%s)", (pid,)) == 1
+    assert _como(conn, "authenticated", uid,
+                 f"UPDATE {G}.processos SET responsavel = 'operador' WHERE id = %s",
+                 (fila,)) == 1
+    assert _como(conn, "authenticated", uid,
+                 f"INSERT INTO {G}.processo_movimentacoes (processo_id) VALUES (%s)",
+                 (proprios["operador"],)) == 1
+
+
+def test_022_verifica_e_reverte_para_021(banco_atual):
+    conn, _ = banco_atual
+    _aplica(conn, ["019", "020", "021"])
+    antes = _policies(conn)
+    assert _reprovadas(conn, "022")
+    _aplica(conn, ["022"])
+    assert _reprovadas(conn, "022") == []
+    conn.execute(_sql("rollback/022_reverter.sql"))
+    assert _policies(conn) == antes
