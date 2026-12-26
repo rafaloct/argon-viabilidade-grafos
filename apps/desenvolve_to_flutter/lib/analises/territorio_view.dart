@@ -397,6 +397,7 @@ class _TerritorioViewState extends State<TerritorioView> {
                 Favoritos.municipio(texto(mun['nome'])),
                 texto(mun['nome']),
               ),
+            if (noMunicipio && mun != null) _folha(texto(mun['nome'])),
             AcaoTexto('Copiar link desta tela', _copiarLink),
           ],
         ),
@@ -541,9 +542,24 @@ class _TerritorioViewState extends State<TerritorioView> {
         ),
         const SizedBox(height: 12),
         if (muns.isEmpty)
-          Text('Nenhum município com esses filtros.', style: sans(13)),
-        for (final m in muns.take(_mostrarMun))
-          _municipioLista(m, contagem, inv),
+          Text('Nenhum município com esses filtros.', style: sans(13))
+        else
+          LayoutBuilder(
+            builder: (context, c) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _cabecalhoMunicipios(c.maxWidth >= 760),
+                for (final m in muns.take(_mostrarMun))
+                  _municipioLista(
+                    m,
+                    contagem,
+                    inv,
+                    rotulos,
+                    largo: c.maxWidth >= 760,
+                  ),
+              ],
+            ),
+          ),
         const SizedBox(height: 8),
         if (muns.length > _mostrarMun)
           OutlinedButton(
@@ -564,66 +580,222 @@ class _TerritorioViewState extends State<TerritorioView> {
             rotulosVocacao: rotulos,
           ),
           if (fontes.isNotEmpty)
-            Paragrafo(
-              [
-                for (final f in fontes.entries)
-                  '${f.key.replaceAll('_', ' ')}: '
-                      '${texto(mapa(f.value)['status']).replaceAll('_', ' ')} '
-                      '(${cru(mapa(f.value)['itens'] ?? 0)} itens)',
-              ].join(' · '),
-              titulo: 'Fontes das oportunidades',
-            ),
+            Paragrafo(faixaFontes(fontes), titulo: 'Fontes e data-base'),
         ]),
       ],
     );
   }
 
-  /// Mesma informação das cinco camadas do mapa, em texto e por teclado.
+  static const _colunas = [5, 3, 4, 2, 2, 3];
+
+  /// Colunas da tabela; no celular ficam as quatro que cabem.
+  Widget _linhaTabela(List<Widget> celulas, bool largo) => Row(
+    children: [
+      for (final (i, c) in celulas.indexed)
+        if (largo || (i != 1 && i != 2))
+          Expanded(
+            flex: largo ? _colunas[i] : const [9, 0, 0, 5, 5, 9][i],
+            child: Padding(
+              padding: EdgeInsets.only(left: i == 0 ? 0 : 8),
+              child: c,
+            ),
+          ),
+    ],
+  );
+
+  Widget _cabecalhoMunicipios(bool largo) => ExcludeSemantics(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Cerrado.vereda, width: 2)),
+      ),
+      child: _linhaTabela([
+        for (final (i, t) in const [
+          'Município',
+          'Região',
+          'PNDR',
+          'FNO até',
+          'Qtd.',
+          'Emendas',
+        ].indexed)
+          Text(
+            t,
+            textAlign: i < 3 ? TextAlign.left : TextAlign.right,
+            style: sans(12, cor: Cerrado.textoSuave, peso: FontWeight.w700),
+          ),
+      ], largo),
+    ),
+  );
+
+  /// Uma linha por município. O rótulo lido traz as cinco camadas do mapa.
   Widget _municipioLista(
     Map<String, dynamic> m,
     Map<String, int> contagem,
     Investimento inv,
-  ) {
+    Map<String, String> rotulos, {
+    required bool largo,
+  }) {
     final nome = texto(m['nome']);
-    final detalhes = [
-      for (final l in [inv.linha(nome), ...linhasMunicipio(m, contagem)])
-        Text(l, style: sans(13, cor: Cerrado.textoSuave, altura: 1.45)),
-    ];
-    return MergeSemantics(
+    final parcial = m['dados_parciais'] == true;
+    final reg = inv.de(nome);
+    final n = contagem[semAcento(nome)] ?? 0;
+    Text celula(String t, {bool direita = false}) => Text(
+      t,
+      textAlign: direita ? TextAlign.right : TextAlign.left,
+      style: sans(13, cor: Cerrado.texto, altura: 1.35),
+    );
+    return Semantics(
+      button: true,
+      label: [
+        nome,
+        inv.linha(nome),
+        ...linhasMunicipio(m, contagem),
+      ].join('\n'),
+      onTap: () => _abrirPainel(nome, inv, rotulos),
+      excludeSemantics: true,
       child: DecoratedBox(
         decoration: const BoxDecoration(
           border: Border(bottom: BorderSide(color: Cerrado.bordaSutil)),
         ),
         child: TextButton(
-          onPressed: () => _escolher(nome),
+          onPressed: () => _abrirPainel(nome, inv, rotulos),
           style: linhaLista(),
-          child: LayoutBuilder(
-            builder: (context, c) => c.maxWidth < 760
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [Text(nome), ...detalhes],
-                  )
-                : Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 3, child: Text(nome)),
-                      for (final (i, d) in detalhes.indexed)
+          child: _linhaTabela([
+            Text(nome),
+            celula(texto(m['regiao'], 'não informada')),
+            celula(
+              parcial
+                  ? 'não auditado'
+                  : texto(m['tipologia_pndr'], 'não informada'),
+            ),
+            celula(
+              parcial
+                  ? '—'
+                  : m['prioritario_fno'] == true
+                  ? '100%'
+                  : '80%',
+              direita: true,
+            ),
+            celula(n == 0 ? '—' : '$n', direita: true),
+            celula(
+              reg == null
+                  ? 'Sem registro'
+                  : reg.quantidade == 0
+                  ? 'Impedida'
+                  : reg.valor > 0
+                  ? brl(reg.valor)
+                        .replaceFirst(RegExp(r',\d\d$'), '')
+                        .replaceFirst(' ', '\u00a0')
+                  : 'Sem valor',
+              direita: true,
+            ),
+          ], largo),
+        ),
+      ),
+    );
+  }
+
+  Widget _folha(String nome) => AcaoTexto(
+    'Resumo em 1 folha',
+    () => abrirLink('/equipe#folha-municipio=${Uri.encodeComponent(nome)}'),
+    lido: 'Imprimir resumo em 1 folha de $nome',
+  );
+
+  /// Ficha ao lado da tabela, sem perder o lugar na lista. Esc fecha.
+  Future<void> _abrirPainel(
+    String nome,
+    Investimento inv,
+    Map<String, String> rotulos,
+  ) {
+    _mostrarOutras = 6;
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Fechar a ficha',
+      barrierColor: const Color(0x73201A10),
+      transitionDuration: const Duration(milliseconds: 160),
+      transitionBuilder: (_, a, _, filho) => SlideTransition(
+        position: Tween(begin: const Offset(1, 0), end: Offset.zero).animate(a),
+        child: filho,
+      ),
+      pageBuilder: (contexto, _, _) => Align(
+        alignment: Alignment.centerRight,
+        child: Material(
+          color: Cerrado.cartao,
+          child: SizedBox(
+            width: math.min(560, MediaQuery.sizeOf(contexto).width),
+            height: double.infinity,
+            child: SafeArea(
+              child: StatefulBuilder(
+                builder: (contexto, refazer) => ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  children: [
+                    Row(
+                      children: [
                         Expanded(
-                          flex: i == 0 ? 5 : 4,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 12),
-                            child: d,
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              '$nome / TO',
+                              style: sans(
+                                19,
+                                cor: Cerrado.texto,
+                                peso: FontWeight.w700,
+                                altura: 1.3,
+                              ),
+                            ),
                           ),
                         ),
-                    ],
-                  ),
+                        OutlinedButton(
+                          autofocus: true,
+                          onPressed: () => Navigator.pop(contexto),
+                          style: botaoLeve(),
+                          child: const Text('Fechar'),
+                        ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 14,
+                      children: [
+                        BotaoSalvar(
+                          _favoritos,
+                          Favoritos.municipio(nome),
+                          nome,
+                        ),
+                        _folha(nome),
+                        AcaoTexto('Abrir em página inteira', () {
+                          Navigator.pop(contexto);
+                          _escolher(nome);
+                        }),
+                      ],
+                    ),
+                    Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      label: 'Ficha de $nome',
+                      child: _ficha(
+                        nome,
+                        inv,
+                        rotulos,
+                        refazer: () => refazer(() {}),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _ficha(String nome, Investimento inv, Map<String, String> rotulos) {
+  Widget _ficha(
+    String nome,
+    Investimento inv,
+    Map<String, String> rotulos, {
+    VoidCallback? refazer,
+  }) {
     final reg = inv.de(nome);
     final emendas = [...?reg?.emendas, ...?reg?.impedidas];
     final idsEmendas = {for (final o in emendas) o['id']};
@@ -680,9 +852,6 @@ class _TerritorioViewState extends State<TerritorioView> {
                   [
                     'Região: ${texto(m['regiao'], '—')} · PNDR: '
                         '${parcial ? 'não auditado' : texto(m['tipologia_pndr'], '—')}',
-                    'Vocação: ${texto(m['vocacao_principal'], '—')}',
-                    if (lista(m['vocacao_tags']).isNotEmpty)
-                      'Cadeias: ${lista(m['vocacao_tags']).map((t) => rotulos[t] ?? t).join(', ')}',
                     'FNO: ${parcial
                         ? 'apenas dados do IBGE'
                         : m['prioritario_fno'] == true
@@ -694,6 +863,15 @@ class _TerritorioViewState extends State<TerritorioView> {
                   ].join('\n'),
                   titulo: texto(m['nome'], nome),
                   tom: Tom.info,
+                ),
+                Paragrafo(
+                  lista(m['vocacao_evidencias']).isEmpty
+                      ? 'Sem registro acima da média nas fontes oficiais. Isso '
+                            'não quer dizer que o município não tem atividade.'
+                      : lista(m['vocacao_evidencias'])
+                            .map((e) => evidenciaVocacao(mapa(e)))
+                            .join('\n'),
+                  titulo: 'Vocações com fonte oficial',
                 ),
                 if (lista(f['linhas_financeiras']).isNotEmpty)
                   linhas('Linhas financeiras indicadas', 'linhas_financeiras'),
@@ -710,7 +888,10 @@ class _TerritorioViewState extends State<TerritorioView> {
                 ),
               if (oport.length > _mostrarOutras)
                 OutlinedButton(
-                  onPressed: () => setState(() => _mostrarOutras += 60),
+                  onPressed: () {
+                    setState(() => _mostrarOutras += 60);
+                    refazer?.call();
+                  },
                   style: botaoLeve(),
                   child: Text(
                     'Mostrar mais (${oport.length - _mostrarOutras} restantes)',
@@ -977,10 +1158,12 @@ class _MapaMunicipiosState extends State<MapaMunicipios> {
           );
     // Graus de longitude encolhem com a latitude (Tocantins ≈ 9° S).
     final fx = math.cos(estado.center.dy * math.pi / 180);
-    final altura = math.min(560.0, c.maxWidth * 1.35);
+    final altura = math.min(600.0, c.maxWidth * 1.45);
+    // Folga para o marcador da borda (48 px) caber inteiro na moldura.
+    final folga = widget.pares.isEmpty ? 16 : tamanhoMarca + 8;
     final escala = math.min(
-      (c.maxWidth - 16) / (vista.width * fx),
-      (altura - 16) / vista.height,
+      (c.maxWidth - folga) / (vista.width * fx),
+      (altura - folga) / vista.height,
     );
     final meio = vista.center;
     Offset naTela(Offset p) => Offset(

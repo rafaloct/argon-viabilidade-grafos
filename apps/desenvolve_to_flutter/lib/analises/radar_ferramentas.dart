@@ -590,6 +590,15 @@ class MetodologiaRadar extends StatelessWidget {
           'Senado pede o nome do fotógrafo e ele não é informado.',
     ),
     (
+      'Vocação dos municípios',
+      'O município recebe a categoria quando o indicador oficial está na média '
+          'dos 139 municípios ou acima dela (IBGE). Energia exige usina '
+          'renovável em operação com 1 MW ou mais (ANEEL). Turismo exige '
+          'presença no Mapa do Turismo Brasileiro, edição de 2019. Os anos '
+          'variam por fonte. A regra favorece municípios maiores e não mede '
+          'aptidão nem potencial.',
+    ),
+    (
       'Limites',
       'O Radar não lê todas as fontes: o Diário Oficial da União (DOU), por '
           'exemplo, está fora. “Sem registro na base” não quer dizer que o '

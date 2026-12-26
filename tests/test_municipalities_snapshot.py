@@ -94,36 +94,8 @@ def test_falha_fetch_com_cache_anterior_preserva_base(monkeypatch):
     assert segunda == primeira
 
 
-def test_vinte_municipios_refinados_seplan_to():
-    """Garante que os 20 municípios antes no snapshot têm vocação refinada via SEPLAN-TO/IBGE."""
-    vinte = {
-        "Aliança do Tocantins": "Silvicultura",
-        "Aragominas": "Pecuária Bovina",
-        "Araguacema": "Praia da Gaivota",
-        "Araguaçu": "Capital do Gado Branco",
-        "Arapoema": "Agroindústria",
-        "Barra do Ouro": "Pecuária Bovina",
-        "Campos Lindos": "MATOPIBA",
-        "Dois Irmãos do Tocantins": "Grande Rebanho",
-        "Goiatins": "Extrativismo Sustentável",
-        "Itapiratins": "Rio Tocantins",
-        "Lagoa da Confusão": "Agricultura Irrigada",
-        "Monte Santo do Tocantins": "Mineração Pontual",
-        "Muricilândia": "Rio Murici",
-        "Novo Jardim": "Pecuária Bovina",
-        "Palmeirópolis": "Divisa GO",
-        "Pindorama do Tocantins": "Jalapão",
-        "Rio dos Bois": "BR-153",
-        "Santa Fé do Araguaia": "Silvicultura",
-        "São Bento do Tocantins": "Bico do Papagaio",
-        "Tabocão": "BR-153",
-    }
+def test_base_tem_139_municipios_com_74_prioritarios_no_fno():
     assert len(territorial.MUNICIPALITIES_DATA) == 139
-    prioritarios = sum(1 for m in territorial.MUNICIPALITIES_DATA if m["prioritario_fno"])
-    assert prioritarios == 74
-
-    for nome, ancora in vinte.items():
-        prof = territorial.get_municipality_profile(nome)
-        assert prof is not None, f"Município ausente: {nome}"
-        assert prof["dados_parciais"] is False
-        assert ancora in prof["vocacao_principal"], f"{nome}: esperado '{ancora}' em '{prof['vocacao_principal']}'"
+    assert sum(1 for m in territorial.MUNICIPALITIES_DATA if m["prioritario_fno"]) == 74
+    for m in territorial.MUNICIPALITIES_DATA:
+        assert territorial.get_municipality_profile(m["nome"])["dados_parciais"] is False

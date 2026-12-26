@@ -6,7 +6,7 @@ Valida o contrato de responsividade e ergonomia da SPA (``src/static_index.html`
 - KPIs do Observatório compactados em grid 2x3 em ``<768px``;
 - Filtros rápidos como chips + drawer colapsável (``#munFilterDrawer`` / ``#oppFilterDrawer``)
   sincronizados com ``<select>`` e chips removíveis (``#territorialActiveChips``);
-- Mapa com altura ``42vh`` (``min-height: 260px``) em ``<768px`` e ``scrollZoom``
+- Mapa com altura ``58vh`` (``min-height: 340px``, para o estado inteiro caber legível) em ``<768px`` e ``scrollZoom``
   desabilitado em touch/mobile com zoom por pinça (``touchZoomRotate``);
 - Bottom-sheet municipal (``#munDetailDrawer`` + ``#munDrawerBackdrop``) em ``<768px``;
 - Breakpoints explícitos: ``<768px`` stack vs ``>=1024px`` split-view mapa 60% / painel 40%;
@@ -90,9 +90,9 @@ def test_kpi_2x3_grid_filters_chips_drawer_and_map_contract(html: str):
     ):
         assert f"function {fn}(" in html, f"Função {fn} ausente"
 
-    # Mapa 42vh (min 260px) + scrollZoom por pinça
-    assert "height: 42vh;" in html
-    assert "min-height: 260px;" in html
+    # Mapa 58vh (min 340px) + scrollZoom por pinça
+    assert "height: 58vh;" in html
+    assert "min-height: 340px;" in html
     assert "scrollZoom: !touchPinchOnly" in html
     assert "touchZoomRotate: true" in html
     assert "disableRotation()" in html
@@ -263,7 +263,7 @@ def test_e2e_chromium_375px_and_1280px_split_view(monkeypatch):
                 assert mob["navScrollW"] <= mob["navClientW"], f"nav-tabs com overflow: {mob}"
                 assert mob["navHeight"] < 210, f"nav-tabs muito alta em 375px: {mob['navHeight']}"
                 assert mob["kpiCols"] == 2, f"KPIs devem estar em grid 2x3 em <768px: {mob['kpiCols']}"
-                assert 260 <= mob["mapHeight"] <= 380, f"Altura do mapa fora de 42vh/min 260px: {mob['mapHeight']}"
+                assert 340 <= mob["mapHeight"] <= 460, f"Altura do mapa fora de 58vh, entre 340 e 460px: {mob['mapHeight']}"
                 assert mob["touchPinchAttr"] == "true"
                 assert mob["scrollZoomEnabled"] is False, "scrollZoom deve ficar desligado no touch"
                 assert mob["touchZoomEnabled"] is True, "touchZoomRotate (pinça) deve ficar ativo"

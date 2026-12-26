@@ -5,6 +5,7 @@ library;
 import 'busca.dart';
 import 'formato.dart';
 import 'leitura.dart';
+import 'radar.dart' show dataHora;
 
 bool estadual(Map<String, dynamic> o) {
   final m = lista(o['municipios_elegiveis']);
@@ -278,8 +279,61 @@ List<String> fichaOportunidade(Map<String, dynamic> o) {
 
   return [
     for (final e in rotulosFicha.entries)
-      if (texto(d[e.key]).isNotEmpty) '${e.value}: ${valor(e.key)}',
+      // Valor zero quer dizer que a emenda não é desse tipo: não aparece.
+      if (texto(d[e.key]).isNotEmpty &&
+          (!e.key.startsWith('valor_') || (numero(d[e.key]) ?? 0) > 0))
+        '${e.value}: ${semCodigoCru(valor(e.key))}',
   ];
+}
+
+/// Tira do texto da fonte o código contábil corrido (44905100000000), que não
+/// diz nada a quem lê. O texto completo segue na fonte oficial.
+String semCodigoCru(String t) =>
+    t.replaceAll(RegExp(r'[\s,;–-]*\b(?=\d*0{6})\d{11,}\b|(?:\.0{4,})+\b'), '');
+
+/// Medida oficial por trás de uma vocação, em uma frase.
+String evidenciaVocacao(Map<String, dynamic> e) {
+  final valor = numero(e['valor']);
+  final unidade = texto(e['unidade']);
+  final medida = valor == null
+      ? unidade
+      : unidade == 'mil reais'
+      ? brl(valor * 1000).replaceFirst(RegExp(r',\d\d$'), '')
+      : '${valor == valor.roundToDouble() ? inteiro(valor.toInt()) : dec(valor, 1)} $unidade';
+  final vezes = numero(e['vezes_media']);
+  return [
+    '${texto(e['rotulo'])}. ${texto(e['indicador'])}: $medida',
+    if (vezes != null)
+      '${dec(vezes, 1)} ${vezes < 2 ? 'vez' : 'vezes'} a média do estado',
+    '${texto(e['fonte'])}, ${e['ano']}',
+  ].join('; ');
+}
+
+/// Uma linha com cada fonte e a data da última leitura.
+String faixaFontes(Map<String, dynamic> fontes) {
+  const nomes = {
+    'transferegov': 'Transferegov',
+    'transferegov_programas': 'Programas do Transferegov',
+    'portal_transparencia': 'Portal da Transparência',
+    'doe_to': 'Diário Oficial do Estado',
+  };
+  return [
+    for (final f in fontes.entries)
+      () {
+        final d = mapa(f.value);
+        final nome = nomes[f.key] ?? f.key.replaceAll('_', ' ');
+        final data = DateTime.tryParse(texto(d['atualizado_em']));
+        final itens = numero(d['itens'])?.toInt() ?? 0;
+        return d['status'] == 'ok'
+            ? '$nome: ${[itens > 0 ? '$itens itens' : 'sem item', if (data != null) dataHora(data)].join(', ')}'
+            : '$nome: ${switch (d['status']) {
+                'falha' => 'fonte indisponível agora',
+                'sem_chave' || 'nao_configurado' => 'não configurado',
+                _ => 'aguardando leitura',
+              }}';
+      }(),
+    'FNO e programas: cadastro do Desenvolve TO',
+  ].join(' · ');
 }
 
 List<Bloco> creditoRural(Map<String, dynamic> d) => d['disponivel'] != true

@@ -1,0 +1,3826 @@
+{
+ "consultado_em": "2026-12-26",
+ "regra": "O município recebe a categoria quando o indicador oficial está na média dos 139 municípios ou acima dela. Energia exige usina renovável em operação com 1 MW ou mais; turismo, presença no Mapa do Turismo Brasileiro.",
+ "limite": "Mostra atividade registrada em estatística oficial. Não é aptidão, potencial nem indicação de investimento. Os anos variam por fonte, e a última edição do Mapa do Turismo em dados abertos é a de 2019.",
+ "municipios": {
+  "1700251": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 6432.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 1.8,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 133925.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 93310.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1700301": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 13640.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 3.7,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 1087.0,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   }
+  ],
+  "1700350": [
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 2652.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 8.7,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 95300.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1700400": [
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 123681.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 71.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 136850.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 3861.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 86334.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.0,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras Gerais",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1700707": [
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 42.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 3.7,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 242967.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 2.6,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 9.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 1.9,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 189008.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   }
+  ],
+  "1701002": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 6102.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 2.0,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 117556.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Bico do Papagaio",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1701051": [],
+  "1701101": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 286882.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 3.0,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1701309": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 5187.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.7,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 106069.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1701903": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 47520.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 13.0,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 435121.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 4.6,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Lagos e Praias do Cantão",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1702000": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 518354.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 6.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 9361.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 3.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 162317.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.7,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1702109": [
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 106.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 22.9,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 231.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 20.4,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 3061834.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 20.3,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 11891.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 3.9,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 315022.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 3.8,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 4150.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Vale dos Grandes Rios",
+    "valor": null,
+    "unidade": "categoria B",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1702158": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 89952.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Vale dos Grandes Rios",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1702208": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 15359.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 5.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 219585.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 2.6,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 12.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 2.6,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 427.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 156496.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 1.0,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Bico do Papagaio",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1702307": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 7112.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 2.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 171037.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 2.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 207519.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 4694.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 5.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   }
+  ],
+  "1702406": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 11206.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 3.7,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 275226.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 3.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras Gerais",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1702554": [
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 14.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 3.0,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 6250.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 2.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   }
+  ],
+  "1702703": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras Gerais",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1702901": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 5298.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.7,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 2500.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   }
+  ],
+  "1703008": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 100874.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Vale dos Grandes Rios",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1703057": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 8396.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 2.8,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 207456.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 2.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1703073": [],
+  "1703107": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 9229.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 2.5,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 464.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   }
+  ],
+  "1703206": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 7752.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 2.6,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 105967.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1703305": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 221164.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 2.3,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1703602": [],
+  "1703701": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 294690.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 3.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 862.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 2.8,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   }
+  ],
+  "1703800": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 10070.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 3.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 395.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   }
+  ],
+  "1703826": [
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 408.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   }
+  ],
+  "1703842": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 744176.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 7.8,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 183857.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   }
+  ],
+  "1703867": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 181524.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.9,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 253174.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 1.7,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   }
+  ],
+  "1703883": [],
+  "1703891": [],
+  "1703909": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 582949.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 6.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Lagos e Praias do Cantão",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1704105": [],
+  "1704600": [],
+  "1705102": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 153843.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.6,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 1973.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   }
+  ],
+  "1705508": [
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 114.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 10.1,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 24.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 5.2,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 13126.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 4.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 411671.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 2.7,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 141226.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.7,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Vale dos Grandes Rios",
+    "valor": null,
+    "unidade": "categoria C",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1705557": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 3560.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   }
+  ],
+  "1705607": [],
+  "1706001": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 5458.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.8,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 119457.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 4021.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1706100": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 19747.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 5.4,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 137185.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 13.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   }
+  ],
+  "1706258": [
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 6954.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 22.7,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   }
+  ],
+  "1706506": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 107527.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1707009": [
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 24798.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 14.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 34861.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 9.5,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 16.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 210399.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 104026.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 3115.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.0,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 168.9,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras Gerais",
+    "valor": null,
+    "unidade": "categoria C",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1707108": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 224152.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 2.4,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 140305.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.7,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 4873.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1707207": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 32810.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 9.0,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 201067.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 2.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 157684.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.7,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1707306": [
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 3257.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 10.6,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 209004.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 2.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 174854.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.8,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1707405": [
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 417.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   }
+  ],
+  "1707553": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras e Lago",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1707652": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 258432.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 2.7,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 111794.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1707702": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 123090.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 3607.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   }
+  ],
+  "1708205": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 347661.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 4.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 275284.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 2.9,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 27.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 2.4,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 7691.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 2.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 572.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 1.9,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 4941.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.6,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 6.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 167761.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   }
+  ],
+  "1708254": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 4222.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   }
+  ],
+  "1708304": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 12128.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 4.0,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 142806.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 112474.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1709005": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 197807.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 2.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 110036.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1709302": [
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 22.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 4.8,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 16440.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 4.5,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 10000.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 3.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 35.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 3.1,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 449129.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 3.0,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 146837.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.8,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 347.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Vale dos Grandes Rios",
+    "valor": null,
+    "unidade": "categoria C",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1709500": [
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 154.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 13.6,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 58.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 12.5,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 1446477.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 9.6,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 188020.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 2.0,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 137914.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.7,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Ilha do Bananal",
+    "valor": null,
+    "unidade": "categoria B",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1709807": [],
+  "1710508": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 7402.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 2.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 103097.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Vale dos Grandes Rios",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1710706": [
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 2771.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 1.6,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Bico do Papagaio",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1710904": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 6112.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 2.0,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 128165.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 3873.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1711100": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 125565.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 3659.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   }
+  ],
+  "1711506": [
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 2337.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 7.6,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 129431.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.6,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1711803": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 4512.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 4636.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1711902": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 582012.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 6.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 19752.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 5.4,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 34.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 3.0,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 12.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 2.6,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 308411.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 2.0,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 131928.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.6,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 1.1,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Ilha do Bananal",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1711951": [],
+  "1712009": [
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 9105.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 5.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 1.8,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras e Lago",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1712157": [],
+  "1712405": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Encantos do Jalapão",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1712454": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Bico do Papagaio",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1712504": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 438377.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 4.6,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Lagos e Praias do Cantão",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1712702": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 415125.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 4.4,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Encantos do Jalapão",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1712801": [
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 7699.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 4.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   }
+  ],
+  "1713205": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 65110.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 17.8,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 14414.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 4.8,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 956.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 3.1,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 28.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 2.5,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 170311.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 2.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 295256.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 2.0,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 133875.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 907.5,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras e Lago",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1713304": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 9614.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 3.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 7771.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 2.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 24.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 2.1,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 132802.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 103513.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 5.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   }
+  ],
+  "1713601": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 459960.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 4.8,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 91767.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 29.1,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   }
+  ],
+  "1713700": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 5297.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 104383.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1713809": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Vale dos Grandes Rios",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1713957": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 89621.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1714203": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 4178.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 111821.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras Gerais",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1714302": [],
+  "1714880": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 8107.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 2.7,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 6057.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 1.7,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 15.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 102230.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 5.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   }
+  ],
+  "1715002": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 102286.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1715101": [
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 1900.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 6.2,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 111425.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Encantos do Jalapão",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1715150": [],
+  "1715259": [
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 122.3,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   }
+  ],
+  "1715507": [],
+  "1715705": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 102407.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 3616.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   }
+  ],
+  "1715754": [
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 801.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 2.6,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 96749.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1716109": [
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 136.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 12.0,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 46.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 9.9,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 850064.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 5.6,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 122316.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras e Lago",
+    "valor": null,
+    "unidade": "categoria C",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1716208": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 275381.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 3.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 4495.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 168950.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 243.2,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   }
+  ],
+  "1716307": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 44110.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 12.0,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 5143.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.7,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 92890.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Vale dos Grandes Rios",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1716505": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 266020.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 2.8,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 9.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 1.9,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 266073.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 1.8,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 13.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 80.0,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Vale dos Grandes Rios",
+    "valor": null,
+    "unidade": "categoria C",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1716604": [
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 4568.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 14.9,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 350760.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 3.7,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 289683.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 3.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 332277.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 2.2,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 4747.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.6,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 498.8,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Ilha do Bananal",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1716653": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 4811.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.6,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 118437.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1716703": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 18456.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 6.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 10.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 2.2,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 115137.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1717008": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras Gerais",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1717206": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 124515.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1717503": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 20148.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 5.5,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 387745.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 4.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 211766.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 2.6,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 2012.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Lagos e Praias do Cantão",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1717800": [
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 47.1,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   }
+  ],
+  "1717909": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 108493.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 29.1,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Encantos do Jalapão",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1718006": [],
+  "1718204": [
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 1862775.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 12.4,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 99.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 8.7,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 37.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 8.0,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 675797.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 7.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 8155.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 4.7,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   },
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 15055.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 4.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 153489.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.8,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 3428.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 11.5,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras e Lago",
+    "valor": null,
+    "unidade": "categoria C",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1718303": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Bico do Papagaio",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1718402": [],
+  "1718451": [],
+  "1718501": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 122218.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   }
+  ],
+  "1718550": [],
+  "1718659": [
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 4.4,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras Gerais",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1718709": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 5459.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1718758": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 4758.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.6,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 143465.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 2261.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 85262.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.0,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Encantos do Jalapão",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1718808": [],
+  "1718840": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 219246.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 2.6,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 4559.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Ilha do Bananal",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1718865": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 118254.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 3565.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   }
+  ],
+  "1718881": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 137073.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1718899": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 272323.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 2.9,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 114436.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.4,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Ilha do Bananal",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1718907": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 335853.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 3.5,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1719004": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Encantos do Jalapão",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1720002": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Bico do Papagaio",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1720101": [],
+  "1720150": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Encantos do Jalapão",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1720200": [
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 6097.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 19.9,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 8130.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 4.7,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   }
+  ],
+  "1720259": [
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 742.0,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Ilha do Bananal",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1720309": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Bico do Papagaio",
+    "valor": null,
+    "unidade": "categoria E",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1720499": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 140134.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 397.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   }
+  ],
+  "1720655": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 178040.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.9,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1720804": [
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 14237.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 8.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   }
+  ],
+  "1720853": [
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 172580.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.8,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1720903": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Produção de leite",
+    "valor": 6399.0,
+    "unidade": "mil litros",
+    "media_estadual": 3033.78,
+    "vezes_media": 2.1,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 74",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/74"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 151476.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.8,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 6.6,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras Gerais",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1720937": [],
+  "1720978": [
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 120323.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.5,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 123064.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.3,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   }
+  ],
+  "1721000": [
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 6203302.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 41.1,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 108.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 23.3,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 255.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 22.5,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "piscicultura_pesca",
+    "indicador": "Valor da produção de peixes de criação",
+    "valor": 3255.0,
+    "unidade": "mil reais",
+    "media_estadual": 1740.24,
+    "vezes_media": 1.9,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3940",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3940"
+   },
+   {
+    "tag": "graos_soja_milho",
+    "indicador": "Valor da produção de grãos (arroz, feijão, milho, soja e sorgo)",
+    "valor": 155444.0,
+    "unidade": "mil reais",
+    "media_estadual": 95022.09,
+    "vezes_media": 1.6,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 902.5,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras e Lago",
+    "valor": null,
+    "unidade": "categoria A",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1721109": [
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Serras e Lago",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ],
+  "1721208": [
+   {
+    "tag": "silvicultura_bioeconomia",
+    "indicador": "Valor da extração vegetal não madeireira e da silvicultura",
+    "valor": 2944.0,
+    "unidade": "mil reais",
+    "media_estadual": 306.15,
+    "vezes_media": 9.6,
+    "fonte": "IBGE, Produção da Extração Vegetal e da Silvicultura, tabela 289",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/289"
+   },
+   {
+    "tag": "agroindustria_alimentos",
+    "indicador": "Empresas de fabricação de alimentos",
+    "valor": 10.0,
+    "unidade": "empresas",
+    "media_estadual": 4.63,
+    "vezes_media": 2.2,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 21.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 1.9,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   }
+  ],
+  "1721257": [],
+  "1721307": [],
+  "1722081": [
+   {
+    "tag": "irrigacao_fruticultura",
+    "indicador": "Valor da produção de frutas",
+    "valor": 3881.0,
+    "unidade": "mil reais",
+    "media_estadual": 3665.45,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Produção Agrícola Municipal, tabela 5457",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/5457"
+   },
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 12.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 1.1,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "energia_solar_renovavel",
+    "indicador": "Usinas renováveis em operação de 1 MW ou mais no município ou na divisa dele",
+    "valor": 1.9,
+    "unidade": "MW",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "ANEEL, Sistema de Informações de Geração (SIGA)",
+    "ano": 2026,
+    "url": "https://dadosabertos.aneel.gov.br/dataset/siga-sistema-de-informacoes-de-geracao-da-aneel"
+   }
+  ],
+  "1722107": [
+   {
+    "tag": "logistica_armazenagem",
+    "indicador": "Empresas de transporte rodoviário de carga e de armazenagem",
+    "valor": 30.0,
+    "unidade": "empresas",
+    "media_estadual": 11.32,
+    "vezes_media": 2.7,
+    "fonte": "IBGE, Cadastro Central de Empresas, tabela 9418",
+    "ano": 2024,
+    "url": "https://sidra.ibge.gov.br/tabela/9418"
+   },
+   {
+    "tag": "industria_servicos_urbanos",
+    "indicador": "Valor adicionado da indústria e dos serviços privados",
+    "valor": 298940.0,
+    "unidade": "mil reais",
+    "media_estadual": 150786.35,
+    "vezes_media": 2.0,
+    "fonte": "IBGE, Produto Interno Bruto dos Municípios, tabela 5938",
+    "ano": 2021,
+    "url": "https://sidra.ibge.gov.br/tabela/5938"
+   },
+   {
+    "tag": "pecuaria_corte_leite",
+    "indicador": "Rebanho bovino",
+    "valor": 99616.0,
+    "unidade": "cabeças",
+    "media_estadual": 82969.47,
+    "vezes_media": 1.2,
+    "fonte": "IBGE, Pesquisa da Pecuária Municipal, tabela 3939",
+    "ano": 2025,
+    "url": "https://sidra.ibge.gov.br/tabela/3939"
+   },
+   {
+    "tag": "turismo_ecoturismo",
+    "indicador": "Consta no Mapa do Turismo, região Vale dos Grandes Rios",
+    "valor": null,
+    "unidade": "categoria D",
+    "media_estadual": null,
+    "vezes_media": null,
+    "fonte": "Ministério do Turismo, Mapa do Turismo Brasileiro 2019-2021",
+    "ano": 2019,
+    "url": "https://dados.turismo.gov.br/dataset/mapa-do-turismo-brasileiro"
+   }
+  ]
+ }
+}

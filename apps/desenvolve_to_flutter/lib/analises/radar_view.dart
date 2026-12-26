@@ -387,7 +387,7 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
     final o = widget.o;
     final (situacao, tom) = seloSituacao(o);
     final nome = texto(o['titulo']);
-    final descricao = texto(o['descricao']);
+    final descricao = semCodigoCru(texto(o['descricao']));
     final link = texto(o['link_oficial'], texto(o['url_oficial']));
     // Linha da lista, e não cartão solto: o fio separa uma da outra.
     return Container(
@@ -444,7 +444,7 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
           LayoutBuilder(
             builder: (context, c) => Grade(
               colunas: c.maxWidth >= 860
-                  ? 4
+                  ? 3
                   : c.maxWidth >= 480
                   ? 2
                   : 1,
@@ -459,12 +459,6 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
                   forte: (numero(o['valor_global']) ?? 0) > 0,
                 ),
                 _fato('Prazo', prazoOportunidade(o)),
-                _fato(
-                  'Fonte oficial',
-                  siteOficial(o).isEmpty
-                      ? 'Endereço não informado'
-                      : siteOficial(o),
-                ),
               ],
             ),
           ),
@@ -498,7 +492,9 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
             children: [
               if (link.isNotEmpty)
                 AcaoTexto(
-                  'Abrir fonte oficial',
+                  siteOficial(o).isEmpty
+                      ? 'Abrir fonte oficial'
+                      : 'Abrir ${siteOficial(o)}',
                   () => abrirLink(link),
                   lido: 'Abrir fonte oficial de $nome',
                 ),
@@ -508,6 +504,14 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
                 lido: '${_aberto ? 'Fechar' : 'Ver'} detalhes de $nome',
                 expandido: _aberto,
               ),
+              if (texto(o['id']).isNotEmpty)
+                AcaoTexto(
+                  'Resumo em 1 folha',
+                  () => abrirLink(
+                    '/equipe#folha-oportunidade=${Uri.encodeComponent(texto(o['id']))}',
+                  ),
+                  lido: 'Imprimir resumo em 1 folha de $nome',
+                ),
               if (widget.favoritos case final f? when texto(o['id']).isNotEmpty)
                 BotaoSalvar(f, Favoritos.oportunidade(o['id']), nome),
             ],

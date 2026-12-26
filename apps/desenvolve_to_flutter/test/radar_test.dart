@@ -256,12 +256,12 @@ void main() {
     ) async {
       await _abrir(t, RadarOportunidades(_opps), largura);
       expect(t.takeException(), isNull);
-      for (final r in ['Quem pode', 'Prazo', 'Fonte oficial']) {
+      for (final r in ['Quem pode', 'Prazo']) {
         expect(find.text(r), findsNWidgets(_opps.length));
       }
       expect(find.text('Pequenos produtores fictícios'), findsOneWidget);
       expect(find.text('Só quem já foi indicado: Almas'), findsOneWidget);
-      expect(find.text('exemplo.invalid'), findsNWidgets(_opps.length));
+      expect(find.text('Abrir exemplo.invalid'), findsNWidgets(_opps.length));
       expect(find.text('Impedida'), findsOneWidget);
       expect(
         find.text('Por que está impedida: Faltou o plano de trabalho'),
@@ -365,6 +365,16 @@ void main() {
     await t.tap(find.text('Almas'));
     await t.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp('^Ficha de Almas')), findsOneWidget);
+    expect(find.text('Vocações com fonte oficial'), findsOneWidget);
+    expect(
+      find.textContaining('Sem registro acima da média nas fontes oficiais'),
+      findsOneWidget,
+    );
+    // O painel abre por cima e a lista continua no mesmo lugar.
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('^Ficha de Almas')), findsNothing);
+    expect(find.text('5 com os filtros escolhidos.'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -378,16 +388,82 @@ void main() {
         )
         .shape
         .let((s) => s is OutlinedBorder ? s.side : null);
-    expect(borda('Abrir fonte oficial')?.width ?? 0, lessThan(3));
+    expect(borda('Abrir exemplo.invalid')?.width ?? 0, lessThan(3));
     await t.sendKeyEvent(LogicalKeyboardKey.tab);
     await t.pumpAndSettle();
-    final foco = borda('Abrir fonte oficial')!;
+    final foco = borda('Abrir exemplo.invalid')!;
     expect(foco.width, 3);
     expect(_contraste(foco.color, Cerrado.cartao), greaterThan(3));
     await t.sendKeyEvent(LogicalKeyboardKey.tab);
     await t.sendKeyEvent(LogicalKeyboardKey.enter);
     await t.pumpAndSettle();
     expect(find.text('Fechar detalhes'), findsOneWidget);
+  });
+
+  test('vocação traz medida, comparação e fonte', () {
+    expect(
+      evidenciaVocacao({
+        'rotulo': 'Grãos',
+        'indicador': 'Valor da produção de grãos',
+        'valor': 155444.0,
+        'unidade': 'mil reais',
+        'vezes_media': 1.6,
+        'fonte': 'IBGE, tabela 5457',
+        'ano': 2025,
+      }),
+      'Grãos. Valor da produção de grãos: R\$ 155.444.000; '
+      '1,6 vez a média do estado; IBGE, tabela 5457, 2025',
+    );
+    expect(
+      evidenciaVocacao({
+        'rotulo': 'Turismo',
+        'indicador': 'Consta no Mapa do Turismo',
+        'valor': null,
+        'unidade': 'categoria D',
+        'fonte': 'MTur',
+        'ano': 2019,
+      }),
+      'Turismo. Consta no Mapa do Turismo: categoria D; MTur, 2019',
+    );
+  });
+
+  test('zero e código contábil corrido não vão para a tela', () {
+    expect(
+      fichaOportunidade({
+        'detalhes': {
+          'valor_investimento': 2000.0,
+          'valor_custeio': 0.0,
+          'programacao_orcamentaria': 'ESPAÇOS PÚBLICOS , 44905100000000',
+        },
+      }),
+      [
+        'Programação orçamentária: ESPAÇOS PÚBLICOS',
+        'Valor investimento: R\$ 2.000,00',
+      ],
+    );
+    expect(
+      semCodigoCru('RECURSOS: 1.700.0000.000000 –X'),
+      'RECURSOS: 1.700 –X',
+    );
+    // Valor em reais não é código.
+    expect(
+      semCodigoCru('R\$ 1.000.000,00 e 1000000'),
+      'R\$ 1.000.000,00 e 1000000',
+    );
+  });
+
+  test('fontes ficam em uma linha, com a data de cada leitura', () {
+    final linha = faixaFontes({
+      'transferegov': {
+        'status': 'ok',
+        'itens': 116,
+        'atualizado_em': '2026-12-26T17:07:12Z',
+      },
+      'doe_to': {'status': 'falha', 'itens': 0},
+    });
+    expect(linha, contains('Transferegov: 116 itens, 26/12/2026'));
+    expect(linha, contains('Diário Oficial do Estado: fonte indisponível'));
+    expect(linha, isNot(contains('0 itens')));
   });
 
   test('valor ausente nunca vira zero', () {

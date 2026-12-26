@@ -3999,6 +3999,7 @@ def territorial_municipalities(
         "search_filter": search,
         "vocacao_tag_filter": vocacao_tag,
         "vocacao_taxonomia": territorial.list_vocacao_taxonomia(),
+        "vocacao_metodologia": territorial.metodologia_vocacoes(),
         "municipalities": items,
     }
 

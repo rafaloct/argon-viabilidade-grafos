@@ -24,7 +24,7 @@ def test_get_municipality_profile():
     assert dianopolis is not None
     assert dianopolis["regiao"] == "Sudeste"
     assert dianopolis["prioritario_fno"] is True
-    assert "Manuel Alves" in dianopolis["vocacao_principal"]
+    assert dianopolis["vocacao_evidencias"]
 
     none_mun = get_municipality_profile("CidadeInexistente123")
     assert none_mun is None

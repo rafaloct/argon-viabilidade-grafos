@@ -414,7 +414,8 @@ void main() {
     await t.enterText(find.byType(TextField), 'peix');
     await t.pump();
     expect(find.text('Municípios (1)'), findsOneWidget);
-    await _tocar(t, 'Peixe');
+    await t.tap(find.text('Peixe').first);
+    await t.pumpAndSettle();
     // A ficha é a da busca, e o texto digitado não fica como filtro.
     expect(n.consulta, {'aba': 'municipios', 'municipio': 'Peixe'});
     expect(find.textContaining('1 impedida, fora da conta'), findsOneWidget);

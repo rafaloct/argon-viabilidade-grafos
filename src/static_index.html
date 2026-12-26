@@ -140,23 +140,6 @@
       gap: 0.38rem;
       color: #e9c568;
     }
-    .top-gov-bar .entities {
-      color: #cbd6d0;
-      font-size: var(--text-sm);
-    }
-    .top-gov-bar .status-pill {
-      color: #cbd6d0;
-      font-size: var(--text-sm);
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 0.45rem;
-    }
-    .status-dot {
-      width: 12px;
-      height: 2px;
-      background: var(--dourado-suave);
-    }
     .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem; }
     header {
       margin-bottom: 1.75rem;
@@ -467,7 +450,7 @@
     .step-item.active .step-num { color: var(--dourado-suave); }
     .step-item.active .step-name { color: var(--accent-capim-dourado); }
     .step-num { font-size: var(--text-xs); text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
-    .step-name { font-size: var(--text-sm); font-weight: 700; color: var(--text); margin-top: 0.1rem; white-space: nowrap; }
+    .step-name { font-size: var(--text-sm); font-weight: 700; color: var(--text); margin-top: 0.1rem; overflow-wrap: break-word; }
 
     /* BOTÃO DE EXCLAMAÇÃO '!' E PAINEL EXPLICATIVO EM LINGUAGEM NATURAL */
     /* Marca de 20px com área de toque de 48px. A margem negativa mantém a linha do rótulo */
@@ -768,6 +751,15 @@
     }
     @media (max-width: 860px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } }
+    /* Faixa editorial do observatório: os mesmos seis números em uma linha. O selo só aparece quando avisa. */
+    #territorialKpiGrid .dto-kpi-pill:not(.dto-kpi-pill--warn) { display: none; }
+    @media (min-width: 1024px) {
+      #territorialKpiGrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      #territorialKpiGrid .kpi-card { padding: 0.7rem 0.75rem; }
+      #territorialKpiGrid .kpi-card:first-child { padding-left: 0; }
+      #territorialKpiGrid .label { min-height: 2.7em; font-size: var(--text-xs); }
+      #territorialKpiGrid .value { font-size: var(--text-lg); }
+    }
     .kpi-card {
       background: var(--bg-surface-card);
       padding: 0.95rem 1.1rem;
@@ -1471,8 +1463,7 @@
       .trilha-card, .panel { padding: 1.15rem 0.9rem; }
       .module-panel { padding: 1rem 0.9rem; }
       .top-gov-bar { padding: 0.5rem 0.85rem; gap: 0.35rem 0.5rem; }
-      .top-gov-bar .status-pill { width: 100%; justify-content: flex-start; }
-      .nav-tabs { padding: 0.3rem; gap: 0.24rem; margin-bottom: 0.95rem; max-width: 100%; min-width: 0; box-sizing: border-box; }
+        .nav-tabs { padding: 0.3rem; gap: 0.24rem; margin-bottom: 0.95rem; max-width: 100%; min-width: 0; box-sizing: border-box; }
       .tab-btn, .tab-mais { padding: 0.36rem 0.5rem; font-size: var(--text-sm); line-height: 1.2; max-width: 100%; }
       .nav-tabs .tab-btn .ico { display: none; }
       .context-bar { padding: 0.5rem 0.7rem; }
@@ -1610,9 +1601,9 @@
         min-width: 0;
       }
       #toMapContainer {
-        height: 42vh;
-        min-height: 260px;
-        max-height: 360px;
+        height: 58vh;
+        min-height: 340px;
+        max-height: 460px;
       }
       .dto-map-panel {
         padding: 0.65rem;
@@ -1761,6 +1752,9 @@
     .opp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0.3rem 1rem; margin-top: 0.55rem; }
     .opp-foot details { font-size: var(--text-sm); }
     .opp-foot details[open] { flex: 1 1 100%; }
+    .opp-det { display: grid; grid-template-columns: minmax(6rem, 2fr) minmax(0, 3fr); gap: 0.6rem; padding: 0.25rem 0; border-bottom: 1px solid var(--border-subtle); }
+    .opp-det > :first-child { color: var(--text-muted); }
+    .opp-det > :last-child { text-align: right; font-weight: 600; color: var(--text-secondary); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
     .opp-foot summary { cursor: pointer; font-weight: 700; color: var(--primary); padding: 0.35rem 0; }
     .opp-link { font-size: var(--text-sm); font-weight: 700; color: var(--primary); padding: 0.35rem 0; }
     .opp-more { display: block; width: 100%; margin-top: 0.2rem; }
@@ -1903,37 +1897,8 @@
       min-width: 2px;
       transition: width 0.2s ease;
     }
-    .dto-freshness-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.45rem 0.75rem;
-      padding: 0.6rem 0.85rem;
-      margin: 0 0 1rem;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-papel);
-      background: var(--bg-cerrado-papel);
-      font-size: var(--text-xs);
-      color: var(--text-secondary);
-    }
-    .dto-freshness-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.38rem;
-      align-items: center;
-    }
-    .dto-freshness-pill { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--text-xs); color: var(--text-secondary); }
-    .dto-freshness-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-    .dto-freshness-pill--ok .dto-freshness-dot { background: #2E6F40; }
-    .dto-freshness-pill--warn { color: var(--warning); }
-    .dto-freshness-pill--warn .dto-freshness-dot { background: #D94E1F; }
-    .dto-freshness-pill--muted .dto-freshness-dot { background: #9A8B7A; }
+    .dto-freshness-bar { margin: 0 0 1rem; padding: 0.5rem 0; border-top: 1px solid var(--border-papel); border-bottom: 1px solid var(--border-papel); font-size: var(--text-sm); line-height: 1.5; color: var(--text-secondary); }
+    .dto-freshness-bar p { margin: 0; font-size: inherit; }
     .dto-slice-banner {
       display: none;
       align-items: center;
@@ -2005,6 +1970,7 @@
     .painel-sec { margin: 1.5rem 0 0.3rem; font-size: var(--text-base); }
     .ficha { margin: 0; }
     .ficha > div { display: grid; grid-template-columns: 8.6rem minmax(0, 1fr); gap: 0.8rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border-papel); font-size: var(--text-sm); line-height: 1.45; }
+    .ficha-regra { cursor: pointer; font-size: var(--text-sm); font-weight: 700; color: var(--primary); min-height: 48px; display: flex; align-items: center; }
     .ficha dt { color: var(--text-muted); }
     .ficha dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
     .opp-painel { border-width: 1px 0 0; padding: 0.9rem 0; margin: 0; }
@@ -2039,7 +2005,7 @@
     .marca:hover, .marca:focus-visible { filter: brightness(1.06); }
     .maplibregl-marker:hover, .maplibregl-marker:focus-within { z-index: 5; }
     @media (max-width: 767px) {
-      .stepper-bar { flex-wrap: wrap; overflow: visible; }
+      .stepper-bar { position: static; flex-wrap: wrap; overflow: visible; }
       .stepper-bar .step-item { flex: 1 1 44%; min-width: 0; }
       .stepper-bar .step-name { white-space: normal; }
       .densa { font-size: var(--text-sm); }
@@ -2049,6 +2015,19 @@
       #autoresTabela :is(th, td) { padding: 0 0.2rem; }
       #autoresTabela :is(th, td):first-child { padding-left: 0; }
       #autoresTabela :is(th, td):last-child { padding-right: 0; }
+    }
+    /* Tabela larga no celular: cada linha vira um bloco, com o título da coluna ao lado do valor. */
+    @media (max-width: 640px) {
+      .empilha, .empilha tbody, .empilha tr { display: block; width: 100% !important; overflow: visible; }
+      .empilha thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .empilha tr { padding: 0.5rem 0; border-bottom: 1px solid var(--border-strong); }
+      .empilha :is(td, tbody th) {
+        display: grid; grid-template-columns: minmax(5.5rem, 2fr) minmax(0, 3fr); gap: 0.6rem; align-items: center; width: auto !important;
+        padding: 0.2rem 0 !important; border: 0; text-align: right !important; white-space: normal !important; overflow-wrap: anywhere;
+      }
+      .empilha :is(td, tbody th)::before { content: attr(data-rot); text-align: left; font-weight: 400; color: var(--text-muted); overflow-wrap: break-word; }
+      .empilha :is(td, tbody th):is(.sem-rot, [colspan]) { display: block; text-align: left !important; font-weight: 700; }
+      .empilha :is(td, tbody th):is(.sem-rot, [colspan])::before { content: none; }
     }
     .leg-marca {
       display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
@@ -2069,8 +2048,31 @@
     .abas-menu[hidden], [hidden] { display: none !important; }
     .nav-tabs .abas-menu .tab-btn { flex: none; justify-content: flex-start; width: 100%; max-width: none; padding: 0 1rem; text-align: left; border-bottom: 0; }
 
+    /* ===== Resumo em 1 folha: fora da tela, com a largura do papel para medir ===== */
+    #folha { position: absolute; left: -9999px; top: 0; width: 186mm; background: #fff; color: #000; line-height: 1.38; }
+    #folha header { border-bottom: 2px solid #000; padding-bottom: 0.5em; }
+    #folha header p { margin: 0; font-size: 0.9em; }
+    #folha h1 { margin: 0.1em 0; font-size: 1.75em; line-height: 1.2; }
+    #folha h2 { margin: 0.95em 0 0.25em; padding: 0; border: 0; font-size: 1.12em; }
+    #folha p, #folha li, #folha dd, #folha td, #folha th { font-size: 1em; margin: 0; overflow-wrap: anywhere; }
+    #folha .folha-conclusao { font-size: 1.2em; font-weight: 600; }
+    #folha dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.3em 1.6em; margin: 0; }
+    #folha dl > div { border-top: 1px solid #777; padding-top: 0.2em; }
+    #folha dt { font-size: 0.88em; }
+    #folha dd { font-weight: 700; }
+    #folha table { width: 100%; border-collapse: collapse; }
+    #folha th, #folha td { padding: 0.25em 0.6em 0.25em 0; border-bottom: 1px solid #777; text-align: left; vertical-align: top; background: none; }
+    #folha td { white-space: nowrap; }
+    #folha td:last-child { white-space: normal; }
+    #folha tbody th { font-weight: 400; }
+    #folha ul, #folha ol { margin: 0; padding-left: 1.4em; }
+    #folha footer { margin-top: 1em; padding: 0.4em 0 0; border-top: 1px solid #000; font-size: 0.85em; text-align: left; }
+
     /* ===== Impressão ===== */
     @media print {
+      body.imprime-folha { padding: 0 !important; margin: 0 !important; }
+      body.imprime-folha > *:not(#folha) { display: none !important; }
+      body.imprime-folha #folha { position: static; width: auto; }
       @page { size: A4; margin: 14mm 12mm; }
       *, *::before, *::after { background: transparent !important; box-shadow: none !important; color: #000 !important; }
       body { font-size: 10pt; line-height: 1.4; }
@@ -2306,13 +2308,6 @@
   <div class="top-gov-bar">
     <div class="brand">
       <span><svg class="ico" viewBox="0 0 24 24"><path d="M4 9l8-6 8 6M5 9v9m14-9v9M3 18h18M8 11v5m4-5v5m4-5v5"/></svg> TRIOVIA</span> &bull; ferramenta de apoio à análise &bull; TOCANTINS 2045
-    </div>
-    <div class="entities">
-      <strong>Tocantins 2045</strong>
-    </div>
-    <div class="status-pill">
-      <div class="status-dot"></div>
-      Leitura interna pré-protocolo (v{{APP_VERSION}})
     </div>
   </div>
   <div class="motif-strip" aria-hidden="true"></div>
@@ -4157,11 +4152,6 @@
           </div>
         </div>
 
-        <!-- FRESHNESS BAR POR FONTE (FILA-KPI-04) -->
-        <div id="territorialFreshnessBar" class="dto-freshness-bar" role="status" aria-live="polite">
-          <span><strong>Atualização das fontes:</strong> carregando status de coleta…</span>
-        </div>
-
         <!-- SPLIT-VIEW >=1024px (60% Mapa / 40% Painel) · STACK <768px (FILA-MOB-06) -->
         <div id="territorialSplitLayout" class="dto-territorial-layout">
           <div class="dto-territorial-map-col">
@@ -4339,6 +4329,11 @@
             </div>
           </div>
         </div>
+
+        <!-- FRESHNESS BAR POR FONTE (FILA-KPI-04) -->
+        <div id="territorialFreshnessBar" class="dto-freshness-bar" role="status" aria-live="polite">
+          <p><strong>Fontes e data-base.</strong> Carregando…</p>
+        </div>
       </div>
     </div>
 
@@ -4483,11 +4478,13 @@
 
     <footer>
       <div class="motif-divider" aria-hidden="true" style="margin-bottom: 1.2rem;"></div>
-      <p>Desenvolve TO &bull; TrioVia &bull; ferramenta de apoio à análise &bull; Tocantins 2045</p>
+      <p>Desenvolve TO (v{{APP_VERSION}}) &bull; TrioVia &bull; ferramenta de apoio à análise &bull; Tocantins 2045</p>
       <p style="font-size: var(--text-sm); margin-top: 0.4rem;">Feito no cerrado, para o cerrado — identidade Capim Dourado / Jalapão.</p>
       <p style="font-size: var(--text-sm); margin-top: 0.6rem;"><a href="/manual" style="color: inherit; text-decoration: underline;">Manual de uso da plataforma (ebook)</a></p>
     </footer>
   </div>
+
+  <article id="folha" hidden></article>
 
   <script>
     // AUD-CONF-06 — helper único de escape HTML. Idempotente de propósito:
@@ -5952,6 +5949,10 @@
           ];
           const nAnosI = Math.max(0, ...linhasIcms.map(([k]) => Array.isArray(icmsDet[k]) ? icmsDet[k].length : 0));
           if (nAnosI > 0) {
+            // Linha zerada em todos os anos sai da tabela, e a nota explica.
+            const vazia = k => !(icmsDet[k] || []).some(v => Number(v));
+            const semValor = linhasIcms.filter(([k]) => k !== 'recolher_rs' && vazia(k));
+            const temCiap = Number(icmsDet.ciap_base_ativo_imobilizado_rs) > 0;
             const convencao = icmsDet.convencao === 'detalhado_l7' ? 'Detalhado L7 (crédito real + CIAP)' : 'Simplificado legado';
             hI = html`<details class="disc-panel">
               <summary>
@@ -5959,7 +5960,7 @@
                 <span>Memória de Apuração do ICMS</span>
                 <span class="disc-hint">convenção: ${convencao} &bull; alíquota vendas ${fmtPct((Number(icmsDet.aliquota_icms_vendas) || 0) * 100, 1)} &bull; compras ${fmtPct((Number(icmsDet.aliquota_icms_compras_efetiva) || 0) * 100, 1)}</span>
               </summary>
-              <p class="disc-note">Base CIAP do ativo imobilizado: <strong>${fmtBRL(icmsDet.ciap_base_ativo_imobilizado_rs)}</strong> &bull; crédito mensal (1/48): <strong>${fmtBRL(icmsDet.ciap_credito_mensal_rs)}</strong></p>
+              <p class="disc-note">${rawHtml(temCiap ? html`Base CIAP do ativo imobilizado: <strong>${fmtBRL(icmsDet.ciap_base_ativo_imobilizado_rs)}</strong> &bull; crédito mensal (1/48): <strong>${fmtBRL(icmsDet.ciap_credito_mensal_rs)}</strong>` : 'O crédito do ativo imobilizado (CIAP) não entra nesta convenção.')}${semValor.length ? ` Sem valor em nenhum ano: ${semValor.map(l => l[1]).join('; ')}.` : ''}</p>
               <div style="overflow-x: auto;">
               <table class="disc-table" style="text-align: right;">
                 <thead>
@@ -5969,7 +5970,7 @@
                   </tr>
                 </thead>
                 <tbody>`;
-            linhasIcms.forEach(([k, rotulo]) => {
+            linhasIcms.filter(l => !semValor.includes(l)).forEach(([k, rotulo]) => {
               const serie = Array.isArray(icmsDet[k]) ? icmsDet[k] : [];
               const destaque = (k === 'recolher_rs');
               hI += html`<tr style="${destaque ? 'font-weight: 700; background: rgba(43,36,24,0.02);' : ''}">
@@ -8926,7 +8927,7 @@
         return ['O CNPJ/CPF do proponente não foi informado — o portal e-FNO exige o documento real para abrir o protocolo.'];
       }
       if (digits === EFNO_CNPJ_PLACEHOLDER) {
-        return ['O documento é o CNPJ de exemplo do modelo de referência (00.000.000/0001-91), não o da empresa — substitua pelo CNPJ/CPF real.'];
+        return ['O documento é o CNPJ de exemplo do modelo de referência, não o da empresa — substitua pelo CNPJ/CPF real.'];
       }
       if (!v.ok) {
         return [v.tipo === 'incompleto'
@@ -9181,7 +9182,10 @@
     let _toActiveLayer = 'regiao';
     let _toHoveredCode = null;
     let _toSelectedCode = null;
-    const _TO_DEFAULT_BOUNDS = [[-50.85, -13.55], [-45.60, -5.05]];
+    // Limites da malha do IBGE. A folga deixa os marcadores da borda (48 px) inteiros.
+    const _TO_DEFAULT_BOUNDS = [[-50.75, -13.47], [-45.69, -5.16]];
+    const _TO_FOLGA_MAPA = 30;
+    let _toVistaInteira = true; // falso quando a pessoa aproxima ou move o mapa
 
     const _TO_POLO_KEYS = new Set([
       'palmas',
@@ -9645,7 +9649,8 @@
       const badge = document.getElementById('mapSelectionBadge');
       if (badge) badge.textContent = '';
       if (_toMap) {
-        _toMap.fitBounds(_TO_DEFAULT_BOUNDS, { padding: 18, duration: 400 });
+        _toVistaInteira = true;
+        _toMap.fitBounds(_TO_DEFAULT_BOUNDS, { padding: _TO_FOLGA_MAPA, duration: 400 });
       }
       syncTerritorialFilterUI();
       recomputeTerritorialKpis();
@@ -9674,6 +9679,7 @@
       const rec = _toCentroidesByCode[String(codarea)];
       if (rec && Array.isArray(rec.bbox) && rec.bbox.length === 4) {
         const [minx, miny, maxx, maxy] = rec.bbox;
+        _toVistaInteira = false;
         _toMap.fitBounds([[minx, miny], [maxx, maxy]], { padding: 44, maxZoom: 10, duration: 450 });
       }
     }
@@ -9812,7 +9818,7 @@
             container: 'toMapContainer',
             style: _buildTerritorialMapStyle(_toGeoJson, centroidesGeoJson),
             bounds: _TO_DEFAULT_BOUNDS,
-            fitBoundsOptions: { padding: 18 },
+            fitBoundsOptions: { padding: _TO_FOLGA_MAPA },
             attributionControl: false,
             cooperativeGestures: true,
             scrollZoom: !touchPinchOnly,
@@ -9835,11 +9841,16 @@
             _toMapResizeObs = new ResizeObserver(() => {
               _syncMapTouchZoomPolicy();
               if (_toMap) {
-                try { _toMap.resize(); } catch (_) {}
+                try {
+                  _toMap.resize();
+                  // Mudou o tamanho da caixa: o estado inteiro volta a caber.
+                  if (_toVistaInteira) _toMap.fitBounds(_TO_DEFAULT_BOUNDS, { padding: _TO_FOLGA_MAPA, duration: 0 });
+                } catch (_) {}
               }
             });
             _toMapResizeObs.observe(container);
           }
+          _toMap.on('movestart', (e) => { if (e.originalEvent) _toVistaInteira = false; });
 
           _toMap.on('load', () => {
             _toMapLoaded = true;
@@ -9953,6 +9964,23 @@
       industria_servicos_urbanos: 'Indústria, Comércio e Serviços',
     };
 
+    let _vocMetodologia = null;
+    function _evidenciaTexto(e) {
+      const v = e.valor === null || e.valor === undefined ? e.unidade
+        : e.unidade === 'mil reais' ? _brlInteiro(e.valor * 1000)
+        : `${Number(e.valor).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${e.unidade}`;
+      const x = e.vezes_media ? `, ${fmtNum(e.vezes_media, 1)} ${e.vezes_media < 2 ? 'vez' : 'vezes'} a média do estado` : '';
+      return `${e.indicador}: ${v}${x}`;
+    }
+    function _vocacoesHTML(mun) {
+      const ev = mun.vocacao_evidencias || [];
+      const m = _vocMetodologia;
+      return html`<h4 class="painel-sec">Vocações com fonte oficial</h4>
+        ${rawHtml(ev.length ? '<dl class="ficha">' + ev.map(e => html`<div><dt>${e.rotulo}</dt><dd>${_evidenciaTexto(e)}<br><a class="opp-link" href="${_safeHref(e.url)}" target="_blank" rel="noopener noreferrer">${e.fonte} (${e.ano})</a></dd></div>`).join('') + '</dl>'
+          : '<p class="opp-desc">Sem registro acima da média nas fontes oficiais. Isso não quer dizer que o município não tem atividade.</p>')}
+        ${m ? rawHtml(html`<details><summary class="ficha-regra">Como a vocação é definida</summary><p class="opp-desc">${m.regra} ${m.limite} Consulta em ${m.consultado_em.split('-').reverse().join('/')}.</p></details>`) : ''}`;
+    }
+
     const _vocacoesTexto = tags => (Array.isArray(tags) ? tags : []).map(t => VOCACAO_TAG_LABELS[t] || t).join(' · ');
 
     function _isStatewideOpportunity(o) {
@@ -10000,46 +10028,32 @@
       const health = _sourceHealthSummary(_toFeedStatus, _toLastCobertura);
       const fontes = health.fontes;
       const cov = health.cobertura;
-      const pills = [];
+      const partes = [];
+      const parte = (chave, nome, situacao) =>
+        partes.push(html`<span data-source="${chave}"><strong>${nome}</strong>: ${situacao}</span>`);
 
       const ibgeLive = cov.fonte === 'ibge+base_enriquecida';
-      const ibgeTone = ibgeLive ? 'ok' : 'muted';
-      const ibgeLabel = ibgeLive ? 'IBGE live' : 'IBGE snapshot';
-      const ibgeDate = cov.atualizado_em ? _formatFreshnessDate(cov.atualizado_em) : 'embutido';
-      pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--${ibgeTone}" data-source="ibge"><span class="dto-freshness-dot"></span><strong>${ibgeLabel}:</strong> ${ibgeDate}</span>`);
-
-      const sourceLabels = [
+      parte('ibge', 'IBGE', ibgeLive && cov.atualizado_em ? _formatFreshnessDate(cov.atualizado_em) : 'cópia guardada no sistema');
+      [
         ['transferegov', 'Transferegov'],
         ['transferegov_programas', 'Programas do Transferegov'],
-        ['portal_transparencia', 'Siga / Transparência'],
-        ['doe_to', 'DOE-TO'],
-      ];
-      sourceLabels.forEach(([key, label]) => {
+        ['portal_transparencia', 'Portal da Transparência'],
+        ['doe_to', 'Diário Oficial do Estado'],
+      ].forEach(([key, label]) => {
         const info = fontes[key];
         if (!info) {
-          const stTxt = _toOppFetchError ? 'indisponível' : (_toOppLoaded ? 'inicializando' : 'aguardando');
-          const tone = _toOppFetchError ? 'warn' : 'muted';
-          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--${tone}" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> ${stTxt}</span>`);
+          parte(key, label, _toOppFetchError ? 'indisponível' : _toOppLoaded ? 'aguardando a primeira leitura' : 'carregando');
           return;
         }
-        const st = info.status;
         const dt = _formatFreshnessDate(info.atualizado_em);
-        if (st === 'ok') {
-          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--ok" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> ${info.itens || 0} itens · ${dt}</span>`);
-        } else if (st === 'falha') {
-          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--warn" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> fonte indisponível (${dt})</span>`);
-        } else if (st === 'sem_chave') {
-          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--muted" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> sem chave CGU (${dt})</span>`);
-        } else if (st === 'nao_configurado') {
-          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--muted" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> não configurado (${dt})</span>`);
-        } else {
-          pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--muted" data-source="${key}"><span class="dto-freshness-dot"></span><strong>${label}:</strong> ${st} (${dt})</span>`);
-        }
+        parte(key, label, info.status === 'ok' ? `${info.itens ? info.itens + ' itens, ' : 'sem item, '}${dt}`
+          : info.status === 'falha' ? `fonte indisponível (${dt})`
+          : info.status === 'sem_chave' || info.status === 'nao_configurado' ? 'não configurado'
+          : `${info.status} (${dt})`);
       });
+      parte('snapshot', 'FNO e programas', 'cadastro do Desenvolve TO');
 
-      pills.push(html`<span class="dto-freshness-pill dto-freshness-pill--ok" data-source="snapshot"><span class="dto-freshness-dot"></span><strong>FNO/Senado:</strong> base de referência (snapshot)</span>`);
-
-      let statusText = 'Fontes monitoradas';
+      let statusText = '';
       if (_toOppFetchError) {
         statusText = 'Erro ao consultar radar de oportunidades — fonte indisponível no momento.';
       } else if (health.anyFailed && !health.anyLiveOk) {
@@ -10050,10 +10064,7 @@
         statusText = 'Fontes externas em inicialização — snapshot ativo.';
       }
 
-      bar.innerHTML = html`
-        <div style="font-weight: 600; color: ${health.anyFailed ? '#9A3412' : 'var(--text-primary)'};">${statusText}</div>
-        <div class="dto-freshness-pills">${rawHtml(pills.join(''))}</div>
-      `;
+      bar.innerHTML = html`<p><strong>Fontes e data-base.</strong> ${statusText ? statusText + ' ' : ''}${rawHtml(partes.join(' · '))}</p>`;
     }
 
     function _activeTerritorialSlice() {
@@ -10133,7 +10144,7 @@
         if (nFiltrados === 0) {
           elK1Badge.className = 'dto-kpi-pill dto-kpi-pill--muted';
           elK1Badge.textContent = 'Recorte vazio';
-          elK1Sub.innerHTML = html`0 de 0 (0%) · Ajuste os filtros para comparar municípios.`;
+          elK1Sub.innerHTML = html`Ajuste os filtros para comparar municípios.`;
         } else if (!_toOppLoaded && !_toOppFetchError) {
           elK1Badge.className = 'dto-kpi-pill dto-kpi-pill--muted';
           elK1Badge.textContent = 'Carregando';
@@ -10163,7 +10174,7 @@
         const nPrior = slice.filter(m => m.prioritario_fno === true).length;
         const nParciais = slice.filter(m => m.dados_parciais).length;
         const pctPrior = nFiltrados ? ((nPrior / nFiltrados) * 100).toFixed(1).replace('.', ',') : '0,0';
-        elK2.textContent = nFiltrados ? `${nPrior} / ${nFiltrados} (${pctPrior}%)` : '0 / 0 (0%)';
+        elK2.textContent = nFiltrados ? `${nPrior} / ${nFiltrados} (${pctPrior}%)` : '—';
         elK2Sub.innerHTML = nFiltrados
           ? html`Prioridade constitucional FNO no recorte${rawHtml(nParciais ? ` · ${nParciais} apenas IBGE` : '')}`
           : html`Sem municípios no recorte atual`;
@@ -10205,7 +10216,7 @@
             .filter(b => b.count > 0)
             .map(b => html`<span class="dto-pndr-seg" style="width: ${(b.count / denomBar) * 100}%; background: ${b.color};" title="${b.label}: ${b.count}/${denomBar}"></span>`)
             .join('');
-          elK3Sub.innerHTML = html`BR: <strong>${buckets[0].count}</strong> · MR-BM: <strong>${buckets[1].count}</strong> · MR-AD: <strong>${buckets[2].count}</strong> · AR: <strong>${buckets[3].count}</strong>`;
+          elK3Sub.innerHTML = buckets.slice(0, 4).filter(b => b.count > 0).map(b => html`${b.label}: <strong>${b.count}</strong>`).join(' · ');
         }
       }
 
@@ -10231,7 +10242,7 @@
             elK4Badge.className = health.allLiveUnavailable ? 'dto-kpi-pill dto-kpi-pill--warn' : 'dto-kpi-pill dto-kpi-pill--muted';
             elK4Badge.textContent = health.allLiveUnavailable ? 'Live indisponível' : '0 municipalizadas';
             elK4Sub.innerHTML = html`
-              <span>Municipalizadas: <strong>0</strong> (0 / ${nFiltrados} mun.)</span>
+              <span>${nFiltrados ? `Nenhum dos ${nFiltrados} municípios tem oportunidade própria na base` : 'Sem municípios no recorte'}</span>
               <span>Estaduais/Federais (139 mun.): <strong>${statewideOpps.length}</strong></span>
             `;
           } else {
@@ -10304,7 +10315,7 @@
         const nInc = slice.filter(m => Array.isArray(m.incentivos_estaduais) && m.incentivos_estaduais.length > 0).length;
         const nProind = slice.filter(m => Array.isArray(m.incentivos_estaduais) && m.incentivos_estaduais.some(x => _normGeoName(x).includes('proindustria'))).length;
         const pctInc = nFiltrados ? ((nInc / nFiltrados) * 100).toFixed(0) : '0';
-        elK6.textContent = nFiltrados ? `${nInc} / ${nFiltrados} (${pctInc}%)` : '0 / 0 (0%)';
+        elK6.textContent = nFiltrados ? `${nInc} / ${nFiltrados} (${pctInc}%)` : '—';
 
         const tagCounts = {};
         slice.forEach(m => {
@@ -10363,6 +10374,7 @@
       try {
         const resp = await fetch(url);
         const data = await parseJsonResponse(resp);
+        if (data.vocacao_metodologia) _vocMetodologia = data.vocacao_metodologia;
         if (Array.isArray(data.vocacao_taxonomia)) {
           data.vocacao_taxonomia.forEach(t => {
             if (t && t.id && t.label) VOCACAO_TAG_LABELS[t.id] = t.label;
@@ -10465,7 +10477,14 @@
         const [y, m, d] = String(v).slice(0, 10).split('-');
         return `${d}/${m}/${y}`;
       }
-      return escapeHtml(v);
+      return escapeHtml(_semCodigoCru(v));
+    }
+
+    // Tira do texto da fonte o código contábil corrido (ex.: 44905100000000), que
+    // não diz nada a quem lê. O texto completo segue na fonte oficial.
+    function _semCodigoCru(v) {
+      return String(v === null || v === undefined ? '' : v)
+        .replace(/[\s,;–-]*\b(?=\d*0{6})\d{11,}\b|(?:\.0{4,})+\b/g, '');
     }
 
     function _safeHref(url) {
@@ -10476,7 +10495,7 @@
     }
 
     function _oppDetRowHTML(label, valorHTML) {
-      return html`<div style="display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.18rem 0; border-bottom: 1px dashed var(--card-border);"><span style="color: var(--text-muted);">${label}</span><span style="text-align: right; font-weight: 600; color: #4a4036;">${valorHTML}</span></div>`;
+      return html`<div class="opp-det"><span>${label}</span><span>${valorHTML}</span></div>`;
     }
 
     function _oppDetalhesHTML(o) {
@@ -10484,6 +10503,8 @@
       if (!det || !Object.keys(det).length) return '';
       const rows = Object.keys(_OPP_DET_LABELS)
         .filter(k => det[k] !== undefined && det[k] !== null && det[k] !== '')
+        // Zero aqui quer dizer “não é deste tipo”: a emenda é só custeio ou só investimento.
+        .filter(k => !_OPP_DET_BRL.has(k) || Number(det[k]) > 0)
         .map(k => _oppDetRowHTML(_OPP_DET_LABELS[k], _fmtDetValor(k, det[k])))
         .join('');
       // Trigger lazy (M92): id_plano_acao é chave de join — não é exibido como
@@ -10523,8 +10544,8 @@
         if (t && situacoes.indexOf(t) === -1) situacoes.push(t);
       });
       let htmlFrag = '<div style="margin-top: 0.35rem; padding-top: 0.3rem; border-top: 1px solid var(--card-border);">';
-      htmlFrag += _oppDetRowHTML('Total empenhado', _OPP_BRL_FMT.format(Number(emp.total_empenhado_rs) || 0));
-      htmlFrag += _oppDetRowHTML('Empenhos emitidos', escapeHtml(emp.quantidade === undefined || emp.quantidade === null ? '0' : String(emp.quantidade)));
+      htmlFrag += _oppDetRowHTML('Total empenhado', Number(emp.total_empenhado_rs) > 0 ? _OPP_BRL_FMT.format(Number(emp.total_empenhado_rs)) : 'sem registro na base');
+      htmlFrag += _oppDetRowHTML('Empenhos emitidos', escapeHtml(emp.quantidade ? String(emp.quantidade) : 'sem registro na base'));
       htmlFrag += _oppDetRowHTML('Última emissão', _fmtExecData(emp.ultima_emissao));
       if (situacoes.length) htmlFrag += _oppDetRowHTML('Situação dos empenhos', escapeHtml(situacoes.join(' · ')));
       if (pt.inicio_execucao || pt.fim_execucao) {
@@ -10556,7 +10577,9 @@
       }
     }
 
+    const _oppPorId = {};
     function _oppCardHTML(o, noPainel) {
+      _oppPorId[o.id] = o;
       const temValor = typeof o.valor_global === 'number' && Number.isFinite(o.valor_global) && o.valor_global > 0;
       const tom = _oppTom(o.status);
       const muns = o.municipios_elegiveis || [];
@@ -10567,12 +10590,11 @@
         : o.tipo_fomento === 'capacitacao_nao_financeira' ? 'Capacitação (não financeiro)' : '';
       const pendente = Array.isArray(o.pendencias_verificacao) && o.pendencias_verificacao.length > 0;
       const motivo = tom === 'ruim' && o.detalhes ? o.detalhes.motivo_impedimento : '';
-      const desc = String(o.descricao || '');
+      const desc = _semCodigoCru(o.descricao);
       const repetida = desc.trim() === String(o.titulo || '').trim();
       const linhas = [
         ['Órgão', o.orgao_concessor],
-        ['Fonte', o.fonte],
-        ['Contrapartida mínima', typeof o.contrapartida_minima_pct === 'number' ? `${o.contrapartida_minima_pct}%` : 'não informada'],
+        ['Contrapartida mínima', Number(o.contrapartida_minima_pct) > 0 ? `${fmtNum(o.contrapartida_minima_pct, 0)}%` : 'sem registro na base'],
         ['Municípios', !_isStatewideOpportunity(o) && muns.length > 3 ? muns.join(', ') : ''],
         ['Vocações', _vocacoesTexto(o.vocacao_tags)],
         ['Código', o.id],
@@ -10593,6 +10615,7 @@
           ${desc && !repetida ? rawHtml(html`<p class="opp-desc">${desc}</p>`) : ''}
           <div class="opp-foot">
             <a class="opp-link" href="${_safeHref(o.link_oficial)}" target="_blank" rel="noopener noreferrer">Abrir no portal oficial &rarr;</a>
+            <button type="button" class="btn-texto" onclick='imprimirFolhaOportunidade(${JSON.stringify(o.id)})'>Resumo em 1 folha</button>
             <details>
               <summary>Ver detalhes</summary>
               ${rawHtml(linhas)}${rawHtml(_oppDetalhesHTML(o))}
@@ -10698,25 +10721,26 @@
         const estOpps = opps.filter(o => _isStatewideOpportunity(o));
         const health = _sourceHealthSummary(_toFeedStatus, _toLastCobertura);
         const inv = _invPorMun[_normGeoName(nome)];
+        _fichaMun = { mun, munOpps, estOpps, inv };
 
         let htmlFrag = html`
           <dl class="ficha">
             <div><dt>Região</dt><dd>${mun.regiao}</dd></div>
             <div><dt>Tipologia PNDR</dt><dd>${mun.tipologia_pndr || 'não mapeado'}</dd></div>
             <div><dt>Teto FNO financiável</dt><dd>${mun.dados_parciais ? 'Não auditado' : (mun.prioritario_fno ? '100% dos itens' : '80% dos itens')}</dd></div>
-            <div><dt>Oportunidades</dt><dd>${munOpps.length} do município e ${estOpps.length} estaduais ou federais</dd></div>
-            <div><dt>Emendas com autor</dt><dd>${inv && inv.n ? `${_brlInteiro(inv.valor)} em ${_nEmendas(inv.n)}` : inv ? 'Só emenda impedida, fora da conta' : 'Sem registro na base'}</dd></div>
-            <div><dt>Vocação principal</dt><dd>${mun.vocacao_principal}</dd></div>
-            ${(mun.vocacao_tags || []).length ? rawHtml(html`<div><dt>Cadeias</dt><dd>${_vocacoesTexto(mun.vocacao_tags)}</dd></div>`) : ''}
+            <div><dt>Oportunidades</dt><dd>${munOpps.length ? `${munOpps.length} do município e ` : 'Nenhuma própria na base; '}${estOpps.length} estaduais ou federais</dd></div>
+            <div><dt>Emendas com autor</dt><dd>${inv && inv.n ? `${inv.valor > 0 ? _brlInteiro(inv.valor) : 'Valor não informado'} em ${_nEmendas(inv.n)}` : inv ? 'Só emenda impedida, fora da conta' : 'Sem registro na base'}</dd></div>
             ${(mun.incentivos_estaduais || []).length ? rawHtml(html`<div><dt>Incentivos</dt><dd>${mun.incentivos_estaduais.join(' · ')}</dd></div>`) : ''}
           </dl>
-          <h4 class="painel-sec">Oportunidades do município (${munOpps.length})</h4>
+          <p class="so-tela"><button type="button" class="btn btn-secondary" onclick="imprimirFolhaMunicipio()">Imprimir resumo em 1 folha</button></p>
+          ${rawHtml(_vocacoesHTML(mun))}
+          <h4 class="painel-sec">Oportunidades do município${munOpps.length ? ` (${munOpps.length})` : ''}</h4>
         `;
 
         if (!munOpps.length) {
           const emptyMsg = health.allLiveUnavailable
-            ? `0 oportunidades municipalizadas no snapshot local para ${nome} — fontes externas de emendas/Transferegov indisponíveis ou sem coleta live.`
-            : `0 oportunidades municipalizadas captadas neste ciclo para ${nome} (deserto de captação local — elegível apenas aos programas estaduais/federais abaixo).`;
+            ? `Sem registro na base para ${nome}: as fontes externas de emendas estão indisponíveis agora.`
+            : `Sem registro próprio de ${nome} na base. O município pode usar os programas estaduais e federais abaixo.`;
           htmlFrag += html`<div class="dto-state dto-state--info" style="margin-bottom: 1rem;"><p class="dto-state-text" style="margin:0;">${emptyMsg}</p></div>`;
         } else {
           htmlFrag += munOpps.map(o => _oppCardHTML(o, true)).join('');
@@ -10735,13 +10759,13 @@
         if (roteado && (roteado.linhas_financeiras.length || (roteado.capacitacao_sistema_s || []).length)) {
           const allRoteado = [...roteado.linhas_financeiras, ...(roteado.capacitacao_sistema_s || [])].slice(0, 6);
           htmlFrag += html`<div style="margin-top: 1rem;">
-            <h4 style="color: var(--text); font-size: var(--text-base); margin-bottom: 0.45rem;">Fontes de Fomento Roteadas pela Vocação (${allRoteado.length}):</h4>
+            <h4 style="color: var(--text); font-size: var(--text-base); margin-bottom: 0.45rem;">${(mun.vocacao_tags || []).length ? 'Programas ligados às vocações' : 'Programas para qualquer vocação'} (${allRoteado.length})</h4>
             <div style="display: flex; flex-wrap: wrap; gap: 0.45rem;">`;
           allRoteado.forEach(rf => {
             const matchTags = (rf.vocacao_match || []).map(t => VOCACAO_TAG_LABELS[t] || t).join(', ');
             htmlFrag += html`<a href="${_safeHref(rf.url_oficial)}" target="_blank" rel="noopener noreferrer" class="card" style="flex: 1 1 240px; padding: 0.55rem 0.7rem; text-decoration: none; border: 1px solid var(--card-border); background: #fffdf6;">
               <div style="font-size: var(--text-sm); font-weight: 700; color: var(--primary);">${escapeHtml(rf.programa)}</div>
-              <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.15rem;">Match: ${matchTags || 'Geral'} · ${escapeHtml(rf.status)}</div>
+              <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.15rem;">${matchTags ? `Combina com: ${matchTags} · ` : ''}${escapeHtml(rf.status)}</div>
             </a>`;
           });
           htmlFrag += html`</div></div>`;
@@ -10763,7 +10787,7 @@
               `;
               return;
             }
-            const brl = v => typeof v === 'number' && Number.isFinite(v)
+            const brl = v => v === 0 ? 'sem registro na base' : typeof v === 'number' && Number.isFinite(v)
               ? new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
               : 'Indisponível';
             const prods = (bcb.principais_produtos || []).map(p => `${p.produto} (${brl(p.valor_rs)})`).join(' · ') || 'Sem contratos no exercício';
@@ -10774,8 +10798,8 @@
               </div>
               <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.35rem; font-size: var(--text-sm);">
                 <span>Total: <strong>${brl(bcb.total_credito_rural_rs)}</strong></span>
-                <span>Custeio: <strong>${brl(bcb.total_custeio_rs)}</strong> (${bcb.qtd_registros_custeio || 0} reg.)</span>
-                <span>Investimento: <strong>${brl(bcb.total_investimento_rs)}</strong> (${bcb.qtd_registros_investimento || 0} reg.)</span>
+                <span>Custeio: <strong>${brl(bcb.total_custeio_rs)}</strong> ${bcb.qtd_registros_custeio ? `(${bcb.qtd_registros_custeio} reg.)` : ''}</span>
+                <span>Investimento: <strong>${brl(bcb.total_investimento_rs)}</strong> ${bcb.qtd_registros_investimento ? `(${bcb.qtd_registros_investimento} reg.)` : ''}</span>
               </div>
               <div style="font-size: var(--text-xs); color: #4A443A; margin-top: 0.25rem;">Principais produtos: ${prods}</div>
             `;
@@ -11030,6 +11054,7 @@
     }
 
     function _abrirGrupo(muns) {
+      _toVistaInteira = false;
       if (muns.length === 1) {
         _marcaAberta = muns[0];
         _aoPararMapa(() => desenharMarcas(true));
@@ -11093,13 +11118,13 @@
         valor: m => { const i = inv(m); return i && i.n ? i.valor : -1; },
       });
       grid.innerHTML = html`<div class="tabela-rol" tabindex="0" role="region" aria-label="Tabela de municípios">
-        <table class="densa"><caption>${linhas.length} ${linhas.length === 1 ? 'município' : 'municípios'}. Escolha um para abrir a ficha. Toque no título da coluna para ordenar.</caption>
+        <table class="densa"><caption>${linhas.length} ${linhas.length === 1 ? 'município' : 'municípios'}. Escolha um para abrir a ficha. Toque no título da coluna para ordenar. O traço quer dizer sem oportunidade própria na base.</caption>
         <thead><tr>${rawHtml(_cabecalho('mun', [['nome', 'Município', 1], ['fno', 'FNO até'], ['opp', 'Oport.'], ['valor', 'Emendas']]))}</tr></thead>
         <tbody>${rawHtml(linhas.map(m => {
           const i = inv(m);
           return html`<tr><th scope="row"><button type="button" class="linha-abrir" onclick='openMunicipalityOpportunities(${JSON.stringify(m.nome)})'>${m.nome}</button><span class="sub">${m.regiao}</span></th>
-            <td class="num">${_fnoCurto(m)}</td><td class="num">${_toOppCountsByKey[_normGeoName(m.nome)] || 0}</td>
-            <td class="num">${i && i.n ? _brlInteiro(i.valor) : i ? 'Impedida' : 'Sem registro'}</td></tr>`;
+            <td class="num">${_fnoCurto(m)}</td><td class="num">${_toOppCountsByKey[_normGeoName(m.nome)] || '—'}</td>
+            <td class="num">${i && i.n ? (i.valor > 0 ? _brlInteiro(i.valor) : 'Sem valor') : i ? 'Impedida' : 'Sem registro'}</td></tr>`;
         }).join(''))}</tbody></table></div>`;
     }
 
@@ -11120,13 +11145,52 @@
 
     // ---- Painel de detalhe (município ou autor) ----
     let _painelOrigem = null;
+    // Marca as tabelas largas para virarem blocos no celular. Os papéis explícitos
+    // mantêm a leitura de tabela quando o CSS troca o desenho.
+    function empilharTabelas() {
+      document.querySelectorAll('#expertZone table:not(.densa), #trilhaZone table:not(.densa)').forEach(t => {
+        const titulos = Array.from(t.querySelectorAll('thead tr:last-child > *')).map(c => c.textContent.trim());
+        if (titulos.length < 3) return;
+        t.classList.add('empilha');
+        t.setAttribute('role', 'table');
+        t.querySelectorAll('thead, tbody').forEach(e => e.setAttribute('role', 'rowgroup'));
+        t.querySelectorAll('tr').forEach(e => e.setAttribute('role', 'row'));
+        t.querySelectorAll('thead th').forEach(e => e.setAttribute('role', 'columnheader'));
+        t.querySelectorAll('tbody tr').forEach(l => Array.from(l.children).forEach((c, i) => {
+          c.setAttribute('role', i === 0 && !c.querySelector('input, select') ? 'rowheader' : 'cell');
+          c.dataset.rot = titulos[i] || '';
+          c.classList.toggle('sem-rot', !titulos[i] || (i === 0 && !c.querySelector('input, select')));
+        }));
+      });
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      let espera = 0;
+      const refazer = () => { cancelAnimationFrame(espera); espera = requestAnimationFrame(empilharTabelas); };
+      refazer();
+      new MutationObserver(refazer).observe(document.body, { childList: true, subtree: true });
+    });
+
+    // Com o fundo escurecido o resto da página está coberto: Tab circula no painel.
+    function _prenderFoco(e) {
+      const painel = document.getElementById('munDetailDrawer');
+      if (e.key !== 'Tab' || painel.getAttribute('aria-modal') !== 'true') return;
+      const alvos = Array.from(painel.querySelectorAll('button, a[href], summary, input, select, [tabindex="0"]')).filter(x => x.offsetParent && !x.disabled);
+      const i = alvos.indexOf(document.activeElement);
+      if (i === -1 || (e.shiftKey ? i === 0 : i === alvos.length - 1)) {
+        e.preventDefault();
+        alvos[e.shiftKey ? alvos.length - 1 : 0].focus();
+      }
+    }
+
     function _abrirPainel(tituloHTML) {
       const drawer = document.getElementById('munDetailDrawer');
       if (drawer.dataset.open !== 'true') _painelOrigem = document.activeElement;
       drawer.style.display = 'block';
       drawer.dataset.open = 'true';
       drawer.scrollTop = 0;
-      document.getElementById('munDrawerBackdrop').classList.add('open');
+      const fundo = document.getElementById('munDrawerBackdrop');
+      fundo.classList.add('open');
+      drawer.setAttribute('aria-modal', String(getComputedStyle(fundo).display !== 'none'));
       document.getElementById('drawerMunTitle').innerHTML = tituloHTML;
       document.getElementById('munDrawerFechar').focus({ preventScroll: true });
     }
@@ -11164,7 +11228,132 @@
     }
 
     // ---- Impressão ----
+    // ---- Resumo impresso em 1 folha A4 ----
+    let _fichaMun = null;
+    function _diaFinal(o) {
+      const d = /(\d{2})\/(\d{2})\/(\d{4})(?!.*\d{2}\/\d{2}\/\d{4})/.exec(String(o.prazo_submissao || ''));
+      return d ? new Date(+d[3], +d[2] - 1, +d[1], 23, 59) : null;
+    }
+    function _resumir(t, max) {
+      const s = _semCodigoCru(t).replace(/\s+/g, ' ').trim();
+      return s.length <= max ? s : s.slice(0, s.lastIndexOf(' ', max)) + '… (texto completo na fonte)';
+    }
+    const _folhaSec = (titulo, corpo) => html`<section><h2>${titulo}</h2>${rawHtml(corpo)}</section>`;
+    const _folhaLista = (itens, tag) => `<${tag}>` + itens.map(i => html`<li>${i}</li>`).join('') + `</${tag}>`;
+    const _folhaFatos = fatos => '<dl>' + fatos.filter(f => f[1]).map(f => html`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('') + '</dl>';
+    function _folhaDataBase() {
+      const datas = Object.values((_toFeedStatus && _toFeedStatus.fontes) || {}).map(f => f && f.atualizado_em).filter(Boolean).sort();
+      return datas.length ? _formatFreshnessDate(datas[datas.length - 1]) : 'não informada pelo servidor';
+    }
+
+    async function _imprimirFolha(titulo, sub, corpo) {
+      const el = document.getElementById('folha');
+      el.innerHTML = html`<header><p>Desenvolve TO · resumo em 1 folha</p><h1>${titulo}</h1><p>${sub}</p></header>
+        ${rawHtml(corpo)}
+        <footer>Leitura interna de apoio, pré-protocolo. Não é parecer nem aprovação. Data-base: ${_folhaDataBase()}. Impresso em ${new Date().toLocaleDateString('pt-BR')}.</footer>`;
+      el.hidden = false;
+      document.body.classList.add('imprime-folha');
+      await document.fonts.ready;
+      // 297 mm menos as margens de 14 mm: 269 mm úteis, com folga. Encolhe a letra até caber, com piso legível.
+      let pt = 10.5;
+      const util = 255 * 96 / 25.4;
+      do { el.style.fontSize = pt + 'pt'; pt -= 0.25; } while (el.scrollHeight > util && pt >= 8);
+      window.print();
+    }
+
+    function imprimirFolhaMunicipio() {
+      if (!_fichaMun) return;
+      const { mun, munOpps, estOpps, inv } = _fichaMun;
+      const hoje = new Date();
+      const impedidas = munOpps.filter(o => _oppTom(o.status) === 'ruim');
+      const validas = munOpps.filter(o => _oppTom(o.status) !== 'ruim')
+        .sort((a, b) => (Number(b.valor_global) || 0) - (Number(a.valor_global) || 0));
+      const prazos = [...munOpps, ...estOpps].map(o => [_diaFinal(o), o]).filter(p => p[0] && p[0] >= hoje).sort((a, b) => a[0] - b[0]);
+      const conclusao = [
+        inv && inv.n ? `A base registra ${_nEmendas(inv.n)} para ${mun.nome}${inv.valor > 0 ? `, que somam ${_brlInteiro(inv.valor)}` : ', sem valor informado'}.`
+          : `A base não registra emenda com autor para ${mun.nome}. Isso não quer dizer que o município não recebeu dinheiro.`,
+        impedidas.length ? `${impedidas.length} ${impedidas.length === 1 ? 'está impedida' : 'estão impedidas'}, fora da soma: resolva primeiro.` : '',
+        prazos.length ? `O prazo mais próximo é ${prazos[0][0].toLocaleDateString('pt-BR')}.` : '',
+      ].filter(Boolean).join(' ');
+      const ev = mun.vocacao_evidencias || [];
+      const passos = [
+        impedidas.length ? 'Leia o motivo do impedimento e trate com o órgão responsável.' : '',
+        prazos.length ? `Confira na fonte se “${_resumir(prazos[0][1].titulo, 90)}” ainda recebe proposta.` : 'Escolha um programa e confirme na fonte se ele recebe proposta.',
+        inv && inv.n ? 'Confirme no Transferegov a situação de cada emenda: emenda indicada não é emenda paga.' : '',
+        'Monte o projeto no Desenvolve TO e envie pelo canal do órgão ou do banco.',
+      ].filter(Boolean);
+      const linhasOpp = validas.slice(0, 5).map(o => html`<tr><th scope="row">${_resumir(o.titulo, 100)}</th><td>${Number(o.valor_global) > 0 ? _brlInteiro(o.valor_global) : 'não informado'}</td><td>${o.prazo_submissao || 'não informado'}</td></tr>`).join('');
+      return _imprimirFolha(`${mun.nome} / TO`, `Região ${mun.regiao}`,
+        _folhaSec('Conclusão', html`<p class="folha-conclusao">${conclusao}</p>`)
+        + _folhaSec('Números', _folhaFatos([
+          ['Emendas com autor', inv && inv.n ? `${inv.valor > 0 ? _brlInteiro(inv.valor) : 'Valor não informado'} em ${_nEmendas(inv.n)}` : 'Sem registro na base'],
+          ['Teto do FNO', mun.dados_parciais ? 'Não auditado' : mun.prioritario_fno ? '100% dos itens' : '80% dos itens'],
+          ['PNDR', mun.dados_parciais ? 'Não auditado' : mun.tipologia_pndr],
+          ['Programas que valem aqui', `${estOpps.length} estaduais ou federais`],
+        ]))
+        + (linhasOpp ? _folhaSec('Registros do município', `<table><thead><tr><th>O que é</th><th>Valor</th><th>Prazo</th></tr></thead><tbody>${linhasOpp}</tbody></table>`
+          + (validas.length > 5 ? html`<p>Mais ${validas.length - 5} na ficha completa, por valor.</p>` : '')) : '')
+        + _folhaSec('Próximos prazos', prazos.length ? _folhaLista(prazos.slice(0, 4).map(([d, o]) => `${d.toLocaleDateString('pt-BR')}: ${_resumir(o.titulo, 110)}`), 'ul')
+          : '<p>Nenhum prazo com dia certo na base. Confira em cada fonte.</p>')
+        + _folhaSec('Vocações com fonte oficial', ev.length ? _folhaLista(ev.slice(0, 4).map(e => `${e.rotulo}. ${_evidenciaTexto(e)} (${e.fonte}, ${e.ano}).`), 'ul')
+          : '<p>Sem registro acima da média nas fontes oficiais.</p>')
+        + _folhaSec('Próximos passos', _folhaLista(passos, 'ol'))
+        + _folhaSec('Fontes', '<p>Transferegov, Portal da Transparência, Diário Oficial do Estado, cadastro de programas do Desenvolve TO, IBGE, ANEEL e Ministério do Turismo. O endereço de cada registro está na ficha completa.</p>'));
+    }
+
+    function imprimirFolhaOportunidade(id) {
+      const o = _oppPorId[id];
+      if (!o) return;
+      const d = o.detalhes || {};
+      const ruim = _oppTom(o.status) === 'ruim';
+      const fim = _diaFinal(o);
+      const venceu = fim && fim < new Date();
+      const temValor = Number(o.valor_global) > 0;
+      const muns = o.municipios_elegiveis || [];
+      const onde = _isStatewideOpportunity(o) ? 'Todo o Tocantins' : muns.length <= 6 ? muns.join(', ') : `${muns.length} municípios`;
+      const grupo = _oppGrupo(o);
+      const conclusao = ruim ? `Está impedida${d.motivo_impedimento ? ': ' + _resumir(d.motivo_impedimento, 300) : '. O motivo não está na base'}.`
+        : venceu ? `O dia final na base (${fim.toLocaleDateString('pt-BR')}) já passou. Só siga se o órgão reabriu.`
+        : grupo === 'emendas' ? `Emenda já destinada a ${onde}. Não é edital aberto: quem executa é o beneficiário indicado.`
+        : grupo === 'diario' ? 'É uma publicação do Diário Oficial. Leia o ato antes de contar com o recurso.'
+        : `Pode ser procurada${fim ? ` até ${fim.toLocaleDateString('pt-BR')}` : ', sem dia final na base'}. Confirme na fonte se ainda recebe proposta.`;
+      const passos = ruim ? ['Peça ao órgão a lista do que falta para retirar o impedimento.', 'Corrija e guarde o protocolo da resposta.', 'Confira de novo a situação na fonte oficial.']
+        : grupo === 'emendas' ? ['Confira na fonte a situação e o plano de trabalho.', 'Separe os documentos do beneficiário e a conta específica.', 'Registre a execução e a prestação de contas no Transferegov.']
+        : grupo === 'diario' ? ['Abra a publicação e leia o ato inteiro.', 'Veja se ele abre prazo, contrata ou só informa.', 'Fale com o órgão que publicou.']
+        : ['Abra a fonte e confirme prazo, quem pode e contrapartida.', 'Monte o projeto no Desenvolve TO e veja se ele se paga.', 'Envie você mesmo, pelo canal do órgão ou do banco.'];
+      return _imprimirFolha(o.titulo, [o.categoria, o.orgao_concessor].filter(Boolean).join(' · '),
+        _folhaSec('Conclusão', html`<p class="folha-conclusao">${conclusao}</p>`)
+        + _folhaSec('Números', _folhaFatos([
+          [grupo === 'diario' ? 'Valor citado no texto' : 'Valor global', temValor ? _OPP_BRL_FMT.format(o.valor_global) : 'Valor não informado na fonte'],
+          ['Investimento', Number(d.valor_investimento) > 0 ? _OPP_BRL_FMT.format(d.valor_investimento) : ''],
+          ['Custeio', Number(d.valor_custeio) > 0 ? _OPP_BRL_FMT.format(d.valor_custeio) : ''],
+          ['Contrapartida mínima', Number(o.contrapartida_minima_pct) > 0 ? `${fmtNum(o.contrapartida_minima_pct, 0)}%` : 'Sem registro na base'],
+        ]))
+        + _folhaSec('Prazo e lugar', _folhaFatos([
+          ['Prazo', o.prazo_submissao || 'Não informado'], ['Situação na fonte', o.status], ['Onde', onde], ['Autoria', _autorEmenda(o)],
+        ]))
+        + (o.descricao && o.descricao.trim() !== String(o.titulo).trim() ? _folhaSec('O que é', html`<p>${_resumir(o.descricao, 700)}</p>`) : '')
+        + _folhaSec('Próximos passos', _folhaLista(passos, 'ol'))
+        + _folhaSec('Fonte', html`<p>${_resumir(o.fonte, 160)}. Código ${o.id}.</p><p>${o.link_oficial || 'Endereço não informado'}</p>`));
+    }
+
+    // Vindo do app: /equipe#folha-municipio=Nome ou #folha-oportunidade=ID.
+    async function abrirFolhaPeloEndereco() {
+      const [, tipo, chave] = /^#folha-(municipio|oportunidade)=(.+)$/.exec(location.hash) || [];
+      if (!tipo) return;
+      await abrirRadarImpressao();
+      for (let i = 0; i < 100 && !_toOppLoaded; i++) await new Promise(ok => setTimeout(ok, 200));
+      const alvo = decodeURIComponent(chave);
+      if (tipo === 'municipio') {
+        await openMunicipalityOpportunities(alvo);
+        return imprimirFolhaMunicipio();
+      }
+      const o = _oppItems.find(x => String(x.id) === alvo);
+      if (o) { _oppPorId[o.id] = o; return imprimirFolhaOportunidade(o.id); }
+    }
+
     function _prepararImpressao() {
+      if (document.body.classList.contains('imprime-folha')) return;
       Object.keys(_oppGrupos).forEach(g => {
         if (document.getElementById('opp-lista-' + g)) renderOppBatch(g, _oppGrupos[g].length);
       });
@@ -11177,6 +11366,8 @@
     }
     function _desfazerImpressao() {
       document.querySelectorAll('details[data-fechar]').forEach(d => { d.open = false; delete d.dataset.fechar; });
+      document.body.classList.remove('imprime-folha');
+      document.getElementById('folha').hidden = true;
     }
     async function imprimirTela() {
       _prepararImpressao();
@@ -11197,6 +11388,7 @@
       if (drawer) {
         drawer.style.display = 'none';
         drawer.dataset.open = 'false';
+        drawer.removeAttribute('aria-modal');
       }
       if (backdrop) backdrop.classList.remove('open');
       if (_painelOrigem && _painelOrigem.isConnected) _painelOrigem.focus({ preventScroll: true });
@@ -11205,6 +11397,7 @@
 
     if (typeof window !== 'undefined') {
       document.addEventListener('keydown', (e) => {
+        _prenderFoco(e);
         if (e.key === 'Escape') {
           const drawer = document.getElementById('munDetailDrawer');
           if (drawer && drawer.style.display !== 'none') closeMunDrawer();
@@ -11550,7 +11743,7 @@
       if (v.tipo === 'vazio') { fieldError('cnpjCpf', null); fieldStatus('cnpjCpf', null); return; }
       if (v.digits === EFNO_CNPJ_PLACEHOLDER) {
         fieldStatus('cnpjCpf', null);
-        fieldError('cnpjCpf', 'CNPJ de exemplo do modelo (00.000.000/0001-91) — substitua pelo documento real da empresa antes de exportar o e-FNO.');
+        fieldError('cnpjCpf', 'CNPJ de exemplo do modelo — substitua pelo documento real da empresa antes de exportar o e-FNO.');
         return;
       }
       if (!v.ok) {
@@ -13350,6 +13543,7 @@
       if (location.hash === '#gestao') abrirGestao();
       if (location.hash === '#radar') abrirRadarImpressao();
     });
+    window.addEventListener('load', abrirFolhaPeloEndereco);
   </script>
 </body>
 </html>

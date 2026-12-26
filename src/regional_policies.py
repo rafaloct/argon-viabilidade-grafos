@@ -518,7 +518,7 @@ def evaluate_regional_policy_benefits(
         "nome": inputs.municipio,
         "regiao": "Central",
         "tipologia_pndr": "Média Renda",
-        "vocacao_principal": "Agropecuária e Serviços",
+        "vocacao_principal": "não mapeado",
         "prioritario_fno": True,
         "incentivos_estaduais": [],
     }
@@ -644,7 +644,7 @@ def evaluate_regional_policy_benefits(
         "municipio": inputs.municipio,
         "microrregiao": mun_profile.get("regiao", "Central"),
         "tipologia_pndr": tipologia,
-        "vocacao_predominante": mun_profile.get("vocacao_principal", "Agropecuária"),
+        "vocacao_predominante": mun_profile.get("vocacao_principal", "não mapeado"),
         "diretrizes_fno_basa": {
             "prioridade_legal_art159": prioridade_bancaria,
             "prioritario_fno": prioritario_fno,

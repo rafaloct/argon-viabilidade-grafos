@@ -261,10 +261,7 @@ class BarraGoverno extends StatelessWidget {
           ),
           style: sans(13, cor: Cerrado.claro, peso: FontWeight.w600),
         ),
-        Text(
-          'Tocantins 2045 · Leitura interna pré-protocolo',
-          style: sans(13, cor: Cerrado.claroSuave),
-        ),
+        Text('Tocantins 2045', style: sans(13, cor: Cerrado.claroSuave)),
       ],
     ),
   );
