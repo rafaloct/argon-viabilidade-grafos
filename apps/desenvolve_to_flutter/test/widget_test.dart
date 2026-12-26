@@ -125,11 +125,11 @@ void main() {
       ('E se…?', 'Aplicar cenário'),
       ('Leitura pré-protocolo', 'Pré-check socioambiental (referência interna)'),
       ('Planilha 14 seções', 'Seção 1 de 14 — Identificação'),
-      ('Documentos & Liberação', 'Documentos pendentes'),
+      ('Documentos & conferência', 'Documentos pendentes'),
       ('Resultado', 'Teste de estresse'),
     ]) {
       await _tocar(t, find.text(aba));
-      if (aba == 'Documentos & Liberação') {
+      if (aba == 'Documentos & conferência') {
         expect(find.text(esperado.toUpperCase()), findsOneWidget);
       } else {
         expect(find.text(esperado), findsOneWidget, reason: aba);
@@ -258,7 +258,7 @@ void main() {
         'Risco',
         'E se…?',
         'Leitura pré-protocolo',
-        'Documentos & Liberação',
+        'Documentos & conferência',
       ]) {
         await _tocar(t, find.text(aba));
         expect(t.takeException(), isNull, reason: '$aba em $largura');

@@ -39,6 +39,12 @@ bool _corrigido(String id, double n, Map<String, dynamic> r) {
   if (id == 'trilhaKpis' && n == 12) {
     return numero(mapa(r['auditoria_grafo'])['tma_efetiva_aa']) != 0.12;
   }
+  // F11: VaR com quantil interpolado difere do truncado da gravação antiga.
+  if (id == 'mcResults') return true;
+  // F08: texto da cesta heurística não afirma mais Anexo I/item/NCM.
+  if (id == 'statementViewReforma' && (n == 19 || n == 2.01 || n == 2.1)) {
+    return true;
+  }
   return id == 'trilhaKpis' &&
       n == 0 &&
       (ind['payback_descontado_anos'] == null ||
