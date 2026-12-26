@@ -13,6 +13,7 @@ import 'campos.dart';
 import 'formato.dart';
 import 'leitura.dart';
 import 'painel.dart';
+import 'radar.dart';
 import 'radar_view.dart';
 import 'territorio.dart';
 
@@ -72,17 +73,27 @@ class _TerritorioViewState extends State<TerritorioView> {
   var _tag = '';
   var _busca = '';
   var _categoria = '';
-  var _camada = 0;
+  var _camada = 3;
   var _mostrarMun = 12;
   String? _municipio;
   Timer? _espera;
   final _campoBusca = TextEditingController();
+  final _chaveFicha = GlobalKey();
 
   @override
   void dispose() {
     _espera?.cancel();
     _campoBusca.dispose();
     super.dispose();
+  }
+
+  /// A ficha abre entre o mapa e a lista: leva a tela até ela.
+  void _escolher(String nome) {
+    setState(() => _municipio = nome);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _chaveFicha.currentContext;
+      if (c != null) Scrollable.ensureVisible(c);
+    });
   }
 
   String _rota(String base, Map<String, String> filtros) {
@@ -99,7 +110,23 @@ class _TerritorioViewState extends State<TerritorioView> {
   });
 
   @override
-  Widget build(BuildContext context) =>
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _carregar(
+        '/territorial/opportunities',
+        (d) => ResumoRadarView(
+          ResumoRadar(
+            lista(d['opportunities']).map(mapa).toList(),
+            mapa(d['feed']),
+          ),
+        ),
+      ),
+      _filtrosEResultado(),
+    ],
+  );
+
+  Widget _filtrosEResultado() =>
       _carregar('/territorial/municipalities', (todos) {
         final rotulos = {
           for (final v in lista(todos['vocacao_taxonomia']).map(mapa))
@@ -108,52 +135,59 @@ class _TerritorioViewState extends State<TerritorioView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const BlocosView([
-              Paragrafo(
-                'Compare municípios e veja recursos de fomento disponíveis. Os '
-                'indicadores respondem aos filtros abaixo.',
-                titulo: 'Observatório Territorial dos 139 Municípios',
+            const BlocosView([Secao('Ache a sua oportunidade')]),
+            // Campos com 48 px de altura: alvo de toque confortável.
+            Theme(
+              data: Theme.of(context).copyWith(
+                inputDecorationTheme: Theme.of(context).inputDecorationTheme
+                    .copyWith(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 13.6,
+                        vertical: 13,
+                      ),
+                      constraints: const BoxConstraints(minHeight: 50),
+                    ),
               ),
-            ]),
-            LayoutBuilder(
-              builder: (context, c) => Grade(
-                colunas: c.maxWidth < 560 ? 1 : 2,
-                vao: 12,
-                children: [
-                  CampoLista(
-                    rotulo: 'Região',
-                    valor: _regiao,
-                    opcoes: {
-                      '': 'Todas as regiões',
-                      for (final r in _coresRegiao.keys) r: r,
-                    },
-                    aoMudar: (v) => _filtrar(() => _regiao = v),
-                  ),
-                  CampoLista(
-                    rotulo: 'Vocação',
-                    valor: _tag,
-                    opcoes: {'': 'Todas as vocações', ...rotulos},
-                    aoMudar: (v) => _filtrar(() => _tag = v),
-                  ),
-                  CampoTexto(
-                    controle: _campoBusca,
-                    rotulo: 'Buscar',
-                    dica: 'Município ou palavra-chave',
-                    aoMudar: (v) {
-                      _espera?.cancel();
-                      _espera = Timer(
-                        const Duration(milliseconds: 450),
-                        () => _filtrar(() => _busca = v.trim()),
-                      );
-                    },
-                  ),
-                  CampoLista(
-                    rotulo: 'Categoria da oportunidade',
-                    valor: _categoria,
-                    opcoes: _categorias,
-                    aoMudar: (v) => _filtrar(() => _categoria = v),
-                  ),
-                ],
+              child: LayoutBuilder(
+                builder: (context, c) => Grade(
+                  colunas: c.maxWidth < 560 ? 1 : 2,
+                  vao: 12,
+                  children: [
+                    CampoLista(
+                      rotulo: 'Região',
+                      valor: _regiao,
+                      opcoes: {
+                        '': 'Todas as regiões',
+                        for (final r in _coresRegiao.keys) r: r,
+                      },
+                      aoMudar: (v) => _filtrar(() => _regiao = v),
+                    ),
+                    CampoLista(
+                      rotulo: 'Vocação',
+                      valor: _tag,
+                      opcoes: {'': 'Todas as vocações', ...rotulos},
+                      aoMudar: (v) => _filtrar(() => _tag = v),
+                    ),
+                    CampoTexto(
+                      controle: _campoBusca,
+                      rotulo: 'Buscar',
+                      dica: 'Município ou palavra-chave',
+                      aoMudar: (v) {
+                        _espera?.cancel();
+                        _espera = Timer(
+                          const Duration(milliseconds: 450),
+                          () => _filtrar(() => _busca = v.trim()),
+                        );
+                      },
+                    ),
+                    CampoLista(
+                      rotulo: 'Categoria da oportunidade',
+                      valor: _categoria,
+                      opcoes: _categorias,
+                      aoMudar: (v) => _filtrar(() => _categoria = v),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 18),
@@ -166,6 +200,7 @@ class _TerritorioViewState extends State<TerritorioView> {
               (recorte) => _carregar(
                 _rota('/territorial/opportunities', {
                   'categoria': _categoria,
+                  'regiao': _regiao,
                   'vocacao_tag': _tag,
                   'search': _busca,
                 }),
@@ -198,10 +233,71 @@ class _TerritorioViewState extends State<TerritorioView> {
     final total =
         numero(mapa(todos['cobertura'])['total_ibge'])?.toInt() ?? 139;
     final fontes = mapa(mapa(dadosOpp['feed'])['fontes']);
+    final contagem = contagemPorMunicipio(opps);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            opps.isEmpty
+                ? 'Nenhuma oportunidade com esses filtros.'
+                : [_regiao, _tag, _busca, _categoria].every((f) => f.isEmpty)
+                ? 'Mostrando todas as ${inteiro(opps.length)}.'
+                : '${inteiro(opps.length)} com os filtros escolhidos.',
+            style: sans(13.6, cor: Cerrado.texto, peso: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(height: 14),
+        RadarOportunidades(opps, key: ObjectKey(dadosOpp)),
+        const BlocosView([
+          Secao('Mapa dos municípios'),
+          Paragrafo(
+            'Escolha o que as cores mostram. A lista abaixo do mapa traz a '
+            'mesma informação em texto.',
+          ),
+        ]),
+        Subabas(
+          rotulos: const ['Regiões', 'PNDR', 'Prioridade FNO', 'Oportunidades'],
+          ativa: _camada,
+          aoTrocar: (i) => setState(() => _camada = i),
+        ),
+        const SizedBox(height: 12),
+        _carregar(_geo, (geo) => _mapa(geo, todos, muns, contagem)),
+        const SizedBox(height: 18),
+        if (_municipio case final nome?)
+          Semantics(
+            key: _chaveFicha,
+            container: true,
+            liveRegion: true,
+            label: 'Ficha de $nome',
+            child: _ficha(nome, rotulos),
+          ),
+        BlocosView([Secao('Lista dos municípios (${muns.length})')]),
+        if (muns.isEmpty)
+          Text('Nenhum município com esses filtros.', style: sans(13.12)),
+        LayoutBuilder(
+          builder: (context, c) => Grade(
+            colunas: (c.maxWidth / 300).floor().clamp(1, 3),
+            vao: 8,
+            children: [
+              for (final m in muns.take(_mostrarMun))
+                _municipioLista(m, contagem),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (muns.length > _mostrarMun)
+          OutlinedButton(
+            onPressed: () => setState(() => _mostrarMun += 60),
+            style: botaoLeve(),
+            child: Text(
+              'Mostrar mais municípios (${muns.length - _mostrarMun} restantes)',
+            ),
+          ),
+        const SizedBox(height: 22),
         BlocosView([
+          const Secao('Indicadores dos municípios escolhidos'),
           indicadoresTerritorio(
             muns,
             opps,
@@ -220,43 +316,40 @@ class _TerritorioViewState extends State<TerritorioView> {
               titulo: 'Fontes das oportunidades',
             ),
         ]),
-        Subabas(
-          rotulos: const ['Regiões', 'PNDR', 'Prioridade FNO', 'Oportunidades'],
-          ativa: _camada,
-          aoTrocar: (i) => setState(() => _camada = i),
-        ),
-        const SizedBox(height: 12),
-        _carregar(_geo, (geo) => _mapa(geo, todos, muns, opps)),
-        const SizedBox(height: 18),
-        if (_municipio case final nome?) _ficha(nome, rotulos),
-        BlocosView([Secao('Municípios do recorte (${muns.length})')]),
-        if (muns.isEmpty)
-          Text('Nenhum município com esses filtros.', style: sans(13.12)),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final m in muns.take(_mostrarMun))
-              OutlinedButton(
-                onPressed: () => setState(() => _municipio = texto(m['nome'])),
-                style: botaoLeve(ativo: m['nome'] == _municipio),
-                child: Text('${texto(m['nome'])} · ${texto(m['regiao'])}'),
-              ),
-          ],
-        ),
-        if (muns.length > _mostrarMun)
-          TextButton(
-            onPressed: () => setState(() => _mostrarMun += 60),
-            child: Text('Mostrar mais (${muns.length - _mostrarMun})'),
-          ),
-        const SizedBox(height: 18),
-        BlocosView([
-          Secao('Oportunidades de fomento (${inteiro(opps.length)})'),
-        ]),
-        if (opps.isEmpty)
-          Text('Nenhuma oportunidade com esses filtros.', style: sans(13.12)),
-        RadarOportunidades(opps, key: ObjectKey(dadosOpp)),
       ],
+    );
+  }
+
+  /// Mesma informação das quatro camadas do mapa, em texto e por teclado.
+  Widget _municipioLista(Map<String, dynamic> m, Map<String, int> contagem) {
+    final nome = texto(m['nome']);
+    final ativo = nome == _municipio;
+    return MergeSemantics(
+      child: Semantics(
+        selected: ativo,
+        child: OutlinedButton(
+          onPressed: () => _escolher(nome),
+          style: botaoLeve(ativo: ativo),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(nome),
+                for (final l in linhasMunicipio(m, contagem))
+                  Text(
+                    l,
+                    style: const TextStyle(
+                      fontSize: 12.4,
+                      fontWeight: FontWeight.w400,
+                      height: 1.45,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -324,13 +417,12 @@ class _TerritorioViewState extends State<TerritorioView> {
     Map<String, dynamic> geo,
     Map<String, dynamic> todos,
     List<Map<String, dynamic>> recorte,
-    List<Map<String, dynamic>> opps,
+    Map<String, int> contagem,
   ) {
     final porCodigo = {
       for (final m in lista(todos['municipalities']).map(mapa))
         '${m['codigo_ibge']}': m,
     };
-    final contagem = contagemPorMunicipio(opps);
     final noRecorte = {for (final m in recorte) '${m['codigo_ibge']}'};
     Color cor(Map<String, dynamic>? m) {
       if (m == null) return _semDado;
@@ -387,9 +479,9 @@ class _TerritorioViewState extends State<TerritorioView> {
         ('Apenas IBGE', _semDado),
       ],
       _ => const [
-        ('Nenhuma municipalizada', Color(0xFFEAE2CE)),
-        ('1 municipalizada', Color(0xFF9CC5B3)),
-        ('2 municipalizadas', Color(0xFF4A897A)),
+        ('Nenhuma oportunidade própria', Color(0xFFEAE2CE)),
+        ('1 oportunidade', Color(0xFF9CC5B3)),
+        ('2 oportunidades', Color(0xFF4A897A)),
         ('3 ou mais', Color(0xFF1B4D4F)),
       ],
     };
@@ -399,12 +491,29 @@ class _TerritorioViewState extends State<TerritorioView> {
         MapaMunicipios(
           areas: areas,
           selecionado: _municipio,
-          aoTocar: (n) => setState(() => _municipio = n),
+          aoTocar: _escolher,
         ),
         const SizedBox(height: 10),
+        Text(switch (_camada) {
+          0 => 'Cor: região de planejamento do estado.',
+          1 =>
+            'Cor: classe na Política Nacional de Desenvolvimento Regional '
+                '(PNDR), por renda e crescimento.',
+          2 =>
+            'Cor: prioridade no Fundo Constitucional de Financiamento do '
+                'Norte (FNO).',
+          _ =>
+            'Cor: quantas oportunidades citam o município, em qualquer '
+                'situação. As que valem para todo o Tocantins não entram.',
+        }, style: sans(12.8, cor: Cerrado.texto, altura: 1.5)),
+        const SizedBox(height: 6),
         LegendaCores(legenda),
-        const SizedBox(height: 4),
-        Text('Toque em um município para ver a ficha.', style: sans(11.84)),
+        const SizedBox(height: 6),
+        Text(
+          'Mais claro: fora dos filtros. Toque em um município, ou escolha na '
+          'lista, para ver a ficha.',
+          style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.5),
+        ),
       ],
     );
   }
@@ -468,7 +577,9 @@ class MapaMunicipios extends StatelessWidget {
             ]),
       ];
       return Semantics(
-        label: 'Mapa dos municípios do Tocantins',
+        label:
+            'Mapa dos municípios do Tocantins. A lista abaixo traz a mesma '
+            'informação.',
         child: Container(
           height: altura,
           decoration: BoxDecoration(

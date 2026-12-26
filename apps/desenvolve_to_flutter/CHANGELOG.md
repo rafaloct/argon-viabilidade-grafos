@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Radar de Oportunidades começa pela conclusão: três números com definição e data-base, três passos, cartões com quem pode, valor, prazo e fonte, siglas traduzidas e lista de municípios com a mesma informação do mapa. O filtro de região passa a valer também para as oportunidades.
 - Radar de oportunidades mais claro: situação, valor, prazo e lugar vêm antes do texto; programas, emendas e Diário Oficial ficam em grupos separados.
 - Todas as análises da interface anterior (resultado, demonstrativos, sensibilidade, risco, "E se…?", avaliação do banco, dependências, planilha, e-FNO, documentos e municípios) agora calculam no motor do servidor, com os mesmos números do `/legado`; antes a tela usava uma conta local simplificada.
 - Sensibilidade e Monte Carlo respondem em segundos: a busca das raízes da TIR foi vetorizada, sem mudar resultado.
