@@ -37,8 +37,6 @@ COPY static/ ./static/
 # FILA-RULES-01: ruleset normativo versionado (rules/fno/*.json + atos/
 # oficiais hasheados) — src/rules_fno.py valida vigência + integridade.
 COPY rules/ ./rules/
-# TEMPORARIO, so staging: prova economica da Embrapa. Nao mesclar.
-COPY prova_embrapa.py ./
 
 USER app
 
@@ -47,4 +45,4 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4); sys.exit(0 if r.status==200 else 1)"
 
-CMD ["sh", "-c", "python prova_embrapa.py; exec uvicorn src.api:app --host 0.0.0.0 --port 8000"]
+CMD ["uvicorn", "src.api:app", "--host", "0.0.0.0", "--port", "8000"]
