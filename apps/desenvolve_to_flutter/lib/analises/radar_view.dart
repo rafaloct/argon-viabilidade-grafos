@@ -8,15 +8,21 @@ import '../cerrado.dart';
 import 'blocos_view.dart';
 import 'formato.dart';
 import 'leitura.dart';
+import 'navegador.dart';
 import 'painel.dart';
+import 'parlamentares.dart';
 import 'radar.dart';
+import 'radar_ferramentas.dart';
 import 'territorio.dart';
 
 /// Topo do Radar. Usa a base inteira: não muda com os filtros da tela.
 class ResumoRadarView extends StatelessWidget {
-  const ResumoRadarView(this.r, {super.key});
+  const ResumoRadarView(this.r, {super.key, this.aoAbrir});
 
   final ResumoRadar r;
+
+  /// Abre uma oportunidade a partir da linha do tempo.
+  final ValueChanged<Map<String, dynamic>>? aoAbrir;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -59,7 +65,7 @@ class ResumoRadarView extends StatelessWidget {
             _Passo(
               1,
               'Ache',
-              'Filtre por região, vocação, categoria ou nome do município.',
+              'Busque por município, programa, órgão ou autor, ou use os filtros.',
             ),
             _Passo(
               2,
@@ -77,7 +83,10 @@ class ResumoRadarView extends StatelessWidget {
       ),
       const SizedBox(height: 14),
       const GlossarioRadar(),
+      const SizedBox(height: 8),
+      MetodologiaRadar(r),
       const SizedBox(height: 22),
+      LinhaDoTempo(r, aoAbrir: aoAbrir ?? (_) {}),
     ],
   );
 
@@ -260,37 +269,16 @@ class _Passo extends StatelessWidget {
   );
 }
 
-class GlossarioRadar extends StatefulWidget {
+class GlossarioRadar extends StatelessWidget {
   const GlossarioRadar({super.key});
 
   @override
-  State<GlossarioRadar> createState() => _GlossarioRadarState();
-}
-
-class _GlossarioRadarState extends State<GlossarioRadar> {
-  var _aberto = false;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Recolhivel(
+    abrir: 'O que cada sigla quer dizer',
+    fechar: 'Fechar o significado das siglas',
     children: [
-      MergeSemantics(
-        child: Semantics(
-          expanded: _aberto,
-          child: OutlinedButton(
-            onPressed: () => setState(() => _aberto = !_aberto),
-            style: botaoLeve(),
-            child: Text(
-              _aberto
-                  ? 'Fechar o significado das siglas'
-                  : 'O que cada sigla quer dizer',
-            ),
-          ),
-        ),
-      ),
-      if (_aberto)
-        for (final e in glossarioRadar.entries)
-          Padding(padding: const EdgeInsets.only(top: 7), child: _Sigla(e.key)),
+      for (final s in glossarioRadar.keys)
+        Padding(padding: const EdgeInsets.only(top: 7), child: _Sigla(s)),
     ],
   );
 }
@@ -316,9 +304,10 @@ class _Sigla extends StatelessWidget {
 }
 
 class RadarOportunidades extends StatefulWidget {
-  const RadarOportunidades(this.opps, {super.key});
+  const RadarOportunidades(this.opps, {super.key, this.favoritos});
 
   final List<Map<String, dynamic>> opps;
+  final Favoritos? favoritos;
 
   @override
   State<RadarOportunidades> createState() => _RadarOportunidadesState();
@@ -345,7 +334,11 @@ class _RadarOportunidadesState extends State<RadarOportunidades> {
           if (e.value.isNotEmpty) ...[
             _grupo(e.key, e.value.length),
             for (final o in e.value.take(_mostrar[e.key] ?? _primeiros))
-              CartaoOportunidade(o, siglas: novas(o)),
+              CartaoOportunidade(
+                o,
+                siglas: novas(o),
+                favoritos: widget.favoritos,
+              ),
             if (e.value.length > (_mostrar[e.key] ?? _primeiros))
               OutlinedButton(
                 onPressed: () => setState(
@@ -385,17 +378,27 @@ class _RadarOportunidadesState extends State<RadarOportunidades> {
 }
 
 class CartaoOportunidade extends StatefulWidget {
-  const CartaoOportunidade(this.o, {super.key, this.siglas = const []});
+  const CartaoOportunidade(
+    this.o, {
+    super.key,
+    this.siglas = const [],
+    this.favoritos,
+    this.aberto = false,
+  });
 
   final Map<String, dynamic> o;
   final List<String> siglas;
+  final Favoritos? favoritos;
+
+  /// Começa com os detalhes à mostra.
+  final bool aberto;
 
   @override
   State<CartaoOportunidade> createState() => _CartaoOportunidadeState();
 }
 
 class _CartaoOportunidadeState extends State<CartaoOportunidade> {
-  var _aberto = false;
+  late var _aberto = widget.aberto;
 
   @override
   Widget build(BuildContext context) {
@@ -492,6 +495,10 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
                 ],
               ),
             ),
+            if (autorEmenda(o) case final autor when autor.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              AutoriaEmenda(autor),
+            ],
             if (_aberto) ...[
               const SizedBox(height: 12),
               if (descricao.isNotEmpty && descricao != nome)
@@ -517,17 +524,20 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
               spacing: 22,
               children: [
                 if (link.isNotEmpty)
-                  _acao(
+                  AcaoTexto(
                     'Abrir fonte oficial',
-                    'Abrir fonte oficial de $nome',
                     () => abrirLink(link),
+                    lido: 'Abrir fonte oficial de $nome',
                   ),
-                _acao(
+                AcaoTexto(
                   _aberto ? 'Fechar detalhes' : 'Ver detalhes',
-                  '${_aberto ? 'Fechar' : 'Ver'} detalhes de $nome',
                   () => setState(() => _aberto = !_aberto),
+                  lido: '${_aberto ? 'Fechar' : 'Ver'} detalhes de $nome',
                   expandido: _aberto,
                 ),
+                if (widget.favoritos case final f?
+                    when texto(o['id']).isNotEmpty)
+                  BotaoSalvar(f, Favoritos.oportunidade(o['id']), nome),
               ],
             ),
           ],
@@ -545,33 +555,6 @@ class _CartaoOportunidadeState extends State<CartaoOportunidade> {
     child: Text(
       rotulo,
       style: sans(12.4, cor: corDoTom(tom), peso: FontWeight.w700, altura: 1.4),
-    ),
-  );
-
-  Widget _acao(
-    String rotulo,
-    String rotuloLido,
-    VoidCallback aoTocar, {
-    bool? expandido,
-  }) => MergeSemantics(
-    child: Semantics(
-      expanded: expandido,
-      child: TextButton(
-        onPressed: aoTocar,
-        style: focoVisivel(
-          TextButton.styleFrom(
-            foregroundColor: Cerrado.vereda,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            minimumSize: const Size(48, 48),
-            visualDensity: VisualDensity.standard,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
-            ),
-            textStyle: sans(13.2, peso: FontWeight.w700),
-          ),
-        ),
-        child: Text(rotulo, semanticsLabel: rotuloLido),
-      ),
     ),
   );
 

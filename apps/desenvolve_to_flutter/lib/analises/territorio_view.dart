@@ -5,17 +5,24 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../cerrado.dart';
 import 'blocos_view.dart';
+import 'busca.dart';
 import 'campos.dart';
 import 'formato.dart';
+import 'investimento.dart';
 import 'leitura.dart';
+import 'navegador.dart';
 import 'painel.dart';
+import 'parlamentares.dart';
 import 'radar.dart';
+import 'radar_ferramentas.dart';
 import 'radar_view.dart';
 import 'territorio.dart';
+import 'visao.dart';
 
 const _semDado = Color(0xFFCFC6B0);
 
@@ -40,6 +47,16 @@ const _coresPndr = {
   'Alta Renda': Color(0xFF1D4E89),
 };
 
+/// Do sem registro à faixa mais alta, na ordem de `Investimento.faixa`.
+const _coresInvestimento = [
+  Color(0xFFEAE2CE),
+  Color(0xFFC4B49A),
+  Color(0xFFA6D0BF),
+  Color(0xFF5F9F8E),
+  Color(0xFF2B6B62),
+  Color(0xFF0F3335),
+];
+
 const _categorias = {
   '': 'Todas as categorias',
   'Emenda Parlamentar': 'Emenda Parlamentar Federal (Senado/Câmara)',
@@ -59,41 +76,93 @@ const _categorias = {
 const _geo = '/static/geo/to_municipios.geojson';
 
 class TerritorioView extends StatefulWidget {
-  const TerritorioView({super.key, required this.ler, required this.esquecer});
+  const TerritorioView({
+    super.key,
+    required this.ler,
+    required this.esquecer,
+    this.navegador = const Navegador(),
+    this.rolarAoAbrir = false,
+  });
 
   final Future<Map<String, dynamic>> Function(String) ler;
   final void Function(String) esquecer;
+  final Navegador navegador;
+
+  /// A pessoa chegou por um link: leva a página até o que ele mostra.
+  final bool rolarAoAbrir;
 
   @override
   State<TerritorioView> createState() => _TerritorioViewState();
 }
 
 class _TerritorioViewState extends State<TerritorioView> {
-  var _regiao = '';
-  var _tag = '';
-  var _busca = '';
-  var _categoria = '';
-  var _camada = 3;
+  late var _v = VisaoRadar.doEndereco(widget.navegador.consulta);
+  late final _favoritos = Favoritos(widget.navegador);
+  late final _campoBusca = TextEditingController(text: _v.busca);
+  late var _rolar = widget.rolarAoAbrir;
+
+  /// Texto da busca agrupada; vazio depois que a pessoa escolhe um resultado.
+  var _procurado = '';
   var _mostrarMun = 12;
-  String? _municipio;
+  var _mostrarOutras = 6;
   Timer? _espera;
-  final _campoBusca = TextEditingController();
-  final _chaveFicha = GlobalKey();
+  final _chaveExplorar = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    widget.navegador.gravarConsulta(_v.endereco);
+  }
 
   @override
   void dispose() {
     _espera?.cancel();
     _campoBusca.dispose();
+    _favoritos.dispose();
     super.dispose();
   }
 
-  /// A ficha abre entre o mapa e a lista: leva a tela até ela.
-  void _escolher(String nome) {
-    setState(() => _municipio = nome);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final c = _chaveFicha.currentContext;
-      if (c != null) Scrollable.ensureVisible(c);
+  void _mudar(VisaoRadar v) {
+    _espera?.cancel();
+    if (v.busca != _campoBusca.text.trim()) _campoBusca.text = v.busca;
+    setState(() {
+      _v = v;
+      _procurado = '';
+      _mostrarMun = 12;
+      _mostrarOutras = 6;
     });
+    widget.navegador.gravarConsulta(v.endereco);
+  }
+
+  /// Muda de nível (lista, município, oportunidade) e mostra o começo dele.
+  void _ir(VisaoRadar v) {
+    _mudar(v);
+    _mostrarExplorar();
+  }
+
+  void _mostrarExplorar() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final c = _chaveExplorar.currentContext;
+    if (c != null) Scrollable.ensureVisible(c);
+  });
+
+  void _escolher(String nome) => _ir(_v.com(municipio: nome, oportunidade: ''));
+
+  void _abrirOportunidade(Map<String, dynamic> o) =>
+      _ir(_v.com(oportunidade: texto(o['id'])));
+
+  Future<void> _copiarLink() async {
+    await Clipboard.setData(
+      ClipboardData(text: widget.navegador.link(_v.endereco)),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Link copiado. Ele abre esta mesma tela.'),
+          duration: Duration(seconds: 3),
+        ),
+      );
   }
 
   String _rota(String base, Map<String, String> filtros) {
@@ -104,112 +173,260 @@ class _TerritorioViewState extends State<TerritorioView> {
     return f.isEmpty ? base : '$base?${Uri(queryParameters: f).query}';
   }
 
-  void _filtrar(void Function() mudar) => setState(() {
-    mudar();
-    _mostrarMun = 12;
-  });
-
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      _carregar(
-        '/territorial/opportunities',
-        (d) => ResumoRadarView(
-          ResumoRadar(
-            lista(d['opportunities']).map(mapa).toList(),
-            mapa(d['feed']),
-          ),
-        ),
-      ),
-      _filtrosEResultado(),
-    ],
-  );
-
-  Widget _filtrosEResultado() =>
-      _carregar('/territorial/municipalities', (todos) {
-        final rotulos = {
-          for (final v in lista(todos['vocacao_taxonomia']).map(mapa))
-            texto(v['id']): texto(v['label']),
-        };
+  Widget build(BuildContext context) =>
+      _carregar('/territorial/opportunities', (d) {
+        final base = lista(d['opportunities']).map(mapa).toList();
+        final resumo = ResumoRadar(base, mapa(d['feed']));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const BlocosView([Secao('Ache a sua oportunidade')]),
-            // Campos com 48 px de altura: alvo de toque confortável.
-            Theme(
-              data: Theme.of(context).copyWith(
-                inputDecorationTheme: Theme.of(context).inputDecorationTheme
-                    .copyWith(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 13.6,
-                        vertical: 13,
-                      ),
-                      constraints: const BoxConstraints(minHeight: 50),
-                    ),
-              ),
-              child: LayoutBuilder(
-                builder: (context, c) => Grade(
-                  colunas: c.maxWidth < 560 ? 1 : 2,
-                  vao: 12,
-                  children: [
-                    CampoLista(
-                      rotulo: 'Região',
-                      valor: _regiao,
-                      opcoes: {
-                        '': 'Todas as regiões',
-                        for (final r in _coresRegiao.keys) r: r,
-                      },
-                      aoMudar: (v) => _filtrar(() => _regiao = v),
-                    ),
-                    CampoLista(
-                      rotulo: 'Vocação',
-                      valor: _tag,
-                      opcoes: {'': 'Todas as vocações', ...rotulos},
-                      aoMudar: (v) => _filtrar(() => _tag = v),
-                    ),
-                    CampoTexto(
-                      controle: _campoBusca,
-                      rotulo: 'Buscar',
-                      dica: 'Município ou palavra-chave',
-                      aoMudar: (v) {
-                        _espera?.cancel();
-                        _espera = Timer(
-                          const Duration(milliseconds: 450),
-                          () => _filtrar(() => _busca = v.trim()),
-                        );
-                      },
-                    ),
-                    CampoLista(
-                      rotulo: 'Categoria da oportunidade',
-                      valor: _categoria,
-                      opcoes: _categorias,
-                      aoMudar: (v) => _filtrar(() => _categoria = v),
-                    ),
-                  ],
-                ),
-              ),
+            ResumoRadarView(
+              resumo,
+              aoAbrir: (o) =>
+                  _ir(_v.com(municipio: '', oportunidade: texto(o['id']))),
             ),
-            const SizedBox(height: 18),
-            _carregar(
-              _rota('/territorial/municipalities', {
-                'region': _regiao,
-                'vocacao_tag': _tag,
-                'search': _busca,
-              }),
-              (recorte) => _carregar(
-                _rota('/territorial/opportunities', {
-                  'categoria': _categoria,
-                  'regiao': _regiao,
-                  'vocacao_tag': _tag,
-                  'search': _busca,
-                }),
-                (opps) => _conteudo(todos, recorte, opps, rotulos),
-              ),
-            ),
+            _carregar('/territorial/municipalities', (todos) {
+              if (_rolar) {
+                _rolar = false;
+                _mostrarExplorar();
+              }
+              final rotulos = {
+                for (final v in lista(todos['vocacao_taxonomia']).map(mapa))
+                  texto(v['id']): texto(v['label']),
+              };
+              return KeyedSubtree(
+                key: _chaveExplorar,
+                child: _v.aberta
+                    ? _detalhe(todos, base, rotulos)
+                    : _explorar(todos, base, resumo, rotulos),
+              );
+            }),
           ],
         );
       });
+
+  Widget _explorar(
+    Map<String, dynamic> todos,
+    List<Map<String, dynamic>> base,
+    ResumoRadar resumo,
+    Map<String, String> rotulos,
+  ) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const BlocosView([Secao('Ache a sua oportunidade')]),
+      // Campos com 48 px de altura: alvo de toque confortável.
+      Theme(
+        data: _camposAltos(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Theme(
+              data: _camposAltos(context, vertical: 17),
+              child: CampoTexto(
+                controle: _campoBusca,
+                rotulo: 'Buscar',
+                dica: 'Município, programa, órgão ou autor',
+                aoMudar: (v) {
+                  _espera?.cancel();
+                  setState(() => _procurado = v.trim());
+                  _espera = Timer(const Duration(milliseconds: 450), () {
+                    final procurado = _procurado;
+                    _mudar(_v.com(busca: v.trim()));
+                    setState(() => _procurado = procurado);
+                  });
+                },
+              ),
+            ),
+            if (_procurado.length >= 2)
+              BuscaAgrupada(
+                Achados(
+                  _procurado,
+                  lista(todos['municipalities']).map(mapa).toList(),
+                  base,
+                ),
+                aoMunicipio: (n) => _ir(_v.com(busca: '', municipio: n)),
+                aoPrograma: (o) =>
+                    _ir(_v.com(busca: '', oportunidade: texto(o['id']))),
+                aoOrgao: (n) => _mudar(_v.com(busca: '', orgao: n)),
+                aoAutor: (n) => _mudar(_v.com(busca: '', autor: n)),
+              ),
+            const SizedBox(height: 12),
+            LayoutBuilder(
+              builder: (context, c) => Grade(
+                colunas: c.maxWidth < 560 ? 1 : 3,
+                vao: 12,
+                children: [
+                  CampoLista(
+                    rotulo: 'Região',
+                    valor: _v.regiao,
+                    opcoes: {
+                      '': 'Todas as regiões',
+                      for (final r in _coresRegiao.keys) r: r,
+                    },
+                    aoMudar: (v) => _mudar(_v.com(regiao: v)),
+                  ),
+                  CampoLista(
+                    rotulo: 'Vocação',
+                    valor: _v.vocacao,
+                    opcoes: {'': 'Todas as vocações', ...rotulos},
+                    aoMudar: (v) => _mudar(_v.com(vocacao: v)),
+                  ),
+                  CampoLista(
+                    rotulo: 'Categoria da oportunidade',
+                    valor: _v.categoria,
+                    opcoes: _categorias,
+                    aoMudar: (v) => _mudar(_v.com(categoria: v)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 14,
+        children: [
+          if (_v.orgao.isNotEmpty)
+            AcaoTexto(
+              'Órgão: ${_v.orgao}. Tirar',
+              () => _mudar(_v.com(orgao: '')),
+            ),
+          if (_v.autor.isNotEmpty)
+            AcaoTexto(
+              'Autor da emenda: ${_v.autor}. Tirar',
+              () => _mudar(_v.com(autor: '')),
+            ),
+          if (_v.filtrada)
+            AcaoTexto('Limpar filtros', () => _mudar(_v.semFiltros())),
+          AcaoTexto('Copiar link desta tela', _copiarLink),
+        ],
+      ),
+      const SizedBox(height: 10),
+      SalvosView(
+        _favoritos,
+        opps: base,
+        aoMunicipio: _escolher,
+        aoOportunidade: _abrirOportunidade,
+      ),
+      _carregar(
+        _rota('/territorial/municipalities', {
+          'region': _v.regiao,
+          'vocacao_tag': _v.vocacao,
+          'search': _v.busca,
+        }),
+        (recorte) => _carregar(
+          _rota('/territorial/opportunities', {
+            'categoria': _v.categoria,
+            'regiao': _v.regiao,
+            'vocacao_tag': _v.vocacao,
+            'search': _v.busca,
+          }),
+          (opps) => _conteudo(
+            todos,
+            recorte,
+            opps,
+            Investimento(base),
+            resumo,
+            rotulos,
+          ),
+        ),
+      ),
+    ],
+  );
+
+  static ThemeData _camposAltos(BuildContext context, {double vertical = 13}) {
+    final t = Theme.of(context);
+    return t.copyWith(
+      inputDecorationTheme: t.inputDecorationTheme.copyWith(
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: 13.6,
+          vertical: vertical,
+        ),
+        constraints: const BoxConstraints(minHeight: 50),
+      ),
+    );
+  }
+
+  /// Município ou oportunidade aberta, com o caminho de volta.
+  Widget _detalhe(
+    Map<String, dynamic> todos,
+    List<Map<String, dynamic>> base,
+    Map<String, String> rotulos,
+  ) {
+    final nome = _v.municipio;
+    final mun = lista(todos['municipalities'])
+        .map(mapa)
+        .where((m) => semAcento(m['nome']) == semAcento(nome))
+        .firstOrNull;
+    final regiao = texto(mun?['regiao']);
+    final o = base.where((o) => texto(o['id']) == _v.oportunidade).firstOrNull;
+    final noMunicipio = _v.oportunidade.isEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Trilha([
+          ('Radar', () => _ir(_v.com(municipio: '', oportunidade: ''))),
+          if (nome.isNotEmpty) ...[
+            if (regiao.isNotEmpty)
+              (
+                regiao,
+                () => _ir(
+                  _v.com(regiao: regiao, municipio: '', oportunidade: ''),
+                ),
+              ),
+            (nome, noMunicipio ? null : () => _escolher(nome)),
+          ],
+          if (!noMunicipio)
+            (texto(o?['titulo'], 'Oportunidade não encontrada'), null),
+        ]),
+        Wrap(
+          spacing: 14,
+          children: [
+            if (noMunicipio && mun != null)
+              BotaoSalvar(
+                _favoritos,
+                Favoritos.municipio(texto(mun['nome'])),
+                texto(mun['nome']),
+              ),
+            AcaoTexto('Copiar link desta tela', _copiarLink),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (noMunicipio && mun != null)
+          Semantics(
+            container: true,
+            explicitChildNodes: true,
+            liveRegion: true,
+            label: 'Ficha de $nome',
+            child: _ficha(texto(mun['nome']), Investimento(base), rotulos),
+          )
+        else if (!noMunicipio && o != null)
+          CartaoOportunidade(
+            o,
+            key: ValueKey(o['id']),
+            aberto: true,
+            siglas: siglasEm(
+              '${texto(o['titulo'])} ${texto(o['categoria'])} ${quemPode(o)}',
+            ),
+            favoritos: _favoritos,
+          )
+        else
+          BlocosView([
+            Paragrafo(
+              noMunicipio
+                  ? 'O Radar não encontrou “$nome” entre os 139 municípios.'
+                  : 'Esta oportunidade não está mais na base. O link pode ser '
+                        'antigo.',
+              titulo: 'Não encontrado',
+              tom: Tom.atencao,
+            ),
+          ]),
+        const SizedBox(height: 14),
+      ],
+    );
+  }
 
   Widget _carregar(
     String rota,
@@ -226,10 +443,22 @@ class _TerritorioViewState extends State<TerritorioView> {
     Map<String, dynamic> todos,
     Map<String, dynamic> recorte,
     Map<String, dynamic> dadosOpp,
+    Investimento inv,
+    ResumoRadar resumo,
     Map<String, String> rotulos,
   ) {
-    final muns = lista(recorte['municipalities']).map(mapa).toList();
-    final opps = lista(dadosOpp['opportunities']).map(mapa).toList();
+    final muns = ordenarMunicipios(
+      lista(recorte['municipalities']).map(mapa).toList(),
+      inv,
+      _v.ordem,
+    );
+    final opps = [
+      for (final o in lista(dadosOpp['opportunities']).map(mapa))
+        if ((_v.orgao.isEmpty || orgaoOportunidade(o) == _v.orgao) &&
+            (_v.autor.isEmpty ||
+                semAcento(autorEmenda(o)) == semAcento(_v.autor)))
+          o,
+    ];
     final total =
         numero(mapa(todos['cobertura'])['total_ibge'])?.toInt() ?? 139;
     final fontes = mapa(mapa(dadosOpp['feed'])['fontes']);
@@ -242,14 +471,18 @@ class _TerritorioViewState extends State<TerritorioView> {
           child: Text(
             opps.isEmpty
                 ? 'Nenhuma oportunidade com esses filtros.'
-                : [_regiao, _tag, _busca, _categoria].every((f) => f.isEmpty)
+                : !_v.filtrada
                 ? 'Mostrando todas as ${inteiro(opps.length)}.'
                 : '${inteiro(opps.length)} com os filtros escolhidos.',
             style: sans(13.6, cor: Cerrado.texto, peso: FontWeight.w700),
           ),
         ),
         const SizedBox(height: 14),
-        RadarOportunidades(opps, key: ObjectKey(dadosOpp)),
+        RadarOportunidades(
+          opps,
+          key: ValueKey((dadosOpp, _v.orgao, _v.autor)),
+          favoritos: _favoritos,
+        ),
         const BlocosView([
           Secao('Mapa dos municípios'),
           Paragrafo(
@@ -258,22 +491,46 @@ class _TerritorioViewState extends State<TerritorioView> {
           ),
         ]),
         Subabas(
-          rotulos: const ['Regiões', 'PNDR', 'Prioridade FNO', 'Oportunidades'],
-          ativa: _camada,
-          aoTrocar: (i) => setState(() => _camada = i),
+          rotulos: camadasMapa.values.toList(),
+          ativa: camadasMapa.keys.toList().indexOf(_v.camada),
+          aoTrocar: (i) =>
+              _mudar(_v.com(camada: camadasMapa.keys.elementAt(i))),
         ),
         const SizedBox(height: 12),
-        _carregar(_geo, (geo) => _mapa(geo, todos, muns, contagem)),
-        const SizedBox(height: 18),
-        if (_municipio case final nome?)
-          Semantics(
-            key: _chaveFicha,
-            container: true,
-            liveRegion: true,
-            label: 'Ficha de $nome',
-            child: _ficha(nome, rotulos),
+        if (_v.camada == 'investimento') ...[
+          ExplicacaoInvestimento(inv, resumo.dataBase),
+          Text(
+            'Pintar o mapa por:',
+            style: sans(13, cor: Cerrado.texto, peso: FontWeight.w700),
           ),
+          const SizedBox(height: 6),
+          Subabas(
+            rotulos: const ['Valor', 'Quantidade'],
+            ativa: _v.medida == 'valor' ? 0 : 1,
+            aoTrocar: (i) =>
+                _mudar(_v.com(medida: i == 0 ? 'valor' : 'quantidade')),
+          ),
+          const SizedBox(height: 12),
+        ],
+        _carregar(_geo, (geo) => _mapa(geo, todos, muns, contagem, inv)),
+        const SizedBox(height: 18),
         BlocosView([Secao('Lista dos municípios (${muns.length})')]),
+        Theme(
+          data: _camposAltos(context),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 340),
+              child: CampoLista(
+                rotulo: 'Ordenar por',
+                valor: _v.ordem,
+                opcoes: ordensLista,
+                aoMudar: (v) => _mudar(_v.com(ordem: v)),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         if (muns.isEmpty)
           Text('Nenhum município com esses filtros.', style: sans(13.12)),
         LayoutBuilder(
@@ -282,7 +539,7 @@ class _TerritorioViewState extends State<TerritorioView> {
             vao: 8,
             children: [
               for (final m in muns.take(_mostrarMun))
-                _municipioLista(m, contagem),
+                _municipioLista(m, contagem, inv),
             ],
           ),
         ),
@@ -320,44 +577,73 @@ class _TerritorioViewState extends State<TerritorioView> {
     );
   }
 
-  /// Mesma informação das quatro camadas do mapa, em texto e por teclado.
-  Widget _municipioLista(Map<String, dynamic> m, Map<String, int> contagem) {
+  /// Mesma informação das cinco camadas do mapa, em texto e por teclado.
+  Widget _municipioLista(
+    Map<String, dynamic> m,
+    Map<String, int> contagem,
+    Investimento inv,
+  ) {
     final nome = texto(m['nome']);
-    final ativo = nome == _municipio;
     return MergeSemantics(
-      child: Semantics(
-        selected: ativo,
-        child: OutlinedButton(
-          onPressed: () => _escolher(nome),
-          style: botaoLeve(ativo: ativo),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(nome),
-                for (final l in linhasMunicipio(m, contagem))
-                  Text(
-                    l,
-                    style: const TextStyle(
-                      fontSize: 12.4,
-                      fontWeight: FontWeight.w400,
-                      height: 1.45,
-                    ),
+      child: OutlinedButton(
+        onPressed: () => _escolher(nome),
+        style: botaoLeve(),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(nome),
+              for (final l in [
+                inv.linha(nome),
+                ...linhasMunicipio(m, contagem),
+              ])
+                Text(
+                  l,
+                  style: const TextStyle(
+                    fontSize: 12.4,
+                    fontWeight: FontWeight.w400,
+                    height: 1.45,
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _ficha(String nome, Map<String, String> rotulos) {
+  Widget _ficha(String nome, Investimento inv, Map<String, String> rotulos) {
+    final reg = inv.de(nome);
+    final emendas = [...?reg?.emendas, ...?reg?.impedidas];
+    final idsEmendas = {for (final o in emendas) o['id']};
     final base = '/territorial/municipalities/${Uri.encodeComponent(nome)}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        BlocosView([
+          Secao('Emendas registradas para $nome (${emendas.length})'),
+          Paragrafo(
+            [
+              if (reg == null)
+                'A base não tem emenda com este município indicado. Isso não '
+                    'quer dizer que ele não recebeu dinheiro.'
+              else ...[
+                if (reg.quantidade > 0)
+                  'Valor registrado: ${brl(reg.valor)} em ${reg.quantidade} '
+                      '${reg.quantidade == 1 ? 'emenda' : 'emendas'}.',
+                if (reg.impedidas.isNotEmpty)
+                  '${reg.impedidas.length} '
+                      '${reg.impedidas.length == 1 ? 'impedida, fora' : 'impedidas, fora'} '
+                      'da conta.',
+                'Emenda indicada não é emenda paga, nem obra entregue.',
+              ],
+            ].join(' '),
+          ),
+        ]),
+        for (final o in emendas)
+          CartaoOportunidade(o, key: ValueKey(o['id']), favoritos: _favoritos),
+        const SizedBox(height: 8),
         _carregar('$base/opportunities', (d) {
           final m = mapa(d['municipio']);
           final f = mapa(d['fomento_roteado']);
@@ -372,7 +658,10 @@ class _TerritorioViewState extends State<TerritorioView> {
                 link: texto(l['url_oficial']),
               ),
           ]);
-          final oport = lista(d['oportunidades']).map(mapa).toList();
+          final oport = [
+            for (final o in lista(d['oportunidades']).map(mapa))
+              if (!idsEmendas.contains(o['id'])) o,
+          ];
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -391,8 +680,7 @@ class _TerritorioViewState extends State<TerritorioView> {
                         : 'polo FNO'}',
                     if (lista(m['incentivos_estaduais']).isNotEmpty)
                       'Incentivos: ${lista(m['incentivos_estaduais']).join(', ')}',
-                    '${cru(d['total_oportunidades'] ?? oport.length)} '
-                        'oportunidade(s) para o município',
+                    inv.linha(nome),
                   ].join('\n'),
                   titulo: texto(m['nome'], nome),
                   tom: Tom.info,
@@ -401,9 +689,23 @@ class _TerritorioViewState extends State<TerritorioView> {
                   linhas('Linhas financeiras indicadas', 'linhas_financeiras'),
                 if (lista(f['capacitacao_sistema_s']).isNotEmpty)
                   linhas('Capacitação (Sistema S)', 'capacitacao_sistema_s'),
-                if (oport.isNotEmpty) const Secao('Oportunidades do município'),
+                if (oport.isNotEmpty)
+                  Secao('Outras que valem para o município (${oport.length})'),
               ]),
-              for (final o in oport.take(6)) CartaoOportunidade(o),
+              for (final o in oport.take(_mostrarOutras))
+                CartaoOportunidade(
+                  o,
+                  key: ValueKey(o['id']),
+                  favoritos: _favoritos,
+                ),
+              if (oport.length > _mostrarOutras)
+                OutlinedButton(
+                  onPressed: () => setState(() => _mostrarOutras += 60),
+                  style: botaoLeve(),
+                  child: Text(
+                    'Mostrar mais (${oport.length - _mostrarOutras} restantes)',
+                  ),
+                ),
               const SizedBox(height: 14),
             ],
           );
@@ -418,7 +720,9 @@ class _TerritorioViewState extends State<TerritorioView> {
     Map<String, dynamic> todos,
     List<Map<String, dynamic>> recorte,
     Map<String, int> contagem,
+    Investimento inv,
   ) {
+    final porValor = _v.medida == 'valor';
     final porCodigo = {
       for (final m in lista(todos['municipalities']).map(mapa))
         '${m['codigo_ibge']}': m,
@@ -427,10 +731,13 @@ class _TerritorioViewState extends State<TerritorioView> {
     Color cor(Map<String, dynamic>? m) {
       if (m == null) return _semDado;
       final parcial = m['dados_parciais'] == true;
-      return switch (_camada) {
-        0 => _coresRegiao[m['regiao']] ?? _semDado,
-        1 => parcial ? _semDado : _coresPndr[m['tipologia_pndr']] ?? _semDado,
-        2 =>
+      return switch (_v.camada) {
+        'investimento' =>
+          _coresInvestimento[inv.faixa(m['nome'], porValor: porValor)],
+        'regioes' => _coresRegiao[m['regiao']] ?? _semDado,
+        'pndr' =>
+          parcial ? _semDado : _coresPndr[m['tipologia_pndr']] ?? _semDado,
+        'fno' =>
           parcial
               ? _semDado
               : m['prioritario_fno'] == true
@@ -467,13 +774,25 @@ class _TerritorioViewState extends State<TerritorioView> {
           );
         }(),
     ];
-    final legenda = switch (_camada) {
-      0 => [for (final e in _coresRegiao.entries) (e.key, e.value)],
-      1 => [
+    final porFaixa = List.filled(_coresInvestimento.length, 0);
+    for (final m in porCodigo.values) {
+      porFaixa[inv.faixa(m['nome'], porValor: porValor)]++;
+    }
+    final legenda = switch (_v.camada) {
+      'investimento' => [
+        for (final (i, cor) in _coresInvestimento.indexed)
+          (
+            '${(porValor ? rotulosValor : rotulosQuantidade)[i]}: '
+                '${porFaixa[i]} ${porFaixa[i] == 1 ? 'município' : 'municípios'}',
+            cor,
+          ),
+      ],
+      'regioes' => [for (final e in _coresRegiao.entries) (e.key, e.value)],
+      'pndr' => [
         for (final e in _coresPndr.entries) (e.key, e.value),
         ('Não auditado', _semDado),
       ],
-      2 => const [
+      'fno' => const [
         ('Prioritário FNO (até 100%)', Color(0xFF2E6F40)),
         ('Polo FNO (80%)', Color(0xFFD49B2A)),
         ('Apenas IBGE', _semDado),
@@ -490,16 +809,20 @@ class _TerritorioViewState extends State<TerritorioView> {
       children: [
         MapaMunicipios(
           areas: areas,
-          selecionado: _municipio,
+          selecionado: _v.municipio,
           aoTocar: _escolher,
         ),
         const SizedBox(height: 10),
-        Text(switch (_camada) {
-          0 => 'Cor: região de planejamento do estado.',
-          1 =>
+        Text(switch (_v.camada) {
+          'investimento' =>
+            porValor
+                ? 'Cor: valor das emendas registradas para o município.'
+                : 'Cor: quantas emendas a base registra para o município.',
+          'regioes' => 'Cor: região de planejamento do estado.',
+          'pndr' =>
             'Cor: classe na Política Nacional de Desenvolvimento Regional '
                 '(PNDR), por renda e crescimento.',
-          2 =>
+          'fno' =>
             'Cor: prioridade no Fundo Constitucional de Financiamento do '
                 'Norte (FNO).',
           _ =>

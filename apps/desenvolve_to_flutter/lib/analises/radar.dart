@@ -140,6 +140,19 @@ String siteOficial(Map<String, dynamic> o) {
   return host.replaceFirst(RegExp(r'^www\.'), '');
 }
 
+enum FaixaPrazo {
+  ate7('Até 7 dias'),
+  ate30('De 8 a 30 dias'),
+  ate60('De 31 a 60 dias'),
+  depois('Mais de 60 dias'),
+  vencido('Já passou do dia final'),
+  semDia('Sem dia final na fonte');
+
+  const FaixaPrazo(this.nome);
+
+  final String nome;
+}
+
 /// Os números do topo, sempre da base inteira (sem os filtros da tela).
 class ResumoRadar {
   ResumoRadar(this.opps, Map<String, dynamic> feed)
@@ -188,6 +201,31 @@ class ResumoRadar {
 
   int get comDiaFinal => _dias.length;
 
+  /// Prazos contados da data-base, cada oportunidade em uma só faixa.
+  /// `null` sem data-base; "sem dia final" nunca vira zero dias.
+  List<(FaixaPrazo, List<Map<String, dynamic>>)>? get linhaDoTempo {
+    final base = dataBase;
+    if (base == null) return null;
+    final hoje = DateTime.utc(base.year, base.month, base.day);
+    final r = {for (final f in FaixaPrazo.values) f: <Map<String, dynamic>>[]};
+    for (final o in grupos[SituacaoRadar.procurar]!) {
+      final dias = diaFinal(o)?.difference(hoje).inDays;
+      r[switch (dias) {
+            null => FaixaPrazo.semDia,
+            < 0 => FaixaPrazo.vencido,
+            <= 7 => FaixaPrazo.ate7,
+            <= 30 => FaixaPrazo.ate30,
+            <= 60 => FaixaPrazo.ate60,
+            _ => FaixaPrazo.depois,
+          }]!
+          .add(o);
+    }
+    for (final l in r.values) {
+      l.sort((a, b) => (diaFinal(a) ?? hoje).compareTo(diaFinal(b) ?? hoje));
+    }
+    return [for (final e in r.entries) (e.key, e.value)];
+  }
+
   /// Vencem entre a data-base e 30 dias depois, contando os dois extremos.
   /// `null` quando não dá para saber: zero aqui passaria falsa segurança.
   int? get vencemEm30Dias {
@@ -215,7 +253,9 @@ String valorCurto(double v) {
       : (1.0, '');
   // Espaço que não quebra linha, para o número não se separar do R$.
   final n = dec(v / div).replaceFirst(',00', '');
-  return nome.isEmpty ? brl(v) : 'R\$\u00a0$n $nome';
+  return nome.isEmpty
+      ? brl(v).replaceFirst(' ', '\u00a0')
+      : 'R\$\u00a0$n $nome';
 }
 
 /// Siglas que aparecem no Radar, em português comum.

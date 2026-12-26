@@ -700,6 +700,9 @@ def _municipios_canonicos() -> dict:
         }
         for nome in IBGE_COMPLEMENTO_SNAPSHOT:
             mapa.setdefault(_sem_acento_casefold(nome), nome)
+        # O Transferegov ainda usa a grafia antiga; sem isto a emenda fica sem
+        # município e o mapa mostra o lugar como vazio.
+        mapa.setdefault("couto de magalhaes", "Couto Magalhães")
         _MUNICIPIOS_CANONICOS = mapa
     return _MUNICIPIOS_CANONICOS
 

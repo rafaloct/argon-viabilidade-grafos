@@ -298,7 +298,7 @@ void main() {
     });
   }
 
-  testWidgets('lista traz em texto as quatro camadas do mapa', (t) async {
+  testWidgets('lista traz em texto as cinco camadas do mapa', (t) async {
     final s = t.ensureSemantics();
     await _abrir(t, TerritorioView(ler: _servidor, esquecer: (_) {}), 360);
     final contagem = contagemPorMunicipio(_opps);
@@ -310,7 +310,7 @@ void main() {
         isButton: true,
         hasTapAction: true,
         label:
-            'Almas\nRegião: Jalapão\nPNDR: Baixa Renda e Baixo Dinamismo\n'
+            'Almas\nInvestimento: sem registro na base\nRegião: Jalapão\nPNDR: Baixa Renda e Baixo Dinamismo\n'
             'FNO: prioritário (até 100%)\n4 oportunidades',
       ),
     );

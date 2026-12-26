@@ -17,6 +17,7 @@ import 'formato.dart';
 import 'insumos.dart';
 import 'leitura.dart';
 import 'motor.dart';
+import 'navegador.dart';
 import 'territorio_view.dart';
 
 enum Aba {
@@ -93,10 +94,12 @@ class PainelAnalises extends StatefulWidget {
     required this.aoCalcular,
     required this.aoAplicar,
     required this.estreito,
+    this.navegador = const Navegador(),
   });
 
   final Motor motor;
   final Calculo? calculo;
+  final Navegador navegador;
 
   /// Calcula o projeto com os dados do formulário.
   final Future<void> Function() aoCalcular;
@@ -110,12 +113,24 @@ class PainelAnalises extends StatefulWidget {
 }
 
 class _PainelAnalisesState extends State<PainelAnalises> {
-  var _aba = Aba.resultado;
+  /// O link compartilhado do Radar abre direto na aba dele.
+  late final _porLink = widget.navegador.consulta['aba'] == 'municipios';
+  late var _aba = _porLink ? Aba.municipios : Aba.resultado;
+  var _trocou = false;
   var _demonstrativo = 0;
   var _iteracoes = 2048;
 
   /// Consultas que não dependem do projeto (planilha, municípios).
   final Map<String, Future<Map<String, dynamic>>> _gerais = {};
+
+  void _abrir(Aba a) {
+    if (a == _aba) return;
+    if (_aba == Aba.municipios) widget.navegador.gravarConsulta(const {});
+    setState(() {
+      _aba = a;
+      _trocou = true;
+    });
+  }
 
   Calculo get _c => widget.calculo!;
 
@@ -177,7 +192,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
               Semantics(
                 selected: a == _aba,
                 child: OutlinedButton(
-                  onPressed: () => setState(() => _aba = a),
+                  onPressed: () => _abrir(a),
                   style: botaoLeve(ativo: a == _aba),
                   child: Text(a.rotulo),
                 ),
@@ -215,6 +230,8 @@ class _PainelAnalisesState extends State<PainelAnalises> {
             Aba.municipios => TerritorioView(
               ler: _ler,
               esquecer: _gerais.remove,
+              navegador: widget.navegador,
+              rolarAoAbrir: _porLink && !_trocou,
             ),
           },
       ],

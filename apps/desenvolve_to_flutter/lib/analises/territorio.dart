@@ -2,6 +2,7 @@
 /// iguais a `recomputeTerritorialKpis` da interface anterior.
 library;
 
+import 'busca.dart';
 import 'formato.dart';
 import 'leitura.dart';
 
@@ -10,7 +11,7 @@ bool estadual(Map<String, dynamic> o) {
   return m.isEmpty || m.any((x) => semAcento(x).contains('todos os 139'));
 }
 
-bool _emenda(Map<String, dynamic> o) {
+bool emendaOuTransferencia(Map<String, dynamic> o) {
   final c = semAcento(o['categoria']);
   return c.contains('emenda') ||
       c.contains('transferencia especial') ||
@@ -81,7 +82,9 @@ Cartoes indicadoresTerritorio(
 
   final emendas = [
     for (final o in opps)
-      if (_emenda(o) && (estadual(o) ? recorteCompleto : noRecorte(o))) o,
+      if (emendaOuTransferencia(o) &&
+          (estadual(o) ? recorteCompleto : noRecorte(o)))
+        o,
   ];
   final comValor = [
     for (final o in emendas)
@@ -229,7 +232,7 @@ String ondeOportunidade(Map<String, dynamic> o) {
 }
 
 List<String> detalhesOportunidade(Map<String, dynamic> o) => [
-  'Órgão: ${texto(o['orgao_concessor'], texto(o['orgao_operador'], '—'))}',
+  if (orgaoOportunidade(o) case final s when s.isNotEmpty) 'Órgão: $s',
   if (!estadual(o) && lista(o['municipios_elegiveis']).length > 3)
     'Municípios: ${lista(o['municipios_elegiveis']).join(', ')}',
   ...fichaOportunidade(o),
@@ -246,12 +249,16 @@ const rotulosFicha = {
   'situacao': 'Situação',
   'data_aceite': 'Data de aceite',
   'parlamentar': 'Parlamentar autor',
+  'autor': 'Autor da emenda',
+  'tipo_emenda': 'Tipo de emenda',
   'numero_emenda': 'Emenda nº',
   'categoria_despesa': 'Categoria de despesa',
   'areas_politicas': 'Áreas de política pública',
   'programacao_orcamentaria': 'Programação orçamentária',
   'valor_investimento': 'Valor investimento',
   'valor_custeio': 'Valor custeio',
+  'valor_empenhado_rs': 'Valor empenhado (reservado)',
+  'valor_pago_rs': 'Valor pago',
   'banco': 'Banco',
   'situacao_conta': 'Situação da conta',
   'motivo_impedimento': 'Motivo do impedimento',
