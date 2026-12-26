@@ -6,6 +6,7 @@ import binascii
 import dataclasses
 import json
 import logging
+import mimetypes
 import os
 import re
 import threading
@@ -18,7 +19,7 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from src import (
@@ -183,9 +184,21 @@ def _render_version(html_text: str) -> str:
 
 _STATIC_INDEX_FILE = os.path.join(os.path.dirname(__file__), "static_index.html")
 
+# Flutter web é a página servida na raiz em produção (build no Dockerfile,
+# --base-href /flutter/). A interface completa anterior (login da equipe,
+# processos, proposals) segue preservada em /equipe (alias /legado) e a API
+# não muda. Sem build Flutter presente (dev/testes), a raiz cai para a
+# interface anterior — nenhum deploy quebra por ausência do artefato.
+_FLUTTER_WEB_DEFAULT = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)), "flutter_web"
+)
 
-@app.get("/", response_class=HTMLResponse)
-def index() -> HTMLResponse:
+
+def _flutter_web_dir() -> str:
+    return os.environ.get("FLUTTER_WEB_DIR", "").strip() or _FLUTTER_WEB_DEFAULT
+
+
+def _legacy_index() -> HTMLResponse:
     if os.path.isfile(_STATIC_INDEX_FILE):
         try:
             with open(_STATIC_INDEX_FILE, "r", encoding="utf-8") as f:
@@ -193,6 +206,52 @@ def index() -> HTMLResponse:
         except Exception:
             pass
     return HTMLResponse(content=_INDEX_HTML)
+
+
+@app.get("/", response_class=HTMLResponse)
+def index() -> HTMLResponse:
+    flutter_index = os.path.join(_flutter_web_dir(), "index.html")
+    if os.path.isfile(flutter_index):
+        try:
+            with open(flutter_index, "r", encoding="utf-8") as f:
+                return HTMLResponse(
+                    content=f.read(),
+                    headers={"Cache-Control": "no-cache"},
+                )
+        except Exception:
+            pass
+    return _legacy_index()
+
+
+@app.get("/equipe", response_class=HTMLResponse)
+@app.get("/legado", response_class=HTMLResponse)
+def equipe_index() -> HTMLResponse:
+    """Interface completa anterior: login, processos e proposals."""
+    return _legacy_index()
+
+
+_FLUTTER_NO_CACHE = {"flutter_bootstrap.js", "main.dart.js", "flutter_service_worker.js"}
+
+
+@app.get("/flutter/{asset_path:path}")
+def flutter_asset(asset_path: str) -> FileResponse:
+    base = os.path.realpath(_flutter_web_dir())
+    target = os.path.realpath(os.path.join(base, asset_path))
+    if target != base and not target.startswith(base + os.sep):
+        raise HTTPException(status_code=404, detail="Asset Flutter não encontrado")
+    if not os.path.isfile(target):
+        raise HTTPException(status_code=404, detail="Asset Flutter não encontrado")
+    media_type = mimetypes.guess_type(target)[0] or "application/octet-stream"
+    if target.endswith(".wasm"):
+        media_type = "application/wasm"
+    elif target.endswith(".js"):
+        media_type = "text/javascript; charset=utf-8"
+    cache = (
+        "no-cache"
+        if os.path.basename(target) in _FLUTTER_NO_CACHE
+        else "public, max-age=86400"
+    )
+    return FileResponse(target, media_type=media_type, headers={"Cache-Control": cache})
 
 
 _STATIC_MANUAL_FILE = os.path.join(os.path.dirname(__file__), "static_manual.html")

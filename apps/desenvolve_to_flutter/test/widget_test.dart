@@ -9,6 +9,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const DesenvolveToApp());
     expect(find.textContaining('SINTÉTICO'), findsOneWidget);
+    expect(find.textContaining('Acesso da equipe'), findsOneWidget);
     await tester.tap(find.text('Calcular viabilidade'));
     await tester.pumpAndSettle();
     expect(find.text('Indicadores'), findsOneWidget);
