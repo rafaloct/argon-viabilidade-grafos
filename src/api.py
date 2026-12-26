@@ -28,6 +28,7 @@ from src import (
     __version__,
     ai_flows,
     anexo_analise,
+    api_agro,
     api_fco,
     audio_transcribe,
     auth,
@@ -109,6 +110,7 @@ async def _lifespan(app: FastAPI):
 
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, lifespan=_lifespan)
 app.include_router(api_fco.router)
+app.include_router(api_agro.router)
 
 
 # --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
