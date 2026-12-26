@@ -51,7 +51,7 @@ const _categorias = {
   'CEF FINISA': 'CEF FINISA (Municípios)',
   'SUDAM': 'SUDAM (FDA e IRPJ)',
   'Sistema S': 'Sistema S (SENAR / SENAI / SENAC)',
-  'Fomento Científico': 'Consórcio Tripartite / FAPTO (Apoio ICT)',
+  'Fomento Científico': 'Fomento científico (apoio ICT)',
   'FAPT-TO': 'FAPT-TO (FAP Estadual)',
 };
 

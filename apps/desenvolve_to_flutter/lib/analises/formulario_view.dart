@@ -142,14 +142,15 @@ class FormularioViewState extends State<FormularioView> {
         children: [
           if (widget.modelos.isNotEmpty) ...[
             CampoLista(
-              rotulo: 'Comece com um modelo da região (opcional)',
+              rotulo: 'Comece com um modelo de referência sintético (opcional)',
               valor: _modelo,
               opcoes: {
-                '': 'Escolha um modelo da sua região…',
+                '': 'Escolha um modelo de referência sintético…',
                 for (final m in widget.modelos)
                   texto(m['id']):
                       '${texto(m['nome'])} — '
-                      '${texto(mapa(m['inputs'])['municipio'])}/TO',
+                      '${texto(mapa(m['inputs'])['municipio'])}/TO '
+                      '(modelo de referência sintético)',
               },
               aoMudar: (id) {
                 _modelo = id;
@@ -167,7 +168,7 @@ class FormularioViewState extends State<FormularioView> {
             _texto(
               'razaoSocial',
               'Como se chama o projeto ou a empresa?',
-              porque: 'é o nome que vai na capa dos documentos para o banco.',
+              porque: 'é o nome que vai na capa da minuta para conferência.',
               numerico: false,
             ),
             _escolha(

@@ -10,6 +10,8 @@ byte-for-byte equivalente ao script legado em legacy/.
 from __future__ import annotations
 import dataclasses
 import math
+import re
+import unicodedata
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -372,6 +374,37 @@ def upstream_subgraph(payload: Dict[str, Any], node_key: str) -> Dict[str, Any]:
         if e["source_node_key"] in seen and e["target_node_key"] in seen
     ]
     return {"nodes": nodes, "edges": sub_edges}
+
+
+# ==============================================================================
+# 1d. CESTA BÁSICA — HEURÍSTICA POR NOME (F08)
+# ==============================================================================
+# Palavras-chave normalizadas (sem acento). O casamento é por fronteira de
+# palavra (plural simples s/es admitido): "açúcar"/"café"/"óleo" casam com
+# acucar/cafe/oleo, mas "novo" NÃO casa com ovo, "carneiro" não casa com
+# carne e "cafeína" não casa com café. É heurística de nome — quem chama
+# rotula o resultado como NÃO confirmado (só input explícito ou NCM
+# inequívoco do snapshot confirmam a cesta).
+_CESTA_BASICA_KW = (
+    "carne", "charque", "alimento", "leite", "arroz", "feijao", "feijoes",
+    "peixe", "frango", "ovo", "farinha", "mandioca", "fruta", "hortalica",
+    "acucar", "oleo", "cafe", "manteiga", "sardinha", "atum", "salame",
+    "defumado", "embutido",
+)
+_CESTA_BASICA_RE = re.compile(
+    r"\b(?:" + "|".join(_CESTA_BASICA_KW) + r")(?:s|es)?\b"
+)
+
+
+def _sem_acento(txt: str) -> str:
+    nfkd = unicodedata.normalize("NFKD", (txt or "").lower())
+    return "".join(c for c in nfkd if not unicodedata.combining(c))
+
+
+def produto_cesta_basica_heuristica(nome_produtos: str) -> bool:
+    """Heurística de cesta básica pelo nome (F08): acento-insensível e com
+    fronteira de palavra. Resultado NÃO confirmado por si só."""
+    return bool(_CESTA_BASICA_RE.search(_sem_acento(nome_produtos)))
 
 
 # ==============================================================================
@@ -1220,24 +1253,40 @@ class FinancialViabilityDAG:
         rob = [rec_principal[t] + rec_subproduto[t] for t in range(n_years)]
 
         # --- Modos de cálculo efetivos (M28): pré-cálculo das alíquotas de regime ---
-        CESTA_BASICA_KW = (
-            "carne", "charque", "alimento", "leite", "arroz", "feij", "peixe", "frango",
-            "ovo", "farinha", "mandioca", "fruta", "hortal", "acucar", "oleo", "cafe",
-            "manteiga", "sardinha", "atum", "salame", "defumado", "embutido",
-        )
-        nome_produtos = f"{inp.produto_principal} {inp.subproduto_nome}".lower()
-        # G3 (plano RTC): quando ncm_produto resolve na tabela NCM_APLICAVEL
-        # do snapshot RFB, a classificação oficial (cClassTrib → reduções)
-        # tem precedência sobre a heurística por palavras-chave; redução de
-        # 100% nos três tributos = alíquota zero (Anexo I — cesta básica).
-        # produto_cesta_basica explícito continua soberano sobre ambos.
+        nome_produtos = f"{inp.produto_principal} {inp.subproduto_nome}"
+        # G3 (plano RTC) + F05/F08: precedência da cesta básica —
+        # 1) produto_cesta_basica explícito (soberano, confirmado);
+        # 2) classificação NCM do snapshot (confirmada quando inequívoca;
+        #    ambígua ou excetuada → sem redução e sem cesta, nunca cai na
+        #    heurística para reintroduzir o benefício);
+        # 3) heurística por nome (acento/fronteira de palavra) — rotulada
+        #    NÃO confirmada.
         ncm_classif = rtc_tables.classificar_ncm(inp.ncm_produto) if inp.ncm_produto else None
-        cesta_kw = any(k in nome_produtos for k in CESTA_BASICA_KW)
-        cesta_basica = (
-            inp.produto_cesta_basica
-            if inp.produto_cesta_basica is not None
-            else (ncm_classif["aliquota_zero"] if ncm_classif is not None else cesta_kw)
-        )
+        cesta_kw = produto_cesta_basica_heuristica(nome_produtos)
+        if inp.produto_cesta_basica is not None:
+            cesta_basica = bool(inp.produto_cesta_basica)
+            cesta_fonte = "input_explicito"
+            cesta_confirmado = True
+        elif ncm_classif is not None:
+            cesta_basica = bool(ncm_classif["aliquota_zero"])
+            cesta_confirmado = not ncm_classif.get("ambiguo")
+            cesta_fonte = (
+                "ncm_ambiguo_sem_reducao"
+                if ncm_classif.get("ambiguo")
+                else (
+                    "excecao_ncm_aplicavel"
+                    if ncm_classif.get("excecao_ncm_aplicavel")
+                    else "ncm_snapshot_rfb"
+                )
+            )
+        else:
+            cesta_basica = cesta_kw
+            cesta_fonte = (
+                "heuristica_palavra_chave_nao_confirmada"
+                if cesta_kw
+                else "heuristica_sem_match_nao_confirmado"
+            )
+            cesta_confirmado = False
         SIMPLES_ANEXO_II = [
             (180_000.0, 0.040, 0.0), (360_000.0, 0.073, 5_940.0),
             (720_000.0, 0.095, 13_860.0), (1_800_000.0, 0.104, 22_500.0),
@@ -1250,7 +1299,32 @@ class FinancialViabilityDAG:
 
         simples_efetiva = [_simples_efetiva(r) for r in rob]
         das_simples = [rob[t] * simples_efetiva[t] for t in range(n_years)]
-        aliq_iva_dual = 0.0 if cesta_basica else inp.aliquota_referencia_iva
+        # F06: o cenário pleno iva_dual resolve a referência pelo cenário
+        # (trava/oficial/estresse/manual) e aplica o red_fator do NCM por
+        # tributo sobre o split CBS/IBS-UF/IBS-Mun — igual à transição.
+        # É carga BRUTA sobre a ROB, sem créditos de entradas/ativo (o
+        # líquido a recolher só existe na apuração por fora da transição).
+        ref_iva_cenario, fonte_ref_iva_cenario = rtc_tables.aliquota_iva_referencia(
+            inp.cenario_aliquota_iva, inp.aliquota_referencia_iva
+        )
+        _red_pct = (ncm_classif or {}).get("reducao_pct") or {}
+        red_fator = {
+            "cbs": 1.0 - (_red_pct.get("cbs", 0.0) / 100.0),
+            "ibs_uf": 1.0 - (_red_pct.get("ibs_uf", 0.0) / 100.0),
+            "ibs_mun": 1.0 - (_red_pct.get("ibs_mun", 0.0) / 100.0),
+        }
+        if inp.produto_cesta_basica is False and (ncm_classif or {}).get("aliquota_zero"):
+            # Input explícito soberano: "não é cesta" cancela a alíquota
+            # zero do NCM (redução parcial inequívoca continua valendo).
+            red_fator = {"cbs": 1.0, "ibs_uf": 1.0, "ibs_mun": 1.0}
+        _share_cbs = inp.pct_cbs_sobre_iva_ref
+        _share_ibs_uf = (1.0 - inp.pct_cbs_sobre_iva_ref) * (1.0 - inp.pct_ibs_mun_sobre_ibs)
+        _share_ibs_mun = (1.0 - inp.pct_cbs_sobre_iva_ref) * inp.pct_ibs_mun_sobre_ibs
+        aliq_iva_dual = 0.0 if cesta_basica else ref_iva_cenario * (
+            _share_cbs * red_fator["cbs"]
+            + _share_ibs_uf * red_fator["ibs_uf"]
+            + _share_ibs_mun * red_fator["ibs_mun"]
+        )
         iva_dual = [r * aliq_iva_dual for r in rob]
 
         # G1 (plano RTC §7-F2): no modo de transição, a alíquota interna
@@ -1349,19 +1423,13 @@ class FinancialViabilityDAG:
                 if inp.codigo_ibge_municipio is not None
                 else rtc_tables.resolver_codigo_ibge(inp.municipio, inp.uf)
             )
-            ref_iva_efetiva, fonte_ref_iva = rtc_tables.aliquota_iva_referencia(
-                inp.cenario_aliquota_iva, inp.aliquota_referencia_iva
-            )
+            # Mesma resolução de cenário do iva_dual pleno (F06/F07).
+            ref_iva_efetiva, fonte_ref_iva = ref_iva_cenario, fonte_ref_iva_cenario
             cbs_ref = ref_iva_efetiva * inp.pct_cbs_sobre_iva_ref
             ibs_uf_ref = ref_iva_efetiva * (1.0 - inp.pct_cbs_sobre_iva_ref) * (1.0 - inp.pct_ibs_mun_sobre_ibs)
             ibs_mun_ref = ref_iva_efetiva * (1.0 - inp.pct_cbs_sobre_iva_ref) * inp.pct_ibs_mun_sobre_ibs
             split_iva_ref = {"cbs": cbs_ref, "ibs_uf": ibs_uf_ref, "ibs_mun": ibs_mun_ref}
-            red_pct = (ncm_classif or {}).get("reducao_pct") or {}
-            red_fator = {
-                "cbs": 1.0 - (red_pct.get("cbs", 0.0) / 100.0),
-                "ibs_uf": 1.0 - (red_pct.get("ibs_uf", 0.0) / 100.0),
-                "ibs_mun": 1.0 - (red_pct.get("ibs_mun", 0.0) / 100.0),
-            }
+            # red_fator já resolvido no pré-cálculo (F06; ambíguo → 1,0).
             teste_2026 = rtc_tables.aliquota_teste_2026()
             deducoes_transicao = []
             icms_part, pis_part = [], []
@@ -1507,8 +1575,15 @@ class FinancialViabilityDAG:
         # OT CFC nº 1/2026 (por fora): o estoque de créditos de IVA a
         # apropriar é um ativo que imobiliza capital de giro até compensar
         # débitos — entra nas necessidades (zero fora do modo transição).
+        # F09: no Simples o DAS unificado substitui a composição — a série
+        # de transição é só consultiva e nem o estoque de créditos de IVA
+        # imobiliza giro do optante.
+        simples_ativo = inp.regime_tributario == "simples_anexo_ii"
+        credito_iva_no_giro = (
+            [0.0] * n_years if simples_ativo else iva_credito_apropriar
+        )
         necessidades_giro = [
-            caixa_minimo[t] + financ_vendas[t] + estoque_mp[t] + estoque_ms[t] + estoque_pa[t] + iva_credito_apropriar[t]
+            caixa_minimo[t] + financ_vendas[t] + estoque_mp[t] + estoque_ms[t] + estoque_pa[t] + credito_iva_no_giro[t]
             for t in range(n_years)
         ]
 
@@ -1525,18 +1600,16 @@ class FinancialViabilityDAG:
         # Impostos a recolher como fonte espontânea de giro. No modo por fora
         # (transição), o IVA líquido a recolher do ano é passivo de giro à
         # parte das deduções da DRE (que já excluem o IVA — OT CFC nº 1/2026).
-        tributo_giro_base = (
-            [deducoes_vendas[t] + iva_liquido[t] for t in range(n_years)]
-            if transicao_ativa
-            else (
-                deducoes_vendas
-                if (
-                    inp.regime_consumo in ("iva_dual", "iva_dual_transicao")
-                    or inp.regime_tributario == "simples_anexo_ii"
-                )
-                else icms_recolher
-            )
-        )
+        # F09: Simples NÃO soma iva_liquido no giro (DAS já é o desembolso
+        # integral; somar o IVA da série consultiva duplicaria o tributo).
+        if simples_ativo:
+            tributo_giro_base = deducoes_vendas
+        elif transicao_ativa:
+            tributo_giro_base = [deducoes_vendas[t] + iva_liquido[t] for t in range(n_years)]
+        elif inp.regime_consumo in ("iva_dual", "iva_dual_transicao"):
+            tributo_giro_base = deducoes_vendas
+        else:
+            tributo_giro_base = icms_recolher
         impostos_giro = [(tributo_giro_base[t] * 15.0) / 360.0 for t in range(n_years)]
         fco_giro_recurso = [fin_giro_assoc if t == 0 else 0.0 for t in range(n_years)]
         recursos_giro = [
@@ -1854,13 +1927,13 @@ class FinancialViabilityDAG:
         # parcelas ICMS/PIS (IVA por fora fica fora da DRE); simples deriva do
         # DAS sobre a ROB; iva_dual é a estimativa plena sobre a ROB.
         _ded_deps = (
-            ["icms_transicao_part", "pis_cofins_part"]
-            if transicao_ativa
+            ["rob"]
+            if simples_ativo
             else (
-                ["rob"]
-                if inp.regime_tributario == "simples_anexo_ii"
+                ["icms_transicao_part", "pis_cofins_part"]
+                if transicao_ativa
                 else (
-                    ["rob", "aliquota_referencia_iva", "produto_cesta_basica"]
+                    ["rob", "cenario_aliquota_iva", "aliquota_referencia_iva", "ncm_produto", "produto_cesta_basica"]
                     if inp.regime_consumo == "iva_dual"
                     else ["icms_recolher", "pis_cofins"]
                 )
@@ -1888,7 +1961,7 @@ class FinancialViabilityDAG:
         self._add_node("estoque_mp", estoque_mp, ["custo_mp", "prazo_estoque_mp_dias"])
         self._add_node("estoque_ms", estoque_ms, ["custo_ms", "custo_emb", "prazo_estoque_ms_dias"])
         self._add_node("estoque_pa", estoque_pa, ["cpv_total", "depreciacao", "prazo_estoque_pa_dias"])
-        self._add_node("necessidades_giro", necessidades_giro, ["caixa_minimo", "financ_vendas", "estoque_mp", "estoque_ms", "estoque_pa"] + (["iva_credito_apropriar"] if transicao_ativa else []))
+        self._add_node("necessidades_giro", necessidades_giro, ["caixa_minimo", "financ_vendas", "estoque_mp", "estoque_ms", "estoque_pa"] + (["iva_credito_apropriar"] if (transicao_ativa and not simples_ativo) else []))
         self._add_node("cred_fornec", cred_fornec, ["custo_mp", "custo_ms", "custo_energia", "manutencao", "prazo_fornecedores_dias"])
         self._add_node("desc_duplicatas", desc_duplicatas, ["rob"])
         _giro_deps = (
@@ -1899,7 +1972,7 @@ class FinancialViabilityDAG:
             )
             else ["icms_recolher"]
         )
-        if transicao_ativa:
+        if transicao_ativa and not simples_ativo:
             _giro_deps.append("iva_liquido")
         self._add_node("impostos_giro", impostos_giro, _giro_deps)
         self._add_node("fco_giro_recurso", fco_giro_recurso, ["fin_giro_assoc"])
@@ -2251,6 +2324,9 @@ class FinancialViabilityDAG:
         carga_consumo_atual_pct = mq(
             (sum(deducoes_vendas) / sum(rob) * 100.0) if sum(rob) > 0 else 0.0, 2
         )
+        # F07: revalidação da premissa da referência (data + alerta vencido).
+        revalidacao_iva = rtc_tables.revalidacao_referencia_iva()
+        carga_iva_dual_bruta_pct = mq(aliq_iva_dual * 100, 2)
         reforma_tributaria_consumo = {
             "base_legal": "EC nº 132/2023 (ADCT arts. 125–133) e LC nº 214/2025 (IBS, CBS, Imposto Seletivo), alterada pela LC nº 227/2026 (CGIBS)",
             "fonte_oficial": "https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm",
@@ -2269,22 +2345,52 @@ class FinancialViabilityDAG:
             },
             "aliquota_referencia_status": {
                 "trava_legal_pct": 26.5,
-                "aliquota_oficial_fixada": False,
+                "aliquota_oficial_fixada": revalidacao_iva["referencia_oficial_fixada"],
+                "cenario_aliquota_iva": inp.cenario_aliquota_iva,
+                "aliquota_referencia_cenario_pct": mq(ref_iva_cenario * 100, 2),
+                "fonte_aliquota_referencia": fonte_ref_iva_cenario,
+                "revalidar_apos": revalidacao_iva["revalidar_apos"],
+                "alerta_vencido": revalidacao_iva["alerta_vencido"],
+                "alerta_revalidacao": revalidacao_iva["alerta"],
                 "estimativas_recentes_pct": "~27,9–28,1 (estimativa; TCU calculou CBS de referência 11,3% em out/2026; resolução do Senado prevista até 15/12/2026)",
                 "cenario_alto_sugerido_pct": 28.0,
                 "detalhe_cbs_2027_2028": "CBS de transição = alíquota de referência menos 0,1 p.p. (art. 347 LC 214/2025)",
             },
             "cronograma_transicao": cronograma_rt,
             "produto_cesta_basica_nacional": cesta_basica,
+            # F08: heurística por nome nunca é apresentada como confirmada.
+            "produto_cesta_basica_confirmado": cesta_confirmado,
+            "produto_cesta_basica_fonte": cesta_fonte,
+            "classificacao_ncm": ncm_classif,
             "regra_cesta_basica": (
-                "Anexo I da LC 214/2025, item 19 (NCM 02.01–02.10): alíquota zero de IBS e CBS — cClassTrib 200003/CST 200. "
-                if cesta_basica else
-                "Fora do Anexo I: alíquota de referência do IVA dual, salvo redução setorial (Anexo VII: −60%)."
+                (
+                    "Heurística pelo nome do produto (NÃO confirmado por NCM nem por input explícito): "
+                    if cesta_fonte.startswith("heuristica") else ""
+                )
+                + (
+                    "NCM ambíguo no snapshot (mais de um cClassTrib candidato): nenhuma redução aplicada até o enquadramento ser resolvido. "
+                    if cesta_fonte == "ncm_ambiguo_sem_reducao"
+                    else (
+                        "Anexo I da LC 214/2025: alíquota zero de IBS e CBS para a cesta básica nacional. "
+                        if cesta_basica else
+                        "Fora do Anexo I: alíquota de referência do IVA dual, salvo redução setorial (ex.: Anexo VII: −60%)."
+                    )
+                )
             ),
             "carga_consumo_atual_pct_rob": carga_consumo_atual_pct,
-            "carga_iva_dual_estimada_pct": 0.0 if cesta_basica else mq(inp.aliquota_referencia_iva * 100, 2),
+            # F06: carga BRUTA do cenário pleno sobre a ROB (cenário +
+            # red_fator do NCM), sem créditos — não é o IVA líquido.
+            "carga_iva_dual_estimada_pct": carga_iva_dual_bruta_pct,
+            "carga_iva_dual_bruta_pct": carga_iva_dual_bruta_pct,
+            "carga_iva_dual_tipo": "bruta_sem_creditos",
+            "carga_iva_dual_nota": (
+                "Carga bruta do IVA dual (cenário pleno) sobre a ROB, já com a "
+                "redução do NCM quando inequívoca, mas SEM créditos de entradas/"
+                "ativo — não é o IVA líquido a recolher (apuração por fora só "
+                "no modo iva_dual_transicao)."
+            ),
             "impacto_estimado_na_deducao_pct": (
-                mq(carga_consumo_atual_pct - (0.0 if cesta_basica else inp.aliquota_referencia_iva * 100), 2)
+                mq(carga_consumo_atual_pct - carga_iva_dual_bruta_pct, 2)
             ),
             "nao_cumulatividade_plena": (
                 "O IVA dual permite crédito amplo (bens, serviços e ativo imobilizado) e devolução "
@@ -2339,6 +2445,9 @@ class FinancialViabilityDAG:
                         "cenario_aliquota_iva": inp.cenario_aliquota_iva,
                         "aliquota_referencia_efetiva": mq(ref_iva_efetiva, 4),
                         "fonte_aliquota_referencia": fonte_ref_iva,
+                        "revalidar_apos": revalidacao_iva["revalidar_apos"],
+                        "alerta_vencido": revalidacao_iva["alerta_vencido"],
+                        "alerta_revalidacao": revalidacao_iva["alerta"],
                         "split_referencia_premissa": {
                             "cbs": mq(split_iva_ref["cbs"], 4),
                             "ibs_uf": mq(split_iva_ref["ibs_uf"], 4),
@@ -2674,7 +2783,8 @@ class FinancialViabilityDAG:
                 "credito_fornecedores_rs": [mq(x, 2) for x in cred_fornec],
                 "desconto_duplicatas_rs": [mq(x, 2) for x in desc_duplicatas],
                 "impostos_a_recolher_rs": [mq(x, 2) for x in impostos_giro],
-                "iva_credito_apropriar_rs": [mq(x, 2) for x in iva_credito_apropriar],
+                # F09: no Simples, zero aqui (série consultiva fica na transição).
+                "iva_credito_apropriar_rs": [mq(x, 2) for x in credito_iva_no_giro],
                 "fco_capital_giro_associado_rs": [mq(x, 2) for x in fco_giro_recurso],
                 "capital_giro_proprio_rs": [mq(x, 2) for x in cap_giro_proprio],
             },
@@ -3054,7 +3164,7 @@ class FinancialViabilityDAG:
         variations: Optional[List[float]] = None,
         parameters: Optional[List[str]] = None,
         sobol_n: Optional[int] = None,
-        seed: int = 42,
+        seed: Optional[int] = 42,
     ) -> Dict[str, Any]:
         """Análise de sensibilidade global por índices de Sobol (FILA-QMC-01).
 
@@ -3069,9 +3179,11 @@ class FinancialViabilityDAG:
 
         ``variations`` define a grade de faixas e os limites do sampling;
         ``sobol_n`` é o tamanho-base desejado do design (coagido a ``2**m``,
-        default 128 → ``128×(2d+2)`` avaliações). Sem scipy instalado, cai
+        default 128 → ``128×(d+2)`` avaliações: A, B e um A_B^(i) por
+        parâmetro). ``seed``: None → 42, inteiro ≥ 0 (F11). Sem scipy, cai
         para a varredura OAT legada (``metodo.amostrador`` registra o modo).
         """
+        seed = _qmc.validar_seed(seed)
         if variations is None:
             variations = [-0.20, -0.10, 0.0, 0.10, 0.20]
 
@@ -3089,7 +3201,7 @@ class FinancialViabilityDAG:
         target_params = [p for p in (parameters or list(param_catalog.keys())) if p in param_catalog]
 
         if not _qmc.scipy_disponivel():
-            return self._sensitivity_analysis_oat(base_out, variations, target_params, param_catalog)
+            return self._sensitivity_analysis_oat(base_out, variations, target_params, param_catalog, seed=seed)
 
         v_min = min(variations)
         v_max = max(variations)
@@ -3138,8 +3250,8 @@ class FinancialViabilityDAG:
             fab_i_vpl = [t[0] for t in f_ab[i]]
             s1 = _sobol.s1_primeira_ordem(fa_vpl, fb_vpl, fab_i_vpl)
             st = _sobol.st_ordem_total(fa_vpl, fb_vpl, fab_i_vpl)
-            s1_ic = _sobol.ic95_bootstrap(_sobol.s1_primeira_ordem, fa_vpl, fb_vpl, fab_i_vpl)
-            st_ic = _sobol.ic95_bootstrap(_sobol.st_ordem_total, fa_vpl, fb_vpl, fab_i_vpl)
+            s1_ic = _sobol.ic95_bootstrap(_sobol.s1_primeira_ordem, fa_vpl, fb_vpl, fab_i_vpl, seed=seed)
+            st_ic = _sobol.ic95_bootstrap(_sobol.st_ordem_total, fa_vpl, fb_vpl, fab_i_vpl, seed=seed)
 
             # Nuvem de pontos do parâmetro i: coluna i de A, de B e (na
             # posição B) de A_B^(i) — médias condicionais por faixa da grade.
@@ -3200,15 +3312,27 @@ class FinancialViabilityDAG:
 
         tornado_data.sort(key=lambda x: x["amplitude_vpl_rs"], reverse=True)
 
+        # F11: avaliações reais do design = N(d+2) (A + B + d×A_B^(i));
+        # falhas = avaliações sem VPL (cenário inviável), contadas à parte.
+        avaliacoes_planejadas = n_base * (d + 2)
+        falhas_avaliacao = (
+            sum(1 for t in f_a if t[0] is None)
+            + sum(1 for t in f_b if t[0] is None)
+            + sum(1 for serie in f_ab for t in serie if t[0] is None)
+        )
         return {
             "base": base_out,
             "tornado_ranking": tornado_data,
             "metodo": {
                 "amostrador": "saltelli_sobol_scramble",
+                "backend": _qmc.amostrador_nome(),
                 "biblioteca": "scipy.stats.qmc.Sobol (equivalente SALib analyze.sobol)",
+                "scipy_version": _qmc.scipy_version(),
                 "n_base": n_base,
                 "dimensoes": d,
-                "avaliacoes_modelo": n_base * (2 * d + 2),
+                "avaliacoes_modelo": avaliacoes_planejadas,
+                "avaliacoes_planejadas": avaliacoes_planejadas,
+                "falhas_avaliacao": falhas_avaliacao,
                 "indices": "S1 primeira ordem (Saltelli 2002) + ST ordem total (Jansen 1999)",
                 "intervalo_confianca": "bootstrap 95% (100 reamostragens das N linhas)",
                 "faixa_variacao_multiplicativa": [v_min, v_max],
@@ -3222,6 +3346,7 @@ class FinancialViabilityDAG:
         variations: List[float],
         target_params: List[str],
         param_catalog: Dict[str, str],
+        seed: int = 42,
     ) -> Dict[str, Any]:
         """Varredura OAT legada (M13) — fallback quando scipy não está
         instalado; o modo é registrado em ``metodo.amostrador``."""
@@ -3280,6 +3405,9 @@ class FinancialViabilityDAG:
             "tornado_ranking": tornado_data,
             "metodo": {
                 "amostrador": "oat_fallback_sem_scipy",
+                "backend": _qmc.amostrador_nome(),
+                "scipy_version": _qmc.scipy_version(),
+                "seed": seed,
                 "observacao": "SciPy ausente — índices de Sobol indisponíveis; varredura OAT legada aplicada.",
             },
         }
@@ -3303,7 +3431,10 @@ class FinancialViabilityDAG:
         de 2 imediatamente superior (metade Sobol base, metade antitética —
         o total continua sendo ``2**m``). ``metodo`` reporta o amostrador
         efetivo (``sobol_scramble_scipy`` ou ``halton_fallback`` sem scipy).
+        ``seed``: None → 42, inteiro ≥ 0 (F11). Quantis por interpolação
+        linear (tipo 7); VaR/CVaR rotulados no bloco ``value_at_risk`` (F10).
         """
+        seed = _qmc.validar_seed(seed)
         total = max(4, _qmc.proxima_potencia_2(int(iterations) if iterations else 4))
         m_total = int(math.log2(total))
         n_base = total // 2  # Sobol base + antitético => total = 2^m_total
@@ -3324,6 +3455,8 @@ class FinancialViabilityDAG:
 
         vpl_samples: List[float] = []
         tir_samples: List[float] = []
+        falhas_avaliacao = 0
+        falhas_tir = 0
 
         for u in u_rows:
             # Choque de mercado compartilhado (fator comum ~ ±10%) induz correlação
@@ -3343,20 +3476,47 @@ class FinancialViabilityDAG:
                 "curva_ocupacao_capacidade": curva_pert,
             })
             if vpl_s is None:
+                falhas_avaliacao += 1
                 continue
             vpl_samples.append(vpl_s)
             if tir_s is not None:
                 tir_samples.append(tir_s)
+            else:
+                falhas_tir += 1
 
+        metodo_base = {
+            "amostrador": _qmc.amostrador_nome(),
+            "backend": _qmc.amostrador_nome(),
+            "biblioteca": (
+                "scipy.stats.qmc.Sobol(scramble=True)"
+                if _qmc.scipy_disponivel()
+                else "halton (fallback sem scipy)"
+            ),
+            "scipy_version": _qmc.scipy_version(),
+            "dimensoes": d,
+            "n_base_pow2": n_base,
+            "antiteticas": True,
+            "n_total": total,
+            "distribuicao_choques": "triangular via CDF inversa (mesmo modelo do MC pseudo-aleatório)",
+            "quantil": "interpolacao_linear_tipo7",
+            "falhas_avaliacao": falhas_avaliacao,
+            "falhas_tir": falhas_tir,
+            "seed": seed,
+        }
         if not vpl_samples:
-            return {"error": "Falha na amostragem estocástica"}
+            return {
+                "error": "Falha na amostragem estocástica",
+                "iteracoes": 0,
+                "iteracoes_planejadas": total,
+                "falhas_avaliacao": falhas_avaliacao,
+                "metodo": metodo_base,
+            }
 
         vpl_sorted = sorted(vpl_samples)
         n = len(vpl_sorted)
 
         def _quantile(p: float) -> float:
-            idx = int(p * (n - 1))
-            return vpl_sorted[idx]
+            return _qmc.quantil_interpolado(vpl_sorted, p)
 
         media_vpl = sum(vpl_samples) / n
         var_vpl = sum((x - media_vpl) ** 2 for x in vpl_samples) / (n - 1 if n > 1 else 1)
@@ -3372,7 +3532,24 @@ class FinancialViabilityDAG:
         p90 = _quantile(0.90)
         p95 = _quantile(0.95)
 
-        var_95_rs = max(0.0, base_vpl - p5)
+        # F10 — VaR rotulado, sem misturar conceitos:
+        # - queda_vs_base_p5: quanto o p5 cai vs o VPL base (com sinal);
+        # - var_absoluto: perda no quantil vs zero, −p5 (com sinal:
+        #   negativo quando o p5 ainda é positivo);
+        # - cvar_95 (expected shortfall): −média da cauda (amostras ≤ p5);
+        # - value_at_risk_95_rs legado = max(0, queda_vs_base_p5).
+        queda_vs_base_p5_rs = base_vpl - p5
+        var_absoluto_rs = -p5
+        cauda = [v for v in vpl_samples if v <= p5] or [vpl_sorted[0]]
+        cvar_95_rs = -(sum(cauda) / len(cauda))
+        var_95_rs = max(0.0, queda_vs_base_p5_rs)
+        metodo_var = (
+            "queda_vs_base_p5_rs = VPL base − p5; var_absoluto_rs = −p5 "
+            "(perda vs zero, com sinal); cvar_95_rs = −média do VPL nas "
+            "amostras ≤ p5 (expected shortfall); value_at_risk_95_rs "
+            "(legado) = max(0, queda_vs_base_p5_rs); quantis por "
+            "interpolação linear (tipo 7)."
+        )
 
         min_val = vpl_sorted[0]
         max_val = vpl_sorted[-1]
@@ -3398,6 +3575,19 @@ class FinancialViabilityDAG:
             "desvio_padrao_rs": mq(desvio_padrao, 2),
             "probabilidade_vpl_positivo_pct": mq(prob_sucesso, 2),
             "value_at_risk_95_rs": mq(var_95_rs, 2),
+            "queda_vs_base_p5_rs": mq(queda_vs_base_p5_rs, 2),
+            "var_absoluto_rs": mq(var_absoluto_rs, 2),
+            "cvar_95_rs": mq(cvar_95_rs, 2),
+            "value_at_risk": {
+                "queda_vs_base_p5_rs": mq(queda_vs_base_p5_rs, 2),
+                "var_absoluto_rs": mq(var_absoluto_rs, 2),
+                "cvar_95_rs": mq(cvar_95_rs, 2),
+                "n_cauda": len(cauda),
+                "metodo": metodo_var,
+            },
+            "falhas_avaliacao": falhas_avaliacao,
+            "falhas_tir": falhas_tir,
+            "taxa_falha_pct": mq((falhas_avaliacao / total * 100.0) if total else 0.0, 2),
             "percentis": {
                 "p5": mq(p5, 2),
                 "p10": mq(p10, 2),
@@ -3408,16 +3598,7 @@ class FinancialViabilityDAG:
                 "p95": mq(p95, 2),
             },
             "histograma": buckets,
-            "metodo": {
-                "amostrador": _qmc.amostrador_nome(),
-                "biblioteca": "scipy.stats.qmc.Sobol(scramble=True)",
-                "dimensoes": d,
-                "n_base_pow2": n_base,
-                "antiteticas": True,
-                "n_total": total,
-                "distribuicao_choques": "triangular via CDF inversa (mesmo modelo do MC pseudo-aleatório)",
-                "seed": seed,
-            },
+            "metodo": {**metodo_base, "value_at_risk": metodo_var},
         }
 
 

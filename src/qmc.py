@@ -34,9 +34,48 @@ import random
 from typing import List, Optional, Sequence, Tuple
 
 try:  # SciPy é dependência declarada (requirements.txt) — ausência cai no Halton.
+    import scipy as _scipy
     from scipy.stats import qmc as _scipy_qmc
 except Exception:  # pragma: no cover - ambiente sem scipy
+    _scipy = None
     _scipy_qmc = None
+
+SEED_PADRAO = 42
+
+
+def validar_seed(seed: Optional[int] = None, padrao: int = SEED_PADRAO) -> int:
+    """Normaliza/valida a seed (F11): ``None`` → padrão (42); inteiro
+    ``>= 0`` obrigatório — negativo, bool ou não-inteiro levanta
+    ``ValueError`` (a API também barra com ``ge=0`` → 422)."""
+    if seed is None:
+        return int(padrao)
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ValueError(f"seed deve ser inteiro >= 0 (recebido: {seed!r})")
+    if seed < 0:
+        raise ValueError(f"seed deve ser >= 0 (recebido: {seed})")
+    return seed
+
+
+def scipy_version() -> Optional[str]:
+    """Versão do SciPy instalado (``None`` sem scipy) — bloco ``metodo``."""
+    return getattr(_scipy, "__version__", None) if _scipy is not None else None
+
+
+def quantil_interpolado(valores_ordenados: Sequence[float], p: float) -> float:
+    """Quantil com interpolação linear (tipo 7, padrão do numpy) sobre
+    valores já ordenados: posição ``p·(n−1)`` interpolada entre vizinhos
+    — sem o viés de piso do índice inteiro (F11)."""
+    n = len(valores_ordenados)
+    if n == 0:
+        raise ValueError("quantil de amostra vazia")
+    if n == 1:
+        return float(valores_ordenados[0])
+    pos = min(1.0, max(0.0, float(p))) * (n - 1)
+    lo = int(pos)
+    hi = min(lo + 1, n - 1)
+    frac = pos - lo
+    return float(valores_ordenados[lo]) * (1.0 - frac) + float(valores_ordenados[hi]) * frac
+
 
 _PRIMOS = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53)
 
@@ -100,11 +139,12 @@ def sobol_base2(d: int, m: int, seed: Optional[int] = None) -> List[List[float]]
     ``seed`` (mantém o contrato de baixa discrepância; reportar como
     ``halton_fallback`` no bloco de metadados).
     """
+    seed = validar_seed(seed)
     n = 1 << max(0, int(m))
     if _scipy_qmc is not None:
         am = _scipy_qmc.Sobol(d=d, scramble=True, seed=seed)
         return [[float(x) for x in row] for row in am.random_base2(m)]
-    off = int(seed or 0) * d
+    off = seed * d
     return _halton(n, d, offset=off)
 
 
@@ -119,8 +159,9 @@ def saltelli_design(d: int, m: int, seed: Optional[int] = None) -> Tuple[List[Li
     Amostra ``N = 2**m`` pontos do Sobol em ``[0,1)^(2d)`` e devolve as
     matrizes ``(A, B)`` — ``A`` com as ``d`` primeiras colunas e ``B`` com as
     ``d`` últimas. A avaliação adicional ``A_B^(i)`` (coluna ``i`` de ``B``
-    injetada em ``A``) é montada pelo chamador, totalizando ``N·(2d+2)``
-    avaliações do modelo — esquema idêntico ao ``SALib.sample.saltelli``.
+    injetada em ``A``) é montada pelo chamador, totalizando ``N·(d+2)``
+    avaliações do modelo (A, B e um ``A_B^(i)`` por parâmetro; sem os
+    ``B_A^(i)`` de segunda ordem do SALib).
     """
     u = sobol_base2(2 * d, m, seed=seed)
     a = [row[:d] for row in u]
@@ -149,5 +190,5 @@ def amostras_pseudo_aleatorias(n: int, d: int, seed: Optional[int]) -> List[List
     """Fallback pseudo-aleatório (``random.Random``) — último recurso, nunca
     usado quando ``scipy_disponivel()`` ou Halton servem. Mantido por
     completude do contrato de degradação."""
-    rng = random.Random(seed)
+    rng = random.Random(validar_seed(seed))
     return [[rng.random() for _ in range(d)] for _ in range(n)]

@@ -41,7 +41,10 @@ class BlocosView extends StatelessWidget {
             Tabela() => TabelaView(b),
             Paragrafo() => _ParagrafoView(b),
             ListaSelos() => _ListaView(b),
-            Secao() => Text(b.titulo, style: titulo(17.6, altura: 1.35)),
+            Secao() => Semantics(
+              header: true,
+              child: Text(b.titulo, style: titulo(17.6, altura: 1.35)),
+            ),
           },
         ),
     ],
@@ -281,9 +284,17 @@ class _TituloBloco extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
-    child: Text(
-      texto,
-      style: sans(13.6, cor: Cerrado.texto, peso: FontWeight.w700, altura: 1.4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        texto,
+        style: sans(
+          13.6,
+          cor: Cerrado.texto,
+          peso: FontWeight.w700,
+          altura: 1.4,
+        ),
+      ),
     ),
   );
 }
@@ -327,7 +338,8 @@ class _ParagrafoView extends StatelessWidget {
                 p.texto,
                 style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.6),
               ),
-            if (p.link.isNotEmpty) LinkTexto('Fonte oficial', p.link),
+            if (p.link.isNotEmpty)
+              LinkTexto('Abrir fonte', p.link, contexto: p.titulo),
           ],
         ),
       ),
@@ -336,23 +348,33 @@ class _ParagrafoView extends StatelessWidget {
 }
 
 class LinkTexto extends StatelessWidget {
-  const LinkTexto(this.rotulo, this.url, {super.key});
+  const LinkTexto(this.rotulo, this.url, {super.key, this.contexto = ''});
 
   final String rotulo;
   final String url;
 
+  /// Assunto da fonte, para o rótulo acessível ser contextual.
+  final String contexto;
+
   @override
   Widget build(BuildContext context) => Align(
     alignment: Alignment.centerLeft,
-    child: TextButton(
-      onPressed: () => abrirLink(url),
-      style: TextButton.styleFrom(
-        foregroundColor: Cerrado.vereda,
-        padding: EdgeInsets.zero,
-        minimumSize: const Size(0, 32),
-        textStyle: sans(12.48, peso: FontWeight.w700),
+    child: Semantics(
+      button: true,
+      label: contexto.isEmpty ? rotulo : 'Abrir fonte de $contexto',
+      onTap: () => abrirLink(url),
+      child: ExcludeSemantics(
+        child: TextButton(
+          onPressed: () => abrirLink(url),
+          style: TextButton.styleFrom(
+            foregroundColor: Cerrado.vereda,
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(48, 48),
+            textStyle: sans(12.48, peso: FontWeight.w700),
+          ),
+          child: Text('$rotulo →'),
+        ),
       ),
-      child: Text('$rotulo →'),
     ),
   );
 }
@@ -426,7 +448,8 @@ class _ListaView extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(d, style: sans(12.16, altura: 1.5)),
                   ),
-              if (i.link.isNotEmpty) LinkTexto('Abrir fonte', i.link),
+              if (i.link.isNotEmpty)
+                LinkTexto('Abrir fonte', i.link, contexto: i.titulo),
             ],
           ),
         ),

@@ -22,7 +22,7 @@ import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
-from pydantic import BaseModel, Field, TypeAdapter, ValidationError
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
 
 from src import (
     __version__,
@@ -376,21 +376,31 @@ class EvaluateRequest(BaseModel):
     inputs: Dict[str, Any] = Field(default_factory=dict)
 
 
-class SensitivityRequest(BaseModel):
+class _SeedRequest(BaseModel):
+    """Seed compartilhada (F11): ``ge=0``, default 42, ``null`` → 42."""
+
+    seed: int = Field(default=42, ge=0)
+
+    @field_validator("seed", mode="before")
+    @classmethod
+    def _seed_null_para_padrao(cls, valor: Any) -> Any:
+        return 42 if valor is None else valor
+
+
+class SensitivityRequest(_SeedRequest):
     inputs: Dict[str, Any] = Field(default_factory=dict)
     variations: Optional[List[float]] = None
     parameters: Optional[List[str]] = None
     # FILA-QMC-01: tamanho-base desejado do design Saltelli (coagido a 2**m;
-    # default 128 → 128×(2d+2) avaliações do motor).
+    # default 128 → 128×(d+2) avaliações do motor).
     amostras_sobol: Optional[int] = Field(default=None, ge=8, le=8192)
 
 
-class MonteCarloRequest(BaseModel):
+class MonteCarloRequest(_SeedRequest):
     inputs: Dict[str, Any] = Field(default_factory=dict)
     # FILA-QMC-01: total de avaliações coagido a potência de 2 (Sobol base +
     # antitéticas); 2048/4096 são os níveis de referência da spec.
     iterations: int = Field(default=2048, ge=10, le=8192)
-    seed: Optional[int] = 42
 
 
 class GraphRequest(BaseModel):
@@ -3111,6 +3121,7 @@ def projects_sensitivity(body: SensitivityRequest) -> dict:
         variations=body.variations,
         parameters=body.parameters,
         sobol_n=body.amostras_sobol,
+        seed=body.seed,
     )
 
 
