@@ -338,6 +338,29 @@
     .proc-form input[type="file"] { font-size: 0.72rem; }
     .proc-empty { color: var(--text-muted); font-size: 0.8rem; font-style: italic; }
     .proc-kv { font-size: 0.78rem; color: var(--text-muted); }
+    /* ---- Embrapa: ZARC (só equipe) ---- */
+    .agro-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin: 0.8rem 0; }
+    .agro-numeros > div { border: 1px solid var(--border-papel); border-radius: 10px; background: var(--card-inner); padding: 0.7rem 0.85rem; }
+    .agro-numeros dt { font-size: 0.8rem; color: var(--text-soft); }
+    .agro-numeros dd { margin: 0.15rem 0 0; font-size: 1.15rem; font-weight: 700; }
+    .agro-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 0.8rem; align-items: end; }
+    .agro-form > div { min-width: 0; }
+    .agro-form label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.3rem; }
+    .agro-form select, .agro-form input { display: block; width: 100%; height: 48px; margin: 0; font: inherit; font-size: 1rem; }
+    .agro-form select, .agro-form input, .agro-tela .btn, .agro-tela summary { min-height: 48px; box-sizing: border-box; }
+    .agro-tela .btn { font-size: 0.95rem; }
+    .agro-tela summary { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; }
+    .agro-tela summary::before { content: '▸'; color: var(--primary); }
+    .agro-tela details[open] > summary::before { content: '▾'; }
+    .agro-tela h3 { margin: 1.4rem 0 0.6rem; }
+    .agro-tela h4 { margin: 1.2rem 0 0.2rem; }
+    .agro-tela details { border-top: 1px solid var(--border-papel); }
+    .agro-tela .agro-acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
+    .agro-aviso { border: 1px solid var(--border-strong); border-left: 4px solid var(--ocre); border-radius: 10px; background: #fff7e6; color: var(--text); padding: 0.85rem 1rem; margin-top: 0.9rem; }
+    .agro-aviso p { margin: 0.3rem 0 0; }
+    .agro-tabela { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-bottom: 0.8rem; }
+    .agro-tabela th, .agro-tabela td { text-align: left; padding: 0.5rem 0.4rem; border-bottom: 1px solid var(--border-papel); overflow-wrap: break-word; }
+    @media (max-width: 560px) { .agro-tela .agro-acoes .btn { flex: 1 1 100%; } }
     /* Tipografia editorial: serifada para títulos/display, sans para corpo e formulários */
     h1, h2, h3, .panel-title, .module-title {
       font-family: var(--font-display);
@@ -4417,6 +4440,15 @@
       <div id="filaDetail"></div>
     </div>
 
+    <!-- TELA: EMBRAPA / ZARC (só equipe logada; aberta pela Gestão de Atendimento) -->
+    <div id="tab-agro" class="tab-content">
+      <div class="panel agro-tela">
+        <h2 class="panel-title">Embrapa: época de plantio (ZARC)</h2>
+        <p class="panel-subtitle">Janelas de plantio e risco climático por município e cultura. O número de consultas é limitado: abrir esta tela e escolher os campos não gasta nenhuma.</p>
+        <div id="agroPainel"></div>
+      </div>
+    </div>
+
     <!-- TAB 9: GUIA DIDÁTICO E CURIOSIDADES -->
     <div id="tab-didatico" class="tab-content">
       <div class="panel">
@@ -4625,6 +4657,7 @@
       cidades: '139 Municípios',
       liberacao: 'Documentos & Liberação',
       processos: 'Gestão de Atendimento',
+      agro: 'Embrapa: época de plantio',
       coleta: 'Coleta de Dados',
       didatico: 'Guia & Curiosidades',
     };
@@ -4633,7 +4666,7 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       
-      const targetBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick').includes(name));
+      const targetBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick').includes(name === 'agro' ? 'processos' : name));
       if (targetBtn) targetBtn.classList.add('active');
       
       const targetContent = document.getElementById('tab-' + name);
@@ -4662,6 +4695,9 @@
       }
       if (name === 'processos') {
         loadFilaProcessos();
+      }
+      if (name === 'agro') {
+        loadAgro();
       }
     }
 
@@ -7372,6 +7408,8 @@
       const host = document.getElementById('filaTabela');
       const det = document.getElementById('filaDetail');
       if (det) det.innerHTML = '';
+      const agro = document.getElementById('agroPainel');
+      if (agro) agro.innerHTML = '';
       if (host) host.innerHTML = _loginHtml('Sessão encerrada.');
     }
 
@@ -7412,12 +7450,232 @@
         const a = _auth();
         tbl.innerHTML = html`<div class="proc-head" style="margin-bottom:0.4rem;">
             <span class="proc-kv">${dtoIco('user')} ${(a && a.email) || ''} <button class="doc-link" style="border:0;background:none;cursor:pointer;" onclick="doLogout()">sair</button></span>
+            <button type="button" class="btn btn-secondary" style="min-height:48px;" onclick="switchTab('agro')">Embrapa: época de plantio</button>
           </div>` + tbl.innerHTML;
         if (selId) await filaAbrir(selId);
         else if (_filaSel && lista.some(p => p.id === _filaSel)) await filaAbrir(_filaSel);
       } catch (e) {
         tbl.innerHTML = _auth() ? html`<div class="proc-empty">Fila indisponível: ${e.message}</div>` : _loginHtml(e.message);
       }
+    }
+
+    // ------------------------------------------------------------------
+    // Embrapa: ZARC e contador de consultas (só equipe, operador ou acima)
+    // Tudo pede somente_cache=true ao servidor; só _agroConfirmar, no clique
+    // da pessoa, faz um pedido que pode gastar consulta.
+    // ------------------------------------------------------------------
+    const _AGRO_MOTIVOS = {
+      desligada: 'A consulta à Embrapa não foi ligada neste ambiente.',
+      sem_credenciais: 'Falta cadastrar a credencial da Embrapa neste ambiente.',
+      sem_arquivo_de_estado: 'Falta configurar onde o contador fica guardado.',
+      estado_fora_de_volume_persistente: 'O contador não está num disco permanente; sem isso a consulta não liga.',
+    };
+    let _agroPendente = null;   // pedido que espera a confirmação da pessoa
+    let _agroVez = 0;           // descarta resposta de um pedido que já foi trocado
+
+    async function _agroPedir(caminho) {
+      const resp = await authFetch('/interno/agro/' + caminho);
+      let corpo = null;
+      try { corpo = await resp.json(); } catch (e) { /* tratado abaixo */ }
+      if (resp.ok && corpo) return corpo;
+      const d = (corpo && corpo.detail) || {};
+      const erro = new Error(resp.status === 403 ? 'Seu acesso não inclui esta tela. Ela é para operadores da equipe.'
+        : resp.status === 422 && typeof d !== 'string' ? 'Confira o município, a cultura e a data.'
+        : d.mensagem || (typeof d === 'string' && d) || 'Serviço indisponível no momento. Tente de novo em instantes.');
+      erro.custo = resp.status === 409 && d.motivo === 'gastaria_quota' ? d.custo : 0;
+      throw erro;
+    }
+
+    function _agroConsultas(n) { return n === 1 ? '1 consulta' : `${n} consultas`; }
+
+    function _agroQuando(iso) {
+      return iso ? new Date(iso).toLocaleString('pt-BR', {timeZone: 'America/Araguaina', dateStyle: 'short', timeStyle: 'short'}) : 'nenhuma ainda';
+    }
+
+    function _agroErro(e) {
+      return html`<div class="agro-aviso" role="alert"><strong>Não foi possível mostrar</strong><p>${e.message}</p></div>`;
+    }
+
+    function _agroSemLogin(motivo) {
+      return html`<p>${motivo || 'Esta tela é só para a equipe. Entre com seu acesso para continuar.'}</p>
+        <div class="agro-acoes"><button type="button" class="btn btn-primary" onclick="abrirGestao()">Ir para o login da equipe</button></div>`;
+    }
+
+    function _agroSituacaoHtml(s) {
+      if (!s.ativa) {
+        return html`<div class="agro-aviso" role="status"><strong>Consulta à Embrapa desligada</strong>
+          <p>${_AGRO_MOTIVOS[s.motivo] || 'A configuração deste ambiente está incompleta.'}</p></div>`;
+      }
+      return html`<dl class="agro-numeros">
+          <div><dt>Situação</dt><dd>${s.em_pausa.length ? 'Ligada, em pausa' : 'Ligada'}</dd></div>
+          <div><dt>Consultas usadas</dt><dd>${s.usadas} de ${s.orcamento}</dd></div>
+          <div><dt>Restantes</dt><dd>${s.restantes}</dd></div>
+          <div><dt>Usadas hoje</dt><dd>${s.usadas_hoje} de ${s.teto_diario}</dd></div>
+          <div><dt>Última resposta guardada</dt><dd>${_agroQuando(s.ultima_resposta_em)}</dd></div>
+        </dl>
+        ${rawHtml(s.em_pausa.length ? '<p>A Embrapa falhou há pouco. O que já está guardado continua disponível; novas consultas voltam sozinhas depois da pausa.</p>' : '')}`;
+    }
+
+    async function _agroContador() {
+      const alvo = document.getElementById('agroSituacao');
+      if (!alvo) return null;
+      try {
+        const s = await _agroPedir('situacao');
+        alvo.innerHTML = _agroSituacaoHtml(s);
+        return s;
+      } catch (e) {
+        if (!_auth()) { document.getElementById('agroPainel').innerHTML = _agroSemLogin(e.message); return null; }
+        alvo.innerHTML = _agroErro(e);
+        return null;
+      }
+    }
+
+    async function loadAgro() {
+      const painel = document.getElementById('agroPainel');
+      _agroPendente = null;
+      _agroVez++;
+      if (!_auth()) { painel.innerHTML = _agroSemLogin(); return; }
+      painel.innerHTML = html`<div id="agroSituacao"><p>Carregando…</p></div>
+        <div class="agro-acoes">
+          <button type="button" class="btn btn-secondary" onclick="_agroContador()">Atualizar contador</button>
+          <button type="button" class="btn btn-secondary" onclick="switchTab('processos')">Voltar para a fila</button>
+        </div>
+        <div id="agroConsulta"></div>
+        <div id="agroResultado" aria-live="polite"></div>`;
+      const s = await _agroContador();
+      if (s && s.ativa) await _agroCarregarCulturas();
+    }
+
+    async function _agroCarregarCulturas() {
+      try {
+        const [c, m] = await Promise.all([
+          _agroPedir('culturas?somente_cache=true'),
+          fetch('/territorial/municipalities').then(parseJsonResponse),
+        ]);
+        _agroFormulario(c.dados, m.municipalities || []);
+      } catch (e) { _agroTratar(e, 'culturas', 'a lista de culturas'); }
+    }
+
+    function _agroFormulario(culturas, municipios) {
+      const alvo = document.getElementById('agroConsulta');
+      if (!alvo) return;
+      const ordem = (a, b) => a.nome.localeCompare(b.nome, 'pt-BR');
+      const opcao = (valor, texto) => html`<option value="${valor}">${texto}</option>`;
+      const nome = c => [c.nome, c.cultivo, c.safra].filter((t, i) => t && (!i || (!/^n[ãa]o informado$|^sem safra$/i.test(t) && !c.nome.includes(t)))).join(' · ');
+      alvo.innerHTML = html`<h3>Consultar época de plantio</h3>
+        <form class="agro-form" onsubmit="event.preventDefault();agroConsultar()" onchange="_agroLimpar()">
+          <div><label for="agroMunicipio">Município do Tocantins</label>
+            <select id="agroMunicipio" required><option value="">Escolha…</option>${rawHtml(municipios.slice().sort(ordem).map(m => opcao(m.nome, m.nome)).join(''))}</select></div>
+          <div><label for="agroCultura">Cultura</label>
+            <select id="agroCultura" required><option value="">Escolha…</option>${rawHtml(culturas.slice().sort(ordem).map(c => opcao(c.id, nome(c))).join(''))}</select></div>
+          <div><label for="agroPlantio">Data de plantio (opcional)</label>
+            <input id="agroPlantio" type="date"></div>
+          <div><button type="submit" class="btn btn-primary" style="width:100%;">Consultar</button></div>
+        </form>`;
+    }
+
+    function _agroLimpar() {
+      _agroPendente = null;
+      _agroVez++;
+      const alvo = document.getElementById('agroResultado');
+      if (alvo) alvo.innerHTML = '';
+    }
+
+    async function agroConsultar() {
+      const v = id => document.getElementById(id).value;
+      if (!v('agroMunicipio') || !v('agroCultura')) return;
+      _agroLimpar();
+      const vez = _agroVez;
+      const q = new URLSearchParams({municipio: v('agroMunicipio'), cultura_id: v('agroCultura')});
+      if (v('agroPlantio')) q.set('plantio', v('agroPlantio'));
+      const caminho = 'zarc?' + q;
+      try {
+        const r = await _agroPedir(caminho + '&somente_cache=true');
+        if (vez === _agroVez) _agroMostrar(r, caminho);
+      } catch (e) { if (vez === _agroVez) _agroTratar(e, caminho, 'esta combinação de município e cultura'); }
+    }
+
+    function _agroTratar(e, caminho, oque) {
+      if (!_auth()) { document.getElementById('agroPainel').innerHTML = _agroSemLogin(e.message); return; }
+      if (e.custo) { _agroAvisar(caminho, e.custo, `Ainda não temos ${oque} guardada.`); return; }
+      const alvo = document.getElementById('agroResultado');
+      if (alvo) alvo.innerHTML = _agroErro(e);
+    }
+
+    function _agroAvisar(caminho, custo, motivo) {
+      const alvo = document.getElementById('agroResultado');
+      if (!alvo) return;
+      _agroPendente = caminho;
+      alvo.innerHTML = html`<div class="agro-aviso" role="group" aria-labelledby="agroAvisoTitulo">
+          <strong id="agroAvisoTitulo" tabindex="-1">Buscar na Embrapa deve gastar ${_agroConsultas(custo)}</strong>
+          <p>${motivo} As consultas gastas não voltam, mesmo se a Embrapa não responder.</p>
+          <div class="agro-acoes">
+            <button type="button" class="btn btn-primary" onclick="_agroConfirmar(this)">Buscar e gastar ${_agroConsultas(custo)}</button>
+            <button type="button" class="btn btn-secondary" onclick="_agroLimpar()">Cancelar</button>
+          </div></div>`;
+      document.getElementById('agroAvisoTitulo').focus();
+    }
+
+    async function _agroConfirmar(botao) {
+      const caminho = _agroPendente;
+      if (!caminho) return;
+      _agroPendente = null;   // um clique, um pedido
+      const vez = _agroVez;
+      botao.disabled = true;
+      botao.textContent = 'Buscando…';
+      try {
+        const r = await _agroPedir(caminho);
+        if (vez === _agroVez) {
+          if (caminho === 'culturas') { _agroLimpar(); await _agroCarregarCulturas(); } else _agroMostrar(r, caminho);
+        }
+      } catch (e) { if (vez === _agroVez) _agroTratar(e, caminho, 'esta resposta'); }
+      if (_auth()) await _agroContador();
+    }
+
+    function _agroMostrar(r, caminho) {
+      const alvo = document.getElementById('agroResultado');
+      if (!alvo) return;
+      const dia = ([mes, d]) => `${String(d).padStart(2, '0')}/${String(mes).padStart(2, '0')}`;
+      // Solos com o mesmo resultado viram uma linha só: [outras colunas..., solo, risco].
+      const juntar = linhas => {
+        const mapa = new Map();
+        linhas.forEach(l => {
+          const k = JSON.stringify([l.slice(0, -2), l[l.length - 1]]);
+          const solos = mapa.get(k);
+          if (solos) solos.push(l[l.length - 2]); else mapa.set(k, [l[l.length - 2]]);
+        });
+        return [...mapa].map(([k, solos]) => { const [antes, risco] = JSON.parse(k); return [...antes, solos.join(', '), risco]; });
+      };
+      const tabela = (titulo, colunas, linhas) => html`<table class="agro-tabela"><caption class="proc-kv" style="text-align:left;">${titulo}</caption>
+        <thead><tr>${rawHtml(colunas.map(c => html`<th scope="col">${c}</th>`).join(''))}</tr></thead>
+        <tbody>${rawHtml(linhas.map(l => html`<tr>${rawHtml(l.map(c => html`<td>${c}</td>`).join(''))}</tr>`).join(''))}</tbody></table>`;
+      const grupos = {};
+      r.janelas.slice().sort((a, b) => a.risco_pct - b.risco_pct).forEach(j => {
+        const g = `${j.ciclo} · safra ${j.safra[0] === j.safra[1] ? j.safra[0] : j.safra.join('/')}`;
+        (grupos[g] = grupos[g] || []).push(j);
+      });
+      const portarias = [...new Set(r.janelas.map(j => j.portaria).filter(Boolean))].join('; ');
+      let data = '';
+      if (r.plantio) {
+        const quando = r.plantio.data.split('-').reverse().join('/');
+        data = r.plantio.sem_dado_para_a_safra ? html`<p><strong>Plantio em ${quando}:</strong> não há zoneamento publicado para a safra dessa data.</p>`
+          : tabela(`Menor risco publicado para plantio em ${quando}`, ['Ciclo', 'Solos', 'Risco'],
+            juntar(r.plantio.riscos.map(x => [x.ciclo, x.solo, x.menor_risco_pct === null ? 'fora da janela' : `${x.menor_risco_pct}%`])));
+      }
+      alvo.innerHTML = html`<h3 id="agroResultadoTitulo" tabindex="-1">${r.cultura.nome} em ${r.municipio}</h3>
+        <p class="proc-kv">Consultado em ${_agroQuando(r.consultado_em)}. ${r.fonte}.${portarias ? ` ${portarias}.` : ''}</p>
+        ${rawHtml(r.desatualizado ? html`<div class="agro-aviso"><strong>Resposta guardada antiga</strong>
+          <p>Pode haver zoneamento mais novo.</p>
+          <div class="agro-acoes"><button type="button" class="btn btn-secondary" id="agroAtualizar">Atualizar na Embrapa</button></div></div>` : '')}
+        ${rawHtml(data)}
+        ${rawHtml(r.janelas.length ? html`<h4>Todas as janelas de plantio</h4>
+          <p class="proc-kv">Solo: AD indica a classe de água disponível no solo. Risco: chance de perda da lavoura por causa do clima.</p>
+          ${rawHtml(Object.keys(grupos).sort().map(g => html`<details><summary>${g}</summary>
+            ${rawHtml(tabela('Período de plantio, solos e risco', ['Plantio', 'Solos', 'Risco'], juntar(grupos[g].map(j => [`${dia(j.inicio)} a ${dia(j.fim)}`, j.solo, `${j.risco_pct}%`]))))}</details>`).join(''))}`
+          : '<p><strong>Sem janela publicada.</strong> A Embrapa não tem zoneamento desta cultura para este município.</p>')}`;
+      const botao = document.getElementById('agroAtualizar');
+      if (botao) botao.onclick = () => _agroAvisar(caminho, r.custo_atualizar, 'A resposta guardada passou do prazo.');
+      document.getElementById('agroResultadoTitulo').focus();
     }
 
     async function filaAbrir(id) {
