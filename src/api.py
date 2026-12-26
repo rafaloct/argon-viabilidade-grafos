@@ -4105,12 +4105,15 @@ def _persist_proposal(client, body: IntakeRequest) -> Tuple[Dict[str, Any], List
     return proposal, docs
 
 
-@app.post("/intake")
+@app.post("/intake", dependencies=[Depends(auth.require_role("operador"))])
 def intake(body: IntakeRequest) -> dict:
     """E0/E1 — recebe uma proposta, classifica (E1) e gera o checklist documental.
 
-    Com ``inputs`` (snapshot MVPS) também persiste o projeto de viabilidade e
-    vincula ``project_id`` à proposta.
+    Exige sessão de operador (decisão Rafael 2026-12-25): grava proposta com
+    CNPJ/CPF e, com ``inputs`` (snapshot MVPS), também persiste o projeto de
+    viabilidade e vincula ``project_id`` à proposta. Sem login, 401 e nada
+    é gravado — mesma guarda das leituras ``/proposals*`` (#135), um papel
+    acima porque é escrita.
     """
     client = db.get_client()
     if client is None:
