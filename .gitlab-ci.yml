@@ -79,7 +79,14 @@ build-aab-debug:
   image: ghcr.io/gmeligio/flutter-android:3.50.4
   stage: build
   variables:
-    GRADLE_OPTS: "-Xmx2g -XX:MaxMetaspaceSize=512m -Dorg.gradle.daemon=false -Dorg.gradle.workers.max=2"
+    # O runner matava o Gradle por falta de memória: Kotlin no mesmo processo,
+    # uma tarefa por vez e heap menor (sobrepõe android/gradle.properties).
+    GRADLE_OPTS: >-
+      -Xmx256m
+      -Dorg.gradle.daemon=false
+      -Dorg.gradle.workers.max=1
+      -Dorg.gradle.project.kotlin.compiler.execution.strategy=in-process
+      '-Dorg.gradle.jvmargs=-Xmx1536m -XX:MaxMetaspaceSize=512m -XX:+UseSerialGC'
   needs: [verify-flutter]
   script:
     - flutter build appbundle --debug --no-pub
