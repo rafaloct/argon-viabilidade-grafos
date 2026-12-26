@@ -18,6 +18,31 @@
 
 ---
 
+## 0. Situação em 2026-12-25
+
+Os 16 testes de defeito desta auditoria passam sem `xfail`: o último marcador
+saiu e o arquivo de evidência virou controle permanente. As seções 1 e 2 abaixo
+descrevem o estado **de 2026-11-22** e ficam como registro histórico.
+
+| Achado | Situação no código | Prova |
+|:--|:--|:--|
+| AUD-CONF-01 | Corrigido | `test_AUD_CONF_01_*` |
+| AUD-CONF-02 | Corrigido; `/proposals*` (CNPJ/CPF) entrou na regra em 2026-12-25 | `test_AUD_CONF_02_*`, `tests/test_auth_projects_routes.py` |
+| AUD-CONF-03 | Corrigido nas migrations 012, 013 e 014 | `test_AUD_CONF_03_*` |
+| AUD-CONF-04 | Corrigido | `test_AUD_CONF_04_*` |
+| AUD-CONF-05 | Corrigido nas migrations 006 e 015 | `test_AUD_CONF_05_*` |
+| AUD-CONF-06 | Corrigido | `test_AUD_CONF_06_*` |
+| AUD-CONF-07 e 08 | **Abertos** — dependem de ação humana no Supabase e no Dokploy | — |
+
+Os testes de RLS leem os arquivos `.sql`. Eles **não** provam que as migrations
+estão aplicadas no banco de produção; essa conferência fica na #112.
+
+Rota nova que use `{project_id}`, `{processo_id}` ou `{proposal_id}` e não exija
+papel quebra `test_toda_rota_com_registro_persistido_exige_papel`. A suíte
+`tests/audit`, antes ignorada pelo CI do GitLab, agora roda nele.
+
+---
+
 ## 1. Resumo executivo
 
 A plataforma tem **controles de confidencialidade reais e documentados**:

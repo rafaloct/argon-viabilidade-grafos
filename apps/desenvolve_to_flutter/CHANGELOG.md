@@ -1,10 +1,15 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
-- Grafo de rastreio, fatia 1 da migração do Cytoscape: classificação de
-  cada nó no bloco contábil e subgrafo ancestral ("explique este número")
-  em Dart puro, com teste de paridade contra o motor antigo
-  (`test/grafo_paridade_test.dart`, `tests/test_flutter_grafo_paridade.py`).
+- Todas as análises da interface anterior (resultado, demonstrativos, sensibilidade, risco, "E se…?", avaliação do banco, dependências, planilha, e-FNO, documentos e municípios) agora calculam no motor do servidor, com os mesmos números do `/legado`; antes a tela usava uma conta local simplificada.
+- Sensibilidade e Monte Carlo respondem em segundos: a busca das raízes da TIR foi vetorizada, sem mudar resultado.
+- Tela inicial com a identidade da interface anterior (Capim Dourado /
+  Jalapão): barra do governo, trançado, tipografia, passos e cartões.
+- "Acesso da equipe" abre direto no login.
+- Teste de paridade antigo × Flutter do mapa de dependências: blocos,
+  tipos e linhagem ("Explique este número") de cada KPI terminal batem com
+  o `upstream_subgraph` do motor antigo (`test/grafo_paridade_test.dart`,
+  `tests/test_flutter_grafo_paridade.py`).
 - Exportação do memorial de viabilidade em JSON estruturado e CSV
   ano a ano, determinística e testada, com o mesmo SHA-256 do memorial.
 - Estado/retomada atualizado: PR #131 mesclado, release v0.1.0, repo

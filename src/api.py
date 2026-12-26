@@ -6,6 +6,7 @@ import binascii
 import dataclasses
 import json
 import logging
+import mimetypes
 import os
 import re
 import threading
@@ -18,7 +19,7 @@ from typing import Any, Dict, List, Literal, Optional, Tuple
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from src import (
@@ -183,9 +184,21 @@ def _render_version(html_text: str) -> str:
 
 _STATIC_INDEX_FILE = os.path.join(os.path.dirname(__file__), "static_index.html")
 
+# Flutter web é a página servida na raiz em produção (build no Dockerfile,
+# --base-href /flutter/). A interface completa anterior (login da equipe,
+# processos, proposals) segue preservada em /equipe (alias /legado) e a API
+# não muda. Sem build Flutter presente (dev/testes), a raiz cai para a
+# interface anterior — nenhum deploy quebra por ausência do artefato.
+_FLUTTER_WEB_DEFAULT = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)), "flutter_web"
+)
 
-@app.get("/", response_class=HTMLResponse)
-def index() -> HTMLResponse:
+
+def _flutter_web_dir() -> str:
+    return os.environ.get("FLUTTER_WEB_DIR", "").strip() or _FLUTTER_WEB_DEFAULT
+
+
+def _legacy_index() -> HTMLResponse:
     if os.path.isfile(_STATIC_INDEX_FILE):
         try:
             with open(_STATIC_INDEX_FILE, "r", encoding="utf-8") as f:
@@ -193,6 +206,52 @@ def index() -> HTMLResponse:
         except Exception:
             pass
     return HTMLResponse(content=_INDEX_HTML)
+
+
+@app.get("/", response_class=HTMLResponse)
+def index() -> HTMLResponse:
+    flutter_index = os.path.join(_flutter_web_dir(), "index.html")
+    if os.path.isfile(flutter_index):
+        try:
+            with open(flutter_index, "r", encoding="utf-8") as f:
+                return HTMLResponse(
+                    content=f.read(),
+                    headers={"Cache-Control": "no-cache"},
+                )
+        except Exception:
+            pass
+    return _legacy_index()
+
+
+@app.get("/equipe", response_class=HTMLResponse)
+@app.get("/legado", response_class=HTMLResponse)
+def equipe_index() -> HTMLResponse:
+    """Interface completa anterior: login, processos e proposals."""
+    return _legacy_index()
+
+
+_FLUTTER_NO_CACHE = {"flutter_bootstrap.js", "main.dart.js", "flutter_service_worker.js"}
+
+
+@app.get("/flutter/{asset_path:path}")
+def flutter_asset(asset_path: str) -> FileResponse:
+    base = os.path.realpath(_flutter_web_dir())
+    target = os.path.realpath(os.path.join(base, asset_path))
+    if target != base and not target.startswith(base + os.sep):
+        raise HTTPException(status_code=404, detail="Asset Flutter não encontrado")
+    if not os.path.isfile(target):
+        raise HTTPException(status_code=404, detail="Asset Flutter não encontrado")
+    media_type = mimetypes.guess_type(target)[0] or "application/octet-stream"
+    if target.endswith(".wasm"):
+        media_type = "application/wasm"
+    elif target.endswith(".js"):
+        media_type = "text/javascript; charset=utf-8"
+    cache = (
+        "no-cache"
+        if os.path.basename(target) in _FLUTTER_NO_CACHE
+        else "public, max-age=86400"
+    )
+    return FileResponse(target, media_type=media_type, headers={"Cache-Control": cache})
 
 
 _STATIC_MANUAL_FILE = os.path.join(os.path.dirname(__file__), "static_manual.html")
@@ -742,7 +801,7 @@ def delete_project(project_id: str) -> dict:
     return {"deleted": True, "project_id": project_id}
 
 
-@app.get("/projects/{project_id}/documents", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/documents", dependencies=[Depends(auth.require_project("leitor"))])
 def project_documents(
     project_id: str,
     kind: str = Query("carta_consulta"),
@@ -854,7 +913,7 @@ def _documentacao_payload(project_id: str, row: dict) -> dict:
     }
 
 
-@app.get("/projects/{project_id}/documentacao", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/documentacao", dependencies=[Depends(auth.require_project("leitor"))])
 def project_documentacao(project_id: str) -> dict:
     """Dossiê de protocolo do projeto: o que falta, como obter cada documento
     (canal, custo, prazo, quem preenche), o que a plataforma já gerou e o
@@ -871,7 +930,7 @@ def project_documentacao(project_id: str) -> dict:
     return _documentacao_payload(project_id, rows[0])
 
 
-@app.post("/projects/{project_id}/documentacao", dependencies=[Depends(auth.require_role("operador"))])
+@app.post("/projects/{project_id}/documentacao", dependencies=[Depends(auth.require_project("operador"))])
 def project_documentacao_status(project_id: str, body: DocStatusRequest) -> dict:
     """Atualiza o status de um documento do dossiê (pendente → em_andamento
     → pronto | dispensado), persistido em ``documentacao_status``."""
@@ -972,7 +1031,8 @@ def processo_criar(body: ProcessoCreate,
                    ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
     """Abre um processo de atendimento sobre um projeto avaliado.
 
-    Qualquer usuário autenticado abre processo — ele nasce **sem responsável**
+    A gestão abre processo sobre qualquer projeto; os demais, só sobre projeto
+    a que já têm acesso (#112) — senão, 404. Ele nasce **sem responsável**
     (entra na fila) até alguém executar ``POST /processos/{id}/assumir``.
     A gestão pode já abrir com ``responsavel`` definido.
     """
@@ -3040,7 +3100,7 @@ def _efno_422(exc: documents.EFNOPendenciaCadastral) -> HTTPException:
     })
 
 
-@app.get("/projects/{project_id}/export/e-fno", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/export/e-fno", dependencies=[Depends(auth.require_project("leitor"))])
 def project_export_efno(project_id: str, confirmar_sem_cnpj: bool = False) -> dict:
     """Exportador oficial compatível com e-FNO do Banco da Amazônia para projeto persistido (Milestone M14)."""
     client = db.get_client()
@@ -3101,7 +3161,7 @@ def projects_export_efno_campos_direct(body: EvaluateRequest, confirmar_sem_cnpj
     return efno_campos.build_mapa_campos(payload)
 
 
-@app.get("/projects/{project_id}/export/e-fno/campos", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/export/e-fno/campos", dependencies=[Depends(auth.require_project("leitor"))])
 def project_export_efno_campos(project_id: str, confirmar_sem_cnpj: bool = False) -> dict:
     """Mapa campo-a-campo + checklist e-FNO de projeto persistido (FILA-EFNO-01)."""
     client = db.get_client()
@@ -3130,7 +3190,7 @@ def project_export_efno_campos(project_id: str, confirmar_sem_cnpj: bool = False
     return efno_campos.build_mapa_campos(payload)
 
 
-@app.get("/projects/{project_id}/export/xlsx", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/export/xlsx", dependencies=[Depends(auth.require_project("leitor"))])
 def project_export_xlsx(project_id: str):
     """Exporta dossiê completo de viabilidade em planilha Excel (.xlsx) com as 9 seções do documento legado em abas auditadas."""
     client = db.get_client()
@@ -3160,7 +3220,7 @@ def project_export_xlsx(project_id: str):
     )
 
 
-@app.get("/projects/{project_id}/export/pacote", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/export/pacote", dependencies=[Depends(auth.require_project("leitor"))])
 def project_export_pacote(project_id: str):
     """Pacote completo de export (ZIP): workbook .xlsx + deck .pptx +
     Projeto Definitivo/Carta Consulta .pdf + Carta Consulta .html +
@@ -3279,7 +3339,7 @@ def projects_export_google_doc_direct(
     return exp
 
 
-@app.post("/projects/{project_id}/export/google-doc", dependencies=[Depends(auth.require_role("operador"))])
+@app.post("/projects/{project_id}/export/google-doc", dependencies=[Depends(auth.require_project("operador"))])
 def project_export_google_doc(
     project_id: str,
     kind: Literal["carta_consulta", "definitivo"] = Query("definitivo"),
@@ -3370,7 +3430,7 @@ def projects_credit_review_direct(
     return review
 
 
-@app.get("/projects/{project_id}/credit-review", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/credit-review", dependencies=[Depends(auth.require_project("leitor"))])
 def project_credit_review(project_id: str, formato: Literal["json", "md"] = Query("json")):
     """Parecer pré-protocolo de due diligence de crédito para projeto persistido.
 
@@ -3437,7 +3497,7 @@ def projects_socioambiental_pre_check_direct(
     return packet
 
 
-@app.get("/projects/{project_id}/socioambiental-pre-check", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/socioambiental-pre-check", dependencies=[Depends(auth.require_project("leitor"))])
 def project_socioambiental_pre_check(project_id: str, formato: Literal["json", "md"] = Query("json")):
     """Pré-checklist socioambiental para projeto persistido.
 
@@ -3654,7 +3714,7 @@ def projects_agency_dispatch_direct(
     return pkg
 
 
-@app.get("/projects/{project_id}/agency-dispatch", dependencies=[Depends(auth.require_role("leitor"))])
+@app.get("/projects/{project_id}/agency-dispatch", dependencies=[Depends(auth.require_project("leitor"))])
 def project_agency_dispatch(
     project_id: str,
     formato: Literal["json", "md", "whatsapp"] = Query("json"),
@@ -4104,12 +4164,15 @@ def _persist_proposal(client, body: IntakeRequest) -> Tuple[Dict[str, Any], List
     return proposal, docs
 
 
-@app.post("/intake")
+@app.post("/intake", dependencies=[Depends(auth.require_role("operador"))])
 def intake(body: IntakeRequest) -> dict:
     """E0/E1 — recebe uma proposta, classifica (E1) e gera o checklist documental.
 
-    Com ``inputs`` (snapshot MVPS) também persiste o projeto de viabilidade e
-    vincula ``project_id`` à proposta.
+    Exige sessão de operador (decisão Rafael 2026-12-25): grava proposta com
+    CNPJ/CPF e, com ``inputs`` (snapshot MVPS), também persiste o projeto de
+    viabilidade e vincula ``project_id`` à proposta. Sem login, 401 e nada
+    é gravado — mesma guarda das leituras ``/proposals*`` (#135), um papel
+    acima porque é escrita.
     """
     client = db.get_client()
     if client is None:
@@ -4176,7 +4239,7 @@ def intake(body: IntakeRequest) -> dict:
     }
 
 
-@app.get("/proposals")
+@app.get("/proposals", dependencies=[Depends(auth.require_role("leitor"))])
 def list_proposals(
     status: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=200),
@@ -4194,7 +4257,7 @@ def list_proposals(
     return {"total": len(rows), "proposals": rows}
 
 
-@app.get("/proposals/{proposal_id}")
+@app.get("/proposals/{proposal_id}", dependencies=[Depends(auth.require_role("leitor"))])
 def get_proposal(proposal_id: str) -> dict:
     client = db.get_client()
     if client is None:
@@ -4211,7 +4274,7 @@ def get_proposal(proposal_id: str) -> dict:
     return {"proposal": rows[0], "documents": docs}
 
 
-@app.get("/proposals/{proposal_id}/checklist")
+@app.get("/proposals/{proposal_id}/checklist", dependencies=[Depends(auth.require_role("leitor"))])
 def proposal_checklist(proposal_id: str) -> dict:
     """E3 — checklist documental da proposta (classificação persistida + catálogo)."""
     client = db.get_client()

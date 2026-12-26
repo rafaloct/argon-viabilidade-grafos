@@ -4,7 +4,8 @@ Sessão: JWT emitido pelo Supabase Auth (e-mail/senha). O backend valida o
 token em ``/auth/v1/user`` e busca o papel do operador na tabela
 ``operadores`` com **service_role** (a tabela não é legível por ``anon`` —
 AUD-CONF-05); sem a chave privilegiada, o JWT do próprio operador
-(``authenticated``) é o fallback, coberto pela policy ``operadores_api``.
+(``authenticated``) é o fallback: a policy ``operadores_le_propria_linha``
+(migration 019) deixa cada operador ler só a própria linha.
 Os dados de processos são acessados com o **JWT do próprio operador**
 (RLS authenticated) — não mais com a chave anon.
 
@@ -96,7 +97,7 @@ def require_role(min_role: str):
         client = base.with_token(token)
         # AUD-CONF-05: 'operadores' não é mais legível por anon — a consulta
         # de papel usa service_role quando configurada; sem a chave, o JWT do
-        # próprio operador (authenticated) basta via policy operadores_api.
+        # próprio operador (authenticated) basta: ele lê a própria linha.
         lookup = db.get_service_role_client() or client
         try:
             ops = lookup.select("operadores", {
@@ -118,4 +119,31 @@ def require_role(min_role: str):
                        f"a ação requer '{min_role}' ou superior.",
             )
         return AuthCtx(user=user, operador=op, token=token, client=client)
+    return dep
+
+
+@functools.lru_cache(maxsize=None)
+def require_project(min_role: str):
+    """``require_role`` + posse do projeto da rota (``{project_id}``).
+
+    As rotas de dossiê leem com ``service_role``, que ignora RLS; por isso a
+    posse é conferida aqui, pela mesma função SQL das policies
+    (``acesso_projeto``, migration 021). Gestão (supervisor+) acessa tudo.
+    Projeto alheio responde 404, igual a projeto inexistente. Qualquer recusa
+    ou erro da consulta nega o acesso.
+    """
+    def dep(project_id: str, ctx: AuthCtx = Depends(require_role(min_role))) -> AuthCtx:
+        if ROLE_LEVEL.get(ctx.papel, 0) >= ROLE_LEVEL["supervisor"]:
+            return ctx
+        try:
+            permitido = ctx.client.rpc("acesso_projeto", {"p_project_id": project_id}) is True
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code >= 500:
+                raise HTTPException(status_code=502, detail="Falha ao conferir acesso ao projeto.")
+            permitido = False  # id malformado ou função ausente
+        except httpx.HTTPError:
+            raise HTTPException(status_code=502, detail="Falha ao conferir acesso ao projeto.")
+        if not permitido:
+            raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+        return ctx
     return dep

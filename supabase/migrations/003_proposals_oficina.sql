@@ -33,8 +33,5 @@ create index if not exists idx_proposals_status on viabilidade_graph.proposals(s
 create index if not exists idx_proposals_project on viabilidade_graph.proposals(project_id);
 create index if not exists idx_proposal_documents_proposal on viabilidade_graph.proposal_documents(proposal_id);
 
-grant usage on schema viabilidade_graph to anon, authenticated, service_role;
-grant select, insert, update, delete on viabilidade_graph.proposals to anon, authenticated, service_role;
-grant select, insert, update, delete on viabilidade_graph.proposal_documents to anon, authenticated, service_role;
-alter default privileges in schema viabilidade_graph
-  grant select, insert, update, delete on tables to anon, authenticated, service_role;
+-- Os GRANTs a anon/authenticated que ficavam aqui saíram: proposta tem CNPJ/CPF
+-- e telefone. Acesso e RLS ficam na 020_proposals_acesso_restrito.sql.

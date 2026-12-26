@@ -1,74 +1,61 @@
-// Regressão antigo × Flutter do grafo de rastreio (fatia 1 do Cytoscape).
+// Regressão antigo × Flutter do mapa de dependências ("Explique este número").
 // O fixture vem de tool/gerar_grafo_paridade.py, rodado sobre src/engine.py
 // com as entradas sintéticas padrão. Nenhum dado real.
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:desenvolve_to_triovia/grafo.dart';
+import 'package:desenvolve_to_triovia/analises/dependencias.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   final fixture = jsonDecode(
     File('test/fixtures/grafo_paridade.json').readAsStringSync(),
   ) as Map<String, dynamic>;
-  final nos = (fixture['nodes'] as List).cast<Map<String, dynamic>>();
-  final arestas = [
-    for (final e in (fixture['edges'] as List).cast<List>())
-      (origem: e[0] as String, destino: e[1] as String),
-  ];
-  final chaves = nos.map((n) => n['node_key'] as String).toList();
+  final grafo = fixture['graph'] as Map<String, dynamic>;
+  final deps = Dependencias({'graph': grafo});
+  final titulos = {
+    for (final b in (grafo['blocks'] as List).cast<Map<String, dynamic>>())
+      b['id'] as String: b['titulo'] as String,
+  };
 
-  test('tabela de blocos em Dart é a mesma do motor antigo', () {
-    expect(grafoBlocos, equals(fixture['blocks_catalog']));
-    expect(grafoBlocoExato, equals(fixture['block_exact']));
-    expect(
-      grafoRegrasBloco.map((r) => [r.$1, r.$2]).toList(),
-      equals(fixture['block_rules']),
-    );
-  });
-
-  test('todo nó cai no mesmo bloco que no motor antigo', () {
+  test('todo nó do motor antigo vira ponto com o mesmo bloco', () {
+    final nos = (grafo['nodes'] as List).cast<Map<String, dynamic>>();
     expect(nos, isNotEmpty);
+    expect(deps.pontos.length, nos.length);
     for (final n in nos) {
+      final ponto = deps.pontos[n['node_key']];
+      expect(ponto, isNotNull, reason: 'nó ${n['node_key']}');
       expect(
-        blocoDoNo(n['node_key'] as String),
-        n['block'],
-        reason: 'nó ${n['node_key']}',
+        ponto!.bloco,
+        titulos[n['block']],
+        reason: 'bloco de ${n['node_key']}',
       );
+      expect(ponto.tipo, n['node_type'], reason: 'tipo de ${n['node_key']}');
     }
   });
 
-  test('rastreio ancestral de cada KPI terminal bate com o motor antigo', () {
+  test('linhagem de cada KPI terminal bate com o upstream do motor antigo', () {
     final rastreios = (fixture['traces'] as Map).cast<String, dynamic>();
     expect(rastreios, isNotEmpty);
     rastreios.forEach((chave, esperado) {
-      final sub = subgrafoAncestral(chaves, arestas, chave);
-      expect(
-        sub.nos.toList()..sort(),
-        equals(esperado['nodes']),
-        reason: 'nós de $chave',
-      );
-      final pares =
-          [
-            for (final a in sub.arestas) [a.origem, a.destino],
-          ]..sort(
-            (a, b) => '${a[0]}\u0000${a[1]}'.compareTo('${b[0]}\u0000${b[1]}'),
-          );
-      expect(pares, equals(esperado['edges']), reason: 'arestas de $chave');
+      final linhagem = deps.linhagem(chave).toList()..sort();
+      expect(linhagem, equals(esperado), reason: 'linhagem de $chave');
     });
   });
 
-  test('nó inexistente devolve subgrafo vazio', () {
-    final sub = subgrafoAncestral(chaves, arestas, 'nao_existe');
-    expect(sub.nos, isEmpty);
-    expect(sub.arestas, isEmpty);
-  });
-
-  test('agrupar por bloco segue a ordem do catálogo', () {
+  test('ligações entre os pontos de uma linhagem são as do motor antigo', () {
     final rastreios = (fixture['traces'] as Map).cast<String, dynamic>();
-    final sub = subgrafoAncestral(chaves, arestas, rastreios.keys.first);
-    final ordem = sub.porBloco().keys.toList();
-    final catalogo = [...grafoBlocos.keys, 'outros'];
-    expect(ordem, equals(catalogo.where(ordem.contains).toList()));
+    final chave = rastreios.keys.first;
+    final visiveis = deps.linhagem(chave);
+    final esperadas = {
+      for (final e in (grafo['edges'] as List).cast<Map<String, dynamic>>())
+        if (visiveis.contains(e['source_node_key']) &&
+            visiveis.contains(e['target_node_key']))
+          '${e['source_node_key']}->${e['target_node_key']}',
+    };
+    final obtidas = {
+      for (final l in deps.entre(visiveis)) '${l.de}->${l.para}',
+    };
+    expect(obtidas, equals(esperadas));
   });
 }

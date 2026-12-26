@@ -7,6 +7,8 @@ bloco ``metodo`` reporta o amostrador efetivo.
 """
 
 from fastapi.testclient import TestClient
+import pytest
+
 from src.api import app
 from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
 from src.qmc import eh_potencia_2
@@ -76,3 +78,31 @@ def test_monte_carlo_endpoint_default_2048():
     data = resp.json()
     assert data["iteracoes"] == 2048
     assert data["metodo"]["n_base_pow2"] == 1024
+
+
+@pytest.mark.parametrize("mudanca", [
+    {},
+    {"preco_venda_principal_kg": 1.5},  # prejuízo: TIR indefinida
+    {"preco_venda_principal_kg": 2.03},  # perto do ponto de virada
+    {"pct_financiamento_fomento": 0.0},
+    {"regime_tributario": "lucro_real", "metodo_tma": "wacc"},
+])
+def test_avaliacao_so_do_retorno_tem_os_mesmos_valores_da_completa(mudanca):
+    dag = FinancialViabilityDAG(MinimumViableProjectInputs(**mudanca))
+    completa = dag.evaluate()["indicadores_viabilidade"]
+    enxuta = dag.evaluate(include_stress=False, somente_retorno=True)["indicadores_viabilidade"]
+    assert enxuta == {k: completa[k] for k in enxuta}
+    assert set(enxuta) == {"vpl_liquido_12aa_rs", "tir_interna_6_anos_pct", "payback_descontado_anos"}
+
+
+def test_analises_de_risco_respondem_antes_do_navegador_desistir():
+    """Com o padrão da tela (2.048 cenários) a resposta levava minutos e a
+    análise "não funcionava". Folga larga para CI lento; antes eram ~300 s."""
+    import time
+
+    dag = FinancialViabilityDAG(MinimumViableProjectInputs())
+    inicio = time.perf_counter()
+    mc = dag.monte_carlo_simulation(iterations=2048, seed=42)
+    sens = dag.sensitivity_analysis()
+    assert time.perf_counter() - inicio < 40
+    assert mc["iteracoes"] == 2048 and len(sens["tornado_ranking"]) == 6
