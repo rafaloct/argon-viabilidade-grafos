@@ -189,3 +189,132 @@ def test_backend_service_role_continua_pleno(corrigido):
     conn, _ = corrigido
     assert _como(conn, "service_role", None, VIRA_ADMIN, (INTRUSO,)) == 1
     assert _como(conn, "service_role", None, f"SELECT 1 FROM {G}.operadores") == 5
+
+
+# ---------------------------------------------------------------------------
+# Propostas: a API grava e lê no schema de verdade (502 em /proposals)
+# ---------------------------------------------------------------------------
+
+class _ClientPostgres:
+    """Mesma interface de ``db.SupabaseRest``, falando com o banco do teste."""
+
+    def __init__(self, conn):
+        self.conn = conn
+
+    def insert(self, table, rows):
+        import httpx
+        import psycopg
+        from psycopg import sql
+        from psycopg.rows import dict_row
+        from psycopg.types.json import Jsonb
+
+        saida = []
+        try:
+            with self.conn.transaction(), self.conn.cursor(row_factory=dict_row) as cur:
+                cur.execute("SET LOCAL ROLE service_role")
+                for row in rows if isinstance(rows, list) else [rows]:
+                    valores = [Jsonb(v) if isinstance(v, (dict, list)) else v for v in row.values()]
+                    saida.append(cur.execute(sql.SQL("INSERT INTO {} ({}) VALUES ({}) RETURNING *").format(
+                        sql.Identifier(G, table), sql.SQL(",").join(map(sql.Identifier, row)),
+                        sql.SQL(",").join([sql.Placeholder()] * len(row))), valores).fetchone())
+        except psycopg.Error as exc:
+            raise httpx.HTTPError(str(exc))
+        return saida
+
+    def select(self, table, params=None):
+        from psycopg import sql
+        from psycopg.rows import dict_row
+
+        filtros = {k: v[3:] for k, v in (params or {}).items() if str(v).startswith("eq.")}
+        onde = sql.SQL(" AND ").join(
+            [sql.SQL("{}::text = {}").format(sql.Identifier(k), sql.Placeholder()) for k in filtros] or [sql.SQL("true")])
+        with self.conn.transaction(), self.conn.cursor(row_factory=dict_row) as cur:
+            cur.execute("SET LOCAL ROLE service_role")
+            return cur.execute(sql.SQL("SELECT * FROM {} WHERE {}").format(sql.Identifier(G, table), onde),
+                               list(filtros.values())).fetchall()
+
+
+@pytest.fixture(scope="module", params=[["020"], ["003_proposals", "020"], ["020", "020"]],
+                ids=["producao+020", "com-003+020", "020-reaplicada"])
+def com_propostas(request):
+    yield from _banco(request.param)
+
+
+def test_intake_grava_e_proposals_le(com_propostas, monkeypatch, auth_ok):
+    from fastapi.testclient import TestClient
+
+    from src.api import app
+
+    conn, _ = com_propostas
+    monkeypatch.setattr("src.db.get_client", lambda: _ClientPostgres(conn))
+    api = TestClient(app)
+    criada = api.post("/intake", json={"titulo": "Proposta sintética", "municipio": "Palmas",
+                                       "setor": "servicos", "porte": "ME"})
+    assert criada.status_code == 200, criada.text
+    pid = criada.json()["proposal_id"]
+    assert criada.json()["documents_gerados"] > 0
+    lista = api.get("/proposals")
+    assert lista.status_code == 200 and lista.json()["proposals"][0]["municipio"] == "Palmas"
+    detalhe = api.get(f"/proposals/{pid}")
+    assert detalhe.status_code == 200 and detalhe.json()["documents"]
+
+
+@pytest.mark.parametrize("tabela", ["proposals", "proposal_documents"])
+@pytest.mark.parametrize("role,uid", [("anon", None), ("authenticated", PAPEIS["admin"])], ids=["anon", "jwt"])
+def test_propostas_so_pelo_backend(com_propostas, tabela, role, uid):
+    conn, _ = com_propostas
+    assert _como(conn, role, uid, f"SELECT 1 FROM {G}.{tabela}") is None
+
+
+# ---------------------------------------------------------------------------
+# Pacote de aplicação: verificação e reversão também são provadas
+# ---------------------------------------------------------------------------
+
+SUPABASE = MIGRATIONS.parent
+
+
+def _sql(caminho):
+    return (SUPABASE / caminho).read_text(encoding="utf-8")
+
+
+def _reprovadas(conn, numero):
+    return [nome for nome, ok in conn.execute(_sql(f"verificacao/{numero}.sql")).fetchall() if ok is not True]
+
+
+def _policies(conn):
+    return conn.execute(
+        "SELECT schemaname, tablename, policyname, roles::text, cmd, qual, with_check FROM pg_policies "
+        "WHERE NOT 'anon' = ANY (roles) ORDER BY 1, 2, 3").fetchall()
+
+
+@pytest.fixture()
+def banco_atual():
+    yield from _banco([])
+
+
+def test_019_verifica_e_reverte(banco_atual):
+    conn, _ = banco_atual
+    antes = _policies(conn)
+    assert _reprovadas(conn, "019")
+    _aplica(conn, ["019"])
+    assert _reprovadas(conn, "019") == []
+    conn.execute(_sql("rollback/019_reverter.sql"))
+    assert _policies(conn) == antes
+    assert _como(conn, "authenticated", PAPEIS["operador"], f"SELECT 1 FROM {G}.processos") == 1
+
+
+def test_020_verifica_e_reverte_so_vazia(banco_atual):
+    import psycopg
+
+    conn, _ = banco_atual
+    assert _reprovadas(conn, "020")
+    _aplica(conn, ["020"])
+    assert _reprovadas(conn, "020") == []
+    conn.execute(f"INSERT INTO {G}.proposals (titulo) VALUES ('sintética')")
+    with pytest.raises(psycopg.errors.RaiseException):
+        conn.execute(_sql("rollback/020_reverter.sql"))
+    conn.execute("ROLLBACK")
+    assert conn.execute(f"SELECT count(*) FROM {G}.proposals").fetchone()[0] == 1
+    conn.execute(f"DELETE FROM {G}.proposals")
+    conn.execute(_sql("rollback/020_reverter.sql"))
+    assert conn.execute(f"SELECT to_regclass('{G}.proposals')").fetchone()[0] is None
