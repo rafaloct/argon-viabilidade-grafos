@@ -350,8 +350,8 @@
     .agro-form select, .agro-form input, .agro-tela .btn, .agro-tela summary { min-height: 48px; box-sizing: border-box; }
     .agro-tela .btn { font-size: 0.95rem; }
     .agro-tela summary { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; }
-    .agro-tela summary::before { content: '▸'; color: var(--primary); }
-    .agro-tela details[open] > summary::before { content: '▾'; }
+    .agro-tela summary::before { content: ''; flex: none; width: 8px; height: 8px; border: solid var(--primary); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+    .agro-tela details[open] > summary::before { transform: rotate(45deg); }
     .agro-tela h3 { margin: 1.4rem 0 0.6rem; }
     .agro-tela h4 { margin: 1.2rem 0 0.2rem; }
     .agro-tela details { border-top: 1px solid var(--border-papel); }
