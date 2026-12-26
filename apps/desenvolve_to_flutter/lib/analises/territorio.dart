@@ -2,6 +2,7 @@
 /// iguais a `recomputeTerritorialKpis` da interface anterior.
 library;
 
+import 'busca.dart';
 import 'formato.dart';
 import 'leitura.dart';
 
@@ -10,7 +11,7 @@ bool estadual(Map<String, dynamic> o) {
   return m.isEmpty || m.any((x) => semAcento(x).contains('todos os 139'));
 }
 
-bool _emenda(Map<String, dynamic> o) {
+bool emendaOuTransferencia(Map<String, dynamic> o) {
   final c = semAcento(o['categoria']);
   return c.contains('emenda') ||
       c.contains('transferencia especial') ||
@@ -81,7 +82,9 @@ Cartoes indicadoresTerritorio(
 
   final emendas = [
     for (final o in opps)
-      if (_emenda(o) && (estadual(o) ? recorteCompleto : noRecorte(o))) o,
+      if (emendaOuTransferencia(o) &&
+          (estadual(o) ? recorteCompleto : noRecorte(o)))
+        o,
   ];
   final comValor = [
     for (final o in emendas)
@@ -144,8 +147,8 @@ Cartoes indicadoresTerritorio(
           ? 'N/D'
           : '$altaPrioridade / ${comPndr.length} '
                 '(${dec(altaPrioridade / comPndr.length * 100, 1)}%)',
-      'BR: ${baldes[0]} · MR-BM: ${baldes[1]} · MR-AD: ${baldes[2]} · '
-          'AR: ${baldes[3]}',
+      'Baixa renda: ${baldes[0]} · Média renda: ${baldes[1]} · Média renda '
+          'com alto dinamismo: ${baldes[2]} · Alta renda: ${baldes[3]}',
       Tom.atencao,
     ),
     Cartao(
@@ -184,38 +187,7 @@ Cartoes indicadoresTerritorio(
   ]);
 }
 
-enum GrupoOportunidade {
-  programas('Linhas, programas e incentivos'),
-  emendas('Emendas e transferências'),
-  diario('Publicações do Diário Oficial');
-
-  const GrupoOportunidade(this.nome);
-
-  final String nome;
-}
-
-/// Só organização visual: dentro do grupo vale a ordem que veio do servidor.
-Map<GrupoOportunidade, List<Map<String, dynamic>>> agruparOportunidades(
-  List<Map<String, dynamic>> opps,
-) {
-  GrupoOportunidade grupo(Map<String, dynamic> o) {
-    if (_emenda(o)) return GrupoOportunidade.emendas;
-    final c = semAcento(o['categoria']);
-    return c.contains('publicacao oficial') || c.contains('ato oficial')
-        ? GrupoOportunidade.diario
-        : GrupoOportunidade.programas;
-  }
-
-  final r = {
-    for (final g in GrupoOportunidade.values) g: <Map<String, dynamic>>[],
-  };
-  for (final o in opps) {
-    r[grupo(o)]!.add(o);
-  }
-  return r..removeWhere((_, itens) => itens.isEmpty);
-}
-
-/// Cor da situação informada pela fonte; o texto exibido é sempre o dela.
+/// Cor da situação informada pela fonte.
 Tom tomSituacao(Object? status) {
   final s = semAcento(status);
   if (s.contains('impedid')) return Tom.ruim;
@@ -230,6 +202,29 @@ Tom tomSituacao(Object? status) {
       : Tom.neutro;
 }
 
+/// O que as camadas do mapa mostram sobre o município, em texto.
+List<String> linhasMunicipio(
+  Map<String, dynamic> m,
+  Map<String, int> contagem,
+) {
+  final parcial = m['dados_parciais'] == true;
+  final n = contagem[semAcento(m['nome'])] ?? 0;
+  return [
+    'Região: ${texto(m['regiao'], 'não informada')}',
+    'PNDR: ${parcial ? 'não auditado' : texto(m['tipologia_pndr'], 'não informada')}',
+    'FNO: ${parcial
+        ? 'apenas dados do IBGE'
+        : m['prioritario_fno'] == true
+        ? 'prioritário (até 100%)'
+        : 'polo (80%)'}',
+    switch (n) {
+      0 => 'Nenhuma oportunidade própria',
+      1 => '1 oportunidade',
+      _ => '$n oportunidades',
+    },
+  ];
+}
+
 String ondeOportunidade(Map<String, dynamic> o) {
   if (estadual(o)) return 'Todo o Tocantins';
   final m = lista(o['municipios_elegiveis']);
@@ -237,7 +232,7 @@ String ondeOportunidade(Map<String, dynamic> o) {
 }
 
 List<String> detalhesOportunidade(Map<String, dynamic> o) => [
-  'Órgão: ${texto(o['orgao_concessor'], texto(o['orgao_operador'], '—'))}',
+  if (orgaoOportunidade(o) case final s when s.isNotEmpty) 'Órgão: $s',
   if (!estadual(o) && lista(o['municipios_elegiveis']).length > 3)
     'Municípios: ${lista(o['municipios_elegiveis']).join(', ')}',
   ...fichaOportunidade(o),
@@ -254,12 +249,16 @@ const rotulosFicha = {
   'situacao': 'Situação',
   'data_aceite': 'Data de aceite',
   'parlamentar': 'Parlamentar autor',
+  'autor': 'Autor da emenda',
+  'tipo_emenda': 'Tipo de emenda',
   'numero_emenda': 'Emenda nº',
   'categoria_despesa': 'Categoria de despesa',
   'areas_politicas': 'Áreas de política pública',
   'programacao_orcamentaria': 'Programação orçamentária',
   'valor_investimento': 'Valor investimento',
   'valor_custeio': 'Valor custeio',
+  'valor_empenhado_rs': 'Valor empenhado (reservado)',
+  'valor_pago_rs': 'Valor pago',
   'banco': 'Banco',
   'situacao_conta': 'Situação da conta',
   'motivo_impedimento': 'Motivo do impedimento',

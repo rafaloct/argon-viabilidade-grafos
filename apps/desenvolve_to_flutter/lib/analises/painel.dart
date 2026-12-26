@@ -17,6 +17,7 @@ import 'formato.dart';
 import 'insumos.dart';
 import 'leitura.dart';
 import 'motor.dart';
+import 'navegador.dart';
 import 'territorio_view.dart';
 
 enum Aba {
@@ -60,16 +61,29 @@ ButtonStyle botaoCheio() => FilledButton.styleFrom(
   textStyle: sans(13.44, peso: FontWeight.w700, altura: 1.25),
 );
 
-ButtonStyle botaoLeve({bool ativo = false}) => OutlinedButton.styleFrom(
-  backgroundColor: ativo ? Cerrado.vereda : Cerrado.cartao,
-  foregroundColor: ativo ? const Color(0xFFFDF8EA) : Cerrado.vereda,
-  side: BorderSide(color: ativo ? Cerrado.veredaEscura : Cerrado.borda),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-  minimumSize: const Size(0, 48),
-  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-  visualDensity: VisualDensity.standard,
-  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  textStyle: sans(12.8, peso: FontWeight.w700, altura: 1.25),
+/// Contorno forte no botão que está com o foco do teclado.
+ButtonStyle focoVisivel(ButtonStyle s, {Color cor = const Color(0xFFA8501A)}) =>
+    s.copyWith(
+      side: WidgetStateProperty.resolveWith(
+        (e) => e.contains(WidgetState.focused)
+            ? BorderSide(color: cor, width: 3)
+            : s.side?.resolve(e),
+      ),
+    );
+
+ButtonStyle botaoLeve({bool ativo = false}) => focoVisivel(
+  cor: ativo ? Cerrado.douradoSuave : const Color(0xFFA8501A),
+  OutlinedButton.styleFrom(
+    backgroundColor: ativo ? Cerrado.vereda : Cerrado.cartao,
+    foregroundColor: ativo ? const Color(0xFFFDF8EA) : Cerrado.vereda,
+    side: BorderSide(color: ativo ? Cerrado.veredaEscura : Cerrado.borda),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+    minimumSize: const Size(0, 48),
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+    visualDensity: VisualDensity.standard,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    textStyle: sans(12.8, peso: FontWeight.w700, altura: 1.25),
+  ),
 );
 
 class PainelAnalises extends StatefulWidget {
@@ -80,10 +94,12 @@ class PainelAnalises extends StatefulWidget {
     required this.aoCalcular,
     required this.aoAplicar,
     required this.estreito,
+    this.navegador = const Navegador(),
   });
 
   final Motor motor;
   final Calculo? calculo;
+  final Navegador navegador;
 
   /// Calcula o projeto com os dados do formulário.
   final Future<void> Function() aoCalcular;
@@ -97,12 +113,24 @@ class PainelAnalises extends StatefulWidget {
 }
 
 class _PainelAnalisesState extends State<PainelAnalises> {
-  var _aba = Aba.resultado;
+  /// O link compartilhado do Radar abre direto na aba dele.
+  late final _porLink = widget.navegador.consulta['aba'] == 'municipios';
+  late var _aba = _porLink ? Aba.municipios : Aba.resultado;
+  var _trocou = false;
   var _demonstrativo = 0;
   var _iteracoes = 2048;
 
   /// Consultas que não dependem do projeto (planilha, municípios).
   final Map<String, Future<Map<String, dynamic>>> _gerais = {};
+
+  void _abrir(Aba a) {
+    if (a == _aba) return;
+    if (_aba == Aba.municipios) widget.navegador.gravarConsulta(const {});
+    setState(() {
+      _aba = a;
+      _trocou = true;
+    });
+  }
 
   Calculo get _c => widget.calculo!;
 
@@ -164,7 +192,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
               Semantics(
                 selected: a == _aba,
                 child: OutlinedButton(
-                  onPressed: () => setState(() => _aba = a),
+                  onPressed: () => _abrir(a),
                   style: botaoLeve(ativo: a == _aba),
                   child: Text(a.rotulo),
                 ),
@@ -202,6 +230,8 @@ class _PainelAnalisesState extends State<PainelAnalises> {
             Aba.municipios => TerritorioView(
               ler: _ler,
               esquecer: _gerais.remove,
+              navegador: widget.navegador,
+              rolarAoAbrir: _porLink && !_trocou,
             ),
           },
       ],
@@ -417,17 +447,24 @@ class Subabas extends StatelessWidget {
           selected: i == ativa,
           child: TextButton(
             onPressed: () => aoTrocar(i),
-            style: TextButton.styleFrom(
-              backgroundColor: i == ativa
-                  ? const Color(0x2ED49B2A)
-                  : Cerrado.territorial,
-              foregroundColor: i == ativa ? Cerrado.texto : Cerrado.textoSuave,
-              shape: const StadiumBorder(),
-              minimumSize: const Size(0, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
-              visualDensity: VisualDensity.standard,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              textStyle: sans(12.48, peso: FontWeight.w700, altura: 1.25),
+            style: focoVisivel(
+              TextButton.styleFrom(
+                backgroundColor: i == ativa
+                    ? const Color(0x2ED49B2A)
+                    : Cerrado.territorial,
+                foregroundColor: i == ativa
+                    ? Cerrado.texto
+                    : Cerrado.textoSuave,
+                shape: const StadiumBorder(),
+                minimumSize: const Size(0, 48),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 13,
+                  vertical: 6,
+                ),
+                visualDensity: VisualDensity.standard,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: sans(12.48, peso: FontWeight.w700, altura: 1.25),
+              ),
             ),
             child: Text(rotulos[i]),
           ),
