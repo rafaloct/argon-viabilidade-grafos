@@ -3,7 +3,9 @@
 FROM ghcr.io/gmeligio/flutter-web:3.50.4 AS flutter-build
 WORKDIR /build
 ENV PUB_CACHE=/tmp/.pub-cache
-COPY apps/desenvolve_to_flutter/ ./
+# A imagem roda como `flutter`; sem --chown o COPY entrega tudo a root e o
+# `flutter pub get` falha ao gravar no projeto.
+COPY --chown=flutter:flutter apps/desenvolve_to_flutter/ ./
 RUN flutter pub get \
  && flutter build web --release --no-pub --no-web-resources-cdn --base-href /flutter/
 
