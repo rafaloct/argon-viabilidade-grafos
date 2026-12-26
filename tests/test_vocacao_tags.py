@@ -182,7 +182,9 @@ def test_frontend_propaga_filtro_e_labels_vocacao_tags():
     html_text = STATIC_INDEX.read_text(encoding="utf-8")
     assert 'id="munVocacaoTagSelect"' in html_text
     assert "vocacao_tag=${encodeURIComponent(vocTag)}" in html_text
-    assert "_vocacaoTagsHtml(" in html_text
+    # As vocações aparecem por extenso na oportunidade e na ficha do município
+    assert "_vocacoesTexto(o.vocacao_tags)" in html_text
+    assert "_vocacoesTexto(mun.vocacao_tags)" in html_text
 
     # Todas as 10 tags presentes no select e no mapa VOCACAO_TAG_LABELS
     select_match = re.search(

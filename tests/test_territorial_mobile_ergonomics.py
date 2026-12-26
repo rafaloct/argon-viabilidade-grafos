@@ -223,6 +223,8 @@ def test_e2e_chromium_375px_and_1280px_split_view(monkeypatch):
                 page.goto(base_url, wait_until="domcontentloaded")
                 page.click('button:has-text("Visão do Analista")')
                 page.wait_for_selector(".nav-tabs", state="visible")
+                # No celular as abas ficam em uma linha e o resto entra em "Mais"
+                page.click(".tab-mais")
                 page.click('.tab-btn:has-text("139 Municípios")')
                 page.wait_for_function(
                     "() => window.__dtoMapDebug && window.__dtoMapDebug.loaded === true",
@@ -347,12 +349,12 @@ def test_e2e_chromium_375px_and_1280px_split_view(monkeypatch):
                     "Emendas e transferências",
                     "Publicações do Diário Oficial",
                 ]
-                impedida = page.locator(".opp-card.opp-ruim")
+                impedida = page.locator("#opportunitiesGrid .opp-card.opp-ruim")
                 assert impedida.count() == 1
                 texto = impedida.inner_text()
                 for esperado in ("IMPEDIDO", "398.000,00", "Exercício 2026", "Almas", "Faltou o plano"):
                     assert esperado in texto
-                assert "Pendência de verificação" in page.locator(".opp-card.opp-bom").inner_text()
+                assert "Pendência de verificação" in page.locator("#opportunitiesGrid .opp-card.opp-bom").inner_text()
                 assert page.evaluate("document.scrollingElement.scrollWidth") <= 375
 
                 assert page_errors == [], f"pageErrors mobile: {page_errors}"
