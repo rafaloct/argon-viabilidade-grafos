@@ -12,6 +12,8 @@ import '../cerrado.dart';
 import 'blocos_view.dart';
 import 'busca.dart';
 import 'campos.dart';
+import 'conab.dart';
+import 'conab_view.dart';
 import 'formato.dart';
 import 'investimento.dart';
 import 'leitura.dart';
@@ -873,6 +875,16 @@ class _TerritorioViewState extends State<TerritorioView> {
                             .join('\n'),
                   titulo: 'Vocações com fonte oficial',
                 ),
+              ]),
+              // Complemento: desligado, em falha ou sem dado, a ficha segue igual.
+              Carregando(
+                key: ValueKey(rotaConab(nome)),
+                pedir: () => widget.ler(rotaConab(nome)),
+                esquecer: () => widget.esquecer(rotaConab(nome)),
+                enquanto: const SizedBox.shrink(),
+                construir: FichaConab.new,
+              ),
+              BlocosView([
                 if (lista(f['linhas_financeiras']).isNotEmpty)
                   linhas('Linhas financeiras indicadas', 'linhas_financeiras'),
                 if (lista(f['capacitacao_sistema_s']).isNotEmpty)
