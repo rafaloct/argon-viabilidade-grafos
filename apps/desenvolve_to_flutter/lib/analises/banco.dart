@@ -301,7 +301,7 @@ List<Bloco> liberacao(Map<String, dynamic> r, Map<String, dynamic> insumos) {
       numero(mapa(solv['politica'])['dscr_minimo_observado']) ??
       numero(solv['media_icsd_cfads']);
   final documento = texto(insumos['cnpj_ou_cpf'])
-      .replaceAll(RegExp(r'\D'), '')
+      .replaceAll(RegExp('[^0-9A-Za-z]'), '')
       .length;
   final garantias = lista(insumos['garantias_oferecidas']).join('; ');
   final terreno = numero(split['usos_realizado_rs']) ?? 0;

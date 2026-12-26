@@ -120,7 +120,7 @@ pytest -v
 | `POST` | `/projects/export/e-fno` | Exportação direta para e-FNO a partir de inputs sem exigência de persistência |
 | `GET` | `/territorial/municipalities` | Observatório dos 139 municípios do Tocantins (filtro por microrregião e busca) |
 | `GET` | `/territorial/municipalities/{name}` | Perfil socioeconômico e vocação produtiva de um município específico |
-| `POST` | `/projects/enrich` | Resolução cadastral automática via BrasilAPI (CNPJ, endereço, CNAE e setor) |
+| `POST` | `/projects/enrich` | Dados públicos do CNPJ via BrasilAPI, para conferência (só por clique; 10 consultas/h por IP; `CNPJ_CONSULTA_EXTERNA=false` desliga) |
 | `POST` | `/projects/missing-inputs` | Identificação de dados faltantes e disparo via n8n / Evolution WhatsApp |
 | `POST` | `/projects/collect-response` | Callback inbound: respostas WhatsApp mescladas nos inputs do projeto |
 | `GET` | `/projects/{id}/documents` | Emissão da Carta Consulta e Projeto Definitivo em HTML ou PDF |

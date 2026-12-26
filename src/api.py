@@ -6,6 +6,7 @@ import binascii
 import dataclasses
 import hashlib
 import json
+import ipaddress
 import logging
 import mimetypes
 import os
@@ -42,6 +43,7 @@ from src import (
     credit_review,
     db,
     despacho_agencia,
+    documento_fiscal,
     documents,
     efno_campos,
     enrich,
@@ -1647,17 +1649,92 @@ def documentos_checklist(linha: Optional[str] = Query(None)) -> dict:
     }
 
 
+# Consulta de CNPJ: rota pública que leva o CNPJ a um serviço externo. Limite por
+# IP no mesmo mecanismo de /ai/* (20/h), mais baixo porque cada chamada revela o
+# cadastro de uma empresa — conferir a própria não passa de poucas consultas.
+_ENRICH_RATE_IP: Dict[str, List[float]] = {}
+_ENRICH_RATE_LIMIT = 10
+_ENRICH_RATE_WINDOW_S = 60 * 60
+
+# Faixas públicas da borda Cloudflare (https://www.cloudflare.com/ips/).
+_CLOUDFLARE_REDES = tuple(ipaddress.ip_network(r) for r in (
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
+    "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+    "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+    "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22", "2400:cb00::/32",
+    "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32",
+    "2a06:98c0::/29", "2c0f:f248::/32",
+))
+
+
+def _ip_do_cliente(request: Request) -> str:
+    """IP de quem chamou, atrás de Cloudflare → Traefik → uvicorn.
+
+    ``request.client.host`` em produção é o proxy: usá-lo como chave poria todos
+    os visitantes no mesmo limite. Cabeçalho só vale quando quem o repassa é
+    confiável: ``X-Real-Ip`` se a conexão vem da rede interna, e
+    ``CF-Connecting-IP`` se esse IP é da Cloudflare. Sem isso, trocar o
+    cabeçalho burlaria o limite.
+    """
+    def _ip(valor: Optional[str]):
+        try:
+            return ipaddress.ip_address((valor or "").strip())
+        except ValueError:
+            return None
+
+    host = request.client.host if request.client else ""
+    ip = _ip(host)
+    if ip is None:
+        return host
+    if ip.is_private:
+        ip = _ip(request.headers.get("x-real-ip")) or ip
+    if any(ip in rede for rede in _CLOUDFLARE_REDES):
+        ip = _ip(request.headers.get("cf-connecting-ip")) or ip
+    if ip.version == 6:  # um assinante recebe um /64 inteiro
+        return str(ipaddress.ip_network((ip, 64), strict=False))
+    return str(ip)
+
+
+@app.get("/projects/enrich/config")
+def projects_enrich_config() -> dict:
+    """Diz à tela se a consulta externa está ligada."""
+    return {"consulta_externa": enrich.consulta_externa_ativa()}
+
+
 @app.post("/projects/enrich")
-def projects_enrich(body: EnrichRequest) -> dict:
-    digits = re.sub(r"\D", "", body.cnpj_ou_cpf or "")
-    if len(digits) == 11:
-        raise HTTPException(status_code=422, detail="CPF não suportado; informe os dados manualmente")
-    if len(digits) != 14:
-        raise HTTPException(status_code=422, detail="CNPJ deve ter 14 dígitos numéricos")
+def projects_enrich(body: EnrichRequest, request: Request) -> dict:
+    """Dados públicos de um CNPJ, para conferência — a tela só chama por clique."""
+    doc = documento_fiscal.normalizar(body.cnpj_ou_cpf)
+    if len(doc) == 11 and doc.isdigit():
+        raise HTTPException(status_code=422, detail="CPF não suportado; informe os dados manualmente.")
+    if len(doc) != 14:
+        raise HTTPException(status_code=422, detail="CNPJ incompleto — são 14 caracteres.")
+    if not documento_fiscal.cnpj_valido(doc):
+        raise HTTPException(status_code=422, detail="CNPJ inválido — confira os dígitos verificadores.")
+    if doc == documents.CNPJ_PLACEHOLDER_MODELO:
+        raise HTTPException(status_code=422, detail="Este é o CNPJ de exemplo do modelo — informe o da sua empresa.")
+    if not enrich.consulta_externa_ativa():
+        raise HTTPException(status_code=503, detail="A consulta de dados públicos está desligada. Preencha os dados manualmente.")
+    if not doc.isdigit():
+        raise HTTPException(status_code=422, detail=(
+            "CNPJ válido, mas a consulta de dados públicos ainda não atende CNPJ com letras. "
+            "Preencha os dados manualmente."))
+    if not _rate_hit(_ENRICH_RATE_IP, _ip_do_cliente(request), _ENRICH_RATE_LIMIT, _ENRICH_RATE_WINDOW_S):
+        raise HTTPException(status_code=429, detail=(
+            "Muitas consultas de CNPJ na última hora. Tente mais tarde ou preencha os dados manualmente."))
     try:
-        result = enrich.enrich_from_cnpj(digits)
+        result = enrich.enrich_from_cnpj(doc)
     except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail=f"Falha ao consultar a BrasilAPI: {exc}")
+        # Sem str(exc): a mensagem do httpx traz a URL com o CNPJ.
+        status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+        logger.warning("consulta de CNPJ falhou — %s status=%s", type(exc).__name__, status)
+        if status == 404:
+            raise HTTPException(status_code=404, detail=(
+                "CNPJ não encontrado na consulta de dados públicos. Empresa recente pode demorar "
+                "a aparecer — preencha os dados manualmente.")) from None
+        raise HTTPException(status_code=502, detail=(
+            "Não foi possível consultar os dados públicos agora. Preencha os dados manualmente "
+            "ou tente mais tarde.")) from None
     if body.setor_override:
         result["resolved"]["setor"] = body.setor_override.strip().upper()
     return result
