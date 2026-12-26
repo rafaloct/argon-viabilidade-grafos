@@ -3,6 +3,9 @@
 Build sintético em tmp: nenhum dado real, nenhuma rede.
 """
 
+import os
+import re
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -32,7 +35,43 @@ def test_raiz_serve_flutter_quando_build_presente(client, flutter_dir):
     res = client.get("/")
     assert res.status_code == 200
     assert "Viabilidade FNO" in res.text
-    assert 'base href="/flutter/"' in res.text
+    assert 'base href="/flutter/v-' in res.text
+
+
+def _endereco(client):
+    return re.search(r'base href="(/flutter/v-[0-9a-f]{16}/)"', client.get("/").text)[1]
+
+
+def test_cada_build_tem_endereco_proprio_e_o_antigo_nao_fica_guardado(
+    client, flutter_dir
+):
+    """Fonte e código antigos ficavam no navegador e na CDN depois do deploy."""
+    fonte = flutter_dir / "assets" / "icones.otf"
+    fonte.parent.mkdir()
+    fonte.write_bytes(b"antiga")
+    os.utime(flutter_dir / "index.html", ns=(1, 1))
+    antigo = _endereco(client)
+    assert _endereco(client) == antigo
+    res = client.get(antigo + "assets/icones.otf")
+    assert res.content == b"antiga"
+    assert "immutable" in res.headers["cache-control"]
+
+    fonte.write_bytes(b"nova")
+    os.utime(flutter_dir / "index.html", ns=(2, 2))
+    novo = _endereco(client)
+    assert novo != antigo
+    assert client.get(novo + "assets/icones.otf").content == b"nova"
+    # Página aberta antes do deploy continua funcionando, sem guardar nada.
+    res = client.get(antigo + "assets/icones.otf")
+    assert res.status_code == 200
+    assert res.headers["cache-control"] == "no-store"
+
+
+def test_endereco_com_versao_nao_abre_caminho_fora_do_build(client, flutter_dir):
+    base = _endereco(client)
+    assert client.get(base + "%2e%2e/src/api.py").status_code == 404
+    assert client.get(base + "%2e%2e/%2e%2e/etc/passwd").status_code == 404
+    assert client.get(base).status_code == 404
 
 
 def test_equipe_preserva_interface_completa(client, flutter_dir):
