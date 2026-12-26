@@ -1,6 +1,9 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Tela inicial com a identidade da interface anterior (Capim Dourado /
+  Jalapão): barra do governo, trançado, tipografia, passos e cartões.
+- "Acesso da equipe" abre direto no login.
 - Exportação do memorial de viabilidade em JSON estruturado e CSV
   ano a ano, determinística e testada, com o mesmo SHA-256 do memorial.
 - Estado/retomada atualizado: PR #131 mesclado, release v0.1.0, repo
