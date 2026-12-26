@@ -51,7 +51,9 @@ def test_assets_flutter_e_traversal_bloqueado(client, flutter_dir):
 
 
 def test_api_preservada_com_flutter_na_raiz(client, flutter_dir, monkeypatch):
-    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+    # Chave sintética só para o client existir; sem Bearer, auth nega (401)
+    # antes de qualquer rede. Sem chave, o fail-closed seria 503.
+    monkeypatch.setenv("SUPABASE_KEY", "sintetica-teste")
     assert client.get("/health").status_code == 200
     # Sem login: proposals/processos/intake continuam fechados.
     assert client.get("/proposals").status_code == 401
