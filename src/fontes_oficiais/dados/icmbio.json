@@ -1,0 +1,109 @@
+{
+ "base": "Camada de Dez/2026",
+ "definicao": "Unidades federais que têm alguma parte neste município.",
+ "id": "icmbio",
+ "intermediario": "",
+ "licenca": "sem taxa nem restrição de acesso declarada no serviço; crédito ICMBio",
+ "lido_em": "2026-12-27T04:08:47+00:00",
+ "limite": "Não inclui unidade do estado nem da prefeitura. Não diz se um imóvel está dentro: isso pede conferência do ICMBio.",
+ "motivo": "",
+ "municipios": {
+  "1700400": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Estação Ecológica Serra Geral do Tocantins (proteção integral, com plano de manejo)"
+   }
+  ],
+  "1703800": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Reserva Extrativista do Extremo Norte do Estado do Tocantins (uso sustentável, sem plano de manejo na base)"
+   }
+  ],
+  "1703891": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Reserva Extrativista do Extremo Norte do Estado do Tocantins (uso sustentável, sem plano de manejo na base)"
+   }
+  ],
+  "1708205": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Área de Proteção Ambiental dos Meandros do Rio Araguaia (uso sustentável, sem plano de manejo na base)"
+   }
+  ],
+  "1711902": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Parque Nacional do Araguaia (proteção integral, com plano de manejo)"
+   }
+  ],
+  "1712405": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Parque Nacional das Nascentes do Rio Parnaiba (proteção integral, com plano de manejo)"
+   }
+  ],
+  "1712702": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Área de Proteção Ambiental Serra da Tabatinga (uso sustentável, com plano de manejo); Estação Ecológica Serra Geral do Tocantins (proteção integral, com plano de manejo); Parque Nacional das Nascentes do Rio Parnaiba (proteção integral, com plano de manejo)"
+   }
+  ],
+  "1717503": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Parque Nacional do Araguaia (proteção integral, com plano de manejo)"
+   }
+  ],
+  "1717909": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Estação Ecológica Serra Geral do Tocantins (proteção integral, com plano de manejo)"
+   }
+  ],
+  "1718659": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Estação Ecológica Serra Geral do Tocantins (proteção integral, com plano de manejo)"
+   }
+  ],
+  "1718808": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Reserva Extrativista do Extremo Norte do Estado do Tocantins (uso sustentável, sem plano de manejo na base)"
+   }
+  ],
+  "1718840": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Área de Proteção Ambiental dos Meandros do Rio Araguaia (uso sustentável, sem plano de manejo na base)"
+   }
+  ],
+  "1720150": [
+   {
+    "rotulo": "Unidades",
+    "unidade": "texto",
+    "valor": "Parque Nacional das Nascentes do Rio Parnaiba (proteção integral, com plano de manejo)"
+   }
+  ]
+ },
+ "nome": "ICMBio",
+ "pagina": "https://www.gov.br/icmbio/pt-br/acesso-a-informacao/dados-abertos",
+ "situacao": "lida",
+ "titulo": "Unidades de conservação federais",
+ "validade_dias": 60,
+ "vazio": "Sem unidade federal neste município na base. Pode haver estadual ou municipal."
+}
