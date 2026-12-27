@@ -26,13 +26,11 @@ flutter:
   assets:
     # Fonte, termos e data de cada foto em lib/analises/parlamentares.dart.
     - assets/parlamentares/
-  # Mesmas fontes da interface anterior (licença OFL em fonts/OFL-*.txt).
+  # Letras da identidade TrioVia (licença OFL em fonts/OFL-*.txt).
   fonts:
-    - family: Fraunces
+    - family: SpaceGrotesk
       fonts:
-        - asset: fonts/Fraunces-SemiBold.ttf
-          weight: 600
-        - asset: fonts/Fraunces-Bold.ttf
+        - asset: fonts/SpaceGrotesk-Bold.ttf
           weight: 700
     - family: PlusJakartaSans
       fonts:

@@ -1,9 +1,11 @@
 import 'package:desenvolve_to_triovia/analises/formato.dart';
 import 'package:desenvolve_to_triovia/analises/leitura.dart';
+import 'package:desenvolve_to_triovia/analises/navegador.dart';
 import 'package:desenvolve_to_triovia/analises/radar.dart';
+import 'package:desenvolve_to_triovia/analises/radar_ferramentas.dart';
+import 'package:desenvolve_to_triovia/analises/radar_page.dart';
 import 'package:desenvolve_to_triovia/analises/radar_view.dart';
 import 'package:desenvolve_to_triovia/analises/territorio.dart';
-import 'package:desenvolve_to_triovia/analises/territorio_view.dart';
 import 'package:desenvolve_to_triovia/cerrado.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +21,7 @@ Map<String, dynamic> _opp(
   Map<String, dynamic> detalhes = const {},
   List<String> municipios = const ['Almas', 'Mateiros', 'Peixe', 'Lajeado'],
 }) => {
+  'id': titulo,
   'titulo': titulo,
   'categoria': categoria,
   'status': status,
@@ -111,6 +114,37 @@ Future<void> _abrir(WidgetTester t, Widget w, double largura) async {
         body: SingleChildScrollView(
           child: Padding(padding: const EdgeInsets.all(14), child: w),
         ),
+      ),
+    ),
+  );
+  await t.pumpAndSettle();
+}
+
+class _Endereco extends Navegador {
+  _Endereco(this.consulta);
+
+  @override
+  final Map<String, String> consulta;
+}
+
+Future<void> _radar(
+  WidgetTester t,
+  double largura, {
+  Map<String, String> q = const {},
+  Future<Map<String, dynamic>> Function(String) ler = _servidor,
+}) async {
+  t.view
+    ..devicePixelRatio = 1
+    ..physicalSize = Size(largura, 6000);
+  addTearDown(t.view.reset);
+  await t.pumpWidget(
+    MaterialApp(
+      theme: temaCerrado(),
+      home: RadarPage(
+        key: UniqueKey(),
+        ler: ler,
+        esquecer: (_) {},
+        navegador: _Endereco(q),
       ),
     ),
   );
@@ -251,42 +285,21 @@ void main() {
       expect(t.takeException(), isNull);
     });
 
-    testWidgets('cartão: quem pode, valor, prazo e fonte em $largura', (
+    testWidgets('ficha diz quem pode, prazo, valor e situação em $largura', (
       t,
     ) async {
-      await _abrir(t, RadarOportunidades(_opps), largura);
-      expect(t.takeException(), isNull);
-      for (final r in ['Quem pode', 'Prazo', 'Fonte oficial']) {
-        expect(find.text(r), findsNWidgets(_opps.length));
-      }
-      expect(find.text('Pequenos produtores fictícios'), findsOneWidget);
-      expect(find.text('Só quem já foi indicado: Almas'), findsOneWidget);
-      expect(find.text('exemplo.invalid'), findsNWidgets(_opps.length));
-      expect(find.text('Impedida'), findsOneWidget);
-      expect(
-        find.text('Por que está impedida: Faltou o plano de trabalho'),
-        findsOneWidget,
-      );
-      expect(find.text('Valor citado no texto'), findsOneWidget);
-      expect(find.text('Valor não informado na fonte'), findsOneWidget);
-      expect(find.text('Não informado. Confira na fonte.'), findsOneWidget);
+      Future<void> ficha(String id) =>
+          _radar(t, largura, q: {'aba': 'municipios', 'oportunidade': id});
+      await ficha('Linha FNO sintética');
+      expect(find.text('Pequenos produtores fictícios.'), findsOneWidget);
       expect(find.text('Pendência de verificação'), findsOneWidget);
-      // Primeira ocorrência da sigla traduzida, uma vez só.
-      expect(
-        find.textContaining('FNO: Fundo Constitucional', findRichText: true),
-        findsOneWidget,
-      );
-      // O texto da fonte continua inteiro nos detalhes.
-      expect(
-        find.text('Situação na fonte: Recursos Disponíveis'),
-        findsNothing,
-      );
-      await t.tap(find.text('Ver detalhes').first);
-      await t.pump();
-      expect(
-        find.text('Situação na fonte: Recursos Disponíveis'),
-        findsOneWidget,
-      );
+      expect(find.text('Recursos Disponíveis'), findsOneWidget);
+      expect(find.text('R\$ 398.000,00'), findsOneWidget);
+      expect(find.text('Abrir fonte oficial'), findsOneWidget);
+      expect(find.textContaining('FNO: Fundo Constitucional'), findsNothing);
+      await t.tap(find.text('Todos os dados da fonte'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('FNO: Fundo Constitucional'), findsOneWidget);
       expect(
         find.text('Texto da fonte sobre Linha FNO sintética'),
         findsOneWidget,
@@ -295,15 +308,31 @@ void main() {
         find.text('Municípios: Almas, Mateiros, Peixe, Lajeado'),
         findsOneWidget,
       );
+
+      await ficha('Ponte');
+      // O impedimento vem antes do autor, do título e do valor.
+      final aviso = find.text('Impedida: Faltou o plano de trabalho');
+      expect(aviso, findsOneWidget);
+      expect(find.textContaining('Próxima ação: '), findsOneWidget);
+      expect(
+        t.getTopLeft(aviso).dy,
+        lessThan(t.getTopLeft(find.text('Ponte').first).dy),
+      );
+      expect(find.text('Definir responsável e prazo'), findsOneWidget);
+      expect(find.text('Só quem já foi indicado: Almas.'), findsOneWidget);
+
+      await ficha('Escola');
+      expect(find.text('Valor não informado na fonte'), findsOneWidget);
+
+      await ficha('Edição 1');
+      expect(find.text('Valor citado no texto da publicação.'), findsOneWidget);
+      expect(find.text('Não informado. Confira na fonte.'), findsOneWidget);
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('página: alvos, rótulos e contraste em $largura', (t) async {
       final s = t.ensureSemantics();
-      await _abrir(
-        t,
-        TerritorioView(ler: _servidor, esquecer: (_) {}),
-        largura,
-      );
+      await _radar(t, largura);
       expect(t.takeException(), isNull);
       await expectLater(t, meetsGuideline(androidTapTargetGuideline));
       await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
@@ -314,7 +343,7 @@ void main() {
 
   testWidgets('lista traz em texto as cinco camadas do mapa', (t) async {
     final s = t.ensureSemantics();
-    await _abrir(t, TerritorioView(ler: _servidor, esquecer: (_) {}), 360);
+    await _radar(t, 360, q: {'lista': 'municipios'});
     final contagem = contagemPorMunicipio(_opps);
     expect(contagem['almas'], 4);
     expect(contagem['palmas'], isNull);
@@ -354,22 +383,37 @@ void main() {
           : _servidor(rota);
     }
 
-    await _abrir(t, TerritorioView(ler: ler, esquecer: (_) {}), 360);
+    await _radar(t, 360, q: {'lista': 'municipios'}, ler: ler);
+    await t.tap(find.text('Mais filtros'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Todas as regiões'));
     await t.pumpAndSettle();
     await t.tap(find.text('Jalapão').last);
     await t.pumpAndSettle();
     expect(pedidas, contains('/territorial/opportunities?regiao=Jalapão'));
-    expect(find.text('5 com os filtros escolhidos.'), findsOneWidget);
+    expect(find.text('Região: Jalapão. Tirar'), findsOneWidget);
     await t.ensureVisible(find.text('Almas'));
     await t.tap(find.text('Almas'));
     await t.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp('^Ficha de Almas')), findsOneWidget);
+    // Esc volta para a lista, com o filtro de antes.
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('^Ficha de Almas')), findsNothing);
+    expect(find.text('Região: Jalapão. Tirar'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
   testWidgets('teclado chega aos botões e o foco fica visível', (t) async {
-    await _abrir(t, RadarOportunidades([_linha]), 360);
+    await _abrir(
+      t,
+      Recolhivel(
+        abrir: 'Ver detalhes',
+        fechar: 'Fechar detalhes',
+        children: const [Text('Dentro')],
+      ),
+      360,
+    );
     BorderSide? borda(String rotulo) => t
         .widget<Material>(
           find
@@ -378,16 +422,54 @@ void main() {
         )
         .shape
         .let((s) => s is OutlinedBorder ? s.side : null);
-    expect(borda('Abrir fonte oficial')?.width ?? 0, lessThan(3));
+    expect(borda('Ver detalhes')?.width ?? 0, lessThan(3));
     await t.sendKeyEvent(LogicalKeyboardKey.tab);
     await t.pumpAndSettle();
-    final foco = borda('Abrir fonte oficial')!;
+    final foco = borda('Ver detalhes')!;
     expect(foco.width, 3);
     expect(_contraste(foco.color, Cerrado.cartao), greaterThan(3));
-    await t.sendKeyEvent(LogicalKeyboardKey.tab);
     await t.sendKeyEvent(LogicalKeyboardKey.enter);
     await t.pumpAndSettle();
     expect(find.text('Fechar detalhes'), findsOneWidget);
+  });
+
+  test('zero e código contábil corrido não vão para a tela', () {
+    expect(
+      fichaOportunidade({
+        'detalhes': {
+          'valor_investimento': 2000.0,
+          'valor_custeio': 0.0,
+          'programacao_orcamentaria': 'ESPAÇOS PÚBLICOS , 44905100000000',
+        },
+      }),
+      [
+        'Programação orçamentária: ESPAÇOS PÚBLICOS',
+        'Valor investimento: R\$ 2.000,00',
+      ],
+    );
+    expect(
+      semCodigoCru('RECURSOS: 1.700.0000.000000 –X'),
+      'RECURSOS: 1.700 –X',
+    );
+    // Valor em reais não é código.
+    expect(
+      semCodigoCru('R\$ 1.000.000,00 e 1000000'),
+      'R\$ 1.000.000,00 e 1000000',
+    );
+  });
+
+  test('fontes ficam em uma linha, com a data de cada leitura', () {
+    final linha = faixaFontes({
+      'transferegov': {
+        'status': 'ok',
+        'itens': 116,
+        'atualizado_em': '2026-12-26T17:07:12Z',
+      },
+      'doe_to': {'status': 'falha', 'itens': 0},
+    });
+    expect(linha, contains('Transferegov: 116 itens, 26/12/2026 às 14:07'));
+    expect(linha, contains('Diário Oficial do Estado: fonte indisponível'));
+    expect(linha, isNot(contains('0 itens')));
   });
 
   test('valor ausente nunca vira zero', () {

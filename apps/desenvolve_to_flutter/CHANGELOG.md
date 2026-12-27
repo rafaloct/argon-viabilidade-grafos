@@ -1,7 +1,31 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Mapa: os rostos e as iniciais dos autores saíram do território. O marcador agora é o número de emendas do município; quem indicou continua na lista e na ficha.
+- Emenda impedida: o aviso, com motivo e próxima ação, vem antes de tudo na folha da emenda e na ficha do município, e a linha traz "Impedida" escrito.
+- Ficha do município: a lista de emendas mostra a fonte e a data da leitura.
+- Mapa: uma fonte oficial ligada pode ser a cor dos municípios, com faixas em número, total, origem e a mesma informação em lista. O link guarda a escolha. Sem fonte ligada, nada muda.
+- Ficha do município: as fontes oficiais ligadas aparecem uma por linha, agrupadas por assunto, com número, origem e data. O detalhe abre ao toque e diz o que o dado não prova. Desligadas, nada muda.
+- Radar, uso diário: título escrito pelo filtro, com parte da base e hora da leitura; filtros de quem, prazo, valor e situação sempre à vista; mapa que responde à pergunta, com rosto só de autor de emenda da lista; resumo do recorte em uma folha; emenda impedida com próxima ação, responsável e prazo; títulos salvos. Responsável, prazo e títulos ficam só no aparelho.
+- Radar: a hora de leitura de cada fonte agora é a de Brasília, como no topo da tela. Antes saía três horas adiantada.
+- Radar: programa vencido sai da lista na virada do dia; fonte que falha é relida em 30 minutos, sem esperar a leitura diária.
+- Radar: Portal da Transparência fora do ar aparece como falha, não mais como "0 itens"; visitas ao mesmo tempo não disparam mais várias leituras das fontes.
+- Ficha do município: saem os preços fixos antigos com o nome da CONAB. O que é da CONAB vem só do arquivo oficial, na seção dela.
+- Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. A tela avisa que é uso interno e que falta a resposta da CONAB sobre a licença. Ligado em produção em 27/12/2026, por decisão do Rafael.
+- Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. A tela avisa que é uso interno e que falta a resposta da CONAB sobre a licença. Desligado até decisão.
+- Tela da equipe: ao abrir uma compra pública, aparecem os itens, os arquivos do edital e, se houver, resultados, contratos e termos. Nome de pessoa física não é mostrado. Desligado por padrão, junto com as compras.
+- Tela da equipe: compras públicas do Tocantins que ainda recebem proposta, lidas do PNCP, no Radar e na ficha do município. Desligada por padrão.
+- Tela da equipe: camada de obras ligadas à CODEVASF, lidas do Obrasgov.br, com lista e ficha. Desligada por padrão.
+- Porto Nacional: código IBGE corrigido (1718204). As referências do PNCP passam a aparecer na ficha do município.
+- Telas recriadas com a identidade TrioVia: fundo claro, painel branco plano, mapa em um só tom, Space Grotesk nos títulos. O Radar ganhou tela própria com o mapa à vista, e o projeto fica em "Seu projeto fica de pé?".
+- Radar: camadas do mapa em um painel (cor, força da cor, autores ligados ou não) e tabela ordenável em telas largas.
+- Radar: fonte, data de referência e data de leitura em cada seção; página "De onde vêm os dados" com o estado de cada fonte, inclusive as que ainda não existem no app.
+- Ficha do município: crédito rural com ano, área, produtos e hora da leitura; preços do PNCP marcados como valor gravado. Uma fonte fora não derruba a ficha.
+- Ficha e tabela de municípios: nota CAPAG do Tesouro para as contas da prefeitura, com data-base, definição e limite. Desligada por padrão.
+- Ficha do município: crédito rural com ano, área, produtos e hora da leitura; preços da CONAB e do PNCP marcados como valor gravado. Uma fonte fora não derruba a ficha.
+- "E se…?" mostra controles e resultado lado a lado em telas largas.
 - Radar: programas do Transferegov que recebem propostas do Tocantins, com o dia final oficial; os prazos mais próximos aparecem primeiro.
+- Ficha do município: convênios e contratos de repasse da prefeitura no Transferegov, com situação, valor e pagamento. Desligado por padrão.
 - Radar: o endereço guarda a tela e pode ser compartilhado; busca única por município, programa, órgão e autor; ficha do município com trilha; prazos em 7, 30 e 60 dias; salvos só no aparelho; metodologia e limites.
 - Radar: mapa de investimento por município (valor ou quantidade de emendas) com lista ordenável, e autoria da emenda com foto oficial da Câmara ou iniciais.
 - Radar de Oportunidades começa pela conclusão: três números com definição e data-base, três passos, cartões com quem pode, valor, prazo e fonte, siglas traduzidas e lista de municípios com a mesma informação do mapa. O filtro de região passa a valer também para as oportunidades.
@@ -11,6 +35,10 @@
 - Tela inicial com a identidade da interface anterior (Capim Dourado /
   Jalapão): barra do governo, trançado, tipografia, passos e cartões.
 - "Acesso da equipe" abre direto no login.
+- Teste de paridade antigo × Flutter do mapa de dependências: blocos,
+  tipos e linhagem ("Explique este número") de cada KPI terminal batem com
+  o `upstream_subgraph` do motor antigo (`test/grafo_paridade_test.dart`,
+  `tests/test_flutter_grafo_paridade.py`).
 - Exportação do memorial de viabilidade em JSON estruturado e CSV
   ano a ano, determinística e testada, com o mesmo SHA-256 do memorial.
 - Estado/retomada atualizado: PR #131 mesclado, release v0.1.0, repo

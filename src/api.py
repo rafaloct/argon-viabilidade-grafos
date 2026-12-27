@@ -38,6 +38,13 @@ from src import (
     capex_extract,
     checklist_documental,
     coach,
+    commit_publicado,
+    codevasf_obras,
+    compartilhar,
+    pncp_compras,
+    pncp_detalhe,
+    conab_referencias,
+    fontes_oficiais,
     contextual_help,
     cost_reference,
     credit_review,
@@ -49,10 +56,14 @@ from src import (
     enrich,
     export_pacote,
     export_xlsx,
+    ficha_unica,
     fomento_sources,
+    fontes_saude,
     gdocs_export,
+    geo_camadas,
     guardrails,
     java_bridge,
+    log_seguro,
     mercadopago_checkout,
     numparse,
     opportunities,
@@ -68,6 +79,8 @@ from src import (
     sheet_sections,
     socioambiental,
     territorial,
+    tesouro_capag,
+    transferegov_convenios,
     whatsapp_collection,
 )
 from src.engine import (
@@ -107,12 +120,19 @@ def _warm_opportunities_feed() -> None:
 async def _lifespan(app: FastAPI):
     aws_bedrock.assert_guardrail_policy()
     threading.Thread(target=_warm_opportunities_feed, daemon=True).start()
+    conab_referencias.iniciar_agendamento()
     yield
 
 
+log_seguro.instalar()
+
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, lifespan=_lifespan)
 app.include_router(api_fco.router)
+app.include_router(transferegov_convenios.router)
 app.include_router(api_agro.router)
+app.include_router(ficha_unica.router)
+app.include_router(tesouro_capag.router)
+app.include_router(fontes_oficiais.router)
 
 
 # --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
@@ -128,7 +148,7 @@ async def _ai_rate_limit_middleware(request: Request, call_next):
     if request.method == "POST" and request.url.path.startswith("/ai/"):
         ip = request.client.host if request.client else ""
         if ip and not _rate_hit(_AI_RATE_IP, ip, _AI_RATE_LIMIT, _AI_RATE_WINDOW_S):
-            logger.warning("rate limit /ai excedido — ip=%s path=%s", ip, request.url.path)
+            logger.warning("rate limit /ai excedido — path=%s", request.url.path)
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Limite de requisições /ai excedido — tente novamente em instantes."},
@@ -228,26 +248,32 @@ def _legacy_index() -> HTMLResponse:
     if os.path.isfile(_STATIC_INDEX_FILE):
         try:
             with open(_STATIC_INDEX_FILE, "r", encoding="utf-8") as f:
-                return HTMLResponse(content=_render_version(f.read()))
+                return HTMLResponse(
+                    content=compartilhar.aplicar(
+                        _render_version(f.read()), *compartilhar.EQUIPE, "/equipe"
+                    )
+                )
         except Exception:
             pass
     return HTMLResponse(content=_INDEX_HTML)
 
 
 @app.get("/", response_class=HTMLResponse)
-def index() -> HTMLResponse:
+def index(municipio: str = "") -> HTMLResponse:
     flutter_index = os.path.join(_flutter_web_dir(), "index.html")
     if os.path.isfile(flutter_index):
         try:
             with open(flutter_index, "r", encoding="utf-8") as f:
                 # Endereço próprio por build: navegador e CDN guardavam fonte e
                 # código da versão anterior depois de um deploy.
+                pagina = f.read().replace(
+                    '<base href="/flutter/">',
+                    f'<base href="/flutter/{_versao_flutter_atual()}/">',
+                    1,
+                )
+                cartao = compartilhar.do_municipio(municipio) or compartilhar.INICIO
                 return HTMLResponse(
-                    content=f.read().replace(
-                        '<base href="/flutter/">',
-                        f'<base href="/flutter/{_versao_flutter_atual()}/">',
-                        1,
-                    ),
+                    content=compartilhar.aplicar(pagina, *cartao),
                     headers={"Cache-Control": "no-cache"},
                 )
         except Exception:
@@ -308,6 +334,13 @@ _MAPLIBRE_VENDOR_MIME = {
 }
 
 
+@app.get("/static/compartilhar.jpg")
+def static_compartilhar() -> FileResponse:
+    """Imagem do cartão de quem compartilha o link."""
+    return FileResponse(os.path.join(os.path.dirname(__file__), "static", "compartilhar.jpg"),
+                        media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/static/icons.svg")
 def static_icons_svg() -> Response:
     if os.path.isfile(_STATIC_ICONS_FILE):
@@ -318,6 +351,27 @@ def static_icons_svg() -> Response:
                 headers={"Cache-Control": "public, max-age=86400"},
             )
     raise HTTPException(status_code=404, detail="icons.svg não encontrado")
+
+
+# As fotos vêm no build do Flutter; fora da imagem, da pasta do próprio app.
+_FOTOS_PARLAMENTARES_DEV = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)), "apps", "desenvolve_to_flutter", "assets", "parlamentares"
+)
+
+
+@app.get("/static/parlamentares/{id_camara}.jpg")
+def static_foto_parlamentar(id_camara: int) -> FileResponse:
+    """Foto oficial da Câmara guardada no projeto, para a tela da equipe."""
+    build = os.path.join(_flutter_web_dir(), "assets", "assets", "parlamentares")
+    for pasta in (build, _FOTOS_PARLAMENTARES_DEV):
+        caminho = os.path.join(pasta, f"{id_camara}.jpg")
+        if os.path.isfile(caminho):
+            return FileResponse(
+                caminho,
+                media_type="image/jpeg",
+                headers={"Cache-Control": "public, max-age=86400"},
+            )
+    raise HTTPException(status_code=404, detail="Foto não encontrada")
 
 
 @app.get("/static/vendor/maplibre/{asset_name}")
@@ -561,6 +615,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "version": __version__,
+        "commit": commit_publicado.atual(),
         "db_configured": db.get_client() is not None,
         "feed": opportunities_feed.get_feed_status().get("fonte"),
         "uptime_s": int((datetime.now(timezone.utc) - _STARTED_AT).total_seconds()),
@@ -580,7 +635,12 @@ def vectors_tocantins_2045() -> dict:
 
 @app.get("/presets/to")
 def presets_to() -> dict:
-    return {"presets": presets_to_lib.PRESETS_TO, "fonte": presets_to_lib.BIBLIOTECA_VERSAO}
+    return {
+        "presets": presets_to_lib.com_referencias(),
+        "fonte": presets_to_lib.BIBLIOTECA_VERSAO,
+        # Diz à tela se vale oferecer a referência opcional, sem outro pedido.
+        "referencias_conab": conab_referencias.ativa(),
+    }
 
 
 @app.get("/precos/to")
@@ -2567,8 +2627,7 @@ def projects_collect_response(body: CollectResponseRequest, request: Request) ->
     token = os.environ.get("COLLECT_RESPONSE_TOKEN", "").strip()
     if token and request.headers.get("X-Collect-Token", "") != token:
         logger.warning(
-            "collect-response rejeitado — ip=%s project_id=%s",
-            request.client.host if request.client else "", body.project_id,
+            "collect-response rejeitado — project_id=%s", body.project_id,
         )
         raise HTTPException(status_code=403, detail="X-Collect-Token inválido ou ausente")
     client = db.get_client()
@@ -4110,6 +4169,15 @@ def territorial_opportunities(
     }
 
 
+@app.get("/territorial/fontes/saude")
+def territorial_fontes_saude(exigir: bool = False) -> JSONResponse:
+    """Situação de cada fonte pública. Com ``?exigir=true``, responde 503 se houver problema,
+    para um monitor externo avisar. Desligado por padrão."""
+    dados = fontes_saude.saude()
+    ruim = exigir and dados["ativa"] and not dados["em_ordem"]
+    return JSONResponse(dados, status_code=503 if ruim else 200, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/territorial/opportunities/status")
 def territorial_opportunities_status() -> dict:
     """Status das fontes live de oportunidades (Transferegov, Portal da
@@ -4194,6 +4262,47 @@ def territorial_fomento_sources(
     }
 
 
+@app.get("/territorial/codevasf")
+def territorial_codevasf() -> dict:
+    """Obras ligadas à CODEVASF no Tocantins (Obrasgov.br). Só lê a cópia guardada."""
+    return codevasf_obras.consultar()
+
+
+@app.get("/territorial/compras-abertas")
+def territorial_compras_abertas() -> dict:
+    """Compras públicas do Tocantins que ainda recebem proposta (PNCP). Só lê a cópia guardada."""
+    return pncp_compras.consultar()
+
+
+@app.get("/territorial/compras-abertas/detalhe")
+def territorial_compra_detalhe(id: str = Query(max_length=40)) -> dict:
+    """Itens, arquivos, resultados, contratos e termos de uma compra aberta, lidos do PNCP na hora."""
+    detalhe = pncp_detalhe.consultar(id)
+    if detalhe is None:
+        raise HTTPException(status_code=404, detail="Compra não encontrada entre as que recebem proposta.")
+    return detalhe
+@app.get("/territorial/geo/camadas")
+def territorial_geo_camadas() -> dict:
+    """Camadas do mapa em blocos: origem, licença, situação e endereço. Desligado por padrão."""
+    return geo_camadas.catalogo()
+
+
+@app.get("/territorial/geo/{camada}/{z}/{x}/{y}.mvt")
+def territorial_geo_bloco(request: Request, camada: str, z: int, x: int, y: int, v: str = "") -> Response:
+    try:
+        corpo, cabecalhos = geo_camadas.bloco(camada, z, x, y, v)
+    except geo_camadas.SemCamada:
+        raise HTTPException(status_code=404, detail="Camada não encontrada.")
+    except geo_camadas.SemDado:
+        raise HTTPException(status_code=503, detail="Camada sem leitura disponível no momento.",
+                            headers={"Retry-After": "300", "Cache-Control": "no-store"})
+    except geo_camadas.BlocoGrande:
+        raise HTTPException(status_code=413, detail="Aproxime o mapa para ver esta camada.")
+    if cabecalhos["ETag"] in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=cabecalhos)
+    return Response(corpo, status_code=200 if corpo else 204, media_type=geo_camadas.TIPO, headers=cabecalhos)
+
+
 @app.get("/territorial/municipalities/{name}/credito-rural")
 def territorial_municipality_credito_rural(
     name: str,
@@ -4230,6 +4339,15 @@ def territorial_municipality_credito_rural(
             "stale_cache": False,
             "erro": str(exc),
         }
+
+
+@app.get("/territorial/municipalities/{name}/conab")
+def territorial_municipality_conab(name: str) -> dict:
+    """Preço ao produtor, custo de produção e safra da CONAB (docs/CONAB_FONTES.md)."""
+    profile = territorial.get_municipality_profile(name)
+    if profile is None:
+        raise HTTPException(status_code=404, detail=f"Município '{name}' não encontrado no Tocantins.")
+    return {"municipio": profile["nome"], **conab_referencias.consultar(profile.get("codigo_ibge"))}
 
 
 @app.get("/territorial/planos-acao/{id_plano_acao}/execucao")

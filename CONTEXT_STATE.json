@@ -109,7 +109,8 @@
   "M187_FILA_SOCIO01_PRECHECK_GRUPOS_ECONOMICOS_COOPERATIVAS_ROB_RABAP",
   "M188_FILA_EXTR01_EXTRACAO_CONFIANCA_REPAIR_EXTENSO",
   "M189_FILA_EFNO01_PACOTE_EFNO_CHECKLIST_COPIA_CAMPO_A_CAMPO",
-  "M190_FILA_NARR01_SLOT_FILLING_DAG_E_VERIFICADOR_NUMERICO_POS_RENDER"
+  "M190_FILA_NARR01_SLOT_FILLING_DAG_E_VERIFICADOR_NUMERICO_POS_RENDER",
+  "M191_RECRIACAO_TELAS_TRIOVIA_E_PROVENIENCIA"
  ],
  "active_milestone": "ALL_PLANNED_MILESTONES_DELIVERED_AND_VERIFIED",
  "planned_milestones": [],
@@ -1370,5 +1371,12 @@
   "pr": 109,
   "merge_squash": "2b4186b",
   "staging_prod_verificados": "staging /health 200 + producao /health 200 pos-merge; corpus/harness nao alteram runtime (tests/+scripts/+docs) — gate Java do CI (amostra 124 casos via manifesto) verde pre-merge"
+ },
+ "recriacao_telas_triovia": {
+  "status": "draft_pr",
+  "base": "main 4ce6ae8",
+  "escopo": "App Flutter e tela da equipe recriados com a identidade TrioVia; fontes com data e lacunas declaradas. Substitui o PR #157. Sem merge e sem deploy.",
+  "figma": "https://www.figma.com/design/CCeUYJnZHyIwGRbcNtN2KU",
+  "documento": "docs/design/RECRIACAO-TELAS-2026-12.md"
  }
 }

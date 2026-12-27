@@ -110,12 +110,12 @@ def test_sprite_inline_e_helper_js_presentes(html: str):
 
 
 def test_design_tokens_elevados_e_paleta_preservada(html: str):
-    # Paleta oficial Tocantins 2045 preservada
+    # Paleta TrioVia (triovia.org/identidade-visual), a mesma do app público
     for token in (
-        "--bg-cerrado-papel: #FBF9F1",
-        "--brand-topbar-terra: #2C1D14",
-        "--accent-capim-dourado: #D49B2A",
-        "--accent-vereda-verde: #1B4D4F",
+        "--bg-cerrado-papel: #E8F0EF",
+        "--brand-topbar-terra: #141E22",
+        "--accent-capim-dourado: #F5B83D",
+        "--accent-vereda-verde: #0B4F59",
     ):
         assert token in html, f"token oficial perdido: {token}"
     # Tokens elevados (Taste Skill)

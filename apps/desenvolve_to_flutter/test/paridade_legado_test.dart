@@ -42,7 +42,8 @@ bool _corrigido(String id, double n, Map<String, dynamic> r) {
   // F11: VaR com quantil interpolado difere do truncado da gravação antiga.
   if (id == 'mcResults') return true;
   // F08: texto da cesta heurística não afirma mais Anexo I/item/NCM.
-  if (id == 'statementViewReforma' && (n == 19 || n == 2.01 || n == 2.1 || n == 200003 || n == 200)) {
+  if (id == 'statementViewReforma' &&
+      (n == 19 || n == 2.01 || n == 2.1 || n == 200003 || n == 200)) {
     return true;
   }
   return id == 'trilhaKpis' &&
@@ -188,7 +189,12 @@ void main() {
           final falta = {
             for (final t in antes)
               for (final n in numeros(t))
-                if (!tem.contains(n) && !_corrigido(id, n, r)) '$n em "$t"',
+                // Linha zerada do ICMS e base CIAP inexistente viraram frase.
+                if (!(id == 'statementViewICMS' &&
+                        (n == 0 || t.contains('1/48'))) &&
+                    !tem.contains(n) &&
+                    !_corrigido(id, n, r))
+                  '$n em "$t"',
           };
           expect(falta, isEmpty, reason: agora.join(' | '));
 

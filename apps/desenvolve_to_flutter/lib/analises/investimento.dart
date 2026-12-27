@@ -24,6 +24,16 @@ class InvestimentoMunicipio {
   int get quantidade => emendas.length;
 }
 
+/// Um autor em um município. O marcador do mapa soma os do mesmo município.
+class ParInvestimento {
+  ParInvestimento(this.autor, this.municipio);
+
+  final String autor;
+  final String municipio;
+  var valor = 0.0;
+  var quantidade = 0;
+}
+
 double _soma(Iterable<Map<String, dynamic>> l, String campo) => l.fold(
   0,
   (t, o) =>
@@ -72,6 +82,23 @@ class Investimento {
 
   Iterable<Map<String, dynamic>> get contadas =>
       comEmenda.expand((m) => m.emendas);
+
+  /// Autores por município, só com o que entra na conta do mapa.
+  late final List<ParInvestimento> pares = () {
+    final r = <String, ParInvestimento>{};
+    for (final m in comEmenda) {
+      for (final o in m.emendas) {
+        final autor = autorEmenda(o);
+        r.putIfAbsent(
+            '${semAcento(m.nome)}|${semAcento(autor)}',
+            () => ParInvestimento(fotoDoAutor(autor)?.nome ?? autor, m.nome),
+          )
+          ..valor += numero(o['valor_global']) ?? 0
+          ..quantidade += 1;
+      }
+    }
+    return r.values.toList();
+  }();
 
   int get impedidas => _por.values.fold(0, (t, m) => t + m.impedidas.length);
 
