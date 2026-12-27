@@ -89,7 +89,7 @@ void main() {
       await abrir({'oportunidade': 'semfonte'});
       expect(find.text('Valor a confirmar'), findsOneWidget);
       expect(find.textContaining('O cadastro cita'), findsOneWidget);
-      expect(find.textContaining('3,4 bi'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'3,4\sbi')), findsOneWidget);
       await abrir({'lista': 'procurar'});
       expect(find.text('A confirmar'), findsOneWidget);
       expect(find.textContaining('Valor: Região Norte'), findsOneWidget);
