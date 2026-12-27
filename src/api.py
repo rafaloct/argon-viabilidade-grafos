@@ -55,6 +55,7 @@ from src import (
     enrich,
     export_pacote,
     export_xlsx,
+    ficha_unica,
     fomento_sources,
     fontes_saude,
     gdocs_export,
@@ -128,6 +129,7 @@ app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, 
 app.include_router(api_fco.router)
 app.include_router(transferegov_convenios.router)
 app.include_router(api_agro.router)
+app.include_router(ficha_unica.router)
 app.include_router(tesouro_capag.router)
 app.include_router(fontes_oficiais.router)
 
