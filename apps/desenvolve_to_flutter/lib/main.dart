@@ -127,6 +127,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
   final _resultadoKey = GlobalKey();
 
   List<Map<String, dynamic>> _modelos = const [];
+  var _temConab = false;
   Calculo? _calculo;
   Map<String, dynamic>? _previa;
   String? _erro;
@@ -154,7 +155,10 @@ class _TrilhaPageState extends State<TrilhaPage> {
     try {
       final d = await _motor.ler('/presets/to');
       if (!mounted) return;
-      setState(() => _modelos = lista(d['presets']).map(mapa).toList());
+      setState(() {
+        _modelos = lista(d['presets']).map(mapa).toList();
+        _temConab = d['referencias_conab'] == true;
+      });
     } on Object {
       // Sem os modelos o formulário continua completo; a lista só não aparece.
     }
@@ -457,6 +461,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
           formulario: _formulario,
           modelos: _modelos,
           aoMudar: _mudou,
+          lerConab: _temConab ? _motor.ler : null,
         ),
         const SizedBox(height: 20),
         CaixaContexto(
