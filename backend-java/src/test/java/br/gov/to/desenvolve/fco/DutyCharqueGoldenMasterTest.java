@@ -453,10 +453,10 @@ public class DutyCharqueGoldenMasterTest {
             "receita_-10pct", "capex_+15pct", "mp_+10pct", "rampup_atrasado");
 
         Object[][] esperado = {
-            // nome, vpl_liquido_rs, tir_pct, payback_descontado_anos, viavel
-            {"receita_-10pct", "-257129.00", "-12.52", "6.00", false},
+            // nome, vpl_liquido_rs, tir_pct, payback_descontado_anos (null = não recupera, BL-06), viavel
+            {"receita_-10pct", "-257129.00", "-12.52", null, false},
             {"capex_+15pct",   "358127.13",  "36.53",  "3.30", true},
-            {"mp_+10pct",      "-114948.56", "2.32",   "6.00", false},
+            {"mp_+10pct",      "-114948.56", "2.32",   null, false},
             {"rampup_atrasado","104418.73",  "18.95",  "5.18", true},
         };
         for (Object[] e : esperado) {
@@ -465,7 +465,11 @@ public class DutyCharqueGoldenMasterTest {
             FcoKpiDtos.CenarioEstresseDto c = (FcoKpiDtos.CenarioEstresseDto) cenario;
             assertRs(c.vplLiquidoRs(), (String) e[1]);
             assertRs(c.tirPct(), (String) e[2]);
-            assertRs(c.paybackDescontadoAnos(), (String) e[3]);
+            if (e[3] == null) {
+                assertThat(c.paybackDescontadoAnos()).as("%s payback", e[0]).isNull();
+            } else {
+                assertRs(c.paybackDescontadoAnos(), (String) e[3]);
+            }
             assertThat(c.viavel()).as("%s viavel", e[0]).isEqualTo(e[4]);
         }
 
