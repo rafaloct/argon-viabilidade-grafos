@@ -38,6 +38,7 @@ from src import (
     capex_extract,
     checklist_documental,
     coach,
+    commit_publicado,
     codevasf_obras,
     pncp_compras,
     contextual_help,
@@ -584,6 +585,7 @@ def health() -> dict:
     return {
         "status": "ok",
         "version": __version__,
+        "commit": commit_publicado.atual(),
         "db_configured": db.get_client() is not None,
         "feed": opportunities_feed.get_feed_status().get("fonte"),
         "uptime_s": int((datetime.now(timezone.utc) - _STARTED_AT).total_seconds()),
