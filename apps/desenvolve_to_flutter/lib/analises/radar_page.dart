@@ -15,6 +15,7 @@ import 'campos.dart';
 import 'capag.dart';
 import 'conab.dart';
 import 'conab_view.dart';
+import 'convenios.dart';
 import 'filtro_fixo.dart';
 import 'folha_recorte.dart';
 import 'fontes.dart';
@@ -1841,6 +1842,12 @@ class _RadarPageState extends State<RadarPage> {
             const SizedBox(height: 18),
             _secao('Dados por fonte'),
             _pedir(
+              '$rota/convenios',
+              ConveniosView.new,
+              'Convênios da prefeitura',
+              ler: (r) => lerConvenios(widget.ler, widget.esquecer, r),
+            ),
+            _pedir(
               '$rota/credito-rural',
               CreditoRuralView.new,
               'Crédito rural',
@@ -1903,10 +1910,11 @@ class _RadarPageState extends State<RadarPage> {
   Widget _pedir(
     String rota,
     Widget Function(Map<String, dynamic>) f,
-    String nome,
-  ) => Carregando(
+    String nome, {
+    Future<Map<String, dynamic>> Function(String)? ler,
+  }) => Carregando(
     key: ValueKey(rota),
-    pedir: () => widget.ler(rota),
+    pedir: () => (ler ?? widget.ler)(rota),
     esquecer: () => widget.esquecer(rota),
     aguarde: 'Lendo: $nome…',
     falha: '$nome não carregou. ',

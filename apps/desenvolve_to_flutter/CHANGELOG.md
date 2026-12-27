@@ -18,6 +18,7 @@
 - Ficha do município: crédito rural com ano, área, produtos e hora da leitura; preços da CONAB e do PNCP marcados como valor gravado. Uma fonte fora não derruba a ficha.
 - "E se…?" mostra controles e resultado lado a lado em telas largas.
 - Radar: programas do Transferegov que recebem propostas do Tocantins, com o dia final oficial; os prazos mais próximos aparecem primeiro.
+- Ficha do município: convênios e contratos de repasse da prefeitura no Transferegov, com situação, valor e pagamento. Desligado por padrão.
 - Radar: o endereço guarda a tela e pode ser compartilhado; busca única por município, programa, órgão e autor; ficha do município com trilha; prazos em 7, 30 e 60 dias; salvos só no aparelho; metodologia e limites.
 - Radar: mapa de investimento por município (valor ou quantidade de emendas) com lista ordenável, e autoria da emenda com foto oficial da Câmara ou iniciais.
 - Radar de Oportunidades começa pela conclusão: três números com definição e data-base, três passos, cartões com quem pode, valor, prazo e fonte, siglas traduzidas e lista de municípios com a mesma informação do mapa. O filtro de região passa a valer também para as oportunidades.

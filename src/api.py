@@ -74,6 +74,7 @@ from src import (
     socioambiental,
     territorial,
     tesouro_capag,
+    transferegov_convenios,
     whatsapp_collection,
 )
 from src.engine import (
@@ -119,6 +120,7 @@ async def _lifespan(app: FastAPI):
 
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, lifespan=_lifespan)
 app.include_router(api_fco.router)
+app.include_router(transferegov_convenios.router)
 app.include_router(api_agro.router)
 app.include_router(tesouro_capag.router)
 app.include_router(fontes_oficiais.router)
