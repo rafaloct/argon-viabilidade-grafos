@@ -2,10 +2,10 @@
 
 Conjunto "Desembolsos Mensais" (dadosabertos.bndes.gov.br, licença ODbL), conferido em 27/12/2026.
 O arquivo não traz nome nem documento de quem recebeu. A consulta pela API do portal para em
-800.000 linhas: não serve para somar. Por isso lê-se o CSV inteiro (770 MB) e confere-se cada ano
-com o arquivo oficial "Por UF", em milhões de reais.
+800.000 linhas: não serve para somar. Por isso lê-se o CSV inteiro (770 MB), sem gravar em disco, e
+confere-se cada ano com o arquivo oficial "Por UF", em milhões de reais.
 
-Baixe os dois CSV do portal e rode:
+Rodar: ``python -m scripts.fontes.bndes``. Com os dois CSV já baixados:
 ``python -m scripts.fontes.bndes desembolsos-mensais.csv por-uf.csv``
 """
 
@@ -14,11 +14,18 @@ from __future__ import annotations
 import csv
 import sys
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from decimal import Decimal
+
+import httpx
 
 from scripts.fontes import comum
 
+PORTAL = "https://dadosabertos.bndes.gov.br/api/3/action/resource_show"
+RECURSOS = {   # id do recurso no portal: nome que ele deve ter
+    "179950b8-b504-4cc7-b0db-9c9eed99e9ba": "Desembolsos Mensais",
+    "51094971-4f4f-4c43-9912-3b2f1c9c60ed": "Por UF - Desembolsos",
+}
 SEM_MUNICIPIO = "9999998"   # a fonte escreve "DIVERSOS"
 CAMPOS = {"ano", "mes", "uf", "municipio_codigo", "desembolsos_reais"}
 MESES = ("janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro").split()
@@ -83,7 +90,29 @@ def montar(mensais: Iterable[str], por_uf: Iterable[str]) -> dict:
     }
 
 
+def endereco(ident: str) -> str:
+    """O link atual do CSV, dito pelo próprio portal."""
+    r = comum.pedir(PORTAL, {"id": ident})["result"]
+    if r["name"].strip() != RECURSOS[ident]:
+        raise ValueError(f"o recurso mudou de nome: {r['name']!r}")
+    if not r["url"].startswith("https://dadosabertos.bndes.gov.br/"):
+        raise ValueError("o arquivo saiu do portal do BNDES")
+    return r["url"]
+
+
+def linhas(url: str) -> Iterator[str]:
+    """As linhas do CSV enquanto chegam. Conexão que cai no meio é erro de rede, não arquivo curto."""
+    with httpx.stream("GET", url, timeout=120, follow_redirects=True) as r:
+        r.raise_for_status()
+        r.encoding = "utf-8-sig"
+        yield from r.iter_lines()
+
+
 def main() -> None:
+    if not sys.argv[1:]:
+        mensal, uf = RECURSOS
+        print(comum.gravar(montar(linhas(endereco(mensal)), linhas(endereco(uf)))))
+        return
     mensais, por_uf = sys.argv[1:]
     with open(mensais, encoding="utf-8-sig", errors="replace", newline="") as a, \
          open(por_uf, encoding="utf-8-sig", errors="replace", newline="") as b:

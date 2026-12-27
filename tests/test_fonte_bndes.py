@@ -1,5 +1,6 @@
 """Desembolsos do BNDES por município. Dados sintéticos; nenhuma ida à rede."""
 
+import httpx
 import pytest
 
 from scripts.fontes import bndes
@@ -44,3 +45,25 @@ def test_arquivo_ruim_e_erro(linhas):
 def test_coluna_que_mudou_e_erro():
     with pytest.raises(ValueError):
         bndes.montar(["ano;mes;valor", "2026;9;1"], UF)
+
+
+def test_le_direto_do_portal(monkeypatch, tmp_path):
+    ids = list(bndes.RECURSOS)
+    csvs = {f"https://dadosabertos.bndes.gov.br/{i}.csv": c for i, c in zip(ids, (mensal(*BOM), UF))}
+    monkeypatch.setattr(bndes.comum, "pedir", lambda url, p: {"result": {
+        "name": bndes.RECURSOS[p["id"]], "url": f"https://dadosabertos.bndes.gov.br/{p['id']}.csv"}})
+    rede = httpx.MockTransport(lambda r: httpx.Response(200, content="\ufeff".encode() + "\r\n".join(csvs[str(r.url)]).encode()))
+    monkeypatch.setattr(bndes.httpx, "stream", lambda m, u, **k: httpx.Client(transport=rede).stream(m, u))
+    monkeypatch.setattr(fontes_oficiais, "PASTA", tmp_path)
+    monkeypatch.setattr(bndes.sys, "argv", ["bndes"])
+    bndes.main()
+    assert '"1721000"' in (tmp_path / "bndes.json").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("troca", [{"name": "Outro arquivo"}, {"url": "https://exemplo.com/x.csv"}])
+def test_recurso_trocado_no_portal_e_erro(monkeypatch, troca):
+    ident = next(iter(bndes.RECURSOS))
+    bom = {"name": bndes.RECURSOS[ident], "url": "https://dadosabertos.bndes.gov.br/x.csv"}
+    monkeypatch.setattr(bndes.comum, "pedir", lambda url, p: {"result": bom | troca})
+    with pytest.raises(ValueError):
+        bndes.endereco(ident)
