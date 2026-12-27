@@ -2032,7 +2032,15 @@ class FinancialViabilityDAG:
         servico_divida_previa = endiv_scr["resumo"]["servico_anual_total_rs"]
         deducao_scr_ativa = bool(endiv_scr["deduzir_divida_previa_cfads"])
 
-        ebitda = [lucro_bruto[t] - (desp_comerciais[t] + desp_adm[t]) for t in range(n_years)]
+        # BL-04: cpv_total já inclui depreciacao, logo (lucro_bruto - desp_com - desp_adm)
+        # corresponde ao EBIT/LAJIR, enquanto o EBITDA/LAJIDA real soma depreciacao de volta.
+        # Mantemos a variável `ebitda` (e a chave legada `ebitda_lajida_rs`) como EBIT por
+        # compatibilidade com os testes Golden Master e o corpus Strangler até aprovação de
+        # produto para virada do default; expomos `ebit_lajir_rs` e `ebitda_lajida_real_rs`
+        # explicitamente em `dre_detalhada`.
+        ebit_lajir = [lucro_bruto[t] - (desp_comerciais[t] + desp_adm[t]) for t in range(n_years)]
+        ebitda_real = [ebit_lajir[t] + depreciacao[t] for t in range(n_years)]
+        ebitda = list(ebit_lajir)
         servico_divida = [amortizacao[t] + juros_fin[t] for t in range(n_years)]
         self._add_node("ebitda", ebitda, ["lucro_bruto", "desp_comerciais", "desp_adm"])
         self._add_node("servico_divida", servico_divida, ["amortizacao_anual", "juros_financiamento_anual"])
@@ -2525,7 +2533,10 @@ class FinancialViabilityDAG:
             "custo_produtos_vendidos_rs": [mq(x, 2) for x in cpv_total],
             "lucro_bruto_rs": [mq(x, 2) for x in lucro_bruto],
             "despesas_operacionais_rs": [mq(x, 2) for x in desp_operacionais],
+            "lucro_operacional_liquido_rs": [mq(x, 2) for x in lucro_op_liquido],
+            "ebit_lajir_rs": [mq(x, 2) for x in ebit_lajir],
             "ebitda_lajida_rs": [mq(x, 2) for x in ebitda],
+            "ebitda_lajida_real_rs": [mq(x, 2) for x in ebitda_real],
             "depreciacao_fiscal_rs": [mq(x, 2) for x in depreciacao],
             "juros_financiamento_fno_rs": [mq(x, 2) for x in juros_fin],
             "csll_rs": [mq(x, 2) for x in csll],

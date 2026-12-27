@@ -609,4 +609,21 @@ public class DutyCharqueGoldenMasterTest {
         // Diferimento de 1 ano melhora VPL frente à convenção de competência no próprio ano
         assertThat(opt.vplLiquido()).isGreaterThan(base.vplLiquido());
     }
+
+    @Test
+    @DisplayName("BL-04: dre_detalhada expõe ebit_lajir_rs e ebitda_lajida_real_rs (EBIT + depreciação)")
+    void bl04DreExpoeEbitEEbitdaReal() {
+        FcoCalculationResult base = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
+        FcoKpiDtos.DreDetalhadaDto dre = base.dreDetalhada();
+
+        // Compatibilidade Golden Master preservada em ebitda_lajida_rs (= EBIT)
+        assertRs(dre.ebitdaLajidaRs().get(0), "212090.98");
+        assertRs(dre.ebitLajirRs().get(0), "212090.98");
+        assertRs(dre.ebitdaLajidaRealRs().get(0), "226128.60");
+        for (int i = 0; i < 6; i++) {
+            BigDecimal esperado = dre.ebitLajirRs().get(i).add(dre.depreciacaoFiscalRs().get(i));
+            assertThat(dre.ebitdaLajidaRealRs().get(i).subtract(esperado).abs())
+                .isLessThanOrEqualTo(new BigDecimal("0.02"));
+        }
+    }
 }

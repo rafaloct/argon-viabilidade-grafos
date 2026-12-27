@@ -1879,9 +1879,14 @@ public class FcoCalculationEngineService {
             r2(terreno), r2(usosTotais.subtract(terreno, MC)),
             r2(terreno), r2(fontesTotais.subtract(terreno, MC)));
 
+        List<BigDecimal> ebitdaRealList = new ArrayList<>();
+        for (int i = 0; i < nYears; i++) {
+            ebitdaRealList.add(ebitdaList.get(i).add(depreciacao, MC));
+        }
         FcoKpiDtos.DreDetalhadaDto dreDetalhada = new FcoKpiDtos.DreDetalhadaDto(
             anos, round2(rob), round2(deducoesList), round2(rolList), round2(cpvList),
-            round2(lucroBrutoList), round2(despOperList), round2(ebitdaList),
+            round2(lucroBrutoList), round2(despOperList), round2(lucroOpLiqList),
+            round2(ebitdaList), round2(ebitdaList), round2(ebitdaRealList),
             round2(replicate(depreciacao, nYears)), round2(jurosFco),
             round2(csllList), round2(irpjList), round2(lucroLiquidoList));
 
