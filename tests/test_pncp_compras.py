@@ -67,6 +67,30 @@ def test_coleta_le_todas_as_paginas_so_do_tocantins(monkeypatch):
     assert (r["situacao"], len(r["compras"]), r["desatualizada"]) == ("pronta", 120, False)
 
 
+def test_resposta_204_na_primeira_pagina_e_lista_vazia(monkeypatch):
+    monkeypatch.setattr(P, "_transporte", httpx.MockTransport(lambda r: httpx.Response(204)))
+    assert P.copia.atualizar() is True
+    r = ligar(monkeypatch)
+    assert (r["situacao"], r["compras"]) == ("pronta", [])
+
+
+def test_resposta_204_no_meio_mantem_a_copia_anterior(monkeypatch):
+    monkeypatch.setattr(P, "_transporte", fonte([compra(1)]))
+    assert P.copia.atualizar() is True
+    completa = fonte([compra(n) for n in range(1, 121)])
+    monkeypatch.setattr(P, "_transporte", httpx.MockTransport(
+        lambda r: httpx.Response(204) if r.url.params["pagina"] == "2" else completa.handler(r)))
+    assert P.copia.atualizar() is False
+    assert [c["id"] for c in ligar(monkeypatch)["compras"]] == [compra(1)["numeroControlePNCP"]]
+
+
+def test_compra_repetida_entre_paginas_entra_uma_vez(monkeypatch):
+    lista = [compra(n) for n in range(1, 120)] + [compra(1)]
+    monkeypatch.setattr(P, "_transporte", fonte(lista))
+    assert P.copia.atualizar() is True
+    assert len(ligar(monkeypatch)["compras"]) == 119
+
+
 @pytest.mark.parametrize("situacao", [2, 3, 4])
 def test_revogada_anulada_e_suspensa_ficam_fora(situacao):
     assert P.montar_compra(compra(situacaoCompraId=situacao), CODIGOS) is None

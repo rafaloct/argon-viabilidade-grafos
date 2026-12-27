@@ -84,19 +84,24 @@ def coletar() -> dict:
     unicas: dict[str, dict] = {}
     with httpx.Client(timeout=TIMEOUT_S, transport=_transporte) as cliente:
         pagina = total = 1
+        registros = 0
         while pagina <= total:
             r = cliente.get(f"{BASE_URL}/v1/contratacoes/proposta", params={
                 "uf": "TO", "dataFinal": limite.strftime("%Y%m%d"), "pagina": pagina, "tamanhoPagina": PAGINA})
             r.raise_for_status()
+            if r.status_code == 204:      # sem conteúdo: vazio de verdade só na primeira página
+                if pagina > 1:
+                    raise ValueError("PNCP: página do meio veio vazia")
+                break
             corpo = r.json()
-            total = corpo["totalPaginas"]
+            total, registros = corpo["totalPaginas"], corpo["totalRegistros"]
             if total > MAX_PAGINAS or (pagina < total and len(corpo["data"]) != PAGINA):
                 raise ValueError("PNCP: página incompleta ou resposta maior que o esperado")
             unicas |= {c["numeroControlePNCP"]: c for c in corpo["data"]}
             pagina += 1
     # A lista muda enquanto é lida: aceita diferença de até 1%.
-    if len(unicas) < corpo["totalRegistros"] * 0.99:
-        raise ValueError(f"PNCP: vieram {len(unicas)} de {corpo['totalRegistros']}")
+    if len(unicas) < registros * 0.99:
+        raise ValueError(f"PNCP: vieram {len(unicas)} de {registros}")
     compras = [x for x in (montar_compra(c, por_codigo) for c in unicas.values()) if x]
     compras.sort(key=lambda x: (x["encerra_em"], x["id"]))
     return {"versao": 1, "coletado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"), "compras": compras}
