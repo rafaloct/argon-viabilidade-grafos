@@ -494,7 +494,7 @@ class ExplicacaoInvestimento extends StatelessWidget {
               'Nenhuma informa obra entregue.',
           if (dataBase case final d?)
             'Data-base: ${dataHora(d)}, horário de Brasília.',
-          'Este mapa usa a base inteira: os filtros não mudam os valores.',
+          'O mapa e a lista usam o mesmo recorte: os filtros mudam os dois.',
         ].join('\n'),
         titulo: 'O que este mapa mostra',
       ),

@@ -28,6 +28,11 @@ class ResumoRadarView extends StatelessWidget {
         child: Text('Radar de Oportunidades', style: titulo(28, altura: 1.2)),
       ),
       const SizedBox(height: 10),
+      Text(
+        'Números da base inteira. Os filtros da tela não mudam esta parte.',
+        style: sans(13, altura: 1.5),
+      ),
+      const SizedBox(height: 10),
       CaixaContexto(child: _conclusao()),
       const SizedBox(height: 18),
       LayoutBuilder(
