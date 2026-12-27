@@ -40,6 +40,8 @@ from src import (
     coach,
     commit_publicado,
     codevasf_obras,
+    pncp_compras,
+    pncp_detalhe,
     conab_referencias,
     fontes_oficiais,
     contextual_help,
@@ -64,7 +66,6 @@ from src import (
     opportunities,
     opportunities_feed,
     plain_language,
-    pncp_compras,
     precos_base_to as precos_base_to_lib,
     presentations,
     presets_to as presets_to_lib,
@@ -75,6 +76,8 @@ from src import (
     sheet_sections,
     socioambiental,
     territorial,
+    tesouro_capag,
+    transferegov_convenios,
     whatsapp_collection,
 )
 from src.engine import (
@@ -122,7 +125,9 @@ log_seguro.instalar()
 
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, lifespan=_lifespan)
 app.include_router(api_fco.router)
+app.include_router(transferegov_convenios.router)
 app.include_router(api_agro.router)
+app.include_router(tesouro_capag.router)
 app.include_router(fontes_oficiais.router)
 
 
@@ -4250,6 +4255,15 @@ def territorial_codevasf() -> dict:
 def territorial_compras_abertas() -> dict:
     """Compras públicas do Tocantins que ainda recebem proposta (PNCP). Só lê a cópia guardada."""
     return pncp_compras.consultar()
+
+
+@app.get("/territorial/compras-abertas/detalhe")
+def territorial_compra_detalhe(id: str = Query(max_length=40)) -> dict:
+    """Itens, arquivos, resultados, contratos e termos de uma compra aberta, lidos do PNCP na hora."""
+    detalhe = pncp_detalhe.consultar(id)
+    if detalhe is None:
+        raise HTTPException(status_code=404, detail="Compra não encontrada entre as que recebem proposta.")
+    return detalhe
 
 
 @app.get("/territorial/municipalities/{name}/credito-rural")
