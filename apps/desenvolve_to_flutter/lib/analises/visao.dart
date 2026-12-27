@@ -17,8 +17,20 @@ const ordensLista = {
   'quantidade': 'Mais emendas',
 };
 
+/// O que o painel lista, na ordem das abas.
+const listasRadar = {
+  'procurar': 'Procurar',
+  'emendas': 'Emendas',
+  'impedidas': 'Impedidas',
+  'diario': 'Diário',
+  'municipios': 'Municípios',
+  'autores': 'Autores',
+};
+
 class VisaoRadar {
   const VisaoRadar({
+    this.lista = 'procurar',
+    this.tabela = false,
     this.regiao = '',
     this.vocacao = '',
     this.categoria = '',
@@ -30,6 +42,7 @@ class VisaoRadar {
     this.ordem = 'nome',
     this.municipio = '',
     this.oportunidade = '',
+    this.fontes = false,
   });
 
   /// Endereço adulterado ou antigo cai no padrão, sem quebrar a tela.
@@ -42,6 +55,8 @@ class VisaoRadar {
     String entre(String k, Iterable<String> aceitos) =>
         aceitos.contains(ler(k)) ? ler(k) : aceitos.first;
     return VisaoRadar(
+      lista: entre('lista', listasRadar.keys),
+      tabela: ler('ver') == 'tabela',
       regiao: ler('regiao'),
       vocacao: ler('vocacao'),
       categoria: ler('categoria'),
@@ -53,9 +68,14 @@ class VisaoRadar {
       ordem: entre('ordem', ordensLista.keys),
       municipio: ler('municipio'),
       oportunidade: ler('oportunidade'),
+      fontes: ler('ver') == 'fontes',
     );
   }
 
+  final String lista;
+
+  /// Tabela larga no lugar do mapa.
+  final bool tabela;
   final String regiao;
   final String vocacao;
   final String categoria;
@@ -68,12 +88,25 @@ class VisaoRadar {
   final String municipio;
   final String oportunidade;
 
+  /// De onde vêm os dados.
+  final bool fontes;
+
   /// Só o que difere do padrão, para o link ficar curto.
   Map<String, String> get endereco {
     const p = VisaoRadar();
     return {
       'aba': 'municipios',
       for (final (k, v, padrao) in [
+        ('lista', lista, p.lista),
+        (
+          'ver',
+          fontes
+              ? 'fontes'
+              : tabela
+              ? 'tabela'
+              : '',
+          '',
+        ),
         ('regiao', regiao, p.regiao),
         ('vocacao', vocacao, p.vocacao),
         ('categoria', categoria, p.categoria),
@@ -91,11 +124,17 @@ class VisaoRadar {
   }
 
   bool get filtrada =>
-      [regiao, vocacao, categoria, busca, orgao, autor].any((v) => v != '');
+      [regiao, vocacao, categoria, busca, orgao].any((v) => v != '');
 
-  bool get aberta => municipio.isNotEmpty || oportunidade.isNotEmpty;
+  bool get aberta =>
+      fontes ||
+      municipio.isNotEmpty ||
+      oportunidade.isNotEmpty ||
+      autor.isNotEmpty;
 
   VisaoRadar com({
+    String? lista,
+    bool? tabela,
     String? regiao,
     String? vocacao,
     String? categoria,
@@ -107,7 +146,10 @@ class VisaoRadar {
     String? ordem,
     String? municipio,
     String? oportunidade,
+    bool? fontes,
   }) => VisaoRadar(
+    lista: lista ?? this.lista,
+    tabela: tabela ?? this.tabela,
     regiao: regiao ?? this.regiao,
     vocacao: vocacao ?? this.vocacao,
     categoria: categoria ?? this.categoria,
@@ -119,8 +161,18 @@ class VisaoRadar {
     ordem: ordem ?? this.ordem,
     municipio: municipio ?? this.municipio,
     oportunidade: oportunidade ?? this.oportunidade,
+    fontes: fontes ?? this.fontes,
   );
 
-  VisaoRadar semFiltros() =>
-      VisaoRadar(camada: camada, medida: medida, ordem: ordem);
+  VisaoRadar semFiltros() => VisaoRadar(
+    lista: lista,
+    tabela: tabela,
+    camada: camada,
+    medida: medida,
+    ordem: ordem,
+  );
+
+  /// A lista de onde a ficha foi aberta.
+  VisaoRadar fechada() =>
+      com(municipio: '', oportunidade: '', autor: '', fontes: false);
 }

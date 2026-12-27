@@ -105,6 +105,24 @@ String quemPode(Map<String, dynamic> o) {
   };
 }
 
+/// Título que se lê. A fonte manda "202241860014-Fulana" em parte das emendas:
+/// ali o destino diz mais, e o número continua nos detalhes.
+String tituloClaro(Map<String, dynamic> o) {
+  final t = texto(o['titulo']);
+  final destino = destinoCurto(o);
+  return RegExp(r'^\d{6,}').hasMatch(t) && destino.isNotEmpty
+      ? 'Emenda para $destino'
+      : t;
+}
+
+/// Município de destino como a base o escreve; sem ele, o texto da fonte.
+String destinoCurto(Map<String, dynamic> o) {
+  final m = lista(o['municipios_elegiveis']);
+  return m.length == 1 && !estadual(o)
+      ? texto(m.first)
+      : destinoOportunidade(o);
+}
+
 String motivoImpedimento(Map<String, dynamic> o) => texto(
   mapa(o['detalhes'])['motivo_impedimento'],
   'a fonte não informa o motivo',

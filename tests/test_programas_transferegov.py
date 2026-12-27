@@ -1,5 +1,7 @@
 """Programas do Transferegov com dia final. Dados sintéticos, sem rede."""
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlsplit
@@ -283,3 +285,59 @@ def test_falha_total_depois_do_dia_preserva_e_rele_cada_fonte(monkeypatch, relog
     depois = _ids()
     assert "OPP-TGOV-PROG-2" in depois and "OPP-TGOV-PROG-1" not in depois
     assert len(depois) == 2  # a especial continua guardada
+
+
+def test_visitas_juntas_com_cache_frio_fazem_uma_coleta(monkeypatch):
+    feed.reset_oportunidades_cache()
+    coletas, todos = [], threading.Barrier(8, timeout=10)
+
+    def _lenta():
+        coletas.append(1)
+        threading.Event().wait(0.2)
+        return {"transferegov": ("ok", [], "2026-12-26T00:00:00+00:00")}
+
+    monkeypatch.setattr(feed, "_coletar_partes", _lenta)
+
+    def _visita(_):
+        todos.wait()
+        return feed.get_opportunities([{"id": "A"}])
+
+    with ThreadPoolExecutor(8) as pool:
+        respostas = list(pool.map(_visita, range(8)))
+    assert coletas == [1]
+    assert all([o["id"] for o in r] == ["A"] for r in respostas)
+
+
+def test_base_vencida_continua_servindo_durante_a_coleta(monkeypatch, relogio):
+    _fontes(monkeypatch, [[ESPECIAL]], [[_lido(MUNICIPAL)]])
+    antes = _ids()
+    relogio[0] += feed._CACHE_TTL_S
+    assert feed._coleta_lock.acquire(blocking=False)  # outra visita está coletando
+    try:
+        assert _ids() == antes
+    finally:
+        feed._coleta_lock.release()
+
+
+def test_coleta_que_quebra_solta_a_trava(monkeypatch):
+    feed.reset_oportunidades_cache()
+
+    def _quebra():
+        raise RuntimeError("sintético")
+
+    monkeypatch.setattr(feed, "_coletar_partes", _quebra)
+    with pytest.raises(RuntimeError):
+        feed.get_opportunities([])
+    assert not feed._coleta_lock.locked()
+
+
+def test_portal_da_transparencia_fora_do_ar_nao_vira_zero_itens(monkeypatch):
+    monkeypatch.setenv("PORTAL_TRANSPARENCIA_API_KEY", "sintetica")
+    monkeypatch.setattr(feed, "_request_json", lambda url, **k: None)
+    assert feed.fetch_emendas_portal_transparencia() is None
+    assert feed._coletar_fonte("portal_transparencia")[0] == "falha"
+    # Uma consulta que responde já basta para a fonte valer.
+    monkeypatch.setattr(
+        feed, "_request_json", lambda url, **k: [{"x": 1}] if "pagina=1" in url and "ano=2026" in url else None
+    )
+    assert feed.fetch_emendas_portal_transparencia()

@@ -138,6 +138,7 @@ _oportunidades_cache: dict = {
     "reler_em": 0.0,
 }
 _releitura_lock = threading.Lock()  # uma releitura por vez
+_coleta_lock = threading.Lock()  # uma coleta completa por vez
 
 # Cache lazy de execução por plano de ação: id_plano_acao ->
 # {"expires_at": float, "payload": dict}. Separado de _oportunidades_cache
@@ -361,13 +362,15 @@ def fetch_emendas_portal_transparencia(
         for tipo in _EMENDAS_TIPOS
     ]
 
-    def _coletar(tipo: str, ano: int, cap: int) -> list[dict]:
+    def _coletar(tipo: str, ano: int, cap: int) -> Optional[list[dict]]:
         coletados: list[dict] = []
         for pagina in range(1, cap + 1):
             pag = _emendas_pagina(
                 url_base, key, tipo, ano, pagina, timeout, retries
             )
             if not pag:
+                if pagina == 1 and pag is None:
+                    return None
                 break
             coletados.extend(pag)
             if len(pag) < _EMENDAS_PAGINA_TAMANHO:
@@ -376,8 +379,12 @@ def fetch_emendas_portal_transparencia(
 
     itens: list[dict] = []
     with ThreadPoolExecutor(max_workers=_EMENDAS_WORKERS) as pool:
-        for coletados in pool.map(lambda j: _coletar(*j), jobs):
-            itens.extend(coletados)
+        respostas = list(pool.map(lambda j: _coletar(*j), jobs))
+    # Nenhuma consulta trouxe nada: é a fonte fora do ar, não "zero emendas" no país.
+    if all(r is None for r in respostas):
+        return None
+    for coletados in respostas:
+        itens.extend(coletados or [])
     return itens
 
 
@@ -1529,7 +1536,7 @@ def reset_oportunidades_cache() -> None:
             "expires_at": 0.0,
             "base": None,
             "live_items": None,
-                    "live": 0,
+            "live": 0,
             "fontes": None,
             "fonte": None,
             "partes": {},
@@ -1659,6 +1666,18 @@ def _vencido(o: dict, hoje: date) -> bool:
     return bool(fim) and datetime.strptime(fim, "%d/%m/%Y").date() < hoje
 
 
+def _coletar_tudo(static_base: list[dict], now: float) -> None:
+    c = _oportunidades_cache
+    partes = _coletar_partes()
+    if c["partes"] and all(p[0] != "ok" for p in partes.values()):
+        partes = {
+            origem: (status, c["partes"][origem][1], c["partes"][origem][2])
+            for origem, (status, _, _) in partes.items()
+        }
+    _guardar(partes, static_base, now)
+    c["expires_at"] = now + _CACHE_TTL_S
+
+
 def get_opportunities(static_base: list[dict]) -> list[dict]:
     """Base efetiva de oportunidades: snapshot estático + itens live, cache ~24h.
 
@@ -1669,14 +1688,14 @@ def get_opportunities(static_base: list[dict]) -> list[dict]:
     now = time.monotonic()
     c = _oportunidades_cache
     if c["base"] is None or now >= c["expires_at"]:
-        partes = _coletar_partes()
-        if c["partes"] and all(p[0] != "ok" for p in partes.values()):
-            partes = {
-                origem: (status, c["partes"][origem][1], c["partes"][origem][2])
-                for origem, (status, _, _) in partes.items()
-            }
-        _guardar(partes, static_base, now)
-        c["expires_at"] = now + _CACHE_TTL_S
+        # Uma coleta por vez. Sem base, quem chega espera por ela; com base
+        # vencida, os outros seguem com a anterior.
+        if _coleta_lock.acquire(blocking=c["base"] is None):
+            try:
+                if c["base"] is None or now >= c["expires_at"]:
+                    _coletar_tudo(static_base, now)
+            finally:
+                _coleta_lock.release()
     else:
         _reler_se_preciso(static_base, now)
     hoje = _hoje_brasilia()
