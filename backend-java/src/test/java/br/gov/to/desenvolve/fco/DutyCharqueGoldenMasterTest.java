@@ -585,4 +585,28 @@ public class DutyCharqueGoldenMasterTest {
         assertThat(st.vplLiquido()).isEqualByComparingTo(base.vplLiquido());
         assertThat(st.deducoesSobreVendas()).isEqualTo(base.deducoesSobreVendas());
     }
+
+    @Test
+    @DisplayName("BL-01: csllEmCaixa=true estorna CSLL na autogeração e difere +1 ano sem dupla contagem")
+    void bl01CsllEmCaixaSemDuplaContagem() {
+        FcoCalculationResult base = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
+        FcoCalculationResult opt = engine.calculate(withOverrides(Map.of("csllEmCaixa", true)));
+
+        // DRE e provisão CSLL inalteradas
+        assertThat(opt.provisaoCsll()).isEqualTo(base.provisaoCsll());
+        assertThat(opt.lucroLiquidoFinal()).isEqualTo(base.lucroLiquidoFinal());
+
+        // Autogeração sobe exatamente pela CSLL do ano t; saldo líquido varia +csll[t] - csll_pago[t]
+        for (int i = 0; i < 6; i++) {
+            BigDecimal csllT = base.provisaoCsll().get(i);
+            BigDecimal csllPagoT = (i == 0) ? BigDecimal.ZERO : base.provisaoCsll().get(i - 1);
+            BigDecimal deltaAutog = opt.autogeracaoCaixa().get(i).subtract(base.autogeracaoCaixa().get(i));
+            BigDecimal deltaSaldo = opt.saldoLiquidoCaixa().get(i).subtract(base.saldoLiquidoCaixa().get(i));
+            assertThat(deltaAutog.subtract(csllT).abs()).isLessThanOrEqualTo(new BigDecimal("0.02"));
+            assertThat(deltaSaldo.subtract(csllT.subtract(csllPagoT)).abs()).isLessThanOrEqualTo(new BigDecimal("0.02"));
+        }
+
+        // Diferimento de 1 ano melhora VPL frente à convenção de competência no próprio ano
+        assertThat(opt.vplLiquido()).isGreaterThan(base.vplLiquido());
+    }
 }

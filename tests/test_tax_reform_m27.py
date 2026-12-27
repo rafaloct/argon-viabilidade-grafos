@@ -269,20 +269,32 @@ def test_l2_csll_em_caixa_opt_in():
     for t in range(6):
         assert abs(fc["csll_pago_rs"][t] - esperado[t]) < 0.02
 
-    # CSLL aparece como saída: pagamentos sobem exatamente pela csll_pago
+    # CSLL aparece como saída em pagamentos_fc e é estornada em recebimentos_fc
+    # (auto_geracao_caixa), evitando dupla contagem (BL-01):
+    # delta_saldo[t] == +csll_dre[t] - csll_pago[t]
     for t in range(6):
-        delta = (
+        delta_rec = (
+            fc["recebimentos_totais_fc_rs"][t]
+            - base["fluxo_caixa_detalhado"]["recebimentos_totais_fc_rs"][t]
+        )
+        delta_pag = (
             fc["pagamentos_totais_fc_rs"][t]
             - base["fluxo_caixa_detalhado"]["pagamentos_totais_fc_rs"][t]
         )
-        assert abs(delta - fc["csll_pago_rs"][t]) < 0.02
+        delta_saldo = (
+            fc["saldo_caixa_liquido_anual_rs"][t]
+            - base["fluxo_caixa_detalhado"]["saldo_caixa_liquido_anual_rs"][t]
+        )
+        assert abs(delta_rec - csll_dre[t]) < 0.02
+        assert abs(delta_pag - fc["csll_pago_rs"][t]) < 0.02
+        assert abs(delta_saldo - (csll_dre[t] - fc["csll_pago_rs"][t])) < 0.02
 
-    # DRE/lucro intactos; VPL/TIR/payback caem vs base (mais caixa pago)
+    # DRE/lucro intactos; diferir CSLL 1 ano melhora VPL e TIR (sem dupla contagem)
     assert opt["dre_detalhada"] == base["dre_detalhada"]
     ind_b, ind_o = base["indicadores_viabilidade"], opt["indicadores_viabilidade"]
-    assert ind_o["vpl_liquido_12aa_rs"] < ind_b["vpl_liquido_12aa_rs"]
-    assert ind_o["tir_interna_6_anos_pct"] < ind_b["tir_interna_6_anos_pct"]
-    assert ind_o["payback_descontado_anos"] >= ind_b["payback_descontado_anos"]
+    assert ind_o["vpl_liquido_12aa_rs"] > ind_b["vpl_liquido_12aa_rs"]
+    assert ind_o["tir_interna_6_anos_pct"] > ind_b["tir_interna_6_anos_pct"]
+    assert ind_o["payback_descontado_anos"] <= ind_b["payback_descontado_anos"]
 
 
 def test_l3_pro_labore_fixo_opt_in():
