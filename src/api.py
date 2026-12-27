@@ -40,6 +40,7 @@ from src import (
     coach,
     commit_publicado,
     codevasf_obras,
+    compartilhar,
     pncp_compras,
     pncp_detalhe,
     conab_referencias,
@@ -247,26 +248,32 @@ def _legacy_index() -> HTMLResponse:
     if os.path.isfile(_STATIC_INDEX_FILE):
         try:
             with open(_STATIC_INDEX_FILE, "r", encoding="utf-8") as f:
-                return HTMLResponse(content=_render_version(f.read()))
+                return HTMLResponse(
+                    content=compartilhar.aplicar(
+                        _render_version(f.read()), *compartilhar.EQUIPE, "/equipe"
+                    )
+                )
         except Exception:
             pass
     return HTMLResponse(content=_INDEX_HTML)
 
 
 @app.get("/", response_class=HTMLResponse)
-def index() -> HTMLResponse:
+def index(municipio: str = "") -> HTMLResponse:
     flutter_index = os.path.join(_flutter_web_dir(), "index.html")
     if os.path.isfile(flutter_index):
         try:
             with open(flutter_index, "r", encoding="utf-8") as f:
                 # Endereço próprio por build: navegador e CDN guardavam fonte e
                 # código da versão anterior depois de um deploy.
+                pagina = f.read().replace(
+                    '<base href="/flutter/">',
+                    f'<base href="/flutter/{_versao_flutter_atual()}/">',
+                    1,
+                )
+                cartao = compartilhar.do_municipio(municipio) or compartilhar.INICIO
                 return HTMLResponse(
-                    content=f.read().replace(
-                        '<base href="/flutter/">',
-                        f'<base href="/flutter/{_versao_flutter_atual()}/">',
-                        1,
-                    ),
+                    content=compartilhar.aplicar(pagina, *cartao),
                     headers={"Cache-Control": "no-cache"},
                 )
         except Exception:
@@ -325,6 +332,13 @@ _MAPLIBRE_VENDOR_MIME = {
     "maplibre-gl-csp-worker.js": "application/javascript; charset=utf-8",
     "maplibre-gl.css": "text/css; charset=utf-8",
 }
+
+
+@app.get("/static/compartilhar.jpg")
+def static_compartilhar() -> FileResponse:
+    """Imagem do cartão de quem compartilha o link."""
+    return FileResponse(os.path.join(os.path.dirname(__file__), "static", "compartilhar.jpg"),
+                        media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
 
 
 @app.get("/static/icons.svg")
