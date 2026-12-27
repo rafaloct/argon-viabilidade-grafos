@@ -4405,15 +4405,18 @@ def _persist_proposal(client, body: IntakeRequest) -> Tuple[Dict[str, Any], List
     return proposal, docs
 
 
-@app.post("/intake", dependencies=[Depends(auth.require_role("operador"))])
-def intake(body: IntakeRequest) -> dict:
+@app.post("/intake")
+def intake(
+    body: IntakeRequest,
+    ctx: auth.AuthCtx = Depends(auth.require_role("operador")),
+) -> dict:
     """E0/E1 — recebe uma proposta, classifica (E1) e gera o checklist documental.
 
     Exige sessão de operador (decisão Rafael 2026-12-25): grava proposta com
     CNPJ/CPF e, com ``inputs`` (snapshot MVPS), também persiste o projeto de
-    viabilidade e vincula ``project_id`` à proposta. Sem login, 401 e nada
-    é gravado — mesma guarda das leituras ``/proposals*`` (#135), um papel
-    acima porque é escrita.
+    viabilidade, vincula ``project_id`` à proposta e registra a posse do
+    operador criador em ``project_operadores`` (BL-05) via ``service_role``,
+    evitando 404 imediato ao abrir processo sobre o projeto recém-criado.
     """
     client = db.get_client()
     if client is None:
@@ -4422,6 +4425,7 @@ def intake(body: IntakeRequest) -> dict:
     classificacao = proposals.classify_proposal(payload)
 
     project_id = None
+    membership_registrada = False
     if body.inputs:
         try:
             inp = _parse_inputs(body.inputs)
@@ -4443,6 +4447,12 @@ def intake(body: IntakeRequest) -> dict:
             }
             prows = client.insert("projects", project_row)
             project_id = prows[0].get("id") if prows else None
+            if project_id:
+                membership_registrada = processos.grant_project_membership_for_operator(
+                    project_id,
+                    ctx.operador,
+                    granted_by=ctx.nome or ctx.email or "intake",
+                )
         except HTTPException:
             raise
         except Exception as exc:
@@ -4474,6 +4484,7 @@ def intake(body: IntakeRequest) -> dict:
     return {
         "proposal_id": proposal_id,
         "project_id": project_id,
+        "membership_registrada": membership_registrada,
         "status": "CLASSIFICADO" if classificacao["campos_faltantes_classificacao"] == [] else "RECEBIDO",
         "classificacao": classificacao,
         "documents_gerados": persisted_docs,

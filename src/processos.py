@@ -155,6 +155,80 @@ def sync_project_membership(project_id: Optional[str]) -> None:
         return
 
 
+def grant_project_membership_for_operator(
+    project_id: Optional[str],
+    operador: Optional[Dict[str, Any]],
+    *,
+    granted_by: Optional[str] = None,
+    papel_no_projeto: str = "apoiador",
+) -> bool:
+    """Registra posse em ``project_operadores`` para o operador criador (BL-05).
+
+    Resolve o deadlock RLS no ``POST /intake`` sem enfraquecer a política de
+    projetos soltos (decisão 2026-12-25): o operador só ganha acesso ao projeto
+    que acabou de criar. A gravação ocorre exclusivamente via ``service_role``
+    (fail-closed quando ``SUPABASE_SERVICE_ROLE_KEY`` não está configurada) e
+    usa ``papel_no_projeto='apoiador'`` por padrão para não ser sobrescrita por
+    ``sync_project_membership`` (que reconcilia ``responsavel`` de processos).
+    """
+    if not project_id or not isinstance(operador, dict):
+        return False
+    svc = db.get_service_role_client()
+    if svc is None:
+        return False
+    try:
+        operador_id = (operador.get("id") or "").strip()
+        if not operador_id:
+            chaves = {
+                (operador.get("user_id") or "").strip().lower(),
+                (operador.get("nome") or "").strip().lower(),
+                (operador.get("email") or "").strip().lower(),
+            }
+            chaves.discard("")
+            if not chaves:
+                return False
+            ops = svc.select(
+                "operadores",
+                {"ativo": "eq.true", "select": "id,user_id,nome,email"},
+            )
+            for op in ops:
+                if (
+                    (op.get("user_id") or "").strip().lower() in chaves
+                    or (op.get("nome") or "").strip().lower() in chaves
+                    or (op.get("email") or "").strip().lower() in chaves
+                ):
+                    operador_id = op["id"]
+                    break
+        if not operador_id:
+            return False
+        existing = svc.select(
+            "project_operadores",
+            {
+                "project_id": f"eq.{project_id}",
+                "operador_id": f"eq.{operador_id}",
+                "select": "project_id",
+            },
+        )
+        if existing:
+            return True
+        svc.insert(
+            "project_operadores",
+            {
+                "project_id": project_id,
+                "operador_id": operador_id,
+                "papel_no_projeto": papel_no_projeto,
+                "granted_by": granted_by or operador.get("nome") or "intake",
+            },
+        )
+        return True
+    except httpx.HTTPStatusError as exc:
+        if exc.response is not None and exc.response.status_code == 409:
+            return True
+        return False
+    except httpx.HTTPError:
+        return False
+
+
 def _movimentar(client, processo_id: str, tipo: str, descricao: str,
                 de_status: Optional[str] = None, para_status: Optional[str] = None,
                 autor: Optional[str] = None, metadata: Optional[dict] = None) -> None:
