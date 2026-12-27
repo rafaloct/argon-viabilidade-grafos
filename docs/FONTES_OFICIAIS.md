@@ -23,6 +23,9 @@ Ligar em produção é decisão do Rafael, separada do merge.
 ## Atualizar uma fonte
 
 `python -m scripts.fontes.<id>` lê a fonte, confere o contrato e troca o arquivo. A mudança entra por PR.
+`python -m scripts.fontes.atualizar <id>` faz o mesmo e mostra o que mudou.
+No GitHub, o workflow "Fontes oficiais ao vivo" roda isso no PR que muda um leitor, ou à mão. Ele deixa
+o arquivo lido como artefato por 14 dias e não grava nada. Fonte fora do ar vira aviso, não erro.
 Passada a validade do arquivo, a tela avisa que pode haver dado mais novo.
 
 ## Acrescentar uma fonte
