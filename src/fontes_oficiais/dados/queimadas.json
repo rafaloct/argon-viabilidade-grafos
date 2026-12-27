@@ -1,0 +1,1686 @@
+{
+ "base": "Janeiro de 2025 a novembro de 2026",
+ "definicao": "Foco é um ponto quente visto pelo satélite de referência, que passa no começo da tarde. Serve para comparar anos e municípios.",
+ "id": "queimadas",
+ "intermediario": "",
+ "licenca": "CC BY-SA 4.0; crédito INPE, Programa Queimadas. Totais por município calculados aqui.",
+ "lido_em": "2026-12-27T11:27:19+00:00",
+ "limite": "Um foco não é um incêndio: um fogo grande pode ter vários, e um pequeno pode não aparecer. O total não diz a causa, a área queimada nem o responsável.",
+ "motivo": "",
+ "municipios": {
+  "1700251": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 63
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 26
+   }
+  ],
+  "1700301": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1700350": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 18
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 13
+   }
+  ],
+  "1700400": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 181
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 262
+   }
+  ],
+  "1700707": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 21
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 10
+   }
+  ],
+  "1701002": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 77
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 15
+   }
+  ],
+  "1701051": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 19
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 12
+   }
+  ],
+  "1701101": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 41
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 48
+   }
+  ],
+  "1701309": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 30
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 29
+   }
+  ],
+  "1701903": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 111
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 71
+   }
+  ],
+  "1702000": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 40
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 23
+   }
+  ],
+  "1702109": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 72
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 32
+   }
+  ],
+  "1702158": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1702208": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 73
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 120
+   }
+  ],
+  "1702307": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 24
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 7
+   }
+  ],
+  "1702406": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 488
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 193
+   }
+  ],
+  "1702554": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 12
+   }
+  ],
+  "1702703": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 12
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 14
+   }
+  ],
+  "1702901": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 6
+   }
+  ],
+  "1703008": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 58
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 34
+   }
+  ],
+  "1703057": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 34
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1703073": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 39
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 31
+   }
+  ],
+  "1703107": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 24
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 10
+   }
+  ],
+  "1703206": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 29
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 16
+   }
+  ],
+  "1703305": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 55
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 31
+   }
+  ],
+  "1703602": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 9
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1703701": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 49
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 17
+   }
+  ],
+  "1703800": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1703826": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 19
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 14
+   }
+  ],
+  "1703842": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 155
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 111
+   }
+  ],
+  "1703867": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 22
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 21
+   }
+  ],
+  "1703883": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 15
+   }
+  ],
+  "1703891": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 13
+   }
+  ],
+  "1703909": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 39
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 17
+   }
+  ],
+  "1704105": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 89
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 86
+   }
+  ],
+  "1704600": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 19
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 16
+   }
+  ],
+  "1705102": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 90
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 71
+   }
+  ],
+  "1705508": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 5
+   }
+  ],
+  "1705557": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1705607": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 129
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 197
+   }
+  ],
+  "1706001": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 36
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 19
+   }
+  ],
+  "1706100": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 97
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 20
+   }
+  ],
+  "1706258": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 10
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 8
+   }
+  ],
+  "1706506": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 63
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 44
+   }
+  ],
+  "1707009": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 169
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 215
+   }
+  ],
+  "1707108": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 67
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 40
+   }
+  ],
+  "1707207": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 109
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 52
+   }
+  ],
+  "1707306": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 153
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 71
+   }
+  ],
+  "1707405": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 16
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 30
+   }
+  ],
+  "1707553": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 17
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 13
+   }
+  ],
+  "1707652": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 22
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 18
+   }
+  ],
+  "1707702": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 51
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 57
+   }
+  ],
+  "1708205": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 668
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 782
+   }
+  ],
+  "1708254": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 10
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 11
+   }
+  ],
+  "1708304": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 31
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 57
+   }
+  ],
+  "1709005": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 392
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 242
+   }
+  ],
+  "1709302": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 51
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 42
+   }
+  ],
+  "1709500": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 36
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 37
+   }
+  ],
+  "1709807": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 46
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 9
+   }
+  ],
+  "1710508": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 168
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 151
+   }
+  ],
+  "1710706": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 24
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 31
+   }
+  ],
+  "1710904": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 50
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 41
+   }
+  ],
+  "1711100": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 28
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 18
+   }
+  ],
+  "1711506": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 56
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 49
+   }
+  ],
+  "1711803": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 16
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 6
+   }
+  ],
+  "1711902": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 767
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 1093
+   }
+  ],
+  "1711951": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 44
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 28
+   }
+  ],
+  "1712009": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 9
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 12
+   }
+  ],
+  "1712157": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 24
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 22
+   }
+  ],
+  "1712405": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 393
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 269
+   }
+  ],
+  "1712454": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 27
+   }
+  ],
+  "1712504": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 56
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 21
+   }
+  ],
+  "1712702": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 489
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 615
+   }
+  ],
+  "1712801": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 26
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 42
+   }
+  ],
+  "1713205": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 140
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 95
+   }
+  ],
+  "1713304": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 11
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 42
+   }
+  ],
+  "1713601": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 140
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 100
+   }
+  ],
+  "1713700": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 28
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 14
+   }
+  ],
+  "1713809": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 34
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 50
+   }
+  ],
+  "1713957": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 3
+   }
+  ],
+  "1714203": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 227
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 231
+   }
+  ],
+  "1714302": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 20
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 17
+   }
+  ],
+  "1714880": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 38
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 26
+   }
+  ],
+  "1715002": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 18
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 9
+   }
+  ],
+  "1715101": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 120
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 75
+   }
+  ],
+  "1715150": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1715259": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 90
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 50
+   }
+  ],
+  "1715507": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1715705": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 94
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 78
+   }
+  ],
+  "1715754": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 40
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 18
+   }
+  ],
+  "1716109": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 51
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 18
+   }
+  ],
+  "1716208": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 593
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 242
+   }
+  ],
+  "1716307": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 38
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 6
+   }
+  ],
+  "1716505": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 65
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 67
+   }
+  ],
+  "1716604": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 73
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 55
+   }
+  ],
+  "1716653": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 21
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 8
+   }
+  ],
+  "1716703": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 27
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 41
+   }
+  ],
+  "1717008": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 46
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 63
+   }
+  ],
+  "1717206": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 12
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 16
+   }
+  ],
+  "1717503": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 437
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 457
+   }
+  ],
+  "1717800": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 121
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 79
+   }
+  ],
+  "1717909": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 392
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 265
+   }
+  ],
+  "1718006": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 23
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 32
+   }
+  ],
+  "1718204": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 171
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 172
+   }
+  ],
+  "1718303": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 9
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 17
+   }
+  ],
+  "1718402": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 19
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 9
+   }
+  ],
+  "1718451": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 11
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 14
+   }
+  ],
+  "1718501": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 126
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 102
+   }
+  ],
+  "1718550": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 26
+   }
+  ],
+  "1718659": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 11
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 45
+   }
+  ],
+  "1718709": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 14
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 31
+   }
+  ],
+  "1718758": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 320
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 279
+   }
+  ],
+  "1718808": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 20
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 33
+   }
+  ],
+  "1718840": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 156
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 91
+   }
+  ],
+  "1718865": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 12
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 16
+   }
+  ],
+  "1718881": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 70
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 37
+   }
+  ],
+  "1718899": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 131
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 160
+   }
+  ],
+  "1718907": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 31
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 30
+   }
+  ],
+  "1719004": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 32
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 13
+   }
+  ],
+  "1720002": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 22
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 11
+   }
+  ],
+  "1720101": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 58
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 65
+   }
+  ],
+  "1720150": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 121
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 138
+   }
+  ],
+  "1720200": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 12
+   }
+  ],
+  "1720259": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 19
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 80
+   }
+  ],
+  "1720309": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 13
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 20
+   }
+  ],
+  "1720499": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 169
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 49
+   }
+  ],
+  "1720655": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 65
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 50
+   }
+  ],
+  "1720804": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 9
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 20
+   }
+  ],
+  "1720853": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 11
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 8
+   }
+  ],
+  "1720903": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 39
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 102
+   }
+  ],
+  "1720937": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 57
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 46
+   }
+  ],
+  "1720978": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 13
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 14
+   }
+  ],
+  "1721000": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 92
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 56
+   }
+  ],
+  "1721109": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 316
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 201
+   }
+  ],
+  "1721208": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 30
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 75
+   }
+  ],
+  "1721257": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1721307": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 34
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 70
+   }
+  ],
+  "1722081": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 43
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 72
+   }
+  ],
+  "1722107": [
+   {
+    "rotulo": "Focos em 2025",
+    "unidade": "n",
+    "valor": 14
+   },
+   {
+    "rotulo": "Focos de janeiro a novembro de 2026",
+    "unidade": "n",
+    "valor": 25
+   }
+  ]
+ },
+ "nome": "INPE Queimadas",
+ "pagina": "https://data.inpe.br/queimadas/dados-abertos/",
+ "situacao": "lida",
+ "titulo": "Focos de queimada",
+ "validade_dias": 45,
+ "vazio": "Nenhum foco deste município nos arquivos do satélite de referência."
+}

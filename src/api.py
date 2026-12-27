@@ -42,6 +42,7 @@ from src import (
     codevasf_obras,
     pncp_compras,
     conab_referencias,
+    fontes_oficiais,
     contextual_help,
     cost_reference,
     credit_review,
@@ -120,6 +121,7 @@ app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, 
 app.include_router(api_fco.router)
 app.include_router(api_agro.router)
 app.include_router(ficha_unica.router)
+app.include_router(fontes_oficiais.router)
 
 
 # --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
