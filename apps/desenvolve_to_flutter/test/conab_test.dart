@@ -27,7 +27,7 @@ const _boi = {
   'valor': 25.0,
   'unidade': 'quilo',
   'por_kg': 25.0,
-  'aviso': 'é o preço da arroba, não o da carne desossada.',
+  'aviso': 'a CONAB pesquisa por arroba de 15 kg; o valor por quilo é o que ela publica, não o preço da carne desossada.',
 };
 const _dados = <String, dynamic>{
   'ativa': true,
@@ -146,7 +146,10 @@ void main() {
       expect(find.text('R\$\u00a0120,00'), findsOneWidget);
       expect(find.text('por saca de 60 kg'), findsNWidgets(2));
       expect(find.textContaining('Gergelim: a CONAB não'), findsOneWidget);
-      expect(find.textContaining('Boi gordo: é o preço'), findsOneWidget);
+      expect(
+        find.textContaining('Boi gordo: a CONAB pesquisa por arroba'),
+        findsOneWidget,
+      );
       expect(
         find.textContaining('Pedro Afonso, mar.\u00a02026'),
         findsOneWidget,
