@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Porto Nacional: código IBGE corrigido (1718204). As referências da CONAB e do PNCP passam a aparecer na ficha do município.
 - Telas recriadas com a identidade TrioVia: fundo claro, painel branco plano, mapa em um só tom, Space Grotesk nos títulos. O Radar ganhou tela própria com o mapa à vista, e o projeto fica em "Seu projeto fica de pé?".
 - Radar: camadas do mapa em um painel (cor, força da cor, autores ligados ou não) e tabela ordenável em telas largas.
 - Radar: fonte, data de referência e data de leitura em cada seção; página "De onde vêm os dados" com o estado de cada fonte, inclusive as que ainda não existem no app.

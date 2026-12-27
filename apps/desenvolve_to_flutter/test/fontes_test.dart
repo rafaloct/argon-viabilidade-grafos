@@ -143,6 +143,8 @@ void main() {
     expect(f['Transferegov']!.datas, '116 itens · lida em 26/12/2026 às 16:55');
     expect(f['Diário Oficial do Estado']!.situacao, SituacaoFonte.semLeitura);
     expect(f['Banco Central (SICOR)']!.situacao, SituacaoFonte.lida);
+    expect(f.keys.first, 'CONAB');
+    expect(f['CONAB']!.mostra, startsWith('Fonte prioritária.'));
     for (final n in ['CONAB', 'PNCP', 'CODEVASF']) {
       expect(f[n]!.situacao, SituacaoFonte.gravada, reason: n);
     }

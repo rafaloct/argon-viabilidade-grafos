@@ -336,6 +336,14 @@ List<Fonte> fontesDoApp(Map<String, dynamic> feed) {
   }
 
   return [
+    (
+      nome: 'CONAB',
+      mostra:
+          'Fonte prioritária. Preços de referência, na ficha de Palmas, Porto '
+          'Nacional e Gurupi.',
+      situacao: SituacaoFonte.gravada,
+      datas: 'Valor escrito no sistema, não é leitura ao vivo.',
+    ),
     automatica(
       'transferegov',
       'Transferegov',
@@ -361,12 +369,6 @@ List<Fonte> fontesDoApp(Map<String, dynamic> feed) {
       mostra: 'Crédito rural, na ficha do município.',
       situacao: SituacaoFonte.lida,
       datas: 'Lida quando a ficha abre. A data está lá.',
-    ),
-    (
-      nome: 'CONAB',
-      mostra: 'Preços de referência, na ficha de poucos municípios.',
-      situacao: SituacaoFonte.gravada,
-      datas: 'Não é leitura ao vivo.',
     ),
     (
       nome: 'PNCP',
