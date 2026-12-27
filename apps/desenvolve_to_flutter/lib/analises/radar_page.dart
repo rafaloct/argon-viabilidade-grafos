@@ -1810,6 +1810,16 @@ class _RadarPageState extends State<RadarPage> {
             ],
             const SizedBox(height: 18),
             _secao('Dados por fonte'),
+            // Desligadas, não ocupam a tela nem enquanto carregam.
+            Carregando(
+              key: ValueKey(rotaFontesOficiais(m['codigo_ibge'])),
+              pedir: () => widget.ler(rotaFontesOficiais(m['codigo_ibge'])),
+              esquecer: () =>
+                  widget.esquecer(rotaFontesOficiais(m['codigo_ibge'])),
+              enquanto: const SizedBox.shrink(),
+              falha: 'As fontes oficiais não carregaram. ',
+              construir: FichaFontesOficiais.new,
+            ),
             _pedir(
               '$rota/credito-rural',
               CreditoRuralView.new,
@@ -1827,11 +1837,6 @@ class _RadarPageState extends State<RadarPage> {
               '/costs/references',
               (d) => ReferenciasView(referenciasDe(d, m['codigo_ibge'])),
               'Preços e custos de referência',
-            ),
-            _pedir(
-              rotaFontesOficiais(m['codigo_ibge']),
-              FichaFontesOficiais.new,
-              'Outras fontes oficiais',
             ),
             SecaoDados(
               'Obras, contas, ambiente e água',
