@@ -57,6 +57,10 @@ void main() {
         for (var n = 3; n < 9; n++) _item(n, 'analise', 'Em análise'),
       ]),
     );
+    expect(find.text('8'), findsOneWidget);
+    expect(find.text('Em andamento, até 31/01/2028'), findsNothing);
+    await t.tap(find.text('Convênios da prefeitura'));
+    await t.pumpAndSettle();
     expect(find.text('Em andamento, até 31/01/2028'), findsOneWidget);
     // Anulado não pode aparecer só como "encerrado".
     expect(find.text('Convênio Anulado'), findsOneWidget);

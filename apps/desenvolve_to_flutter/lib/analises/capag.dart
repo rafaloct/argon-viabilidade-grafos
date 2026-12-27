@@ -7,8 +7,8 @@ import '../cerrado.dart';
 import 'blocos_view.dart';
 import 'fontes.dart';
 import 'formato.dart';
+import 'linha_ficha.dart';
 import 'radar.dart';
-import 'radar_ferramentas.dart';
 
 const rotaCapag = '/territorial/capag';
 
@@ -68,57 +68,53 @@ class CapagView extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = capag.dados;
     final m = capag.municipio(codigoIbge);
+    final nota = capag.curta(codigoIbge);
+    final antiga = d['pode_haver_mais_nova'] == true;
     Widget linha(String s) =>
         Text(s, style: sans(13, cor: Cerrado.textoSuave, altura: 1.5));
-    final nota = capag.curta(codigoIbge);
-    return SecaoDados(
-      'Contas da prefeitura (CAPAG)',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (m == null)
-          linha('Sem registro na base.')
-        else ...[
-          Text(
-            nota == 'Sem nota' ? nota : 'Nota $nota',
-            style: titulo(22, cor: Cerrado.vereda, altura: 1.25),
-          ),
-          const SizedBox(height: 4),
-          linha(texto(m['leitura'])),
-          const SizedBox(height: 8),
-          for (final s in indicadoresCapag(m)) linha(s),
-        ],
-        const SizedBox(height: 8),
-        linha(texto(d['definicao'])),
-        linha(texto(d['limite'])),
-        const SizedBox(height: 8),
-        Recolhivel(
-          abrir: 'Como ler as notas da CAPAG',
-          fechar: 'Fechar como ler as notas da CAPAG',
-          children: [
-            const SizedBox(height: 8),
+        const AssuntoFicha('Prefeitura'),
+        LinhaFicha(
+          titulo: 'Contas da prefeitura (CAPAG)',
+          valor: m == null || nota == 'Sem nota' ? '' : 'Nota $nota',
+          apoio: m == null
+              ? 'Sem registro na base.'
+              : nota == 'Sem nota'
+              ? 'Sem nota. ${texto(m['leitura'])}'
+              : texto(m['leitura']),
+          situacao: antiga ? SituacaoFonte.copiaAntiga : SituacaoFonte.lida,
+          origem: ['Tesouro Nacional', capag.referencia],
+          detalhe: [
+            if (m != null)
+              for (final s in indicadoresCapag(m)) textoDetalhe(s),
+            textoDetalhe(texto(d['definicao'])),
+            textoDetalhe(texto(d['limite'])),
             linha(
-              'A final vai de A a D. O sinal de mais é para quem também tem '
-              'Aicf, a melhor nota de qualidade das informações fiscais.',
+              'A nota final vai de A a D. O sinal de mais é para quem também '
+              'tem Aicf, a melhor nota de qualidade das informações fiscais.',
             ),
             if (texto(m?['observacao']) case final o when o.isNotEmpty)
               linha('Observação do Tesouro: $o'),
+            linha(
+              [
+                'Licença: ${texto(d['licenca'])}.',
+                if (antiga)
+                  'O Tesouro já pode ter publicado uma posição mais nova.',
+              ].join(' '),
+            ),
             LinkTexto(
               'Ler a portaria',
               texto(d['regra_url']),
               contexto: 'CAPAG',
             ),
+            LinkTexto(
+              'Conferir no Tesouro',
+              texto(d['pagina']),
+              contexto: 'Contas da prefeitura',
+            ),
           ],
-        ),
-        SeloFonte(
-          'Tesouro Nacional (CAPAG), licença ${texto(d['licenca'])}',
-          datas: [
-            capag.referencia,
-            if (d['pode_haver_mais_nova'] == true)
-              'o Tesouro já pode ter publicado uma posição mais nova',
-          ],
-          situacao: d['pode_haver_mais_nova'] == true
-              ? SituacaoFonte.copiaAntiga
-              : SituacaoFonte.lida,
-          link: texto(d['pagina']),
         ),
       ],
     );

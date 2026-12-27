@@ -4,8 +4,10 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../cerrado.dart';
+import 'blocos_view.dart';
 import 'fontes.dart';
 import 'formato.dart';
+import 'linha_ficha.dart';
 import 'motor.dart';
 import 'radar.dart';
 import 'radar_ferramentas.dart';
@@ -31,92 +33,104 @@ Future<Map<String, dynamic>> lerConvenios(
 }
 
 class ConveniosView extends StatelessWidget {
-  const ConveniosView(this.d, {super.key});
+  const ConveniosView(this.d, {super.key, this.comAssunto = false});
 
   final Map<String, dynamic> d;
 
-  /// À vista; o resto fica atrás de um botão, até o teto.
+  /// Escreve “Prefeitura” acima da linha, quando nenhuma outra o fez.
+  final bool comAssunto;
+
+  /// À vista no detalhe; o resto fica atrás de um botão, até o teto.
   static const _primeiros = 5;
   static const _teto = 40;
 
   @override
   Widget build(BuildContext context) {
     if (d['ativo'] != true) return const SizedBox.shrink();
-    Widget linha(String s) =>
-        Text(s, style: sans(13, cor: Cerrado.textoSuave, altura: 1.5));
-    const nome = 'Convênios da prefeitura';
-    if (d['situacao'] != 'pronta') {
-      return SecaoDados(
-        nome,
-        children: [
-          linha(
-            'O Transferegov não respondeu. Isso não quer dizer que a '
-            'prefeitura não tenha convênio.',
-          ),
-          SeloFonte(
-            texto(d['fonte']),
-            situacao: SituacaoFonte.semLeitura,
-            link: texto(d['pagina']),
-          ),
-        ],
-      );
-    }
-    final municipio = texto(d['municipio']);
-    final itens = lista(d['itens']).map(mapa).toList();
-    final outros = itens.skip(_primeiros).take(_teto - _primeiros).toList();
-    final fora = itens.length - _teto;
-    final semResposta = numero(d['sem_resposta'])?.toInt() ?? 0;
-    final base = DateTime.tryParse(texto(d['base']));
+    final lida = d['situacao'] == 'pronta';
     final antiga = d['copia_antiga'] == true;
-    return SecaoDados(
-      nome,
+    final itens = lista(d['itens']).map(mapa).toList();
+    final base = DateTime.tryParse(texto(d['base']));
+    final desde = texto(d['desde']);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (itens.isEmpty)
-          linha('Sem registro na base desde ${texto(d['desde'])}.')
-        else ...[
-          linha(resumoConvenios(itens, texto(d['desde']))),
-          for (final x in itens.take(_primeiros)) _Convenio(x, municipio),
-          if (outros.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Recolhivel(
-              abrir: 'Ver mais ${outros.length}',
-              fechar: 'Mostrar menos',
-              children: [
-                for (final x in outros) _Convenio(x, municipio),
-                if (fora > 0) ...[
-                  const SizedBox(height: 12),
-                  linha('Há mais $fora no Transferegov.'),
-                ],
-              ],
+        if (comAssunto) const AssuntoFicha('Prefeitura'),
+        LinhaFicha(
+          titulo: 'Convênios da prefeitura',
+          valor: lida && itens.isNotEmpty ? '${itens.length}' : '',
+          apoio: !lida
+              ? 'O Transferegov não respondeu. Isso não quer dizer que a '
+                    'prefeitura não tenha convênio.'
+              : itens.isEmpty
+              ? 'Sem registro na base desde $desde.'
+              : resumoConvenios(itens, desde),
+          situacao: !lida
+              ? SituacaoFonte.semLeitura
+              : antiga
+              ? SituacaoFonte.copiaAntiga
+              : SituacaoFonte.lida,
+          origem: [
+            texto(d['fonte']),
+            if (!lida) 'sem leitura',
+            if (lida && base != null) 'Base de ${dataHora(base)}',
+          ],
+          detalhe: [
+            if (lida) ..._detalhe(itens, antiga),
+            LinkTexto(
+              'Conferir no ${texto(d['fonte'])}',
+              texto(d['pagina']),
+              contexto: 'Convênios da prefeitura',
             ),
           ],
-        ],
-        const SizedBox(height: 12),
-        if (semResposta > 0)
-          linha(
-            semResposta == 1
-                ? 'Um convênio aprovado ficou sem resposta da fonte sobre '
-                      'assinatura e pagamento.'
-                : '$semResposta convênios aprovados ficaram sem resposta da '
-                      'fonte sobre assinatura e pagamento.',
-          ),
-        linha(
-          'Convênio pode vir de emenda que já está nesta ficha: não some os '
-          'dois. Entram só pedidos da prefeitura e dos fundos e fundações '
-          'dela.',
-        ),
-        SeloFonte(
-          '${texto(d['fonte'])}, licença ${texto(d['licenca'])}',
-          datas: [
-            if (base != null) 'Base de ${dataHora(base)}',
-            lidaEm(d['lido_em']),
-            if (antiga) 'a fonte não respondeu agora; esta é a cópia guardada',
-          ],
-          situacao: antiga ? SituacaoFonte.copiaAntiga : SituacaoFonte.lida,
-          link: texto(d['pagina']),
         ),
       ],
     );
+  }
+
+  List<Widget> _detalhe(List<Map<String, dynamic>> itens, bool antiga) {
+    final municipio = texto(d['municipio']);
+    final outros = itens.skip(_primeiros).take(_teto - _primeiros).toList();
+    final fora = itens.length - _teto;
+    final semResposta = numero(d['sem_resposta'])?.toInt() ?? 0;
+    return [
+      for (final x in itens.take(_primeiros)) _Convenio(x, municipio),
+      if (outros.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Recolhivel(
+          abrir: 'Ver mais ${outros.length}',
+          fechar: 'Mostrar menos',
+          children: [
+            for (final x in outros) _Convenio(x, municipio),
+            if (fora > 0) ...[
+              const SizedBox(height: 12),
+              textoDetalhe('Há mais $fora no Transferegov.'),
+            ],
+          ],
+        ),
+      ],
+      const SizedBox(height: 12),
+      if (semResposta > 0)
+        textoDetalhe(
+          semResposta == 1
+              ? 'Um convênio aprovado ficou sem resposta da fonte sobre '
+                    'assinatura e pagamento.'
+              : '$semResposta convênios aprovados ficaram sem resposta da '
+                    'fonte sobre assinatura e pagamento.',
+        ),
+      textoDetalhe(
+        'Convênio pode vir de emenda que já está nesta ficha: não some os '
+        'dois. Entram só pedidos da prefeitura e dos fundos e fundações '
+        'dela.',
+      ),
+      textoDetalhe(
+        [
+          lidaEm(d['lido_em']),
+          if (antiga) 'a fonte não respondeu agora; esta é a cópia guardada',
+          'licença: ${texto(d['licenca'])}',
+        ].where((s) => s.isNotEmpty).join('; '),
+      ),
+    ];
   }
 }
 
