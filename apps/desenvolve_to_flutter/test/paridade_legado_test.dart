@@ -174,6 +174,7 @@ void main() {
         'kpiVPL',
         'kpiTIR',
         'kpiPayback',
+        'liberacaoContent',
         'tornadoResults',
         'mcResults',
       };
