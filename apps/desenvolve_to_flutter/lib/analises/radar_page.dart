@@ -32,6 +32,7 @@ import 'painel.dart';
 import 'parlamentares.dart';
 import 'pauta.dart';
 import 'pauta_view.dart';
+import 'perguntas.dart';
 import 'radar.dart';
 import 'radar_ferramentas.dart';
 import 'radar_pecas.dart';
@@ -480,7 +481,7 @@ class _RadarPageState extends State<RadarPage> {
               right: 32,
               bottom: 96,
               width: 250,
-              child: ReguaLuz(p.legenda),
+              child: ReguaLuz(p.legenda, nota: p.nota),
             ),
           Positioned(right: 32, top: 28, width: 264, child: _numero(56)),
           Positioned(
@@ -493,7 +494,10 @@ class _RadarPageState extends State<RadarPage> {
                 Flexible(child: _camadas()),
                 const SizedBox(width: 24),
                 if (_pintura case final p? when !_semCor && tela.width >= 1360)
-                  SizedBox(width: 280, child: ReguaLuz(p.legenda)),
+                  SizedBox(
+                    width: 280,
+                    child: ReguaLuz(p.legenda, nota: p.nota),
+                  ),
               ],
             ),
           ),
@@ -705,7 +709,8 @@ class _RadarPageState extends State<RadarPage> {
       porValor: _v.medida == 'valor',
       municipios: b.municipios,
       contagem: r?.contagem ?? const {},
-      inv: r?.inv ?? _semEmenda,
+      inv: _v.emendasDaBase ? b.inv : r?.inv ?? _semEmenda,
+      daBase: _v.emendasDaBase,
       noEstado: r?.pergunta.where(estadual).length ?? 0,
       nomes: r?.nomes,
     );
@@ -736,8 +741,9 @@ class _RadarPageState extends State<RadarPage> {
         pares = _autor(_v.autor).pares;
         acesos = {for (final p in pares) semAcento(p.municipio)};
       } else if (_aberta == null) {
-        // Só conta emenda da lista.
-        acesos = _recorte?.alcance;
+        // Só conta emenda da lista. Com as emendas da base, a lista não apaga
+        // município nenhum.
+        acesos = _v.emendasDaBase ? null : _recorte?.alcance;
         pares = [
           for (final a in _recorte?.autores ?? const <AutorRecorte>[])
             ...a.pares,
@@ -1112,12 +1118,21 @@ class _RadarPageState extends State<RadarPage> {
       for (final e in listasRadar.entries)
         if (e.key != _v.lista && conta(e.key) > 0) e,
     ];
+    final fonte = outras.isEmpty && _base != null
+        ? buscaDeFonte(
+            _v.busca,
+            todasFontes(_base!.feed, capag: _capag?.fonte, oficiais: _oficiais),
+          )
+        : null;
     return EstadoPainel(
-      nome: 'Nada com essa escolha.',
-      texto: outras.isEmpty
-          ? 'Tire um filtro ou busque de outro jeito.'
-          : 'Há resultado em outra lista.',
+      nome: fonte?.nome ?? 'Nada com essa escolha.',
+      texto:
+          fonte?.texto ??
+          (outras.isEmpty
+              ? 'Tire um filtro ou busque de outro jeito.'
+              : 'Há resultado em outra lista.'),
       acoes: [
+        if (fonte != null) ('Ver as fontes', () => _abrir(fontes: true)),
         if (_v.filtrada)
           ('Limpar busca e filtros', () => _mudar(_v.semFiltros())),
         for (final e in outras.take(2))
@@ -1559,8 +1574,8 @@ class _RadarPageState extends State<RadarPage> {
     _nome('De onde vêm os dados', 24),
     const SizedBox(height: 4),
     Text(
-      'Cada fonte, o que ela mostra e quando foi lida. Fonte não ligada não '
-      'mostra número.',
+      'As fontes pela pergunta que ajudam a responder, com a situação e a '
+      'data de cada uma. Fonte não ligada não mostra número.',
       style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
     ),
     const SizedBox(height: 8),
@@ -1577,13 +1592,14 @@ class _RadarPageState extends State<RadarPage> {
   Widget _linhasFontes(_Base b, {required bool conabLida}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final f in fontesDoApp(
-        b.feed,
-        ligadas: [?_capag?.fonte],
-        conabLida: conabLida,
-      ))
-        if (!jaLigada(f.nome, _oficiais)) LinhaFonte(f),
-      for (final f in _oficiais ?? const <Fonte>[]) LinhaFonte(f),
+      FontesPorPergunta(
+        todasFontes(
+          b.feed,
+          capag: _capag?.fonte,
+          oficiais: _oficiais,
+          conabLida: conabLida,
+        ),
+      ),
       if (_oficiais == null)
         Text(
           'O estado das outras fontes oficiais não carregou.',
