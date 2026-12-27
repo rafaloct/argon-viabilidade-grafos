@@ -61,17 +61,46 @@ class _FakeDbClient:
         return []
 
 
-def test_bl02_parse_inputs_aceita_respostas_coletadas_e_rejeita_desconhecido():
-    row = _sample_project_row()
-    inp = api._parse_inputs(row["mvps_inputs"])
-    assert getattr(inp, "_respostas_coletadas", None) == row["mvps_inputs"]["_respostas_coletadas"]
-    assert getattr(inp, "socioambiental", None) == row["mvps_inputs"]["socioambiental"]
+def test_bl02_respostas_coletadas_so_vale_para_dado_do_banco():
+    mvps = _sample_project_row()["mvps_inputs"]
+    inp = api._parse_inputs(mvps, armazenado=True)
+    assert inp._respostas_coletadas == mvps["_respostas_coletadas"]
+    assert inp.socioambiental == mvps["socioambiental"]
 
-    # Campo realmente desconhecido continua gerando HTTP 422
-    bad = dict(row["mvps_inputs"], campo_inventado_xyz=123)
+    # Vinda de fora, a chave da coleta é campo desconhecido.
     with pytest.raises(HTTPException) as exc:
-        api._parse_inputs(bad)
+        api._parse_inputs(mvps)
     assert exc.value.status_code == 422
+    assert "_respostas_coletadas" in exc.value.detail
+
+    # Campo realmente desconhecido continua 422 mesmo no dado do banco.
+    with pytest.raises(HTTPException) as exc:
+        api._parse_inputs(dict(mvps, campo_inventado_xyz=123), armazenado=True)
+    assert exc.value.status_code == 422
+
+
+@pytest.mark.parametrize("rota", [
+    "/projects/evaluate?persist=true",
+    "/projects/evaluate?persist_graph=true",
+    "/projects/evaluate",
+    "/projects/credit-review",
+    "/projects/agency-dispatch",
+    "/projects/export/xlsx",
+    "/projects/sensitivity",
+])
+def test_bl02_rotas_que_recebem_inputs_recusam_a_chave_da_coleta(rota, monkeypatch):
+    gravados = []
+
+    class _Grava(_FakeDbClient):
+        def insert(self, tabela, linhas):
+            gravados.append((tabela, linhas))
+            return [{"id": "novo"}]
+
+    monkeypatch.setattr(db, "get_client", lambda: _Grava(None))
+    corpo = {"inputs": {"_respostas_coletadas": {"_meta": {"origem": "externa"}}}}
+    resp = TestClient(api.app).post(rota, json=corpo)
+    assert resp.status_code == 422, resp.text
+    assert gravados == []
 
 
 def test_bl02_memorial_e_despacho_processo_com_respostas_coletadas_nao_quebram_422(

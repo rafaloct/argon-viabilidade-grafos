@@ -392,9 +392,10 @@ def _alerta_csll_zero(result: Dict[str, Any]) -> str:
     if provisionada > 0.01 and paga <= 0.01:
         return (
             f"ALERTA CSLL: {_brl(provisionada)} provisionados na DRE no horizonte "
-            "não aparecem como desembolso no fluxo de caixa (convenção legada "
-            "csll_em_caixa=False); o saldo de caixa está superestimado nesse "
-            "montante até a ativação do desembolso diferido."
+            "já estão deduzidos na autogeração de caixa no próprio ano de competência "
+            "(convenção legada csll_em_caixa=False), sem linha separada de desembolso "
+            "diferido (+1 ano como o IRPJ); ativar csll_em_caixa=True explicita a saída "
+            "em B3b com diferimento de 1 ano sem dupla contagem."
         )
     return ""
 

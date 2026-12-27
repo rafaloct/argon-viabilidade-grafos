@@ -133,6 +133,8 @@ app.include_router(api_agro.router)
 app.include_router(ficha_unica.router)
 app.include_router(tesouro_capag.router)
 app.include_router(fontes_oficiais.router)
+from src import schema_inputs  # noqa: E402
+app.include_router(schema_inputs.router)
 
 
 # --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
@@ -187,10 +189,12 @@ _INPUT_FIELDS = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
 
 # Chaves extra documentadas que atravessam ``inputs`` sem entrar no dataclass:
 # blocos opcionais de contexto consumidos por endpoints auxiliares (nunca pelo
-# motor). ``socioambiental`` alimenta o pré-check M93 e ``_respostas_coletadas``
-# guarda metadados/respostas da coleta WhatsApp (BL-02) — sem a exceção,
-# endpoints com ``_parse_inputs`` rejeitariam o payload com 422.
-_PASSTHROUGH_INPUT_KEYS = {"socioambiental", "_respostas_coletadas"}
+# motor). ``socioambiental`` alimenta o pré-check M93 — sem a exceção, todo
+# endpoint com ``_parse_inputs`` rejeitaria o payload com 422.
+_PASSTHROUGH_INPUT_KEYS = {"socioambiental"}
+# Só existe no que já está gravado: metadados e respostas da coleta (BL-02).
+# Quem escreve é a própria coleta; no corpo de um pedido continua dando 422.
+_STORED_ONLY_INPUT_KEYS = {"_respostas_coletadas"}
 CURVA_MIN_LEN = 6
 CURVA_MAX_LEN = 10
 
@@ -578,11 +582,11 @@ class SocioambientalPreCheckRequest(BaseModel):
 
 
 def _attach_passthrough_keys(
-    inp: MinimumViableProjectInputs, raw: Any
+    inp: MinimumViableProjectInputs, raw: Any, *, armazenado: bool = False
 ) -> MinimumViableProjectInputs:
-    """Reanexa blocos passthrough documentados (ex.: socioambiental, _respostas_coletadas)."""
+    """Reanexa os blocos de contexto; os de coleta só quando ``raw`` veio do banco."""
     if isinstance(raw, dict):
-        for _k in _PASSTHROUGH_INPUT_KEYS:
+        for _k in _PASSTHROUGH_INPUT_KEYS | (_STORED_ONLY_INPUT_KEYS if armazenado else set()):
             if _k in raw:
                 setattr(inp, _k, raw[_k])
     return inp
@@ -600,11 +604,15 @@ def _hydrate_stored_inputs(
             status_code=invalid_status,
             detail=f"mvps_inputs armazenado é inválido ({exc.error_count()} erro(s))",
         ) from exc
-    return _attach_passthrough_keys(inp, raw)
+    return _attach_passthrough_keys(inp, raw, armazenado=True)
 
 
-def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
-    unknown = sorted(set(raw_inputs) - _INPUT_FIELDS - _PASSTHROUGH_INPUT_KEYS)
+def _parse_inputs(
+    raw_inputs: Dict[str, Any], *, armazenado: bool = False
+) -> MinimumViableProjectInputs:
+    """Valida ``inputs``. ``armazenado=True`` só para ``mvps_inputs`` lido do banco."""
+    aceitas = _PASSTHROUGH_INPUT_KEYS | (_STORED_ONLY_INPUT_KEYS if armazenado else set())
+    unknown = sorted(set(raw_inputs) - _INPUT_FIELDS - aceitas)
     if unknown:
         raise HTTPException(
             status_code=422,
@@ -614,7 +622,7 @@ def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
         inp = _INPUTS_ADAPTER.validate_python(raw_inputs)
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors())
-    _attach_passthrough_keys(inp, raw_inputs)
+    _attach_passthrough_keys(inp, raw_inputs, armazenado=armazenado)
     curva = getattr(inp, "curva_ocupacao_capacidade", [])
     if not (CURVA_MIN_LEN <= len(curva) <= CURVA_MAX_LEN):
         raise HTTPException(
@@ -1375,7 +1383,7 @@ def processo_memorial(processo_id: str, kind: str = "carta_consulta",
     proj = proc.get("projeto") or {}
     inputs = proj.get("mvps_inputs") or {}
     try:
-        inp = _parse_inputs(inputs)
+        inp = _parse_inputs(inputs, armazenado=True)
         result = FinancialViabilityDAG(inp).evaluate()
     except ZeroDivisionError as exc:
         raise HTTPException(
@@ -3955,7 +3963,7 @@ def processo_despacho_preparado(
     kpis = proj.get("calculated_kpis") or {}
     inputs = proj.get("mvps_inputs") or {}
     try:
-        inp = _parse_inputs(inputs)
+        inp = _parse_inputs(inputs, armazenado=True)
         if not kpis:
             kpis = FinancialViabilityDAG(inp).evaluate(include_stress=False)
     except ZeroDivisionError as exc:
