@@ -1,0 +1,110 @@
+{
+ "base": "Registros de 12/2018 a 04/2022",
+ "base_antiga": true,
+ "definicao": "Nome oficial e fase do processo de cada terra indígena que a base liga ao município.",
+ "id": "funai",
+ "intermediario": "cópia publicada pelo IBAMA",
+ "licenca": "reprodução permitida pela FUNAI, com citação da fonte",
+ "lido_em": "2026-12-27T04:08:43+00:00",
+ "limite": "Não mostra o limite e não diz se um imóvel está dentro ou encosta em terra indígena. Quem responde é a FUNAI.",
+ "motivo": "",
+ "municipios": {
+  "1701903": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Maranduba (regularizada)"
+   }
+  ],
+  "1703826": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Apinayé (regularizada)"
+   }
+  ],
+  "1708205": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Parque do Araguaia (regularizada); Taego Ãwa (declarada)"
+   }
+  ],
+  "1709005": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Kraolandia (regularizada)"
+   }
+  ],
+  "1710508": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Kraolandia (regularizada)"
+   }
+  ],
+  "1710706": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Apinayé (regularizada)"
+   }
+  ],
+  "1711902": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Inawebohona (regularizada); Krahó-Kanela (regularizada); Parque do Araguaia (regularizada)"
+   }
+  ],
+  "1712801": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Apinayé (regularizada)"
+   }
+  ],
+  "1717503": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Inawebohona (regularizada); Parque do Araguaia (regularizada); Utaria Wyhyna/Iròdu Iràna (declarada)"
+   }
+  ],
+  "1718865": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Xambioá (regularizada)"
+   }
+  ],
+  "1720101": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Apinayé (regularizada)"
+   }
+  ],
+  "1721109": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Funil (regularizada); Xerente (regularizada)"
+   }
+  ],
+  "1721208": [
+   {
+    "rotulo": "Terras indígenas",
+    "unidade": "texto",
+    "valor": "Apinayé (regularizada)"
+   }
+  ]
+ },
+ "nome": "FUNAI",
+ "pagina": "https://www.gov.br/funai/pt-br/atuacao/terras-indigenas/geoprocessamento-e-mapas",
+ "situacao": "lida",
+ "titulo": "Terras indígenas",
+ "validade_dias": 90,
+ "vazio": "Sem terra indígena ligada a este município nesta base, que é antiga."
+}

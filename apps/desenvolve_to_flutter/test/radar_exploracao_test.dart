@@ -453,6 +453,7 @@ void main() {
 
   testWidgets('mapa: definição, limites, legenda e troca de medida', (t) async {
     final n = _NavegadorFalso();
+    n.consulta = {'lista': 'municipios'};
     await _abrir(t, _tela(n));
     await _tocar(t, 'Camadas do mapa');
     await _tocar(t, 'Entenda os números');
@@ -491,8 +492,11 @@ void main() {
     );
     final n = _NavegadorFalso({'regiao': 'Jalapão'});
     await _abrir(t, _tela(n));
-    await _tocar(t, 'Copiar link');
-    expect(Uri.parse(copiado!).queryParameters['regiao'], 'Jalapão');
+    await _tocar(t, 'Compartilhar');
+    final linhas = copiado!.split('\n');
+    expect(linhas.first, contains('na região Jalapão'));
+    expect(linhas[1], contains('8 registros da base, lidos em 26/12/2026'));
+    expect(Uri.parse(linhas.last).queryParameters['regiao'], 'Jalapão');
     await t.pumpAndSettle(const Duration(seconds: 4));
   });
 
