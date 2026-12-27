@@ -39,7 +39,7 @@ O `.env.example` lista as que alguém precisa preencher. As outras lidas pelo c�
 | Leitura de imagem | `TESSERACT_CMD`, `OCR_TESSERACT_LANG` | Procura o programa instalado |
 | Entrega | `CI_*`, `ENTREGA_ALVOS` | Só existem no GitLab (PR #173) |
 | Fontes por município | `FONTES_OFICIAIS` | Nenhuma fonte nova aparece na ficha (PR #177) |
-| Gemini com cobrança | `AI_GEMINI_PAGO` | Gemini conta como gratuito e não recebe dado pessoal, documento nem áudio (PR #183) |
+| Gemini com cobrança | `AI_GEMINI_PAGO` | Gemini conta como gratuito e não recebe dado pessoal, documento nem áudio |
 
 ## 3. Integrações
 
@@ -60,7 +60,7 @@ O `.env.example` lista as que alguém precisa preencher. As outras lidas pelo c�
 | Google Docs | Pronta; estado **não verificado** | A exportação responde erro |
 | OpenRouter (texto por IA) | Pronta; estado **não verificado** | Usa texto montado por regra |
 | AWS: Bedrock, Textract, S3 | Código pronto, **desligada** | Não se aplica |
-| **Gemini** | **Não ligado.** Falta a chave; a proteção de dados e o passo a passo estão no PR #183. As melhorias "F01 a F14" vieram de uma análise feita com o Gemini, não de uma ligação com ele | Não se aplica |
+| **Gemini** | **Não ligado.** Falta a chave; a proteção de dados está em produção, e o passo a passo, em `docs/GEMINI.md`. As melhorias "F01 a F14" vieram de uma análise feita com o Gemini, não de uma ligação com ele | Não se aplica |
 | SIDRA, ANEEL e Compras.gov em custos | Leitores escritos que **ninguém chama**: as telas usam valores gravados | Não se aplica |
 | IBAMA, INCRA, FUNAI, ICMBio e Receita, por município | Lidas; PRs #178 a #181 e #185 em rascunho, **desligadas** | Não se aplica |
 | ANA | Sem leitura: o serviço da ANA não entrega os dados (PR #182) | Não se aplica |
