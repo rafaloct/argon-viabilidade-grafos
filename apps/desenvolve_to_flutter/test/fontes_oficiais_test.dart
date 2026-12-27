@@ -63,7 +63,7 @@ void main() {
   testWidgets('fechada mostra número, medida, origem e data', (t) async {
     await _abrir(t, _ficha([_fonte()]));
     for (final s in [
-      '1 fonte: 1 em dia.',
+      '1 fonte de ambiente, terra e economia: 1 em dia.',
       'Outras fontes',
       'Dado sintético',
       'R\$ 1.234,50',
@@ -124,7 +124,9 @@ void main() {
       ]),
     );
     expect(
-      find.text('4 fontes: 2 em dia, 1 com base antiga e 1 sem leitura.'),
+      find.text(
+        '4 fontes de ambiente, terra e economia: 2 em dia, 1 com base antiga e 1 sem leitura.',
+      ),
       findsOneWidget,
     );
     double y(String s) => t.getTopLeft(find.text(s)).dy;
