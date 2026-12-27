@@ -7,7 +7,8 @@ município do Tocantins. Nome, endereço, telefone, e-mail e número do CNPJ nã
 Colunas usadas, pela ordem do layout da Receita: 6 (situação; 02 é ativa), 20 (UF) e 21 (município,
 em código próprio da Receita, traduzido pelo arquivo Municipios.zip). Conferido em 27/12/2026.
 
-Rodar (leva cerca de 1 hora; o maior arquivo tem 2,3 GB): ``python -m scripts.fontes.rfb 2026-12``
+Rodar (leva cerca de 1 hora; o maior arquivo tem 2,3 GB): ``python -m scripts.fontes.rfb``. Sem o mês, usa o mais novo
+publicado; para escolher: ``python -m scripts.fontes.rfb 2026-12``.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ import zlib
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 
 import httpx
 
@@ -122,8 +124,23 @@ def montar(ativos: Counter, por_codigo: dict[str, str], mes: str) -> dict:
     }
 
 
+def mes_mais_novo(hoje: date | None = None) -> str:
+    """O último mês com base publicada, procurando até quatro meses atrás."""
+    hoje = hoje or date.today()
+    with httpx.Client(auth=(LINK, ""), timeout=60) as cliente:
+        for atras in range(4):
+            m = hoje.year * 12 + hoje.month - 1 - atras
+            mes = f"{m // 12}-{m % 12 + 1:02d}"
+            r = cliente.head(PASTA.format(mes=mes, arquivo="Estabelecimentos9.zip"))
+            if r.status_code == 200:
+                return mes
+            if r.status_code != 404:
+                r.raise_for_status()
+    raise ValueError("nenhuma base da Receita nos últimos quatro meses")
+
+
 def main() -> None:
-    mes = sys.argv[1]
+    mes = sys.argv[1] if sys.argv[1:] else mes_mais_novo()
 
     def url(arquivo: str) -> str:
         return PASTA.format(mes=mes, arquivo=arquivo)

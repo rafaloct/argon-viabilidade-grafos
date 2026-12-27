@@ -3,7 +3,9 @@
 import io
 import zipfile
 from collections import Counter
+from datetime import date
 
+import httpx
 import pytest
 
 from scripts.fontes import comum, rfb
@@ -60,3 +62,23 @@ def test_municipio_que_falta_ou_nome_desconhecido_e_erro():
         rfb.montar(Counter({c: 5 for c in list(TODOS)[1:]}), TODOS, "2026-12")
     with pytest.raises(ValueError):
         rfb.montar(Counter({"0000": 1}), {"0000": "CIDADE INVENTADA"}, "2026-12")
+
+
+def test_usa_o_ultimo_mes_publicado(monkeypatch):
+    pedidos = []
+
+    def responde(r):
+        pedidos.append(r.url.path)
+        return httpx.Response(200 if "/2026-12/" in r.url.path else 404)
+    original = httpx.Client
+    monkeypatch.setattr(rfb.httpx, "Client", lambda **k: original(transport=httpx.MockTransport(responde), **k))
+    assert rfb.mes_mais_novo(date(2027, 1, 5)) == "2026-12"
+    assert ["/2027-01/" in p for p in pedidos] == [True, False]
+
+
+def test_receita_fora_do_ar_nao_vira_mes_antigo(monkeypatch):
+    original = httpx.Client
+    rede = httpx.MockTransport(lambda r: httpx.Response(503))
+    monkeypatch.setattr(rfb.httpx, "Client", lambda **k: original(transport=rede, **k))
+    with pytest.raises(httpx.HTTPError):
+        rfb.mes_mais_novo(date(2027, 1, 5))
