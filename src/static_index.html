@@ -1947,7 +1947,11 @@
     .linha-abrir:hover { text-decoration: underline; text-underline-offset: 3px; }
     .disc-table .linha-abrir { font-size: var(--text-sm); text-transform: none; }
     .compras tbody th { text-transform: none; overflow-wrap: anywhere; }
-    .compras .sub { display: block; font-size: var(--text-xs); font-weight: 400; color: var(--text-muted); }
+    .compras-arquivos { list-style: none; padding: 0; margin: 0; }
+    .compras-arquivos li { padding: 0.35rem 0; overflow-wrap: anywhere; }
+    .compras-arquivos a { display: inline-block; min-height: 48px; padding: 0.7rem 0; }
+    .compras-mais > summary { min-height: 48px; padding: 0.8rem 0; cursor: pointer; font-weight: 600; }
+    .compras-arquivos .sub, .compras .sub { display: block; font-size: var(--text-xs); font-weight: 400; color: var(--text-muted); }
     .densa .sub { display: block; margin-top: -0.65rem; padding-bottom: 0.45rem; font-weight: 400; font-size: var(--text-xs); color: var(--text-muted); }
     .densa tbody tr:hover { background: var(--areia); }
     .so-papel { display: none; }
@@ -11389,7 +11393,66 @@
           <div><dt>Número no PNCP</dt><dd>${c.id}</dd></div>
         </dl>
         <p style="margin-top: 1rem;"><a class="btn btn-primary" href="${_safeHref(c.url)}" target="_blank" rel="noopener noreferrer">Abrir o edital no PNCP</a></p>
-        ${rawHtml(_comprasFonte())}`;
+        ${rawHtml(_comprasFonte())}
+        <div id="compraDetalhe" data-compra="${c.id}"></div>`;
+      carregarDetalheCompra(c.id);
+    }
+
+    // Itens, arquivos, contratos e termos: lidos no PNCP só quando a compra é aberta.
+    const _cprDetalhes = {};
+    const _quantos = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+    async function carregarDetalheCompra(id) {
+      const el = document.getElementById('compraDetalhe');
+      const aqui = () => el.isConnected && el.dataset.compra === id;
+      if (!_cprDetalhes[id]) {
+        el.innerHTML = '<p role="status">Buscando itens e arquivos no PNCP…</p>';
+        try {
+          const r = await fetch('/territorial/compras-abertas/detalhe?id=' + encodeURIComponent(id));
+          const d = r.ok ? await parseJsonResponse(r) : null;
+          if (!d) throw new Error('sem detalhe');
+          if (!d.ativa) { if (aqui()) el.innerHTML = ''; return; }
+          if (!d.falhas.length) _cprDetalhes[id] = d;
+          if (aqui()) el.innerHTML = _compraDetalhe(d, id);
+        } catch (_) {
+          if (aqui()) el.innerHTML = _compraSemResposta('Os itens e arquivos', id);
+        }
+        return;
+      }
+      el.innerHTML = _compraDetalhe(_cprDetalhes[id], id);
+    }
+
+    const _compraSemResposta = (oQue, id) => html`<p>${oQue} não vieram: o PNCP não respondeu. Confira no edital.</p>
+      <p class="so-tela"><button type="button" class="btn btn-secondary" onclick='carregarDetalheCompra(${JSON.stringify(id)})'>Tentar de novo</button></p>`;
+
+    function _compraDetalhe(d, id) {
+      const num = n => Number(n).toLocaleString('pt-BR', { maximumFractionDigits: 4 });
+      const fora = p => d.falhas.includes(p);
+      const resultado = i => !i.tem_resultado ? '' : !i.resultados
+        ? html`<span class="sub">Já tem resultado. Veja no edital.</span>`
+        : i.resultados.slice(0, 5).map(r => html`<span class="sub">Resultado: ${r.fornecedor}, ${r.valor_unitario ? fmtBRL(r.valor_unitario) + ' cada' : 'valor não informado'}</span>`).join('')
+          + (i.resultados.length > 5 ? html`<span class="sub">E mais ${i.resultados.length - 5} resultados no edital.</span>` : '');
+      const item = i => html`<tr><th scope="row">${i.numero}. ${i.descricao || 'Sem descrição na base'}
+        <span class="sub">${num(i.quantidade || 0)} ${i.unidade || ''}</span>${rawHtml(resultado(i))}</th>
+        <td>${i.sigiloso ? 'Orçamento sigiloso' : i.valor_unitario ? fmtBRL(i.valor_unitario) : 'Não informado'}</td></tr>`;
+      const tabela = l => html`<table class="disc-table compras" aria-label="Itens da compra"><thead><tr><th scope="col">Item</th><th scope="col">Valor de cada</th></tr></thead><tbody>${rawHtml(l.map(item).join(''))}</tbody></table>`;
+      const arquivos = l => html`<ul class="compras-arquivos">${rawHtml(l.map(a => html`<li><a href="${_safeHref(a.url)}" target="_blank" rel="noopener noreferrer">${a.titulo}</a>${a.tipo ? rawHtml(html`<span class="sub">${a.tipo}</span>`) : ''}</li>`).join(''))}</ul>`;
+      const contrato = c => html`<li><a href="${_safeHref(c.url)}" target="_blank" rel="noopener noreferrer">Contrato ${c.numero}</a><span style="display: block;">${c.fornecedor}. ${c.valor ? fmtBRL(c.valor) : 'Valor não informado'}${c.fim ? ', até ' + _dataBR(c.fim) : ''}.</span>
+        ${rawHtml((c.termos || []).map(t => html`<span class="sub">${t.tipo || 'Termo'}${t.data ? ' de ' + _dataBR(t.data) : ''}: ${t.objeto || 'sem descrição'}${t.valor_acrescido ? ', mais ' + fmtBRL(t.valor_acrescido) : ''}</span>`).join(''))}
+        ${c.termos === null ? 'Os termos não vieram do PNCP.' : ''}</li>`;
+      const itens = d.itens, arq = d.arquivos, con = d.contratos;
+      return html`
+        ${d.copia_antiga ? rawHtml('<p role="status">O PNCP não respondeu agora. Esta é a cópia guardada.</p>') : ''}
+        <h4 class="painel-sec">Itens${itens ? ` (${itens.total})` : ''}</h4>
+        ${rawHtml(fora('itens') ? _compraSemResposta('Os itens', id) : !itens.lista.length ? '<p>Sem registro na base.</p>'
+          : tabela(itens.lista.slice(0, 5)) + (itens.lista.length > 5 ? html`<details class="compras-mais"><summary>Ver mais ${itens.lista.length - 5}</summary>${rawHtml(tabela(itens.lista.slice(5)))}</details>` : '')
+            + (itens.total > itens.lista.length ? html`<p>Há mais ${_quantos(itens.total - itens.lista.length, 'item', 'itens')} no edital.</p>` : ''))}
+        <h4 class="painel-sec">Arquivos${arq ? ` (${arq.length})` : ''}</h4>
+        ${rawHtml(fora('arquivos') ? _compraSemResposta('Os arquivos', id) : !arq.length ? '<p>Sem registro na base.</p>'
+          : arquivos(arq.slice(0, 5)) + (arq.length > 5 ? html`<details class="compras-mais"><summary>Ver mais ${arq.length - 5}</summary>${rawHtml(arquivos(arq.slice(5)))}</details>` : ''))}
+        ${rawHtml(fora('contratos') ? html`<h4 class="painel-sec">Contratos</h4>${rawHtml(_compraSemResposta('Os contratos', id))}` : !con.lista.length ? ''
+          : html`<h4 class="painel-sec">Contratos já assinados (${con.total})</h4><ul class="compras-arquivos">${rawHtml(con.lista.map(contrato).join(''))}</ul>${con.total > con.lista.length ? rawHtml(html`<p>Há mais ${con.total - con.lista.length} no PNCP.</p>`) : ''}`)}
+        <p class="autoria-rot">Itens, arquivos e contratos: <a href="${_safeHref(d.fonte.url)}" target="_blank" rel="noopener noreferrer">PNCP</a>, lido em ${_formatFreshnessDate(d.lido_em)}. Nome de pessoa física não aparece aqui.</p>`;
     }
 
     function verComprasDoMunicipio(nome) {

@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Tela da equipe: ao abrir uma compra pública, aparecem os itens, os arquivos do edital e, se houver, resultados, contratos e termos. Nome de pessoa física não é mostrado. Desligado por padrão, junto com as compras.
 - Tela da equipe: compras públicas do Tocantins que ainda recebem proposta, lidas do PNCP, no Radar e na ficha do município. Desligada por padrão.
 - Tela da equipe: camada de obras ligadas à CODEVASF, lidas do Obrasgov.br, com lista e ficha. Desligada por padrão.
 - Porto Nacional: código IBGE corrigido (1718204). As referências da CONAB e do PNCP passam a aparecer na ficha do município.
