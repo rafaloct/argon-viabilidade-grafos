@@ -1,0 +1,150 @@
+{
+ "fonte": "Câmara dos Deputados, cadastro de deputados",
+ "autor": "não informado pela fonte",
+ "credito": "Foto: Arquivo/Câmara dos Deputados",
+ "licenca": "Termos gerais do Portal da Câmara, item 2: reprodução gratuita, com citação da fonte",
+ "termos": "https://www2.camara.leg.br/termo-de-uso-e-politica-de-privacidade/termos-gerais",
+ "termos_conferidos_em": "2026-12-27",
+ "fotos": [
+  {
+   "id": 74161,
+   "nome": "Reginaldo Lopes",
+   "pagina": "https://www.camara.leg.br/deputados/74161",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/74161.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "8da3abcc094b10eddd3500f2bad9e1fd519e7c15b00d133a30d360915c7d858b",
+   "sha256_publicado": "8da3abcc094b10eddd3500f2bad9e1fd519e7c15b00d133a30d360915c7d858b",
+   "metadados_retirados": []
+  },
+  {
+   "id": 137070,
+   "nome": "Vicentinho Júnior",
+   "pagina": "https://www.camara.leg.br/deputados/137070",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/137070.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "516a1a394f1dee0ddcba8bb90f156ac9864ca43bdd8adf167d189b7a6c785ff7",
+   "sha256_publicado": "516a1a394f1dee0ddcba8bb90f156ac9864ca43bdd8adf167d189b7a6c785ff7",
+   "metadados_retirados": []
+  },
+  {
+   "id": 141480,
+   "nome": "Lázaro Botelho",
+   "pagina": "https://www.camara.leg.br/deputados/141480",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/141480.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "ce5b94c508354e00ea844edbadbee9ba154853405e8564c16662d6718d159578",
+   "sha256_publicado": "ce5b94c508354e00ea844edbadbee9ba154853405e8564c16662d6718d159578",
+   "metadados_retirados": []
+  },
+  {
+   "id": 143084,
+   "nome": "Tiago Dimas",
+   "pagina": "https://www.camara.leg.br/deputados/143084",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/143084.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "38a6412d2710c718122ca0c84701378c0b9d9c1d10781a6c2ac43fd682f9d906",
+   "sha256_publicado": "38a6412d2710c718122ca0c84701378c0b9d9c1d10781a6c2ac43fd682f9d906",
+   "metadados_retirados": []
+  },
+  {
+   "id": 160639,
+   "nome": "Professora Dorinha Seabra Rezende",
+   "pagina": "https://www.camara.leg.br/deputados/160639",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/160639.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "4ab5f3f111e49e0261b48747f3ff811277d95abd78829b780b62a52c8e97d900",
+   "sha256_publicado": "4ab5f3f111e49e0261b48747f3ff811277d95abd78829b780b62a52c8e97d900",
+   "metadados_retirados": []
+  },
+  {
+   "id": 178993,
+   "nome": "Carlos Henrique Gaguim",
+   "pagina": "https://www.camara.leg.br/deputados/178993",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/178993.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "492184d000ee9bf0f9ed821c084502db32127fcf4f916b3ef1dd535ab9447b72",
+   "sha256_publicado": "492184d000ee9bf0f9ed821c084502db32127fcf4f916b3ef1dd535ab9447b72",
+   "metadados_retirados": []
+  },
+  {
+   "id": 178994,
+   "nome": "Dulce Miranda",
+   "pagina": "https://www.camara.leg.br/deputados/178994",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/178994.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "d5445c169cd4fff7146d8d33525e46099c1d0c3076660e37dd74112899e8b3df",
+   "sha256_publicado": "d5445c169cd4fff7146d8d33525e46099c1d0c3076660e37dd74112899e8b3df",
+   "metadados_retirados": []
+  },
+  {
+   "id": 204363,
+   "nome": "Osires Damaso",
+   "pagina": "https://www.camara.leg.br/deputados/204363",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/204363.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "541a7ca78cfa13c1a35d90323ba5cc1c7c5a50b5f81ec78027575555934d1f66",
+   "sha256_publicado": "541a7ca78cfa13c1a35d90323ba5cc1c7c5a50b5f81ec78027575555934d1f66",
+   "metadados_retirados": []
+  },
+  {
+   "id": 204364,
+   "nome": "Eli Borges",
+   "pagina": "https://www.camara.leg.br/deputados/204364",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/204364.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "9754d1d344459129d863d6b04e742b3995abba9c0bb91b8dae00dd395e8c577e",
+   "sha256_publicado": "9754d1d344459129d863d6b04e742b3995abba9c0bb91b8dae00dd395e8c577e",
+   "metadados_retirados": []
+  },
+  {
+   "id": 204370,
+   "nome": "Célio Moura",
+   "pagina": "https://www.camara.leg.br/deputados/204370",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/204370.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "5706d8eded1682a48ef656d415bc488b3f1f314522863d3e62d7a690d810c1de",
+   "sha256_publicado": "5706d8eded1682a48ef656d415bc488b3f1f314522863d3e62d7a690d810c1de",
+   "metadados_retirados": []
+  },
+  {
+   "id": 220542,
+   "nome": "Alexandre Guimarães",
+   "pagina": "https://www.camara.leg.br/deputados/220542",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/220542.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "f27ef292a051737ed7e9b5485a06ffe6fd569b99b3f9dff1242275969ea10b23",
+   "sha256_publicado": "f27ef292a051737ed7e9b5485a06ffe6fd569b99b3f9dff1242275969ea10b23",
+   "metadados_retirados": []
+  },
+  {
+   "id": 220543,
+   "nome": "Ricardo Ayres",
+   "pagina": "https://www.camara.leg.br/deputados/220543",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/220543.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "b2cfc53fc5f9d68b94e47350522d0355bc98f80c343d9ba7dc94a195ac421848",
+   "sha256_publicado": "b2cfc53fc5f9d68b94e47350522d0355bc98f80c343d9ba7dc94a195ac421848",
+   "metadados_retirados": []
+  },
+  {
+   "id": 220544,
+   "nome": "Antonio Andrade",
+   "pagina": "https://www.camara.leg.br/deputados/220544",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/220544.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "1fa543046b8764d1d05bf2f4f60934dd3497cf0d6a7d9645960dd2c608e0a748",
+   "sha256_publicado": "1fa543046b8764d1d05bf2f4f60934dd3497cf0d6a7d9645960dd2c608e0a748",
+   "metadados_retirados": []
+  },
+  {
+   "id": 220545,
+   "nome": "Filipe Martins",
+   "pagina": "https://www.camara.leg.br/deputados/220545",
+   "arquivo_original": "https://www.camara.leg.br/internet/deputado/bandep/220545.jpg",
+   "coletado_em": "2026-12-26",
+   "sha256_original": "391ab71bd89edfe22493064bca1bf00f6e2802842c2e0b3b17dc6207ba1cf89b",
+   "sha256_publicado": "391ab71bd89edfe22493064bca1bf00f6e2802842c2e0b3b17dc6207ba1cf89b",
+   "metadados_retirados": []
+  }
+ ]
+}
