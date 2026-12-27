@@ -349,9 +349,10 @@ def test_fip_controper_participantes_e_efno_payload():
     assert efno["estrutura_societaria"]["qtd_participantes"] == 4
 
 
-def test_domain_fco_api_e_migration_013_gap06():
+def test_domain_fco_api_e_migration_013_gap06(monkeypatch):
     """Valida modelos Pydantic em domain_fco, endpoints /api/v1/projects/{id}/participants
     e /projects/evaluate, além da migration SQL 013 com RLS endurecido."""
+    monkeypatch.setenv("FCO_API_V1_ENABLED", "1")
     entities = domain_fco.get_duty_charque_baseline_entities(project_id="proj-gap06")
     entities["project"].capital_social = domain_fco.ShareCapitalModel(
         autorizado_rs=250_000.0,
