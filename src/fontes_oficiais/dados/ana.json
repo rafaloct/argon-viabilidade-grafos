@@ -1,0 +1,14 @@
+{
+ "definicao": "Área irrigada estimada pela ANA para o Atlas Irrigação de 2021.",
+ "id": "ana",
+ "intermediario": "",
+ "licenca": "sem restrição de licença, segundo a ANA; crédito ANA",
+ "limite": "É estimativa por município, não medida do seu imóvel. Não diz se há água disponível nem substitui a outorga.",
+ "motivo": "O serviço da ANA não respondeu à consulta em 27/12/2026.",
+ "municipios": {},
+ "nome": "ANA",
+ "pagina": "https://dadosabertos.ana.gov.br/datasets/78603a9cf4514c8c84ebf620ec5cbf84_0",
+ "situacao": "sem_leitura",
+ "titulo": "Área irrigada",
+ "vazio": "Sem área irrigada deste município na base da ANA."
+}
