@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Tela da equipe: calcular continua aberto, mas só salva o projeto com o login da equipe. Sem login ou com a sessão vencida, o resultado aparece e um aviso diz que não foi salvo. Quem salva passa a ter acesso ao projeto.
 - "Seu projeto fica de pé?": os três passos do alto viraram botões e levam à parte certa da tela. Depois de calcular, o passo atual é "Análises"; antes pulava direto para o memorial.
 - Mapa: escolher "Valor" ou "Quantidade" em Procurar ou Diário pinta com todas as emendas da base, e a legenda diz isso. Antes o mapa ficava todo cinza.
 - "De onde vêm os dados" agora agrupa as fontes pela pergunta que ajudam a responder e mostra também as que estão prontas e desligadas. Buscar o nome de uma fonte explica por que a lista está vazia.

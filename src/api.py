@@ -784,11 +784,23 @@ def _supabase_persist_error(exc: httpx.HTTPError) -> HTTPException:
         status_code=502, detail=f"Falha ao persistir no Supabase: {exc}")
 
 
+async def _operador_se_salva(
+    persist: bool = Query(False),
+    persist_graph: bool = Query(False),
+    authorization: Optional[str] = Header(None),
+) -> Optional[auth.AuthCtx]:
+    """Calcular é aberto; salvar exige sessão de operador, como as outras escritas."""
+    if not (persist or persist_graph):
+        return None
+    return await auth.require_role("operador")(authorization)
+
+
 @app.post("/projects/evaluate")
 def projects_evaluate(
     body: EvaluateRequest,
     persist: bool = Query(False),
     persist_graph: bool = Query(False),
+    ctx: Optional[auth.AuthCtx] = Depends(_operador_se_salva),
 ) -> dict:
     inp = _parse_inputs(body.inputs)
     dag = FinancialViabilityDAG(inp)
@@ -914,6 +926,10 @@ def projects_evaluate(
                     **result,
                     "graph": {"nodes": len(payload["nodes"]), "edges": len(payload["edges"])},
                 }
+        # Sem isso, um operador comum não abre processo sobre o que acabou de salvar.
+        if project_id:
+            result = {**result, "acesso_ao_projeto": processos.registrar_posse_do_criador(
+                project_id, ctx.operador, ctx.nome or "evaluate")}
     # Guard anti-contaminação de template (campos herdados do caso-base
     # Charque (kg) quando o produto é outro) — fail-visible, não bloqueia.
     contaminacao = detect_template_default_inheritance(body.inputs)
