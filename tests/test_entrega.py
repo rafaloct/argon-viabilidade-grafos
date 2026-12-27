@@ -1,6 +1,7 @@
 """Entrega: commit em /health, sincronização, trava do CI e vigia (sem rede)."""
 
 import base64
+import http.client
 import json
 import os
 import subprocess
@@ -57,6 +58,11 @@ def test_pipeline_so_publica_com_os_quatro_verdes():
         f'$CI_COMMIT_BRANCH == "{x}" && $ENTREGA_ALVOS =~ /\\b{x}\\b/' for x in ("develop", "main")
     ]
     assert ci["variables"]["ENTREGA_ALVOS"] == "develop"
+    # As chaves têm o escopo do ambiente "entrega": teste e build não entram nele.
+    com_chave = {k for k, j in ci.items() if isinstance(j, dict) and j.get("extends") == ".entrega"}
+    assert com_chave == {"sincronizar", "vigiar", "publicar"}
+    assert ci[".entrega"]["environment"] == {"name": "entrega", "action": "access"}
+    assert [k for k, j in ci.items() if isinstance(j, dict) and "environment" in j] == [".entrega"]
     assert ci[".entrega"]["interruptible"] is False and ci["default"]["interruptible"] is True
     assert not any("allow_failure" in j for j in ci.values() if isinstance(j, dict))
     texto = (RAIZ / ".gitlab-ci.yml").read_text(encoding="utf-8")
@@ -135,7 +141,7 @@ def test_sincroniza_o_mesmo_commit_e_nao_repete(gh, monkeypatch, capsys):
     gh.git("branch", "-qD", "fora")  # não é ramo deste repositório
     entrega.sincronizar()
     principal = gh.sha("refs/heads/main")
-    assert gh.espelho() == {"main": principal, "develop": principal, "automacao": principal, "pr-7": novo}
+    assert gh.espelho() == {"main": principal, "develop": principal, "pr-7": novo}
     assert abertos == ["main", "develop", "pr-7"]
     entrega.sincronizar()
     assert len(abertos) == 3 and "espelho em dia" in capsys.readouterr().out
@@ -148,13 +154,65 @@ def test_so_staging_ligado_nao_encosta_na_producao(gh, monkeypatch):
     gh.commit("na main", "main")
     d = gh.commit("na develop", "develop")
     entrega.sincronizar()
-    assert gh.espelho() == {"develop": d, "automacao": d} and abertos == ["develop"]
+    assert gh.espelho() == {"develop": d} and abertos == ["develop"]
     antes = gh.sha("refs/heads/publicado/producao")
     monkeypatch.setenv("CI_COMMIT_SHA", gh.sha("refs/heads/main"))
     for f in (entrega.promover, entrega.conferir):
         with pytest.raises(entrega.Falha, match="não está ligado"):
             f()
     assert gh.sha("refs/heads/publicado/producao") == antes
+
+
+def test_ci_que_nao_abre_e_tentado_na_rodada_seguinte(gh, monkeypatch):
+    monkeypatch.setenv("ENTREGA_ALVOS", "develop")
+    antes = gh.sha("refs/heads/develop")
+    monkeypatch.setattr(entrega, "iniciar_ci", lambda ramo: None)
+    entrega.sincronizar()
+    novo = gh.commit("novo", "develop")
+
+    def cai(ramo):
+        raise entrega.Falha("o GitLab respondeu 502")
+
+    monkeypatch.setattr(entrega, "iniciar_ci", cai)
+    with pytest.raises(entrega.Falha):
+        entrega.sincronizar()
+    assert gh.espelho() == {"develop": antes}
+    abertos = []
+    monkeypatch.setattr(entrega, "iniciar_ci", abertos.append)
+    entrega.sincronizar()
+    assert gh.espelho() == {"develop": novo} and abertos == ["develop"]
+
+
+def test_automacao_so_recebe_commit_aprovado_e_da_fonte_certa(gh, monkeypatch):
+    novo = gh.commit("novo", "main")
+    monkeypatch.setenv("CI_COMMIT_SHA", novo)
+    entrega.promover()
+    assert gh.espelho() == {"automacao": novo}
+    # Com a main ligada, a develop publica o staging mas não troca a automação.
+    dev = gh.commit("dev", "develop")
+    monkeypatch.setenv("CI_COMMIT_BRANCH", "develop")
+    monkeypatch.setenv("CI_COMMIT_SHA", dev)
+    entrega.promover()
+    assert gh.sha("refs/heads/publicado/staging") == dev and gh.espelho() == {"automacao": novo}
+    monkeypatch.setenv("ENTREGA_ALVOS", "develop")
+    entrega.promover()
+    assert gh.espelho() == {"automacao": dev}
+
+
+def test_insiste_so_quando_a_falha_e_passageira(monkeypatch):
+    respostas = [0, 502, 201]
+    monkeypatch.setattr(entrega, "pedir", lambda *a: (respostas.pop(0), b""))
+    assert entrega.insistir("u", dormir=lambda s: None)[0] == 201
+    respostas[:] = [401, 201]
+    assert entrega.insistir("u", dormir=lambda s: None)[0] == 401 and respostas == [201]
+
+
+def test_resposta_cortada_conta_como_fora_do_ar(monkeypatch):
+    def corta(*a, **k):
+        raise http.client.IncompleteRead(b"")
+
+    monkeypatch.setattr(entrega.urllib.request, "urlopen", corta)
+    assert entrega.pedir("https://exemplo.invalid") == (0, b"")
 
 
 @pytest.mark.parametrize("valor", ["producao", "develop;main"])
@@ -206,6 +264,12 @@ def test_confere_espera_o_commit_e_o_aquecimento_antes_das_telas(gh, monkeypatch
     vistos = _site(monkeypatch, [{**ok, "commit": None}, {**ok, "feed": "inicializando"}, ok])
     entrega.conferir(dormir=lambda s: None)
     assert [v.rsplit(".cloud", 1)[1] for v in vistos] == ["/health"] * 3 + ["/", "/equipe", "/territorial/municipalities"]
+
+
+def test_fonte_externa_fora_do_ar_nao_impede_a_entrega(gh, monkeypatch, capsys):
+    _site(monkeypatch, [{"status": "ok", "feed": "snapshot", "commit": gh.sha("refs/heads/main")}])
+    entrega.conferir(dormir=lambda s: None)
+    assert "base gravada" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("commit, telas", [("outro", 200), (None, 200), ("main", 502)])

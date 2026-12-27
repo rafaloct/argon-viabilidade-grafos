@@ -12,6 +12,7 @@ Fluxo, instalação e emergência: docs/ENTREGA_CI_CD.md.
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import os
 import subprocess
@@ -71,7 +72,7 @@ def pedir(url: str, metodo: str = "GET", dados: dict | None = None, cabecalhos: 
             return r.status, r.read()
     except urllib.error.HTTPError as e:
         return e.code, b""
-    except (OSError, TimeoutError):
+    except (OSError, http.client.HTTPException):  # resposta cortada na troca do contêiner
         return 0, b""
 
 
@@ -121,7 +122,9 @@ class Repo:
         """O commit `novo` é o próprio `antigo` ou vem depois dele?"""
         if novo == antigo:
             return True
-        self.git("fetch", "-q", GITHUB, novo, antigo, ok=False)
+        faltam = [s for s in (novo, antigo) if self.git("cat-file", "-t", s, ok=False) != "commit"]
+        if faltam:
+            self.git("fetch", "-q", GITHUB, *faltam, ok=False)
         base = self.git("merge-base", novo, antigo, ok=False)
         return bool(base) and base == antigo
 
@@ -166,8 +169,6 @@ def sincronizar() -> None:
     with repositorio() as r:
         alvo = ramos_do_github(r, datetime.now(timezone.utc))
         atuais = {x.removeprefix("refs/heads/"): s for x, s in r.refs(r.gitlab, "refs/heads/*").items()}
-        # A automação usa a main; enquanto só o staging está ligado, a develop.
-        fonte = next((x for x in AMBIENTES if x in alvo), "")
         mudou = {x: s for x, s in alvo.items() if atuais.get(x) != s}
         for ramo, sha in mudou.items():
             r.traz(sha)
@@ -180,19 +181,34 @@ def sincronizar() -> None:
                     continue
             r.git("push", "-q", "--force", r.gitlab, f"{sha}:refs/heads/{ramo}")
             print(f"{ramo}: {sha[:7]} enviado")
-            if ramo == fonte:
-                r.git("push", "-q", "--force", r.gitlab, f"{sha}:refs/heads/{RAMO_AUTOMACAO}")
-            iniciar_ci(ramo)
+            try:
+                iniciar_ci(ramo)
+            except Falha:
+                # Sem CI aberto, o ramo volta ao que era: a próxima rodada tenta de novo.
+                r.git("push", "-q", "--force", r.gitlab, f"{antigo or ''}:refs/heads/{ramo}")
+                raise
         if not mudou:
             print("espelho em dia")
 
 
-def iniciar_ci(ramo: str) -> None:
+def insistir(url: str, *args, dormir=time.sleep) -> tuple[int, bytes]:
+    """Três tentativas quando a rede ou o servidor falha."""
+    for n in range(3):
+        if n:
+            dormir(PAUSA_S)
+        codigo, corpo = pedir(url, *args)
+        if 0 < codigo < 500 and codigo != 429:
+            break
+    return codigo, corpo
+
+
+def iniciar_ci(ramo: str, dormir=time.sleep) -> None:
     """Envio com o token do job não abre pipeline; o gatilho do projeto abre."""
-    codigo, _ = pedir(
+    codigo, _ = insistir(
         f"{os.environ['CI_API_V4_URL']}/projects/{os.environ['CI_PROJECT_ID']}/trigger/pipeline",
         "POST",
         {"token": _segredo("GATILHO_CI_TOKEN"), "ref": ramo},
+        dormir=dormir,
     )
     if codigo != 201:
         raise Falha(f"o GitLab respondeu {codigo} ao abrir o CI de {ramo}")
@@ -214,6 +230,11 @@ def promover() -> None:
     with repositorio() as r:
         if not r.contem(r.cabeca(ramo), sha):
             raise Falha(f"{sha[:7]} não está em {ramo} no GitHub")
+        r.traz(sha)
+        # A automação só passa a usar um commit que o CI aprovou: um erro aqui
+        # travaria a própria entrega. Vale o da main; sem ela ligada, o da develop.
+        if ramo == next(x for x in AMBIENTES if x in alvos()):
+            r.git("push", "-q", "--force", r.gitlab, f"{sha}:refs/heads/{RAMO_AUTOMACAO}")
         no_ar = r.cabeca(publicado)
         if r.contem(no_ar, sha):
             print(f"{publicado} já está em {no_ar[:7]}")
@@ -223,8 +244,8 @@ def promover() -> None:
         print(f"{publicado} -> {sha[:7]}; o webhook do Dokploy publica a partir daqui")
 
 
-def saude(base: str) -> dict:
-    codigo, corpo = pedir(f"{base}/health")
+def saude(base: str, ler=None) -> dict:
+    codigo, corpo = (ler or pedir)(f"{base}/health")
     try:
         return json.loads(corpo) if codigo == 200 else {}
     except ValueError:
@@ -239,13 +260,19 @@ def conferir(dormir=time.sleep, relogio=time.monotonic) -> None:
             s = saude(base)
             servido = s.get("commit") or ""
             # Com o cache frio, abrir o Radar dispara coletas simultâneas: espera aquecer.
-            if s.get("status") == "ok" and s.get("feed") == "live+snapshot" and len(servido) == 40 and r.contem(servido, sha):
+            # "snapshot" também serve: fonte externa fora do ar não impede publicar nem reverter.
+            if s.get("status") == "ok" and s.get("feed") in ("live+snapshot", "snapshot") and len(servido) == 40 and r.contem(servido, sha):
                 break
             if relogio() >= fim:
-                raise Falha(f"{base} serve {servido[:7] or 'commit desconhecido'}, esperado {sha[:7]}")
+                raise Falha(
+                    f"{base} serve {servido[:7] or 'commit desconhecido'}, esperado {sha[:7]} "
+                    f"(status {s.get('status', 'sem resposta')}, fontes {s.get('feed', 'sem resposta')})"
+                )
             dormir(PAUSA_S)
+    if s["feed"] == "snapshot":
+        print("aviso: fontes externas fora do ar; a base gravada está servindo")
     for rota in ("/", "/equipe", "/territorial/municipalities"):
-        codigo, corpo = pedir(base + rota)
+        codigo, corpo = insistir(base + rota, dormir=dormir)
         if codigo != 200 or len(corpo) < 200:
             raise Falha(f"{base}{rota} respondeu {codigo}")
     print(f"{base} serve {servido[:7]}, /health verde, telas respondendo")
@@ -270,7 +297,7 @@ def vigiar() -> None:
                 continue
             esperado = r.cabeca(ramo)
             r.traz(esperado)
-            s = saude(base)
+            s = saude(base, insistir)
             if s.get("status") != "ok":
                 problemas.append(f"{base}: /health não está verde")
                 continue
