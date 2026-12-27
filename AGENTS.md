@@ -137,7 +137,7 @@ A planilha original tinha 1.384 nós ativos, 2.084 arestas e 197 células de ent
 - **Sem perguntas redundantes:** nunca perguntar ao usuário alíquotas, depreciação, fundo constitucional, limites por porte ou fórmulas financeiras.
 - **Human-in-the-loop mínimo:** antes de pedir dados, executar `detect_missing_human_inputs(payload)` (ou `POST /projects/missing-inputs`); só os nós-raiz não resolvíveis via conectores vão em um único bloco de perguntas (n8n / Evolution WhatsApp / GitHub Issue).
 - **Segredos:** nunca commitar chaves; `SUPABASE_KEY` somente via Codespaces secrets / Dokploy env.
-- **Branches:** `develop` → staging (`staging-dto.ipexdesenvolvimento.cloud`); `main` → produção (`desenvolveto.ipexdesenvolvimento.cloud`). PRs para `main` passam pelo CI `.github/workflows/agentic-ci.yml`.
+- **Branches:** `develop` → staging (`staging-dto.ipexdesenvolvimento.cloud`); `main` → produção (`desenvolveto.ipexdesenvolvimento.cloud`). O CI oficial é o GitLab, e merge só com os quatro jobs verdes. Entrega, ativação e emergência: `docs/ENTREGA_CI_CD.md`.
 - **Checkpoint:** atualizar `CONTEXT_STATE.json` a cada milestone concluído.
 
 <!-- BEGIN AWS Agent Toolkit rules -->
