@@ -2,6 +2,8 @@
 /// link poder ser guardado ou enviado. Favoritos nunca entram aqui.
 library;
 
+import 'recorte.dart';
+
 /// Camadas do mapa, na ordem dos botões.
 const camadasMapa = {
   'investimento': 'Investimento',
@@ -36,8 +38,12 @@ class VisaoRadar {
     this.categoria = '',
     this.busca = '',
     this.orgao = '',
+    this.quem = '',
+    this.prazo = '',
+    this.valor = '',
+    this.situacao = '',
     this.autor = '',
-    this.camada = 'investimento',
+    this.camada = '',
     this.medida = 'valor',
     this.ordem = 'nome',
     this.municipio = '',
@@ -62,8 +68,14 @@ class VisaoRadar {
       categoria: ler('categoria'),
       busca: ler('busca'),
       orgao: ler('orgao'),
+      quem: entre('quem', quemRadar.keys),
+      prazo: entre('prazo', prazosRadar.keys),
+      valor: entre('valor', valoresRadar.keys),
+      situacao: situacoesLista.containsKey(entre('lista', listasRadar.keys))
+          ? ''
+          : entre('situacao', ['', ...situacoesLista.keys]),
       autor: ler('autor'),
-      camada: entre('mapa', camadasMapa.keys),
+      camada: entre('mapa', ['', ...camadasMapa.keys]),
       medida: entre('medida', const ['valor', 'quantidade']),
       ordem: entre('ordem', ordensLista.keys),
       municipio: ler('municipio'),
@@ -81,7 +93,15 @@ class VisaoRadar {
   final String categoria;
   final String busca;
   final String orgao;
+  final String quem;
+  final String prazo;
+  final String valor;
+
+  /// Só em municípios e autores: nas outras listas, a lista é a situação.
+  final String situacao;
   final String autor;
+
+  /// Vazia segue a pergunta da tela.
   final String camada;
   final String medida;
   final String ordem;
@@ -112,6 +132,10 @@ class VisaoRadar {
         ('categoria', categoria, p.categoria),
         ('busca', busca, p.busca),
         ('orgao', orgao, p.orgao),
+        ('quem', quem, p.quem),
+        ('prazo', prazo, p.prazo),
+        ('valor', valor, p.valor),
+        ('situacao', situacao, p.situacao),
         ('autor', autor, p.autor),
         ('mapa', camada, p.camada),
         ('medida', medida, p.medida),
@@ -123,8 +147,25 @@ class VisaoRadar {
     };
   }
 
-  bool get filtrada =>
-      [regiao, vocacao, categoria, busca, orgao].any((v) => v != '');
+  /// Filtros que o servidor aplica por lugar.
+  bool get filtraLugar => [regiao, vocacao, busca].any((v) => v != '');
+
+  /// Filtros que tiram municípios da lista quando nada os alcança.
+  bool get estreita =>
+      [categoria, orgao, quem, prazo, valor, situacao].any((v) => v != '');
+
+  bool get filtrada => filtraLugar || estreita;
+
+  String get situacaoAtiva =>
+      situacoesLista.containsKey(lista) ? lista : situacao;
+
+  /// O mapa responde à pergunta: emenda mostra dinheiro; linha, programa e
+  /// Diário mostram onde valem.
+  String get camadaMapa => camada.isNotEmpty
+      ? camada
+      : const {'procurar', 'diario'}.contains(situacaoAtiva)
+      ? 'alcance'
+      : 'investimento';
 
   bool get aberta =>
       fontes ||
@@ -140,6 +181,10 @@ class VisaoRadar {
     String? categoria,
     String? busca,
     String? orgao,
+    String? quem,
+    String? prazo,
+    String? valor,
+    String? situacao,
     String? autor,
     String? camada,
     String? medida,
@@ -155,6 +200,12 @@ class VisaoRadar {
     categoria: categoria ?? this.categoria,
     busca: busca ?? this.busca,
     orgao: orgao ?? this.orgao,
+    quem: quem ?? this.quem,
+    prazo: prazo ?? this.prazo,
+    valor: valor ?? this.valor,
+    situacao: situacoesLista.containsKey(lista ?? this.lista)
+        ? ''
+        : situacao ?? this.situacao,
     autor: autor ?? this.autor,
     camada: camada ?? this.camada,
     medida: medida ?? this.medida,

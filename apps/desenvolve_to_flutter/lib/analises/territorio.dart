@@ -304,7 +304,10 @@ String faixaFontes(Map<String, dynamic> fontes) {
       () {
         final d = mapa(f.value);
         final nome = nomes[f.key] ?? f.key.replaceAll('_', ' ');
-        final data = DateTime.tryParse(texto(d['atualizado_em']));
+        // O servidor grava em UTC; aqui vale a hora de Brasília, como no topo.
+        final data = DateTime.tryParse(texto(d['atualizado_em']))
+            ?.toUtc()
+            .subtract(const Duration(hours: 3));
         final itens = numero(d['itens'])?.toInt() ?? 0;
         return d['status'] == 'ok'
             ? '$nome: ${[itens > 0 ? '$itens itens' : 'sem item', if (data != null) dataHora(data)].join(', ')}'
