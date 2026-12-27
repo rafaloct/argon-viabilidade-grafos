@@ -41,6 +41,7 @@ from src import (
     commit_publicado,
     codevasf_obras,
     pncp_compras,
+    pncp_detalhe,
     conab_referencias,
     fontes_oficiais,
     contextual_help,
@@ -55,9 +56,11 @@ from src import (
     export_pacote,
     export_xlsx,
     fomento_sources,
+    fontes_saude,
     gdocs_export,
     guardrails,
     java_bridge,
+    log_seguro,
     mercadopago_checkout,
     numparse,
     opportunities,
@@ -74,6 +77,7 @@ from src import (
     socioambiental,
     territorial,
     tesouro_capag,
+    transferegov_convenios,
     whatsapp_collection,
 )
 from src.engine import (
@@ -117,8 +121,11 @@ async def _lifespan(app: FastAPI):
     yield
 
 
+log_seguro.instalar()
+
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, lifespan=_lifespan)
 app.include_router(api_fco.router)
+app.include_router(transferegov_convenios.router)
 app.include_router(api_agro.router)
 app.include_router(tesouro_capag.router)
 app.include_router(fontes_oficiais.router)
@@ -137,7 +144,7 @@ async def _ai_rate_limit_middleware(request: Request, call_next):
     if request.method == "POST" and request.url.path.startswith("/ai/"):
         ip = request.client.host if request.client else ""
         if ip and not _rate_hit(_AI_RATE_IP, ip, _AI_RATE_LIMIT, _AI_RATE_WINDOW_S):
-            logger.warning("rate limit /ai excedido — ip=%s path=%s", ip, request.url.path)
+            logger.warning("rate limit /ai excedido — path=%s", request.url.path)
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Limite de requisições /ai excedido — tente novamente em instantes."},
@@ -2603,8 +2610,7 @@ def projects_collect_response(body: CollectResponseRequest, request: Request) ->
     token = os.environ.get("COLLECT_RESPONSE_TOKEN", "").strip()
     if token and request.headers.get("X-Collect-Token", "") != token:
         logger.warning(
-            "collect-response rejeitado — ip=%s project_id=%s",
-            request.client.host if request.client else "", body.project_id,
+            "collect-response rejeitado — project_id=%s", body.project_id,
         )
         raise HTTPException(status_code=403, detail="X-Collect-Token inválido ou ausente")
     client = db.get_client()
@@ -4146,6 +4152,15 @@ def territorial_opportunities(
     }
 
 
+@app.get("/territorial/fontes/saude")
+def territorial_fontes_saude(exigir: bool = False) -> JSONResponse:
+    """Situação de cada fonte pública. Com ``?exigir=true``, responde 503 se houver problema,
+    para um monitor externo avisar. Desligado por padrão."""
+    dados = fontes_saude.saude()
+    ruim = exigir and dados["ativa"] and not dados["em_ordem"]
+    return JSONResponse(dados, status_code=503 if ruim else 200, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/territorial/opportunities/status")
 def territorial_opportunities_status() -> dict:
     """Status das fontes live de oportunidades (Transferegov, Portal da
@@ -4240,6 +4255,15 @@ def territorial_codevasf() -> dict:
 def territorial_compras_abertas() -> dict:
     """Compras públicas do Tocantins que ainda recebem proposta (PNCP). Só lê a cópia guardada."""
     return pncp_compras.consultar()
+
+
+@app.get("/territorial/compras-abertas/detalhe")
+def territorial_compra_detalhe(id: str = Query(max_length=40)) -> dict:
+    """Itens, arquivos, resultados, contratos e termos de uma compra aberta, lidos do PNCP na hora."""
+    detalhe = pncp_detalhe.consultar(id)
+    if detalhe is None:
+        raise HTTPException(status_code=404, detail="Compra não encontrada entre as que recebem proposta.")
+    return detalhe
 
 
 @app.get("/territorial/municipalities/{name}/credito-rural")

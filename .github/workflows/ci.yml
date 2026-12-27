@@ -83,9 +83,9 @@ jobs:
       matrix:
         parte: [1, 2, 3, 4]
     services:
-      # Banco descartável do job: tests/test_rls_postgres_real.py prova o RLS nele.
+      # Banco descartável do job: prova o RLS e a proposta geográfica (PostGIS).
       postgres:
-        image: postgres:16-alpine
+        image: postgis/postgis:16-3.5-alpine
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports: ['5432:5432']
