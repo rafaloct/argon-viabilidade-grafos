@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:desenvolve_to_triovia/analises/busca.dart';
 import 'package:desenvolve_to_triovia/analises/investimento.dart';
+import 'package:desenvolve_to_triovia/analises/mapa_to.dart';
 import 'package:desenvolve_to_triovia/analises/navegador.dart';
 import 'package:desenvolve_to_triovia/analises/parlamentares.dart';
 import 'package:desenvolve_to_triovia/analises/radar.dart';
@@ -481,6 +482,41 @@ void main() {
     await _tocar(t, 'Quantidade de emendas');
     expect(n.consulta['medida'], 'quantidade');
     expect(find.text('2 emendas: 1 município'), findsOneWidget);
+  });
+
+  testWidgets('valor numa lista sem emenda conta as emendas da base', (
+    t,
+  ) async {
+    const nota = 'Emendas de toda a base';
+    for (final lista in ['procurar', 'diario']) {
+      for (final (medida, faixa) in [
+        ('valor', 'Mais de R\$\u00a05 milhões: 1 município'),
+        ('quantidade', '2 emendas: 1 município'),
+      ]) {
+        final n = _NavegadorFalso({
+          'lista': lista,
+          'mapa': 'investimento',
+          'medida': medida,
+        });
+        await _abrir(t, _tela(n));
+        await _tocar(t, 'Camadas do mapa');
+        expect(find.text(faixa), findsOneWidget, reason: '$lista $medida');
+        expect(find.textContaining('esta lista não tem emendas'), findsOne);
+        await t.pumpWidget(const SizedBox());
+      }
+    }
+    // Na lista de emendas, continua contando só a lista.
+    const v = VisaoRadar(lista: 'emendas', camada: 'investimento');
+    expect(v.emendasDaBase, isFalse);
+    expect(const VisaoRadar(lista: 'procurar').emendasDaBase, isFalse);
+    await _abrir(
+      t,
+      const ReguaLuz([
+        ('A', Luz.semRegistro),
+        ('B', Luz.semRegistro),
+      ], nota: nota),
+    );
+    expect(find.text(nota), findsOneWidget);
   });
 
   testWidgets('copiar link leva a tela atual', (t) async {
