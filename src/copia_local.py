@@ -19,6 +19,8 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
+COPIAS: list["CopiaLocal"] = []   # toda fonte com cópia entra aqui sozinha
+
 
 class CopiaLocal:
     def __init__(self, *, nome: str, var_ativa: str, var_caminho: str, arquivo: str,
@@ -28,6 +30,7 @@ class CopiaLocal:
         self._trava = threading.Lock()
         self.coletando = False
         self.falhou_em: Optional[float] = None
+        COPIAS.append(self)
 
     def ativa(self) -> bool:
         return os.environ.get(self.var_ativa, "").strip().lower() in {"1", "true", "yes", "on"}
