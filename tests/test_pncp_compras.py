@@ -44,8 +44,11 @@ def isolado(monkeypatch, tmp_path):
     monkeypatch.delenv("PNCP_COMPRAS_ATIVA", raising=False)
     monkeypatch.setattr(P.copia, "falhou_em", None)
     monkeypatch.setattr(P.copia, "coletando", False)
+    esperas = []
+    monkeypatch.setattr(P.time, "sleep", esperas.append)
     monkeypatch.setattr(P, "_transporte", httpx.MockTransport(
         lambda r: (_ for _ in ()).throw(AssertionError(f"rede proibida: {r.url}"))))
+    return esperas
 
 
 def ligar(monkeypatch):
@@ -143,6 +146,69 @@ def test_coleta_ruim_nao_e_guardada_e_segura_nova_tentativa(monkeypatch, ruim):
     monkeypatch.setattr(copia_local.threading, "Thread", lambda **k: pytest.fail("tentou de novo cedo demais"))
     r = ligar(monkeypatch)
     assert (r["situacao"], r["compras"]) == ("indisponivel", [])
+
+
+def instavel(boa, pagina, falhas):
+    """A página pedida responde cada item de ``falhas`` antes de funcionar."""
+    restantes = list(falhas)
+
+    def responder(req):
+        if req.url.params["pagina"] == pagina and restantes:
+            f = restantes.pop(0)
+            if isinstance(f, Exception):
+                raise f
+            return f
+        return boa.handler(req)
+    return httpx.MockTransport(responder)
+
+
+@pytest.mark.parametrize("falhas, esperas", [
+    ([httpx.Response(503)], [2.0]),
+    ([httpx.Response(500), httpx.ConnectTimeout("lento"), httpx.Response(502)], [2.0, 6.0, 15.0]),
+    ([httpx.Response(429, headers={"retry-after": "9"})], [9.0]),
+    ([httpx.Response(429, headers={"retry-after": "7200"})], [60.0]),
+    ([httpx.Response(503, headers={"retry-after": "Wed, 21 Oct 2026 07:28:00 GMT"})], [2.0]),
+], ids=["503", "tres-seguidas", "pede-9s", "pede-demais", "data-no-cabecalho"])
+def test_erro_passageiro_numa_pagina_nao_descarta_a_coleta(monkeypatch, isolado, falhas, esperas):
+    monkeypatch.setattr(P, "_transporte", instavel(fonte([compra(n) for n in range(1, 121)]), "2", falhas))
+    assert P.copia.atualizar() is True
+    assert len(ligar(monkeypatch)["compras"]) == 120
+    assert isolado == esperas
+
+
+@pytest.mark.parametrize("resposta, pedidos, motivo", [
+    (lambda: httpx.Response(503), 4, "HTTP 503"), (lambda: httpx.Response(400), 1, "HTTP 400"),
+    (lambda: httpx.ConnectError("fora"), 4, "ConnectError")])
+def test_desiste_depois_de_insistir_e_diz_o_motivo_no_log(monkeypatch, caplog, resposta, pedidos, motivo):
+    vistos = []
+
+    def responder(req):
+        vistos.append(req)
+        r = resposta()
+        if isinstance(r, Exception):
+            raise r
+        return r
+    monkeypatch.setattr(P, "_transporte", httpx.MockTransport(responder))
+    assert P.copia.atualizar() is False
+    assert len(vistos) == pedidos
+    assert f"compras PNCP: coleta falhou ({motivo})" in caplog.text
+
+
+def test_nova_coleta_em_dez_minutos(monkeypatch):
+    disparos = []
+
+    class _Fio:
+        def __init__(self, **k):
+            pass
+
+        def start(self):
+            disparos.append(1)
+    monkeypatch.setattr(copia_local.threading, "Thread", _Fio)
+    agora = P.time.time()
+    for passou, esperado in ((9 * 60, 0), (11 * 60, 1)):
+        monkeypatch.setattr(P.copia, "falhou_em", agora - passou)
+        ligar(monkeypatch)
+        assert len(disparos) == esperado
 
 
 @pytest.mark.parametrize("horas,mostra", [(7, True), (80, False)])
