@@ -192,6 +192,9 @@ _INPUT_FIELDS = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
 # motor). ``socioambiental`` alimenta o pré-check M93 — sem a exceção, todo
 # endpoint com ``_parse_inputs`` rejeitaria o payload com 422.
 _PASSTHROUGH_INPUT_KEYS = {"socioambiental"}
+# Só existe no que já está gravado: metadados e respostas da coleta (BL-02).
+# Quem escreve é a própria coleta; no corpo de um pedido continua dando 422.
+_STORED_ONLY_INPUT_KEYS = {"_respostas_coletadas"}
 CURVA_MIN_LEN = 6
 CURVA_MAX_LEN = 10
 
@@ -578,8 +581,38 @@ class SocioambientalPreCheckRequest(BaseModel):
     inputs: Any = None
 
 
-def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
-    unknown = sorted(set(raw_inputs) - _INPUT_FIELDS - _PASSTHROUGH_INPUT_KEYS)
+def _attach_passthrough_keys(
+    inp: MinimumViableProjectInputs, raw: Any, *, armazenado: bool = False
+) -> MinimumViableProjectInputs:
+    """Reanexa os blocos de contexto; os de coleta só quando ``raw`` veio do banco."""
+    if isinstance(raw, dict):
+        for _k in _PASSTHROUGH_INPUT_KEYS | (_STORED_ONLY_INPUT_KEYS if armazenado else set()):
+            if _k in raw:
+                setattr(inp, _k, raw[_k])
+    return inp
+
+
+def _hydrate_stored_inputs(
+    mvps_stored: Any, *, invalid_status: int = 500
+) -> MinimumViableProjectInputs:
+    """Hidrata ``mvps_inputs`` persistido preservando blocos passthrough (BL-02/BL-03)."""
+    raw = mvps_stored if isinstance(mvps_stored, dict) else {}
+    try:
+        inp = _INPUTS_ADAPTER.validate_python(raw)
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=invalid_status,
+            detail=f"mvps_inputs armazenado é inválido ({exc.error_count()} erro(s))",
+        ) from exc
+    return _attach_passthrough_keys(inp, raw, armazenado=True)
+
+
+def _parse_inputs(
+    raw_inputs: Dict[str, Any], *, armazenado: bool = False
+) -> MinimumViableProjectInputs:
+    """Valida ``inputs``. ``armazenado=True`` só para ``mvps_inputs`` lido do banco."""
+    aceitas = _PASSTHROUGH_INPUT_KEYS | (_STORED_ONLY_INPUT_KEYS if armazenado else set())
+    unknown = sorted(set(raw_inputs) - _INPUT_FIELDS - aceitas)
     if unknown:
         raise HTTPException(
             status_code=422,
@@ -589,10 +622,7 @@ def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
         inp = _INPUTS_ADAPTER.validate_python(raw_inputs)
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors())
-    if isinstance(raw_inputs, dict):
-        for _k in _PASSTHROUGH_INPUT_KEYS:
-            if _k in raw_inputs:
-                setattr(inp, _k, raw_inputs[_k])
+    _attach_passthrough_keys(inp, raw_inputs, armazenado=armazenado)
     curva = getattr(inp, "curva_ocupacao_capacidade", [])
     if not (CURVA_MIN_LEN <= len(curva) <= CURVA_MAX_LEN):
         raise HTTPException(
@@ -940,18 +970,7 @@ def project_documents(
         raise HTTPException(status_code=404, detail="Projeto não encontrado.")
     row = rows[0]
     kpis = row.get("calculated_kpis") or {}
-    mvps_stored = row.get("mvps_inputs") or {}
-    try:
-        inp = _INPUTS_ADAPTER.validate_python(mvps_stored)
-    except ValidationError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"mvps_inputs armazenado é inválido ({exc.error_count()} erro(s))",
-        )
-    if isinstance(mvps_stored, dict):
-        for _k in _PASSTHROUGH_INPUT_KEYS:
-            if _k in mvps_stored:
-                setattr(inp, _k, mvps_stored[_k])
+    inp = _hydrate_stored_inputs(row.get("mvps_inputs"))
     definitivo = kind == "definitivo"
     if kind == "apresentacao":
         if format != "pptx":
@@ -1364,7 +1383,7 @@ def processo_memorial(processo_id: str, kind: str = "carta_consulta",
     proj = proc.get("projeto") or {}
     inputs = proj.get("mvps_inputs") or {}
     try:
-        inp = _parse_inputs(inputs)
+        inp = _parse_inputs(inputs, armazenado=True)
         result = FinancialViabilityDAG(inp).evaluate()
     except ZeroDivisionError as exc:
         raise HTTPException(
@@ -1625,7 +1644,7 @@ def processo_zip(processo_id: str,
     proj = proc.get("projeto") or {}
     kpis = proj.get("calculated_kpis") or {}
     try:
-        inp = _INPUTS_ADAPTER.validate_python(proj.get("mvps_inputs") or {})
+        inp = _hydrate_stored_inputs(proj.get("mvps_inputs"))
         gerados["carta_consulta.pdf"] = documents.render_pdf(kpis, inp, definitivo=False)
         gerados["projeto_definitivo.pdf"] = documents.render_pdf(kpis, inp, definitivo=True)
     except Exception:
@@ -3354,13 +3373,7 @@ def project_export_efno(project_id: str, confirmar_sem_cnpj: bool = False) -> di
         raise HTTPException(status_code=404, detail="Projeto não encontrado.")
     row = rows[0]
     kpis = row.get("calculated_kpis") or {}
-    try:
-        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
-    except ValidationError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"mvps_inputs armazenado é inválido: {exc}",
-        )
+    inp = _hydrate_stored_inputs(row.get("mvps_inputs"))
     try:
         return documents.generate_efno_payload(
             kpis, inp, confirmar_pendencia_cnpj=confirmar_sem_cnpj)
@@ -3415,13 +3428,7 @@ def project_export_efno_campos(project_id: str, confirmar_sem_cnpj: bool = False
         raise HTTPException(status_code=404, detail="Projeto não encontrado.")
     row = rows[0]
     kpis = row.get("calculated_kpis") or {}
-    try:
-        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
-    except ValidationError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"mvps_inputs armazenado é inválido: {exc}",
-        )
+    inp = _hydrate_stored_inputs(row.get("mvps_inputs"))
     try:
         payload = documents.generate_efno_payload(
             kpis, inp, confirmar_pendencia_cnpj=confirmar_sem_cnpj)
@@ -3444,13 +3451,7 @@ def project_export_xlsx(project_id: str):
         raise HTTPException(status_code=404, detail="Projeto não encontrado.")
     row = rows[0]
     kpis = row.get("calculated_kpis") or {}
-    try:
-        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
-    except ValidationError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"mvps_inputs armazenado é inválido: {exc}",
-        )
+    inp = _hydrate_stored_inputs(row.get("mvps_inputs"))
     output = export_xlsx.generate_viability_xlsx(kpis, inp)
     filename = f"Viabilidade_{re.sub(r'[^a-zA-Z0-9_-]', '_', inp.razao_social or 'Projeto')}_{project_id[:8]}.xlsx"
     return Response(
@@ -3477,20 +3478,7 @@ def project_export_pacote(project_id: str):
         raise HTTPException(status_code=404, detail="Projeto não encontrado.")
     row = rows[0]
     kpis = row.get("calculated_kpis") or {}
-    mvps_stored = row.get("mvps_inputs") or {}
-    try:
-        inp = _INPUTS_ADAPTER.validate_python(mvps_stored)
-    except ValidationError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"mvps_inputs armazenado é inválido: {exc}",
-        )
-    # Blocos passthrough (ex.: ``socioambiental`` M93) não entram no
-    # dataclass — reanexar como atributo para o dossiê enxergá-los.
-    if isinstance(mvps_stored, dict):
-        for _k in _PASSTHROUGH_INPUT_KEYS:
-            if _k in mvps_stored:
-                setattr(inp, _k, mvps_stored[_k])
+    inp = _hydrate_stored_inputs(row.get("mvps_inputs"))
     procs: List[Dict[str, Any]] = []
     try:
         procs = client.select("processos", {"project_id": f"eq.{project_id}",
@@ -3600,18 +3588,7 @@ def project_export_google_doc(
         raise HTTPException(status_code=404, detail="Projeto não encontrado.")
     row = rows[0]
     kpis = row.get("calculated_kpis") or {}
-    mvps_stored = row.get("mvps_inputs") or {}
-    try:
-        inp = _INPUTS_ADAPTER.validate_python(mvps_stored)
-    except ValidationError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"mvps_inputs armazenado é inválido: {exc}",
-        )
-    if isinstance(mvps_stored, dict):
-        for _k in _PASSTHROUGH_INPUT_KEYS:
-            if _k in mvps_stored:
-                setattr(inp, _k, mvps_stored[_k])
+    inp = _hydrate_stored_inputs(row.get("mvps_inputs"))
     html, titulo = _gdoc_html_and_titulo(kpis, inp, kind, projeto_ref=project_id)
     exp = gdocs_export.export_html_to_google_doc(titulo, html, share=share)
     if not exp.get("ok"):
@@ -3689,13 +3666,7 @@ def project_credit_review(project_id: str, formato: Literal["json", "md"] = Quer
         raise HTTPException(status_code=404, detail="Projeto não encontrado.")
     row = rows[0]
     kpis = row.get("calculated_kpis") or {}
-    try:
-        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
-    except ValidationError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"mvps_inputs armazenado é inválido: {exc}",
-        )
+    inp = _hydrate_stored_inputs(row.get("mvps_inputs"))
     review = credit_review.build_credit_review(kpis, inp)
     if formato == "md":
         return PlainTextResponse(
@@ -3972,13 +3943,7 @@ def project_agency_dispatch(
         raise HTTPException(status_code=404, detail="Projeto não encontrado.")
     row = rows[0]
     kpis = row.get("calculated_kpis") or {}
-    try:
-        inp = _INPUTS_ADAPTER.validate_python(row.get("mvps_inputs") or {})
-    except ValidationError as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"mvps_inputs armazenado é inválido: {exc}",
-        )
+    inp = _hydrate_stored_inputs(row.get("mvps_inputs"))
     pkg = despacho_agencia.build_agency_dispatch_package(
         kpis, inp, project_id=project_id
     )
@@ -4013,7 +3978,7 @@ def processo_despacho_preparado(
     kpis = proj.get("calculated_kpis") or {}
     inputs = proj.get("mvps_inputs") or {}
     try:
-        inp = _parse_inputs(inputs)
+        inp = _parse_inputs(inputs, armazenado=True)
         if not kpis:
             kpis = FinancialViabilityDAG(inp).evaluate(include_stress=False)
     except ZeroDivisionError as exc:
@@ -4463,13 +4428,17 @@ def _persist_proposal(client, body: IntakeRequest) -> Tuple[Dict[str, Any], List
     return proposal, docs
 
 
-@app.post("/intake", dependencies=[Depends(auth.require_role("operador"))])
-def intake(body: IntakeRequest) -> dict:
+@app.post("/intake")
+def intake(
+    body: IntakeRequest,
+    ctx: auth.AuthCtx = Depends(auth.require_role("operador")),
+) -> dict:
     """E0/E1 — recebe uma proposta, classifica (E1) e gera o checklist documental.
 
     Exige sessão de operador (decisão Rafael 2026-12-25): grava proposta com
     CNPJ/CPF e, com ``inputs`` (snapshot MVPS), também persiste o projeto de
-    viabilidade e vincula ``project_id`` à proposta. Sem login, 401 e nada
+    viabilidade, vincula ``project_id`` à proposta e dá a quem criou acesso ao
+    projeto (``acesso_ao_projeto`` diz se deu certo). Sem login, 401 e nada
     é gravado — mesma guarda das leituras ``/proposals*`` (#135), um papel
     acima porque é escrita.
     """
@@ -4506,6 +4475,12 @@ def intake(body: IntakeRequest) -> dict:
         except Exception as exc:
             raise HTTPException(status_code=502, detail=f"Falha ao avaliar inputs: {exc}")
 
+    # Fora do bloco acima: o projeto já existe, e falhar aqui o deixaria sem proposta.
+    acesso_ao_projeto = (
+        processos.registrar_posse_do_criador(project_id, ctx.operador, ctx.nome or "intake")
+        if project_id else None
+    )
+
     row = _proposal_row(body)
     row["tipo"] = classificacao["tipo"]
     row["classificacao"] = classificacao
@@ -4532,6 +4507,7 @@ def intake(body: IntakeRequest) -> dict:
     return {
         "proposal_id": proposal_id,
         "project_id": project_id,
+        "acesso_ao_projeto": acesso_ao_projeto,
         "status": "CLASSIFICADO" if classificacao["campos_faltantes_classificacao"] == [] else "RECEBIDO",
         "classificacao": classificacao,
         "documents_gerados": persisted_docs,
@@ -4691,13 +4667,10 @@ def pagamento_preferencia(body: TaxaCheckoutRequest, request: Request) -> dict:
         if not rows:
             raise HTTPException(status_code=404, detail="Projeto não encontrado.")
         project_row = rows[0]
-        try:
-            inp = _INPUTS_ADAPTER.validate_python(project_row.get("mvps_inputs") or {})
-        except ValidationError as exc:
-            raise HTTPException(
-                status_code=422,
-                detail=f"mvps_inputs armazenado é inválido ({exc.error_count()} erro(s))",
-            )
+        inp = _hydrate_stored_inputs(
+            project_row.get("mvps_inputs"),
+            invalid_status=422,
+        )
     elif isinstance(body.inputs, dict):
         inp = _parse_inputs(body.inputs)
     else:
