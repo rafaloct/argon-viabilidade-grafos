@@ -12,7 +12,9 @@ import 'analises/insumos.dart';
 import 'analises/leitura.dart' show Paragrafo, Tom;
 import 'analises/memorial.dart';
 import 'analises/motor.dart';
+import 'analises/navegador.dart';
 import 'analises/painel.dart';
+import 'analises/radar_page.dart';
 import 'cerrado.dart';
 
 /// Interface da equipe já aberta no login (`#gestao` em static_index.html).
@@ -21,10 +23,15 @@ const rotaEquipe = '/equipe#gestao';
 void main() => runApp(const DesenvolveToApp());
 
 class DesenvolveToApp extends StatelessWidget {
-  const DesenvolveToApp({super.key, this.motor});
+  const DesenvolveToApp({
+    super.key,
+    this.motor,
+    this.navegador = const Navegador(),
+  });
 
   /// Motor de cálculo; os testes passam um com respostas gravadas.
   final Motor? motor;
+  final Navegador navegador;
 
   @override
   Widget build(BuildContext context) {
@@ -32,29 +39,95 @@ class DesenvolveToApp extends StatelessWidget {
       title: 'Desenvolve TO — Viabilidade FNO',
       debugShowCheckedModeBanner: false,
       theme: temaCerrado(),
-      home: TrilhaPage(motor: motor),
+      home: _Inicio(motor: motor, navegador: navegador),
     );
   }
+}
+
+/// As duas telas públicas: o projeto e o Radar. O formulário fica vivo
+/// enquanto a pessoa olha o mapa, para nada digitado se perder.
+class _Inicio extends StatefulWidget {
+  const _Inicio({required this.motor, required this.navegador});
+
+  final Motor? motor;
+  final Navegador navegador;
+
+  @override
+  State<_Inicio> createState() => _InicioState();
+}
+
+class _InicioState extends State<_Inicio> {
+  late final _motor = widget.motor ?? Motor();
+  final _trilha = GlobalKey<_TrilhaPageState>();
+  final _consultas = <String, Future<Map<String, dynamic>>>{};
+
+  /// O link compartilhado do Radar abre direto nele.
+  late var _radar = widget.navegador.consulta['aba'] == 'municipios';
+
+  void _aoProjeto([String municipio = '']) {
+    widget.navegador.gravarConsulta(const {});
+    setState(() => _radar = false);
+    if (municipio.isNotEmpty) {
+      _trilha.currentState?.escolherMunicipio(municipio);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      Visibility(
+        visible: !_radar,
+        maintainState: true,
+        child: ExcludeFocus(
+          excluding: _radar,
+          child: TrilhaPage(
+            key: _trilha,
+            motor: _motor,
+            aoRadar: () => setState(() => _radar = true),
+          ),
+        ),
+      ),
+      if (_radar)
+        RadarPage(
+          ler: (rota) => _consultas.putIfAbsent(rota, () => _motor.ler(rota)),
+          esquecer: _consultas.remove,
+          navegador: widget.navegador,
+          aoProjeto: _aoProjeto,
+          aoEquipe: _abrirEquipe,
+        ),
+    ],
+  );
+}
+
+Future<void> _abrirEquipe() async {
+  // Na web, /equipe é a interface completa (login/processos/proposals)
+  // servida pelo mesmo FastAPI; fora da web não há rota relativa.
+  final uri = kIsWeb
+      ? Uri.base.resolve(rotaEquipe)
+      : Uri.parse('https://desenvolveto.ipexdesenvolvimento.cloud$rotaEquipe');
+  await launchUrl(uri, webOnlyWindowName: '_self');
 }
 
 /// Trilha guiada: dados do projeto → análises do motor → memorial com hash.
 /// Abre com um exemplo sintético rotulado; nenhum dado real.
 class TrilhaPage extends StatefulWidget {
-  const TrilhaPage({super.key, this.motor});
+  const TrilhaPage({super.key, required this.motor, required this.aoRadar});
 
-  final Motor? motor;
+  final Motor motor;
+  final VoidCallback aoRadar;
 
   @override
   State<TrilhaPage> createState() => _TrilhaPageState();
 }
 
 class _TrilhaPageState extends State<TrilhaPage> {
-  late final _motor = widget.motor ?? Motor();
+  Motor get _motor => widget.motor;
   final _formulario = Formulario();
   final _formularioKey = GlobalKey<FormularioViewState>();
   final _resultadoKey = GlobalKey();
 
   List<Map<String, dynamic>> _modelos = const [];
+  var _temConab = false;
   Calculo? _calculo;
   Map<String, dynamic>? _previa;
   String? _erro;
@@ -82,10 +155,20 @@ class _TrilhaPageState extends State<TrilhaPage> {
     try {
       final d = await _motor.ler('/presets/to');
       if (!mounted) return;
-      setState(() => _modelos = lista(d['presets']).map(mapa).toList());
+      setState(() {
+        _modelos = lista(d['presets']).map(mapa).toList();
+        _temConab = d['referencias_conab'] == true;
+      });
     } on Object {
       // Sem os modelos o formulário continua completo; a lista só não aparece.
     }
+  }
+
+  /// Município escolhido no Radar.
+  void escolherMunicipio(String nome) {
+    _formulario['municipio'] = nome;
+    _formularioKey.currentState?.sincronizar();
+    _mudou();
   }
 
   void _mudou() {
@@ -181,32 +264,26 @@ class _TrilhaPageState extends State<TrilhaPage> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              BarraGoverno(estreita: estreito),
+              _abertura(estreito: estreito, emLinha: largura >= 860),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1200),
                 child: Padding(
-                  padding: estreito
-                      ? const EdgeInsets.fromLTRB(10.4, 13.6, 10.4, 62)
-                      : const EdgeInsets.fromLTRB(20, 24, 20, 72),
+                  padding: EdgeInsets.fromLTRB(
+                    estreito ? 8 : 20,
+                    estreito ? 24 : 40,
+                    estreito ? 8 : 20,
+                    64,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _cabecalho(emLinha: largura >= 860),
-                      const SizedBox(height: 24),
-                      Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 780),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _chamada(),
-                              const SizedBox(height: 28),
-                              _passos(),
-                              const SizedBox(height: 32),
-                            ],
-                          ),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: estreito ? 8 : 0,
                         ),
+                        child: _passos(),
                       ),
+                      const SizedBox(height: 28),
                       _premissas(estreito),
                       if (_desatualizado && _calculo != null)
                         const BlocosView([
@@ -221,6 +298,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
                         key: _resultadoKey,
                         child: PainelAnalises(
                           motor: _motor,
+                          aoRadar: widget.aoRadar,
                           calculo: _calculo,
                           aoCalcular: () => _calcular(rolar: false),
                           aoAplicar: _aplicarCenario,
@@ -240,130 +318,78 @@ class _TrilhaPageState extends State<TrilhaPage> {
     );
   }
 
-  Widget _cabecalho({required bool emLinha}) {
-    final marca = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text.rich(
-          TextSpan(
-            text: 'Desenvolve TO ',
-            children: [
-              TextSpan(
-                text: '— Argon Viabilidade',
-                style: titulo(
-                  25.6,
-                  cor: Cerrado.textoApagado,
-                  peso: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          style: titulo(25.6),
+  /// Marca, caminho para o Radar e a equipe, chamada e prévia do motor.
+  Widget _abertura({required bool estreito, required bool emLinha}) {
+    Widget ir(String nome, VoidCallback f) => TextButton(
+      onPressed: f,
+      style: focoVisivel(
+        TextButton.styleFrom(
+          foregroundColor: Cerrado.vereda,
+          shape: const RoundedRectangleBorder(borderRadius: Raio.m),
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          visualDensity: VisualDensity.standard,
+          textStyle: sans(14, peso: FontWeight.w700, altura: 1.25),
         ),
-        Text(
-          'Viabilidade econômico-financeira de projetos para o Tocantins — '
-          'FNO / Banco da Amazônia, BNDES, Pronampe e Plano Tocantins 2045.',
-          style: sans(14.72),
-        ),
-      ],
-    );
-    final equipe = OutlinedButton(
-      onPressed: _abrirEquipe,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: Cerrado.vereda,
-        side: const BorderSide(color: Color(0x471B4D4F)),
-        shape: const StadiumBorder(),
-        minimumSize: const Size(0, 38),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        visualDensity: VisualDensity.standard,
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-        textStyle: sans(13.12, peso: FontWeight.w700),
       ),
-      child: const Text('Acesso da equipe →'),
+      child: Text(nome),
     );
-    return Column(
+    final chamada = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (emLinha)
-          Row(
-            children: [
-              Expanded(child: marca),
-              const SizedBox(width: 16),
-              equipe,
-            ],
-          )
-        else ...[
-          marca,
-          const SizedBox(height: 16),
-          equipe,
-        ],
-        const SizedBox(height: 22.4),
-        const Trancado(),
+        Semantics(
+          header: true,
+          child: Text(
+            'Seu projeto fica de pé?',
+            style: titulo(estreito ? 36 : 56, altura: 1.08, aperto: 0.03),
+          ),
+        ),
+        const SizedBox(height: 14),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Text(
+            'Preencha os números. O motor recalcula enquanto você digita e '
+            'monta a minuta do memorial. É uma ferramenta de apoio à análise '
+            'e não promete aprovação.',
+            style: sans(16, cor: Cerrado.textoSuave, altura: 1.55),
+          ),
+        ),
       ],
     );
-  }
-
-  Widget _chamada() {
-    return CustomPaint(
-      painter: const SerrasPainter(),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 1200),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 34, 8, 8),
+        padding: EdgeInsets.fromLTRB(
+          estreito ? 16 : 20,
+          estreito ? 8 : 20,
+          estreito ? 16 : 20,
+          0,
+        ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8.8, vertical: 3),
-              decoration: BoxDecoration(
-                color: const Color(0x1A2E6F40),
-                border: Border.all(color: const Color(0x402E6F40)),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                'Gratuito • Oficial Governo do Tocantins',
-                style: sans(
-                  12.16,
-                  cor: Cerrado.floresta,
-                  peso: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Da sua ideia no cerrado ao projeto pronto para o banco — '
-              'em 3 passos.',
-              textAlign: TextAlign.center,
-              style: titulo(32, altura: 1.25, aperto: 0.02),
-            ),
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: Text(
-                'Você responde perguntas simples, do seu jeito. A plataforma '
-                'calcula os indicadores de viabilidade para o Banco da '
-                'Amazônia (FNO) e monta o memorial do projeto.',
-                textAlign: TextAlign.center,
-                style: sans(16),
-              ),
-            ),
-            const SizedBox(height: 16),
             Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                for (final cor in const [
-                  Cerrado.terra,
-                  Cerrado.dourado,
-                  Cerrado.vereda,
-                ])
-                  Container(
-                    width: 42,
-                    height: 5,
-                    margin: const EdgeInsets.symmetric(horizontal: 3.2),
-                    decoration: BoxDecoration(
-                      color: cor,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
+                const Expanded(child: MarcaApp()),
+                ir('Radar', widget.aoRadar),
+                ir('Equipe', _abrirEquipe),
               ],
             ),
+            SizedBox(height: estreito ? 24 : 48),
+            if (emLinha)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(flex: 3, child: chamada),
+                  const SizedBox(width: 48),
+                  Expanded(flex: 2, child: _previaAoVivo()),
+                ],
+              )
+            else ...[
+              chamada,
+              const SizedBox(height: 24),
+              _previaAoVivo(),
+            ],
           ],
         ),
       ),
@@ -378,83 +404,46 @@ class _TrilhaPageState extends State<TrilhaPage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < rotulos.length; i++)
+        for (final (i, rotulo) in rotulos.indexed) ...[
+          if (i > 0) const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _trilho(visivel: i > 0, feito: i <= ativo),
+            child: Semantics(
+              label:
+                  'Passo ${i + 1} de ${rotulos.length}: $rotulo, '
+                  '${i < ativo
+                      ? 'feito'
+                      : i == ativo
+                      ? 'atual'
+                      : 'a seguir'}',
+              excludeSemantics: true,
+              child: Container(
+                padding: const EdgeInsets.only(top: 8),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: i < ativo
+                          ? Cerrado.floresta
+                          : i == ativo
+                          ? Cerrado.vereda
+                          : Cerrado.contorno,
+                      width: 4,
                     ),
-                    _bolinha(i, ativo),
-                    Expanded(
-                      child: _trilho(
-                        visivel: i < rotulos.length - 1,
-                        feito: i < ativo,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 6.4),
-                Text(
-                  rotulos[i],
-                  textAlign: TextAlign.center,
+                child: Text(
+                  '${i + 1}. $rotulo',
                   style: sans(
-                    11.84,
-                    peso: FontWeight.w700,
+                    13,
+                    altura: 1.35,
+                    peso: i == ativo ? FontWeight.w700 : FontWeight.w600,
                     cor: i == ativo ? Cerrado.vereda : Cerrado.textoApagado,
                   ),
                 ),
-              ],
+              ),
             ),
           ),
-      ],
-    );
-  }
-
-  Widget _trilho({required bool visivel, required bool feito}) => Container(
-    height: 2,
-    color: !visivel
-        ? Colors.transparent
-        : feito
-        ? Cerrado.terra
-        : Cerrado.borda,
-  );
-
-  Widget _bolinha(int i, int ativo) {
-    final feito = i < ativo;
-    final cor = i == ativo
-        ? Cerrado.vereda
-        : feito
-        ? Cerrado.terra
-        : Cerrado.borda;
-    return Container(
-      width: 32,
-      height: 32,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: feito ? Cerrado.terra : Cerrado.cartao,
-        shape: BoxShape.circle,
-        border: Border.all(color: cor, width: 2),
-        boxShadow: [
-          if (i == ativo)
-            const BoxShadow(color: Color(0x73D49B2A), spreadRadius: 3),
         ],
-      ),
-      child: Text(
-        '${i + 1}',
-        style: sans(
-          13.6,
-          altura: 1,
-          peso: FontWeight.w700,
-          cor: feito
-              ? Colors.white
-              : i == ativo
-              ? Cerrado.vereda
-              : Cerrado.textoApagado,
-        ),
-      ),
+      ],
     );
   }
 
@@ -472,6 +461,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
           formulario: _formulario,
           modelos: _modelos,
           aoMudar: _mudou,
+          lerConab: _temConab ? _motor.ler : null,
         ),
         const SizedBox(height: 20),
         CaixaContexto(
@@ -481,7 +471,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
                 TextSpan(
                   text: 'Exemplo SINTÉTICO. ',
                   style: sans(
-                    13.6,
+                    14,
                     cor: Cerrado.textoSuave,
                     peso: FontWeight.w700,
                   ),
@@ -493,7 +483,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
                 ),
               ],
             ),
-            style: sans(13.6, cor: Cerrado.textoSuave),
+            style: sans(14, cor: Cerrado.textoSuave),
           ),
         ),
         if (padroes.isNotEmpty) ...[
@@ -502,7 +492,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
             child: Text(
               'Zero não é aceito nestes campos; o cálculo usa o valor padrão: '
               '${padroes.join(', ')}.',
-              style: sans(13.44, cor: Cerrado.textoSuave),
+              style: sans(14, cor: Cerrado.textoSuave),
             ),
           ),
         ],
@@ -510,43 +500,68 @@ class _TrilhaPageState extends State<TrilhaPage> {
           const SizedBox(height: 12),
           CaixaContexto(
             erro: true,
-            child: Text(
-              _erro!,
-              style: sans(13.44, cor: const Color(0xFF7C2B10)),
-            ),
+            child: Text(_erro!, style: sans(14, cor: Cerrado.perigo)),
           ),
         ],
         const SizedBox(height: 16),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 16,
-          runSpacing: 12,
-          children: [
-            if (_previa case final p?) _previaAoVivo(p) else const SizedBox(),
-            FilledButton(
-              onPressed: _calculando ? null : _calcular,
-              style: botaoCheio(),
-              child: Text(
-                _calculando ? 'Calculando…' : 'Calcular viabilidade →',
-              ),
-            ),
-          ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton(
+            onPressed: _calculando ? null : _calcular,
+            style: botaoCheio(proximo: true),
+            child: Text(_calculando ? 'Calculando…' : 'Calcular viabilidade →'),
+          ),
         ),
       ],
     );
   }
 
-  Widget _previaAoVivo(Map<String, dynamic> r) {
+  /// Números do motor para o que está digitado agora. Antes da primeira
+  /// resposta não há número nenhum na tela.
+  Widget _previaAoVivo() {
+    final r = _previa;
+    if (r == null) {
+      return Text(
+        'O valor do projeto aparece aqui quando você muda um número ou toca '
+        'em calcular.',
+        style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
+      );
+    }
     final ind = mapa(r['indicadores_viabilidade']);
     final uf = mapa(r['usos_e_fontes']);
     final icsd = numero(mapa(r['solvencia_bancaria'])['media_icsd']) ?? 0;
-    return Text(
-      'Prévia: crédito ${brl(uf['financiamento_fomento_rs'])} · VPL '
-      '${brl(ind['vpl_liquido_12aa_rs'])} · TIR '
-      '${pct(ind['tir_interna_6_anos_pct'] ?? 0, 1)} · ICSD '
-      '${icsd == 0 ? '—' : '${dec(icsd)}x'}',
-      style: sans(12.8, cor: Cerrado.vereda, peso: FontWeight.w600),
+    Widget dado(String nome, String valor) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(nome, style: rotulo()),
+        Text(valor, style: cifra(15, altura: 1.4)),
+      ],
+    );
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Prévia do VPL a 12% ao ano', style: rotulo()),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              brl(ind['vpl_liquido_12aa_rs'])
+                  .replaceFirst(RegExp(r',\d\d$'), ''),
+              style: titulo(36, cor: Cerrado.vereda, altura: 1.2),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 24,
+            runSpacing: 8,
+            children: [
+              dado('Crédito', brl(uf['financiamento_fomento_rs'])),
+              dado('TIR', pct(ind['tir_interna_6_anos_pct'] ?? 0, 1)),
+              dado('ICSD', icsd == 0 ? '—' : '${dec(icsd)}x'),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -561,21 +576,17 @@ class _TrilhaPageState extends State<TrilhaPage> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF342916),
-            border: Border.all(color: const Color(0xFFD9CDAA)),
-            borderRadius: BorderRadius.circular(8),
+            color: Cerrado.veredaEscura,
+            borderRadius: Raio.m,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SelectableText(
-                m.memorial,
-                style: mono(13.12, cor: const Color(0xFFCDC3A3)),
-              ),
+              SelectableText(m.memorial, style: mono(13, cor: Cerrado.claro)),
               const SizedBox(height: 12),
               SelectableText(
                 'SHA-256: ${m.hash}',
-                style: mono(13.12, cor: Cerrado.douradoSuave),
+                style: mono(13, cor: Cerrado.douradoSuave),
               ),
             ],
           ),
@@ -584,39 +595,20 @@ class _TrilhaPageState extends State<TrilhaPage> {
     );
   }
 
-  Widget _rodape() {
-    return Column(
+  Widget _rodape() => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 24,
+      runSpacing: 14,
       children: [
-        const SizedBox(height: 35),
-        Container(height: 1, color: Cerrado.borda),
-        const SizedBox(height: 50),
-        const Trancado(),
-        const SizedBox(height: 19),
+        const AssinaturaTrioVia(),
         Text(
-          'Desenvolve TO • Governo do Estado do Tocantins • Unitins • UFT • '
-          'FAPTO',
-          textAlign: TextAlign.center,
-          style: sans(13.6),
-        ),
-        const SizedBox(height: 6.4),
-        Text(
-          'Feito no cerrado, para o cerrado — identidade Capim Dourado / '
-          'Jalapão.',
-          textAlign: TextAlign.center,
-          style: sans(12.48),
+          'Desenvolve TO, ferramenta de apoio à análise. Tocantins 2045.',
+          style: sans(13),
         ),
       ],
-    );
-  }
-
-  Future<void> _abrirEquipe() async {
-    // Na web, /equipe é a interface completa (login/processos/proposals)
-    // servida pelo mesmo FastAPI; fora da web não há rota relativa.
-    final uri = kIsWeb
-        ? Uri.base.resolve(rotaEquipe)
-        : Uri.parse(
-            'https://desenvolveto.ipexdesenvolvimento.cloud$rotaEquipe',
-          );
-    await launchUrl(uri, webOnlyWindowName: '_self');
-  }
+    ),
+  );
 }

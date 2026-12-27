@@ -3,8 +3,8 @@
 /// Fatia seguinte da migração: o memorial com hash já existia em texto;
 /// aqui ele ganha formatos de máquina para conferência e arquivo, sem
 /// rede, sem dado real e sem prometer aprovação de crédito. A exportação
-/// oficial e-FNO/BASA e o PDF seguem como fatia posterior [CONFIRMAR
-/// layout oficial vigente].
+/// interno de campos e-FNO (layout não homologado) e o PDF seguem como
+/// fatia posterior.
 library;
 
 import 'dart:convert';

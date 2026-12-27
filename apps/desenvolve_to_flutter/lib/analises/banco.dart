@@ -22,8 +22,8 @@ ItemSelo _achado(Object? it, Tom tom) {
 
 List<Bloco> parecerDoBanco(Map<String, dynamic> d) {
   final (rotulo, tom) = switch (d['parecer']) {
-    'seguir' => ('Seguir para protocolo', Tom.bom),
-    'travar' => ('Não protocolar ainda', Tom.ruim),
+    'seguir' => ('Seguir para a conferência pré-protocolo', Tom.bom),
+    'travar' => ('Não avançar ainda', Tom.ruim),
     _ => ('Seguir com ressalvas', Tom.atencao),
   };
   final docs = cru(
@@ -39,7 +39,7 @@ List<Bloco> parecerDoBanco(Map<String, dynamic> d) {
       '${lista(d['verificacoes_prioritarias']).length} verificação(ões) '
       'prioritária(s) · ${lista(d['atencao_geral']).length} ponto(s) de '
       'atenção · $docs documento(s) bloqueante(s)',
-      titulo: 'Como o banco vai avaliar seu projeto — $rotulo',
+      titulo: 'Leitura interna pré-protocolo — $rotulo',
       tom: tom,
     ),
     ListaSelos('Bloqueadores', [
@@ -53,8 +53,16 @@ List<Bloco> parecerDoBanco(Map<String, dynamic> d) {
       for (final a in lista(d['atencao_geral'])) _achado(a, Tom.atencao),
     ]),
     simples('Documentos a providenciar', 'complementos_solicitados', 6),
-    simples('Perguntas que o banco pode fazer', 'perguntas_cliente', 5),
-    simples('Como melhorar antes de protocolar', 'mitigacao_sugerida', 99),
+    simples(
+      'Perguntas prováveis na análise de crédito',
+      'perguntas_cliente',
+      5,
+    ),
+    simples(
+      'Como melhorar antes da conferência final',
+      'mitigacao_sugerida',
+      99,
+    ),
     Paragrafo(texto(d['disclaimer'])),
   ];
   return _semVazios(blocos);
@@ -81,7 +89,7 @@ List<Bloco> socioambiental(Map<String, dynamic> d) {
       'enquadramento: '
       '${texto(de['atividade_licenciamento'], 'exige_provavel').replaceAll('_', ' ')} · '
       'imóvel: ${texto(de['tipo_imovel'], 'nao_declarado').replaceAll('_', ' ')}',
-      titulo: 'Pré-check socioambiental (BASA Ambiental)',
+      titulo: 'Pré-check socioambiental (referência interna)',
       tom: (numero(r['restritivos_abertos']) ?? 0) > 0 ? Tom.atencao : Tom.bom,
     ),
     ListaSelos('Critérios avaliados', [
@@ -123,11 +131,16 @@ List<Bloco> roteiroAgencias(Map<String, dynamic> d) {
   return _semVazios([
     Cartoes([
       Cartao(
-        'Prontidão bancária',
-        '${dec(proj['score_prontidao_protocolo_0_100'], 1)}/100',
-        texto(proj['faixa_prontidao_protocolo'])
-            .replaceAll('_', ' ')
-            .toLowerCase(),
+        'Prontidão (índice interno TrioVia)',
+        proj['score_prontidao_protocolo_0_100'] == null
+            ? '—'
+            : '${dec(proj['score_prontidao_protocolo_0_100'], 1)}/100',
+        [
+          texto(proj['faixa_prontidao_protocolo'])
+              .replaceAll('_', ' ')
+              .toLowerCase(),
+          'sem valor oficial',
+        ].where((s) => s.isNotEmpty).join(' · '),
         Tom.info,
       ),
       Cartao(
@@ -201,7 +214,7 @@ List<Bloco> roteiroAgencias(Map<String, dynamic> d) {
               '${dec(prazo['prazo_total_financiamento_anos'] ?? 0, 1)}a (folga '
               '${dec(prazo['folga_quitacao_anos'] ?? 0)}a).',
       ].where((s) => s.isNotEmpty).join('\n'),
-      titulo: 'Diagnóstico do comitê',
+      titulo: 'Leitura interna pré-protocolo',
     ),
     ListaSelos('Roteiro das agências competentes', [
       for (final a in lista(d['roteiro_agencias_competentes']).map(mapa))
@@ -296,7 +309,7 @@ List<Bloco> liberacao(Map<String, dynamic> r, Map<String, dynamic> insumos) {
       numero(mapa(solv['politica'])['dscr_minimo_observado']) ??
       numero(solv['media_icsd_cfads']);
   final documento = texto(insumos['cnpj_ou_cpf'])
-      .replaceAll(RegExp(r'\D'), '')
+      .replaceAll(RegExp('[^0-9A-Za-z]'), '')
       .length;
   final garantias = lista(insumos['garantias_oferecidas']).join('; ');
   final terreno = numero(split['usos_realizado_rs']) ?? 0;
@@ -337,21 +350,21 @@ List<Bloco> liberacao(Map<String, dynamic> r, Map<String, dynamic> insumos) {
     _doc(
       'gerado',
       'Carta Consulta ao agente financeiro (FNO/BASA)',
-      'Gerada pela plataforma — valor total: '
+      'Minuta gerada pela plataforma para conferência — valor total: '
           '${brl(mapa(r['resumo_investimento'])['carta_consulta_total_rs'])}.',
     ),
     _doc(
       'gerado',
       'Projeto Definitivo — 22 seções técnicas (DRE, fluxo de caixa, NCG, '
           'ICSD)',
-      'Documento bancário completo, emitido pela equipe em “Acesso da '
+      'Minuta para conferência, emitida pela equipe em “Acesso da '
           'equipe”.',
     ),
     _doc(
       'gerado',
       'Orçamento discriminado de investimento (CAPEX) e cronograma '
           'físico-financeiro',
-      'Derivado dos itens de investimento — auditável item a item.',
+      'Derivado dos itens de investimento — conferível item a item.',
     ),
     _doc(
       industrial ? 'pendente' : 'condicional',
@@ -429,14 +442,14 @@ List<Bloco> liberacao(Map<String, dynamic> r, Map<String, dynamic> insumos) {
     ...s3,
   ].where((i) => i.selo == 'PENDENTE').length;
   final (veredicto, tom) = !vplOk
-      ? ('NÃO RECOMENDADO PARA LIBERAÇÃO', Tom.ruim)
+      ? ('NÃO RECOMENDADO NESTA LEITURA INTERNA', Tom.ruim)
       : !icsdOk || pendentes > 0
       ? (
-          'LIBERAÇÃO CONDICIONADA — $pendentes pendência(s) documental(is)'
+          'CONFERÊNCIA CONDICIONADA — $pendentes pendência(s) documental(is)'
               '${icsdOk ? '' : ' + ICSD abaixo do piso'}',
           Tom.atencao,
         )
-      : ('DOSSIÊ APTO PARA SUBMISSÃO AO AGENTE', Tom.bom);
+      : ('MINUTA PARA CONFERÊNCIA — SEM PENDÊNCIAS NA LISTA INTERNA', Tom.bom);
   Tom t(bool ok) => ok ? Tom.bom : Tom.ruim;
   return [
     Paragrafo('', titulo: veredicto, tom: tom),
@@ -550,8 +563,8 @@ List<Bloco> checklistEfno(Map<String, dynamic> chk) {
       '${cru(r['ok'] ?? 0)} ok · ${cru(r['atencao'] ?? 0)} com atenção · '
       '${cru(r['pendente'] ?? 0)} pendentes',
       titulo: r['apto_protocolo'] == true
-          ? 'Apto a protocolo'
-          : 'Pendências antes do protocolo',
+          ? 'Sem pendências na conferência interna'
+          : 'Pendências na conferência interna',
       tom: r['apto_protocolo'] == true ? Tom.bom : Tom.atencao,
     ),
     for (final g in lista(chk['grupos']).map(mapa))
@@ -578,13 +591,13 @@ List<Bloco> checklistEfno(Map<String, dynamic> chk) {
 }
 
 List<Bloco> ancorasPlanilha(Map<String, dynamic> d) => [
-  ListaSelos('Células-Âncora e Pontes de Cálculo Auditadas', [
+  ListaSelos('Células-Âncora e Pontes Recalculadas pelo Motor', [
     for (final e in mapa(d['celulas_ancora']).entries)
       ItemSelo(
         '${e.key} — ${texto(mapa(e.value)['nome'])}',
         selo: texto(mapa(e.value)['status']).contains('Corrigida')
             ? 'ANOMALIA CORRIGIDA'
-            : 'AUDITADA',
+            : 'RECALCULADA',
         tom: Tom.bom,
         detalhes: [
           texto(mapa(e.value)['papel']),
@@ -610,7 +623,7 @@ List<Bloco> secaoPlanilha(Map<String, dynamic> s) {
     if (anomalias.isNotEmpty)
       Paragrafo(
         anomalias.map((a) => '• $a').join('\n'),
-        titulo: 'Auditoria de anomalia na planilha legada',
+        titulo: 'Anomalia na planilha legada',
         tom: Tom.atencao,
       ),
     Paragrafo(

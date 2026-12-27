@@ -1,27 +1,97 @@
-/// Identidade visual Capim Dourado / Jalapão, com as mesmas medidas, cores e
-/// desenhos de `src/static_index.html`. Só apresentação: nenhuma regra aqui.
+/// Identidade visual do Desenvolve TO: cores, cantos, sombra, texto e as peças
+/// comuns das telas. Só apresentação: nenhuma regra aqui.
 library;
+
+import 'dart:ui' show SemanticsRole;
 
 import 'package:material_ui/material_ui.dart';
 
+/// Cores oficiais da TrioVia (triovia.org/identidade-visual), no papel que
+/// cada uma cumpre. Os nomes antigos do app foram mantidos. Os pares
+/// texto/fundo em uso são medidos em `test/identidade_test.dart`.
 abstract final class Cerrado {
-  static const papel = Color(0xFFFBF9F1);
+  /// Fundo da tela: petróleo quase branco, sem brilho e sem peso.
+  static const ceu = Color(0xFFE8F0EF);
+
+  /// Branco nos painéis e alabastro nas faixas de apoio.
+  static const papel = Color(0xFFF7F5F0);
   static const cartao = Color(0xFFFFFFFF);
-  static const territorial = Color(0xFFF6F1E2);
-  static const campo = Color(0xFFFFFDF5);
-  static const borda = Color(0xFFE6DEC8);
-  static const bordaSutil = Color(0xFFEAE2CE);
-  static const topo = Color(0xFF2C1D14);
-  static const dourado = Color(0xFFD49B2A);
-  static const douradoSuave = Color(0xFFE9C568);
-  static const terra = Color(0xFFC9783B);
-  static const vereda = Color(0xFF1B4D4F);
-  static const veredaEscura = Color(0xFF123638);
-  static const floresta = Color(0xFF2E6F40);
-  static const texto = Color(0xFF231B15);
-  static const textoSuave = Color(0xFF5C4E42);
-  static const textoApagado = Color(0xFF6F6654);
+  static const territorial = Color(0xFFF1EEE7);
+  static const campo = Color(0xFFFFFFFF);
+  static const borda = Color(0xFFDCE3E2);
+  static const bordaSutil = Color(0xFFEBEFEE);
+
+  /// Contorno de campo: pelo menos 3:1 com o fundo.
+  static const contorno = Color(0xFF75848A);
+
+  /// Golden Quartz: prazo perto e destaque sobre o escuro.
+  static const dourado = Color(0xFFD99B26);
+  static const douradoSuave = Color(0xFFF5B83D);
+
+  /// Laterite Copper: o próximo passo. O tom do botão é um grau mais escuro
+  /// que o da marca para a letra clara passar de 4,5:1.
+  static const cobreMarca = Color(0xFFC85A17);
+  static const cobre = Color(0xFFB44E12);
+  static const solo = Color(0xFFA24209);
+
+  /// Araguaia Petrole: ação comum e links; no tom mais fundo, o céu da tela.
+  static const vereda = Color(0xFF0B4F59);
+  static const veredaEscura = Color(0xFF041E22);
+  static const veredaMedia = Color(0xFF062B31);
+  static const rio = Color(0xFF116C79);
+
+  /// Buriti Sage Green.
+  static const floresta = Color(0xFF15523E);
+  static const alerta = Color(0xFF7A4E0A);
+  static const perigo = Color(0xFFA8321A);
+  static const erro = Color(0xFFFDF0E9);
+  static const texto = Color(0xFF141E22);
+  static const textoSuave = Color(0xFF3A484D);
+  static const textoApagado = Color(0xFF4A5A60);
+
+  /// Texto claro sobre o céu.
+  static const claro = Color(0xFFFBF9F5);
+  static const claroSuave = Color(0xFFB4CDD0);
+
+  /// Contorno do foco do teclado sobre fundo claro.
+  static const foco = cobre;
 }
+
+/// Força da cor no mapa: de sem registro à faixa mais alta, na ordem de
+/// `Investimento.faixa`. Um matiz só, do claro ao petróleo da marca.
+abstract final class Luz {
+  static const semRegistro = Color(0xFFD3DFDE);
+  static const soImpedida = Color(0xFFE6C9B6);
+  static const faixas = [
+    semRegistro,
+    soImpedida,
+    Color(0xFFA5CBCB),
+    Color(0xFF6CA8AC),
+    Color(0xFF33808A),
+    Color(0xFF0B4F59),
+  ];
+}
+
+/// Cantos: marca usa `p`; campo e botão usam `m`; superfície usa `g`.
+abstract final class Raio {
+  static const p = BorderRadius.all(Radius.circular(6));
+  static const m = BorderRadius.all(Radius.circular(12));
+  static const g = BorderRadius.all(Radius.circular(20));
+  static const folha = BorderRadius.vertical(top: Radius.circular(20));
+}
+
+/// Tela plana: só o que passa por cima de texto ganha uma sombra leve.
+abstract final class Sombra {
+  static const flutua = [
+    BoxShadow(color: Color(0x1F0B4F59), blurRadius: 16, offset: Offset(0, 4)),
+  ];
+}
+
+/// Tempo das passagens; zero quando o aparelho pede menos movimento.
+Duration passagem(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context)
+    ? Duration.zero
+    : const Duration(milliseconds: 350);
 
 TextStyle sans(
   double tamanho, {
@@ -44,9 +114,9 @@ TextStyle titulo(
   Color cor = Cerrado.texto,
   FontWeight peso = FontWeight.w700,
   double altura = 1.6,
-  double aperto = 0.015,
+  double aperto = 0.02,
 }) => TextStyle(
-  fontFamily: 'Fraunces',
+  fontFamily: 'SpaceGrotesk',
   fontSize: tamanho,
   color: cor,
   fontWeight: peso,
@@ -69,10 +139,27 @@ TextStyle mono(
   leadingDistribution: TextLeadingDistribution.even,
 );
 
+/// Rótulo de dado: JetBrains Mono miúda.
+TextStyle rotulo({Color cor = Cerrado.textoApagado}) =>
+    mono(12, cor: cor, altura: 1.4);
+
+/// Números com algarismos da mesma largura, para alinhar em coluna.
+TextStyle cifra(
+  double tamanho, {
+  Color cor = Cerrado.texto,
+  FontWeight peso = FontWeight.w700,
+  double altura = 1.35,
+}) => sans(
+  tamanho,
+  cor: cor,
+  peso: peso,
+  altura: altura,
+).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
 ThemeData temaCerrado() {
   OutlineInputBorder borda(Color cor, [double largura = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: Raio.m,
         borderSide: BorderSide(color: cor, width: largura),
       );
   return ThemeData(
@@ -80,12 +167,12 @@ ThemeData temaCerrado() {
     // Na web o padrão compacto encolhe os campos; a referência não encolhe.
     visualDensity: VisualDensity.standard,
     fontFamily: 'PlusJakartaSans',
-    scaffoldBackgroundColor: Cerrado.papel,
+    scaffoldBackgroundColor: Cerrado.ceu,
     splashFactory: NoSplash.splashFactory,
     colorScheme: ColorScheme.fromSeed(
       seedColor: Cerrado.vereda,
       primary: Cerrado.vereda,
-      surface: Cerrado.papel,
+      surface: Cerrado.cartao,
     ),
     inputDecorationTheme: InputDecorationThemeData(
       isDense: true,
@@ -94,313 +181,172 @@ ThemeData temaCerrado() {
       hoverColor: Colors.transparent,
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 13.6,
-        vertical: 11,
+        vertical: 15,
       ),
-      enabledBorder: borda(Cerrado.borda),
-      focusedBorder: borda(Cerrado.vereda, 2),
+      constraints: const BoxConstraints(minHeight: 48),
+      enabledBorder: borda(Cerrado.contorno),
+      focusedBorder: borda(Cerrado.foco, 3),
     ),
   );
 }
 
-/// Trançado de capim dourado (ladrilho de 24×8) da faixa do topo e divisores.
-class Trancado extends StatelessWidget {
-  const Trancado({super.key, this.escuro = false});
+/// Símbolo oficial da TrioVia: três vias entrelaçadas. Traçado e cores vêm
+/// de `triovia-symbol.svg`; não redesenhar nem recolorir.
+class SimboloPainter extends CustomPainter {
+  const SimboloPainter();
 
-  final bool escuro;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Opacity(
-      opacity: escuro ? 1 : 0.85,
-      child: Container(
-        height: 8,
-        width: double.infinity,
-        color: escuro ? Cerrado.topo : null,
-        child: ClipRect(
-          child: CustomPaint(
-            painter: _TrancadoPainter(
-              escuro ? Cerrado.terra : const Color(0xFFD3C49D),
-            ),
-          ),
-        ),
-      ),
+  static const _partes = [
+    (
+      'M 96 168 C 94 186 102 206 114 218 C 122 226 134 230 142 228 '
+          'C 140 220 134 208 126 198 C 114 184 104 172 96 168 Z',
+      [Color(0xFFF5B83D), Color(0xFFD99B26), Color(0xFFB8821B)],
     ),
-  );
-}
+    (
+      'M 88 126 C 96 108 116 88 142 80 C 168 72 192 78 204 88 '
+          'C 214 96 218 106 212 118 C 204 134 184 156 162 186 '
+          'C 146 208 136 226 138 238 C 140 248 150 252 162 250 '
+          'C 182 246 208 214 224 182 C 230 170 236 156 238 148 L 254 154 '
+          'C 250 168 240 188 228 206 C 206 242 172 268 144 266 '
+          'C 122 264 108 248 108 226 C 108 206 120 184 136 162 '
+          'C 158 132 178 112 184 104 C 188 98 186 94 178 92 '
+          'C 160 88 138 98 116 116 C 102 128 92 144 88 156 L 72 150 '
+          'C 76 138 82 126 88 126 Z',
+      [Color(0xFF116C79), Color(0xFF0B4F59), Color(0xFF062B31)],
+    ),
+    (
+      'M 62 82 C 78 72 104 68 132 74 C 160 80 186 96 208 112 L 202 126 '
+          'C 180 110 156 96 130 92 C 104 88 82 92 70 102 '
+          'C 60 110 56 122 60 134 C 64 148 76 160 92 170 L 84 184 '
+          'C 62 170 48 152 42 132 C 36 112 44 94 62 82 Z',
+      [Color(0xFFE06D27), Color(0xFFC85A17), Color(0xFFA24209)],
+    ),
+    (
+      'M 218 80 L 252 80 C 262 108 268 140 266 172 C 264 204 252 232 238 248 '
+          'L 222 234 C 234 220 244 196 246 168 C 248 142 242 114 232 94 '
+          'L 218 80 Z',
+      [Color(0xFF2A9471), Color(0xFF1F7A5C), Color(0xFF15523E)],
+    ),
+  ];
 
-class _TrancadoPainter extends CustomPainter {
-  const _TrancadoPainter(this.fundo);
+  static Path _ler(String d) {
+    final t = d.split(' ');
+    final p = Path();
+    double n(int i) => double.parse(t[i]);
+    for (var i = 0; i < t.length;) {
+      switch (t[i]) {
+        case 'M':
+          p.moveTo(n(i + 1), n(i + 2));
+          i += 3;
+        case 'L':
+          p.lineTo(n(i + 1), n(i + 2));
+          i += 3;
+        case 'C':
+          p.cubicTo(n(i + 1), n(i + 2), n(i + 3), n(i + 4), n(i + 5), n(i + 6));
+          i += 7;
+        default:
+          p.close();
+          i++;
+      }
+    }
+    return p;
+  }
 
-  final Color fundo;
+  static final _desenho = [for (final (d, cores) in _partes) (_ler(d), cores)];
 
   @override
   void paint(Canvas canvas, Size size) {
-    void ziguezague(double y1, double y2, Color cor, double largura) {
-      final inicio = (size.width / 2 - 12) % 24 - 24;
-      final p = Path()..moveTo(inicio, y1);
-      var alto = false;
-      for (var x = inicio + 6; x <= size.width + 6; x += 6) {
-        p.lineTo(x, alto ? y1 : y2);
-        alto = !alto;
-      }
+    // O desenho ocupa de 36 a 268 e de 66 a 268 na área original.
+    final k = size.width / 240;
+    canvas
+      ..scale(k)
+      ..translate(-32, -47);
+    for (final (forma, cores) in _desenho) {
+      final invertido = cores.first == const Color(0xFF2A9471);
       canvas.drawPath(
-        p,
+        forma,
         Paint()
-          ..color = cor
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = largura,
+          ..shader = LinearGradient(
+            begin: invertido ? Alignment.topRight : Alignment.topLeft,
+            end: invertido ? Alignment.bottomLeft : Alignment.bottomRight,
+            colors: cores,
+            stops: const [0, 0.55, 1],
+          ).createShader(forma.getBounds()),
       );
     }
-
-    ziguezague(6.5, 1.5, Cerrado.dourado, 1);
-    ziguezague(1.5, 6.5, fundo, 0.75);
   }
 
   @override
-  bool shouldRepaint(_TrancadoPainter old) => old.fundo != fundo;
+  bool shouldRepaint(SimboloPainter old) => false;
 }
 
-/// Silhueta das serras e dos buritis atrás da chamada (viewBox 760×150).
-class SerrasPainter extends CustomPainter {
-  const SerrasPainter();
+/// Símbolo e nome do produto.
+class MarcaApp extends StatelessWidget {
+  const MarcaApp({super.key});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final escala = size.width / 760;
-    canvas
-      ..save()
-      ..translate(0, size.height - 150 * escala)
-      ..scale(escala);
-    final cor = Cerrado.vereda.withValues(alpha: 0.07);
-    final linha = Paint()
-      ..color = cor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-    canvas
-      ..drawPath(
-        Path()
-          ..moveTo(0, 118)
-          ..quadraticBezierTo(120, 82, 240, 108)
-          ..quadraticBezierTo(360, 134, 520, 96)
-          ..quadraticBezierTo(680, 58, 760, 110),
-        linha,
-      )
-      ..drawPath(
-        Path()
-          ..moveTo(0, 132)
-          ..quadraticBezierTo(160, 104, 320, 124)
-          ..quadraticBezierTo(480, 144, 760, 128),
-        linha,
-      );
-
-    final cheio = Paint()..color = cor;
-    void palmeira(List<double> tronco, double x, double y, List<double> folha) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(tronco[0], tronco[1])
-          ..relativeLineTo(tronco[2], -tronco[3])
-          ..relativeLineTo(tronco[2], tronco[3])
-          ..close(),
-        cheio,
-      );
-      for (final lado in const [1.0, -1.0]) {
-        final p = Path()..moveTo(x, y);
-        for (var i = 0; i < folha.length; i += 4) {
-          p.relativeQuadraticBezierTo(
-            lado * folha[i],
-            folha[i + 1],
-            lado * folha[i + 2],
-            folha[i + 3],
-          );
-        }
-        canvas.drawPath(p..close(), cheio);
-      }
-    }
-
-    palmeira(
-      const [560, 118, 4, 46],
-      568,
-      80,
-      const [
-        -30, -24, -46, -22, 18, 4, 24, 12, -20, -6, -34, 2, //
-        14, -2, 26, 6, -18, -2, -30, 8, 22, 0, 32, -2,
-      ],
-    );
-    palmeira(
-      const [628, 120, 3, 34],
-      634,
-      92,
-      const [
-        -22, -16, -34, -14, 13, 3, 18, 9, -15, -4, -25, 1, //
-        10, -1, 20, 5, -14, -1, -22, 6, 16, 0, 24, -2,
-      ],
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(SerrasPainter old) => false;
-}
-
-/// Ícone do prédio público da barra superior (viewBox 24×24).
-class PredioPainter extends CustomPainter {
-  const PredioPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.scale(size.width / 24);
-    final p = Path()
-      ..moveTo(4, 9)
-      ..lineTo(12, 3)
-      ..lineTo(20, 9)
-      ..moveTo(3, 18)
-      ..lineTo(21, 18);
-    for (final (x, de, ate) in const [
-      (5.0, 9.0, 18.0),
-      (19.0, 9.0, 18.0),
-      (8.0, 11.0, 16.0),
-      (12.0, 11.0, 16.0),
-      (16.0, 11.0, 16.0),
-    ]) {
-      p
-        ..moveTo(x, de)
-        ..lineTo(x, ate);
-    }
-    canvas.drawPath(
-      p,
-      Paint()
-        ..color = Cerrado.douradoSuave
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.7
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(PredioPainter old) => false;
-}
-
-/// Barra governamental escura, com o trançado em cima e o filete dourado.
-class BarraGoverno extends StatelessWidget {
-  const BarraGoverno({super.key, required this.estreita});
-
-  final bool estreita;
-
-  @override
-  Widget build(BuildContext context) {
-    final marca = sans(
-      12.48,
-      cor: const Color(0xFFFDF8EA),
-      peso: FontWeight.w700,
-      altura: 1.35,
-      espaco: 0.5,
-    );
-    final selo = Container(
-      width: estreita ? double.infinity : null,
-      padding: const EdgeInsets.symmetric(horizontal: 8.8, vertical: 2.9),
-      decoration: BoxDecoration(
-        color: const Color(0x1FE0C878),
-        border: Border.all(color: const Color(0x47E0C878)),
-        borderRadius: BorderRadius.circular(6),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const ExcludeSemantics(
+        child: CustomPaint(size: Size.square(32), painter: SimboloPainter()),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            margin: const EdgeInsets.only(right: 5.6),
-            decoration: const BoxDecoration(
-              color: Cerrado.douradoSuave,
-              shape: BoxShape.circle,
-            ),
-          ),
-          Flexible(
-            child: Text(
-              'HOMOLOGADO FNO (BASA) • FCO • BNDES',
-              style: sans(
-                11.52,
-                cor: const Color(0xFFE9DFBD),
-                peso: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    return Column(
+      const SizedBox(width: 9),
+      Flexible(child: Text('Desenvolve TO', style: titulo(17, altura: 1.2))),
+    ],
+  );
+}
+
+/// Assinatura oficial (Opção B do guia): símbolo, TrioVia e o subtítulo da
+/// marca, na variante para fundo claro.
+class AssinaturaTrioVia extends StatelessWidget {
+  const AssinaturaTrioVia({super.key});
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        const Trancado(escuro: true),
-        Container(
-          width: double.infinity,
-          color: Cerrado.topo,
-          padding: EdgeInsets.symmetric(
-            horizontal: estreita ? 13.6 : 20,
-            vertical: 8,
-          ),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            runSpacing: estreita ? 5.6 : 8,
+        const CustomPaint(size: Size.square(40), painter: SimboloPainter()),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                runSpacing: 5.6,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CustomPaint(
-                        size: Size.square(12.5),
-                        painter: PredioPainter(),
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'GOVERNO DO ESTADO DO TOCANTINS',
-                          style: marca.copyWith(color: Cerrado.douradoSuave),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Text('• SICS • TOCANTINS 2045', style: marca),
-                ],
-              ),
               Text.rich(
                 TextSpan(
-                  text: 'Consórcio Tripartite: ',
+                  text: 'Trio',
                   children: [
                     TextSpan(
-                      text: 'Unitins • UFT • FAPTO',
-                      style: sans(
-                        12,
-                        cor: const Color(0xFFBFAE83),
-                        peso: FontWeight.w700,
-                      ),
+                      text: 'Via',
+                      style: titulo(19, cor: Cerrado.cobreMarca, altura: 1.1),
                     ),
                   ],
                 ),
-                style: sans(12, cor: const Color(0xFFBFAE83)),
+                style: titulo(19, altura: 1.1),
               ),
-              selo,
+              Text(
+                'DESENVOLVEDORA DE APLICAÇÕES',
+                semanticsLabel: 'Desenvolvedora de Aplicações',
+                style: mono(
+                  12,
+                  cor: Cerrado.solo,
+                  peso: FontWeight.w700,
+                  altura: 1.35,
+                ),
+              ),
             ],
           ),
         ),
-        Container(
-          height: 3,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(colors: [Cerrado.dourado, Cerrado.terra]),
-          ),
-        ),
       ],
-    );
-  }
+    ),
+  );
 }
 
-/// Cartão branco com o filete terra → dourado → vereda no topo.
+/// Superfície branca e plana sobre o fundo claro.
+BoxDecoration superficie({BorderRadius canto = Raio.g}) =>
+    BoxDecoration(color: Cerrado.cartao, borderRadius: canto);
+
+/// Seção da página: título, apoio e conteúdo em uma superfície clara.
 class CartaoTrilha extends StatelessWidget {
   const CartaoTrilha({
     super.key,
@@ -417,68 +363,271 @@ class CartaoTrilha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 21.6),
-    decoration: BoxDecoration(
-      color: Cerrado.cartao,
-      borderRadius: BorderRadius.circular(14),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0F2C1D14),
-          blurRadius: 8,
-          offset: Offset(0, 2),
-        ),
-        BoxShadow(
-          color: Color(0x0A2C1D14),
-          blurRadius: 2,
-          offset: Offset(0, 1),
-        ),
-      ],
-    ),
-    foregroundDecoration: BoxDecoration(
-      border: Border.all(color: Cerrado.bordaSutil),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    clipBehavior: Clip.antiAlias,
+    margin: const EdgeInsets.only(bottom: 32),
+    decoration: superficie(),
+    padding: estreito
+        ? const EdgeInsets.fromLTRB(16, 20, 16, 24)
+        : const EdgeInsets.fromLTRB(32, 28, 32, 32),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          height: 4,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [Cerrado.terra, Cerrado.dourado, Cerrado.vereda],
-              stops: [0, 0.52, 1],
-            ),
-          ),
-        ),
-        Padding(
-          padding: estreito
-              ? const EdgeInsets.fromLTRB(14.4, 14.4, 14.4, 18.4)
-              : const EdgeInsets.fromLTRB(29.6, 25.6, 29.6, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(titulo, style: _tituloCartao),
-              const SizedBox(height: 5.6),
-              Text(apoio, style: sans(13.44, altura: 1.55)),
-              const SizedBox(height: 21.6),
-              ...children,
-            ],
-          ),
-        ),
+        Semantics(header: true, child: Text(titulo, style: _tituloCartao)),
+        const SizedBox(height: 6),
+        Text(apoio, style: sans(14, altura: 1.55)),
+        const SizedBox(height: 24),
+        ...children,
       ],
     ),
   );
 
-  static final _tituloCartao = TextStyle(
-    fontFamily: 'Fraunces',
-    fontSize: 19.84,
-    height: 1.3,
-    letterSpacing: -0.3,
+  static const _tituloCartao = TextStyle(
+    fontFamily: 'SpaceGrotesk',
+    fontSize: 24,
+    height: 1.25,
+    letterSpacing: -0.4,
     fontWeight: FontWeight.w700,
     color: Cerrado.texto,
   );
 }
+
+/// Itens lado a lado numa faixa só, separados por fio em vez de cartão.
+class FaixaEditorial extends StatelessWidget {
+  const FaixaEditorial({
+    super.key,
+    required this.colunas,
+    required this.children,
+  });
+
+  final int colunas;
+  final List<Widget> children;
+
+  static const _fio = BorderSide(color: Cerrado.borda);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      border: Border(
+        top: BorderSide(color: Cerrado.vereda, width: 2),
+        bottom: _fio,
+      ),
+    ),
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i += colunas)
+          Container(
+            decoration: BoxDecoration(
+              border: i == 0 ? null : const Border(top: _fio),
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var c = 0; c < colunas; c++)
+                    Expanded(
+                      child: i + c < children.length
+                          ? Container(
+                              decoration: BoxDecoration(
+                                border: c == 0
+                                    ? null
+                                    : const Border(left: _fio),
+                              ),
+                              padding: EdgeInsets.fromLTRB(
+                                c == 0 ? 0 : 18,
+                                14,
+                                c == colunas - 1 ? 0 : 18,
+                                14,
+                              ),
+                              child: children[i + c],
+                            )
+                          : const SizedBox(),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// Volta um nível. Mesmo rótulo ("Voltar para …"), mesmo desenho e sempre no
+/// alto, à esquerda do conteúdo aberto.
+class BotaoVoltar extends StatelessWidget {
+  const BotaoVoltar(this.destino, this.aoTocar, {super.key});
+
+  final String destino;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: OutlinedButton.icon(
+      onPressed: aoTocar,
+      style: botaoLeve(),
+      icon: const Icon(Icons.arrow_back, size: 18),
+      label: Text('Voltar para $destino'),
+    ),
+  );
+}
+
+/// Contorno forte no botão que está com o foco do teclado.
+ButtonStyle focoVisivel(ButtonStyle s, {Color cor = Cerrado.foco}) =>
+    s.copyWith(
+      side: WidgetStateProperty.resolveWith(
+        (e) => e.contains(WidgetState.focused)
+            ? BorderSide(color: cor, width: 3)
+            : s.side?.resolve(e),
+      ),
+    );
+
+ButtonStyle botaoCheio({bool proximo = false}) => focoVisivel(
+  cor: Cerrado.douradoSuave,
+  FilledButton.styleFrom(
+    backgroundColor: proximo ? Cerrado.cobre : Cerrado.vereda,
+    foregroundColor: Cerrado.claro,
+    shape: const RoundedRectangleBorder(borderRadius: Raio.m),
+    minimumSize: const Size(48, 48),
+    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+    visualDensity: VisualDensity.standard,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    textStyle: sans(14, peso: FontWeight.w700, altura: 1.25),
+  ),
+);
+
+/// Linha de lista que se toca inteira: sem caixa, só o fio de quem a contém.
+ButtonStyle linhaLista() => focoVisivel(
+  TextButton.styleFrom(
+    foregroundColor: Cerrado.vereda,
+    alignment: Alignment.centerLeft,
+    shape: const RoundedRectangleBorder(borderRadius: Raio.p),
+    minimumSize: const Size(48, 52),
+    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+    textStyle: sans(14, peso: FontWeight.w700, altura: 1.35),
+  ),
+);
+
+ButtonStyle botaoLeve() => focoVisivel(
+  OutlinedButton.styleFrom(
+    backgroundColor: Cerrado.territorial,
+    foregroundColor: Cerrado.vereda,
+    side: BorderSide.none,
+    shape: const RoundedRectangleBorder(borderRadius: Raio.m),
+    minimumSize: const Size(48, 48),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+    visualDensity: VisualDensity.standard,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    textStyle: sans(13, peso: FontWeight.w700, altura: 1.25),
+  ),
+);
+
+/// Abas em uma linha só. Quando não cabem, a faixa rola para o lado, com a
+/// barra à mostra, e a aba ativa aparece sozinha.
+class FaixaAbas extends StatefulWidget {
+  const FaixaAbas({
+    super.key,
+    required this.nome,
+    required this.rotulos,
+    required this.ativa,
+    required this.aoTrocar,
+    this.solta = false,
+  });
+
+  /// Barra solta sobre o mapa, sem trilho de rolagem.
+  final bool solta;
+
+  /// O que o leitor de tela diz sobre o conjunto.
+  final String nome;
+  final List<String> rotulos;
+  final int ativa;
+  final ValueChanged<int> aoTrocar;
+
+  @override
+  State<FaixaAbas> createState() => _FaixaAbasState();
+}
+
+class _FaixaAbasState extends State<FaixaAbas> {
+  final _rolagem = ScrollController();
+  final _chaveAtiva = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _mostrarAtiva();
+  }
+
+  @override
+  void didUpdateWidget(FaixaAbas old) {
+    super.didUpdateWidget(old);
+    if (old.ativa != widget.ativa) _mostrarAtiva();
+  }
+
+  @override
+  void dispose() {
+    _rolagem.dispose();
+    super.dispose();
+  }
+
+  /// Rola só a faixa; a página fica onde está.
+  void _mostrarAtiva() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final alvo = _chaveAtiva.currentContext?.findRenderObject();
+    if (alvo != null && _rolagem.hasClients) {
+      _rolagem.position.ensureVisible(alvo, alignment: 0.5);
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) => Scrollbar(
+    controller: _rolagem,
+    thumbVisibility: !widget.solta,
+    child: SingleChildScrollView(
+      controller: _rolagem,
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.only(bottom: widget.solta ? 0 : 10),
+      child: Semantics(
+        container: true,
+        explicitChildNodes: true,
+        role: SemanticsRole.tabBar,
+        label: widget.nome,
+        child: Row(
+          children: [
+            for (final (i, rotulo) in widget.rotulos.indexed)
+              _aba(i, rotulo, i == widget.ativa),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _aba(int i, String rotulo, bool ativa) => Padding(
+    key: ativa ? _chaveAtiva : null,
+    padding: const EdgeInsets.only(right: 4),
+    child: MergeSemantics(
+      child: Semantics(
+        role: SemanticsRole.tab,
+        selected: ativa,
+        child: TextButton(
+          onPressed: () => widget.aoTrocar(i),
+          style: estiloAba(ativa: ativa),
+          child: Text(rotulo),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A escolha ativa é uma peça cheia; as outras são só texto.
+ButtonStyle estiloAba({required bool ativa}) => focoVisivel(
+  TextButton.styleFrom(
+    backgroundColor: ativa ? Cerrado.vereda : null,
+    foregroundColor: ativa ? Cerrado.claro : Cerrado.textoSuave,
+    shape: const RoundedRectangleBorder(borderRadius: Raio.m),
+    minimumSize: const Size(48, 48),
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    visualDensity: VisualDensity.standard,
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    textStyle: sans(13, peso: FontWeight.w700, altura: 1.25),
+  ),
+);
 
 /// Grade de colunas iguais, como o `grid` da interface anterior.
 class Grade extends StatelessWidget {
@@ -519,7 +668,7 @@ class Grade extends StatelessWidget {
   );
 }
 
-/// Caixa de contexto com filete lateral vereda (ou alerta, em erro).
+/// Aviso ou contexto em fundo de apoio (ou de erro).
 class CaixaContexto extends StatelessWidget {
   const CaixaContexto({super.key, required this.child, this.erro = false});
 
@@ -529,25 +678,11 @@ class CaixaContexto extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: erro ? const Color(0xFFFDF3EE) : Cerrado.territorial,
-      borderRadius: BorderRadius.circular(10),
+      color: erro ? Cerrado.erro : Cerrado.papel,
+      borderRadius: Raio.m,
+      border: erro ? Border.all(color: Cerrado.perigo) : null,
     ),
-    foregroundDecoration: BoxDecoration(
-      border: Border.all(color: erro ? const Color(0x59D94E1F) : Cerrado.borda),
-      borderRadius: BorderRadius.circular(10),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Container(
-      decoration: BoxDecoration(
-        border: Border(
-          left: BorderSide(
-            color: erro ? const Color(0xFFD94E1F) : Cerrado.vereda,
-            width: 4,
-          ),
-        ),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 14.4),
-      child: child,
-    ),
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    child: child,
   );
 }

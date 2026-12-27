@@ -4,29 +4,44 @@ Consulta pública https://brasilapi.com.br/api/cnpj/v1/{cnpj} — espelho da bas
 pública de CNPJ da Receita Federal — e mapeia os campos cadastrais para os
 nós-raiz do MVPS, derivando o setor a partir do CNAE fiscal.
 
-TRIB-2 (CNPJ autofill inteligente): além de razão social/município/setor, o
-enriquecimento agora lê a flag ``opcao_pelo_simples`` da Receita para sugerir o
-``regime_tributario`` efetivo e resolve o CNAE fiscal para uma cadeia produtiva
+O resultado é **sugestão a conferir**: a tela mostra a consulta ao lado do que a
+pessoa declarou e só troca o que ela aceitar. A opção pelo Simples/MEI é devolvida
+como informação; o ``regime_tributario`` do motor nunca é deduzido dela.
+
+TRIB-2 (CNPJ autofill inteligente): resolve o CNAE fiscal para uma cadeia produtiva
 dos casos-base do Tocantins (``PRESETS_TO``), eliminando o fallback genérico de
 coeficientes na Etapa 2 da Trilha — o produtor recebe o *modelo da própria
 atividade* como ponto de partida, não números de outra cadeia.
 """
 
 from __future__ import annotations
+import os
 import re
 import unicodedata
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
 from src import cnae_ncm_sanidade as _cnae_sanidade
+from src import documento_fiscal
 from src.engine import detect_missing_human_inputs
 from src.presets_to import PRESETS_TO, _PRESET_KEYWORDS
 
 BRASILAPI_CNPJ_URL = "https://brasilapi.com.br/api/cnpj/v1/"
 TIMEOUT_SECONDS = 10.0
 
-_REGIMES_VALIDOS = ("legado", "lucro_real", "lucro_presumido", "simples_anexo_ii")
+CONSULTA_EXTERNA_ENV = "CNPJ_CONSULTA_EXTERNA"
+
+
+def consulta_externa_ativa() -> bool:
+    """Chave para desligar a BrasilAPI; o preenchimento manual não depende dela.
+
+    Sem a variável, a consulta fica ligada. Valor que não seja um "sim"
+    reconhecido desliga — erro de digitação não envia CNPJ para fora.
+    """
+    valor = os.environ.get(CONSULTA_EXTERNA_ENV, "").strip().lower()
+    return valor in {"", "1", "true", "yes", "on", "sim"}
 
 
 def cnae_to_setor(codigo: Any) -> str:
@@ -101,32 +116,14 @@ def _format_cnae(codigo: Any) -> str:
     return f"{d[:4]}-{d[4]}/{d[5:]}"
 
 
-def _regime_sugerido(data: Dict[str, Any]) -> Optional[str]:
-    """Flag Simples Nacional da Receita → ``regime_tributario`` do motor.
-
-    - ``opcao_pelo_simples`` ou ``opcao_pelo_mei`` verdadeiro → ``simples_anexo_ii``
-      (único modo Simples do motor; o anexo exato depende do CNAE — II é o
-      típico da indústria/agroindústria, confirmar com o contador);
-    - ``opcao_pelo_simples`` explicitamente falso → ``lucro_presumido``
-      (modalidade mais comum de ME/EPP fora do Simples — sugestão revisável);
-    - flag ausente (nunca optou / base sem informação) → ``None``: não inventa.
-    """
-    if data.get("opcao_pelo_simples") is True or data.get("opcao_pelo_mei") is True:
-        return "simples_anexo_ii"
-    if data.get("opcao_pelo_simples") is False:
-        return "lucro_presumido"
-    return None
-
-
 def enrich_from_cnpj(cnpj_digits: str, client: Optional[httpx.Client] = None) -> Dict[str, Any]:
     """
     Busca dados cadastrais do CNPJ na BrasilAPI e retorna:
 
     - ``resolved``: campos do MVPS preenchidos (razao_social, municipio, uf,
-      setor via CNAE, cnpj_ou_cpf, cnae_principal e — quando a Receita informa
-      a opção pelo Simples — regime_tributario sugerido);
+      setor via CNAE, cnpj_ou_cpf e cnae_principal) — nunca o regime tributário;
     - ``unresolved``: nós-raiz humanos que permanecem pendentes;
-    - ``fonte``: origem dos dados;
+    - ``fonte`` e ``consultado_em``: origem e hora (UTC) da consulta;
     - ``cnae``: bloco do CNAE fiscal (código, formato oficial, descrição,
       setor e cadeia produtiva derivados);
     - ``simples``: flags brutas da Receita (opcao_pelo_simples/mei + datas);
@@ -138,9 +135,11 @@ def enrich_from_cnpj(cnpj_digits: str, client: Optional[httpx.Client] = None) ->
     Levanta ``ValueError`` para CNPJ inválido e ``httpx.HTTPError`` em falhas
     de rede/HTTP da BrasilAPI.
     """
-    digits = re.sub(r"\D", "", cnpj_digits or "")
-    if len(digits) != 14:
-        raise ValueError("CNPJ deve ter 14 dígitos numéricos")
+    digits = documento_fiscal.normalizar(cnpj_digits)
+    if not documento_fiscal.cnpj_valido(digits):
+        raise ValueError("CNPJ inválido")
+    if not digits.isdigit():
+        raise ValueError("Consulta externa indisponível para CNPJ com letras")
 
     owns_client = client is None
     http = client or httpx.Client(timeout=TIMEOUT_SECONDS)
@@ -148,14 +147,16 @@ def enrich_from_cnpj(cnpj_digits: str, client: Optional[httpx.Client] = None) ->
         resp = http.get(f"{BRASILAPI_CNPJ_URL}{digits}")
         resp.raise_for_status()
         data = resp.json()
+        if not isinstance(data, dict):
+            raise ValueError("Resposta inesperada da consulta de CNPJ")
     finally:
         if owns_client:
             http.close()
 
     uf = str(data.get("uf") or "").strip().upper()
-    setor = cnae_to_setor(data.get("cnae_fiscal"))
+    # Sem CNAE na resposta não há setor a sugerir (cnae_to_setor cairia em SERVICOS).
+    setor = cnae_to_setor(data["cnae_fiscal"]) if data.get("cnae_fiscal") else None
     cnae_fmt = _format_cnae(data.get("cnae_fiscal"))
-    regime = _regime_sugerido(data)
     cadeia = cadeia_from_cnae(data.get("cnae_fiscal"), data.get("cnae_fiscal_descricao"))
     preset = next((p for p in PRESETS_TO if p.get("id") == cadeia), None) if cadeia else None
 
@@ -166,7 +167,6 @@ def enrich_from_cnpj(cnpj_digits: str, client: Optional[httpx.Client] = None) ->
         "uf": uf,
         "setor": setor,
         "cnae_principal": cnae_fmt,
-        "regime_tributario": regime,
     }
     resolved = {k: v for k, v in resolved.items() if v not in ("", None)}
 
@@ -195,7 +195,6 @@ def enrich_from_cnpj(cnpj_digits: str, client: Optional[httpx.Client] = None) ->
             "preset_id": preset["id"],
             "preset_nome": preset.get("nome") or preset["id"],
             "produto": (preset.get("inputs") or {}).get("produto_principal"),
-            "regime_tributario": regime,
             "cnae_descricao": data.get("cnae_fiscal_descricao") or "",
             # FILA-QMC-01: sanidade CNAE×NCM — valida o CNAE real da Receita
             # contra o NCM curado do caso-base sugerido (tabela versionada
@@ -210,6 +209,7 @@ def enrich_from_cnpj(cnpj_digits: str, client: Optional[httpx.Client] = None) ->
         "resolved": resolved,
         "unresolved": unresolved,
         "fonte": "brasilapi",
+        "consultado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "cnae": {
             "codigo": data.get("cnae_fiscal"),
             "codigo_formatado": cnae_fmt,

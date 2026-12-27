@@ -1,4 +1,10 @@
-/// Motor financeiro do Desenvolve TO — Viabilidade de Crédito Rural (FNO).
+/// DEMO SINTÉTICA offline — NÃO é o motor do produto (F04 motor único).
+///
+/// O motor canônico é o Python `src/engine.py`, acessado via HTTP pela UI
+/// (`analises/motor.dart`). Este arquivo é uma regra simplificada de
+/// demonstração (Price 100%, fluxo constante), com premissas diferentes do
+/// motor canônico: seus VPL/TIR/ICSD NÃO reconciliam com a tela do produto
+/// e não devem ser exibidos como resultado do Desenvolve TO.
 ///
 /// Regra pura e determinística, sem Flutter, sem rede e sem relógio
 /// escondido: premissas entram explícitas e o Monte Carlo usa semente
@@ -63,15 +69,15 @@ List<double> servicoDivida(ProjetoFno p) {
   final parcela = parcelaPrice(p);
   return List.generate(
     p.anos,
-    (ano) =>
-        ano < p.carenciaAnos ? p.investimento * p.taxaJurosAnual : parcela,
+    (ano) => ano < p.carenciaAnos ? p.investimento * p.taxaJurosAnual : parcela,
   );
 }
 
 /// ICSD ano a ano; >= 1 cobre a parcela do ano.
-List<double> icsdPorAno(ProjetoFno p) => servicoDivida(p)
-    .map((s) => s == 0 ? double.infinity : p.fluxoOperacionalAnual / s)
-    .toList();
+List<double> icsdPorAno(ProjetoFno p) =>
+    servicoDivida(p)
+        .map((s) => s == 0 ? double.infinity : p.fluxoOperacionalAnual / s)
+        .toList();
 
 double icsdMinimo(ProjetoFno p) =>
     icsdPorAno(p).reduce((a, b) => a < b ? a : b);

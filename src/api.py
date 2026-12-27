@@ -4,7 +4,9 @@ from __future__ import annotations
 import base64
 import binascii
 import dataclasses
+import hashlib
 import json
+import ipaddress
 import logging
 import mimetypes
 import os
@@ -14,18 +16,20 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
-from pydantic import BaseModel, Field, TypeAdapter, ValidationError
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
 
 from src import (
     __version__,
     ai_flows,
     anexo_analise,
+    api_agro,
     api_fco,
     audio_transcribe,
     auth,
@@ -34,11 +38,15 @@ from src import (
     capex_extract,
     checklist_documental,
     coach,
+    codevasf_obras,
+    pncp_compras,
+    conab_referencias,
     contextual_help,
     cost_reference,
     credit_review,
     db,
     despacho_agencia,
+    documento_fiscal,
     documents,
     efno_campos,
     enrich,
@@ -102,11 +110,13 @@ def _warm_opportunities_feed() -> None:
 async def _lifespan(app: FastAPI):
     aws_bedrock.assert_guardrail_policy()
     threading.Thread(target=_warm_opportunities_feed, daemon=True).start()
+    conab_referencias.iniciar_agendamento()
     yield
 
 
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, lifespan=_lifespan)
 app.include_router(api_fco.router)
+app.include_router(api_agro.router)
 
 
 # --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
@@ -198,6 +208,26 @@ def _flutter_web_dir() -> str:
     return os.environ.get("FLUTTER_WEB_DIR", "").strip() or _FLUTTER_WEB_DEFAULT
 
 
+@lru_cache(maxsize=4)
+def _versao_flutter(base: str, _publicado_em: int) -> str:
+    """Impressão digital do build: muda quando qualquer arquivo dele muda."""
+    resumo = hashlib.sha256()
+    for pasta, subpastas, arquivos in os.walk(base):
+        subpastas.sort()
+        for nome in sorted(arquivos):
+            caminho = os.path.join(pasta, nome)
+            resumo.update(os.path.relpath(caminho, base).encode())
+            with open(caminho, "rb") as f:
+                resumo.update(hashlib.file_digest(f, "sha256").digest())
+    return "v-" + resumo.hexdigest()[:16]
+
+
+def _versao_flutter_atual() -> str:
+    base = os.path.realpath(_flutter_web_dir())
+    indice = os.stat(os.path.join(base, "index.html"))
+    return _versao_flutter(base, indice.st_mtime_ns)
+
+
 def _legacy_index() -> HTMLResponse:
     if os.path.isfile(_STATIC_INDEX_FILE):
         try:
@@ -214,8 +244,14 @@ def index() -> HTMLResponse:
     if os.path.isfile(flutter_index):
         try:
             with open(flutter_index, "r", encoding="utf-8") as f:
+                # Endereço próprio por build: navegador e CDN guardavam fonte e
+                # código da versão anterior depois de um deploy.
                 return HTMLResponse(
-                    content=f.read(),
+                    content=f.read().replace(
+                        '<base href="/flutter/">',
+                        f'<base href="/flutter/{_versao_flutter_atual()}/">',
+                        1,
+                    ),
                     headers={"Cache-Control": "no-cache"},
                 )
         except Exception:
@@ -236,6 +272,10 @@ _FLUTTER_NO_CACHE = {"flutter_bootstrap.js", "main.dart.js", "flutter_service_wo
 @app.get("/flutter/{asset_path:path}")
 def flutter_asset(asset_path: str) -> FileResponse:
     base = os.path.realpath(_flutter_web_dir())
+    versao, _, resto = asset_path.partition("/")
+    com_versao = re.fullmatch(r"v-[0-9a-f]{16}", versao) is not None
+    if com_versao:
+        asset_path = resto
     target = os.path.realpath(os.path.join(base, asset_path))
     if target != base and not target.startswith(base + os.sep):
         raise HTTPException(status_code=404, detail="Asset Flutter não encontrado")
@@ -246,11 +286,18 @@ def flutter_asset(asset_path: str) -> FileResponse:
         media_type = "application/wasm"
     elif target.endswith(".js"):
         media_type = "text/javascript; charset=utf-8"
-    cache = (
-        "no-cache"
-        if os.path.basename(target) in _FLUTTER_NO_CACHE
-        else "public, max-age=86400"
-    )
+    if com_versao:
+        # Página aberta antes do deploy pede a versão velha e recebe a nova:
+        # serve, mas não deixa ninguém guardar com o endereço trocado.
+        cache = (
+            "public, max-age=31536000, immutable"
+            if versao == _versao_flutter_atual()
+            else "no-store"
+        )
+    elif os.path.basename(target) in _FLUTTER_NO_CACHE:
+        cache = "no-cache"
+    else:
+        cache = "public, max-age=86400"
     return FileResponse(target, media_type=media_type, headers={"Cache-Control": cache})
 
 
@@ -275,6 +322,27 @@ def static_icons_svg() -> Response:
                 headers={"Cache-Control": "public, max-age=86400"},
             )
     raise HTTPException(status_code=404, detail="icons.svg não encontrado")
+
+
+# As fotos vêm no build do Flutter; fora da imagem, da pasta do próprio app.
+_FOTOS_PARLAMENTARES_DEV = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)), "apps", "desenvolve_to_flutter", "assets", "parlamentares"
+)
+
+
+@app.get("/static/parlamentares/{id_camara}.jpg")
+def static_foto_parlamentar(id_camara: int) -> FileResponse:
+    """Foto oficial da Câmara guardada no projeto, para a tela da equipe."""
+    build = os.path.join(_flutter_web_dir(), "assets", "assets", "parlamentares")
+    for pasta in (build, _FOTOS_PARLAMENTARES_DEV):
+        caminho = os.path.join(pasta, f"{id_camara}.jpg")
+        if os.path.isfile(caminho):
+            return FileResponse(
+                caminho,
+                media_type="image/jpeg",
+                headers={"Cache-Control": "public, max-age=86400"},
+            )
+    raise HTTPException(status_code=404, detail="Foto não encontrada")
 
 
 @app.get("/static/vendor/maplibre/{asset_name}")
@@ -337,21 +405,31 @@ class EvaluateRequest(BaseModel):
     inputs: Dict[str, Any] = Field(default_factory=dict)
 
 
-class SensitivityRequest(BaseModel):
+class _SeedRequest(BaseModel):
+    """Seed compartilhada (F11): ``ge=0``, default 42, ``null`` → 42."""
+
+    seed: int = Field(default=42, ge=0)
+
+    @field_validator("seed", mode="before")
+    @classmethod
+    def _seed_null_para_padrao(cls, valor: Any) -> Any:
+        return 42 if valor is None else valor
+
+
+class SensitivityRequest(_SeedRequest):
     inputs: Dict[str, Any] = Field(default_factory=dict)
     variations: Optional[List[float]] = None
     parameters: Optional[List[str]] = None
     # FILA-QMC-01: tamanho-base desejado do design Saltelli (coagido a 2**m;
-    # default 128 → 128×(2d+2) avaliações do motor).
+    # default 128 → 128×(d+2) avaliações do motor).
     amostras_sobol: Optional[int] = Field(default=None, ge=8, le=8192)
 
 
-class MonteCarloRequest(BaseModel):
+class MonteCarloRequest(_SeedRequest):
     inputs: Dict[str, Any] = Field(default_factory=dict)
     # FILA-QMC-01: total de avaliações coagido a potência de 2 (Sobol base +
     # antitéticas); 2048/4096 são os níveis de referência da spec.
     iterations: int = Field(default=2048, ge=10, le=8192)
-    seed: Optional[int] = 42
 
 
 class GraphRequest(BaseModel):
@@ -527,7 +605,12 @@ def vectors_tocantins_2045() -> dict:
 
 @app.get("/presets/to")
 def presets_to() -> dict:
-    return {"presets": presets_to_lib.PRESETS_TO, "fonte": presets_to_lib.BIBLIOTECA_VERSAO}
+    return {
+        "presets": presets_to_lib.com_referencias(),
+        "fonte": presets_to_lib.BIBLIOTECA_VERSAO,
+        # Diz à tela se vale oferecer a referência opcional, sem outro pedido.
+        "referencias_conab": conab_referencias.ativa(),
+    }
 
 
 @app.get("/precos/to")
@@ -966,7 +1049,7 @@ def project_documentacao_status(project_id: str, body: DocStatusRequest) -> dict
 # -----------------------------------------------------------------------------
 # Gestão de processos de atendimento (equipe de apoio → despacho ao gestor)
 # Autenticação: Bearer JWT do Supabase Auth; papéis na tabela 'operadores'
-#   leitor: consulta | operador: + movimenta, anexa, anota, edita
+#   leitor: consulta somente os próprios | operador: + movimenta, anexa, anota, edita
 #   supervisor: + despacha e remove anexos | admin: gerencia operadores
 # -----------------------------------------------------------------------------
 
@@ -1026,9 +1109,37 @@ def _e_gestao(ctx: auth.AuthCtx) -> bool:
     return auth.ROLE_LEVEL.get(ctx.papel, 0) >= auth.ROLE_LEVEL["supervisor"]
 
 
+def _e_leitor(ctx: auth.AuthCtx) -> bool:
+    return ctx.papel == "leitor"
+
+
+def _processo_visivel_ao_leitor(proc: Optional[dict], ctx: auth.AuthCtx) -> bool:
+    """Leitor é somente leitura dos próprios processos (sem fila/terceiros).
+
+    A RLS da migration 022 impõe a mesma regra no banco; esta conferência
+    protege também a janela entre deploy da API e aplicação da migration.
+    """
+    if not _e_leitor(ctx):
+        return proc is not None
+    if not proc:
+        return False
+    responsavel = str(proc.get("responsavel") or "").strip().lower()
+    identidades = {
+        str(ctx.nome or "").strip().lower(),
+        str(ctx.operador.get("email") or "").strip().lower(),
+        str(ctx.user.get("email") or "").strip().lower(),
+    }
+    return bool(responsavel) and responsavel in identidades
+
+
+def _detalhar_processo_visivel(processo_id: str, ctx: auth.AuthCtx) -> Optional[dict]:
+    proc = processos.detalhar_processo(ctx.client, processo_id)
+    return proc if _processo_visivel_ao_leitor(proc, ctx) else None
+
+
 @app.post("/processos", status_code=201)
 def processo_criar(body: ProcessoCreate,
-                   ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+                   ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
     """Abre um processo de atendimento sobre um projeto avaliado.
 
     A gestão abre processo sobre qualquer projeto; os demais, só sobre projeto
@@ -1064,11 +1175,15 @@ def processo_listar(status: Optional[str] = Query(None),
     """Lista processos de atendimento.
 
     Gestão (supervisor/admin) vê tudo por padrão e pode filtrar qualquer
-    responsável. Demais papéis veem a fila + os próprios processos
-    (``minhas_fila``) — não enxergam processos de terceiros.
+    responsável. Operador vê a fila + os próprios processos
+    (``minhas_fila``). Leitor vê somente os próprios (``minhas``), mesmo
+    se pedir outra visão — sem fila nem processos de terceiros.
     """
     if _e_gestao(ctx):
         vis = visao or "todas"
+    elif _e_leitor(ctx):
+        vis = "minhas"
+        responsavel = None
     else:
         vis = visao if visao in ("fila", "minhas", "minhas_fila") else "minhas_fila"
         responsavel = None  # filtro por terceiro só vale para a gestão
@@ -1085,7 +1200,7 @@ def processo_listar(status: Optional[str] = Query(None),
 @app.post("/processos/{processo_id}/assumir")
 def processo_assumir(processo_id: str,
                      body: Optional[ProcessoAssumirReq] = None,
-                     ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+                     ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
     """Assume o processo da fila para si (``responsavel`` := usuário logado).
 
     A gestão pode atribuir a outra pessoa via ``body.responsavel`` e
@@ -1111,7 +1226,7 @@ def processo_assumir(processo_id: str,
 @app.post("/processos/{processo_id}/devolver")
 def processo_devolver(processo_id: str,
                       body: Optional[ProcessoDevolverReq] = None,
-                      ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
+                      ctx: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
     """Devolve o processo à fila (``responsavel`` := NULL).
 
     O responsável devolve o próprio; a gestão devolve qualquer um.
@@ -1171,7 +1286,7 @@ def processo_interpretar_andamento(
     protocolo, prazo, itens exigidos e doc_ids do checklist relacionados —
     pré-preenche o formulário de andamento e sugere docs a reabrir."""
     try:
-        proc = processos.detalhar_processo(ctx.client, processo_id)
+        proc = _detalhar_processo_visivel(processo_id, ctx)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
     if proc is None:
@@ -1190,7 +1305,7 @@ def processo_detalhe(processo_id: str,
     """Detalhe: projeto vinculado, anexos, histórico de movimentações e
     próximos status permitidos."""
     try:
-        proc = processos.detalhar_processo(ctx.client, processo_id)
+        proc = _detalhar_processo_visivel(processo_id, ctx)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
     if proc is None:
@@ -1209,7 +1324,7 @@ def processo_memorial(processo_id: str, kind: str = "carta_consulta",
     if kind not in ("carta_consulta", "definitivo"):
         raise HTTPException(422, "kind deve ser 'carta_consulta' ou 'definitivo'")
     try:
-        proc = processos.detalhar_processo(ctx.client, processo_id)
+        proc = _detalhar_processo_visivel(processo_id, ctx)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
     if proc is None:
@@ -1436,6 +1551,9 @@ def processo_anexo_download(processo_id: str, anexo_id: str,
                                                  "processo_id": f"eq.{processo_id}"})
     if not rows:
         raise HTTPException(status_code=404, detail="Anexo não encontrado.")
+    proc_rows = ctx.client.select("processos", {"id": f"eq.{processo_id}"})
+    if not proc_rows or not _processo_visivel_ao_leitor(proc_rows[0], ctx):
+        raise HTTPException(status_code=404, detail="Anexo não encontrado.")
     anexo = rows[0]
     try:
         dados = processos.download_anexo(anexo, token=ctx.token)
@@ -1468,7 +1586,7 @@ def processo_zip(processo_id: str,
                  ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))):
     """ZIP de despacho: anexos + documentos gerados (Carta/Definitivo PDF)
     + manifesto com histórico de movimentações."""
-    proc = processos.detalhar_processo(ctx.client, processo_id)
+    proc = _detalhar_processo_visivel(processo_id, ctx)
     if proc is None:
         raise HTTPException(status_code=404, detail="Processo não encontrado.")
     gerados: dict = {}
@@ -1561,17 +1679,92 @@ def documentos_checklist(linha: Optional[str] = Query(None)) -> dict:
     }
 
 
+# Consulta de CNPJ: rota pública que leva o CNPJ a um serviço externo. Limite por
+# IP no mesmo mecanismo de /ai/* (20/h), mais baixo porque cada chamada revela o
+# cadastro de uma empresa — conferir a própria não passa de poucas consultas.
+_ENRICH_RATE_IP: Dict[str, List[float]] = {}
+_ENRICH_RATE_LIMIT = 10
+_ENRICH_RATE_WINDOW_S = 60 * 60
+
+# Faixas públicas da borda Cloudflare (https://www.cloudflare.com/ips/).
+_CLOUDFLARE_REDES = tuple(ipaddress.ip_network(r) for r in (
+    "173.245.48.0/20", "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
+    "141.101.64.0/18", "108.162.192.0/18", "190.93.240.0/20", "188.114.96.0/20",
+    "197.234.240.0/22", "198.41.128.0/17", "162.158.0.0/15", "104.16.0.0/13",
+    "104.24.0.0/14", "172.64.0.0/13", "131.0.72.0/22", "2400:cb00::/32",
+    "2606:4700::/32", "2803:f800::/32", "2405:b500::/32", "2405:8100::/32",
+    "2a06:98c0::/29", "2c0f:f248::/32",
+))
+
+
+def _ip_do_cliente(request: Request) -> str:
+    """IP de quem chamou, atrás de Cloudflare → Traefik → uvicorn.
+
+    ``request.client.host`` em produção é o proxy: usá-lo como chave poria todos
+    os visitantes no mesmo limite. Cabeçalho só vale quando quem o repassa é
+    confiável: ``X-Real-Ip`` se a conexão vem da rede interna, e
+    ``CF-Connecting-IP`` se esse IP é da Cloudflare. Sem isso, trocar o
+    cabeçalho burlaria o limite.
+    """
+    def _ip(valor: Optional[str]):
+        try:
+            return ipaddress.ip_address((valor or "").strip())
+        except ValueError:
+            return None
+
+    host = request.client.host if request.client else ""
+    ip = _ip(host)
+    if ip is None:
+        return host
+    if ip.is_private:
+        ip = _ip(request.headers.get("x-real-ip")) or ip
+    if any(ip in rede for rede in _CLOUDFLARE_REDES):
+        ip = _ip(request.headers.get("cf-connecting-ip")) or ip
+    if ip.version == 6:  # um assinante recebe um /64 inteiro
+        return str(ipaddress.ip_network((ip, 64), strict=False))
+    return str(ip)
+
+
+@app.get("/projects/enrich/config")
+def projects_enrich_config() -> dict:
+    """Diz à tela se a consulta externa está ligada."""
+    return {"consulta_externa": enrich.consulta_externa_ativa()}
+
+
 @app.post("/projects/enrich")
-def projects_enrich(body: EnrichRequest) -> dict:
-    digits = re.sub(r"\D", "", body.cnpj_ou_cpf or "")
-    if len(digits) == 11:
-        raise HTTPException(status_code=422, detail="CPF não suportado; informe os dados manualmente")
-    if len(digits) != 14:
-        raise HTTPException(status_code=422, detail="CNPJ deve ter 14 dígitos numéricos")
+def projects_enrich(body: EnrichRequest, request: Request) -> dict:
+    """Dados públicos de um CNPJ, para conferência — a tela só chama por clique."""
+    doc = documento_fiscal.normalizar(body.cnpj_ou_cpf)
+    if len(doc) == 11 and doc.isdigit():
+        raise HTTPException(status_code=422, detail="CPF não suportado; informe os dados manualmente.")
+    if len(doc) != 14:
+        raise HTTPException(status_code=422, detail="CNPJ incompleto — são 14 caracteres.")
+    if not documento_fiscal.cnpj_valido(doc):
+        raise HTTPException(status_code=422, detail="CNPJ inválido — confira os dígitos verificadores.")
+    if doc == documents.CNPJ_PLACEHOLDER_MODELO:
+        raise HTTPException(status_code=422, detail="Este é o CNPJ de exemplo do modelo — informe o da sua empresa.")
+    if not enrich.consulta_externa_ativa():
+        raise HTTPException(status_code=503, detail="A consulta de dados públicos está desligada. Preencha os dados manualmente.")
+    if not doc.isdigit():
+        raise HTTPException(status_code=422, detail=(
+            "CNPJ válido, mas a consulta de dados públicos ainda não atende CNPJ com letras. "
+            "Preencha os dados manualmente."))
+    if not _rate_hit(_ENRICH_RATE_IP, _ip_do_cliente(request), _ENRICH_RATE_LIMIT, _ENRICH_RATE_WINDOW_S):
+        raise HTTPException(status_code=429, detail=(
+            "Muitas consultas de CNPJ na última hora. Tente mais tarde ou preencha os dados manualmente."))
     try:
-        result = enrich.enrich_from_cnpj(digits)
+        result = enrich.enrich_from_cnpj(doc)
     except (httpx.HTTPError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail=f"Falha ao consultar a BrasilAPI: {exc}")
+        # Sem str(exc): a mensagem do httpx traz a URL com o CNPJ.
+        status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+        logger.warning("consulta de CNPJ falhou — %s status=%s", type(exc).__name__, status)
+        if status == 404:
+            raise HTTPException(status_code=404, detail=(
+                "CNPJ não encontrado na consulta de dados públicos. Empresa recente pode demorar "
+                "a aparecer — preencha os dados manualmente.")) from None
+        raise HTTPException(status_code=502, detail=(
+            "Não foi possível consultar os dados públicos agora. Preencha os dados manualmente "
+            "ou tente mais tarde.")) from None
     if body.setor_override:
         result["resolved"]["setor"] = body.setor_override.strip().upper()
     return result
@@ -3072,6 +3265,7 @@ def projects_sensitivity(body: SensitivityRequest) -> dict:
         variations=body.variations,
         parameters=body.parameters,
         sobol_n=body.amostras_sobol,
+        seed=body.seed,
     )
 
 
@@ -3764,7 +3958,7 @@ def processo_despacho_preparado(
     """Despacho preparado para agência competente enriquecido com os anexos
     reais já acumulados no processo (`processo_anexos`) e status documental."""
     try:
-        proc = processos.detalhar_processo(ctx.client, processo_id)
+        proc = _detalhar_processo_visivel(processo_id, ctx)
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar: {exc}")
     if proc is None:
@@ -4030,6 +4224,18 @@ def territorial_fomento_sources(
     }
 
 
+@app.get("/territorial/codevasf")
+def territorial_codevasf() -> dict:
+    """Obras ligadas à CODEVASF no Tocantins (Obrasgov.br). Só lê a cópia guardada."""
+    return codevasf_obras.consultar()
+
+
+@app.get("/territorial/compras-abertas")
+def territorial_compras_abertas() -> dict:
+    """Compras públicas do Tocantins que ainda recebem proposta (PNCP). Só lê a cópia guardada."""
+    return pncp_compras.consultar()
+
+
 @app.get("/territorial/municipalities/{name}/credito-rural")
 def territorial_municipality_credito_rural(
     name: str,
@@ -4066,6 +4272,15 @@ def territorial_municipality_credito_rural(
             "stale_cache": False,
             "erro": str(exc),
         }
+
+
+@app.get("/territorial/municipalities/{name}/conab")
+def territorial_municipality_conab(name: str) -> dict:
+    """Preço ao produtor, custo de produção e safra da CONAB (docs/CONAB_FONTES.md)."""
+    profile = territorial.get_municipality_profile(name)
+    if profile is None:
+        raise HTTPException(status_code=404, detail=f"Município '{name}' não encontrado no Tocantins.")
+    return {"municipio": profile["nome"], **conab_referencias.consultar(profile.get("codigo_ibge"))}
 
 
 @app.get("/territorial/planos-acao/{id_plano_acao}/execucao")
@@ -4239,15 +4454,36 @@ def intake(body: IntakeRequest) -> dict:
     }
 
 
-@app.get("/proposals", dependencies=[Depends(auth.require_role("leitor"))])
+def _projetos_do_leitor(ctx: auth.AuthCtx) -> Optional[set]:
+    """Projetos próprios do leitor; ``None`` = papel sem esse recorte.
+
+    ``proposals`` só é legível pelo backend (service_role, migration 020),
+    então a posse é conferida aqui com a membership do JWT do leitor
+    (``project_operadores``, migration 021). Falha de consulta nega tudo.
+    """
+    if not _e_leitor(ctx):
+        return None
+    try:
+        rows = ctx.client.select("project_operadores", {"select": "project_id"})
+    except Exception:
+        return set()
+    return {str(r.get("project_id")) for r in rows if r.get("project_id")}
+
+@app.get("/proposals")
 def list_proposals(
     status: Optional[str] = Query(None),
     limit: int = Query(50, ge=1, le=200),
+    ctx: auth.AuthCtx = Depends(auth.require_role("leitor")),
 ) -> dict:
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)
+    proprios = _projetos_do_leitor(ctx)
+    if proprios is not None and not proprios:
+        return {"total": 0, "proposals": []}
     params: Dict[str, Any] = {"order": "created_at.desc", "limit": str(limit)}
+    if proprios is not None:
+        params["project_id"] = f"in.({','.join(sorted(proprios))})"
     if status:
         params["status"] = f"eq.{status}"
     try:
@@ -4257,8 +4493,9 @@ def list_proposals(
     return {"total": len(rows), "proposals": rows}
 
 
-@app.get("/proposals/{proposal_id}", dependencies=[Depends(auth.require_role("leitor"))])
-def get_proposal(proposal_id: str) -> dict:
+@app.get("/proposals/{proposal_id}")
+def get_proposal(proposal_id: str,
+                 ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
     client = db.get_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)
@@ -4269,13 +4506,16 @@ def get_proposal(proposal_id: str) -> dict:
         )
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
-    if not rows:
+    proprios = _projetos_do_leitor(ctx)
+    if not rows or (proprios is not None
+                    and str(rows[0].get("project_id") or "") not in proprios):
         raise HTTPException(status_code=404, detail="Proposta não encontrada.")
     return {"proposal": rows[0], "documents": docs}
 
 
-@app.get("/proposals/{proposal_id}/checklist", dependencies=[Depends(auth.require_role("leitor"))])
-def proposal_checklist(proposal_id: str) -> dict:
+@app.get("/proposals/{proposal_id}/checklist")
+def proposal_checklist(proposal_id: str,
+                       ctx: auth.AuthCtx = Depends(auth.require_role("leitor"))) -> dict:
     """E3 — checklist documental da proposta (classificação persistida + catálogo)."""
     client = db.get_client()
     if client is None:
@@ -4284,7 +4524,9 @@ def proposal_checklist(proposal_id: str) -> dict:
         rows = client.select("proposals", {"id": f"eq.{proposal_id}"})
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
-    if not rows:
+    proprios = _projetos_do_leitor(ctx)
+    if not rows or (proprios is not None
+                    and str(rows[0].get("project_id") or "") not in proprios):
         raise HTTPException(status_code=404, detail="Proposta não encontrada.")
     row = rows[0]
     stored = row.get("classificacao") or {}

@@ -6,11 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../cerrado.dart';
 import 'campos.dart';
+import 'conab_view.dart';
 import 'formato.dart';
 import 'insumos.dart';
 import 'municipios.dart';
 import 'opcoes.dart';
-import 'painel.dart';
 
 const _categoriasItem = {
   'maquinas_equipamentos': 'Máquinas e equipamentos',
@@ -30,7 +30,11 @@ class FormularioView extends StatefulWidget {
     required this.formulario,
     required this.modelos,
     required this.aoMudar,
+    this.lerConab,
   });
+
+  /// Leitura das referências da CONAB; nulo quando o servidor não as oferece.
+  final Future<Map<String, dynamic>> Function(String rota)? lerConab;
 
   final Formulario formulario;
 
@@ -115,7 +119,7 @@ class FormularioViewState extends State<FormularioView> {
         Expanded(
           child: Text(
             rotulo,
-            style: sans(13.12, cor: Cerrado.textoSuave, altura: 1.4),
+            style: sans(13, cor: Cerrado.textoSuave, altura: 1.4),
           ),
         ),
       ],
@@ -124,7 +128,7 @@ class FormularioViewState extends State<FormularioView> {
 
   Widget _secao(String nome) => Padding(
     padding: const EdgeInsets.only(top: 24, bottom: 12),
-    child: Text(nome, style: titulo(16.6, altura: 1.35)),
+    child: Text(nome, style: titulo(16, altura: 1.35)),
   );
 
   @override
@@ -142,14 +146,15 @@ class FormularioViewState extends State<FormularioView> {
         children: [
           if (widget.modelos.isNotEmpty) ...[
             CampoLista(
-              rotulo: 'Comece com um modelo da região (opcional)',
+              rotulo: 'Comece com um modelo de referência sintético (opcional)',
               valor: _modelo,
               opcoes: {
-                '': 'Escolha um modelo da sua região…',
+                '': 'Escolha um modelo de referência sintético…',
                 for (final m in widget.modelos)
                   texto(m['id']):
                       '${texto(m['nome'])} — '
-                      '${texto(mapa(m['inputs'])['municipio'])}/TO',
+                      '${texto(mapa(m['inputs'])['municipio'])}/TO '
+                      '(modelo de referência sintético)',
               },
               aoMudar: (id) {
                 _modelo = id;
@@ -167,7 +172,7 @@ class FormularioViewState extends State<FormularioView> {
             _texto(
               'razaoSocial',
               'Como se chama o projeto ou a empresa?',
-              porque: 'é o nome que vai na capa dos documentos para o banco.',
+              porque: 'é o nome que vai na capa da minuta para conferência.',
               numerico: false,
             ),
             _escolha(
@@ -226,6 +231,19 @@ class FormularioViewState extends State<FormularioView> {
               porque: 'quanto vale o que sobra da produção.',
             ),
           ]),
+          if (widget.lerConab case final ler?) ...[
+            const SizedBox(height: 16),
+            ReferenciaConab(
+              municipio: _f['municipio'],
+              ler: ler,
+              valorAtual: (campo) => _f[campo],
+              aoAceitar: (campo, valor) {
+                _f[campo] = valor;
+                sincronizar();
+                widget.aoMudar();
+              },
+            ),
+          ],
           _secao('Investimento e financiamento'),
           grade([
             _texto(
@@ -342,7 +360,7 @@ class FormularioViewState extends State<FormularioView> {
     Text(
       'Se preencher itens, eles substituem os totais de obras, máquinas e '
       'móveis.',
-      style: sans(12.48, altura: 1.5),
+      style: sans(13, altura: 1.5),
     ),
     for (final x in _f.itens)
       _linha(
@@ -425,10 +443,7 @@ class FormularioViewState extends State<FormularioView> {
     key: ObjectKey(dono),
     margin: const EdgeInsets.only(top: 10),
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: Cerrado.territorial,
-      borderRadius: BorderRadius.circular(8),
-    ),
+    decoration: BoxDecoration(color: Cerrado.papel, borderRadius: Raio.m),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -440,6 +455,14 @@ class FormularioViewState extends State<FormularioView> {
               setState(aoRemover);
               widget.aoMudar();
             },
+            style: focoVisivel(
+              TextButton.styleFrom(
+                foregroundColor: Cerrado.solo,
+                shape: const RoundedRectangleBorder(borderRadius: Raio.m),
+                minimumSize: const Size(48, 48),
+                textStyle: sans(13, peso: FontWeight.w700),
+              ),
+            ),
             child: Text(remover),
           ),
         ),
