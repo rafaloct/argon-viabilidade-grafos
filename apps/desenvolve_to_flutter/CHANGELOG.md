@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Linhas do FNO e do Plano Safra dizem de onde é o valor: Região Norte ou Brasil, sem parte do Tocantins publicada. Valor sem fonte que confirme aparece como "a confirmar" e sai da soma.
 - Mapa: os rostos e as iniciais dos autores saíram do território. O marcador agora é o número de emendas do município; quem indicou continua na lista e na ficha.
 - Emenda impedida: o aviso, com motivo e próxima ação, vem antes de tudo na folha da emenda e na ficha do município, e a linha traz "Impedida" escrito.
 - Ficha do município: a lista de emendas mostra a fonte e a data da leitura.
