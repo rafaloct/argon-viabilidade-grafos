@@ -311,7 +311,13 @@ const naoLigadas = [
 ];
 
 /// Estado de cada fonte. As quatro automáticas vêm do servidor.
-List<Fonte> fontesDoApp(Map<String, dynamic> feed, {bool conabLida = false}) {
+///
+/// [ligadas] entram no lugar das de mesmo nome em [naoLigadas].
+List<Fonte> fontesDoApp(
+  Map<String, dynamic> feed, {
+  List<Fonte> ligadas = const [],
+  bool conabLida = false,
+}) {
   Fonte automatica(String chave, String nome, String mostra) {
     final f = mapa(mapa(feed['fontes'])[chave]);
     final ok = f['status'] == 'ok';
@@ -393,13 +399,15 @@ List<Fonte> fontesDoApp(Map<String, dynamic> feed, {bool conabLida = false}) {
       situacao: SituacaoFonte.soEquipe,
       datas: '',
     ),
+    ...ligadas,
     for (final (nome, mostra) in naoLigadas)
-      (
-        nome: nome,
-        mostra: mostra,
-        situacao: SituacaoFonte.naoLigada,
-        datas: 'O Radar ainda não lê esta fonte.',
-      ),
+      if (!ligadas.any((f) => f.nome == nome))
+        (
+          nome: nome,
+          mostra: mostra,
+          situacao: SituacaoFonte.naoLigada,
+          datas: 'O Radar ainda não lê esta fonte.',
+        ),
   ];
 }
 
