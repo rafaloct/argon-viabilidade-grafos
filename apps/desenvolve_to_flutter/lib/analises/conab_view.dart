@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../cerrado.dart';
 import 'blocos_view.dart';
+import 'cadeias.dart';
 import 'campos.dart';
 import 'conab.dart';
 import 'fontes.dart';
@@ -19,52 +20,62 @@ class _LinhaView extends StatelessWidget {
   final LinhaConab l;
 
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Cerrado.bordaSutil)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 3,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l.nome,
-                  style: sans(
-                    14,
-                    cor: Cerrado.texto,
-                    peso: FontWeight.w600,
-                    altura: 1.35,
+  Widget build(BuildContext context) {
+    final cadeia = cadeiaDoGrupo(l.grupo);
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: const BoxDecoration(
+          border: Border(bottom: BorderSide(color: Cerrado.bordaSutil)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (cadeia != null) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: IconeCadeia(cadeia),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              flex: 3,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l.nome,
+                    style: sans(
+                      14,
+                      cor: Cerrado.texto,
+                      peso: FontWeight.w600,
+                      altura: 1.35,
+                    ),
                   ),
-                ),
-                Text(l.origem, style: sans(12, altura: 1.45)),
-              ],
+                  Text(l.origem, style: sans(12, altura: 1.45)),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 2,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(l.valor, style: cifra(14)),
-                Text(
-                  l.unidade,
-                  textAlign: TextAlign.right,
-                  style: sans(12, altura: 1.45),
-                ),
-              ],
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(l.valor, style: cifra(14)),
+                  Text(
+                    l.unidade,
+                    textAlign: TextAlign.right,
+                    style: sans(12, altura: 1.45),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Bloco da ficha do município. Desligado ou sem dado, não ocupa a tela.
@@ -297,12 +308,33 @@ class _ReferenciaConabState extends State<ReferenciaConab> {
         ),
         if (p != null) ...[
           const SizedBox(height: 8),
+          if (cadeiaDoGrupo(texto(p['grupo'])) case final cadeia?)
+            InsumoProduto(
+              cadeia: cadeia,
+              insumo: texto(p['produto']),
+              valorInsumo: '${reais(p['por_kg'])} por quilo',
+              fonteDataTipoInsumo:
+                  'Tipo: dado oficial · Conab (${texto(p['praca'])}, ${mesAno(p['data'])})',
+              custoFormulario: widget.valorAtual('precoMP').trim().isEmpty
+                  ? 'No formulário: custo ainda vazio'
+                  : 'No formulário: R\$\u00a0${widget.valorAtual('precoMP')} por quilo (informado)',
+              produto: widget.valorAtual('produtoPrincipal').trim().isEmpty
+                  ? 'Produto final no formulário'
+                  : widget.valorAtual('produtoPrincipal').trim(),
+              valorVenda: widget.valorAtual('precoVenda').trim().isEmpty
+                  ? 'a preencher'
+                  : 'R\$\u00a0${widget.valorAtual('precoVenda')} por quilo',
+              cadeiaProduto: cadeiasDoTexto(
+                widget.valorAtual('produtoPrincipal'),
+              ).firstOrNull,
+            ),
           _LinhaView(
             LinhaConab(
               'Preço pago ao produtor',
               origemSugestao(p),
               reais(p['por_kg']),
               'por quilo',
+              grupo: texto(p['grupo']),
             ),
           ),
           if (custo != null)
@@ -312,6 +344,7 @@ class _ReferenciaConabState extends State<ReferenciaConab> {
                 '${texto(custo['praca'])}, ${mesAno(custo['data'])}',
                 reais(custo['operacional_unidade']),
                 'por ${texto(custo['unidade'])}',
+                grupo: texto(custo['grupo']),
               ),
             ),
           if (safra != null)
@@ -323,6 +356,7 @@ class _ReferenciaConabState extends State<ReferenciaConab> {
                   'safras': [safra],
                 }).first.valor,
                 'previsão',
+                grupo: texto(safra['grupo']),
               ),
             ),
           if (texto(p['aviso']).isNotEmpty)
@@ -333,15 +367,25 @@ class _ReferenciaConabState extends State<ReferenciaConab> {
                 style: sans(13),
               ),
             ),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 14,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              for (final MapEntry(key: campo, value: nome) in _alvos.entries)
-                AcaoTexto(
-                  'Usar ${reais(p['por_kg'])} no $nome '
-                  '(${widget.valorAtual(campo).trim().isEmpty ? 'vazio agora' : 'hoje R\$\u00a0${widget.valorAtual(campo)}'})',
-                  () => _usar(campo, p),
+              OutlinedButton(
+                onPressed: () => _usar('precoMP', p),
+                style: botaoLeve(),
+                child: Text(
+                  'Usar ${reais(p['por_kg'])} no ${_alvos['precoMP']} '
+                  '(${widget.valorAtual('precoMP').trim().isEmpty ? 'vazio agora' : 'hoje R\$\u00a0${widget.valorAtual('precoMP')}'})',
                 ),
+              ),
+              AcaoTexto(
+                'Usar ${reais(p['por_kg'])} no ${_alvos['precoVenda']} '
+                '(${widget.valorAtual('precoVenda').trim().isEmpty ? 'vazio agora' : 'hoje R\$\u00a0${widget.valorAtual('precoVenda')}'})',
+                () => _usar('precoVenda', p),
+              ),
             ],
           ),
         ],

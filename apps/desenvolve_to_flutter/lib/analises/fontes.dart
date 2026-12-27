@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../cerrado.dart';
 import 'blocos_view.dart';
+import 'cadeias.dart';
 import 'formato.dart';
 import 'leitura.dart';
 import 'radar.dart';
@@ -132,9 +133,18 @@ Text _apoio(String s) =>
 
 /// Crédito rural do Banco Central. Parte que não veio nunca vira zero.
 class CreditoRuralView extends StatelessWidget {
-  const CreditoRuralView(this.d, {super.key});
+  const CreditoRuralView(
+    this.d, {
+    super.key,
+    this.vocacao = '',
+    this.municipio = '',
+  });
 
   final Map<String, dynamic> d;
+
+  /// Vocação do cadastro; só as cadeias citadas nela ganham ícone.
+  final String vocacao;
+  final String municipio;
 
   @override
   Widget build(BuildContext context) {
@@ -190,6 +200,18 @@ class CreditoRuralView extends StatelessWidget {
         '${frase(texto(p['produto']))} (${brl(p['valor_rs'])})',
     ];
     final area = numero(d['area_financiada_ha']) ?? 0;
+    final total = numero(d['total_credito_rural_rs']) ?? 0;
+    final todos = lista(d['principais_produtos']).map(mapa).toList();
+    final daVocacao = [
+      for (final c in cadeiasDoTexto(vocacao))
+        (
+          c,
+          todos
+              .where((p) => c.aparece(texto(p['produto'])))
+              .map((p) => numero(p['valor_rs']) ?? 0)
+              .fold<double>(0, (a, b) => a + b),
+        ),
+    ];
     return SecaoDados(
       'Crédito rural',
       children: [
@@ -207,6 +229,35 @@ class CreditoRuralView extends StatelessWidget {
           if (produtos.isNotEmpty) 'Mais crédito: ${produtos.join('; ')}',
         ])
           _apoio(s),
+        if (daVocacao.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Semantics(
+            header: true,
+            child: Text(
+              municipio.isEmpty
+                  ? 'Cadeias da vocação cadastrada'
+                  : 'Cadeias da vocação de $municipio no SICOR',
+              style: sans(
+                13,
+                cor: Cerrado.textoSuave,
+                peso: FontWeight.w700,
+                altura: 1.35,
+              ),
+            ),
+          ),
+          for (final (c, valor) in daVocacao)
+            SeloCadeia(
+              c,
+              rotulo: c.nome,
+              detalhe: valor > 0
+                  ? 'Dado oficial · Banco Central (SICOR $ano)'
+                  : 'Vocação cadastrada (Desenvolve TO)',
+              valor: valor > 0
+                  ? brl(valor)
+                  : 'sem contrato listado nos principais produtos ($ano)',
+              fracao: total > 0 && valor > 0 ? valor / total : null,
+            ),
+        ],
         selo,
       ],
     );
