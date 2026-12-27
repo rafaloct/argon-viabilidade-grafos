@@ -19,7 +19,7 @@ documento próprio: [CODEVASF_FONTES.md](CODEVASF_FONTES.md).
 | **RFB, CNPJ** | [Cadastros](https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/dados-abertos/cadastros), que leva ao dados.gov.br | Arquivos: conteúdo **não verificado**. A [API do Conecta](https://www.gov.br/conecta/catalogo/apis/consulta-cnpj) é para órgão público | Não verificada | Não verificada |
 | **MapBiomas Alerta** | [API GraphQL](https://plataforma.alerta.mapbiomas.org/api/docs) | **Conta e token.** Não há conta de serviço | **CC BY 4.0** nos dados (termo versão 13, item 3.1): uso comercial permitido, com crédito. Ver abaixo | Não verificada sem conta |
 | **INPE Queimadas** | [Dados abertos](https://data.inpe.br/queimadas/dados-abertos/) | Aberto, CSV | **CC BY-SA 4.0**, com uso comercial. Base adaptada distribuída segue a mesma licença | De 10 minutos a anual |
-| **INPE PRODES e DETER** | [TerraBrasilis](https://terrabrasilis.dpi.inpe.br/) (WFS) | Aberto, sem chave | Licença não encontrada. A página diz que entes privados podem usar | PRODES Cerrado lido com publicação de 16/10/2026 |
+| **INPE PRODES e DETER** | [TerraBrasilis](https://terrabrasilis.dpi.inpe.br/) (WFS) | Aberto, sem chave | [CC BY-SA 4.0](https://terrabrasilis.dpi.inpe.br/citacoes-e-licenca-de-uso/). A página diz que entes privados podem usar | PRODES Cerrado lido com publicação de 16/10/2026 |
 | **INCRA** | [SIGEF](https://sigef.incra.gov.br/), [assentamentos](https://www.gov.br/incra/pt-br/assuntos/reforma-agraria/assentamentos) | Consulta ao SIGEF exige gov.br prata ou ouro. Acervo fundiário **não verificado:** sem conexão | O plano de dados abertos achado é de [2021 a 2023](https://www.gov.br/incra/pt-br/acesso-a-informacao/dados-abertos) | Não verificada |
 | **IBAMA** | `dadosabertos.ibama.gov.br` | **Não verificado:** 403. A [página do plano 2024 a 2026](https://www.gov.br/ibama/pt-br/acesso-a-informacao/dados-abertos) responde | Não verificada | Não verificada |
 | **ICMBio** | [Lista de conjuntos](https://www.gov.br/icmbio/pt-br/acesso-a-informacao/dados-abertos), no dados.gov.br | Conteúdo não verificado | Não verificada | Não verificada |
@@ -74,9 +74,9 @@ alteração. Mas:
 
 | Onda | Entrega | Situação |
 |---|---|---|
-| **1. Prazo, crédito e município** | Compras públicas abertas (PNCP) | **Neste PR** |
+| **1. Prazo, crédito e município** | Compras públicas abertas (PNCP) | Pronta e desligada por padrão ([#159](https://github.com/rafaloct/argon-viabilidade-grafos/pull/159)) |
 | 1 | CAPAG e entregas do Siconfi na ficha do município | Próximo; sem bloqueio |
-| 1 | Preços, custos e safra da CONAB | No [#160](https://github.com/rafaloct/argon-viabilidade-grafos/pull/160), só staging. Falta a resposta da CONAB sobre a licença |
+| 1 | Preços, custos e safra da CONAB | **Em produção** desde 27/12/2026 ([#160](https://github.com/rafaloct/argon-viabilidade-grafos/pull/160)), por decisão do Rafael. Falta a resposta da CONAB sobre a licença |
 | 1 | Valor liberado dos convênios da CODEVASF | Ver CODEVASF_FONTES.md |
 | **2. Território e ambiente (InovaCAR)** | Unidades de conservação (CNUC) e PRODES por município | Sem bloqueio técnico; falta o repositório |
 | 2 | MapBiomas Alerta | Falta a conta |
@@ -139,7 +139,8 @@ Leitura técnica, não parecer jurídico.
 | Quando | Contratos firmados após 180 dias da publicação, 10/12/2026 (art. 47): **a partir de 09/06/2027**. O prazo pode ser prorrogado e as regras de transição ainda dependem de ato (art. 45) | Conferir antes de assinar contrato ou parceria federal |
 
 **Regra para quem implementa:** fonte sem licença clara entra só como fato com crédito,
-desligada em produção e com aviso na tela. Se um projeto for **hospedar dado gerido por
+desligada em produção e com aviso na tela. Exceção registrada: CONAB, ligada por decisão do
+Rafael em 27/12/2026. Se um projeto for **hospedar dado gerido por
 órgão ou universidade federal**, pare e pergunte: o contrato firmado a partir de
 09/06/2027 exige decisão do comitê do órgão e cópia de segurança no Brasil.
 
