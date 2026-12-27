@@ -122,7 +122,10 @@ String resumoFontes(List<Map<String, dynamic>> fontes) {
     ])
       if (n(s) > 0) '${n(s)} $nome',
   ];
-  final total = fontes.length == 1 ? '1 fonte' : '${fontes.length} fontes';
+  // CAPAG e convênios vêm de outras rotas e trazem a própria data na linha.
+  final total = fontes.length == 1
+      ? '1 fonte de ambiente, terra e economia'
+      : '${fontes.length} fontes de ambiente, terra e economia';
   return partes.length == 1
       ? '$total: ${partes.single}.'
       : '$total: ${partes.sublist(0, partes.length - 1).join(', ')} '

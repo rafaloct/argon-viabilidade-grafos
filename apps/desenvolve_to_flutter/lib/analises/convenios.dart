@@ -73,7 +73,8 @@ class ConveniosView extends StatelessWidget {
           origem: [
             texto(d['fonte']),
             if (!lida) 'sem leitura',
-            if (lida && base != null) 'Base de ${dataHora(base)}',
+            if (lida)
+              base != null ? 'Base de ${dataHora(base)}' : lidaEm(d['lido_em']),
           ],
           detalhe: [
             if (lida) ..._detalhe(itens, antiga),

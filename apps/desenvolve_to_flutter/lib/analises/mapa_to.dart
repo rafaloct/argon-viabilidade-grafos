@@ -404,7 +404,7 @@ class _MapaTocantinsState extends State<MapaTocantins> {
                 return visivel.contains(p) ? p : null;
               },
               limites: util,
-              aoAbrir: (p) => widget.aoTocar(p.municipio),
+              aoAbrir: widget.aoTocar,
               aoAproximar: (m) => setState(() => _perto = m),
             ),
           ),
@@ -552,8 +552,8 @@ class ReguaLuz extends StatelessWidget {
       .replaceFirst(' milhões', ' mi');
 }
 
-/// Cor dos municípios, força dela e autores ligados ou não. A ordem é fixa:
-/// cor embaixo, divisa no meio e autores por cima.
+/// Cor dos municípios, força dela e números ligados ou não. A ordem é fixa:
+/// cor embaixo, divisa no meio e números por cima.
 class SeletorCamadas extends StatelessWidget {
   const SeletorCamadas({
     super.key,
@@ -633,7 +633,7 @@ class SeletorCamadas extends StatelessWidget {
           borderRadius: Raio.m,
           child: Row(
             children: [
-              Expanded(child: _nome('Autores das emendas')),
+              Expanded(child: _nome('Números no mapa')),
               Switch(
                 value: autores,
                 onChanged: aoAutores,
@@ -645,7 +645,7 @@ class SeletorCamadas extends StatelessWidget {
         ),
       ),
       Text(
-        'Uma cor por vez. Os autores ficam sempre por cima.',
+        'Uma cor por vez. Os números ficam sempre por cima.',
         style: sans(13, altura: 1.5),
       ),
       const SizedBox(height: 10),
