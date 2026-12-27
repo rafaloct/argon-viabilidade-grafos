@@ -11,6 +11,8 @@ import '../cerrado.dart';
 import 'blocos_view.dart';
 import 'busca.dart';
 import 'campos.dart';
+import 'conab.dart';
+import 'conab_view.dart';
 import 'fontes.dart';
 import 'formato.dart';
 import 'investimento.dart';
@@ -1336,8 +1338,22 @@ class _RadarPageState extends State<RadarPage> {
       style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
     ),
     const SizedBox(height: 8),
-    for (final f in fontesDoApp(b.feed)) LinhaFonte(f),
+    // O motor diz aqui se a leitura da CONAB está ligada.
+    Carregando(
+      pedir: () => widget.ler('/presets/to'),
+      esquecer: () => widget.esquecer('/presets/to'),
+      enquanto: _linhasFontes(b, conabLida: false),
+      construir: (d) =>
+          _linhasFontes(b, conabLida: d['referencias_conab'] == true),
+    ),
   ];
+
+  Widget _linhasFontes(_Base b, {required bool conabLida}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final f in fontesDoApp(b.feed, conabLida: conabLida)) LinhaFonte(f),
+    ],
+  );
 
   Widget _nome(String s, [double tamanho = 28]) => Semantics(
     header: true,
@@ -1674,6 +1690,14 @@ class _RadarPageState extends State<RadarPage> {
               '$rota/credito-rural',
               CreditoRuralView.new,
               'Crédito rural',
+            ),
+            // Fonte prioritária. Desligada, em falha ou sem dado, não ocupa a tela.
+            Carregando(
+              key: ValueKey(rotaConab(nome)),
+              pedir: () => widget.ler(rotaConab(nome)),
+              esquecer: () => widget.esquecer(rotaConab(nome)),
+              enquanto: const SizedBox.shrink(),
+              construir: FichaConab.new,
             ),
             _pedir(
               '/costs/references',

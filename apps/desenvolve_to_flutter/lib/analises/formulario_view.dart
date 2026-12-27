@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../cerrado.dart';
 import 'campos.dart';
+import 'conab_view.dart';
 import 'formato.dart';
 import 'insumos.dart';
 import 'municipios.dart';
@@ -29,7 +30,11 @@ class FormularioView extends StatefulWidget {
     required this.formulario,
     required this.modelos,
     required this.aoMudar,
+    this.lerConab,
   });
+
+  /// Leitura das referências da CONAB; nulo quando o servidor não as oferece.
+  final Future<Map<String, dynamic>> Function(String rota)? lerConab;
 
   final Formulario formulario;
 
@@ -226,6 +231,19 @@ class FormularioViewState extends State<FormularioView> {
               porque: 'quanto vale o que sobra da produção.',
             ),
           ]),
+          if (widget.lerConab case final ler?) ...[
+            const SizedBox(height: 16),
+            ReferenciaConab(
+              municipio: _f['municipio'],
+              ler: ler,
+              valorAtual: (campo) => _f[campo],
+              aoAceitar: (campo, valor) {
+                _f[campo] = valor;
+                sincronizar();
+                widget.aoMudar();
+              },
+            ),
+          ],
           _secao('Investimento e financiamento'),
           grade([
             _texto(
