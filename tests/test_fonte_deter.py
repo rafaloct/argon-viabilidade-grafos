@@ -23,7 +23,8 @@ def test_soma_so_corte_e_converte_para_hectare():
 
 @pytest.mark.parametrize("texto,motivo", [
     ("<html>Portal</html>", "tabela"), ("", "tabela"),
-    (CAB + "a,DESMATAMENTO_CR,2026-10-31,1,PALMAS\n", "fora do pedido")])
+    (CAB + "a,DESMATAMENTO_CR,2026-10-31,1,PALMAS\n", "fora do pedido"),
+    (CAB + "a,CLASSE_NOVA,2026-11-02,1,PALMAS\n", "classe desconhecida")])
 def test_resposta_ruim_e_erro(texto, motivo):
     with pytest.raises((ValueError, IndexError), match=motivo):
         D.ler_csv(texto, DE, ATE)

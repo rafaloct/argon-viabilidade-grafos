@@ -22,8 +22,9 @@ from scripts.fontes import comum
 SERVICO = "https://terrabrasilis.dpi.inpe.br/geoserver"
 CAMADAS = (("deter-cerrado-nb", "deter_cerrado"), ("deter-amz", "deter_amz"))
 CAMPOS = "classname,view_date,areamunkm,municipality"
-# Fica de fora o que não é corte: degradação, corte seletivo e cicatriz de queimada.
 CORTE = {"DESMATAMENTO_CR", "DESMATAMENTO_VEG", "MINERACAO"}
+# Não é corte raso. Classe fora das duas listas é erro, para nenhuma sumir calada.
+FORA = {"DEGRADACAO", "CICATRIZ_DE_QUEIMADA", "CS_DESORDENADO", "CS_GEOMETRICO", "CORTE_SELETIVO"}
 LIMITE = 20_000
 MOTIVO = "O serviço do INPE (TerraBrasilis) não respondeu às consultas em 27/12/2026."
 
@@ -57,6 +58,8 @@ def ler_csv(texto: str, de: date, ate: date) -> list[tuple[str, float]]:
     for r in linhas:
         if not str(de) <= r["view_date"][:10] < str(ate):
             raise ValueError(f"data fora do pedido: {r['view_date']}")
+        if r["classname"] not in CORTE | FORA:
+            raise ValueError(f"classe desconhecida: {r['classname']}")
         if r["classname"] in CORTE:
             saida.append((r["municipality"], float(r["areamunkm"])))
     return saida
