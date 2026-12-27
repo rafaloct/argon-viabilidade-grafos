@@ -43,6 +43,27 @@ List<Fonte> estadoFontesOficiais(Map<String, dynamic> d) => [
     ),
 ];
 
+/// “INPE” já está ligada quando o servidor manda “INPE” ou “INPE Queimadas”.
+bool jaLigada(String nome, List<Fonte>? ligadas) =>
+    ligadas?.any((f) => f.nome == nome || f.nome.startsWith('$nome ')) ?? false;
+
+/// O que a ficha avisa que ainda não lê, sem as fontes já ligadas.
+String avisoNaoLidas(List<Fonte>? ligadas) {
+  final faltam = [
+    for (final nome in const [
+      'obras do Obrasgov e da CODEVASF',
+      'compras abertas do PNCP',
+      'Siconfi',
+      'CAPAG',
+      'MapBiomas',
+      'INPE',
+    ])
+      if (!jaLigada(nome, ligadas)) nome,
+  ];
+  return 'O Radar ainda não lê estas fontes, então não há número aqui: '
+      '${faltam.sublist(0, faltam.length - 1).join(', ')} e ${faltam.last}.';
+}
+
 /// Um cartão por fonte. Desligadas, não ocupam a tela.
 class FichaFontesOficiais extends StatelessWidget {
   const FichaFontesOficiais(this.d, {super.key});
