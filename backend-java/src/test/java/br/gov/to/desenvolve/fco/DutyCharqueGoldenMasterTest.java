@@ -128,7 +128,7 @@ public class DutyCharqueGoldenMasterTest {
             new double[]{16.04, 3.34, 4.70, 5.84, 7.15, 7.29});
         assertRs(res.solvenciaBancaria().mediaIcsd(), "7.39");
         assertThat(res.solvenciaBancaria().parecerSolvenciaComite())
-            .isEqualTo("Aprovado / Alta Solvência (ICSD > 1.30)");
+            .isEqualTo("Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito");
         assertRs(res.solvenciaBancaria().margemEbitdaMediaPct().setScale(1, RoundingMode.HALF_EVEN), "10.9");
         assertRs(res.solvenciaBancaria().margemLiquidaMediaPct().setScale(1, RoundingMode.HALF_EVEN), "6.6");
 
@@ -626,5 +626,35 @@ public class DutyCharqueGoldenMasterTest {
             assertThat(dre.ebitdaLajidaRealRs().get(i).subtract(esperado).abs())
                 .isLessThanOrEqualTo(new BigDecimal("0.02"));
         }
+    }
+
+    @Test
+    @DisplayName("BL-06: horizonte > 6 anos (8 anos) não dispara IndexOutOfBounds e zera amortização após quitação")
+    void bl06Horizonte8AnosSemCrashEAmortizacaoLimitada() {
+        List<BigDecimal> curva8 = List.of(
+            new BigDecimal("0.50"), new BigDecimal("0.60"), new BigDecimal("0.70"),
+            new BigDecimal("0.80"), new BigDecimal("0.90"), new BigDecimal("0.90"),
+            new BigDecimal("0.90"), new BigDecimal("0.90")
+        );
+        FcoCalculationResult res = engine.calculate(withOverrides(Map.of("curvaOcupacaoCapacidade", curva8)));
+        assertThat(res.cronogramaDivida()).hasSize(8);
+        assertThat(res.cronogramaDivida().get(6).amortizacaoPrincipalRs()).isEqualByComparingTo("0.00");
+        assertThat(res.cronogramaDivida().get(7).amortizacaoPrincipalRs()).isEqualByComparingTo("0.00");
+        assertThat(res.cronogramaDivida().get(7).saldoDevedorFinalRs()).isEqualByComparingTo("0.00");
+        BigDecimal totalAmort = res.cronogramaDivida().stream()
+            .map(FcoKpiDtos.CronogramaDividaAnoDto::amortizacaoPrincipalRs)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertThat(totalAmort.subtract(res.financiamentoFcoTotal()).abs())
+            .isLessThanOrEqualTo(new BigDecimal("0.05"));
+    }
+
+    @Test
+    @DisplayName("BL-06: payback descontado retorna null (INDEFINIDO) quando investimento não se recupera")
+    void bl06PaybackNullQuandoNaoRecupera() {
+        FcoCalculationResult res = engine.calculate(
+            withOverrides(Map.of("precoVendaPrincipalKg", new BigDecimal("0.50")))
+        );
+        assertThat(res.indicadoresViabilidade().paybackDescontadoAnos()).isNull();
+        assertThat(res.indicadoresViabilidade().paybackDescontadoMeses()).isNull();
     }
 }

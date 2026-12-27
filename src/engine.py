@@ -1127,9 +1127,10 @@ class FinancialViabilityDAG:
         juros_fin[1] = taxa_juros_efetiva_aa * saldo_devedor[0]
         saldo_devedor[1] = saldo_devedor[0] - amortizacao[1]
 
-        # Anos 3 a 6 amortizam o investimento fixo em 4 parcelas anuais iguais (48 meses)
+        # Anos 3 a 6 amortizam o investimento fixo em 4 parcelas anuais iguais (48 meses);
+        # para horizontes > 6 anos (BL-06), limita ao saldo devedor remanescente (zera após quitação).
         for t in range(2, n_years):
-            amortizacao[t] = saldo_devedor[1] / 4.0
+            amortizacao[t] = min(saldo_devedor[1] / 4.0, saldo_devedor[t - 1])
             juros_fin[t] = taxa_juros_efetiva_aa * saldo_devedor[t - 1]
             saldo_devedor[t] = max(0.0, saldo_devedor[t - 1] - amortizacao[t])
 
