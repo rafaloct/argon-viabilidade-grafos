@@ -36,6 +36,11 @@ from src import territorial
 logger = logging.getLogger(__name__)
 
 PORTAL = "https://portaldeinformacoes.conab.gov.br/"
+# Sai da tela só depois da resposta da Conab (docs/CONAB_CONSULTA_FORMAL.md).
+AVISO_USO = (
+    "Em teste: uso interno, sem venda nem redistribuição. O site da Conab adota a licença "
+    "CC BY-ND 3.0, que não permite versão alterada. Falta consultar a Conab sobre estes arquivos."
+)
 _BASE = PORTAL + "downloads/arquivos/"
 VERSAO = 1
 LIMITE_BYTES = 40_000_000
@@ -502,6 +507,7 @@ def consultar(codigo_ibge: object, hoje: Optional[datetime] = None) -> dict:
         "fontes": fontes,
         "vencida": any(f["vencida"] for f in fontes),
         "credito": "Fonte: Conab, Portal de Informações",
+        "aviso": AVISO_USO,
         "portal": PORTAL,
     }
 

@@ -115,6 +115,7 @@ String fontesConab(Map<String, dynamic> d) {
     if (dia.length == 3) 'Conferido em ${dia[2]}/${dia[1]}/${dia[0]}.',
     if (d['vencida'] == true)
       'A última conferência passou do prazo: pode haver dado mais novo.',
+    if (texto(d['aviso']) case final a when a.isNotEmpty) a,
   ].join(' ');
 }
 
