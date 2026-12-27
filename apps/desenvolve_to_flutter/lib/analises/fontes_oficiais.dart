@@ -52,15 +52,11 @@ bool jaLigada(String nome, List<Fonte>? ligadas) =>
 /// O que a ficha avisa que ainda não lê, sem as fontes já ligadas.
 String avisoNaoLidas(List<Fonte>? ligadas) {
   final faltam = [
-    for (final nome in const [
-      'obras do Obrasgov e da CODEVASF',
-      'compras abertas do PNCP',
-      'Siconfi',
-      'CAPAG',
-      'MapBiomas',
-      'INPE',
-    ])
-      if (!jaLigada(nome, ligadas)) nome,
+    'obras do Obrasgov e da CODEVASF',
+    'compras abertas do PNCP',
+    // A mesma lista da página “De onde vêm os dados”.
+    for (final (nome, _) in naoLigadas)
+      if (nome != 'Obrasgov' && !jaLigada(nome, ligadas)) nome,
   ];
   return 'O Radar ainda não lê estas fontes, então não há número aqui: '
       '${faltam.sublist(0, faltam.length - 1).join(', ')} e ${faltam.last}.';

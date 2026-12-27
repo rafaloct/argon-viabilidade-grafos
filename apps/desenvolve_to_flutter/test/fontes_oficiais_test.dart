@@ -242,11 +242,13 @@ void main() {
         _fonte({'nome': nome}),
       ],
     });
-    expect(avisoNaoLidas(null), endsWith('CAPAG, MapBiomas e INPE.'));
-    expect(
-      avisoNaoLidas(com('INPE Queimadas')),
-      endsWith('Siconfi, CAPAG e MapBiomas.'),
-    );
+    // A ficha e a página de fontes dizem o mesmo.
+    for (final (nome, _) in naoLigadas) {
+      expect(avisoNaoLidas(null), contains(nome));
+    }
+    expect(avisoNaoLidas(null), endsWith('BNDES e ANA.'));
+    expect(avisoNaoLidas(com('INPE Queimadas')), isNot(contains('INPE')));
+    expect(avisoNaoLidas(com('INPE Queimadas')), contains('IBAMA'));
     expect(jaLigada('INPE', com('INPE Queimadas')), isTrue);
     expect(jaLigada('ANA', com('ANAC')), isFalse);
   });
