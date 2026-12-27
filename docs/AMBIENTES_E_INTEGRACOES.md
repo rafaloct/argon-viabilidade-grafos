@@ -10,7 +10,7 @@ tabela diz "não verificado".
 |---|---|---|---|
 | Fontes do Radar (Transferegov, programas, Portal da Transparência, Diário Oficial) | As quatro lendo | As quatro lendo | Sim |
 | CONAB | Ligada, no comando de início do app | Ligada, por linha própria do `Dockerfile` da `develop` | Sim no efeito; o jeito de ligar é diferente |
-| CODEVASF e PNCP | Desligadas | Rotas ausentes: ainda serve código anterior | Iguala com a próxima publicação do staging |
+| CODEVASF e PNCP | Desligadas | Desligadas | Sim |
 | Consulta de CNPJ | Ligada | Ligada | Sim |
 | Documentação da API (`/docs`) | Fechada | Aberta | Sim, é o desejado |
 | IA paga da AWS | Desligada | Desligada | Sim |
@@ -38,13 +38,15 @@ O `.env.example` lista as que alguém precisa preencher. As outras lidas pelo c�
 | Motor Java | `JAVA_EVALUATE_PRIMARY`, `JAVA_PARITY_GATE_PASSED`, `APP_ENV`, `ENVIRONMENT` | O Python responde; o Java só compara |
 | Leitura de imagem | `TESSERACT_CMD`, `OCR_TESSERACT_LANG` | Procura o programa instalado |
 | Entrega | `CI_*`, `ENTREGA_ALVOS` | Só existem no GitLab (PR #173) |
+| Fontes por município | `FONTES_OFICIAIS` | Nenhuma fonte nova aparece na ficha (PR #177) |
+| Gemini com cobrança | `AI_GEMINI_PAGO` | Gemini conta como gratuito e não recebe dado pessoal, documento nem áudio (PR #183) |
 
 ## 3. Integrações
 
 | Integração | Estado | Se cair |
 |---|---|---|
 | Transferegov: transferências especiais e programas | **Em uso** | Fica a última leitura boa ou a base gravada |
-| Portal da Transparência | **Em uso** | **Falha escondida:** se todas as consultas falham, aparece como "ok, 0 itens" (corrigido no PR #156) |
+| Portal da Transparência | **Em uso** | Se todas as consultas falham, a fonte marca falha (PR #156, em produção desde 27/12/2026) |
 | Diário Oficial do Estado | **Em uso** | Marca falha; as outras seguem |
 | Banco Central, crédito rural | **Em uso**, ao abrir a ficha | Só essa seção avisa |
 | CONAB | **Em uso** | Mantém a última versão boa. Licença sem resposta |
@@ -58,13 +60,15 @@ O `.env.example` lista as que alguém precisa preencher. As outras lidas pelo c�
 | Google Docs | Pronta; estado **não verificado** | A exportação responde erro |
 | OpenRouter (texto por IA) | Pronta; estado **não verificado** | Usa texto montado por regra |
 | AWS: Bedrock, Textract, S3 | Código pronto, **desligada** | Não se aplica |
-| **Gemini** | **Não existe integração.** Só é citado em comentários de `src/ai_flows.py` e `src/api.py`. As melhorias "F01 a F14" vieram de uma análise feita com o Gemini, não de uma ligação com ele | Não se aplica |
+| **Gemini** | **Não ligado.** Falta a chave; a proteção de dados e o passo a passo estão no PR #183. As melhorias "F01 a F14" vieram de uma análise feita com o Gemini, não de uma ligação com ele | Não se aplica |
 | SIDRA, ANEEL e Compras.gov em custos | Leitores escritos que **ninguém chama**: as telas usam valores gravados | Não se aplica |
-| Siconfi, CAPAG, MapBiomas, INPE, ICMBio, FUNAI, ANA e outras da matriz | Só pesquisa ou PR em rascunho | Não se aplica |
+| IBAMA, INCRA, FUNAI, ICMBio e Receita, por município | Lidas; PRs #178 a #181 e #185 em rascunho, **desligadas** | Não se aplica |
+| ANA | Sem leitura: o serviço da ANA não entrega os dados (PR #182) | Não se aplica |
+| BNDES, por município | Leitor pronto, faltam os números (PR #184) | Não se aplica |
+| Siconfi, CAPAG, MapBiomas, INPE e outras da matriz | Só pesquisa | Não se aplica |
 
 ## 4. Pontos a corrigir no código
 
-- Portal da Transparência: devolver falha quando nenhuma consulta responder. Corrigido no PR #156.
 - Webhook do Mercado Pago: sem `MERCADOPAGO_WEBHOOK_SECRET`, aceita o aviso sem conferir a
   assinatura. O estado do pagamento é sempre relido na origem, então o aviso falso não aprova
   nada, mas o segredo deve existir. Presença **não verificada**.
