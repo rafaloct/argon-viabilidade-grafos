@@ -4,6 +4,7 @@
 - "De onde vêm os dados" agora agrupa as fontes pela pergunta que ajudam a responder e mostra também as que estão prontas e desligadas. Buscar o nome de uma fonte explica por que a lista está vazia.
 - Ficha do município: abre com três respostas. A prefeitura pode tomar crédito com garantia da União, tem trava agora e o que está aberto. Fonte desligada é dita como tal e nunca vira sim, não ou zero.
 - Linhas do FNO e do Plano Safra dizem de onde é o valor: Região Norte ou Brasil, sem parte do Tocantins publicada. Valor sem fonte que confirme aparece como "a confirmar" e sai da soma.
+- Celular: a ficha do município e a da oportunidade abrem com a folha no alto, e a resposta aparece sem rolar. O mapa continua embaixo, ao baixar a folha.
 - Mapa: os rostos e as iniciais dos autores saíram do território. O marcador agora é o número de emendas do município; quem indicou continua na lista e na ficha.
 - Emenda impedida: o aviso, com motivo e próxima ação, vem antes de tudo na folha da emenda e na ficha do município, e a linha traz "Impedida" escrito.
 - Ficha do município: a lista de emendas mostra a fonte e a data da leitura.

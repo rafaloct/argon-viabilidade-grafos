@@ -351,11 +351,16 @@ class _RadarPageState extends State<RadarPage> {
 
   void _aoComeco() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (_rolagem.hasClients) _rolagem.jumpTo(0);
-    if (mounted && _folha.isAttached) _levarFolha(_meia);
+    if (mounted && _folha.isAttached) _levarFolha(_alturaInicial);
   });
 
   static const _meia = 0.58;
   static const _cheia = 0.92;
+
+  /// No celular, a ficha abre com a resposta à vista; o mapa vem depois, ao
+  /// baixar a folha. Na lista, metade para cada um.
+  double get _alturaInicial =>
+      _v.municipio.isNotEmpty || _v.oportunidade.isNotEmpty ? _cheia : _meia;
 
   void _levarFolha(double altura) {
     final t = passagem(context);
@@ -574,7 +579,7 @@ class _RadarPageState extends State<RadarPage> {
       ),
       DraggableScrollableSheet(
         controller: _folha,
-        initialChildSize: _meia,
+        initialChildSize: _alturaInicial,
         minChildSize: 0.24,
         maxChildSize: _cheia,
         snap: true,
