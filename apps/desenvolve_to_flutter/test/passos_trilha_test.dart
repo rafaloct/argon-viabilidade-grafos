@@ -108,7 +108,10 @@ void main() {
       );
 
       // Alterar uma premissa retorna o foco do trilho para o passo 1.
-      await t.enterText(_campo('Preço de venda'), '10,00');
+      await t.enterText(
+        _campo('Preço de venda por quilo ou unidade (R\$)'),
+        '10,00',
+      );
       await t.pumpAndSettle();
       expect(
         find.bySemanticsLabel('Passo 1 de 3: Dados do projeto, atual'),
