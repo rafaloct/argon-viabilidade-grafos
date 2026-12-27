@@ -19,6 +19,7 @@ SituacaoFonte _situacao(Map<String, dynamic> f) => f['situacao'] != 'lida'
     : SituacaoFonte.lida;
 
 List<String> _datas(Map<String, dynamic> f) => [
+  if (f['situacao'] != 'lida') 'ainda sem leitura',
   texto(f['base']),
   lidaEm(f['lido_em']),
   texto(f['intermediario']),
