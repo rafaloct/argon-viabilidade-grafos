@@ -1,0 +1,14 @@
+{
+ "definicao": "Aviso é um sinal rápido de corte da vegetação visto por satélite, para orientar a fiscalização.",
+ "id": "deter",
+ "intermediario": "",
+ "licenca": "CC BY-SA 4.0; crédito INPE, TerraBrasilis. Totais por município calculados aqui.",
+ "limite": "Não é a medida oficial do desmatamento, que é a do PRODES. O aviso não diz se o corte tinha licença, não aponta culpado e não responde sobre um imóvel.",
+ "motivo": "O serviço do INPE (TerraBrasilis) não respondeu às consultas em 27/12/2026.",
+ "municipios": {},
+ "nome": "INPE DETER",
+ "pagina": "https://terrabrasilis.dpi.inpe.br/",
+ "situacao": "sem_leitura",
+ "titulo": "Avisos de desmatamento (DETER)",
+ "vazio": "Sem aviso deste município no período, nas bases do Cerrado e da Amazônia."
+}
