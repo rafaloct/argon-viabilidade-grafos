@@ -4428,13 +4428,17 @@ def _persist_proposal(client, body: IntakeRequest) -> Tuple[Dict[str, Any], List
     return proposal, docs
 
 
-@app.post("/intake", dependencies=[Depends(auth.require_role("operador"))])
-def intake(body: IntakeRequest) -> dict:
+@app.post("/intake")
+def intake(
+    body: IntakeRequest,
+    ctx: auth.AuthCtx = Depends(auth.require_role("operador")),
+) -> dict:
     """E0/E1 — recebe uma proposta, classifica (E1) e gera o checklist documental.
 
     Exige sessão de operador (decisão Rafael 2026-12-25): grava proposta com
     CNPJ/CPF e, com ``inputs`` (snapshot MVPS), também persiste o projeto de
-    viabilidade e vincula ``project_id`` à proposta. Sem login, 401 e nada
+    viabilidade, vincula ``project_id`` à proposta e dá a quem criou acesso ao
+    projeto (``acesso_ao_projeto`` diz se deu certo). Sem login, 401 e nada
     é gravado — mesma guarda das leituras ``/proposals*`` (#135), um papel
     acima porque é escrita.
     """
@@ -4471,6 +4475,12 @@ def intake(body: IntakeRequest) -> dict:
         except Exception as exc:
             raise HTTPException(status_code=502, detail=f"Falha ao avaliar inputs: {exc}")
 
+    # Fora do bloco acima: o projeto já existe, e falhar aqui o deixaria sem proposta.
+    acesso_ao_projeto = (
+        processos.registrar_posse_do_criador(project_id, ctx.operador, ctx.nome or "intake")
+        if project_id else None
+    )
+
     row = _proposal_row(body)
     row["tipo"] = classificacao["tipo"]
     row["classificacao"] = classificacao
@@ -4497,6 +4507,7 @@ def intake(body: IntakeRequest) -> dict:
     return {
         "proposal_id": proposal_id,
         "project_id": project_id,
+        "acesso_ao_projeto": acesso_ao_projeto,
         "status": "CLASSIFICADO" if classificacao["campos_faltantes_classificacao"] == [] else "RECEBIDO",
         "classificacao": classificacao,
         "documents_gerados": persisted_docs,
