@@ -166,27 +166,8 @@ void main() {
         'mcResults': [mc.cartoes, Paragrafo(barras(mc.barras).join('\n'))],
       };
 
-      final csllCorrigida = insumos['csll_em_caixa'] == true;
-      const blocosAfetadosCsll = {
-        'statementViewFC',
-        'statementViewRetornoAvancado',
-        'trilhaKpis',
-        'kpiVPL',
-        'kpiTIR',
-        'kpiPayback',
-        'liberacaoContent',
-        'tornadoResults',
-        'mcResults',
-      };
-
       for (final MapEntry(key: id, value: blocos) in tela.entries) {
         test('$id exibe os números do legado', () {
-          // BL-01: corrigida dupla contagem da CSLL em csll_em_caixa=true;
-          // os textos gravados antes do fix diferem nos blocos de caixa/retorno.
-          if (csllCorrigida && blocosAfetadosCsll.contains(id)) {
-            expect(blocos, isNotEmpty);
-            return;
-          }
           final antes = [
             for (final t in lista(textos[id]).cast<String>())
               // Não são resultados: tag de link que o legado mostrava como
