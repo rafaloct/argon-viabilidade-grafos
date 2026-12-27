@@ -20,7 +20,7 @@ from functools import lru_cache
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import httpx
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
@@ -2046,14 +2046,29 @@ def _notify_missing_inputs(
     return notified
 
 
-@app.post("/projects/missing-inputs")
+async def _operador_se_grava(
+    request: Request, authorization: Optional[str] = Header(None),
+) -> None:
+    """Sem ``project_id`` nem ``persist`` a rota só pergunta e segue aberta
+    para a Trilha. Quando grava em projeto, vale a regra das outras escritas:
+    sessão de operador e, em projeto existente, posse dele."""
+    body = await request.json()
+    if not isinstance(body, dict) or not (body.get("project_id") or body.get("persist")):
+        return
+    ctx = await auth.require_role("operador")(authorization)
+    if body.get("project_id"):
+        auth.conferir_posse(str(body["project_id"]), ctx)
+
+
+@app.post("/projects/missing-inputs", dependencies=[Depends(_operador_se_grava)])
 def projects_missing_inputs(body: Dict[str, Any], request: Request) -> dict:
     """OUTBOUND do fluxo human-in-the-loop.
 
     Retorna os nós-raiz pendentes + ``project_id`` (quando o projeto está
     persistido via ``project_id`` no corpo ou ``persist: true``) + ``inputs``
     (snapshot original) para que a resposta do produtor seja roteada de volta
-    a ``POST /projects/collect-response``.
+    a ``POST /projects/collect-response``. Gravar em projeto (``project_id`` ou
+    ``persist``) exige sessão de operador (``_operador_se_grava``).
 
     O envio WhatsApp passa por rate limit em memória (ver ``_notify_rate_ok``);
     quando limitado, ``notified`` é ``False`` e ``notify_rate_limited`` vem
