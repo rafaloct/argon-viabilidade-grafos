@@ -317,6 +317,7 @@ const naoLigadas = [
 List<Fonte> fontesDoApp(
   Map<String, dynamic> feed, {
   List<Fonte> ligadas = const [],
+  bool conabLida = false,
 }) {
   Fonte automatica(String chave, String nome, String mostra) {
     final f = mapa(mapa(feed['fontes'])[chave]);
@@ -343,11 +344,15 @@ List<Fonte> fontesDoApp(
   return [
     (
       nome: 'CONAB',
-      mostra:
-          'Fonte prioritária. Preços de referência, na ficha de Palmas, Porto '
-          'Nacional e Gurupi.',
-      situacao: SituacaoFonte.gravada,
-      datas: 'Valor escrito no sistema, não é leitura ao vivo.',
+      mostra: conabLida
+          ? 'Fonte prioritária. Preço ao produtor, custo e safra, na ficha do '
+                'município e no simulador.'
+          : 'Fonte prioritária. Preços de referência, na ficha de Palmas, Porto '
+                'Nacional e Gurupi.',
+      situacao: conabLida ? SituacaoFonte.lida : SituacaoFonte.gravada,
+      datas: conabLida
+          ? 'Lida dos arquivos da CONAB. A data de cada série está na ficha.'
+          : 'Valor escrito no sistema, não é leitura ao vivo.',
     ),
     automatica(
       'transferegov',

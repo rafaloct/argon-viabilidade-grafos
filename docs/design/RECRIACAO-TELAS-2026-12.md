@@ -10,7 +10,7 @@ liga fonte nova: o que o servidor não entrega aparece como lacuna.
 
 | Fonte | Onde aparece | O que o servidor entrega | Estado |
 |---|---|---|---|
-| **CONAB (fonte prioritária)** | Ficha do município, Preços e custos; primeira em De onde vêm os dados | `/costs/references`: três valores fixos no código, para Palmas, Porto Nacional e Gurupi. A leitura dos arquivos da CONAB está no PR #160, desligada | Parcial: valor gravado |
+| **CONAB (fonte prioritária)** | Ficha do município, Preços e custos; primeira em De onde vêm os dados | `/costs/references`: três valores fixos no código, para Palmas, Porto Nacional e Gurupi. Com `CONAB_REFERENCIAS_ATIVA`, `/territorial/municipalities/{n}/conab` lê preço, custo e safra dos arquivos da CONAB, na ficha e no simulador | Leitura real pronta, desligada até a resposta da CONAB; sem ela, valor gravado |
 | Transferegov, emendas e programas | Listas, mapa, fichas | `/territorial/opportunities`, com hora da leitura em `feed.fontes` | Implementada |
 | Portal da Transparência | Lista Emendas, fichas | Idem | Implementada |
 | Diário Oficial do Estado | Lista Diário | Idem | Implementada |
