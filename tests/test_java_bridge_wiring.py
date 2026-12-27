@@ -70,6 +70,7 @@ def test_shadow_compare_records_parity(monkeypatch):
 def test_primary_fallback_to_python(monkeypatch):
     monkeypatch.setenv("JAVA_CORE_URL", "http://java-down:8080")
     monkeypatch.setenv("JAVA_EVALUATE_PRIMARY", "true")
+    monkeypatch.setenv("JAVA_PARITY_GATE_PASSED", "true")  # F04 motor único
     monkeypatch.setattr(java_bridge, "call_java_evaluate", lambda i, timeout_s=2.0: (None, 5.0))
     resp = client.post("/projects/evaluate", json={"inputs": _VALID_INPUTS})
     assert resp.status_code == 200
@@ -79,6 +80,7 @@ def test_primary_fallback_to_python(monkeypatch):
 def test_primary_uses_java_result(monkeypatch):
     monkeypatch.setenv("JAVA_CORE_URL", "http://java-staging:8080")
     monkeypatch.setenv("JAVA_EVALUATE_PRIMARY", "true")
+    monkeypatch.setenv("JAVA_PARITY_GATE_PASSED", "true")  # F04 motor único
     fake = {"enquadramento_e_financiadores": {"fundo_constitucional_competente": "FNO"}}
     monkeypatch.setattr(java_bridge, "call_java_evaluate", lambda i, timeout_s=2.0: (fake, 8.0))
     resp = client.post("/projects/evaluate", json={"inputs": _VALID_INPUTS})
@@ -252,3 +254,11 @@ def test_persist_parity_audit_log_handles_http_error_gracefully(monkeypatch):
     ok = java_bridge.persist_parity_audit_log({"parity_passed": False, "discrepancies": []})
     assert ok is False
     assert java_bridge.get_parity_health()["persist_errors"] == before_errors + 1
+
+
+def test_primary_sem_gate_paridade_eh_ignorado(monkeypatch):
+    # F04: PRIMARY sem gate de paridade declarado não vira motor primário.
+    monkeypatch.setenv("JAVA_CORE_URL", "http://java-staging:8080")
+    monkeypatch.setenv("JAVA_EVALUATE_PRIMARY", "true")
+    monkeypatch.delenv("JAVA_PARITY_GATE_PASSED", raising=False)
+    assert java_bridge.is_java_primary() is False

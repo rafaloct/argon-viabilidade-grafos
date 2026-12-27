@@ -25,6 +25,7 @@ def _reset_caches(monkeypatch):
     fom.reset_bcb_sicor_cache()
     opportunities_feed.reset_oportunidades_cache()
     monkeypatch.setattr(opportunities_feed, "fetch_transferegov", lambda **k: None)
+    monkeypatch.setattr(opportunities_feed, "fetch_transferegov_programas", lambda **k: None)
     monkeypatch.setattr(opportunities_feed, "fetch_emendas_portal_transparencia", lambda **k: None)
     monkeypatch.setattr(opportunities_feed, "fetch_doe_to", lambda **k: None)
     yield

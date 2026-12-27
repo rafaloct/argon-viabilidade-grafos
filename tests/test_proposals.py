@@ -96,7 +96,20 @@ def test_detect_tipo_keywords():
 
 # ---------- endpoints ----------
 
-def test_intake_ok(client, monkeypatch):
+def test_intake_sem_login_401_e_nao_grava(client, monkeypatch):
+    """Decisão Rafael 2026-12-25: /intake exige login de operador.
+
+    Sem Authorization, 401 antes de qualquer insert (proposta carrega
+    CNPJ/CPF; a tabela proposals passou a existir em produção com a
+    migration 020, então a rota aberta gravaria de verdade)."""
+    fake = FakeSupabase()
+    monkeypatch.setattr("src.db.get_client", lambda: fake)
+    resp = client.post("/intake", json={"titulo": "Proposta sem login"})
+    assert resp.status_code == 401, resp.text
+    assert fake.calls == []
+
+
+def test_intake_ok(client, monkeypatch, auth_ok):
     fake = FakeSupabase()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
     resp = client.post("/intake", json={
@@ -113,13 +126,13 @@ def test_intake_ok(client, monkeypatch):
     assert "proposals" in tables and "proposal_documents" in tables
 
 
-def test_intake_sem_client_503(client, monkeypatch):
+def test_intake_sem_client_503(client, monkeypatch, auth_ok):
     monkeypatch.setattr("src.db.get_client", lambda: None)
     resp = client.post("/intake", json={"titulo": "Teste sem banco"})
     assert resp.status_code == 503
 
 
-def test_get_proposal_checklist(client, monkeypatch):
+def test_get_proposal_checklist(client, monkeypatch, auth_ok):
     fake = FakeSupabase()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
     resp = client.get("/proposals/prop-1/checklist")
@@ -128,7 +141,7 @@ def test_get_proposal_checklist(client, monkeypatch):
     assert "classificacao" in data and "editais_candidatos" in data
 
 
-def test_get_proposal_404(client, monkeypatch):
+def test_get_proposal_404(client, monkeypatch, auth_ok):
     class Empty(FakeSupabase):
         def select(self, table, params=None):
             return []

@@ -1,7 +1,7 @@
 # Desenvolve TO — Argon Viabilidade (Tocantins 2045)
 ### Motor em Teoria dos Grafos (DAG) para Análise de Viabilidade Econômico-Financeira, Governança Territorial e Enquadramento Legal
 
-[![CI / CD](https://github.com/rafaloct/argon-viabilidade-grafos/actions/workflows/agentic-ci.yml/badge.svg)](https://github.com/rafaloct/argon-viabilidade-grafos/actions)
+[![CI / CD](https://github.com/rafaloct/argon-viabilidade-grafos/actions/workflows/ci.yml/badge.svg)](https://github.com/rafaloct/argon-viabilidade-grafos/actions)
 [![Python Version](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com)
 [![Supabase PostgREST](https://img.shields.io/badge/Supabase-PostgreSQL%2017-3ECF8E.svg?logo=supabase)](https://supabase.com)
@@ -120,7 +120,7 @@ pytest -v
 | `POST` | `/projects/export/e-fno` | Exportação direta para e-FNO a partir de inputs sem exigência de persistência |
 | `GET` | `/territorial/municipalities` | Observatório dos 139 municípios do Tocantins (filtro por microrregião e busca) |
 | `GET` | `/territorial/municipalities/{name}` | Perfil socioeconômico e vocação produtiva de um município específico |
-| `POST` | `/projects/enrich` | Resolução cadastral automática via BrasilAPI (CNPJ, endereço, CNAE e setor) |
+| `POST` | `/projects/enrich` | Dados públicos do CNPJ via BrasilAPI, para conferência (só por clique; 10 consultas/h por IP; `CNPJ_CONSULTA_EXTERNA=false` desliga) |
 | `POST` | `/projects/missing-inputs` | Identificação de dados faltantes e disparo via n8n / Evolution WhatsApp |
 | `POST` | `/projects/collect-response` | Callback inbound: respostas WhatsApp mescladas nos inputs do projeto |
 | `GET` | `/projects/{id}/documents` | Emissão da Carta Consulta e Projeto Definitivo em HTML ou PDF |

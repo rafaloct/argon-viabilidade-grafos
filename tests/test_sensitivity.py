@@ -56,7 +56,7 @@ def test_sensitivity_engine_sobol_ranking_e_indices():
     metodo = res["metodo"]
     assert metodo["amostrador"] == "saltelli_sobol_scramble"
     assert eh_potencia_2(metodo["n_base"])
-    assert metodo["avaliacoes_modelo"] == metodo["n_base"] * (2 * metodo["dimensoes"] + 2)
+    assert metodo["avaliacoes_modelo"] == metodo["n_base"] * (metodo["dimensoes"] + 2)  # F11: avalia A, B e A_B(i) = N(d+2)
 
 
 def test_sensitivity_sobol_n_coagido_a_potencia_de_2():

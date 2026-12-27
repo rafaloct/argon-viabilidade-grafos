@@ -13,7 +13,7 @@ Cobre:
 3. Coletores Fase 1:
    - API SIDRA v3 (PAM 5457, PPM 3939, PPM 3940, Abate 1092, IPCA 1737, IPP 6903);
    - ANEEL CKAN DataStore tarifas Energisa TO (A4, B2-rural/aquicultura, B3);
-   - CONAB preços agropecuários (API + fallback CSV).
+   - CONAB: ver tests/test_conab_valores_antigos.py.
 4. Coletores Fase 2:
    - PNCP / Compras.gov.br para equipamentos;
    - SINAPI-TO composições e insumos (Palmas/TO).
@@ -26,7 +26,9 @@ Cobre:
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -102,7 +104,6 @@ def test_cost_reference_covers_all_phase1_and_phase2_tables():
         "TARIFAS_ETO_A4",
         "TARIFAS_ETO_B2_RURAL",
         "TARIFAS_ETO_B3",
-        "CONAB_PRECOS_AGRO",
         "PNCP_EQUIPAMENTOS",
         "COMPRAS_GOV_CATMAT",
         "SINAPI_TO_COMPOSICOES",
@@ -207,19 +208,19 @@ def test_deflator_ipca_mesmo_periodo_identidade():
 
 
 # ---------------------------------------------------------------------------
-# 3. Coletores Fase 1 (SIDRA v3, ANEEL CKAN, CONAB CSV/API)
+# 3. Coletores Fase 1 (SIDRA v3, ANEEL CKAN, CONAB fora daqui)
 # ---------------------------------------------------------------------------
 
 
 def test_coletor_sidra_pam_5457_calcula_preco_implicito(monkeypatch):
-    # Simula retorno da API SIDRA v3 para PAM 5457 (Porto Nacional 1718207 - Soja)
+    # Simula retorno da API SIDRA v3 para PAM 5457 (Porto Nacional 1718204 - Soja)
     # v214 = Quantidade produzida (toneladas) = 200.000 t
     # v215 = Valor da produção (mil Reais) = 420.000 mil R$ (= R$ 420.000.000)
     # Preço implícito esperado = 420.000 * 1000 / 200.000 = R$ 2.100,00 / t (= R$ 2,10 / kg)
     fake_sidra_rows = [
         {"D1C": "Nível", "V": "Valor"},  # linha de cabeçalho SIDRA
         {
-            "D1C": "1718207",
+            "D1C": "1718204",
             "D1N": "Porto Nacional - TO",
             "D2C": "2024",
             "D3C": "214",
@@ -229,7 +230,7 @@ def test_coletor_sidra_pam_5457_calcula_preco_implicito(monkeypatch):
             "V": "200000",
         },
         {
-            "D1C": "1718207",
+            "D1C": "1718204",
             "D1N": "Porto Nacional - TO",
             "D2C": "2024",
             "D3C": "215",
@@ -244,13 +245,13 @@ def test_coletor_sidra_pam_5457_calcula_preco_implicito(monkeypatch):
         "get",
         lambda url, **kw: _FakeHttpResponse(payload=fake_sidra_rows),
     )
-    recs = cost_reference.fetch_sidra_pam_5457(municipio_ibge="1718207", produto_code="40124")
+    recs = cost_reference.fetch_sidra_pam_5457(municipio_ibge="1718204", produto_code="40124")
     assert len(recs) >= 1
     rec = recs[0]
     assert rec["fonte"] == "SIDRA"
     assert rec["orgao"] == "IBGE"
     assert rec["tabela"] == "PAM_5457"
-    assert rec["municipio_ibge"] == "1718207"
+    assert rec["municipio_ibge"] == "1718204"
     assert rec["periodo"] == "2024"
     assert rec["valor"] == pytest.approx(2100.00, rel=1e-4)  # R$/t
     assert rec["metadata"]["preco_implicito_kg"] == pytest.approx(2.10, rel=1e-4)
@@ -421,20 +422,6 @@ def test_coletor_aneel_ckan_tarifas_eto_aplica_gross_up(monkeypatch):
     assert b3["valor"] == pytest.approx(b3["metadata"]["tarifa_bruta_kwh"], rel=1e-5)
 
 
-def test_coletor_conab_fallback_csv():
-    csv_sample = (
-        "produto;uf;municipio_ibge;periodo;unidade;valor;url\n"
-        "Soja em grao (saca 60kg);TO;1718207;2025-12;R$/saca_60kg;126.50;https://portaldeinformacoes.conab.gov.br/precos\n"
-        "Milho em grao (saca 60kg);TO;1718207;2025-12;R$/saca_60kg;58.20;https://portaldeinformacoes.conab.gov.br/precos\n"
-    )
-    recs = cost_reference.fetch_conab_precos(csv_text=csv_sample)
-    assert len(recs) == 2
-    assert recs[0]["fonte"] == "CONAB"
-    assert recs[0]["tabela"] == "CONAB_PRECOS_AGRO"
-    assert recs[0]["municipio_ibge"] == "1718207"
-    assert recs[0]["valor"] == pytest.approx(126.50)
-
-
 # ---------------------------------------------------------------------------
 # 4. Coletores Fase 2 (PNCP/Compras.gov + SINAPI-TO)
 # ---------------------------------------------------------------------------
@@ -490,7 +477,7 @@ def test_quatro_casos_base_calibrados_e_avaliaveis_no_motor():
     assert len(casos) == 4
     expected_ids = {
         "caso_1_frigorifico_charque": "1721000",   # Palmas
-        "caso_2_beneficiamento_graos": "1718207",  # Porto Nacional
+        "caso_2_beneficiamento_graos": "1718204",  # Porto Nacional
         "caso_3_usina_solar_gd": "1702109",        # Araguaína
         "caso_4_piscicultura_tambaqui": "1709500", # Gurupi
     }
@@ -578,10 +565,10 @@ def test_api_post_costs_ingest_blocks_private_sources_and_accepts_official():
                 "fonte": "SIDRA",
                 "orgao": "IBGE",
                 "tabela": "PAM_5457",
-                "municipio_ibge": "1718207",
+                "municipio_ibge": "1718204",
                 "periodo": "2024",
                 "valor": 2150.0,
-                "url": "https://apisidra.ibge.gov.br/values/t/5457/n6/1718207/v/214,215/p/2024/c782/40124",
+                "url": "https://apisidra.ibge.gov.br/values/t/5457/n6/1718204/v/214,215/p/2024/c782/40124",
                 "caso_base": "caso_2_beneficiamento_graos",
                 "fase": "fase_1",
                 "indicador": "Soja em grão — preço implícito PAM Porto Nacional",
@@ -594,3 +581,35 @@ def test_api_post_costs_ingest_blocks_private_sources_and_accepts_official():
     data = resp_ok.json()
     assert data["ingested_count"] == 1
     assert len(data["records"][0]["hash"]) == 64
+
+
+def _codigos_ibge_oficiais() -> dict:
+    """Código e nome da malha oficial do IBGE que o mapa usa."""
+    malha = Path(__file__).resolve().parents[1] / "src" / "static" / "geo" / "to_centroides.json"
+    municipios = json.loads(malha.read_text(encoding="utf-8"))["municipios"]
+    return {str(m["codigo_ibge"]): m["nome"] for m in municipios}
+
+
+def test_todo_codigo_de_municipio_existe_no_ibge():
+    """1718207 não existe no IBGE; Porto Nacional é 1718204."""
+    oficiais = _codigos_ibge_oficiais()
+    assert len(oficiais) == 139
+    assert oficiais["1718204"] == "Porto Nacional"
+    registros = cost_reference.COST_REFERENCE_SNAPSHOT
+    usados = {r["municipio_ibge"] for r in registros if r["municipio_ibge"] != "BR"}
+    usados |= {r["metadata"]["municipio_alvo"] for r in registros if "municipio_alvo" in r["metadata"]}
+    usados |= {codigo for codigo, _ in cost_reference._CASOS_CONAB.values()}
+    assert usados <= set(oficiais), usados - set(oficiais)
+    for caso in cost_reference.get_calibrated_base_cases().values():
+        assert oficiais[caso["municipio_ibge"]] == caso["municipio"]
+
+
+def test_ficha_de_porto_nacional_encontra_pncp():
+    """A ficha cruza o código do município com o da referência. A CONAB entra só
+    ligada, com o arquivo oficial: ver test_conab_valores_antigos.py."""
+    cliente = TestClient(app)
+    municipio = cliente.get("/territorial/municipalities/Porto Nacional").json()
+    assert str(municipio["codigo_ibge"]) == "1718204"
+    refs = cliente.get("/costs/references").json()["references"]
+    fontes = {r["fonte"] for r in refs if r["municipio_ibge"] == str(municipio["codigo_ibge"])}
+    assert "PNCP" in fontes and "CONAB" not in fontes

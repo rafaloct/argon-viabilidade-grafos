@@ -1,0 +1,38 @@
+# Changelog — Desenvolve TO
+
+## Não lançado
+- Radar: programa vencido sai da lista na virada do dia; fonte que falha é relida em 30 minutos, sem esperar a leitura diária.
+- Radar: Portal da Transparência fora do ar aparece como falha, não mais como "0 itens"; visitas ao mesmo tempo não disparam mais várias leituras das fontes.
+- Ficha do município: saem os preços fixos antigos com o nome da CONAB. O que é da CONAB vem só do arquivo oficial, na seção dela.
+- Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. A tela avisa que é uso interno e que falta a resposta da CONAB sobre a licença. Desligado até decisão.
+- Tela da equipe: compras públicas do Tocantins que ainda recebem proposta, lidas do PNCP, no Radar e na ficha do município. Desligada por padrão.
+- Tela da equipe: camada de obras ligadas à CODEVASF, lidas do Obrasgov.br, com lista e ficha. Desligada por padrão.
+- Porto Nacional: código IBGE corrigido (1718204). As referências do PNCP passam a aparecer na ficha do município.
+- Telas recriadas com a identidade TrioVia: fundo claro, painel branco plano, mapa em um só tom, Space Grotesk nos títulos. O Radar ganhou tela própria com o mapa à vista, e o projeto fica em "Seu projeto fica de pé?".
+- Radar: camadas do mapa em um painel (cor, força da cor, autores ligados ou não) e tabela ordenável em telas largas.
+- Radar: fonte, data de referência e data de leitura em cada seção; página "De onde vêm os dados" com o estado de cada fonte, inclusive as que ainda não existem no app.
+- Ficha do município: crédito rural com ano, área, produtos e hora da leitura; preços do PNCP marcados como valor gravado. Uma fonte fora não derruba a ficha.
+- "E se…?" mostra controles e resultado lado a lado em telas largas.
+- Radar: programas do Transferegov que recebem propostas do Tocantins, com o dia final oficial; os prazos mais próximos aparecem primeiro.
+- Radar: o endereço guarda a tela e pode ser compartilhado; busca única por município, programa, órgão e autor; ficha do município com trilha; prazos em 7, 30 e 60 dias; salvos só no aparelho; metodologia e limites.
+- Radar: mapa de investimento por município (valor ou quantidade de emendas) com lista ordenável, e autoria da emenda com foto oficial da Câmara ou iniciais.
+- Radar de Oportunidades começa pela conclusão: três números com definição e data-base, três passos, cartões com quem pode, valor, prazo e fonte, siglas traduzidas e lista de municípios com a mesma informação do mapa. O filtro de região passa a valer também para as oportunidades.
+- Radar de oportunidades mais claro: situação, valor, prazo e lugar vêm antes do texto; programas, emendas e Diário Oficial ficam em grupos separados.
+- Todas as análises da interface anterior (resultado, demonstrativos, sensibilidade, risco, "E se…?", avaliação do banco, dependências, planilha, e-FNO, documentos e municípios) agora calculam no motor do servidor, com os mesmos números do `/legado`; antes a tela usava uma conta local simplificada.
+- Sensibilidade e Monte Carlo respondem em segundos: a busca das raízes da TIR foi vetorizada, sem mudar resultado.
+- Tela inicial com a identidade da interface anterior (Capim Dourado /
+  Jalapão): barra do governo, trançado, tipografia, passos e cartões.
+- "Acesso da equipe" abre direto no login.
+- Exportação do memorial de viabilidade em JSON estruturado e CSV
+  ano a ano, determinística e testada, com o mesmo SHA-256 do memorial.
+- Estado/retomada atualizado: PR #131 mesclado, release v0.1.0, repo
+  errado arquivado e alerta de autodeploy da main.
+
+## 0.1.0+1 — 2026-12-25
+- Scaffold Flutter (web + Android `org.triovia.desenvolveto`) da migração.
+- Motor FNO puro e testado: parcela Price com carência, ICSD, VPL, TIR,
+  Monte Carlo determinístico 300 sims, memorial canônico + SHA-256.
+- Trilha guiada mínima: premissas → indicadores → memorial com hash,
+  exemplo sintético rotulado.
+- CI GitLab tailnet: verify, build-web, build-aab-debug (Flutter 3.50.4).
+- Docs de estado/retomada e pacote preparatório de registro UFT/INPI.

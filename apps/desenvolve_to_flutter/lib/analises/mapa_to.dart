@@ -1,0 +1,666 @@
+/// O Tocantins como tela: malha dos municípios, cores de cada camada e o mapa
+/// que aproxima quando algo é aberto.
+library;
+
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../cerrado.dart';
+import 'radar_ferramentas.dart';
+import 'formato.dart';
+import 'investimento.dart';
+import 'marcas_mapa.dart';
+
+/// Contorno de um município, já projetado (y para baixo, em graus).
+class AreaMapa {
+  AreaMapa(this.nome, this.codigo, this.forma, this.centro)
+    : caixa = forma.getBounds();
+
+  final String nome;
+  final String codigo;
+  final Path forma;
+  final Offset centro;
+  final Rect caixa;
+}
+
+class MalhaMapa {
+  MalhaMapa(this.areas)
+    : caixa = areas.isEmpty
+          ? null
+          : areas.map((a) => a.caixa).reduce((a, b) => a.expandToInclude(b)),
+      _por = {for (final a in areas) semAcento(a.nome): a};
+
+  factory MalhaMapa.deGeojson(Map<String, dynamic> geo) {
+    // Graus de longitude encolhem com a latitude (Tocantins ≈ 9° S).
+    final fx = math.cos(9.2 * math.pi / 180);
+    return MalhaMapa([
+      for (final f in lista(geo['features']).map(mapa))
+        () {
+          final p = mapa(f['properties']);
+          final aneis = [
+            for (final anel in lista(mapa(f['geometry'])['coordinates']))
+              [
+                for (final xy in lista(anel))
+                  Offset(
+                    (numero(lista(xy)[0]) ?? 0) * fx,
+                    -(numero(lista(xy)[1]) ?? 0),
+                  ),
+              ],
+          ];
+          final forma = Path()..fillType = PathFillType.evenOdd;
+          for (final a in aneis) {
+            forma.addPolygon(a, true);
+          }
+          return AreaMapa(
+            texto(p['nome']),
+            '${p['codigo_ibge']}',
+            forma,
+            aneis.isEmpty ? Offset.zero : _centro(aneis.first),
+          );
+        }(),
+    ]);
+  }
+
+  final List<AreaMapa> areas;
+  final Rect? caixa;
+  final Map<String, AreaMapa> _por;
+
+  AreaMapa? de(String nome) => _por[semAcento(nome)];
+
+  /// Centro de massa do contorno.
+  static Offset _centro(List<Offset> anel) {
+    var area = 0.0, x = 0.0, y = 0.0;
+    for (var i = 0; i < anel.length; i++) {
+      final a = anel[i], b = anel[(i + 1) % anel.length];
+      final k = a.dx * b.dy - b.dx * a.dy;
+      area += k;
+      x += (a.dx + b.dx) * k;
+      y += (a.dy + b.dy) * k;
+    }
+    return area.abs() < 1e-9 ? anel.first : Offset(x, y) / (3 * area);
+  }
+}
+
+const coresRegiao = {
+  'Bico do Papagaio': Color(0xFF7FB79F),
+  'Norte': Color(0xFF6CA8AC),
+  'Meio Norte': Color(0xFFB5D3D3),
+  'Vale do Araguaia': Color(0xFFE8C47C),
+  'Central': Color(0xFF33808A),
+  'Jalapão': Color(0xFFDB9468),
+  'Sul': Color(0xFFCDBE9D),
+  'Sudeste': Color(0xFFB77C62),
+};
+
+const _coresPndr = {
+  'Baixa Renda e Baixo Dinamismo': Color(0xFFB5673F),
+  'Baixa Renda e Médio Dinamismo': Color(0xFFD08C64),
+  'Baixa Renda e Alto Dinamismo': Color(0xFFE6B798),
+  'Média Renda e Baixo Dinamismo': Color(0xFFCBA04A),
+  'Média Renda e Médio Dinamismo': Color(0xFFE2C27F),
+  'Média Renda e Alto Dinamismo': Color(0xFFF0E0B8),
+  'Alta Renda': Color(0xFF5E9E85),
+};
+
+/// As camadas oferecidas: valor e quantidade são duas medidas do investimento.
+const camadasBarra = [
+  ('Valor', 'investimento', 'valor'),
+  ('Quantidade', 'investimento', 'quantidade'),
+  ('Oportunidades', 'oportunidades', ''),
+  ('Região', 'regioes', ''),
+  ('PNDR', 'pndr', ''),
+  ('FNO', 'fno', ''),
+];
+
+class PinturaMapa {
+  const PinturaMapa(this.cores, this.legenda, this.explicacao);
+
+  factory PinturaMapa.camada({
+    required String camada,
+    required bool porValor,
+    required List<Map<String, dynamic>> municipios,
+    required Map<String, int> contagem,
+    required Investimento inv,
+  }) {
+    Color cor(Map<String, dynamic> m) {
+      final parcial = m['dados_parciais'] == true;
+      return switch (camada) {
+        'investimento' => Luz.faixas[inv.faixa(m['nome'], porValor: porValor)],
+        'regioes' => coresRegiao[m['regiao']] ?? Luz.semRegistro,
+        'pndr' =>
+          parcial
+              ? Luz.semRegistro
+              : _coresPndr[m['tipologia_pndr']] ?? Luz.semRegistro,
+        'fno' =>
+          parcial
+              ? Luz.semRegistro
+              : m['prioritario_fno'] == true
+              ? Luz.faixas[4]
+              : Luz.faixas[2],
+        _ => switch (contagem[semAcento(m['nome'])] ?? 0) {
+          0 => Luz.semRegistro,
+          1 => Luz.faixas[2],
+          2 => Luz.faixas[4],
+          _ => Luz.faixas[5],
+        },
+      };
+    }
+
+    final porFaixa = List.filled(Luz.faixas.length, 0);
+    for (final m in municipios) {
+      porFaixa[inv.faixa(m['nome'], porValor: porValor)]++;
+    }
+    return PinturaMapa(
+      {for (final m in municipios) '${m['codigo_ibge']}': cor(m)},
+      switch (camada) {
+        'investimento' => [
+          for (final (i, cor) in Luz.faixas.indexed)
+            (
+              '${(porValor ? rotulosValor : rotulosQuantidade)[i]}: '
+                  '${porFaixa[i]} ${porFaixa[i] == 1 ? 'município' : 'municípios'}',
+              cor,
+            ),
+        ],
+        'regioes' => [for (final e in coresRegiao.entries) (e.key, e.value)],
+        'pndr' => [
+          for (final e in _coresPndr.entries) (e.key, e.value),
+          ('Não auditado', Luz.semRegistro),
+        ],
+        'fno' => [
+          ('Prioritário FNO (até 100%)', Luz.faixas[4]),
+          ('Polo FNO (80%)', Luz.faixas[2]),
+          ('Apenas IBGE', Luz.semRegistro),
+        ],
+        _ => [
+          ('Nenhuma oportunidade própria', Luz.semRegistro),
+          ('1 oportunidade', Luz.faixas[2]),
+          ('2 oportunidades', Luz.faixas[4]),
+          ('3 ou mais', Luz.faixas[5]),
+        ],
+      },
+      switch (camada) {
+        'investimento' =>
+          porValor
+              ? 'Cor: valor das emendas registradas para o município.'
+              : 'Cor: quantas emendas a base registra para o município.',
+        'regioes' => 'Cor: região de planejamento do estado.',
+        'pndr' =>
+          'Cor: classe na Política Nacional de Desenvolvimento Regional '
+              '(PNDR), por renda e crescimento.',
+        'fno' =>
+          'Cor: prioridade no Fundo Constitucional de Financiamento do Norte '
+              '(FNO).',
+        _ =>
+          'Cor: quantas oportunidades citam o município, em qualquer situação. '
+              'As que valem para todo o Tocantins não entram.',
+      },
+    );
+  }
+
+  /// Por código do IBGE.
+  final Map<String, Color> cores;
+  final List<(String, Color)> legenda;
+  final String explicacao;
+}
+
+class MapaTocantins extends StatefulWidget {
+  const MapaTocantins({
+    super.key,
+    required this.malha,
+    required this.cores,
+    required this.aoTocar,
+    this.margem = EdgeInsets.zero,
+    this.acesos,
+    this.aberto = '',
+    this.pares = const [],
+    this.forca = 1,
+  });
+
+  final MalhaMapa malha;
+
+  /// Por código do IBGE; vazio deixa o mapa apagado (carregando ou erro).
+  final Map<String, Color> cores;
+  final ValueChanged<String> aoTocar;
+
+  /// Parte da tela coberta por painel, folha ou barra.
+  final EdgeInsets margem;
+
+  /// Nomes sem acento que ficam acesos; nulo acende todos.
+  final Set<String>? acesos;
+
+  /// Município em destaque, no centro da tela.
+  final String aberto;
+  final List<ParInvestimento> pares;
+
+  /// De 0 (sem cor) a 1.
+  final double forca;
+
+  @override
+  State<MapaTocantins> createState() => _MapaTocantinsState();
+}
+
+class _MapaTocantinsState extends State<MapaTocantins> {
+  /// Municípios aproximados por um grupo de marcadores; vazio mostra tudo.
+  var _perto = <String>{};
+
+  @override
+  void didUpdateWidget(MapaTocantins old) {
+    super.didUpdateWidget(old);
+    if (old.aberto != widget.aberto) _perto = {};
+  }
+
+  Rect? get _vista {
+    final m = widget.malha;
+    Rect folgada(Rect r, double vezes, double minimo) => Rect.fromCenter(
+      center: r.center,
+      width: math.max(r.width * vezes, minimo),
+      height: math.max(r.height * vezes, minimo),
+    );
+    if (m.de(widget.aberto) case final a?) return folgada(a.caixa, 3, 1.8);
+    final perto = [for (final n in _perto) ?m.de(n)?.centro];
+    if (perto.isEmpty) return m.caixa;
+    return folgada(
+      perto
+          .map((p) => Rect.fromCircle(center: p, radius: 0.01))
+          .reduce((a, b) => a.expandToInclude(b)),
+      1.5,
+      0.6,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vista = _vista;
+    if (vista == null) return const SizedBox.expand();
+    return LayoutBuilder(
+      builder: (context, c) {
+        final tela = c.biggest;
+        final util = widget.margem.deflateRect(Offset.zero & tela);
+        if (util.width < 40 || util.height < 40) return const SizedBox.expand();
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: TweenAnimationBuilder<Rect?>(
+                tween: RectTween(end: vista),
+                duration: passagem(context),
+                curve: Curves.easeOutCubic,
+                builder: (context, v, _) =>
+                    _quadro(context, v!, util, tela, parado: v == vista),
+              ),
+            ),
+            if (_perto.isNotEmpty)
+              Positioned(
+                left: util.left + 12,
+                top: util.top,
+                child: BotaoVoltar(
+                  'o mapa inteiro',
+                  () => setState(() => _perto = {}),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _quadro(
+    BuildContext context,
+    Rect v,
+    Rect util,
+    Size tela, {
+    required bool parado,
+  }) {
+    // Folga para o marcador da borda caber inteiro.
+    final escala = math.min(
+      (util.width - tamanhoMarca) / v.width,
+      (util.height - tamanhoMarca) / v.height,
+    );
+    Offset naTela(Offset p) => util.center + (p - v.center) * escala;
+    Offset noMapa(Offset p) => (p - util.center) / escala + v.center;
+    final visivel = util.inflate(12);
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Semantics(
+            image: true,
+            label:
+                'Mapa dos municípios do Tocantins. A lista traz a mesma '
+                'informação.',
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                excludeFromSemantics: true,
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) {
+                  final p = noMapa(d.localPosition);
+                  for (final a in widget.malha.areas) {
+                    if (a.caixa.contains(p) && a.forma.contains(p)) {
+                      widget.aoTocar(a.nome);
+                      return;
+                    }
+                  }
+                },
+                child: TweenAnimationBuilder<double>(
+                  // Recomeça sem cor só na primeira vez que há cor.
+                  key: ValueKey(widget.cores.isEmpty),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: passagem(context) * 2,
+                  curve: Curves.easeOut,
+                  builder: (context, luz, _) => RepaintBoundary(
+                    child: CustomPaint(
+                      size: tela,
+                      painter: _TerritorioPainter(
+                        widget.malha,
+                        widget.cores,
+                        widget.acesos,
+                        widget.aberto,
+                        luz * widget.forca,
+                        escala,
+                        util.center,
+                        v.center,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (parado && widget.pares.isNotEmpty)
+          Positioned.fill(
+            child: CamadaMarcas(
+              // Aproximar ou voltar recomeça sem grupo aberto.
+              key: ValueKey('${widget.aberto}|${_perto.join('|')}'),
+              pares: widget.pares,
+              tamanho: tela,
+              posicao: (m) {
+                final a = widget.malha.de(m);
+                if (a == null) return null;
+                final p = naTela(a.centro);
+                return visivel.contains(p) ? p : null;
+              },
+              limites: util,
+              aoAbrir: (p) => widget.aoTocar(p.municipio),
+              aoAproximar: (m) => setState(() => _perto = m),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TerritorioPainter extends CustomPainter {
+  _TerritorioPainter(
+    this.malha,
+    this.cores,
+    this.acesos,
+    this.aberto,
+    this.luz,
+    this.escala,
+    this.naTela,
+    this.noMapa,
+  );
+
+  final MalhaMapa malha;
+  final Map<String, Color> cores;
+  final Set<String>? acesos;
+  final String aberto;
+  final double luz;
+  final double escala;
+  final Offset naTela;
+  final Offset noMapa;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas
+      ..clipRect(Offset.zero & size)
+      ..translate(naTela.dx, naTela.dy)
+      ..scale(escala)
+      ..translate(-noMapa.dx, -noMapa.dy);
+    final divisa = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2 / escala
+      ..color = Cerrado.ceu;
+    final alvo = malha.de(aberto);
+    for (final a in malha.areas) {
+      final aceso = acesos?.contains(semAcento(a.nome)) ?? true;
+      final cor = a == alvo
+          ? Cerrado.cobreMarca
+          : cores[a.codigo] ?? Luz.semRegistro;
+      canvas
+        ..drawPath(
+          a.forma,
+          Paint()
+            ..color = Color.lerp(
+              Luz.semRegistro,
+              cor,
+              luz,
+            )!.withValues(alpha: aceso || a == alvo ? 1 : 0.35),
+        )
+        ..drawPath(a.forma, divisa);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TerritorioPainter old) =>
+      old.luz != luz ||
+      old.escala != escala ||
+      old.noMapa != noMapa ||
+      old.naTela != naTela ||
+      old.cores != cores ||
+      old.acesos != acesos ||
+      old.aberto != aberto;
+}
+
+/// Régua de cor com os dois extremos escritos; a legenda completa fica no
+/// painel, em texto.
+class ReguaLuz extends StatelessWidget {
+  const ReguaLuz(this.legenda, {super.key});
+
+  final List<(String, Color)> legenda;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Legenda das cores: ${legenda.map((l) => l.$1).join('; ')}',
+    excludeSemantics: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            for (final (_, cor) in legenda)
+              Expanded(
+                child: Container(
+                  height: 10,
+                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                  decoration: BoxDecoration(
+                    color: cor,
+                    borderRadius: Raio.p,
+                    border: cor == Luz.semRegistro
+                        ? Border.all(color: Cerrado.contorno)
+                        : null,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                _curto(legenda.first.$1),
+                style: rotulo(cor: Cerrado.textoApagado),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                _curto(legenda.last.$1),
+                textAlign: TextAlign.right,
+                style: rotulo(cor: Cerrado.textoApagado),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  static String _curto(String s) => s
+      .split(':')
+      .first
+      .replaceFirst(' na base', '')
+      .replaceFirst(' milhões', ' mi');
+}
+
+/// Cor dos municípios, força dela e autores ligados ou não. A ordem é fixa:
+/// cor embaixo, divisa no meio e autores por cima.
+class SeletorCamadas extends StatelessWidget {
+  const SeletorCamadas({
+    super.key,
+    required this.ativa,
+    required this.aoEscolher,
+    required this.forca,
+    required this.aoForca,
+    required this.autores,
+    required this.aoAutores,
+    required this.aoFontes,
+  });
+
+  /// Posição em [camadasBarra]; -1 é sem cor.
+  final int ativa;
+  final ValueChanged<int> aoEscolher;
+  final double forca;
+  final ValueChanged<double> aoForca;
+  final bool autores;
+  final ValueChanged<bool> aoAutores;
+  final VoidCallback aoFontes;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text('Cor dos municípios', style: rotulo()),
+      for (final (i, nome) in [
+        for (final (i, c) in camadasBarra.indexed) (i, _longo[c.$1] ?? c.$1),
+        (-1, 'Sem cor'),
+      ])
+        _opcao(i, nome),
+      if (ativa >= 0) ...[
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(child: _nome('Força da cor')),
+            Text(
+              '${(forca * 100).round()}%',
+              style: cifra(14, cor: Cerrado.vereda),
+            ),
+          ],
+        ),
+        Slider(
+          value: forca,
+          min: 0.2,
+          divisions: 8,
+          activeColor: Cerrado.vereda,
+          inactiveColor: Cerrado.borda,
+          semanticFormatterCallback: (v) =>
+              'Força da cor: ${(v * 100).round()}%',
+          onChanged: aoForca,
+        ),
+      ],
+      MergeSemantics(
+        child: InkWell(
+          onTap: () => aoAutores(!autores),
+          borderRadius: Raio.m,
+          child: Row(
+            children: [
+              Expanded(child: _nome('Autores das emendas')),
+              Switch(
+                value: autores,
+                onChanged: aoAutores,
+                activeThumbColor: Cerrado.cartao,
+                activeTrackColor: Cerrado.vereda,
+              ),
+            ],
+          ),
+        ),
+      ),
+      Text(
+        'Uma cor por vez. Os autores ficam sempre por cima.',
+        style: sans(13, altura: 1.5),
+      ),
+      const SizedBox(height: 10),
+      CaixaContexto(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _nome('Obras, desmatamento, queimadas e água'),
+            Text(
+              'Estas camadas ainda não existem no app: o Radar não lê '
+              'Obrasgov, MapBiomas, INPE nem ANA.',
+              style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
+            ),
+            AcaoTexto('De onde vêm os dados', aoFontes),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  static const _longo = {
+    'Valor': 'Valor das emendas',
+    'Quantidade': 'Quantidade de emendas',
+  };
+
+  static Text _nome(String s) => Text(
+    s,
+    style: sans(14, cor: Cerrado.texto, peso: FontWeight.w700, altura: 1.4),
+  );
+
+  Widget _opcao(int i, String nome) {
+    final sim = i == ativa;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: sim,
+      label: nome,
+      onTap: () => aoEscolher(i),
+      excludeSemantics: true,
+      child: TextButton(
+        onPressed: () => aoEscolher(i),
+        style: linhaLista().merge(
+          TextButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 20,
+              height: 20,
+              margin: const EdgeInsets.only(right: 12),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Cerrado.cartao,
+                border: Border.all(
+                  color: sim ? Cerrado.vereda : Cerrado.contorno,
+                  width: sim ? 6 : 2,
+                ),
+              ),
+            ),
+            Expanded(
+              child: sim
+                  ? _nome(nome)
+                  : Text(nome, style: sans(14, cor: Cerrado.texto)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
