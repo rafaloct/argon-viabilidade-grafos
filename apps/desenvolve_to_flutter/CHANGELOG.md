@@ -1,7 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
-- Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. Desligado até decisão.
+- Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. A tela avisa que é uso interno e que falta a resposta da CONAB sobre a licença. Desligado até decisão.
 - Tela da equipe: compras públicas do Tocantins que ainda recebem proposta, lidas do PNCP, no Radar e na ficha do município. Desligada por padrão.
 - Tela da equipe: camada de obras ligadas à CODEVASF, lidas do Obrasgov.br, com lista e ficha. Desligada por padrão.
 - Porto Nacional: código IBGE corrigido (1718204). As referências da CONAB e do PNCP passam a aparecer na ficha do município.

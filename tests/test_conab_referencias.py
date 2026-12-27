@@ -248,6 +248,7 @@ def test_sugestao_so_com_preco_por_quilo_e_com_credito():
     d = conab.consultar(PORTO, HOJE)
     assert produto(d, "feijao")["por_kg"] is None and produto(d, "feijao", "sugestoes") is None
     assert all(p["praca"] and p["data"] and p["unidade"] and p["por_kg"] > 0 for p in d["sugestoes"])
+    assert "CC BY-ND 3.0" in d["aviso"] and "uso interno" in d["aviso"]
     assert "Conab" in d["credito"] and all(f["url"] and f["data_base"] and f["sha256"] for f in d["fontes"])
 
 
