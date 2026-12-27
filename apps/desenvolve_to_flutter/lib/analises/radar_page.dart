@@ -14,6 +14,7 @@ import 'campos.dart';
 import 'conab.dart';
 import 'conab_view.dart';
 import 'fontes.dart';
+import 'fontes_oficiais.dart';
 import 'formato.dart';
 import 'investimento.dart';
 import 'leitura.dart';
@@ -146,6 +147,8 @@ class _RadarPageState extends State<RadarPage> {
   /// Telas por onde a pessoa passou até a ficha aberta.
   final _passado = <VisaoRadar>[];
 
+  /// Fontes oficiais ligadas; nulo quando a leitura falhou.
+  List<Fonte>? _oficiais = const [];
   MalhaMapa _malha = MalhaMapa(const []);
   _Base? _base;
   _Recorte? _recorte;
@@ -168,6 +171,7 @@ class _RadarPageState extends State<RadarPage> {
     super.initState();
     widget.navegador.gravarConsulta(_v.endereco);
     unawaited(_carregarMalha());
+    unawaited(_carregarOficiais());
     unawaited(_carregar());
   }
 
@@ -189,6 +193,16 @@ class _RadarPageState extends State<RadarPage> {
       // Sem a malha, a lista e a tabela seguem inteiras.
       widget.esquecer(_geo);
     }
+  }
+
+  Future<void> _carregarOficiais() async {
+    List<Fonte>? lidas;
+    try {
+      lidas = estadoFontesOficiais(await widget.ler(rotaFontesOficiais()));
+    } on Object {
+      widget.esquecer(rotaFontesOficiais());
+    }
+    if (mounted) setState(() => _oficiais = lidas);
   }
 
   static String _rota(String base, Map<String, String> filtros) {
@@ -1351,7 +1365,14 @@ class _RadarPageState extends State<RadarPage> {
   Widget _linhasFontes(_Base b, {required bool conabLida}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final f in fontesDoApp(b.feed, conabLida: conabLida)) LinhaFonte(f),
+      for (final f in fontesDoApp(b.feed, conabLida: conabLida))
+        if (!(_oficiais?.any((o) => o.nome == f.nome) ?? false)) LinhaFonte(f),
+      for (final f in _oficiais ?? const <Fonte>[]) LinhaFonte(f),
+      if (_oficiais == null)
+        Text(
+          'O estado das outras fontes oficiais não carregou.',
+          style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
+        ),
     ],
   );
 
@@ -1704,13 +1725,18 @@ class _RadarPageState extends State<RadarPage> {
               (d) => ReferenciasView(referenciasDe(d, m['codigo_ibge'])),
               'Preços e custos de referência',
             ),
+            _pedir(
+              rotaFontesOficiais(m['codigo_ibge']),
+              FichaFontesOficiais.new,
+              'Outras fontes oficiais',
+            ),
             SecaoDados(
               'Obras, contas, ambiente e água',
               children: [
                 Text(
                   'O Radar ainda não lê estas fontes, então não há número '
                   'aqui: obras do Obrasgov e da CODEVASF, compras abertas do '
-                  'PNCP, Siconfi, CAPAG, MapBiomas, INPE e ANA.',
+                  'PNCP, Siconfi, CAPAG, MapBiomas e INPE.',
                   style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
                 ),
                 AcaoTexto('Ver todas as fontes', () => _abrir(fontes: true)),
