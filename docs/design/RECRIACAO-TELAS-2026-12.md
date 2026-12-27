@@ -15,7 +15,7 @@ liga fonte nova: o que o servidor não entrega aparece como lacuna.
 | Portal da Transparência | Lista Emendas, fichas | Idem | Implementada |
 | Diário Oficial do Estado | Lista Diário | Idem | Implementada |
 | SICOR (Banco Central) | Ficha do município, Crédito rural | `/territorial/municipalities/{n}/credito-rural`: custeio, investimento, área, produtos, ano, hora, cópia antiga | Implementada |
-| PNCP | Ficha do município, Preços e custos | `/costs/references`: três custos fixos no código. Compras abertas estão no PR #159, desligadas | Parcial: valor gravado |
+| PNCP | Ficha do município, Preços e custos | `/costs/references`: três custos fixos no código. Compras abertas na tela da equipe, por `/territorial/compras-abertas` (`PNCP_COMPRAS_ATIVA`, desligada por padrão) | Parcial: valor gravado no app; compras na equipe, desligadas |
 | CODEVASF | De onde vêm os dados | Citada em registros do cadastro. Obras na tela da equipe, por `/territorial/codevasf` (`CODEVASF_OBRAS_ATIVA`, desligada por padrão) | Parcial: só cadastro no app; obras na equipe, desligadas |
 | Embrapa | Tela da equipe; De onde vêm os dados | `/interno/agro/*`, com acesso, desligado por padrão | Só na equipe |
 | Obrasgov | Camadas, ficha, De onde vêm os dados | Só as obras ligadas à CODEVASF, na tela da equipe, desligadas por padrão | Lacuna mostrada no app |

@@ -11,13 +11,7 @@ máximo uma vez por semana, e a tela só lê a cópia guardada. Fontes, regras e
 
 from __future__ import annotations
 
-import json
-import logging
-import os
 import re
-import tempfile
-import threading
-import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -26,8 +20,7 @@ from typing import Any, Optional
 import httpx
 
 from src import territorial
-
-logger = logging.getLogger(__name__)
+from src.copia_local import CopiaLocal
 
 BASE_URL = "https://api-publica.obrasgov.gestao.gov.br/obras"
 DOCUMENTACAO_URL = "https://api-publica.obrasgov.gestao.gov.br/obras/docs"
@@ -48,9 +41,10 @@ DEFINICOES = {
 }
 
 _transporte: Optional[httpx.BaseTransport] = None   # só os testes trocam
-_trava = threading.Lock()
-_coletando = False
-_falhou_em: Optional[float] = None
+copia = CopiaLocal(
+    nome="obras CODEVASF", var_ativa="CODEVASF_OBRAS_ATIVA", var_caminho="CODEVASF_OBRAS_CACHE_PATH",
+    arquivo="desenvolve_codevasf_obras.json", validade_s=VALIDADE_S, espera_s=ESPERA_APOS_FALHA_S,
+    versao=VERSAO_CACHE, coletar=lambda: coletar())
 
 # Municípios cujo nome também é palavra comum: só valem com “município de” antes ou “TO” depois.
 _NOMES_AMBIGUOS = {"peixe", "almas", "combinado", "centenario", "natividade"}
@@ -63,15 +57,6 @@ _TIPOS = (
     ("Estradas vicinais", r"vicina(l|is)"),
 )
 _ESTADO = re.compile(r"\bestado d[eo] tocantins\b|\bsede/to\b")
-
-
-def ativa() -> bool:
-    return os.environ.get("CODEVASF_OBRAS_ATIVA", "").strip().lower() in {"1", "true", "yes", "on"}
-
-
-def _caminho() -> str:
-    return (os.environ.get("CODEVASF_OBRAS_CACHE_PATH", "").strip()
-            or os.path.join(tempfile.gettempdir(), "desenvolve_codevasf_obras.json"))
 
 
 def _norm(texto: Any) -> str:
@@ -229,63 +214,14 @@ def coletar() -> dict:
             "coletado_em": datetime.now(timezone.utc).isoformat(timespec="seconds"), "obras": obras}
 
 
-def _ler() -> Optional[dict]:
-    try:
-        with open(_caminho(), encoding="utf-8") as f:
-            guardado = json.load(f)
-        return guardado if guardado.get("versao") == VERSAO_CACHE else None
-    except (OSError, ValueError, AttributeError):
-        return None
-
-
-def _gravar(dados: dict) -> None:
-    destino = _caminho()
-    provisorio = f"{destino}.{os.getpid()}.novo"
-    with open(provisorio, "w", encoding="utf-8") as f:
-        json.dump(dados, f, ensure_ascii=False)
-    os.replace(provisorio, destino)
-
-
-def _idade_s(dados: dict) -> float:
-    return time.time() - datetime.fromisoformat(dados["coletado_em"]).timestamp()
-
-
-def atualizar() -> bool:
-    """Coleta e guarda. Falha mantém a cópia anterior e segura nova tentativa por 6 horas."""
-    global _coletando, _falhou_em
-    try:
-        _gravar(coletar())
-        _falhou_em = None
-        return True
-    except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError) as exc:
-        _falhou_em = time.time()
-        logger.warning("obras CODEVASF: coleta falhou (%s)", type(exc).__name__)
-        return False
-    finally:
-        _coletando = False
-
-
-def _disparar() -> None:
-    global _coletando
-    with _trava:
-        espera = _falhou_em is not None and time.time() - _falhou_em < ESPERA_APOS_FALHA_S
-        if _coletando or espera:
-            return
-        _coletando = True
-    threading.Thread(target=atualizar, daemon=True).start()
-
-
 def consultar() -> dict:
     """O que a tela lê. Nunca espera pela fonte."""
-    if not ativa():
+    if not copia.ativa():
         return {"ativa": False}
-    dados = _ler()
-    vencida = dados is None or _idade_s(dados) > VALIDADE_S
-    if vencida:
-        _disparar()
+    dados, vencida, situacao = copia.consultar()
     return {
         "ativa": True,
-        "situacao": "pronta" if dados else "buscando" if _coletando else "indisponivel",
+        "situacao": situacao,
         "desatualizada": bool(dados) and vencida,
         "data_base": dados and dados["data_base"],
         "coletado_em": dados and dados["coletado_em"],

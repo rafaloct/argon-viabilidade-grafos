@@ -8,7 +8,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from src import api, codevasf_obras as K
+from src import api, copia_local, codevasf_obras as K
 
 CVF = "COMPANHIA DE DESENVOLVIMENTO DOS VALES DO SÃO FRANCISCO E DO PARNAÍBA"
 NOMES = ["Palmas", "Ananás", "Wanderlândia", "Porto Nacional", "Peixe", "Santa Maria do Tocantins", "Tabocão"]
@@ -33,14 +33,14 @@ def ponto(codigo):
 def isolado(monkeypatch, tmp_path):
     monkeypatch.setenv("CODEVASF_OBRAS_CACHE_PATH", str(tmp_path / "obras.json"))
     monkeypatch.delenv("CODEVASF_OBRAS_ATIVA", raising=False)
-    monkeypatch.setattr(K, "_falhou_em", None)
-    monkeypatch.setattr(K, "_coletando", False)
+    monkeypatch.setattr(K.copia, "falhou_em", None)
+    monkeypatch.setattr(K.copia, "coletando", False)
     monkeypatch.setattr(K, "_transporte", httpx.MockTransport(
         lambda r: (_ for _ in ()).throw(AssertionError(f"rede proibida: {r.url}"))))
 
 
 def test_desligada_por_padrao_e_sem_rede(monkeypatch):
-    monkeypatch.setattr(K, "_disparar", lambda: pytest.fail("não pode coletar desligada"))
+    monkeypatch.setattr(K.copia, "disparar", lambda: pytest.fail("não pode coletar desligada"))
     assert TestClient(api.app).get("/territorial/codevasf").json() == {"ativa": False}
 
 
@@ -100,7 +100,7 @@ def fonte(projetos, total=None):
 def test_coleta_le_todas_as_paginas_filtra_e_guarda(monkeypatch):
     alheio = projeto("9.17-00", repassadores=[])
     monkeypatch.setattr(K, "_transporte", fonte([projeto("1.17-00"), alheio, projeto("2.17-00")]))
-    assert K.atualizar() is True
+    assert K.copia.atualizar() is True
     monkeypatch.setenv("CODEVASF_OBRAS_ATIVA", "true")
     r = TestClient(api.app).get("/territorial/codevasf").json()
     assert [o["id"] for o in r["obras"]] == ["1.17-00", "2.17-00"]
@@ -110,31 +110,31 @@ def test_coleta_le_todas_as_paginas_filtra_e_guarda(monkeypatch):
 
 def test_lista_pela_metade_nao_e_guardada_e_segura_nova_tentativa(monkeypatch):
     monkeypatch.setattr(K, "_transporte", fonte([projeto()], total=7))
-    assert K.atualizar() is False and K._ler() is None
+    assert K.copia.atualizar() is False and K.copia.ler() is None
     monkeypatch.setenv("CODEVASF_OBRAS_ATIVA", "true")
-    monkeypatch.setattr(K.threading, "Thread", lambda **k: pytest.fail("tentou de novo cedo demais"))
+    monkeypatch.setattr(copia_local.threading, "Thread", lambda **k: pytest.fail("tentou de novo cedo demais"))
     r = K.consultar()
     assert (r["situacao"], r["obras"]) == ("indisponivel", [])
 
 
 def test_copia_vencida_continua_na_tela_com_aviso(monkeypatch):
     velha = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
-    K._gravar({"versao": K.VERSAO_CACHE, "data_base": "2026-01-01", "coletado_em": velha, "obras": [{"id": "x"}]})
+    K.copia.gravar({"versao": K.VERSAO_CACHE, "data_base": "2026-01-01", "coletado_em": velha, "obras": [{"id": "x"}]})
     monkeypatch.setattr(K, "_transporte", httpx.MockTransport(lambda r: httpx.Response(503)))
     monkeypatch.setenv("CODEVASF_OBRAS_ATIVA", "true")
     r = K.consultar()
     assert r["desatualizada"] and r["obras"] == [{"id": "x"}]
     for _ in range(100):
-        if not K._coletando:
+        if not K.copia.coletando:
             break
         time.sleep(0.02)
-    assert K._ler()["data_base"] == "2026-01-01"
+    assert K.copia.ler()["data_base"] == "2026-01-01"
 
 
 def test_copia_guardada_nao_leva_fornecedor(monkeypatch):
     monkeypatch.setattr(K, "_transporte", fonte([projeto()]))
-    K.atualizar()
-    texto = json.dumps(K._ler())
+    K.copia.atualizar()
+    texto = json.dumps(K.copia.ler())
     assert "credor" not in texto and "cnpj" not in texto
 
 
