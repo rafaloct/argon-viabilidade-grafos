@@ -17,6 +17,7 @@ import 'capag.dart';
 import 'conab.dart';
 import 'conab_view.dart';
 import 'convenios.dart';
+import 'decisao_municipio.dart';
 import 'filtro_fixo.dart';
 import 'folha_recorte.dart';
 import 'fontes.dart';
@@ -31,6 +32,7 @@ import 'painel.dart';
 import 'parlamentares.dart';
 import 'pauta.dart';
 import 'pauta_view.dart';
+import 'perguntas.dart';
 import 'radar.dart';
 import 'radar_ferramentas.dart';
 import 'radar_pecas.dart';
@@ -349,11 +351,16 @@ class _RadarPageState extends State<RadarPage> {
 
   void _aoComeco() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (_rolagem.hasClients) _rolagem.jumpTo(0);
-    if (mounted && _folha.isAttached) _levarFolha(_meia);
+    if (mounted && _folha.isAttached) _levarFolha(_alturaInicial);
   });
 
   static const _meia = 0.58;
   static const _cheia = 0.92;
+
+  /// No celular, a ficha abre com a resposta à vista; o mapa vem depois, ao
+  /// baixar a folha. Na lista, metade para cada um.
+  double get _alturaInicial =>
+      _v.municipio.isNotEmpty || _v.oportunidade.isNotEmpty ? _cheia : _meia;
 
   void _levarFolha(double altura) {
     final t = passagem(context);
@@ -575,7 +582,7 @@ class _RadarPageState extends State<RadarPage> {
       ),
       DraggableScrollableSheet(
         controller: _folha,
-        initialChildSize: _meia,
+        initialChildSize: _alturaInicial,
         minChildSize: 0.24,
         maxChildSize: _cheia,
         snap: true,
@@ -837,7 +844,14 @@ class _RadarPageState extends State<RadarPage> {
     if (b == null || _erro != null) return null;
     if (_aberta case final o?) {
       final v = numero(o['valor_global']) ?? 0;
-      return v > 0 ? (_curto(v), ondeOportunidade(o)) : null;
+      final a = alcanceValor(o);
+      if (v <= 0 || a.aConfirmar) return null;
+      return (
+        _curto(v),
+        a.abrangencia.isEmpty
+            ? ondeOportunidade(o)
+            : '${a.abrangencia}. ${a.aviso}',
+      );
     }
     String emendas(int n) => '$n ${n == 1 ? 'emenda' : 'emendas'}';
     if (_v.municipio.isNotEmpty) {
@@ -1104,12 +1118,21 @@ class _RadarPageState extends State<RadarPage> {
       for (final e in listasRadar.entries)
         if (e.key != _v.lista && conta(e.key) > 0) e,
     ];
+    final fonte = outras.isEmpty && _base != null
+        ? buscaDeFonte(
+            _v.busca,
+            todasFontes(_base!.feed, capag: _capag?.fonte, oficiais: _oficiais),
+          )
+        : null;
     return EstadoPainel(
-      nome: 'Nada com essa escolha.',
-      texto: outras.isEmpty
-          ? 'Tire um filtro ou busque de outro jeito.'
-          : 'Há resultado em outra lista.',
+      nome: fonte?.nome ?? 'Nada com essa escolha.',
+      texto:
+          fonte?.texto ??
+          (outras.isEmpty
+              ? 'Tire um filtro ou busque de outro jeito.'
+              : 'Há resultado em outra lista.'),
       acoes: [
+        if (fonte != null) ('Ver as fontes', () => _abrir(fontes: true)),
         if (_v.filtrada)
           ('Limpar busca e filtros', () => _mudar(_v.semFiltros())),
         for (final e in outras.take(2))
@@ -1219,8 +1242,16 @@ class _RadarPageState extends State<RadarPage> {
             ].join(' · ')
           : situacaoRadar(o) == SituacaoRadar.diario
           ? 'Só para consulta'
-          : quemPode(o),
-      valor: valor > 0 ? _curto(valor) : '',
+          : [
+              if (alcanceValor(o).abrangencia case final a when a.isNotEmpty)
+                'Valor: $a',
+              quemPode(o),
+            ].join(' · '),
+      valor: valor <= 0
+          ? ''
+          : alcanceValor(o).aConfirmar
+          ? 'A confirmar'
+          : _curto(valor),
       lido: [
         titulo,
         if (emenda) 'Autoria: $autor',
@@ -1232,65 +1263,70 @@ class _RadarPageState extends State<RadarPage> {
     );
   }
 
-  Widget _listaOpps(_Base b, List<Map<String, dynamic>> opps) =>
-      ListaRadar<Map<String, dynamic>>(
-        key: ValueKey((opps, _v.lista)),
-        nome: listasRadar[_v.lista]!,
-        itens: opps,
-        aoAbrir: (o) => _abrir(oportunidade: texto(o['id'])),
-        linha: (o) => _v.lista != 'impedidas'
-            ? _linhaOpp(b, o)
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [_linhaOpp(b, o), PautaView(o, _pautas, recuo: 8)],
-              ),
-        colunas: [
-          const ColunaRadar<Map<String, dynamic>>(
-            'Oportunidade',
-            tituloClaro,
-            peso: 5,
+  Widget _listaOpps(
+    _Base b,
+    List<Map<String, dynamic>> opps,
+  ) => ListaRadar<Map<String, dynamic>>(
+    key: ValueKey((opps, _v.lista)),
+    nome: listasRadar[_v.lista]!,
+    itens: opps,
+    aoAbrir: (o) => _abrir(oportunidade: texto(o['id'])),
+    linha: (o) => _v.lista != 'impedidas'
+        ? _linhaOpp(b, o)
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [_linhaOpp(b, o), PautaView(o, _pautas, recuo: 8)],
           ),
-          if (_v.lista == 'impedidas') ...[
-            const ColunaRadar<Map<String, dynamic>>(
-              'Próxima ação',
-              proximaAcao,
-              peso: 5,
-            ),
-            ColunaRadar<Map<String, dynamic>>(
-              'Responsável',
-              (o) => texto(_pautas.de(o['id']).responsavel, 'A definir'),
-            ),
-          ] else
-            const ColunaRadar<Map<String, dynamic>>(
-              'Quem pode',
-              quemPode,
-              peso: 4,
-            ),
-          if (opps.any((o) => autorEmenda(o).isNotEmpty))
-            ColunaRadar<Map<String, dynamic>>(
-              'Autoria',
-              (o) => texto(autorEmenda(o), 'Não informada'),
-              peso: 3,
-            ),
-          ColunaRadar<Map<String, dynamic>>(
-            'Prazo',
-            prazoOportunidade,
-            peso: 3,
-            ordem: (o) => diaFinal(o)?.millisecondsSinceEpoch,
-          ),
-          ColunaRadar<Map<String, dynamic>>(
-            'Valor',
-            (o) => (numero(o['valor_global']) ?? 0) > 0
-                ? _curto(numero(o['valor_global'])!)
-                : 'Não informado',
-            peso: 2,
-            direita: true,
-            ordem: (o) => (numero(o['valor_global']) ?? 0) > 0
-                ? numero(o['valor_global'])
-                : null,
-          ),
-        ],
-      );
+    colunas: [
+      const ColunaRadar<Map<String, dynamic>>(
+        'Oportunidade',
+        tituloClaro,
+        peso: 5,
+      ),
+      if (_v.lista == 'impedidas') ...[
+        const ColunaRadar<Map<String, dynamic>>(
+          'Próxima ação',
+          proximaAcao,
+          peso: 5,
+        ),
+        ColunaRadar<Map<String, dynamic>>(
+          'Responsável',
+          (o) => texto(_pautas.de(o['id']).responsavel, 'A definir'),
+        ),
+      ] else
+        const ColunaRadar<Map<String, dynamic>>('Quem pode', quemPode, peso: 4),
+      if (opps.any((o) => autorEmenda(o).isNotEmpty))
+        ColunaRadar<Map<String, dynamic>>(
+          'Autoria',
+          (o) => texto(autorEmenda(o), 'Não informada'),
+          peso: 3,
+        ),
+      ColunaRadar<Map<String, dynamic>>(
+        'Prazo',
+        prazoOportunidade,
+        peso: 3,
+        ordem: (o) => diaFinal(o)?.millisecondsSinceEpoch,
+      ),
+      ColunaRadar<Map<String, dynamic>>(
+        'Valor',
+        (o) => alcanceValor(o).aConfirmar
+            ? 'A confirmar'
+            : (numero(o['valor_global']) ?? 0) > 0
+            ? [
+                _curto(numero(o['valor_global'])!),
+                if (alcanceValor(o).abrangencia case final a when a.isNotEmpty)
+                  a,
+              ].join(', ')
+            : 'Não informado',
+        peso: 2,
+        direita: true,
+        ordem: (o) =>
+            !alcanceValor(o).aConfirmar && (numero(o['valor_global']) ?? 0) > 0
+            ? numero(o['valor_global'])
+            : null,
+      ),
+    ],
+  );
 
   Widget _listaMunicipios(_Base b, Recorte r) {
     String valor(Map<String, dynamic> m) {
@@ -1538,8 +1574,8 @@ class _RadarPageState extends State<RadarPage> {
     _nome('De onde vêm os dados', 24),
     const SizedBox(height: 4),
     Text(
-      'Cada fonte, o que ela mostra e quando foi lida. Fonte não ligada não '
-      'mostra número.',
+      'As fontes pela pergunta que ajudam a responder, com a situação e a '
+      'data de cada uma. Fonte não ligada não mostra número.',
       style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
     ),
     const SizedBox(height: 8),
@@ -1556,13 +1592,14 @@ class _RadarPageState extends State<RadarPage> {
   Widget _linhasFontes(_Base b, {required bool conabLida}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final f in fontesDoApp(
-        b.feed,
-        ligadas: [?_capag?.fonte],
-        conabLida: conabLida,
-      ))
-        if (!jaLigada(f.nome, _oficiais)) LinhaFonte(f),
-      for (final f in _oficiais ?? const <Fonte>[]) LinhaFonte(f),
+      FontesPorPergunta(
+        todasFontes(
+          b.feed,
+          capag: _capag?.fonte,
+          oficiais: _oficiais,
+          conabLida: conabLida,
+        ),
+      ),
       if (_oficiais == null)
         Text(
           'O estado das outras fontes oficiais não carregou.',
@@ -1624,6 +1661,7 @@ class _RadarPageState extends State<RadarPage> {
     final aceite = RegExp(r'^(\d{4})-(\d{2})-(\d{2})')
         .firstMatch(texto(d['data_aceite']));
     final diario = situacaoRadar(o) == SituacaoRadar.diario;
+    final alcance = alcanceValor(o);
     final impedida = tom == Tom.ruim;
     return [
       if (impedida) ...[
@@ -1652,9 +1690,16 @@ class _RadarPageState extends State<RadarPage> {
         22,
       ),
       const SizedBox(height: 6),
-      if (valor > 0)
+      if (valor > 0 && alcance.aConfirmar)
         Text(
-          _curto(valor),
+          'Valor a confirmar',
+          style: titulo(28, cor: corDoTom(Tom.atencao), altura: 1.15),
+        )
+      else if (valor > 0)
+        Text(
+          alcance.abrangencia.isEmpty
+              ? _curto(valor)
+              : '${_curto(valor)}, ${alcance.abrangencia}',
           semanticsLabel: diario ? 'Valor citado: ${brl(valor)}' : brl(valor),
           style: titulo(36, altura: 1.15, aperto: 0.03),
         )
@@ -1662,6 +1707,18 @@ class _RadarPageState extends State<RadarPage> {
         Text(
           'Valor não informado na fonte',
           style: sans(14, cor: Cerrado.textoSuave, peso: FontWeight.w600),
+        ),
+      if (alcance.aviso.isNotEmpty)
+        Text(
+          alcance.aConfirmar
+              ? '${alcance.aviso} O cadastro cita ${_curto(valor)}.'
+              : alcance.aviso,
+          style: sans(
+            14,
+            cor: Cerrado.texto,
+            peso: FontWeight.w600,
+            altura: 1.45,
+          ),
         ),
       if (diario && valor > 0)
         Text('Valor citado no texto da publicação.', style: sans(13)),
@@ -1698,7 +1755,7 @@ class _RadarPageState extends State<RadarPage> {
         ),
         ('Conta', texto(d['situacao_conta'])),
         ('Emenda nº', texto(d['numero_emenda'])),
-        ('Valor exato', valor > 0 ? brl(valor) : ''),
+        ('Valor exato', valor > 0 && !alcance.aConfirmar ? brl(valor) : ''),
       ]),
       const SizedBox(height: 6),
       seloOportunidade(o, b.feed),
@@ -1854,20 +1911,39 @@ class _RadarPageState extends State<RadarPage> {
                 altura: 1.5,
               ),
             ),
-            if (paradas.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              AvisoImpedimento(
-                '${paradas.length} '
-                '${paradas.length == 1 ? 'emenda impedida' : 'emendas impedidas'}: '
-                '${brl(paradas.fold<double>(0, (t, o) => t + (numero(o['valor_global']) ?? 0)))} '
-                'sem poder seguir',
-                paradas.length == 1
-                    ? 'Motivo: ${semImpedido(motivoImpedimento(paradas.single))}'
-                    : 'O motivo e a próxima ação estão em cada emenda.',
-                acao: 'Ver o que falta',
-                aoAbrir: () => _abrir(oportunidade: texto(paradas.first['id'])),
+            const SizedBox(height: 14),
+            DecisaoView(
+              DecisaoMunicipio.de(
+                municipio: m,
+                capag: _capag,
+                impedidas: paradas,
+                opps: b.opps,
+                dataBase: b.resumo.dataBase,
+                ambienteLido: _oficiais?.isNotEmpty ?? false,
               ),
-            ],
+              aoVerTrava: () => paradas.length == 1
+                  ? _abrir(oportunidade: texto(paradas.single['id']))
+                  : _mudar(const VisaoRadar(lista: 'impedidas')),
+              aoVerAbertas: () => _mudar(const VisaoRadar()),
+            ),
+            const SizedBox(height: 6),
+            _acoes([
+              if (widget.aoProjeto case final f?)
+                _botaoProximo('Montar projeto aqui', () => f(nome)),
+              _leve(
+                'Resumo em 1 folha',
+                () => abrirLink(
+                  '/equipe#folha-municipio=${Uri.encodeComponent(nome)}',
+                ),
+                lido: 'Imprimir resumo em 1 folha de $nome',
+              ),
+              BotaoSalvar(_favoritos, Favoritos.municipio(nome), nome),
+              AcaoTexto(
+                'Copiar link',
+                _copiarLink,
+                lido: 'Copiar link desta tela',
+              ),
+            ]),
             const SizedBox(height: 14),
             GradeDados([
               ('Região', texto(m['regiao'], 'Não informada')),
@@ -1898,24 +1974,6 @@ class _RadarPageState extends State<RadarPage> {
                   ? SituacaoFonte.gravada
                   : SituacaoFonte.lida,
             ),
-            const SizedBox(height: 16),
-            _acoes([
-              if (widget.aoProjeto case final f?)
-                _botaoProximo('Montar projeto aqui', () => f(nome)),
-              _leve(
-                'Resumo em 1 folha',
-                () => abrirLink(
-                  '/equipe#folha-municipio=${Uri.encodeComponent(nome)}',
-                ),
-                lido: 'Imprimir resumo em 1 folha de $nome',
-              ),
-              BotaoSalvar(_favoritos, Favoritos.municipio(nome), nome),
-              AcaoTexto(
-                'Copiar link',
-                _copiarLink,
-                lido: 'Copiar link desta tela',
-              ),
-            ]),
             if (emendas.isNotEmpty) ...[
               const SizedBox(height: 18),
               _secao('Emendas para $nome (${emendas.length})'),

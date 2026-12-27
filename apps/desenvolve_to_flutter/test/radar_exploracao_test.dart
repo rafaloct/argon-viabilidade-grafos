@@ -661,7 +661,7 @@ void main() {
     final n = _NavegadorFalso({'ver': 'fontes'});
     await _abrir(t, _tela(n));
     expect(find.text('De onde vêm os dados'), findsWidgets);
-    expect(find.text('Não ligada'), findsNWidgets(7));
+    expect(find.text('Não ligada'), findsNWidgets(13));
     await _tocar(t, 'Voltar para a lista');
     expect(n.consulta['ver'], isNull);
   });

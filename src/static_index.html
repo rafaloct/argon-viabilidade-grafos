@@ -10627,6 +10627,14 @@
     }
 
     const _oppPorId = {};
+    // De onde é o valor escrito à mão; vazio na leitura automática.
+    function _oppValorTexto(o) {
+      if (!(Number(o.valor_global) > 0)) return 'Valor não informado na fonte';
+      const a = o.valor_alcance || {};
+      const v = _OPP_BRL_FMT.format(o.valor_global);
+      if (a.confirmado === false) return `A confirmar. ${a.aviso} O cadastro cita ${v}.`;
+      return a.abrangencia ? `${v}, ${a.abrangencia}. ${a.aviso}` : v;
+    }
     function _oppCardHTML(o, noPainel) {
       _oppPorId[o.id] = o;
       const temValor = typeof o.valor_global === 'number' && Number.isFinite(o.valor_global) && o.valor_global > 0;
@@ -10655,7 +10663,7 @@
           <h4>${o.titulo}</h4>
           <div class="opp-cat">${[o.categoria, selo].filter(Boolean).join(' · ')}</div>
           <dl class="opp-facts">
-            <div class="opp-valor ${temValor ? '' : 'opp-valor--sem'}"><dt>Valor global</dt><dd>${temValor ? _OPP_BRL_FMT.format(o.valor_global) : 'Valor não informado na fonte'}</dd></div>
+            <div class="opp-valor ${temValor ? '' : 'opp-valor--sem'}"><dt>Valor global</dt><dd>${_oppValorTexto(o)}</dd></div>
             <div><dt>Prazo</dt><dd>${o.prazo_submissao || 'Não informado'}</dd></div>
             <div><dt>Onde</dt><dd>${onde}</dd></div>
           </dl>
@@ -11658,7 +11666,7 @@
         inv && inv.n ? 'Confirme no Transferegov a situação de cada emenda: emenda indicada não é emenda paga.' : '',
         'Monte o projeto no Desenvolve TO e envie pelo canal do órgão ou do banco.',
       ].filter(Boolean);
-      const linhasOpp = validas.slice(0, 5).map(o => html`<tr><th scope="row">${_resumir(o.titulo, 100)}</th><td>${Number(o.valor_global) > 0 ? _brlInteiro(o.valor_global) : 'não informado'}</td><td>${o.prazo_submissao || 'não informado'}</td></tr>`).join('');
+      const linhasOpp = validas.slice(0, 5).map(o => html`<tr><th scope="row">${_resumir(o.titulo, 100)}</th><td>${Number(o.valor_global) > 0 ? _oppValorTexto(o) : 'não informado'}</td><td>${o.prazo_submissao || 'não informado'}</td></tr>`).join('');
       return _imprimirFolha(`${mun.nome} / TO`, `Região ${mun.regiao}`,
         _folhaSec('Conclusão', html`<p class="folha-conclusao">${conclusao}</p>`)
         + _folhaSec('Números', _folhaFatos([
@@ -11699,7 +11707,7 @@
       return _imprimirFolha(o.titulo, [o.categoria, o.orgao_concessor].filter(Boolean).join(' · '),
         _folhaSec('Conclusão', html`<p class="folha-conclusao">${conclusao}</p>`)
         + _folhaSec('Números', _folhaFatos([
-          [grupo === 'diario' ? 'Valor citado no texto' : 'Valor global', temValor ? _OPP_BRL_FMT.format(o.valor_global) : 'Valor não informado na fonte'],
+          [grupo === 'diario' ? 'Valor citado no texto' : 'Valor global', _oppValorTexto(o)],
           ['Investimento', Number(d.valor_investimento) > 0 ? _OPP_BRL_FMT.format(d.valor_investimento) : ''],
           ['Custeio', Number(d.valor_custeio) > 0 ? _OPP_BRL_FMT.format(d.valor_custeio) : ''],
           ['Contrapartida mínima', Number(o.contrapartida_minima_pct) > 0 ? `${fmtNum(o.contrapartida_minima_pct, 0)}%` : 'Sem registro na base'],
