@@ -56,9 +56,11 @@ from src import (
     export_pacote,
     export_xlsx,
     fomento_sources,
+    fontes_saude,
     gdocs_export,
     guardrails,
     java_bridge,
+    log_seguro,
     mercadopago_checkout,
     numparse,
     opportunities,
@@ -119,6 +121,8 @@ async def _lifespan(app: FastAPI):
     yield
 
 
+log_seguro.instalar()
+
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, lifespan=_lifespan)
 app.include_router(api_fco.router)
 app.include_router(transferegov_convenios.router)
@@ -140,7 +144,7 @@ async def _ai_rate_limit_middleware(request: Request, call_next):
     if request.method == "POST" and request.url.path.startswith("/ai/"):
         ip = request.client.host if request.client else ""
         if ip and not _rate_hit(_AI_RATE_IP, ip, _AI_RATE_LIMIT, _AI_RATE_WINDOW_S):
-            logger.warning("rate limit /ai excedido — ip=%s path=%s", ip, request.url.path)
+            logger.warning("rate limit /ai excedido — path=%s", request.url.path)
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Limite de requisições /ai excedido — tente novamente em instantes."},
@@ -2606,8 +2610,7 @@ def projects_collect_response(body: CollectResponseRequest, request: Request) ->
     token = os.environ.get("COLLECT_RESPONSE_TOKEN", "").strip()
     if token and request.headers.get("X-Collect-Token", "") != token:
         logger.warning(
-            "collect-response rejeitado — ip=%s project_id=%s",
-            request.client.host if request.client else "", body.project_id,
+            "collect-response rejeitado — project_id=%s", body.project_id,
         )
         raise HTTPException(status_code=403, detail="X-Collect-Token inválido ou ausente")
     client = db.get_client()
@@ -4147,6 +4150,15 @@ def territorial_opportunities(
         "feed": opportunities_feed.get_feed_status(),
         "opportunities": items,
     }
+
+
+@app.get("/territorial/fontes/saude")
+def territorial_fontes_saude(exigir: bool = False) -> JSONResponse:
+    """Situação de cada fonte pública. Com ``?exigir=true``, responde 503 se houver problema,
+    para um monitor externo avisar. Desligado por padrão."""
+    dados = fontes_saude.saude()
+    ruim = exigir and dados["ativa"] and not dados["em_ordem"]
+    return JSONResponse(dados, status_code=503 if ruim else 200, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/territorial/opportunities/status")
