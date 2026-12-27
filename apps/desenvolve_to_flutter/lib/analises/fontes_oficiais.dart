@@ -49,7 +49,7 @@ List<Fonte> estadoFontesOficiais(Map<String, dynamic> d) => [
 bool jaLigada(String nome, List<Fonte>? ligadas) =>
     ligadas?.any((f) => f.nome == nome || f.nome.startsWith('$nome ')) ?? false;
 
-/// O que a ficha avisa que ainda não lê, sem as fontes já ligadas.
+/// O que a ficha avisa que ainda não mostra, sem as fontes já ligadas.
 String avisoNaoLidas(List<Fonte>? ligadas) {
   final faltam = [
     'obras do Obrasgov e da CODEVASF',
@@ -58,7 +58,7 @@ String avisoNaoLidas(List<Fonte>? ligadas) {
     for (final (nome, _) in naoLigadas)
       if (nome != 'Obrasgov' && !jaLigada(nome, ligadas)) nome,
   ];
-  return 'O Radar ainda não lê estas fontes, então não há número aqui: '
+  return 'Estas fontes ainda não mostram número nesta ficha: '
       '${faltam.sublist(0, faltam.length - 1).join(', ')} e ${faltam.last}.';
 }
 
