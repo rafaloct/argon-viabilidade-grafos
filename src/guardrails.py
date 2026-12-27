@@ -30,6 +30,7 @@ from __future__ import annotations
 import os
 import re
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Tuple
+from urllib.parse import urlsplit
 
 from src import pii_recognizers
 
@@ -347,14 +348,28 @@ def sanitize_pii(
     return clean[:max_len], found
 
 
-def is_free_model(model: str) -> bool:
-    """``True`` para modelos OpenRouter do tier gratuito (sufixo ``:free``)."""
-    return (model or "").strip().lower().endswith(":free")
+GEMINI_HOST = "generativelanguage.googleapis.com"
+
+
+def is_free_model(model: str, url: str = "") -> bool:
+    """``True`` quando o conteúdo pode ir para um nível gratuito.
+
+    No OpenRouter o nome do modelo diz (sufixo ``:free``). No Gemini direto não diz: a mesma
+    chave e o mesmo modelo servem ao nível gratuito e ao pago. Pelos termos da API (vigentes
+    desde 23/03/2026), no gratuito pessoas podem ler o conteúdo e dado pessoal não deve ir.
+    Por isso o endereço do Google conta como gratuito até ``AI_GEMINI_PAGO`` declarar o pago.
+    """
+    if (model or "").strip().lower().endswith(":free"):
+        return True
+    host = (urlsplit(url or "").hostname or "").rstrip(".")
+    return host == GEMINI_HOST and not _ligada("AI_GEMINI_PAGO")
+
+
+def _ligada(nome: str) -> bool:
+    return (os.environ.get(nome) or "").strip().lower() in {"1", "true", "yes", "sim"}
 
 
 def free_tier_pii_allowed() -> bool:
     """``True`` só quando ``AI_ALLOW_FREE_TIER_PII`` está explicitamente ativa
     (1/true/yes/sim) — default restritivo: PII nunca vai a provedor ``:free``."""
-    return (os.environ.get("AI_ALLOW_FREE_TIER_PII") or "").strip().lower() in {
-        "1", "true", "yes", "sim",
-    }
+    return _ligada("AI_ALLOW_FREE_TIER_PII")

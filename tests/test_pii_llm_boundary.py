@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from src import ai_flows, audio_transcribe, aws_bedrock, guardrails
+from src import ai_flows, anexo_analise, audio_transcribe, aws_bedrock, capex_extract, guardrails
 
 
 @pytest.fixture(autouse=True)
@@ -179,3 +179,101 @@ def test_transcribe_audio_modelo_pago_nao_bloqueia(monkeypatch):
     monkeypatch.setattr(httpx, "post", _post)
     assert audio_transcribe.transcribe_audio(b"RIFF....", "audio/wav") == "ok"
     assert len(called) == 1
+
+
+# ---- Gemini direto e documento anexado ----------------------------------------
+
+GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai"
+_DOCS = [{"doc_id": "cnd", "nome": "Certidão", "orgao": "Receita"}]
+
+
+@pytest.fixture
+def ia(monkeypatch):
+    """Provedor falso: guarda cada pedido e devolve um JSON vazio."""
+    for nome in ("AI_GEMINI_PAGO", "OPENROUTER_BASE_URL", "AI_EXTRACT_MODEL", "AI_EXTRACT_MODEL_FALLBACKS",
+                 "AI_STT_MODEL"):
+        monkeypatch.delenv(nome, raising=False)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.setattr(aws_bedrock, "bedrock_configured", lambda: False)
+    monkeypatch.setitem(ai_flows.LLM_STATUS, "error", None)
+    pedidos = []
+
+    def _post(url, **kw):
+        pedidos.append((url, kw))
+        return SimpleNamespace(raise_for_status=lambda: None,
+                               json=lambda: {"choices": [{"message": {"content": "{}"}}]})
+
+    monkeypatch.setattr(httpx, "post", _post)
+    return pedidos
+
+
+def _gemini(monkeypatch, pago=None):
+    monkeypatch.setenv("OPENROUTER_BASE_URL", GEMINI + "/")
+    monkeypatch.setenv("AI_EXTRACT_MODEL", "gemini-teste")
+    monkeypatch.setenv("AI_EXTRACT_MODEL_FALLBACKS", "gemini-teste-2")
+    if pago is not None:
+        monkeypatch.setenv("AI_GEMINI_PAGO", pago)
+
+
+@pytest.mark.parametrize("pago,gratuito", [(None, True), ("", True), ("nao", True), ("true", False), ("sim", False)])
+def test_gemini_direto_e_gratuito_ate_declarar(monkeypatch, pago, gratuito):
+    monkeypatch.delenv("AI_GEMINI_PAGO", raising=False)
+    if pago is not None:
+        monkeypatch.setenv("AI_GEMINI_PAGO", pago)
+    assert guardrails.is_free_model("gemini-teste", GEMINI + "/chat/completions") is gratuito
+    assert guardrails.is_free_model("gemini-teste", "https://GenerativeLanguage.googleapis.com:443/x") is gratuito
+
+
+def test_outro_endereco_segue_a_regra_do_nome(monkeypatch):
+    monkeypatch.setenv("AI_GEMINI_PAGO", "true")
+    assert not guardrails.is_free_model("google/gemini-x", "https://openrouter.ai/api/v1/chat/completions")
+    assert not guardrails.is_free_model("x", "https://generativelanguage.googleapis.com.exemplo.br/v1")
+    assert guardrails.is_free_model("x:free", GEMINI)
+
+
+def test_gemini_gratuito_nao_recebe_relato_com_cpf(monkeypatch, ia):
+    _gemini(monkeypatch)
+    assert ai_flows.interpretar_retorno_gestor("Retorno do CPF 123.456.789-09.", []) is None
+    assert ai_flows.extract_with_llm("Meu CPF é 123.456.789-09 e faço queijo.") is None
+    assert ia == []
+
+
+def test_gemini_recebe_relato_sem_dado_pessoal(monkeypatch, ia):
+    _gemini(monkeypatch)
+    ai_flows.interpretar_retorno_gestor("O banco pediu a certidão.", [])
+    url, kw = ia[0]
+    assert url == GEMINI + "/chat/completions"
+    assert kw["headers"]["Authorization"] == "Bearer k" and kw["json"]["model"] == "gemini-teste"
+
+
+def test_gemini_gratuito_nao_recebe_audio(monkeypatch, ia):
+    _gemini(monkeypatch)
+    monkeypatch.setenv("AI_STT_MODEL", "gemini-teste")
+    assert audio_transcribe.transcribe_audio(b"RIFF....", "audio/wav") is None
+    assert ia == []
+
+
+@pytest.mark.parametrize("gemini", [False, True])
+def test_documento_nao_vai_a_provedor_gratuito(monkeypatch, ia, gemini):
+    if gemini:
+        _gemini(monkeypatch)   # sem Gemini vale o padrão do projeto, que é ":free"
+    assert anexo_analise._classificar_texto("texto", _DOCS, "a.pdf") == (None, "")
+    assert anexo_analise._classificar_imagem(b"x", "image/png", _DOCS, "a.png") == (None, "")
+    assert capex_extract._extrair_via_texto("texto", "a.pdf") == (None, "")
+    assert ia == [] and ai_flows.LLM_STATUS["error"] == anexo_analise.ERRO_GRATUITO
+
+
+def test_documento_vai_a_provedor_pago_ou_liberado(monkeypatch, ia):
+    _gemini(monkeypatch, pago="true")
+    assert anexo_analise._classificar_texto("texto", _DOCS, "a.pdf") == ({}, "openrouter:gemini-teste")
+    monkeypatch.delenv("AI_GEMINI_PAGO")
+    monkeypatch.setenv("AI_ALLOW_FREE_TIER_PII", "true")
+    assert anexo_analise._classificar_texto("texto", _DOCS, "a.pdf")[1] == "openrouter:gemini-teste"
+    assert len(ia) == 2
+
+
+def test_orcamento_recusado_nao_manda_tentar_de_novo(monkeypatch, ia):
+    monkeypatch.setattr(anexo_analise, "_extrair_texto", lambda c, m: ("orçamento", "texto"))
+    out = capex_extract.extrair_itens_capex(b"x", "application/pdf", "a.pdf")
+    assert out["disponivel"] is False and ia == []
+    assert "manualmente" in out["avisos"][0] and "tente novamente" not in out["avisos"][0]
