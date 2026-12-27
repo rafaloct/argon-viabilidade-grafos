@@ -1092,11 +1092,14 @@ public class FcoCalculationEngineService {
             BigDecimal ll = lucroLiquidoList.get(i);
             BigDecimal ir = irpjList.get(i);
             BigDecimal autogeracao = ll.add(depreciacao, MC).add(ir, MC);
+            if (in.csllEmCaixa()) {
+                autogeracao = autogeracao.add(csllList.get(i), MC);
+            }
             autogeracaoList.add(autogeracao);
 
             BigDecimal irPago = (i == 0) ? BigDecimal.ZERO : irpjList.get(i - 1);
             irPagoList.add(irPago);
-            // L2 opt-in: CSLL em caixa com o mesmo diferimento de 1 ano do IRPJ
+            // L2 opt-in: CSLL estornada na autogeração e paga em caixa com +1 ano (idêntico ao IRPJ)
             BigDecimal csllPago = (in.csllEmCaixa() && i > 0) ? csllList.get(i - 1) : BigDecimal.ZERO;
             csllPagoList.add(csllPago);
 
