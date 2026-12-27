@@ -440,6 +440,7 @@ def test_analisar_anexo_autovincula_checklist(client, monkeypatch):
         "inconsistencias": [],
     }
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("AI_EXTRACT_MODEL", "modelo-pago")   # documento não vai a modelo gratuito
     monkeypatch.setattr(anexo_analise.httpx, "post",
                         lambda *a, **k: _fake_llm_resp(llm_payload))
     analise = anexo_analise.analisar_anexo(client, proc["id"], anexo["id"],
@@ -596,6 +597,7 @@ def test_analisar_anexo_inconsistencia_nao_marca_pronto(client, monkeypatch):
         "inconsistencias": [],
     }
     monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("AI_EXTRACT_MODEL", "modelo-pago")   # documento não vai a modelo gratuito
     monkeypatch.setattr(anexo_analise.httpx, "post",
                         lambda *a, **k: _fake_llm_resp(llm_payload))
     analise = anexo_analise.analisar_anexo(client, proc["id"], anexo["id"])
