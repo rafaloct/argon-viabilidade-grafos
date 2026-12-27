@@ -83,8 +83,10 @@ def _resumo(d: dict, agora: datetime) -> dict:
     return {
         **{c: d[c] for c in TEXTOS},
         **{c: d.get(c) or "" for c in ("situacao", "motivo", "base", "lido_em", "intermediario")},
+        # A leitura pode ser de hoje e a base, velha: quem gravou diz em "base_antiga".
         "pode_haver_mais_nova": lida
-        and agora - datetime.fromisoformat(d["lido_em"]) > timedelta(days=int(d["validade_dias"])),
+        and (d.get("base_antiga") is True
+             or agora - datetime.fromisoformat(d["lido_em"]) > timedelta(days=int(d["validade_dias"]))),
         "municipios_com_registro": sum(1 for v in d["municipios"].values() if v) if lida else 0,
     }
 

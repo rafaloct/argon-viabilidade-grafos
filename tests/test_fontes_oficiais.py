@@ -66,6 +66,15 @@ def test_copia_velha_avisa(pasta, monkeypatch):
     assert F.consultar(agora=AGORA)["fontes"][0]["pode_haver_mais_nova"] is True
 
 
+def test_base_antiga_avisa_mesmo_lida_hoje(pasta, monkeypatch):
+    monkeypatch.setenv("FONTES_OFICIAIS", "todas")
+    gravar(pasta, fonte())
+    assert F.consultar(agora=AGORA)["fontes"][0]["pode_haver_mais_nova"] is False
+    F._ler.cache_clear()
+    gravar(pasta, fonte(base_antiga=True))
+    assert F.consultar(agora=AGORA)["fontes"][0]["pode_haver_mais_nova"] is True
+
+
 def test_sem_leitura_traz_motivo_e_nenhum_numero(pasta, monkeypatch):
     monkeypatch.setenv("FONTES_OFICIAIS", "todas")
     gravar(pasta, fonte(situacao="sem_leitura", motivo="O serviço recusou a consulta.", municipios={}))
