@@ -24,7 +24,7 @@ Ficam de fora e-mail, telefone, endereço, conta bancária e nome de responsáve
 A API varia de menos de 1 segundo a mais de 25. Por isso:
 
 1. A leitura é por município, só quando alguém abre a ficha, com até 4 pedidos ao mesmo tempo.
-2. O resultado fica em arquivo e só é refeito quando `/data-atualizacao` muda. Essa data é conferida no máximo a cada hora.
+2. O resultado fica em arquivo e só é refeito quando `/data-atualizacao` muda. Essa data é conferida no máximo a cada hora, por trás: quem abre a ficha com cópia guardada não espera.
 3. Se a leitura demora, a rota responde `buscando` em 10 segundos e a tela tenta de novo.
 4. Fonte fora do ar: a tela usa a cópia guardada e avisa, ou diz que não houve resposta. Nova tentativa só depois de 30 minutos.
 5. Página de propostas que falta invalida a leitura. Convênio sem resposta é contado na tela.

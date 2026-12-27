@@ -62,7 +62,7 @@ _trava = threading.Lock()
 _trava_marcador = threading.Lock()
 _em_curso: dict[str, threading.Event] = {}
 _falhou_em: dict[str, float] = {}
-_marcador: dict = {"valor": None, "em": 0.0}
+_marcador: dict = {"valor": None, "em": 0.0, "falhou": False}
 
 
 class FonteFora(Exception):
@@ -100,13 +100,18 @@ def _pedir(rota: str, **parametros) -> dict | None:
 
 
 def marcador() -> str | None:
-    """Data da última carga, segundo a própria API. Conferida no máximo a cada hora."""
+    """Data da última carga, segundo a própria API. Conferida no máximo a cada hora.
+
+    Pode demorar: só é chamada de dentro de uma thread de coleta ou de conferência.
+    """
     with _trava_marcador:
         if time.time() - _marcador["em"] > _MARCADOR_S:
             corpo = _pedir("data-atualizacao")
             _marcador["em"] = time.time()
-            if corpo and corpo.get("data_ultima_atualizacao"):
-                _marcador["valor"] = corpo["data_ultima_atualizacao"]
+            valor = (corpo or {}).get("data_ultima_atualizacao")
+            _marcador["falhou"] = not valor
+            if valor:
+                _marcador["valor"] = valor
     return _marcador["valor"]
 
 
@@ -243,8 +248,14 @@ def _precisa(d: dict | None) -> bool:
         return True
     if d["sem_resposta"] and _idade_s(d) > _NOVA_TENTATIVA_S:
         return True
-    atual = marcador()
+    atual = _marcador["valor"]
     return atual is not None and atual != d["base"]
+
+
+def _conferir_base() -> None:
+    """Confere a data por trás: quem abriu a ficha com cópia guardada não espera."""
+    if time.time() - _marcador["em"] > _MARCADOR_S and not _trava_marcador.locked():
+        threading.Thread(target=marcador, daemon=True).start()
 
 
 def _disparar(codigo: str) -> threading.Event | None:
@@ -281,6 +292,8 @@ def consultar(codigo: str, espera_s: float = _ESPERA_RESPOSTA_S) -> dict:
         "licenca": "ODbL",
     }
     d = _ler(codigo)
+    if d is not None:
+        _conferir_base()
     if _precisa(d):
         pronto = _disparar(codigo)
         if d is None and pronto is not None:
@@ -290,7 +303,8 @@ def consultar(codigo: str, espera_s: float = _ESPERA_RESPOSTA_S) -> dict:
                 return {**fonte, "situacao": "buscando"}
     if d is None:
         return {**fonte, "situacao": "indisponivel"}
-    return {**fonte, "situacao": "pronta", "copia_antiga": _idade_s(d) > _ANTIGA_S and _precisa(d), **d}
+    antiga = _idade_s(d) > _ANTIGA_S and (_precisa(d) or _marcador["falhou"])
+    return {**fonte, "situacao": "pronta", "copia_antiga": antiga, **d}
 
 
 @router.get("/territorial/municipalities/{name}/convenios")

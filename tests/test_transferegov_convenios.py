@@ -70,7 +70,7 @@ class Fonte:
 @pytest.fixture(autouse=True)
 def limpo(monkeypatch, tmp_path):
     monkeypatch.setenv("TRANSFEREGOV_CONVENIOS_PASTA", str(tmp_path))
-    monkeypatch.setattr(tc, "_marcador", {"valor": None, "em": 0.0})
+    monkeypatch.setattr(tc, "_marcador", {"valor": None, "em": 0.0, "falhou": False})
     monkeypatch.setattr(tc, "_falhou_em", {})
     monkeypatch.setattr(tc, "_em_curso", {})
     monkeypatch.setattr(tc, "_hoje", lambda: date(2026, 12, 27))
@@ -164,6 +164,7 @@ def test_so_volta_a_fonte_quando_a_base_muda(monkeypatch):
     # Base nova: entrega a cópia na hora e atualiza por trás.
     f.base = "2026-12-27T11:00:00"
     tc._marcador["em"] = 0.0
+    tc.marcador()
     d = tc.consultar("1721000")
     assert d["base"] == "2026-12-26T11:23:51" and not d["copia_antiga"]
     if evento := tc._em_curso.get("1721000"):
@@ -190,7 +191,7 @@ def test_leitura_demorada_responde_buscando(monkeypatch):
         assert solta.wait(5)
         return f(rota, **p)
 
-    monkeypatch.setattr(tc, "_marcador", {"valor": "x", "em": tc.time.time()})
+    monkeypatch.setattr(tc, "_marcador", {"valor": "x", "em": tc.time.time(), "falhou": False})
     usar(monkeypatch, lenta)
     assert tc.consultar("1721000", espera_s=0.05)["situacao"] == "buscando"
     evento = tc._em_curso["1721000"]
@@ -206,9 +207,35 @@ def test_copia_velha_com_fonte_fora_fica_marcada(monkeypatch, tmp_path):
     d = json.loads(arq.read_text())
     arq.write_text(json.dumps({**d, "lido_em": "2026-01-01T00:00:00+00:00"}))
     assert not tc.consultar("1721000")["copia_antiga"]  # velha, mas a base é a mesma
+    f.base = None
+    tc._marcador["em"] = 0.0
+    tc.marcador()
+    assert tc.consultar("1721000")["copia_antiga"]  # nem a data da base respondeu
     f.base, f.paginas = "2026-12-27T11:00:00", [None]
     tc._marcador["em"] = 0.0
+    tc.marcador()
     assert tc.consultar("1721000")["copia_antiga"]
+
+
+def test_com_copia_a_ficha_nao_espera_a_data_da_base(monkeypatch):
+    import threading
+
+    f = usar(monkeypatch, Fonte([[]]))
+    tc.consultar("1721000")
+    tc._marcador["em"] = 0.0
+    solta, chegou = threading.Event(), threading.Event()
+
+    def lenta(rota, **p):
+        chegou.set()
+        assert solta.wait(5)
+        return f(rota, **p)
+
+    usar(monkeypatch, lenta)
+    assert tc.consultar("1721000")["situacao"] == "pronta"  # respondeu com a fonte presa
+    assert chegou.wait(5)
+    solta.set()
+    with tc._trava_marcador:
+        pass
 
 
 def test_pedir_tenta_de_novo_e_devolve_nulo(monkeypatch):
