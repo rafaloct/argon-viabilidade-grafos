@@ -25,6 +25,7 @@ def _limpa_cache_feed(monkeypatch):
     monkeypatch.delenv("chave-api-dados", raising=False)
     monkeypatch.delenv("DOE_TO_FEED_URL", raising=False)
     monkeypatch.delenv("OPPS_TRANSFEREGOV_EXECUCAO_URL", raising=False)
+    monkeypatch.setattr(feed, "fetch_transferegov_programas", lambda **k: None)
     feed.reset_oportunidades_cache()
     feed.reset_execucao_cache()
     yield
@@ -376,7 +377,9 @@ def test_get_feed_status_shape(monkeypatch):
     _todas_fontes_falham(monkeypatch)
     feed.get_opportunities(STATIC)
     st = feed.get_feed_status()
-    assert set(st["fontes"]) == {"transferegov", "portal_transparencia", "doe_to"}
+    assert set(st["fontes"]) == {
+        "transferegov", "transferegov_programas", "portal_transparencia", "doe_to",
+    }
     for fonte in st["fontes"].values():
         assert "status" in fonte and "itens" in fonte
     assert "fonte" in st and "live" in st
@@ -418,7 +421,9 @@ def test_endpoint_opportunities_status(monkeypatch):
     resp = client.get("/territorial/opportunities/status")
     assert resp.status_code == 200
     data = resp.json()
-    assert set(data["fontes"]) == {"transferegov", "portal_transparencia", "doe_to"}
+    assert set(data["fontes"]) == {
+        "transferegov", "transferegov_programas", "portal_transparencia", "doe_to",
+    }
     assert data["fonte"] == "snapshot"
 
 

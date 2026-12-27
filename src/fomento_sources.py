@@ -975,7 +975,7 @@ def to_opportunity_records() -> list[dict[str, Any]]:
                 "municipios_elegiveis": list(p["municipios_elegiveis"]),
                 "regioes": list(p["regioes"]),
                 "valor_global": dot,
-                "contrapartida_minima_pct": float(p.get("contrapartida_minima_pct") or 0.0),
+                "contrapartida_minima_pct": p.get("contrapartida_minima_pct"),
                 "prazo_submissao": p["prazo_submissao"],
                 "status": p["status"],
                 "link_oficial": p["url_oficial"],

@@ -18,7 +18,10 @@ Fontes:
    (env do Dokploy); sem chave a fonte é pulada ("sem_chave"). A API não
    filtra por destino: a coleta pagina por ``tipoEmenda`` × exercício e o
    filtro de localidade do TO é aplicado client-side.
-3. DOE-TO — feed configurável via ``DOE_TO_FEED_URL`` (endpoint JSON do
+3. Programas do Transferegov — ``discricionarias/todos-programas`` da mesma
+   API pública, só os do Tocantins que recebem propostas voluntárias hoje.
+   É a única fonte que traz o dia final do prazo.
+4. DOE-TO — feed configurável via ``DOE_TO_FEED_URL`` (endpoint JSON do
    Diário Oficial / SICS). Sem URL a fonte é pulada ("nao_configurado").
 
 Regra de honestidade: nunca inventar abrangência — ``municipios_elegiveis``
@@ -39,10 +42,11 @@ import hashlib
 import math
 import os
 import re
+import threading
 import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 from urllib.parse import urlencode
 
@@ -62,6 +66,23 @@ TRANSFEREGOV_BENEFICIARIOS_URL_DEFAULT = (
 TRANSFEREGOV_EXECUCAO_URL_DEFAULT = (
     "https://api-publica.transferegov.gestao.gov.br/especiais"
 )
+TRANSFEREGOV_PROGRAMAS_URL_DEFAULT = (
+    "https://api-publica.transferegov.gestao.gov.br"
+    "/discricionarias/todos-programas"
+)
+TRANSFEREGOV_PROGRAMAS_PORTAL_URL = (
+    "https://discricionarias.transferegov.sistema.gov.br"
+    "/voluntarias/programa/ConsultarPrograma/ConsultarPrograma.do"
+)
+# Resposta de ~3 MB, lenta e com 502 ocasional: o tempo das outras não basta.
+_PROGRAMAS_TIMEOUT_S = 45.0
+_PROGRAMAS_RETRIES = 2
+# A API só filtra data por igualdade; estas são as faixas dela ainda no prazo.
+_PROGRAMAS_NO_PRAZO = (
+    "EXPIRACAO_PROG_MUITO_PROX",
+    "EXPIRACAO_PROG_PROX",
+    "EXPIRACAO_PROG_DISTANTE",
+)
 EMENDAS_URL_DEFAULT = (
     "https://api.portaldatransparencia.gov.br/api-de-dados/emendas"
 )
@@ -77,6 +98,7 @@ DOE_PORTAL_URL = "https://diariooficial.to.gov.br"
 FETCH_TIMEOUT_SECONDS = 8.0
 FETCH_RETRIES = 1
 _CACHE_TTL_S = 24 * 60 * 60  # ~24h
+_RELER_FALHA_S = 30 * 60  # fonte que falhou é relida sozinha, sem esperar o dia
 _TRANSFEREGOV_MAX_PAGINAS = 5
 _TRANSFEREGOV_MAX_BENEFICIARIOS = 400
 _TRANSFEREGOV_MAX_PAGINAS_PLANOS = 3
@@ -109,11 +131,14 @@ _oportunidades_cache: dict = {
     "expires_at": 0.0,
     "base": None,
     "live_items": None,
-    "live_expires_at": 0.0,
     "live": 0,
     "fontes": None,
     "fonte": None,
+    "partes": {},  # origem -> (status, itens, lido em)
+    "reler_em": 0.0,
 }
+_releitura_lock = threading.Lock()  # uma releitura por vez
+_coleta_lock = threading.Lock()  # uma coleta completa por vez
 
 # Cache lazy de execução por plano de ação: id_plano_acao ->
 # {"expires_at": float, "payload": dict}. Separado de _oportunidades_cache
@@ -337,13 +362,15 @@ def fetch_emendas_portal_transparencia(
         for tipo in _EMENDAS_TIPOS
     ]
 
-    def _coletar(tipo: str, ano: int, cap: int) -> list[dict]:
+    def _coletar(tipo: str, ano: int, cap: int) -> Optional[list[dict]]:
         coletados: list[dict] = []
         for pagina in range(1, cap + 1):
             pag = _emendas_pagina(
                 url_base, key, tipo, ano, pagina, timeout, retries
             )
             if not pag:
+                if pagina == 1 and pag is None:
+                    return None
                 break
             coletados.extend(pag)
             if len(pag) < _EMENDAS_PAGINA_TAMANHO:
@@ -352,8 +379,12 @@ def fetch_emendas_portal_transparencia(
 
     itens: list[dict] = []
     with ThreadPoolExecutor(max_workers=_EMENDAS_WORKERS) as pool:
-        for coletados in pool.map(lambda j: _coletar(*j), jobs):
-            itens.extend(coletados)
+        respostas = list(pool.map(lambda j: _coletar(*j), jobs))
+    # Nenhuma consulta trouxe nada: é a fonte fora do ar, não "zero emendas" no país.
+    if all(r is None for r in respostas):
+        return None
+    for coletados in respostas:
+        itens.extend(coletados or [])
     return itens
 
 
@@ -730,6 +761,141 @@ def _municipios_do_item(item: dict) -> list[str]:
         if limpos:
             return limpos
     return []
+
+
+_PROPONENTE = {
+    "administracao publica municipal": "Prefeituras e órgãos municipais",
+    "administracao publica estadual ou do distrito federal": (
+        "Governo do Estado e órgãos estaduais"
+    ),
+    "organizacao da sociedade civil": "Organizações da sociedade civil",
+    "consorcio publico": "Consórcios públicos",
+    "empresa publica/sociedade de economia mista": (
+        "Empresas públicas e sociedades de economia mista"
+    ),
+}
+
+
+def _hoje_brasilia() -> date:
+    return datetime.now(timezone(timedelta(hours=-3))).date()
+
+
+def _data_iso(v: object) -> Optional[date]:
+    try:
+        return date.fromisoformat(str(v or "")[:10])
+    except ValueError:
+        return None
+
+
+def _programa_recebe_proposta(item: dict, hoje: date) -> bool:
+    """Disponível no Transferegov, para o TO e com hoje dentro da janela."""
+    ini = _data_iso(item.get("dt_prog_ini_receb_prop"))
+    fim = _data_iso(item.get("dt_prog_fim_receb_prop"))
+    return (
+        item.get("sit_programa") == "DISPONIBILIZADO"
+        and item.get("uf_programa") == "TO"
+        and ini is not None
+        and fim is not None
+        and ini <= hoje <= fim
+    )
+
+
+def fetch_transferegov_programas(
+    timeout: float = _PROGRAMAS_TIMEOUT_S,
+    retries: int = _PROGRAMAS_RETRIES,
+) -> Optional[list[dict]]:
+    """Programas que recebem propostas do TO hoje. None se faltar uma parte.
+
+    Uma resposta incompleta não vira lista: a tela diria que há menos prazos
+    vencendo do que há.
+    """
+    url = (
+        os.environ.get("OPPS_TRANSFEREGOV_PROGRAMAS_URL", "").strip()
+        or TRANSFEREGOV_PROGRAMAS_URL_DEFAULT
+    )
+
+    def _faixa(faixa: str) -> Optional[list[dict]]:
+        itens: list[dict] = []
+        pagina, total = 1, 1
+        while pagina <= total:
+            if pagina > _TRANSFEREGOV_MAX_PAGINAS:
+                return None
+            filtro = urlencode(
+                {
+                    "uf_programa": "TO",
+                    "sit_programa": "DISPONIBILIZADO",
+                    "expiracao_prog_prop_voluntaria": faixa,
+                    "pagina": pagina,
+                    "tamanho_da_pagina": 200,
+                }
+            )
+            payload = _request_json(f"{url}?{filtro}", timeout, retries)
+            # "data" vazia é resposta válida; sem "data" a fonte falhou.
+            if not isinstance(payload, dict) or not isinstance(
+                payload.get("data"), list
+            ):
+                return None
+            itens += [x for x in payload["data"] if isinstance(x, dict)]
+            total = _paginas(payload)
+            pagina += 1
+        return itens
+
+    with ThreadPoolExecutor(max_workers=len(_PROGRAMAS_NO_PRAZO)) as pool:
+        partes = list(pool.map(_faixa, _PROGRAMAS_NO_PRAZO))
+    if any(p is None for p in partes):
+        return None
+    hoje = _hoje_brasilia()
+    # A fonte repete o programa em várias linhas; os proponentes se somam.
+    por_id: dict = {}
+    for p in (p for parte in partes for p in parte or []):
+        if p.get("id_programa") and _programa_recebe_proposta(p, hoje):
+            rec = por_id.setdefault(p["id_programa"], {**p, "_naturezas": []})
+            natureza = str(p.get("natureza_juridica_programa") or "").strip()
+            if natureza and natureza not in rec["_naturezas"]:
+                rec["_naturezas"].append(natureza)
+    return list(por_id.values())
+
+
+def _normalizar_programa(item: dict) -> dict:
+    naturezas = {_sem_acento_casefold(n): n for n in item.get("_naturezas") or []}
+    fim = _data_iso(item.get("dt_prog_fim_receb_prop"))
+    ini = _data_iso(item.get("dt_prog_ini_receb_prop"))
+    rec = {
+        "titulo": " ".join(str(item.get("nome_programa") or "").split()),
+        "descricao": " ".join(str(item.get("descricao") or "").split()),
+        "orgao": item.get("desc_orgao_sup_programa"),
+        "prazo": f"Até {fim:%d/%m/%Y}" if fim else None,
+        "status": "Aberto para propostas",
+    }
+    # Qualquer prefeitura do TO pode propor; para os demais proponentes a fonte
+    # não liga o programa a município.
+    if "administracao publica municipal" in naturezas:
+        rec["municipio"] = ["Todos os 139 municípios do Tocantins"]
+    pares = [
+        ("publico_alvo", "; ".join(_PROPONENTE.get(k, n) for k, n in naturezas.items())),
+        ("codigo_programa", item.get("cod_programa")),
+        ("modalidade", item.get("modalidade_programa")),
+        ("inicio_propostas", f"{ini:%d/%m/%Y}" if ini else None),
+        ("fim_propostas", f"{fim:%d/%m/%Y}" if fim else None),
+        (
+            "criterios_selecao",
+            " ".join(str(item.get("criterios_de_selecao") or "").split()),
+        ),
+    ]
+    return _oportunidade(
+        id_=f"OPP-TGOV-PROG-{item['id_programa']}",
+        categoria="Programa federal com prazo",
+        fonte="API Transferegov (live)",
+        item=rec,
+        titulo_keys=("titulo",),
+        descricao_keys=("descricao",),
+        valor_keys=(),
+        orgao_keys=("orgao",),
+        status_keys=("status",),
+        prazo_keys=("prazo",),
+        link_default=TRANSFEREGOV_PROGRAMAS_PORTAL_URL,
+        detalhes={k: v for k, v in pares if v},
+    )
 
 
 def _oportunidade(
@@ -1370,10 +1536,11 @@ def reset_oportunidades_cache() -> None:
             "expires_at": 0.0,
             "base": None,
             "live_items": None,
-            "live_expires_at": 0.0,
             "live": 0,
             "fontes": None,
             "fonte": None,
+            "partes": {},
+            "reler_em": 0.0,
         }
     )
 
@@ -1386,70 +1553,129 @@ def _st(status: str, itens: int, ts: str) -> dict:
     return {"status": status, "itens": itens, "atualizado_em": ts}
 
 
-def _coletar_live() -> tuple[list[dict], dict]:
-    """Tenta todas as fontes live; devolve itens normalizados + status por fonte.
+def _coletar_fonte(origem: str) -> tuple[str, list[dict], str]:
+    """Lê uma fonte: status, itens normalizados e hora da leitura."""
+    ts = _agora_iso()
+    if origem == "transferegov":
+        raw = fetch_transferegov()
+        itens = [_normalizar_transferegov(r) for r in raw or []]
+    elif origem == "portal_transparencia":
+        if not _transparencia_key():
+            return "sem_chave", [], ts
+        raw = fetch_emendas_portal_transparencia()
+        itens = [r for r in (_normalizar_emenda(i) for i in raw or []) if r]
+    elif origem == "doe_to":
+        if not os.environ.get("DOE_TO_FEED_URL", "").strip():
+            return "nao_configurado", [], ts
+        raw = fetch_doe_to()
+        itens = [_normalizar_doe(r) for r in raw or []]
+        max_ed = _atos_max_edicoes()
+        if raw and max_ed:
+            with ThreadPoolExecutor(max_workers=min(3, max_ed)) as pool:
+                for l in pool.map(_expandir_atos_doe, raw[:max_ed]):
+                    itens += l
+    else:
+        raw = fetch_transferegov_programas()
+        itens = [_normalizar_programa(r) for r in raw or []]
+    return ("ok" if raw is not None else "falha"), itens, ts
+
+
+def _coletar_partes() -> dict:
+    # Programas é a fonte lenta: corre junto com as outras para não somar tempo.
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        programas = pool.submit(_coletar_fonte, "transferegov_programas")
+        partes = {
+            origem: _coletar_fonte(origem)
+            for origem in ("transferegov", "portal_transparencia", "doe_to")
+        }
+        partes["transferegov_programas"] = programas.result()
+    return partes
+
+
+def _juntar_partes(partes: dict) -> tuple[list[dict], dict]:
+    """Itens de todas as fontes, sem repetição, e o status de cada uma.
 
     ``fontes[*]["itens"]`` conta o que de fato entrou no radar: pós-
     normalização (descartes de recorte fora) e pós-dedup (id + chave
     semântica de emenda, inclusive entre fontes) — não o payload bruto.
     """
-    ts = _agora_iso()
-    itens: list[dict] = []
-    fontes: dict[str, dict] = {}
-
-    def _tag(origem: str, recs: list[dict]) -> list[dict]:
-        for r in recs:
-            r["_fonte_origem"] = origem
-        return recs
-
-    raw = fetch_transferegov()
-    fontes["transferegov"] = _st("ok" if raw is not None else "falha", 0, ts)
-    itens += _tag("transferegov", [_normalizar_transferegov(r) for r in raw or []])
-
-    if _transparencia_key():
-        raw = fetch_emendas_portal_transparencia()
-        fontes["portal_transparencia"] = _st(
-            "ok" if raw is not None else "falha", 0, ts
-        )
-        itens += _tag(
-            "portal_transparencia",
-            [r for r in (_normalizar_emenda(i) for i in raw or []) if r],
-        )
-    else:
-        fontes["portal_transparencia"] = _st("sem_chave", 0, ts)
-
-    if os.environ.get("DOE_TO_FEED_URL", "").strip():
-        raw = fetch_doe_to()
-        fontes["doe_to"] = _st("ok" if raw is not None else "falha", 0, ts)
-        doe = [_normalizar_doe(r) for r in raw or []]
-        max_ed = _atos_max_edicoes()
-        if raw and max_ed:
-            with ThreadPoolExecutor(max_workers=min(3, max_ed)) as pool:
-                for l in pool.map(_expandir_atos_doe, raw[:max_ed]):
-                    doe += l
-        itens += _tag("doe_to", doe)
-    else:
-        fontes["doe_to"] = _st("nao_configurado", 0, ts)
-
-    itens = _merge_opportunities([], itens)
+    fontes = {origem: _st(status, 0, ts) for origem, (status, _, ts) in partes.items()}
+    itens = _merge_opportunities(
+        [],
+        [
+            {**r, "_fonte_origem": origem}
+            for origem, (_, recs, _) in partes.items()
+            for r in recs
+        ],
+    )
     for r in itens:
-        origem = r.pop("_fonte_origem", None)
-        if origem in fontes:
-            fontes[origem]["itens"] += 1
+        fontes[r.pop("_fonte_origem")]["itens"] += 1
     return itens, fontes
 
 
-def _live_items(now: float) -> tuple[list[dict], dict]:
-    """Itens live do cache (~24h) ou de uma coleta nova."""
+def _coletar_live() -> tuple[list[dict], dict]:
+    """Tenta todas as fontes live; devolve itens normalizados + status por fonte."""
+    return _juntar_partes(_coletar_partes())
+
+
+def _guardar(partes: dict, static_base: list[dict], now: float) -> None:
     c = _oportunidades_cache
-    if c["live_items"] is not None and now < c["live_expires_at"]:
-        return c["live_items"], c["fontes"]
-    live, fontes = _coletar_live()
-    c["live_items"] = live
-    c["fontes"] = fontes
-    c["live"] = len(live)
-    c["live_expires_at"] = now + _CACHE_TTL_S
-    return live, fontes
+    live, fontes = _juntar_partes(partes)
+    c.update(
+        partes=partes,
+        live_items=live,
+        fontes=fontes,
+        live=len(live),
+        base=_merge_opportunities(static_base, live),
+        fonte="live+snapshot" if live else "snapshot",
+        reler_em=now + _RELER_FALHA_S,
+    )
+
+
+def _reler_falhas(static_base: list[dict]) -> None:
+    """Relê só as fontes que falharam; as outras ficam como estão."""
+    try:
+        partes = _oportunidades_cache["partes"]
+        relidas = {
+            origem: _coletar_fonte(origem)
+            for origem, (status, _, _) in partes.items()
+            if status == "falha"
+        }
+        # Uma recoleta completa no meio do caminho vale mais que esta releitura.
+        if _oportunidades_cache["partes"] is not partes:
+            return
+        # Falhou de novo: mantém o que já estava guardado daquela fonte.
+        boas = {o: lida for o, lida in relidas.items() if lida[0] == "ok"}
+        _guardar({**partes, **boas}, static_base, time.monotonic())
+    finally:
+        _releitura_lock.release()
+
+
+def _reler_se_preciso(static_base: list[dict], now: float) -> None:
+    c = _oportunidades_cache
+    if now < c["reler_em"] or not any(p[0] == "falha" for p in c["partes"].values()):
+        return
+    if _releitura_lock.acquire(blocking=False):
+        c["reler_em"] = now + _RELER_FALHA_S  # vale também se a releitura quebrar
+        threading.Thread(target=_reler_falhas, args=(static_base,), daemon=True).start()
+
+
+def _vencido(o: dict, hoje: date) -> bool:
+    """Programa cujo último dia de propostas já passou no horário de Brasília."""
+    fim = (o.get("detalhes") or {}).get("fim_propostas")
+    return bool(fim) and datetime.strptime(fim, "%d/%m/%Y").date() < hoje
+
+
+def _coletar_tudo(static_base: list[dict], now: float) -> None:
+    c = _oportunidades_cache
+    partes = _coletar_partes()
+    if c["partes"] and all(p[0] != "ok" for p in partes.values()):
+        partes = {
+            origem: (status, c["partes"][origem][1], c["partes"][origem][2])
+            for origem, (status, _, _) in partes.items()
+        }
+    _guardar(partes, static_base, now)
+    c["expires_at"] = now + _CACHE_TTL_S
 
 
 def get_opportunities(static_base: list[dict]) -> list[dict]:
@@ -1457,20 +1683,23 @@ def get_opportunities(static_base: list[dict]) -> list[dict]:
 
     Em falha total das fontes com base cacheada, preserva a base anterior;
     sem cache algum, devolve a base estática como piso — nunca quebra.
+    O prazo é conferido a cada chamada: programa vencido sai sem esperar o cache.
     """
     now = time.monotonic()
     c = _oportunidades_cache
-    if c["base"] is not None and now < c["expires_at"]:
-        return c["base"]
-    live, fontes = _live_items(now)
-    sem_fonte = not live and all(f["status"] != "ok" for f in fontes.values())
-    if sem_fonte and c["base"] is not None:
-        c["expires_at"] = now + _CACHE_TTL_S
-        return c["base"]
-    c["base"] = _merge_opportunities(static_base, live)
-    c["fonte"] = "live+snapshot" if live else "snapshot"
-    c["expires_at"] = now + _CACHE_TTL_S
-    return c["base"]
+    if c["base"] is None or now >= c["expires_at"]:
+        # Uma coleta por vez. Sem base, quem chega espera por ela; com base
+        # vencida, os outros seguem com a anterior.
+        if _coleta_lock.acquire(blocking=c["base"] is None):
+            try:
+                if c["base"] is None or now >= c["expires_at"]:
+                    _coletar_tudo(static_base, now)
+            finally:
+                _coleta_lock.release()
+    else:
+        _reler_se_preciso(static_base, now)
+    hoje = _hoje_brasilia()
+    return [o for o in c["base"] if not _vencido(o, hoje)]
 
 
 def get_feed_status() -> dict:
@@ -1482,8 +1711,11 @@ def get_feed_status() -> dict:
     c = _oportunidades_cache
     if c["fontes"] is None:
         return {"fonte": "inicializando", "live": c["live"], "fontes": {}}
-    return {
-        "fonte": c["fonte"] or ("live+snapshot" if c["live"] else "snapshot"),
-        "live": c["live"],
-        "fontes": c["fontes"],
-    }
+    # Os vencidos já saíram da lista; a contagem tem de bater com ela.
+    hoje = _hoje_brasilia()
+    n = sum(_vencido(o, hoje) for o in c["live_items"])
+    fontes = dict(c["fontes"])
+    if n:
+        prog = fontes["transferegov_programas"]
+        fontes["transferegov_programas"] = {**prog, "itens": prog["itens"] - n}
+    return {"fonte": c["fonte"], "live": c["live"] - n, "fontes": fontes}

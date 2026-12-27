@@ -69,15 +69,15 @@ List<double> servicoDivida(ProjetoFno p) {
   final parcela = parcelaPrice(p);
   return List.generate(
     p.anos,
-    (ano) =>
-        ano < p.carenciaAnos ? p.investimento * p.taxaJurosAnual : parcela,
+    (ano) => ano < p.carenciaAnos ? p.investimento * p.taxaJurosAnual : parcela,
   );
 }
 
 /// ICSD ano a ano; >= 1 cobre a parcela do ano.
-List<double> icsdPorAno(ProjetoFno p) => servicoDivida(p)
-    .map((s) => s == 0 ? double.infinity : p.fluxoOperacionalAnual / s)
-    .toList();
+List<double> icsdPorAno(ProjetoFno p) =>
+    servicoDivida(p)
+        .map((s) => s == 0 ? double.infinity : p.fluxoOperacionalAnual / s)
+        .toList();
 
 double icsdMinimo(ProjetoFno p) =>
     icsdPorAno(p).reduce((a, b) => a < b ? a : b);

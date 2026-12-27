@@ -13,13 +13,13 @@ Implementa a especificação `docs/vault/28_BASES_DADOS_CUSTOS_OFICIAIS.md` (DAT
 - Coletores Fase 1:
   - API SIDRA v3 (`PAM 5457`, `PPM 3939`, `PPM 3940`, `Abate 1092`, `IPCA 1737`, `IPP 6903`);
   - ANEEL Dados Abertos CKAN DataStore (`SigAgente = 'ETO'`);
-  - CONAB Preços Agropecuários (API + fallback CSV);
+  - CONAB: só pelo arquivo oficial lido em `src/conab_referencias.py`, nunca valor fixo;
 - Coletores Fase 2:
   - PNCP / Compras.gov.br (atas e contratações de equipamentos homologados);
   - SINAPI-TO (Caixa/IBGE — insumos e composições coletadas em Palmas/TO);
 - Alimentação dos 4 casos-base oficiais:
   1. `caso_1_frigorifico_charque` (Palmas `1721000`, ~R$ 377 mil)
-  2. `caso_2_beneficiamento_graos` (Porto Nacional `1718207`, ~R$ 850 mil)
+  2. `caso_2_beneficiamento_graos` (Porto Nacional `1718204`, ~R$ 850 mil)
   3. `caso_3_usina_solar_gd` (Araguaína `1702109`, ~R$ 600 mil)
   4. `caso_4_piscicultura_tambaqui` (Gurupi `1709500`, ~R$ 450 mil)
 """
@@ -34,10 +34,10 @@ from typing import Any, Dict, Iterable, List, Optional
 
 import httpx
 
-from src import db
+from src import conab_referencias, db
 
 
-COST_REFERENCE_VERSION = "cost_reference_v1_2026_11"
+COST_REFERENCE_VERSION = "cost_reference_v2_2026_12"
 DEFAULT_FETCHED_AT = "2026-11-19T00:00:00Z"
 HTTP_TIMEOUT_SECONDS = 8.0
 
@@ -56,7 +56,6 @@ COMPRAS_GOV_PRECOS_URL = (
     "https://dadosabertos.compras.gov.br/modulo-pesquisa-preco/1_consultarMaterial"
 )
 PNCP_ATAS_URL = "https://pncp.gov.br/api/consulta/v1/atas"
-CONAB_PORTAL_URL = "https://portaldeinformacoes.conab.gov.br/"
 SINAPI_CAIXA_URL = (
     "https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/Paginas/default.aspx"
 )
@@ -445,22 +444,6 @@ def _build_initial_snapshot() -> List[Dict[str, Any]]:
             metadata={"especie_codigo": "2670"},
         ),
         build_cost_reference_record(
-            record_id="conab_boi_gordo_arroba_palmas_2025_12",
-            fonte="CONAB",
-            orgao="CONAB",
-            tabela="CONAB_PRECOS_AGRO",
-            municipio_ibge="1721000",
-            periodo="2025-12",
-            valor=298.50,
-            url=CONAB_PORTAL_URL,
-            fetched_at=DEFAULT_FETCHED_AT,
-            caso_base="caso_1_frigorifico_charque",
-            fase="fase_1",
-            indicador="Boi gordo ao produtor no Tocantins — média mensal CONAB/SIAGRO",
-            unidade="R$/@",
-            metadata={"equivalente_kg_carcaca": round(298.50 / 15.0, 2)},
-        ),
-        build_cost_reference_record(
             record_id="compras_gov_camara_fria_charque_palmas_2025",
             fonte="COMPRAS_GOV",
             orgao="MGI / Compras.gov.br",
@@ -492,16 +475,16 @@ def _build_initial_snapshot() -> List[Dict[str, Any]]:
             unidade="R$/m2",
             metadata={"praca_coleta": "Palmas/TO"},
         ),
-        # --- CASO 2: BENEFICIAMENTO DE GRÃOS (Porto Nacional 1718207) ---
+        # --- CASO 2: BENEFICIAMENTO DE GRÃOS (Porto Nacional 1718204) ---
         build_cost_reference_record(
             record_id="sidra_pam_5457_soja_porto_nacional_2024",
             fonte="SIDRA",
             orgao="IBGE",
             tabela="PAM_5457",
-            municipio_ibge="1718207",
+            municipio_ibge="1718204",
             periodo="2024",
             valor=2100.00,
-            url="https://apisidra.ibge.gov.br/values/t/5457/n6/1718207/v/214,215/p/2024/c782/40124",
+            url="https://apisidra.ibge.gov.br/values/t/5457/n6/1718204/v/214,215/p/2024/c782/40124",
             fetched_at=DEFAULT_FETCHED_AT,
             caso_base="caso_2_beneficiamento_graos",
             fase="fase_1",
@@ -514,10 +497,10 @@ def _build_initial_snapshot() -> List[Dict[str, Any]]:
             fonte="SIDRA",
             orgao="IBGE",
             tabela="PAM_5457",
-            municipio_ibge="1718207",
+            municipio_ibge="1718204",
             periodo="2024",
             valor=970.00,
-            url="https://apisidra.ibge.gov.br/values/t/5457/n6/1718207/v/214,215/p/2024/c782/40122",
+            url="https://apisidra.ibge.gov.br/values/t/5457/n6/1718204/v/214,215/p/2024/c782/40122",
             fetched_at=DEFAULT_FETCHED_AT,
             caso_base="caso_2_beneficiamento_graos",
             fase="fase_1",
@@ -526,27 +509,11 @@ def _build_initial_snapshot() -> List[Dict[str, Any]]:
             metadata={"preco_implicito_kg": 0.97, "preco_saca_60kg": 58.20, "produto_codigo": "40122"},
         ),
         build_cost_reference_record(
-            record_id="conab_tarifa_secagem_armazenagem_to_2025_12",
-            fonte="CONAB",
-            orgao="CONAB",
-            tabela="CONAB_PRECOS_AGRO",
-            municipio_ibge="1718207",
-            periodo="2025-12",
-            valor=42.50,
-            url=CONAB_PORTAL_URL,
-            fetched_at=DEFAULT_FETCHED_AT,
-            caso_base="caso_2_beneficiamento_graos",
-            fase="fase_1",
-            indicador="Tarifa oficial CONAB de recepção, limpeza, secagem e armazenagem de grãos no TO",
-            unidade="R$/t",
-            metadata={"modalidade": "granel_secagem_limpeza"},
-        ),
-        build_cost_reference_record(
             record_id="pncp_silo_secador_graos_porto_nacional_2025",
             fonte="PNCP",
             orgao="MGI / PNCP",
             tabela="PNCP_EQUIPAMENTOS",
-            municipio_ibge="1718207",
+            municipio_ibge="1718204",
             periodo="2025-12",
             valor=420_000.00,
             url="https://pncp.gov.br/api/consulta/swagger-ui/index.html",
@@ -571,7 +538,7 @@ def _build_initial_snapshot() -> List[Dict[str, Any]]:
             fase="fase_2",
             indicador="Obra civil galpão graneleiro, moega e base de concreto para silos (SINAPI-TO, coleta Palmas)",
             unidade="R$/obra",
-            metadata={"area_m2_referencia": 200.0, "praca_coleta": "Palmas/TO", "municipio_alvo": "1718207"},
+            metadata={"area_m2_referencia": 200.0, "praca_coleta": "Palmas/TO", "municipio_alvo": "1718204"},
         ),
         # --- CASO 3: USINA SOLAR GD (Araguaína 1702109) ---
         build_cost_reference_record(
@@ -656,22 +623,6 @@ def _build_initial_snapshot() -> List[Dict[str, Any]]:
             metadata={"sobrevivencia_embrapa_pct": 0.85},
         ),
         build_cost_reference_record(
-            record_id="conab_racao_extrusada_peixe_gurupi_2025_12",
-            fonte="CONAB",
-            orgao="CONAB",
-            tabela="CONAB_PRECOS_AGRO",
-            municipio_ibge="1709500",
-            periodo="2025-12",
-            valor=3.75,
-            url=CONAB_PORTAL_URL,
-            fetched_at=DEFAULT_FETCHED_AT,
-            caso_base="caso_4_piscicultura_tambaqui",
-            fase="fase_1",
-            indicador="Ração extrusada 28-32% PB para peixes redondos (cesta CONAB milho/soja + BPD 29/2023 Embrapa)",
-            unidade="R$/kg",
-            metadata={"conversao_alimentar_embrapa": 1.78},
-        ),
-        build_cost_reference_record(
             record_id="pncp_aeradores_piscicultura_gurupi_2025_12",
             fonte="PNCP",
             orgao="MGI / PNCP",
@@ -746,7 +697,7 @@ def _parse_ptbr_float(raw: Any) -> Optional[float]:
 
 
 def fetch_sidra_pam_5457(
-    municipio_ibge: str = "1718207",
+    municipio_ibge: str = "1718204",
     produto_code: str = "40124",
     periodo: str = "last 1",
     timeout: float = HTTP_TIMEOUT_SECONDS,
@@ -1165,66 +1116,56 @@ def fetch_aneel_tarifas_eto(
 
 
 # ---------------------------------------------------------------------------
-# Coletor Fase 1: CONAB Preços Agropecuários (API + fallback CSV)
+# CONAB: só o que o arquivo oficial traz (src/conab_referencias.py)
 # ---------------------------------------------------------------------------
 
-CONAB_FALLBACK_CSV = """produto;uf;municipio_ibge;periodo;unidade;valor;caso_base;url
-Boi gordo ao produtor (arroba);TO;1721000;2025-12;R$/@;298.50;caso_1_frigorifico_charque;https://portaldeinformacoes.conab.gov.br/
-Soja em grao ao produtor (saca 60kg);TO;1718207;2025-12;R$/saca_60kg;126.50;caso_2_beneficiamento_graos;https://portaldeinformacoes.conab.gov.br/
-Milho em grao ao produtor (saca 60kg);TO;1718207;2025-12;R$/saca_60kg;58.20;caso_2_beneficiamento_graos;https://portaldeinformacoes.conab.gov.br/
-Tarifa armazenagem e secagem de graos;TO;1718207;2025-12;R$/t;42.50;caso_2_beneficiamento_graos;https://portaldeinformacoes.conab.gov.br/
-Racao extrusada peixes redondos (base milho/soja CONAB);TO;1709500;2025-12;R$/kg;3.75;caso_4_piscicultura_tambaqui;https://portaldeinformacoes.conab.gov.br/
-"""
+# Caso-base -> município consultado na CONAB e produtos que ele usa.
+_CASOS_CONAB: Dict[str, tuple] = {
+    "caso_1_frigorifico_charque": ("1721000", ("boi",)),
+    "caso_2_beneficiamento_graos": ("1718204", ("soja", "milho")),
+}
+_CODIGO_TOCANTINS = "17"
 
 
-def parse_conab_csv(csv_text: str) -> List[Dict[str, Any]]:
-    """Faz o parse de CSV de preços/tarifas da CONAB (delimitado por `;` ou `,`)."""
-    content = (csv_text or "").strip()
-    if not content:
-        return []
-    delimiter = ";" if ";" in content.splitlines()[0] else ","
-    reader = csv.DictReader(io.StringIO(content), delimiter=delimiter)
-    out: List[Dict[str, Any]] = []
-    for idx, row in enumerate(reader):
-        prod = (row.get("produto") or "").strip()
-        mun = (row.get("municipio_ibge") or "1721000").strip()
-        per = (row.get("periodo") or "2025-12").strip()
-        unid = (row.get("unidade") or "R$").strip()
-        val = _parse_ptbr_float(row.get("valor"))
-        url = (row.get("url") or CONAB_PORTAL_URL).strip()
-        caso = (row.get("caso_base") or "caso_2_beneficiamento_graos").strip()
-        if not prod or val is None or val <= 0:
-            continue
-        out.append(
-            build_cost_reference_record(
-                record_id=f"conab_csv_{idx}_{mun}_{per}",
-                fonte="CONAB",
-                orgao="CONAB",
-                tabela="CONAB_PRECOS_AGRO",
-                municipio_ibge=mun,
-                periodo=per,
-                valor=val,
-                url=url,
-                caso_base=caso,
-                fase="fase_1",
-                indicador=f"CONAB — {prod}",
-                unidade=unid,
-                metadata={"produto": prod, "uf": (row.get("uf") or "TO").strip()},
-            )
-        )
-    return out
+def referencias_conab() -> List[Dict[str, Any]]:
+    """Preço ao produtor lido do arquivo oficial da CONAB, com praça, mês e unidade.
 
-
-def fetch_conab_precos(
-    csv_text: Optional[str] = None,
-    timeout: float = HTTP_TIMEOUT_SECONDS,
-) -> List[Dict[str, Any]]:
-    """Coleta preços agropecuários da CONAB. Quando `csv_text` é fornecido ou a API
-    remota não está acessível, utiliza o parser CSV de fallback (`CONAB_FALLBACK_CSV`).
+    Desligada ou sem arquivo, a lista vem vazia: nenhum valor fixo entra no lugar.
     """
-    if csv_text is not None:
-        return parse_conab_csv(csv_text)
-    return parse_conab_csv(CONAB_FALLBACK_CSV)
+    saida: List[Dict[str, Any]] = []
+    for caso, (codigo, grupos) in _CASOS_CONAB.items():
+        dados = conab_referencias.consultar(codigo)
+        fontes = {f["id"]: f for f in dados.get("fontes", [])}
+        for p in dados.get("precos", []):
+            if p["grupo"] not in grupos:
+                continue
+            do_estado = p["abrangencia"] == "estado"
+            fonte = fontes["precos_uf" if do_estado else "precos_regiao"]
+            saida.append(
+                build_cost_reference_record(
+                    record_id=f"conab_{p['id']}_{caso}_{p['data']}".replace("-", "_"),
+                    fonte="CONAB",
+                    orgao="CONAB",
+                    tabela="CONAB_PRECOS_AGRO",
+                    municipio_ibge=_CODIGO_TOCANTINS if do_estado else codigo,
+                    periodo=p["data"],
+                    valor=p["valor"],
+                    url=fonte["url"],
+                    fetched_at=fonte["baixado_em"],
+                    caso_base=caso,
+                    fase="fase_1",
+                    indicador=f"{p['produto']} ao produtor ({p['praca']})",
+                    unidade=f"R$/{p['unidade']}",
+                    metadata={
+                        "praca": p["praca"],
+                        "valor_por_kg": p["por_kg"],
+                        "aviso": p["aviso"],
+                        "arquivo_sha256": fonte["sha256"],
+                        "vencida": fonte["vencida"],
+                    },
+                )
+            )
+    return saida
 
 
 # ---------------------------------------------------------------------------
@@ -1327,7 +1268,7 @@ def get_cost_references(
     fase: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Lista os registros versionados de `cost_reference` com filtros opcionais."""
-    items = list(_runtime_ingested_records.values())
+    items = [*_runtime_ingested_records.values(), *referencias_conab()]
     if fonte:
         items = [r for r in items if r["fonte"].lower() == fonte.strip().lower()]
     if orgao:
@@ -1358,6 +1299,10 @@ def ingest_cost_references(
     ingested: List[Dict[str, Any]] = []
     if custom_records is not None:
         for raw in custom_records:
+            if "conab" in f"{raw['fonte']} {raw['orgao']}".lower():
+                raise ValueError(
+                    "Valor da CONAB não é aceito por cadastro: ele vem do arquivo oficial, com praça e mês."
+                )
             rec = build_cost_reference_record(
                 record_id=raw.get("id"),
                 fonte=raw["fonte"],
@@ -1381,6 +1326,7 @@ def ingest_cost_references(
         for rec in COST_REFERENCE_SNAPSHOT:
             _runtime_ingested_records[rec["hash"]] = rec
             ingested.append(rec)
+        ingested.extend(referencias_conab())
 
     persisted = False
     if persist_supabase and ingested:
@@ -1472,7 +1418,7 @@ def get_calibrated_base_cases() -> Dict[str, Dict[str, Any]]:
             "id": "caso_2_beneficiamento_graos",
             "titulo": "Caso 2 — Beneficiamento de Grãos (Porto Nacional, ~R$ 850 mil)",
             "municipio": "Porto Nacional",
-            "municipio_ibge": "1718207",
+            "municipio_ibge": "1718204",
             "uf": "TO",
             "preset_id_vinculado": "beneficiamento_graos_porto_nacional",
             "orcamento_referencia_rs": 850_000.0,
@@ -1480,7 +1426,7 @@ def get_calibrated_base_cases() -> Dict[str, Dict[str, Any]]:
             "inputs_mvps_calibrados": {
                 "razao_social": "Unidade de Beneficiamento e Armazenagem de Grãos Porto Nacional Ltda.",
                 "municipio": "Porto Nacional",
-                "codigo_ibge_municipio": "1718207",
+                "codigo_ibge_municipio": "1718204",
                 "uf": "TO",
                 "setor": "AGROINDUSTRIA",
                 "regime_tributario": "simples_anexo_ii",
@@ -1551,6 +1497,13 @@ def get_calibrated_base_cases() -> Dict[str, Dict[str, Any]]:
             "preset_id_vinculado": "piscicultura_tilapia",
             "orcamento_referencia_rs": 450_000.0,
             "cost_references": get_cost_references(caso_base="caso_4_piscicultura_tambaqui"),
+            "premissas_sem_fonte": [
+                {
+                    "campo": "preco_materia_prima_kg",
+                    "valor": 3.75,
+                    "descricao": "Ração extrusada: premissa do modelo. A CONAB não publica este preço.",
+                }
+            ],
             "inputs_mvps_calibrados": {
                 "razao_social": "Piscicultura Tambaqui do Sul de Gurupi Ltda.",
                 "municipio": "Gurupi",

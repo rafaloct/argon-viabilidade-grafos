@@ -7,13 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import '../cerrado.dart';
 import 'blocos_view.dart';
 import 'formato.dart';
-import 'leitura.dart';
-import 'navegador.dart';
-import 'painel.dart';
-import 'parlamentares.dart';
 import 'radar.dart';
 import 'radar_ferramentas.dart';
-import 'territorio.dart';
 
 /// Topo do Radar. Usa a base inteira: não muda com os filtros da tela.
 class ResumoRadarView extends StatelessWidget {
@@ -30,15 +25,14 @@ class ResumoRadarView extends StatelessWidget {
     children: [
       Semantics(
         header: true,
-        child: Text('Radar de Oportunidades', style: titulo(22, altura: 1.3)),
+        child: Text('Radar de Oportunidades', style: titulo(28, altura: 1.2)),
       ),
       const SizedBox(height: 10),
       CaixaContexto(child: _conclusao()),
       const SizedBox(height: 18),
       LayoutBuilder(
-        builder: (context, c) => Grade(
+        builder: (context, c) => FaixaEditorial(
           colunas: c.maxWidth < 680 ? 1 : 3,
-          vao: 12,
           children: _numeros(),
         ),
       ),
@@ -50,17 +44,17 @@ class ResumoRadarView extends StatelessWidget {
                 'leu as fontes automáticas.'
           else
             'Data-base não informada pelo servidor.',
-          'As linhas e os programas vêm do cadastro do próprio Radar.',
+          'As linhas e os programas sem dia final vêm do cadastro do próprio '
+              'Radar.',
         ].join(' '),
-        style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.5),
+        style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
       ),
       const SizedBox(height: 22),
       _cabecalho('Como usar'),
       const SizedBox(height: 10),
       LayoutBuilder(
-        builder: (context, c) => Grade(
+        builder: (context, c) => FaixaEditorial(
           colunas: c.maxWidth < 680 ? 1 : 3,
-          vao: 12,
           children: const [
             _Passo(
               1,
@@ -85,6 +79,7 @@ class ResumoRadarView extends StatelessWidget {
       const GlossarioRadar(),
       const SizedBox(height: 8),
       MetodologiaRadar(r),
+      const LinkTexto('Versão para imprimir', '/equipe#radar'),
       const SizedBox(height: 22),
       LinhaDoTempo(r, aoAbrir: aoAbrir ?? (_) {}),
     ],
@@ -137,6 +132,9 @@ class ResumoRadarView extends StatelessWidget {
               '${procurar == 1 ? 'A que dá para procurar não' : 'Nenhuma das ${inteiro(procurar)}'} '
                   'informa o dia final do prazo. Confirme na fonte antes de '
                   'decidir.',
+            if (r.vencemEm30Dias case final v? when v > 0)
+              '${inteiro(v)} ${v == 1 ? 'vence' : 'vencem'} em 30 dias. '
+                  'Confira na fonte se você pode pedir.',
           ].join(' '),
           style: sans(14, cor: Cerrado.textoSuave, altura: 1.55),
         ),
@@ -184,13 +182,7 @@ class ResumoRadarView extends StatelessWidget {
 }
 
 Widget _cabecalho(String s) =>
-    Semantics(header: true, child: Text(s, style: titulo(17.6, altura: 1.35)));
-
-BoxDecoration _caixa() => BoxDecoration(
-  color: Cerrado.cartao,
-  border: Border.all(color: Cerrado.borda),
-  borderRadius: BorderRadius.circular(10),
-);
+    Semantics(header: true, child: Text(s, style: titulo(19, altura: 1.35)));
 
 class _Numero extends StatelessWidget {
   const _Numero(this.valor, this.rotulo, this.definicao);
@@ -201,35 +193,28 @@ class _Numero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-    child: Container(
-      decoration: _caixa(),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              valor,
-              style: titulo(30, cor: Cerrado.vereda, altura: 1.2),
-            ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            valor,
+            style: cifra(34, cor: Cerrado.vereda, altura: 1.15),
           ),
-          Text(
-            rotulo,
-            style: sans(
-              14,
-              cor: Cerrado.texto,
-              peso: FontWeight.w700,
-              altura: 1.4,
-            ),
+        ),
+        Text(
+          rotulo,
+          style: sans(
+            14,
+            cor: Cerrado.texto,
+            peso: FontWeight.w700,
+            altura: 1.4,
           ),
-          const SizedBox(height: 6),
-          Text(
-            definicao,
-            style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.5),
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 4),
+        Text(definicao, style: sans(13, cor: Cerrado.textoSuave, altura: 1.5)),
+      ],
     ),
   );
 }
@@ -243,28 +228,21 @@ class _Passo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
-    child: Container(
-      decoration: BoxDecoration(
-        color: Cerrado.territorial,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$numero. $nome',
-            style: sans(
-              14.4,
-              cor: Cerrado.vereda,
-              peso: FontWeight.w700,
-              altura: 1.4,
-            ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$numero. $nome',
+          style: sans(
+            14,
+            cor: Cerrado.vereda,
+            peso: FontWeight.w700,
+            altura: 1.4,
           ),
-          const SizedBox(height: 3),
-          Text(texto, style: sans(13, cor: Cerrado.textoSuave, altura: 1.5)),
-        ],
-      ),
+        ),
+        const SizedBox(height: 3),
+        Text(texto, style: sans(13, cor: Cerrado.textoSuave, altura: 1.5)),
+      ],
     ),
   );
 }
@@ -299,291 +277,6 @@ class _Sigla extends StatelessWidget {
         TextSpan(text: glossarioRadar[sigla]),
       ],
     ),
-    style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.5),
+    style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
   );
-}
-
-class RadarOportunidades extends StatefulWidget {
-  const RadarOportunidades(this.opps, {super.key, this.favoritos});
-
-  final List<Map<String, dynamic>> opps;
-  final Favoritos? favoritos;
-
-  @override
-  State<RadarOportunidades> createState() => _RadarOportunidadesState();
-}
-
-class _RadarOportunidadesState extends State<RadarOportunidades> {
-  static const _primeiros = 6;
-  final _mostrar = <SituacaoRadar, int>{};
-
-  @override
-  Widget build(BuildContext context) {
-    // Cada sigla é explicada no primeiro cartão visível em que aparece.
-    final vistas = <String>{};
-    List<String> novas(Map<String, dynamic> o) => [
-      for (final s in siglasEm(
-        '${texto(o['titulo'])} ${texto(o['categoria'])} ${quemPode(o)}',
-      ))
-        if (vistas.add(s)) s,
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final e in agruparRadar(widget.opps).entries)
-          if (e.value.isNotEmpty) ...[
-            _grupo(e.key, e.value.length),
-            for (final o in e.value.take(_mostrar[e.key] ?? _primeiros))
-              CartaoOportunidade(
-                o,
-                siglas: novas(o),
-                favoritos: widget.favoritos,
-              ),
-            if (e.value.length > (_mostrar[e.key] ?? _primeiros))
-              OutlinedButton(
-                onPressed: () => setState(
-                  () => _mostrar[e.key] = (_mostrar[e.key] ?? _primeiros) + 60,
-                ),
-                style: botaoLeve(),
-                child: Text(
-                  'Mostrar mais (${inteiro(e.value.length - (_mostrar[e.key] ?? _primeiros))} restantes)',
-                ),
-              ),
-            const SizedBox(height: 26),
-          ],
-      ],
-    );
-  }
-
-  Widget _grupo(SituacaoRadar s, int n) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.only(bottom: 7),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: Cerrado.vereda, width: 2)),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text(
-            '${s.nome} (${inteiro(n)})',
-            style: titulo(16.6, altura: 1.4),
-          ),
-        ),
-        Text(s.apoio, style: sans(12.8, cor: Cerrado.textoSuave, altura: 1.5)),
-      ],
-    ),
-  );
-}
-
-class CartaoOportunidade extends StatefulWidget {
-  const CartaoOportunidade(
-    this.o, {
-    super.key,
-    this.siglas = const [],
-    this.favoritos,
-    this.aberto = false,
-  });
-
-  final Map<String, dynamic> o;
-  final List<String> siglas;
-  final Favoritos? favoritos;
-
-  /// Começa com os detalhes à mostra.
-  final bool aberto;
-
-  @override
-  State<CartaoOportunidade> createState() => _CartaoOportunidadeState();
-}
-
-class _CartaoOportunidadeState extends State<CartaoOportunidade> {
-  late var _aberto = widget.aberto;
-
-  @override
-  Widget build(BuildContext context) {
-    final o = widget.o;
-    final (situacao, tom) = seloSituacao(o);
-    final nome = texto(o['titulo']);
-    final descricao = texto(o['descricao']);
-    final link = texto(o['link_oficial'], texto(o['url_oficial']));
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Cerrado.cartao,
-        borderRadius: BorderRadius.circular(9),
-      ),
-      foregroundDecoration: BoxDecoration(
-        border: Border.all(color: Cerrado.borda),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: corDoTom(tom), width: 4)),
-        ),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              spacing: 6,
-              runSpacing: 5,
-              children: [
-                _selo(situacao, tom),
-                if (tom != Tom.atencao &&
-                    lista(o['pendencias_verificacao']).isNotEmpty)
-                  _selo('Pendência de verificação', Tom.atencao),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Semantics(
-              header: true,
-              child: Text(
-                nome,
-                style: sans(
-                  15.4,
-                  cor: Cerrado.texto,
-                  peso: FontWeight.w700,
-                  altura: 1.4,
-                ),
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              '${texto(o['categoria'])} · ${ondeOportunidade(o)}',
-              style: sans(12.4, cor: Cerrado.textoSuave, altura: 1.5),
-            ),
-            for (final s in widget.siglas) _Sigla(s),
-            if (tom == Tom.ruim)
-              Container(
-                margin: const EdgeInsets.only(top: 10),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: corDoTom(Tom.ruim).withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'Por que está impedida: ${motivoImpedimento(o)}',
-                  style: sans(12.8, cor: const Color(0xFF7A2412), altura: 1.5),
-                ),
-              ),
-            const SizedBox(height: 12),
-            LayoutBuilder(
-              builder: (context, c) => Grade(
-                colunas: c.maxWidth >= 640 ? 2 : 1,
-                vao: 10,
-                children: [
-                  _fato('Quem pode', quemPode(o)),
-                  _fato(
-                    situacaoRadar(o) == SituacaoRadar.diario
-                        ? 'Valor citado no texto'
-                        : 'Valor',
-                    valorOportunidade(o),
-                    forte: (numero(o['valor_global']) ?? 0) > 0,
-                  ),
-                  _fato('Prazo', prazoOportunidade(o)),
-                  _fato(
-                    'Fonte oficial',
-                    siteOficial(o).isEmpty
-                        ? 'Endereço não informado'
-                        : siteOficial(o),
-                  ),
-                ],
-              ),
-            ),
-            if (autorEmenda(o) case final autor when autor.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              AutoriaEmenda(autor),
-            ],
-            if (_aberto) ...[
-              const SizedBox(height: 12),
-              if (descricao.isNotEmpty && descricao != nome)
-                Text(
-                  descricao,
-                  style: sans(13.2, cor: Cerrado.textoSuave, altura: 1.55),
-                ),
-              for (final d in [
-                if (texto(o['status']).isNotEmpty)
-                  'Situação na fonte: ${texto(o['status'])}',
-                ...detalhesOportunidade(o),
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(top: 3),
-                  child: Text(
-                    d,
-                    style: sans(12.6, cor: Cerrado.textoSuave, altura: 1.5),
-                  ),
-                ),
-            ],
-            const SizedBox(height: 4),
-            Wrap(
-              spacing: 22,
-              children: [
-                if (link.isNotEmpty)
-                  AcaoTexto(
-                    'Abrir fonte oficial',
-                    () => abrirLink(link),
-                    lido: 'Abrir fonte oficial de $nome',
-                  ),
-                AcaoTexto(
-                  _aberto ? 'Fechar detalhes' : 'Ver detalhes',
-                  () => setState(() => _aberto = !_aberto),
-                  lido: '${_aberto ? 'Fechar' : 'Ver'} detalhes de $nome',
-                  expandido: _aberto,
-                ),
-                if (widget.favoritos case final f?
-                    when texto(o['id']).isNotEmpty)
-                  BotaoSalvar(f, Favoritos.oportunidade(o['id']), nome),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _selo(String rotulo, Tom tom) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-    decoration: BoxDecoration(
-      color: corDoTom(tom).withValues(alpha: 0.11),
-      borderRadius: BorderRadius.circular(5),
-    ),
-    child: Text(
-      rotulo,
-      style: sans(12.4, cor: corDoTom(tom), peso: FontWeight.w700, altura: 1.4),
-    ),
-  );
-
-  Widget _fato(String rotulo, String valor, {bool forte = false}) =>
-      MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              rotulo,
-              style: sans(12.2, cor: Cerrado.textoSuave, altura: 1.4),
-            ),
-            Text(
-              valor,
-              style: forte
-                  ? sans(
-                      17,
-                      cor: Cerrado.vereda,
-                      peso: FontWeight.w700,
-                      altura: 1.35,
-                    )
-                  : sans(
-                      13.4,
-                      cor: Cerrado.texto,
-                      peso: FontWeight.w600,
-                      altura: 1.45,
-                    ),
-            ),
-          ],
-        ),
-      );
 }
