@@ -13,13 +13,12 @@ name: Runner Maintenance — Disk Cleanup (self-hosted)
 # dinâmica (`find -name _work`) e o job mapeia os maiores diretórios antes de
 # limpar, para diagnosticar o que de fato consome o disco.
 #
-# Disparo: automático em todo push para develop/main (o workflow_dispatch
-# só é registrável após existir no branch default — até lá, o gatilho push
-# garante a limpeza contínua do runner a cada integração).
+# Disparo: só manual, por quem tem escrita. O repositório é público, e o CI
+# não usa mais este runner (ci.yml).
 on:
-  push:
-    branches: [main, develop]
   workflow_dispatch:
+
+permissions: {}
 
 jobs:
   disk-cleanup:
