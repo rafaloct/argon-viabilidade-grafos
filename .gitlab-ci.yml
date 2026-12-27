@@ -40,6 +40,10 @@ variables:
 .entrega:
   image: nikolaik/python-nodejs:python3.12-nodejs22
   interruptible: false
+  # Só estes jobs recebem as chaves da entrega; testes e builds não.
+  environment:
+    name: entrega
+    action: access
   variables:
     GIT_DEPTH: "1"
 
