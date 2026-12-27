@@ -74,6 +74,7 @@ def test_alerta_uma_vez_por_mudanca_e_avisa_a_volta(fonte, caplog):
 
 
 def test_fontes_do_radar_entram_com_a_mesma_regra(fonte, monkeypatch):
+    monkeypatch.setitem(opportunities_feed._oportunidades_cache, "live_items", [])
     agora = datetime.now(timezone.utc)
     novo, velho = agora.isoformat(), (agora - timedelta(days=3)).isoformat()
     monkeypatch.setitem(opportunities_feed._oportunidades_cache, "fontes", {
