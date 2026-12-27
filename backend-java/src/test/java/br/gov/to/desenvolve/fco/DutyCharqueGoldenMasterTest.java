@@ -619,7 +619,8 @@ public class DutyCharqueGoldenMasterTest {
         // Compatibilidade Golden Master preservada em ebitda_lajida_rs (= EBIT)
         assertRs(dre.ebitdaLajidaRs().get(0), "212090.98");
         assertRs(dre.ebitLajirRs().get(0), "212090.98");
-        assertRs(dre.ebitdaLajidaRealRs().get(0), "226128.60");
+        // Canônico Python: soma sem arredondar (212090.98400… + 14037.6244 = 226128.6084) e só então mq(x, 2)
+        assertRs(dre.ebitdaLajidaRealRs().get(0), "226128.61");
         for (int i = 0; i < 6; i++) {
             BigDecimal esperado = dre.ebitLajirRs().get(i).add(dre.depreciacaoFiscalRs().get(i));
             assertThat(dre.ebitdaLajidaRealRs().get(i).subtract(esperado).abs())

@@ -28,7 +28,8 @@ def test_bl04_dre_expoe_ebit_e_ebitda_real_preservando_golden():
         assert abs(ebit - dre["ebitda_lajida_rs"][t]) < 0.02
         assert abs(ebitda_real - (ebit + dep)) < 0.02
 
-    assert dre["ebitda_lajida_real_rs"][0] == pytest.approx(226128.60, abs=0.02)
+    # Exato: arredonda a soma (226128.6084), não a soma das parcelas já arredondadas (…,60)
+    assert dre["ebitda_lajida_real_rs"][0] == 226128.61
 
 
 def test_bl04_altman_z2_nao_subtrai_depreciacao_duas_vezes():
