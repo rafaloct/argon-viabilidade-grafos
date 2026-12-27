@@ -53,6 +53,7 @@ from src import (
     export_xlsx,
     fomento_sources,
     gdocs_export,
+    geo_camadas,
     guardrails,
     java_bridge,
     mercadopago_checkout,
@@ -4227,6 +4228,28 @@ def territorial_codevasf() -> dict:
 def territorial_compras_abertas() -> dict:
     """Compras públicas do Tocantins que ainda recebem proposta (PNCP). Só lê a cópia guardada."""
     return pncp_compras.consultar()
+
+
+@app.get("/territorial/geo/camadas")
+def territorial_geo_camadas() -> dict:
+    """Camadas do mapa em blocos: origem, licença, situação e endereço. Desligado por padrão."""
+    return geo_camadas.catalogo()
+
+
+@app.get("/territorial/geo/{camada}/{z}/{x}/{y}.mvt")
+def territorial_geo_bloco(request: Request, camada: str, z: int, x: int, y: int, v: str = "") -> Response:
+    try:
+        corpo, cabecalhos = geo_camadas.bloco(camada, z, x, y, v)
+    except geo_camadas.SemCamada:
+        raise HTTPException(status_code=404, detail="Camada não encontrada.")
+    except geo_camadas.SemDado:
+        raise HTTPException(status_code=503, detail="Camada sem leitura disponível no momento.",
+                            headers={"Retry-After": "300", "Cache-Control": "no-store"})
+    except geo_camadas.BlocoGrande:
+        raise HTTPException(status_code=413, detail="Aproxime o mapa para ver esta camada.")
+    if cabecalhos["ETag"] in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=cabecalhos)
+    return Response(corpo, status_code=200 if corpo else 204, media_type=geo_camadas.TIPO, headers=cabecalhos)
 
 
 @app.get("/territorial/municipalities/{name}/credito-rural")
