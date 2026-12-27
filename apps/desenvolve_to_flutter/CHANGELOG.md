@@ -2,6 +2,7 @@
 
 ## Não lançado
 - Ficha e tabela de municípios: nota CAPAG do Tesouro para as contas da prefeitura, com data-base, definição e limite. Desligada por padrão.
+- Tela da equipe: camada de obras ligadas à CODEVASF, lidas do Obrasgov.br, com lista e ficha. Desligada por padrão.
 - Porto Nacional: código IBGE corrigido (1718204). As referências da CONAB e do PNCP passam a aparecer na ficha do município.
 - Telas recriadas com a identidade TrioVia: fundo claro, painel branco plano, mapa em um só tom, Space Grotesk nos títulos. O Radar ganhou tela própria com o mapa à vista, e o projeto fica em "Seu projeto fica de pé?".
 - Radar: camadas do mapa em um painel (cor, força da cor, autores ligados ou não) e tabela ordenável em telas largas.

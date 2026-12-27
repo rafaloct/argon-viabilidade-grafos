@@ -38,6 +38,7 @@ from src import (
     capex_extract,
     checklist_documental,
     coach,
+    codevasf_obras,
     contextual_help,
     cost_reference,
     credit_review,
@@ -4215,6 +4216,12 @@ def territorial_fomento_sources(
         "pendencias_verificacao": fomento_sources.list_pendencias_verificacao(),
         "coleta": coleta,
     }
+
+
+@app.get("/territorial/codevasf")
+def territorial_codevasf() -> dict:
+    """Obras ligadas à CODEVASF no Tocantins (Obrasgov.br). Só lê a cópia guardada."""
+    return codevasf_obras.consultar()
 
 
 @app.get("/territorial/municipalities/{name}/credito-rural")
