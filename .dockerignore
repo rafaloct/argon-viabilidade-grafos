@@ -1,4 +1,8 @@
-.git/
+# Só o que identifica o commit: vai para /health (docs/ENTREGA_CI_CD.md).
+.git/*
+!.git/HEAD
+!.git/refs
+!.git/packed-refs
 .github/
 .devcontainer/
 .venv/

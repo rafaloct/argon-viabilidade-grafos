@@ -1,8 +1,11 @@
 # TrioVia: GitHub (rafaloct/argon-viabilidade-grafos) é fonte/PR;
 # GitLab CI tailnet é o CI oficial (GitHub Actions bloqueado por
 # billing — decisão Rafael 2026-12-25). Roda no espelho privado
-# rafael.luciano/argon-viabilidade-grafos-ci via mirror direto
-# (destinos gh-main / pr-<n>). Nenhum token neste arquivo.
+# rafael.luciano/argon-viabilidade-grafos-ci. Nenhum token neste arquivo.
+#
+# Ramo `automacao`: traz os commits do GitHub e vigia o que está publicado.
+# Ramos `main` e `develop`: testes e, só com tudo verde, publicação.
+# Ramos `pr-<n>`: só testes. Fluxo completo em docs/ENTREGA_CI_CD.md.
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -10,22 +13,63 @@ workflow:
     - if: $CI_COMMIT_TAG
     - if: $CI_PIPELINE_SOURCE == "web"
     - if: $CI_PIPELINE_SOURCE == "api"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "schedule" && $CI_COMMIT_BRANCH == "automacao"
 
-stages: [verify, build]
+stages: [automacao, verify, build, publicar]
 
 default:
   tags: [tailnet]
   interruptible: true
 
 variables:
+  # O que a automação busca e publica: main, develop, prs. A produção só entra
+  # aqui depois de provada no staging e aprovada (docs/ENTREGA_CI_CD.md).
+  ENTREGA_ALVOS: "develop"
   GIT_DEPTH: "20"
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.pip-cache"
   PUB_CACHE: "$CI_PROJECT_DIR/.pub-cache"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-cache"
 
+.testes:
+  rules:
+    - if: $CI_COMMIT_BRANCH == "automacao"
+      when: never
+    - when: on_success
+
+.entrega:
+  image: nikolaik/python-nodejs:python3.12-nodejs22
+  interruptible: false
+  # Só estes jobs recebem as chaves da entrega; testes e builds não.
+  environment:
+    name: entrega
+    action: access
+  variables:
+    GIT_DEPTH: "1"
+
+# Webhook do GitHub e, por garantia, de hora em hora. Um por vez.
+sincronizar:
+  extends: .entrega
+  stage: automacao
+  resource_group: sincronizar
+  rules:
+    - if: $CI_COMMIT_BRANCH == "automacao"
+  script:
+    - python scripts/entrega.py sincronizar
+
+# Falha se o publicado divergir do esperado; o GitLab manda e-mail da falha.
+vigiar:
+  extends: .entrega
+  stage: automacao
+  rules:
+    - if: $CI_COMMIT_BRANCH == "automacao" && $CI_PIPELINE_SOURCE == "schedule"
+  script:
+    - python scripts/entrega.py vigiar
+
 # Motor atual (Python DAG): self-test + suíte sem rede, como no
 # agentic-ci.yml, mas julgado pelo GitLab.
 verify-python:
+  extends: .testes
   stage: verify
   image: nikolaik/python-nodejs:python3.12-nodejs22
   # Banco descartável do job: tests/test_rls_postgres_real.py prova o RLS nele.
@@ -43,6 +87,7 @@ verify-python:
     - pytest -q -x -p no:cacheprovider
 
 .flutter:
+  extends: .testes
   image: ghcr.io/gmeligio/flutter-web:3.50.4
   cache:
     key:
@@ -68,7 +113,9 @@ build-web:
   stage: build
   needs: [verify-flutter]
   script:
-    - flutter build web --release --no-pub --no-web-resources-cdn
+    # Sem o ensaio de WebAssembly, que não usamos: o pico de memória cai de
+    # 2,4 GB para 1,1 GB e o main.dart.js sai idêntico (o job tem 2 GB).
+    - flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run
   artifacts:
     name: "desenvolveto-web-$CI_COMMIT_SHORT_SHA"
     paths: [apps/desenvolve_to_flutter/build/web/]
@@ -94,3 +141,16 @@ build-aab-debug:
     name: "desenvolveto-aab-debug-$CI_COMMIT_SHORT_SHA"
     paths: [apps/desenvolve_to_flutter/build/app/outputs/bundle/debug/app-debug.aab]
     expire_in: 14 days
+
+# Só roda com os quatro jobs verdes. O ramo publicado/* é o que o Dokploy segue.
+publicar:
+  extends: .entrega
+  stage: publicar
+  needs: [verify-python, verify-flutter, build-web, build-aab-debug]
+  resource_group: publicar-$CI_COMMIT_BRANCH
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop" && $ENTREGA_ALVOS =~ /\bdevelop\b/
+    - if: $CI_COMMIT_BRANCH == "main" && $ENTREGA_ALVOS =~ /\bmain\b/
+  script:
+    - python scripts/entrega.py promover
+    - python scripts/entrega.py conferir
