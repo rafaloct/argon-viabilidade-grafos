@@ -131,6 +131,21 @@ void main() {
     expect(sem.datas, 'Caiu.');
   });
 
+  test('fonte ligada sai da lista do que falta', () {
+    List<Fonte> com(String nome) => estadoFontesOficiais({
+      'fontes': [
+        _fonte({'nome': nome}),
+      ],
+    });
+    expect(avisoNaoLidas(null), endsWith('CAPAG, MapBiomas e INPE.'));
+    expect(
+      avisoNaoLidas(com('INPE Queimadas')),
+      endsWith('Siconfi, CAPAG e MapBiomas.'),
+    );
+    expect(jaLigada('INPE', com('INPE Queimadas')), isTrue);
+    expect(jaLigada('ANA', com('ANAC')), isFalse);
+  });
+
   testWidgets('a página de fontes não repete a fonte e avisa a falha', (
     t,
   ) async {

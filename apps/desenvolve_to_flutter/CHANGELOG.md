@@ -1,10 +1,12 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Radar, uso diário: título escrito pelo filtro, com parte da base e hora da leitura; filtros de quem, prazo, valor e situação sempre à vista; mapa que responde à pergunta, com rosto só de autor de emenda da lista; resumo do recorte em uma folha; emenda impedida com próxima ação, responsável e prazo; títulos salvos. Responsável, prazo e títulos ficam só no aparelho.
+- Radar: a hora de leitura de cada fonte agora é a de Brasília, como no topo da tela. Antes saía três horas adiantada.
 - Radar: programa vencido sai da lista na virada do dia; fonte que falha é relida em 30 minutos, sem esperar a leitura diária.
 - Radar: Portal da Transparência fora do ar aparece como falha, não mais como "0 itens"; visitas ao mesmo tempo não disparam mais várias leituras das fontes.
 - Ficha do município: saem os preços fixos antigos com o nome da CONAB. O que é da CONAB vem só do arquivo oficial, na seção dela.
-- Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. A tela avisa que é uso interno e que falta a resposta da CONAB sobre a licença. Desligado até decisão.
+- Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. A tela avisa que é uso interno e que falta a resposta da CONAB sobre a licença. Ligado em produção em 27/12/2026, por decisão do Rafael.
 - Tela da equipe: compras públicas do Tocantins que ainda recebem proposta, lidas do PNCP, no Radar e na ficha do município. Desligada por padrão.
 - Tela da equipe: camada de obras ligadas à CODEVASF, lidas do Obrasgov.br, com lista e ficha. Desligada por padrão.
 - Porto Nacional: código IBGE corrigido (1718204). As referências do PNCP passam a aparecer na ficha do município.
