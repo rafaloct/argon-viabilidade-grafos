@@ -474,7 +474,7 @@ class _RadarPageState extends State<RadarPage> {
               right: 32,
               bottom: 96,
               width: 250,
-              child: ReguaLuz(p.legenda),
+              child: ReguaLuz(p.legenda, nota: p.nota),
             ),
           Positioned(right: 32, top: 28, width: 264, child: _numero(56)),
           Positioned(
@@ -487,7 +487,10 @@ class _RadarPageState extends State<RadarPage> {
                 Flexible(child: _camadas()),
                 const SizedBox(width: 24),
                 if (_pintura case final p? when !_semCor && tela.width >= 1360)
-                  SizedBox(width: 280, child: ReguaLuz(p.legenda)),
+                  SizedBox(
+                    width: 280,
+                    child: ReguaLuz(p.legenda, nota: p.nota),
+                  ),
               ],
             ),
           ),
@@ -699,7 +702,8 @@ class _RadarPageState extends State<RadarPage> {
       porValor: _v.medida == 'valor',
       municipios: b.municipios,
       contagem: r?.contagem ?? const {},
-      inv: r?.inv ?? _semEmenda,
+      inv: _v.emendasDaBase ? b.inv : r?.inv ?? _semEmenda,
+      daBase: _v.emendasDaBase,
       noEstado: r?.pergunta.where(estadual).length ?? 0,
       nomes: r?.nomes,
     );
@@ -730,8 +734,9 @@ class _RadarPageState extends State<RadarPage> {
         pares = _autor(_v.autor).pares;
         acesos = {for (final p in pares) semAcento(p.municipio)};
       } else if (_aberta == null) {
-        // Só conta emenda da lista.
-        acesos = _recorte?.alcance;
+        // Só conta emenda da lista. Com as emendas da base, a lista não apaga
+        // município nenhum.
+        acesos = _v.emendasDaBase ? null : _recorte?.alcance;
         pares = [
           for (final a in _recorte?.autores ?? const <AutorRecorte>[])
             ...a.pares,
