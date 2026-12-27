@@ -1,76 +1,66 @@
-name: Agentic CI — Python DAG + Java Core + Analytics Sidecar
+name: Imagens Docker e sidecar
+
+# O que sobrou do antigo CI em runner próprio: Python e Java agora rodam em ci.yml.
+# Nenhum job deste arquivo usa self-hosted, porque o repositório é público.
 
 on:
-  push:
-    branches: [ main, develop ]
   pull_request:
-    branches: [ main, develop ]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - requirements*.txt
+      - CONTEXT_STATE.json
+      - backend-java/**
+      - python-analytics-worker/**
+      - .github/workflows/agentic-ci.yml
+  push:
+    branches: [main, develop]
   workflow_dispatch:
 
-jobs:
-  validate-viability-dag:
-    name: Python Engine & Sidecar Gate
-    runs-on: self-hosted
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+permissions: {}
 
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+concurrency:
+  group: imagens-${{ github.event.pull_request.number || (github.ref == 'refs/heads/main' && github.sha) || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  sidecar:
+    name: Sidecar e estado do projeto
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-          cache: 'pip'
-
-      - name: Install Dependencies
-        run: |
-          pip install -r requirements-dev.txt
-          if [ -f python-analytics-worker/requirements.txt ]; then
-            pip install -r python-analytics-worker/requirements.txt
-          fi
-
-      - name: Execute DAG Mathematical & Accounting Invariants Check
-        run: |
-          python -m src.cli --self-test > /dev/null
-
-      - name: Run Test Suite (no network)
-        run: |
-          pytest -q
-
-      - name: Run Analytics Sidecar Pytest Suite
-        run: |
-          if [ -d python-analytics-worker/tests ]; then
-            pytest python-analytics-worker/tests -q
-          fi
-
-      - name: Verify Persistent Agent Context State
-        run: |
+          cache: pip
+          cache-dependency-path: |
+            requirements*.txt
+            python-analytics-worker/requirements.txt
+      - run: pip install -q -r requirements-dev.txt -r python-analytics-worker/requirements.txt
+      - run: pytest python-analytics-worker/tests -q
+      - run: |
           python -c "import json; s=json.load(open('CONTEXT_STATE.json')); assert s['legacy_xls_bugs_patched'] is True; print('Context State OK:', s['project_name'])"
 
-      - name: Build Docker Image
-        run: |
-          docker build .
-
-  java-core-gate:
-    name: Java 21 Core (Spring Boot 3.3 + Golden Master Test)
-    runs-on: self-hosted
+  imagens:
+    name: Imagem ${{ matrix.nome }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nome: app, pasta: . }
+          - { nome: core-java, pasta: ./backend-java }
+          - { nome: analytics, pasta: ./python-analytics-worker }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          distribution: 'temurin'
-          java-version: '21'
-          cache: 'maven'
-      - name: Run Maven Test Gate (H2 In-Memory + BigDecimal Parity)
-        working-directory: backend-java
-        run: ./mvnw -B -q test
-
-  docker-build-gate:
-    name: Multi-Service Docker Build Verification
-    needs: [validate-viability-dag, java-core-gate]
-    runs-on: self-hosted
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build Java Core Image
-        run: docker build -t desenvolveto-core-java:ci ./backend-java
-      - name: Build Python Analytics Sidecar Image
-        run: docker build -t desenvolveto-analytics:ci ./python-analytics-worker
+          persist-credentials: false
+      - run: docker build -t "ci-${{ matrix.nome }}" "${{ matrix.pasta }}"
