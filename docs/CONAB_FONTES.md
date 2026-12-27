@@ -59,8 +59,8 @@ Os termos não combinam entre si, e nenhum fala destes arquivos:
   art. 29, trata de livre utilização. Se ela alcança a CONAB neste caso, não sabemos.
 
 Isto é leitura técnica, não parecer jurídico. A pergunta está pronta, **sem envio**, em
-[CONAB_CONSULTA_FORMAL.md](CONAB_CONSULTA_FORMAL.md). Até a resposta, a tela avisa e a
-produção fica desligada.
+[CONAB_CONSULTA_FORMAL.md](CONAB_CONSULTA_FORMAL.md). O Rafael autorizou ligar em produção
+em 27/12/2026, antes da resposta. A tela segue avisando.
 
 Uso adotado, pelo termo mais restritivo:
 
@@ -88,6 +88,9 @@ este projeto não usa.
 Ligar: `CONAB_REFERENCIAS_ATIVA=true` e `CONAB_REFERENCIAS_PASTA` numa pasta que
 sobreviva à troca do contêiner. Desligar: `false`; a ficha e o simulador voltam a ser o
 que eram, sem apagar nada.
+
+Em produção, a chave está no comando de início do app no Dokploy
+(`env CONAB_REFERENCIAS_ATIVA=true uvicorn …`). Reverter: limpar o comando e publicar de novo.
 
 ## Regras de conta
 
