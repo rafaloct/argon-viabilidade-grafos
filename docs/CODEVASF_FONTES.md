@@ -11,6 +11,8 @@ não conseguimos ler a fonte daqui, e não que ela não exista.
 - A CODEVASF **não publica** essas bases no dados.gov.br, segundo o inventário dela.
 - O mesmo inventário diz que ela é obrigada a manter seus projetos no
   **Obrasgov.br**. Essa API é aberta, sem chave e com licença: é a fonte usada aqui.
+- A CODEVASF diz [não estar no Decreto 8.777/2016](https://www.gov.br/codevasf/pt-br/acesso-a-informacao/dados-abertos)
+  e não ter plano de dados abertos.
 - O **Portal da Transparência** tem o valor liberado dos convênios. É a fonte
   indicada para a próxima fase.
 
@@ -23,6 +25,7 @@ não conseguimos ler a fonte daqui, e não que ela não exista.
 | Inventário de bases da CODEVASF | <https://www.gov.br/codevasf/pt-br/acesso-a-informacao/dados-abertos/inventario-de-dados-codevasf.pdf/@@display-file/file> | PDF, 11 páginas, março de 2026 | Responde. Descreve as bases, sem endereço de acesso |
 | dados.gov.br | <https://dados.gov.br/> | Catálogo | A API devolve 401 sem chave. Pelo inventário, nenhuma base da CODEVASF está lá |
 | Obrasgov.br | <https://api-publica.obrasgov.gestao.gov.br/obras/docs> | API REST, JSON, sem chave | **Verificada e usada** |
+| PNCP, pelo CNPJ 00.399.857/0001-26 | <https://pncp.gov.br/api/consulta/swagger-ui/index.html> | API REST, JSON, sem chave | **Verificada.** Em 27/12/2026: 42 compras abertas no país, 1 com unidade no Tocantins. Não é obra: é compra. Ver abaixo |
 | Portal da Transparência, arquivo de convênios | <https://portaldatransparencia.gov.br/download-de-dados/convenios> | ZIP com CSV, sem chave | **Verificado, não usado ainda** |
 | Portal da Transparência, API | <https://api.portaldatransparencia.gov.br/v3/api-docs> | API REST, exige chave | Contrato lido; sem chave, devolve 401. Dados não verificados |
 
@@ -33,6 +36,7 @@ não conseguimos ler a fonte daqui, e não que ela não exista.
 | Perfuração e instalação de poços | Quantidade por unidade, UF e ano; mapa de monitoramento desde 2019 | Mensal | Não |
 | Aquisição e instalação de cisternas | Quantidade por unidade, UF e ano; mapa desde 2019 | Mensal | Não |
 | Obras de pavimentação | Instrumentos, situação das obras e valores | Mensal | Não |
+| SIGEC, contratos e convênios | Contratos firmados pela CODEVASF; a extração do orçamento fica na intranet | Diária | Não. Marcada como não aberta |
 | Mapas georreferenciados | Pontos georreferenciados para uso da CODEVASF | Diária | Não |
 | Portfólio de projetos no Obrasgov.br | Projetos que a CODEVASF é obrigada a cadastrar | Anual | Não |
 
@@ -43,6 +47,20 @@ dele; não achamos termo próprio para os dados do Geoportal.
 A busca pública do ArcGIS Online mostra vários serviços com “CODEVASF” no nome.
 Os que a busca listou são, na maioria, formulários de campo em contas de consultorias.
 Nenhum foi identificado como publicação da CODEVASF, e nenhum foi usado.
+
+### Compras da CODEVASF no PNCP
+
+A camada de compras abertas ([#159](https://github.com/rafaloct/argon-viabilidade-grafos/pull/159))
+já traz as compras da CODEVASF com unidade no Tocantins; não há camada própria. Compra
+feita por unidade de outro estado para o Tocantins não aparece ali. O PNCP não substitui
+as bases de poços, cisternas e pavimentação, e nenhuma das 42 compras tinha o campo que
+liga ao Obrasgov.br: esse campo (`urlCipi`) só existe em contrato.
+
+### O que não foi confirmado
+
+- Camadas e limite de 2.000 registros do FeatureServer do Geoportal: três endereços
+  testados em 27/12/2026, todos com o desafio antirrobô. Não contornamos.
+- SAOP: a sigla não aparece no inventário de bases.
 
 ## Fonte usada: Obrasgov.br
 
@@ -128,7 +146,9 @@ criaria erro; por isso ele deve entrar como lista própria, e não somado às ob
 
 - Tipo e município são leitura automática do texto do cadastro.
 - Obra fora do Obrasgov.br não aparece; a ausência não prova que não há obra.
-- A API é nova. O governo avisou que a versão anterior sairia de uso após 31/08/2026.
+- Usamos só a API nova. O [aviso oficial](https://www.gov.br/obrasgov/pt-br/ferramentas-de-gestao-e-transparencia/api-de-dados-abertos-obrasgov-br_novo)
+  deu prazo até 31/08/2026 para a antiga, `api.obrasgov.gestao.gov.br`, que nos devolve 403.
+- `/data-atualizacao` é a data da base inteira, não a de cada obra.
 - Com vários processos do servidor, cada um pode coletar uma vez por semana.
 
 ## InovaCAR
