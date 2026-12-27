@@ -74,9 +74,9 @@ alteração. Mas:
 
 | Onda | Entrega | Situação |
 |---|---|---|
-| **1. Prazo, crédito e município** | Compras públicas abertas (PNCP) | **Neste PR** |
+| **1. Prazo, crédito e município** | Compras públicas abertas (PNCP) | Pronta e desligada por padrão ([#159](https://github.com/rafaloct/argon-viabilidade-grafos/pull/159)) |
 | 1 | CAPAG e entregas do Siconfi na ficha do município | Próximo; sem bloqueio |
-| 1 | Preços, custos e safra da CONAB | No [#160](https://github.com/rafaloct/argon-viabilidade-grafos/pull/160), só staging. Falta a resposta da CONAB sobre a licença |
+| 1 | Preços, custos e safra da CONAB | **Em produção** desde 27/12/2026 ([#160](https://github.com/rafaloct/argon-viabilidade-grafos/pull/160)), por decisão do Rafael. Falta a resposta da CONAB sobre a licença |
 | 1 | Valor liberado dos convênios da CODEVASF | Ver CODEVASF_FONTES.md |
 | **2. Território e ambiente (InovaCAR)** | Unidades de conservação (CNUC) e PRODES por município | Sem bloqueio técnico; falta o repositório |
 | 2 | MapBiomas Alerta | Falta a conta |
@@ -139,7 +139,8 @@ Leitura técnica, não parecer jurídico.
 | Quando | Contratos firmados após 180 dias da publicação, 10/12/2026 (art. 47): **a partir de 09/06/2027**. O prazo pode ser prorrogado e as regras de transição ainda dependem de ato (art. 45) | Conferir antes de assinar contrato ou parceria federal |
 
 **Regra para quem implementa:** fonte sem licença clara entra só como fato com crédito,
-desligada em produção e com aviso na tela. Se um projeto for **hospedar dado gerido por
+desligada em produção e com aviso na tela. Exceção registrada: CONAB, ligada por decisão do
+Rafael em 27/12/2026. Se um projeto for **hospedar dado gerido por
 órgão ou universidade federal**, pare e pergunte: o contrato firmado a partir de
 09/06/2027 exige decisão do comitê do órgão e cópia de segurança no Brasil.
 
