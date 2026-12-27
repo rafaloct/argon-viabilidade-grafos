@@ -7,7 +7,13 @@ ENV PUB_CACHE=/tmp/.pub-cache
 # `flutter pub get` falha ao gravar no projeto.
 COPY --chown=flutter:flutter apps/desenvolve_to_flutter/ ./
 RUN flutter pub get \
- && flutter build web --release --no-pub --no-web-resources-cdn --base-href /flutter/
+ && flutter build web --release --no-pub --no-web-resources-cdn --no-wasm-dry-run --base-href /flutter/
+
+# Commit publicado, lido do .git que o Dokploy clona. Sem .git, fica vazio.
+FROM python:3.12-slim AS commit
+WORKDIR /ler
+COPY src/commit_publicado.py .gi[t]/ ./git/
+RUN python git/commit_publicado.py git > /COMMIT
 
 FROM python:3.12-slim
 
@@ -37,6 +43,8 @@ COPY static/ ./static/
 # FILA-RULES-01: ruleset normativo versionado (rules/fno/*.json + atos/
 # oficiais hasheados) — src/rules_fno.py valida vigência + integridade.
 COPY rules/ ./rules/
+
+COPY --from=commit /COMMIT ./COMMIT
 
 USER app
 
