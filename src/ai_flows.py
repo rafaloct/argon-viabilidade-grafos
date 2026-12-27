@@ -614,7 +614,7 @@ def extract_with_llm(transcript: str) -> Optional[VoiceMvpsExtractionSchema]:
     cfgs = _llm_models()
     has_bedrock = aws_bedrock.bedrock_configured()
     if pii and not guardrails.free_tier_pii_allowed():
-        cfgs = [c for c in cfgs if not guardrails.is_free_model(c[2])]
+        cfgs = [c for c in cfgs if not guardrails.is_free_model(c[2], c[0])]
         if not cfgs and not has_bedrock:
             LLM_STATUS["configured"] = True
             LLM_STATUS["error"] = "provedor :free bloqueado: PII detectada"
@@ -1065,7 +1065,7 @@ def interpretar_retorno_gestor(texto: str,
     cfgs = _llm_models()
     has_bedrock = aws_bedrock.bedrock_configured()
     if pii and not guardrails.free_tier_pii_allowed():
-        cfgs = [c for c in cfgs if not guardrails.is_free_model(c[2])]
+        cfgs = [c for c in cfgs if not guardrails.is_free_model(c[2], c[0])]
         if not cfgs and not has_bedrock:
             LLM_STATUS["configured"] = True
             LLM_STATUS["error"] = "provedor :free bloqueado: PII detectada"
