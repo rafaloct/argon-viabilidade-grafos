@@ -128,7 +128,7 @@ public class DutyCharqueGoldenMasterTest {
             new double[]{16.04, 3.34, 4.70, 5.84, 7.15, 7.29});
         assertRs(res.solvenciaBancaria().mediaIcsd(), "7.39");
         assertThat(res.solvenciaBancaria().parecerSolvenciaComite())
-            .isEqualTo("Aprovado / Alta Solvência (ICSD > 1.30)");
+            .isEqualTo("Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito");
         assertRs(res.solvenciaBancaria().margemEbitdaMediaPct().setScale(1, RoundingMode.HALF_EVEN), "10.9");
         assertRs(res.solvenciaBancaria().margemLiquidaMediaPct().setScale(1, RoundingMode.HALF_EVEN), "6.6");
 
@@ -453,10 +453,10 @@ public class DutyCharqueGoldenMasterTest {
             "receita_-10pct", "capex_+15pct", "mp_+10pct", "rampup_atrasado");
 
         Object[][] esperado = {
-            // nome, vpl_liquido_rs, tir_pct, payback_descontado_anos, viavel
-            {"receita_-10pct", "-257129.00", "-12.52", "6.00", false},
+            // nome, vpl_liquido_rs, tir_pct, payback_descontado_anos (null = não recupera, BL-06), viavel
+            {"receita_-10pct", "-257129.00", "-12.52", null, false},
             {"capex_+15pct",   "358127.13",  "36.53",  "3.30", true},
-            {"mp_+10pct",      "-114948.56", "2.32",   "6.00", false},
+            {"mp_+10pct",      "-114948.56", "2.32",   null, false},
             {"rampup_atrasado","104418.73",  "18.95",  "5.18", true},
         };
         for (Object[] e : esperado) {
@@ -465,7 +465,11 @@ public class DutyCharqueGoldenMasterTest {
             FcoKpiDtos.CenarioEstresseDto c = (FcoKpiDtos.CenarioEstresseDto) cenario;
             assertRs(c.vplLiquidoRs(), (String) e[1]);
             assertRs(c.tirPct(), (String) e[2]);
-            assertRs(c.paybackDescontadoAnos(), (String) e[3]);
+            if (e[3] == null) {
+                assertThat(c.paybackDescontadoAnos()).as("%s payback", e[0]).isNull();
+            } else {
+                assertRs(c.paybackDescontadoAnos(), (String) e[3]);
+            }
             assertThat(c.viavel()).as("%s viavel", e[0]).isEqualTo(e[4]);
         }
 
@@ -584,5 +588,77 @@ public class DutyCharqueGoldenMasterTest {
         // Consultivo: DRE/VPL do baseline não podem mudar
         assertThat(st.vplLiquido()).isEqualByComparingTo(base.vplLiquido());
         assertThat(st.deducoesSobreVendas()).isEqualTo(base.deducoesSobreVendas());
+    }
+
+    @Test
+    @DisplayName("BL-01: csllEmCaixa=true estorna CSLL na autogeração e difere +1 ano sem dupla contagem")
+    void bl01CsllEmCaixaSemDuplaContagem() {
+        FcoCalculationResult base = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
+        FcoCalculationResult opt = engine.calculate(withOverrides(Map.of("csllEmCaixa", true)));
+
+        // DRE e provisão CSLL inalteradas
+        assertThat(opt.provisaoCsll()).isEqualTo(base.provisaoCsll());
+        assertThat(opt.lucroLiquidoFinal()).isEqualTo(base.lucroLiquidoFinal());
+
+        // Autogeração sobe exatamente pela CSLL do ano t; saldo líquido varia +csll[t] - csll_pago[t]
+        for (int i = 0; i < 6; i++) {
+            BigDecimal csllT = base.provisaoCsll().get(i);
+            BigDecimal csllPagoT = (i == 0) ? BigDecimal.ZERO : base.provisaoCsll().get(i - 1);
+            BigDecimal deltaAutog = opt.autogeracaoCaixa().get(i).subtract(base.autogeracaoCaixa().get(i));
+            BigDecimal deltaSaldo = opt.saldoLiquidoCaixa().get(i).subtract(base.saldoLiquidoCaixa().get(i));
+            assertThat(deltaAutog.subtract(csllT).abs()).isLessThanOrEqualTo(new BigDecimal("0.02"));
+            assertThat(deltaSaldo.subtract(csllT.subtract(csllPagoT)).abs()).isLessThanOrEqualTo(new BigDecimal("0.02"));
+        }
+
+        // Diferimento de 1 ano melhora VPL frente à convenção de competência no próprio ano
+        assertThat(opt.vplLiquido()).isGreaterThan(base.vplLiquido());
+    }
+
+    @Test
+    @DisplayName("BL-04: dre_detalhada expõe ebit_lajir_rs e ebitda_lajida_real_rs (EBIT + depreciação)")
+    void bl04DreExpoeEbitEEbitdaReal() {
+        FcoCalculationResult base = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
+        FcoKpiDtos.DreDetalhadaDto dre = base.dreDetalhada();
+
+        // Compatibilidade Golden Master preservada em ebitda_lajida_rs (= EBIT)
+        assertRs(dre.ebitdaLajidaRs().get(0), "212090.98");
+        assertRs(dre.ebitLajirRs().get(0), "212090.98");
+        // Canônico Python: soma sem arredondar (212090.98400… + 14037.6244 = 226128.6084) e só então mq(x, 2)
+        assertRs(dre.ebitdaLajidaRealRs().get(0), "226128.61");
+        for (int i = 0; i < 6; i++) {
+            BigDecimal esperado = dre.ebitLajirRs().get(i).add(dre.depreciacaoFiscalRs().get(i));
+            assertThat(dre.ebitdaLajidaRealRs().get(i).subtract(esperado).abs())
+                .isLessThanOrEqualTo(new BigDecimal("0.02"));
+        }
+    }
+
+    @Test
+    @DisplayName("BL-06: horizonte > 6 anos (8 anos) não dispara IndexOutOfBounds e zera amortização após quitação")
+    void bl06Horizonte8AnosSemCrashEAmortizacaoLimitada() {
+        List<BigDecimal> curva8 = List.of(
+            new BigDecimal("0.50"), new BigDecimal("0.60"), new BigDecimal("0.70"),
+            new BigDecimal("0.80"), new BigDecimal("0.90"), new BigDecimal("0.90"),
+            new BigDecimal("0.90"), new BigDecimal("0.90")
+        );
+        FcoCalculationResult res = engine.calculate(withOverrides(Map.of("curvaOcupacaoCapacidade", curva8)));
+        assertThat(res.cronogramaDivida()).hasSize(8);
+        assertThat(res.cronogramaDivida().get(6).amortizacaoPrincipalRs()).isEqualByComparingTo("0.00");
+        assertThat(res.cronogramaDivida().get(7).amortizacaoPrincipalRs()).isEqualByComparingTo("0.00");
+        assertThat(res.cronogramaDivida().get(7).saldoDevedorFinalRs()).isEqualByComparingTo("0.00");
+        BigDecimal totalAmort = res.cronogramaDivida().stream()
+            .map(FcoKpiDtos.CronogramaDividaAnoDto::amortizacaoPrincipalRs)
+            .reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertThat(totalAmort.subtract(res.financiamentoFcoTotal()).abs())
+            .isLessThanOrEqualTo(new BigDecimal("0.05"));
+    }
+
+    @Test
+    @DisplayName("BL-06: payback descontado retorna null (INDEFINIDO) quando investimento não se recupera")
+    void bl06PaybackNullQuandoNaoRecupera() {
+        FcoCalculationResult res = engine.calculate(
+            withOverrides(Map.of("precoVendaPrincipalKg", new BigDecimal("0.50")))
+        );
+        assertThat(res.indicadoresViabilidade().paybackDescontadoAnos()).isNull();
+        assertThat(res.indicadoresViabilidade().paybackDescontadoMeses()).isNull();
     }
 }

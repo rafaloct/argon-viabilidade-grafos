@@ -297,13 +297,19 @@ typedef Fonte = ({
   String datas,
 });
 
-/// Fontes pedidas para o Radar que o servidor ainda não lê.
+/// Fontes que só aparecem com dado quando o servidor as liga.
 const naoLigadas = [
   ('Obrasgov', 'Obras públicas.'),
   ('Siconfi', 'Contas da prefeitura.'),
   ('CAPAG', 'Nota de crédito da prefeitura.'),
   ('MapBiomas', 'Uso da terra e desmatamento.'),
+  ('IBAMA', 'Embargos, por município.'),
   ('INPE', 'Queimadas e desmatamento.'),
+  ('ICMBio', 'Unidades de conservação federais.'),
+  ('FUNAI', 'Terras indígenas.'),
+  ('INCRA', 'Assentamentos.'),
+  ('Receita Federal', 'Empresas ativas, por município.'),
+  ('BNDES', 'Desembolsos, por município.'),
   (
     'ANA',
     'Água. O app só cita a outorga da ANA entre os documentos a conferir.',
@@ -381,15 +387,16 @@ List<Fonte> fontesDoApp(
     (
       nome: 'PNCP',
       mostra:
-          'Custos de equipamento de referência. As compras abertas ainda não '
-          'estão no app.',
+          'Custos de equipamento de referência. As compras abertas ficam só na '
+          'tela da equipe, quando ligadas.',
       situacao: SituacaoFonte.gravada,
       datas: 'Não é leitura ao vivo.',
     ),
     (
       nome: 'CODEVASF',
       mostra:
-          'Citada em um programa do cadastro. As obras ainda não estão no app.',
+          'Citada em um programa do cadastro. As obras ficam só na tela da '
+          'equipe, quando ligadas.',
       situacao: SituacaoFonte.gravada,
       datas: 'Não é leitura ao vivo.',
     ),
@@ -406,7 +413,7 @@ List<Fonte> fontesDoApp(
           nome: nome,
           mostra: mostra,
           situacao: SituacaoFonte.naoLigada,
-          datas: 'O Radar ainda não lê esta fonte.',
+          datas: 'Não ligada neste servidor. Nenhum número dela aparece.',
         ),
   ];
 }

@@ -251,12 +251,24 @@ def calcular_altman_z2_projeto(
         faltantes.append("dre_detalhada.lucro_liquido_rs")
     x2 = lucros_acum / ativo_f
 
-    # X3 — EBIT/Ativo: EBITDA − depreciação fiscal no ano de estabilização.
+    # X3 — EBIT/Ativo: BL-04 — no motor, `ebitda_lajida_rs` já é líquido de
+    # depreciação (= EBIT/LAJIR, pois CPV inclui depreciação). Só subtraímos
+    # `dep` se `ebitda_lajida_rs` coincidir explicitamente com `ebitda_lajida_real_rs`
+    # (EBITDA verdadeiro), evitando dupla subtração da depreciação.
     ebitda = _serie_ultimo(dre.get("ebitda_lajida_rs"))
+    ebit_explicito = _serie_ultimo(dre.get("ebit_lajir_rs"))
+    ebitda_real = _serie_ultimo(dre.get("ebitda_lajida_real_rs"))
     dep = _serie_ultimo(dre.get("depreciacao_fiscal_rs")) or 0.0
     ebit: Optional[float] = None
     if ebitda is not None:
-        ebit = ebitda - dep
+        if ebitda_real is not None and dep > 0.01 and abs(ebitda - ebitda_real) < 0.05:
+            ebit = ebitda - dep
+        else:
+            ebit = ebitda
+    elif ebit_explicito is not None:
+        ebit = ebit_explicito
+    elif ebitda_real is not None:
+        ebit = ebitda_real - dep
     else:
         faltantes.append("dre_detalhada.ebitda_lajida_rs")
     x3 = (ebit / ativo_f) if ebit is not None else None

@@ -122,12 +122,17 @@ def test_foto_sem_link_externo_com_reserva_e_carga_preguicosa():
     assert "camara.leg.br/internet" not in HTML
 
 
-def test_foto_no_cartao_no_painel_e_no_mapa():
-    for funcao in ("_oppCardHTML", "openAutorDrill", "_marcaPessoa", "renderTabelaAutores"):
+def test_foto_no_cartao_e_no_painel_e_so_numero_no_mapa():
+    for funcao in ("_oppCardHTML", "openAutorDrill", "renderTabelaAutores"):
         corpo = HTML.split(f"function {funcao}(", 1)[1].split("\n    }\n", 1)[0]
         assert "_avatarHTML(" in corpo or "_autoriaHTML(" in corpo, funcao
     ficha = HTML.split("async function openMunicipalityOpportunities(", 1)[1].split("\n    }\n", 1)[0]
     assert "_oppCardHTML(" in ficha
+    # No território, rosto sugere presença física: o marcador é o número de emendas.
+    for funcao in ("_porMarca", "desenharMarcas"):
+        corpo = HTML.split(f"function {funcao}(", 1)[1].split("\n    }\n", 1)[0]
+        assert "avatar" not in corpo.lower() and "_iniciais" not in corpo, funcao
+    assert "Foto oficial ou iniciais" not in HTML
 
 
 def _node(codigo: str) -> str:

@@ -124,7 +124,9 @@ class _TrilhaPageState extends State<TrilhaPage> {
   Motor get _motor => widget.motor;
   final _formulario = Formulario();
   final _formularioKey = GlobalKey<FormularioViewState>();
+  final _premissasKey = GlobalKey();
   final _resultadoKey = GlobalKey();
+  final _memorialKey = GlobalKey();
 
   List<Map<String, dynamic>> _modelos = const [];
   var _temConab = false;
@@ -132,6 +134,9 @@ class _TrilhaPageState extends State<TrilhaPage> {
   Map<String, dynamic>? _previa;
   String? _erro;
   bool _calculando = false;
+
+  /// Passo ativo do trilho (0 = Dados, 1 = Análises, 2 = Memorial com hash).
+  int _passoAtivo = 0;
 
   /// As premissas mudaram depois do último cálculo.
   bool _desatualizado = false;
@@ -175,6 +180,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
     setState(() {
       _erro = null;
       _desatualizado = _calculo != null;
+      _passoAtivo = 0;
     });
     _espera?.cancel();
     _espera = Timer(const Duration(milliseconds: 700), _atualizarPrevia);
@@ -213,13 +219,15 @@ class _TrilhaPageState extends State<TrilhaPage> {
       final r = await _motor.calcular('/projects/evaluate', insumos);
       if (!mounted || n != _pedidoCalculo) return;
       _pedidoPrevia++;
+      final mudouEnquantoCalculava =
+          jsonEncode(insumos) != jsonEncode(_formulario.insumos());
       setState(() {
         _calculo = Calculo(insumos, r);
         _previa = r;
         _calculando = false;
         // Campo alterado enquanto o servidor calculava.
-        _desatualizado =
-            jsonEncode(insumos) != jsonEncode(_formulario.insumos());
+        _desatualizado = mudouEnquantoCalculava;
+        _passoAtivo = mudouEnquantoCalculava ? 0 : 1;
       });
       if (rolar) _mostrarResultado();
     } on Object catch (e) {
@@ -232,15 +240,31 @@ class _TrilhaPageState extends State<TrilhaPage> {
     }
   }
 
-  void _mostrarResultado() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    final alvo = _resultadoKey.currentContext;
-    if (alvo != null) {
-      Scrollable.ensureVisible(
-        alvo,
-        duration: const Duration(milliseconds: 250),
-      );
+  void _rolarPara(GlobalKey chave) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final alvo = chave.currentContext;
+        if (alvo != null) {
+          Scrollable.ensureVisible(
+            alvo,
+            duration: const Duration(milliseconds: 250),
+          );
+        }
+      });
+
+  void _mostrarResultado() => _rolarPara(_resultadoKey);
+
+  void _irParaPasso(int passo) {
+    if (passo > 0 && _calculo == null) return;
+    setState(() => _passoAtivo = passo);
+    switch (passo) {
+      case 0:
+        _rolarPara(_premissasKey);
+      case 1:
+        _rolarPara(_resultadoKey);
+      case 2:
+        _rolarPara(_memorialKey);
     }
-  });
+  }
 
   Future<void> _aplicarCenario(Cenario c) async {
     _formulario.aplicarCenario(
@@ -284,7 +308,10 @@ class _TrilhaPageState extends State<TrilhaPage> {
                         child: _passos(),
                       ),
                       const SizedBox(height: 28),
-                      _premissas(estreito),
+                      KeyedSubtree(
+                        key: _premissasKey,
+                        child: _premissas(estreito),
+                      ),
                       if (_desatualizado && _calculo != null)
                         const BlocosView([
                           Paragrafo(
@@ -305,7 +332,11 @@ class _TrilhaPageState extends State<TrilhaPage> {
                           estreito: estreito,
                         ),
                       ),
-                      if (_calculo case final c?) _memorial(c, estreito),
+                      if (_calculo case final c?)
+                        KeyedSubtree(
+                          key: _memorialKey,
+                          child: _memorial(c, estreito),
+                        ),
                       _rodape(),
                     ],
                   ),
@@ -396,50 +427,68 @@ class _TrilhaPageState extends State<TrilhaPage> {
     );
   }
 
-  /// Trilho de progresso: antes do cálculo o passo 1 está ativo; depois, os
-  /// dois primeiros ficam concluídos e o memorial é o passo ativo.
+  /// Trilho de progresso: acompanha o passo ativo da jornada (Dados do projeto
+  /// → Análises → Memorial com hash). Após o cálculo, Análises (passo 2) fica
+  /// ativo e os três passos tornam-se navegáveis.
   Widget _passos() {
     const rotulos = ['Dados do projeto', 'Análises', 'Memorial com hash'];
-    final ativo = _calculo == null ? 0 : 2;
+    final ativo = _calculo == null
+        ? 0
+        : _passoAtivo.clamp(0, rotulos.length - 1);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (i, rotulo) in rotulos.indexed) ...[
           if (i > 0) const SizedBox(width: 10),
           Expanded(
-            child: Semantics(
-              label:
-                  'Passo ${i + 1} de ${rotulos.length}: $rotulo, '
-                  '${i < ativo
-                      ? 'feito'
-                      : i == ativo
-                      ? 'atual'
-                      : 'a seguir'}',
-              excludeSemantics: true,
-              child: Container(
-                padding: const EdgeInsets.only(top: 8),
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(
-                      color: i < ativo
-                          ? Cerrado.floresta
-                          : i == ativo
-                          ? Cerrado.vereda
-                          : Cerrado.contorno,
-                      width: 4,
+            child: Builder(
+              builder: (_) {
+                final habilitado = i == 0 || _calculo != null;
+                final estado = i < ativo
+                    ? 'feito'
+                    : i == ativo
+                    ? 'atual'
+                    : 'a seguir';
+                return Semantics(
+                  button: habilitado,
+                  selected: i == ativo,
+                  onTap: habilitado ? () => _irParaPasso(i) : null,
+                  label:
+                      'Passo ${i + 1} de ${rotulos.length}: $rotulo, $estado',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: habilitado ? () => _irParaPasso(i) : null,
+                    borderRadius: Raio.m,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      padding: const EdgeInsets.only(top: 8, bottom: 4),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(
+                            color: i < ativo
+                                ? Cerrado.floresta
+                                : i == ativo
+                                ? Cerrado.vereda
+                                : Cerrado.contorno,
+                            width: 4,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        '${i + 1}. $rotulo',
+                        style: sans(
+                          13,
+                          altura: 1.35,
+                          peso: i == ativo ? FontWeight.w700 : FontWeight.w600,
+                          cor: i == ativo
+                              ? Cerrado.vereda
+                              : Cerrado.textoApagado,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                child: Text(
-                  '${i + 1}. $rotulo',
-                  style: sans(
-                    13,
-                    altura: 1.35,
-                    peso: i == ativo ? FontWeight.w700 : FontWeight.w600,
-                    cor: i == ativo ? Cerrado.vereda : Cerrado.textoApagado,
-                  ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ],
