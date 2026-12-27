@@ -115,7 +115,12 @@ const camadasBarra = [
 ];
 
 class PinturaMapa {
-  const PinturaMapa(this.cores, this.legenda, this.explicacao);
+  const PinturaMapa(
+    this.cores,
+    this.legenda,
+    this.explicacao, {
+    this.nota = '',
+  });
 
   factory PinturaMapa.camada({
     required String camada,
@@ -125,6 +130,7 @@ class PinturaMapa {
     required Investimento inv,
     int noEstado = 0,
     Set<String>? nomes,
+    bool daBase = false,
   }) {
     // Da pergunta: quem ela alcança, contando o que vale no estado todo.
     int alcance(Map<String, dynamic> m) {
@@ -203,7 +209,11 @@ class PinturaMapa {
       },
       switch (camada) {
         'investimento' =>
-          porValor
+          daBase
+              ? '${porValor ? 'Cor: valor das emendas em cada município.' : 'Cor: quantas emendas cada município tem.'} '
+                    'Conta todas as emendas da base, sem os filtros, porque '
+                    'esta lista não tem emendas.'
+              : porValor
               ? 'Cor: valor das emendas da lista em cada município.'
               : 'Cor: quantas emendas da lista cada município tem.',
         'alcance' => 'Cor: onde vale o que está na lista.',
@@ -218,6 +228,7 @@ class PinturaMapa {
           'Cor: quantas oportunidades da lista citam o município. '
               'As que valem para todo o Tocantins não entram.',
       },
+      nota: daBase && camada == 'investimento' ? 'Emendas de toda a base' : '',
     );
   }
 
@@ -225,6 +236,9 @@ class PinturaMapa {
   final Map<String, Color> cores;
   final List<(String, Color)> legenda;
   final String explicacao;
+
+  /// O que a régua precisa dizer junto das cores.
+  final String nota;
 }
 
 class MapaTocantins extends StatefulWidget {
@@ -479,18 +493,26 @@ class _TerritorioPainter extends CustomPainter {
 /// Régua de cor com os dois extremos escritos; a legenda completa fica no
 /// painel, em texto.
 class ReguaLuz extends StatelessWidget {
-  const ReguaLuz(this.legenda, {super.key});
+  const ReguaLuz(this.legenda, {super.key, this.nota = ''});
 
   final List<(String, Color)> legenda;
+  final String nota;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Legenda das cores: ${legenda.map((l) => l.$1).join('; ')}',
+    label:
+        'Legenda das cores: '
+        '${[if (nota.isNotEmpty) nota, ...legenda.map((l) => l.$1)].join('; ')}',
     excludeSemantics: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (nota.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(nota, style: rotulo(cor: Cerrado.textoApagado)),
+          ),
         Row(
           children: [
             for (final (_, cor) in legenda)

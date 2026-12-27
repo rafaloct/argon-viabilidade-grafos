@@ -2002,13 +2002,11 @@
       display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0; border: 0;
       border-radius: 50%; background: none; font: 700 0.95rem var(--font-sans); cursor: pointer;
     }
-    .marca-foto .avatar { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--vereda-escura); }
     .marca-grupo > span {
       display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%;
       background: var(--vereda-escura); color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent-capim-dourado);
       font-variant-numeric: tabular-nums;
     }
-    .marca-fechar .ico { width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: #fff; color: var(--text); box-shadow: 0 0 0 1px var(--border-strong); }
     .marca:hover, .marca:focus-visible { filter: brightness(1.06); }
     .maplibregl-marker:hover, .maplibregl-marker:focus-within { z-index: 5; }
     @media (max-width: 767px) {
@@ -4180,7 +4178,7 @@
                   <button type="button" class="dto-map-layer-btn" data-layer="codevasf" id="camadaCodevasf" aria-pressed="false" hidden onclick="setTerritorialMapLayer('codevasf')">Obras da CODEVASF</button>
                 </div>
                 <div class="dto-map-acoes">
-                  <label class="liga"><input type="checkbox" id="mapMarcasToggle" checked onchange="alternarMarcas(this.checked)"> Mostrar autores das emendas</label>
+                  <label class="liga"><input type="checkbox" id="mapMarcasToggle" checked onchange="alternarMarcas(this.checked)"> Mostrar número de emendas</label>
                   <button type="button" class="btn-texto" id="btnMapResetView" onclick="resetTerritorialMapView()">Ver TO inteiro</button>
                 </div>
               </div>
@@ -4190,9 +4188,8 @@
               </div>
               <div id="mapLegend" class="dto-map-legend" role="group" aria-label="Legenda das cores do mapa"></div>
               <div id="mapLegendAutores" class="dto-map-legend" role="group" aria-label="Legenda dos marcadores">
-                <span class="dto-map-legend-item"><span class="leg-marca" aria-hidden="true">AB</span><span>Foto oficial ou iniciais: autor de emenda registrada para o município</span></span>
-                <span class="dto-map-legend-item"><span class="leg-marca leg-grupo" aria-hidden="true">3</span><span>Número: marcadores juntos. Clique para aproximar ou abrir</span></span>
-                <span>O marcador mostra investimento registrado na base, não a presença física da pessoa.</span>
+                <span class="dto-map-legend-item"><span class="leg-marca leg-grupo" aria-hidden="true">3</span><span>Emendas com autor no município, ou em municípios vizinhos somados. Clique para abrir ou aproximar</span></span>
+                <span>O marcador mostra investimento registrado na base, não a presença física da pessoa. Quem indicou está na ficha do município e na lista de autores. Emenda impedida não entra no número.</span>
               </div>
               <div class="dto-map-caption">
                 <span>Malha oficial IBGE Malhas v3 (UF 17) · Toque/clique no município; use pinça (2 dedos) para zoom no celular.</span>
@@ -10627,6 +10624,14 @@
     }
 
     const _oppPorId = {};
+    // De onde é o valor escrito à mão; vazio na leitura automática.
+    function _oppValorTexto(o) {
+      if (!(Number(o.valor_global) > 0)) return 'Valor não informado na fonte';
+      const a = o.valor_alcance || {};
+      const v = _OPP_BRL_FMT.format(o.valor_global);
+      if (a.confirmado === false) return `A confirmar. ${a.aviso} O cadastro cita ${v}.`;
+      return a.abrangencia ? `${v}, ${a.abrangencia}. ${a.aviso}` : v;
+    }
     function _oppCardHTML(o, noPainel) {
       _oppPorId[o.id] = o;
       const temValor = typeof o.valor_global === 'number' && Number.isFinite(o.valor_global) && o.valor_global > 0;
@@ -10655,7 +10660,7 @@
           <h4>${o.titulo}</h4>
           <div class="opp-cat">${[o.categoria, selo].filter(Boolean).join(' · ')}</div>
           <dl class="opp-facts">
-            <div class="opp-valor ${temValor ? '' : 'opp-valor--sem'}"><dt>Valor global</dt><dd>${temValor ? _OPP_BRL_FMT.format(o.valor_global) : 'Valor não informado na fonte'}</dd></div>
+            <div class="opp-valor ${temValor ? '' : 'opp-valor--sem'}"><dt>Valor global</dt><dd>${_oppValorTexto(o)}</dd></div>
             <div><dt>Prazo</dt><dd>${o.prazo_submissao || 'Não informado'}</dd></div>
             <div><dt>Onde</dt><dd>${onde}</dd></div>
           </dl>
@@ -10870,7 +10875,7 @@
     }
 
     // ==========================================
-    // AUTORES DE EMENDA: FOTO OFICIAL, MARCADORES NO MAPA E LISTA
+    // AUTORES DE EMENDA: FOTO OFICIAL NA FICHA E NA LISTA; NO MAPA, SÓ O NÚMERO
     // ==========================================
     // Nome no cadastro da Câmara -> id do arquivo. Fonte, licença e SHA-256 de
     // cada foto ficam em apps/desenvolve_to_flutter/lib/analises/parlamentares.dart;
@@ -10981,7 +10986,6 @@
     const _MARCA = 48;
     let _marcas = [];
     let _marcasLigadas = true;
-    let _marcaAberta = null; // município cujo grupo está aberto em roda
 
     // Junta o que se encosta na tela. Pontos: [{x, y, itens}].
     function agruparMarcas(pontos, distancia) {
@@ -11004,13 +11008,13 @@
       }
     }
 
-    function _porMarca(lngLat, conteudo, classe, rotulo, dica, acao, deslocar) {
+    function _porMarca(lngLat, numero, rotulo, dica, acao) {
       const el = document.createElement('div');
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'marca ' + classe;
+      b.className = 'marca marca-grupo';
       b.setAttribute('aria-label', rotulo);
-      b.innerHTML = conteudo;
+      b.innerHTML = html`<span aria-hidden="true">${numero}</span>`;
       const mostrar = () => {
         const s = document.getElementById('toMapContainer').getBoundingClientRect();
         const r = b.getBoundingClientRect();
@@ -11022,20 +11026,11 @@
       b.addEventListener('blur', _hideMapTooltip);
       b.addEventListener('click', e => { e.stopPropagation(); _hideMapTooltip(); acao(b); });
       el.appendChild(b);
-      _marcas.push(new maplibregl.Marker({ element: el, offset: deslocar || [0, 0] }).setLngLat(lngLat).addTo(_toMap));
+      _marcas.push(new maplibregl.Marker({ element: el }).setLngLat(lngLat).addTo(_toMap));
       el.removeAttribute('aria-label');
       el.removeAttribute('role');
       el.removeAttribute('tabindex');
       return b;
-    }
-
-    function _marcaPessoa(p, lngLat, deslocar) {
-      const q = _pessoaAutor(p.autor);
-      const resumo = `${_brlInteiro(p.valor)} em ${_nEmendas(p.n)}`;
-      return _porMarca(lngLat, _avatarHTML(p.autor, 42, true), 'marca-foto',
-        `${q.nome}, ${q.cargo}, ${p.municipio}: ${resumo}. Abrir detalhes`,
-        html`<div class="dto-map-tooltip-title">${q.nome}</div><div class="dto-map-tooltip-meta">${q.cargo}</div><div class="dto-map-tooltip-meta"><strong>${p.municipio}</strong>: ${resumo}</div>`,
-        () => openAutorDrill(p.autor, p.municipio), deslocar);
     }
 
     function _coordMun(mk) {
@@ -11053,50 +11048,28 @@
       });
       const porMun = {};
       visiveis.forEach(p => { (porMun[p.mk] = porMun[p.mk] || []).push(p); });
-      const roda = _marcaAberta && porMun[_marcaAberta];
-      if (roda) delete porMun[_marcaAberta];
       const pontos = Object.keys(porMun).map(mk => {
         const q = _toMap.project(_coordMun(mk));
-        return { x: q.x, y: q.y, itens: porMun[mk] };
+        return { x: q.x, y: q.y, itens: [porMun[mk]] };
       });
-      const grupos = agruparMarcas(pontos, _MARCA).sort((a, b) => a.y - b.y || a.x - b.x);
-      let raio = 0, centro = null;
-      if (roda) {
-        raio = Math.max(_MARCA + 4, roda.length * (_MARCA + 4) / (2 * Math.PI));
-        centro = _toMap.project(_coordMun(_marcaAberta));
-      }
       const tela = _toMap.getContainer();
-      grupos.forEach(g => {
+      agruparMarcas(pontos, _MARCA).sort((a, b) => a.y - b.y || a.x - b.x).forEach(g => {
         if (g.x < 0 || g.y < 0 || g.x > tela.clientWidth || g.y > tela.clientHeight) return;
-        // Com a roda aberta, o que ficaria embaixo dela some até recolher.
-        if (centro && Math.hypot(g.x - centro.x, g.y - centro.y) < raio + _MARCA) return;
-        const lngLat = _toMap.unproject([g.x, g.y]);
-        if (g.itens.length === 1) { _marcaPessoa(g.itens[0], lngLat); return; }
-        const muns = Array.from(new Set(g.itens.map(p => p.mk)));
-        const autores = new Set(g.itens.map(p => p.autor)).size;
-        const valor = g.itens.reduce((t, p) => t + p.valor, 0);
-        const n = g.itens.reduce((t, p) => t + p.n, 0);
-        const onde = muns.length === 1 ? g.itens[0].municipio : `${muns.length} municípios`;
+        const pares = g.itens.flat();
+        const muns = g.itens.map(m => m[0].mk);
+        const n = pares.reduce((t, p) => t + p.n, 0);
+        const valor = pares.reduce((t, p) => t + p.valor, 0);
+        const autores = new Set(pares.map(p => p.autor)).size;
+        const um = muns.length === 1;
+        const onde = um ? pares[0].municipio : `${muns.length} municípios`;
+        const resumo = `${_nEmendas(n)}, ${valor > 0 ? _brlInteiro(valor) : 'valor não informado'}`;
         const quem = `${autores} ${autores === 1 ? 'autor' : 'autores'}`;
-        _porMarca(lngLat, html`<span aria-hidden="true">${g.itens.length}</span>`, 'marca-grupo',
-          `Grupo de ${g.itens.length} marcadores: ${quem}, ${onde}, ${_brlInteiro(valor)} em ${_nEmendas(n)}. Abrir o grupo`,
-          html`<div class="dto-map-tooltip-title">${quem}, ${onde}</div><div class="dto-map-tooltip-meta">${_brlInteiro(valor)} em ${_nEmendas(n)}</div><div class="dto-map-tooltip-meta">${muns.length > 1 ? 'Clique para aproximar' : 'Clique para abrir o grupo'}</div>`,
-          () => _abrirGrupo(muns));
+        const acao = um ? 'Abrir a ficha' : 'Aproximar';
+        _porMarca(_toMap.unproject([g.x, g.y]), n, `${onde}: ${resumo}, de ${quem}. ${acao}`,
+          html`<div class="dto-map-tooltip-title">${onde}</div><div class="dto-map-tooltip-meta">${resumo}</div><div class="dto-map-tooltip-meta">${quem}. Clique para ${um ? 'abrir a ficha' : 'aproximar'}</div>`,
+          () => um ? openMunicipalityOpportunities(pares[0].municipio) : _abrirGrupo(muns));
       });
-      if (roda) {
-        const lngLat = _coordMun(_marcaAberta);
-        const nome = roda[0].municipio;
-        const fechar = _porMarca(lngLat, dtoIco('x').v, 'marca-fechar', `Recolher os ${roda.length} autores de ${nome}`,
-          html`<div class="dto-map-tooltip-title">${nome}</div><div class="dto-map-tooltip-meta">Recolher o grupo</div>`, () => recolherMarcas());
-        roda.sort((a, b) => b.valor - a.valor).forEach((p, i) => {
-          const a = -Math.PI / 2 + i * 2 * Math.PI / roda.length;
-          const b = _marcaPessoa(p, lngLat, [Math.cos(a) * raio, Math.sin(a) * raio]);
-          if (focar && i === 0) b.focus({ preventScroll: true });
-        });
-        if (focar && !roda.length) fechar.focus({ preventScroll: true });
-      } else if (focar && _marcas.length) {
-        _marcas[0].getElement().querySelector('button').focus({ preventScroll: true });
-      }
+      if (focar && _marcas.length) _marcas[0].getElement().querySelector('button').focus({ preventScroll: true });
     }
 
     function _aoPararMapa(fazer) {
@@ -11109,30 +11082,15 @@
 
     function _abrirGrupo(muns) {
       _toVistaInteira = false;
-      if (muns.length === 1) {
-        _marcaAberta = muns[0];
-        _aoPararMapa(() => desenharMarcas(true));
-        _toMap.easeTo({ center: _coordMun(muns[0]), duration: 250 });
-        return;
-      }
       const c = muns.map(_coordMun);
       const xs = c.map(p => p[0]), ys = c.map(p => p[1]);
-      _marcaAberta = null;
       _aoPararMapa(() => desenharMarcas(true));
       _toMap.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]],
         { padding: 62, maxZoom: 11, duration: 350 });
     }
 
-    function recolherMarcas() {
-      if (!_marcaAberta) return false;
-      _marcaAberta = null;
-      desenharMarcas(true);
-      return true;
-    }
-
     function alternarMarcas(ligar) {
       _marcasLigadas = ligar;
-      _marcaAberta = null;
       desenharMarcas();
       document.getElementById('mapLegendAutores').hidden = !ligar;
     }
@@ -11658,7 +11616,7 @@
         inv && inv.n ? 'Confirme no Transferegov a situação de cada emenda: emenda indicada não é emenda paga.' : '',
         'Monte o projeto no Desenvolve TO e envie pelo canal do órgão ou do banco.',
       ].filter(Boolean);
-      const linhasOpp = validas.slice(0, 5).map(o => html`<tr><th scope="row">${_resumir(o.titulo, 100)}</th><td>${Number(o.valor_global) > 0 ? _brlInteiro(o.valor_global) : 'não informado'}</td><td>${o.prazo_submissao || 'não informado'}</td></tr>`).join('');
+      const linhasOpp = validas.slice(0, 5).map(o => html`<tr><th scope="row">${_resumir(o.titulo, 100)}</th><td>${Number(o.valor_global) > 0 ? _oppValorTexto(o) : 'não informado'}</td><td>${o.prazo_submissao || 'não informado'}</td></tr>`).join('');
       return _imprimirFolha(`${mun.nome} / TO`, `Região ${mun.regiao}`,
         _folhaSec('Conclusão', html`<p class="folha-conclusao">${conclusao}</p>`)
         + _folhaSec('Números', _folhaFatos([
@@ -11699,7 +11657,7 @@
       return _imprimirFolha(o.titulo, [o.categoria, o.orgao_concessor].filter(Boolean).join(' · '),
         _folhaSec('Conclusão', html`<p class="folha-conclusao">${conclusao}</p>`)
         + _folhaSec('Números', _folhaFatos([
-          [grupo === 'diario' ? 'Valor citado no texto' : 'Valor global', temValor ? _OPP_BRL_FMT.format(o.valor_global) : 'Valor não informado na fonte'],
+          [grupo === 'diario' ? 'Valor citado no texto' : 'Valor global', _oppValorTexto(o)],
           ['Investimento', Number(d.valor_investimento) > 0 ? _OPP_BRL_FMT.format(d.valor_investimento) : ''],
           ['Custeio', Number(d.valor_custeio) > 0 ? _OPP_BRL_FMT.format(d.valor_custeio) : ''],
           ['Contrapartida mínima', Number(o.contrapartida_minima_pct) > 0 ? `${fmtNum(o.contrapartida_minima_pct, 0)}%` : 'Sem registro na base'],
@@ -11779,7 +11737,7 @@
         if (e.key === 'Escape') {
           const drawer = document.getElementById('munDetailDrawer');
           if (drawer && drawer.style.display !== 'none') closeMunDrawer();
-          else if (!recolherMarcas()) _hideMapTooltip();
+          else _hideMapTooltip();
         }
       });
       window.addEventListener('beforeprint', _prepararImpressao);

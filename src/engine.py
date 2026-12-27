@@ -1127,9 +1127,10 @@ class FinancialViabilityDAG:
         juros_fin[1] = taxa_juros_efetiva_aa * saldo_devedor[0]
         saldo_devedor[1] = saldo_devedor[0] - amortizacao[1]
 
-        # Anos 3 a 6 amortizam o investimento fixo em 4 parcelas anuais iguais (48 meses)
+        # Anos 3 a 6 amortizam o investimento fixo em 4 parcelas anuais iguais (48 meses);
+        # para horizontes > 6 anos (BL-06), limita ao saldo devedor remanescente (zera após quitação).
         for t in range(2, n_years):
-            amortizacao[t] = saldo_devedor[1] / 4.0
+            amortizacao[t] = min(saldo_devedor[1] / 4.0, saldo_devedor[t - 1])
             juros_fin[t] = taxa_juros_efetiva_aa * saldo_devedor[t - 1]
             saldo_devedor[t] = max(0.0, saldo_devedor[t - 1] - amortizacao[t])
 
@@ -1625,7 +1626,15 @@ class FinancialViabilityDAG:
         inv_total_empreendimento = inv_fixo_total + (var_cap_giro[0] + fin_giro_assoc) + custo_projeto_total
 
         # 5. Fluxo de Caixa, PEO, PEF, VPL e TIR (Seção 5.7 e Seção V)
-        auto_geracao_caixa = [lucro_liquido[t] + depreciacao[t] + irpj[t] for t in range(n_years)]
+        # Com csll_em_caixa=False (convenção legada/default), a CSLL já sai de
+        # caixa no próprio ano da competência (embutida em lucro_liquido).
+        # Com csll_em_caixa=True (opt-in L2), estornamos csll[t] na autogeração
+        # — espelhando irpj[t] — para que o desembolso ocorra uma única vez em
+        # pagamentos_fc com diferimento de 1 ano (csll_pago[t] = csll[t-1]).
+        auto_geracao_caixa = [
+            lucro_liquido[t] + depreciacao[t] + irpj[t] + (csll[t] if inp.csll_em_caixa else 0.0)
+            for t in range(n_years)
+        ]
         # FILA-FNO26-01: tarifas BASA (análise + avaliação de garantias) são
         # uso de capital quitado com recursos próprios no protocolo — entram
         # nos usos e elevam o aporte residual, preservando Usos == Fontes.
@@ -1638,14 +1647,11 @@ class FinancialViabilityDAG:
             for t in range(n_years)
         ]
         ir_pago = [0.0 if t == 0 else irpj[t - 1] for t in range(n_years)]
-        # L2 (auditoria científica, opt-in — vault doc 15): a planilha legada
-        # deduz a CSLL no DRE mas nunca a lança como desembolso explícito no
-        # fluxo de caixa — assimetria frente ao IRPJ, diferido 1 ano
-        # (ir_pago[t] = irpj[t-1]). Com csll_em_caixa=True, a CSLL sai de caixa
-        # com a MESMA convenção temporal do IRPJ (competência→caixa +1 ano):
+        # L2 (auditoria científica, opt-in — vault doc 15): com csll_em_caixa=True,
+        # a CSLL é estornada em auto_geracao_caixa[t] e lançada como desembolso
+        # explícito com a MESMA convenção temporal do IRPJ (competência→caixa +1 ano):
         # csll_pago[t] = csll[t-1] (ano 1 = 0; a CSLL do último ano é paga fora
-        # do horizonte, idêntico ao IRPJ). DRE e auto_geracao_caixa intactos —
-        # apenas a série de saídas (pagamentos_fc) recebe o novo lançamento.
+        # do horizonte, idêntico ao IRPJ), sem dupla contagem.
         csll_pago = [
             (csll[t - 1] if (inp.csll_em_caixa and t > 0) else 0.0)
             for t in range(n_years)
@@ -1982,7 +1988,11 @@ class FinancialViabilityDAG:
         self._add_node("inv_total_empreendimento", inv_total_empreendimento, ["inv_fixo_total", "var_cap_giro", "fin_giro_assoc", "custo_projeto_total"])
 
         # Seção 5.7 + V — Fluxo de caixa, PEO/PEF, VPL, TIR e Carta Consulta
-        self._add_node("auto_geracao_caixa", auto_geracao_caixa, ["lucro_liquido", "depreciacao", "irpj"])
+        self._add_node(
+            "auto_geracao_caixa",
+            auto_geracao_caixa,
+            ["lucro_liquido", "depreciacao", "irpj"] + (["csll"] if inp.csll_em_caixa else []),
+        )
         self._add_node("usos_totais", usos_totais, ["inv_fixo_total", "necessidades_giro", "custo_projeto_total", "tarifas_basa"])
         self._add_node("rec_terceiros_giro", rec_terceiros_giro, ["recursos_giro", "fin_giro_assoc"])
         self._add_node("aporte_proprio_total", aporte_proprio_total, ["usos_totais", "fin_total", "rec_terceiros_giro"])
@@ -2023,7 +2033,15 @@ class FinancialViabilityDAG:
         servico_divida_previa = endiv_scr["resumo"]["servico_anual_total_rs"]
         deducao_scr_ativa = bool(endiv_scr["deduzir_divida_previa_cfads"])
 
-        ebitda = [lucro_bruto[t] - (desp_comerciais[t] + desp_adm[t]) for t in range(n_years)]
+        # BL-04: cpv_total já inclui depreciacao, logo (lucro_bruto - desp_com - desp_adm)
+        # corresponde ao EBIT/LAJIR, enquanto o EBITDA/LAJIDA real soma depreciacao de volta.
+        # Mantemos a variável `ebitda` (e a chave legada `ebitda_lajida_rs`) como EBIT por
+        # compatibilidade com os testes Golden Master e o corpus Strangler até aprovação de
+        # produto para virada do default; expomos `ebit_lajir_rs` e `ebitda_lajida_real_rs`
+        # explicitamente em `dre_detalhada`.
+        ebit_lajir = [lucro_bruto[t] - (desp_comerciais[t] + desp_adm[t]) for t in range(n_years)]
+        ebitda_real = [ebit_lajir[t] + depreciacao[t] for t in range(n_years)]
+        ebitda = list(ebit_lajir)
         servico_divida = [amortizacao[t] + juros_fin[t] for t in range(n_years)]
         self._add_node("ebitda", ebitda, ["lucro_bruto", "desp_comerciais", "desp_adm"])
         self._add_node("servico_divida", servico_divida, ["amortizacao_anual", "juros_financiamento_anual"])
@@ -2167,6 +2185,7 @@ class FinancialViabilityDAG:
             tma_aa=tma,
             vpl_anual=vpl_liquido,
             tir_anual=tir_periodo_6y,
+            csll_em_caixa=inp.csll_em_caixa,
         )
         self._add_node("projecao_mensal", projecao_mensal, [
             "rob", "deducoes_vendas", "cpv_total", "ebitda",
@@ -2515,7 +2534,10 @@ class FinancialViabilityDAG:
             "custo_produtos_vendidos_rs": [mq(x, 2) for x in cpv_total],
             "lucro_bruto_rs": [mq(x, 2) for x in lucro_bruto],
             "despesas_operacionais_rs": [mq(x, 2) for x in desp_operacionais],
+            "lucro_operacional_liquido_rs": [mq(x, 2) for x in lucro_op_liquido],
+            "ebit_lajir_rs": [mq(x, 2) for x in ebit_lajir],
             "ebitda_lajida_rs": [mq(x, 2) for x in ebitda],
+            "ebitda_lajida_real_rs": [mq(x, 2) for x in ebitda_real],
             "depreciacao_fiscal_rs": [mq(x, 2) for x in depreciacao],
             "juros_financiamento_fno_rs": [mq(x, 2) for x in juros_fin],
             "csll_rs": [mq(x, 2) for x in csll],

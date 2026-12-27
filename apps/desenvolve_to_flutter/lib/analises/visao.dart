@@ -174,6 +174,12 @@ class VisaoRadar {
       ? 'alcance'
       : 'investimento';
 
+  /// Valor ou quantidade escolhidos numa lista que não tem emenda. Contar só a
+  /// lista deixaria o mapa todo sem cor.
+  bool get emendasDaBase =>
+      camadaMapa == 'investimento' &&
+      const {'procurar', 'diario'}.contains(situacaoAtiva);
+
   bool get aberta =>
       fontes ||
       municipio.isNotEmpty ||
