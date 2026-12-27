@@ -607,7 +607,7 @@ def vectors_tocantins_2045() -> dict:
 @app.get("/presets/to")
 def presets_to() -> dict:
     return {
-        "presets": presets_to_lib.PRESETS_TO,
+        "presets": presets_to_lib.com_referencias(),
         "fonte": presets_to_lib.BIBLIOTECA_VERSAO,
         # Diz à tela se vale oferecer a referência opcional, sem outro pedido.
         "referencias_conab": conab_referencias.ativa(),
