@@ -1,6 +1,8 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Radar: programa vencido sai da lista na virada do dia; fonte que falha é relida em 30 minutos, sem esperar a leitura diária.
+- Radar: Portal da Transparência fora do ar aparece como falha, não mais como "0 itens"; visitas ao mesmo tempo não disparam mais várias leituras das fontes.
 - Ficha do município: saem os preços fixos antigos com o nome da CONAB. O que é da CONAB vem só do arquivo oficial, na seção dela.
 - Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. A tela avisa que é uso interno e que falta a resposta da CONAB sobre a licença. Desligado até decisão.
 - Tela da equipe: compras públicas do Tocantins que ainda recebem proposta, lidas do PNCP, no Radar e na ficha do município. Desligada por padrão.
