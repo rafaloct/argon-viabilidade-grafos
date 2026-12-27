@@ -117,3 +117,15 @@ regime/métodos/encargos ignorados pelo DTO, horizonte >6 anos não suportado
 (IndexOutOfBounds), payback sem supressão de "não recupera" (INDEFINIDO),
 redação pré-M95 do parecer. Cada gap aparece no relatório por taxonomia e
 por kind — o gate de cutover permanece vermelho até que sejam resolvidos.
+
+## Atualização BL-06 — Guardrails aplicados e decisão arquitetural pendente
+
+Guardrails aplicados no PR-E (BL-06):
+1. **Horizonte > 6 anos (`n_years` 7–10):** Python (`src/engine.py`) e Java (`FcoCalculationEngineService.java`) agora limitam a amortização anual ao saldo devedor remanescente (`min(saldo_ano2/4, saldo_anterior)`), eliminando amortização >100% da dívida no Python e os **1.445 crashes `IndexOutOfBoundsException`** no Java.
+2. **Payback não alcançado:** Java passa a devolver `null` (`INDEFINIDO`) em `payback_descontado_anos`/`meses` quando o investimento não se recupera no horizonte (em paridade com Python).
+3. **Guarda PEO/PEF e redação M95:** divisão protegida para `mgContr == 0` e alinhamento de `parecer_solvencia_comite` ao texto M95 do Python.
+
+**Bloqueios declarados antes de qualquer cutover (decisão de arquitetura necessária):**
+- Seguem pendentes no Java Core 5 clusters funcionais do Python: `regime_consumo="iva_dual_transicao"`, `metodo_depreciacao="in1700_item"`, bônus/tarifas FNO 2026 (`aplicar_bonus_adimplencia`, `incluir_tarifas_basa`), endividamento prévio SCR (`dividas_existentes_scr`) e TMA `selic`. Decisão necessária: **portar esses 5 clusters para o Java** ou **aposentar o motor Java duplicado**.
+- A reexecução completa de `scripts/run_strangler_harness.py` (para regenerar `tests/parity/reports/strangler_report.{json,md}` e `strangler_history.jsonl`) deve ser disparada no workflow `.github/workflows/strangler-parity.yml` após merge (neste ambiente em nuvem `repo.maven.apache.org` retornou HTTP 429; a validação Java do PR ocorre via job `java-core` no GitHub Actions).
+

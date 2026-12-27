@@ -90,6 +90,19 @@ String quemPode(Map<String, dynamic> o) {
   );
 }
 
+/// De onde é o valor escrito à mão, segundo o servidor. Vazio na leitura
+/// automática, em que o valor é o da própria linha.
+({bool aConfirmar, String abrangencia, String aviso}) alcanceValor(
+  Map<String, dynamic> o,
+) {
+  final a = mapa(o['valor_alcance']);
+  return (
+    aConfirmar: a['confirmado'] == false,
+    abrangencia: texto(a['abrangencia']),
+    aviso: texto(a['aviso']),
+  );
+}
+
 /// Situação em linguagem simples; o texto da fonte continua nos detalhes.
 (String, Tom) seloSituacao(Map<String, dynamic> o) {
   final tom = tomSituacao(o['status']);
@@ -207,16 +220,22 @@ class ResumoRadar {
   Iterable<Map<String, dynamic>> get _semDiario =>
       opps.where((o) => situacaoRadar(o) != SituacaoRadar.diario);
 
-  Iterable<double> get _valores =>
-      _semDiario.map((o) => numero(o['valor_global']) ?? 0).where((v) => v > 0);
+  Iterable<double> get _valores => _semDiario
+      .where((o) => !alcanceValor(o).aConfirmar)
+      .map((o) => numero(o['valor_global']) ?? 0)
+      .where((v) => v > 0);
 
   double get valorTotal => _valores.fold(0, (a, b) => a + b);
 
   int get comValor => _valores.length;
 
-  /// Parte do valor que é do país inteiro, e não do Tocantins.
+  /// Parte do valor que é do país ou da Região Norte, e não do Tocantins.
   double get valorNacional => _semDiario
-      .where((o) => semAcento(o['categoria']).contains('plano safra'))
+      .where(
+        (o) =>
+            alcanceValor(o).abrangencia.isNotEmpty ||
+            semAcento(o['categoria']).contains('plano safra'),
+      )
       .fold(0, (a, o) => a + (numero(o['valor_global']) ?? 0));
 
   /// Só o que ainda pode ser procurado tem prazo que interessa.

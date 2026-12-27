@@ -641,3 +641,45 @@ def test_022_verifica_e_reverte_para_021(banco_atual):
     assert _reprovadas(conn, "022") == []
     conn.execute(_sql("rollback/022_reverter.sql"))
     assert _policies(conn) == antes
+
+
+# ---------------------------------------------------------------------------
+# BL-05: quem cria pelo /intake enxerga o projeto; os outros operadores, não
+# ---------------------------------------------------------------------------
+
+def test_intake_da_acesso_so_a_quem_criou(leitor_restrito, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from src import auth
+    from src.api import app
+
+    conn = leitor_restrito[0] if isinstance(leitor_restrito, tuple) else leitor_restrito
+    criadora, homonima = str(uuid.uuid4()), str(uuid.uuid4())
+    linhas = {}
+    # O índice da 021 impede dois ativos com o mesmo nome; a homônima está inativa
+    # e vem antes na tabela, como quem saiu da equipe.
+    for uid, ativo in ((homonima, False), (criadora, True)):
+        linhas[uid] = conn.execute(
+            f"INSERT INTO {G}.operadores (user_id, nome, papel, ativo) VALUES (%s, 'Maria', 'operador', %s) "
+            "RETURNING id::text", (uid, ativo)).fetchone()[0]
+    servico = _ClientPostgres(conn)
+    monkeypatch.setattr("src.db.get_client", lambda: servico)
+    monkeypatch.setattr("src.db.get_service_role_client", lambda: servico)
+    chave = auth.require_role("operador")
+    app.dependency_overrides[chave] = lambda: auth.AuthCtx(
+        user={"id": criadora}, operador={"id": linhas[criadora], "nome": "Maria", "papel": "operador"},
+        token="t", client=servico)
+    try:
+        r = TestClient(app).post("/intake", json={
+            "titulo": "Sintética", "inputs": {"razao_social": "Sintética", "municipio": "Palmas"}})
+    finally:
+        app.dependency_overrides.pop(chave, None)
+    assert r.status_code == 200, r.text
+    assert r.json()["acesso_ao_projeto"] is True
+    ve = f"SELECT 1 FROM {G}.projects WHERE id = %s"
+    pid = (r.json()["project_id"],)
+    assert _como(conn, "authenticated", criadora, ve, pid) == 1
+    assert _como(conn, "authenticated", homonima, ve, pid) == 0
+    assert _como(conn, "authenticated", PAPEIS["operador"], ve, pid) == 0
+    assert conn.execute(f"SELECT operador_id::text, papel_no_projeto FROM {G}.project_operadores "
+                        "WHERE project_id = %s", pid).fetchall() == [(linhas[criadora], "apoiador")]

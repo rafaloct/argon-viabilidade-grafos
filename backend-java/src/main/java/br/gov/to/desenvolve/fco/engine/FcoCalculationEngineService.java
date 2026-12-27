@@ -666,6 +666,8 @@ public class FcoCalculationEngineService {
         BigDecimal amortAnos3a6 = saldoAno2.divide(BigDecimal.valueOf(4), MC); // 43.454,5086976
         BigDecimal saldoAtual = saldoAno2;
 
+        List<BigDecimal> ramp = in.curvaOcupacaoCapacidade();
+        int nYears = ramp.size();
         List<BigDecimal> amortizacaoFco = new ArrayList<>();
         List<BigDecimal> jurosFco = new ArrayList<>();
         List<BigDecimal> saldoDevedorAnual = new ArrayList<>();
@@ -677,11 +679,12 @@ public class FcoCalculationEngineService {
         saldoDevedorAnual.add(saldoAno1);
         saldoDevedorAnual.add(saldoAno2);
 
-        for (int y = 3; y <= YEARS; y++) {
+        for (int y = 3; y <= nYears; y++) {
             BigDecimal jurosY = saldoAtual.multiply(taxaJuros, MC);
+            BigDecimal amortY = amortAnos3a6.min(saldoAtual);
             jurosFco.add(jurosY);
-            amortizacaoFco.add(amortAnos3a6);
-            saldoAtual = saldoAtual.subtract(amortAnos3a6, MC).max(BigDecimal.ZERO);
+            amortizacaoFco.add(amortY);
+            saldoAtual = saldoAtual.subtract(amortY, MC).max(BigDecimal.ZERO);
             saldoDevedorAnual.add(saldoAtual);
         }
         graph.add("amortizacao_anual", amortizacaoFco, "fin_total", "fin_giro_assoc");
@@ -737,8 +740,6 @@ public class FcoCalculationEngineService {
         // ---------------------------------------------------------
         // MÓDULOS 4, 5 e 6: CAPACIDADE, CUSTOS, RECEITAS E DRE
         // ---------------------------------------------------------
-        List<BigDecimal> ramp = in.curvaOcupacaoCapacidade();
-        int nYears = ramp.size();
         BigDecimal capInstalada = in.capacidadeInstaladaAnualKg();
         BigDecimal pVenda = in.precoVendaPrincipalKg();
         BigDecimal pSub = in.precoVendaSubprodutoKg();
@@ -1092,11 +1093,14 @@ public class FcoCalculationEngineService {
             BigDecimal ll = lucroLiquidoList.get(i);
             BigDecimal ir = irpjList.get(i);
             BigDecimal autogeracao = ll.add(depreciacao, MC).add(ir, MC);
+            if (in.csllEmCaixa()) {
+                autogeracao = autogeracao.add(csllList.get(i), MC);
+            }
             autogeracaoList.add(autogeracao);
 
             BigDecimal irPago = (i == 0) ? BigDecimal.ZERO : irpjList.get(i - 1);
             irPagoList.add(irPago);
-            // L2 opt-in: CSLL em caixa com o mesmo diferimento de 1 ano do IRPJ
+            // L2 opt-in: CSLL estornada na autogeração e paga em caixa com +1 ano (idêntico ao IRPJ)
             BigDecimal csllPago = (in.csllEmCaixa() && i > 0) ? csllList.get(i - 1) : BigDecimal.ZERO;
             csllPagoList.add(csllPago);
 
@@ -1164,11 +1168,15 @@ public class FcoCalculationEngineService {
             margemContrList.add(mgContr);
             custosFixosList.add(custosFixosTotal);
 
-            BigDecimal peoIndice = custosFixosTotal.divide(mgContr, MC);
+            BigDecimal peoIndice = mgContr.signum() == 0
+                    ? BigDecimal.ZERO
+                    : custosFixosTotal.divide(mgContr, MC);
             BigDecimal peoReais = peoIndice.multiply(robAno, MC);
             peoReaisList.add(peoReais);
 
-            BigDecimal pefIndice = custosFixosTotal.add(amortizacaoFco.get(i), MC).divide(mgContr, MC);
+            BigDecimal pefIndice = mgContr.signum() == 0
+                    ? BigDecimal.ZERO
+                    : custosFixosTotal.add(amortizacaoFco.get(i), MC).divide(mgContr, MC);
             BigDecimal pefRobBase = (legacy && i == 1) ? rob.get(0) : robAno; // Anomalia HU12 no Ano 2
             BigDecimal pefReais = pefIndice.multiply(pefRobBase, MC);
             pefReaisList.add(pefReais);
@@ -1218,7 +1226,8 @@ public class FcoCalculationEngineService {
         BigDecimal vplLiquido = vplSomaFluxos.add(fluxoAno0, MC);
 
         // Payback descontado por interpolação linear (anos; meses = anos × 12)
-        BigDecimal paybackAnos = BigDecimal.valueOf(nYears);
+        // BL-06: retorna null (INDEFINIDO) quando o investimento não é recuperado no horizonte.
+        BigDecimal paybackAnos = totalInvestimentos.signum() <= 0 ? BigDecimal.ZERO : null;
         {
             BigDecimal acumDesc = fluxoAno0;
             for (int i = 0; i < nYears; i++) {
@@ -1231,7 +1240,9 @@ public class FcoCalculationEngineService {
                 }
             }
         }
-        BigDecimal paybackMeses = paybackAnos.multiply(BigDecimal.valueOf(12), MC);
+        BigDecimal paybackMeses = (paybackAnos != null)
+                ? paybackAnos.multiply(BigDecimal.valueOf(12), MC)
+                : null;
 
         // Equivalência física do ponto de equilíbrio (kg/mês ao preço médio)
         BigDecimal precoMedio = (pSub != null && pSub.signum() > 0)
@@ -1450,8 +1461,10 @@ public class FcoCalculationEngineService {
             }
         }
         boolean aprovado = !dscrObs.isEmpty() && dscrMinimoObs.compareTo(in.dscrMinimoPolitica()) >= 0;
-        String parecer = mediaIcsd.compareTo(new BigDecimal("1.30")) >= 0
-                ? "Aprovado / Alta Solvência (ICSD > 1.30)"
+        String parecer = mediaIcsd.compareTo(in.dscrMinimoPolitica()) >= 0
+                ? String.format(java.util.Locale.US,
+                    "Alta Solvência (ICSD > %.2f) — sinal positivo para a análise de crédito",
+                    in.dscrMinimoPolitica().doubleValue())
                 : "Em Análise de Risco pelo Comitê";
 
         // Margens médias sobre a ROB (anos sem receita excluídos da média)
@@ -1876,9 +1889,14 @@ public class FcoCalculationEngineService {
             r2(terreno), r2(usosTotais.subtract(terreno, MC)),
             r2(terreno), r2(fontesTotais.subtract(terreno, MC)));
 
+        List<BigDecimal> ebitdaRealList = new ArrayList<>();
+        for (int i = 0; i < nYears; i++) {
+            ebitdaRealList.add(ebitdaList.get(i).add(depreciacao, MC));
+        }
         FcoKpiDtos.DreDetalhadaDto dreDetalhada = new FcoKpiDtos.DreDetalhadaDto(
             anos, round2(rob), round2(deducoesList), round2(rolList), round2(cpvList),
-            round2(lucroBrutoList), round2(despOperList), round2(ebitdaList),
+            round2(lucroBrutoList), round2(despOperList), round2(lolList),
+            round2(ebitdaList), round2(ebitdaList), round2(ebitdaRealList),
             round2(replicate(depreciacao, nYears)), round2(jurosFco),
             round2(csllList), round2(irpjList), round2(lucroLiquidoList));
 
@@ -1945,7 +1963,9 @@ public class FcoCalculationEngineService {
             tirStatus, tirRaizesPct, tirModificada6AnosPct, irrWarnings,
             tirProjetoFcffPct, tirAcionistaFcfePct,
             tirPorHorizonte.isEmpty() ? null : tirPorHorizonte,
-            r2(paybackAnos), r1(paybackMeses), peoKgMesList, pefKgMesList);
+            paybackAnos != null ? r2(paybackAnos) : null,
+            paybackMeses != null ? r1(paybackMeses) : null,
+            peoKgMesList, pefKgMesList);
 
         FcoKpiDtos.SolvenciaBancariaDto solvencia = new FcoKpiDtos.SolvenciaBancariaDto(
             icsdList, mediaIcsd, round2(cfadsList), icsdCfadsList, mediaIcsdCfads,

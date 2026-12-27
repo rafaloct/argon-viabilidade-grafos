@@ -24,6 +24,10 @@ Map<String, dynamic> folhaDoRecorte(
   List<Map<String, dynamic>>? municipios,
 }) {
   String valor(num v) => v > 0 ? brl(v) : 'não informado';
+  // Valor do cadastro sai com a abrangência ou como "a confirmar".
+  String daLinha(Map<String, dynamic> o) => (numero(o['valor_global']) ?? 0) > 0
+      ? valorOportunidade(o)
+      : 'não informado';
   final (colunas, linhas) = switch (r.visao.lista) {
     'impedidas' => (
       ['Emenda', 'Valor', 'Próxima ação', 'Responsável', 'Prazo'],
@@ -31,7 +35,7 @@ Map<String, dynamic> folhaDoRecorte(
         for (final o in r.pergunta)
           [
             '${destinoCurto(o)}: ${tituloClaro(o)}',
-            valor(numero(o['valor_global']) ?? 0),
+            daLinha(o),
             proximaAcao(o),
             texto(pautas.de(o['id']).responsavel, 'a definir'),
             switch (pautas.de(o['id']).prazo) {
@@ -50,7 +54,7 @@ Map<String, dynamic> folhaDoRecorte(
             tituloClaro(o),
             texto(autorEmenda(o), 'não informada'),
             destinoCurto(o),
-            valor(numero(o['valor_global']) ?? 0),
+            daLinha(o),
             RegExp(r'\b20\d\d\b').firstMatch(prazoOportunidade(o))?[0] ??
                 'não informado',
           ],
@@ -82,7 +86,7 @@ Map<String, dynamic> folhaDoRecorte(
           [
             tituloClaro(o),
             l == 'diario' ? 'Só para consulta' : quemPode(o),
-            valor(numero(o['valor_global']) ?? 0),
+            daLinha(o),
             prazoOportunidade(o),
           ],
       ],

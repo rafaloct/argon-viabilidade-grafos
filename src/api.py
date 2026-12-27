@@ -20,7 +20,7 @@ from functools import lru_cache
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
 import httpx
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
@@ -133,6 +133,8 @@ app.include_router(api_agro.router)
 app.include_router(ficha_unica.router)
 app.include_router(tesouro_capag.router)
 app.include_router(fontes_oficiais.router)
+from src import schema_inputs  # noqa: E402
+app.include_router(schema_inputs.router)
 
 
 # --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
@@ -187,10 +189,12 @@ _INPUT_FIELDS = {f.name for f in dataclasses.fields(MinimumViableProjectInputs)}
 
 # Chaves extra documentadas que atravessam ``inputs`` sem entrar no dataclass:
 # blocos opcionais de contexto consumidos por endpoints auxiliares (nunca pelo
-# motor). ``socioambiental`` alimenta o pré-check M93 e ``_respostas_coletadas``
-# guarda metadados/respostas da coleta WhatsApp (BL-02) — sem a exceção,
-# endpoints com ``_parse_inputs`` rejeitariam o payload com 422.
-_PASSTHROUGH_INPUT_KEYS = {"socioambiental", "_respostas_coletadas"}
+# motor). ``socioambiental`` alimenta o pré-check M93 — sem a exceção, todo
+# endpoint com ``_parse_inputs`` rejeitaria o payload com 422.
+_PASSTHROUGH_INPUT_KEYS = {"socioambiental"}
+# Só existe no que já está gravado: metadados e respostas da coleta (BL-02).
+# Quem escreve é a própria coleta; no corpo de um pedido continua dando 422.
+_STORED_ONLY_INPUT_KEYS = {"_respostas_coletadas"}
 CURVA_MIN_LEN = 6
 CURVA_MAX_LEN = 10
 
@@ -578,11 +582,11 @@ class SocioambientalPreCheckRequest(BaseModel):
 
 
 def _attach_passthrough_keys(
-    inp: MinimumViableProjectInputs, raw: Any
+    inp: MinimumViableProjectInputs, raw: Any, *, armazenado: bool = False
 ) -> MinimumViableProjectInputs:
-    """Reanexa blocos passthrough documentados (ex.: socioambiental, _respostas_coletadas)."""
+    """Reanexa os blocos de contexto; os de coleta só quando ``raw`` veio do banco."""
     if isinstance(raw, dict):
-        for _k in _PASSTHROUGH_INPUT_KEYS:
+        for _k in _PASSTHROUGH_INPUT_KEYS | (_STORED_ONLY_INPUT_KEYS if armazenado else set()):
             if _k in raw:
                 setattr(inp, _k, raw[_k])
     return inp
@@ -600,11 +604,15 @@ def _hydrate_stored_inputs(
             status_code=invalid_status,
             detail=f"mvps_inputs armazenado é inválido ({exc.error_count()} erro(s))",
         ) from exc
-    return _attach_passthrough_keys(inp, raw)
+    return _attach_passthrough_keys(inp, raw, armazenado=True)
 
 
-def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
-    unknown = sorted(set(raw_inputs) - _INPUT_FIELDS - _PASSTHROUGH_INPUT_KEYS)
+def _parse_inputs(
+    raw_inputs: Dict[str, Any], *, armazenado: bool = False
+) -> MinimumViableProjectInputs:
+    """Valida ``inputs``. ``armazenado=True`` só para ``mvps_inputs`` lido do banco."""
+    aceitas = _PASSTHROUGH_INPUT_KEYS | (_STORED_ONLY_INPUT_KEYS if armazenado else set())
+    unknown = sorted(set(raw_inputs) - _INPUT_FIELDS - aceitas)
     if unknown:
         raise HTTPException(
             status_code=422,
@@ -614,7 +622,7 @@ def _parse_inputs(raw_inputs: Dict[str, Any]) -> MinimumViableProjectInputs:
         inp = _INPUTS_ADAPTER.validate_python(raw_inputs)
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors())
-    _attach_passthrough_keys(inp, raw_inputs)
+    _attach_passthrough_keys(inp, raw_inputs, armazenado=armazenado)
     curva = getattr(inp, "curva_ocupacao_capacidade", [])
     if not (CURVA_MIN_LEN <= len(curva) <= CURVA_MAX_LEN):
         raise HTTPException(
@@ -1375,7 +1383,7 @@ def processo_memorial(processo_id: str, kind: str = "carta_consulta",
     proj = proc.get("projeto") or {}
     inputs = proj.get("mvps_inputs") or {}
     try:
-        inp = _parse_inputs(inputs)
+        inp = _parse_inputs(inputs, armazenado=True)
         result = FinancialViabilityDAG(inp).evaluate()
     except ZeroDivisionError as exc:
         raise HTTPException(
@@ -2057,14 +2065,29 @@ def _notify_missing_inputs(
     return notified
 
 
-@app.post("/projects/missing-inputs")
+async def _operador_se_grava(
+    request: Request, authorization: Optional[str] = Header(None),
+) -> None:
+    """Sem ``project_id`` nem ``persist`` a rota só pergunta e segue aberta
+    para a Trilha. Quando grava em projeto, vale a regra das outras escritas:
+    sessão de operador e, em projeto existente, posse dele."""
+    body = await request.json()
+    if not isinstance(body, dict) or not (body.get("project_id") or body.get("persist")):
+        return
+    ctx = await auth.require_role("operador")(authorization)
+    if body.get("project_id"):
+        auth.conferir_posse(str(body["project_id"]), ctx)
+
+
+@app.post("/projects/missing-inputs", dependencies=[Depends(_operador_se_grava)])
 def projects_missing_inputs(body: Dict[str, Any], request: Request) -> dict:
     """OUTBOUND do fluxo human-in-the-loop.
 
     Retorna os nós-raiz pendentes + ``project_id`` (quando o projeto está
     persistido via ``project_id`` no corpo ou ``persist: true``) + ``inputs``
     (snapshot original) para que a resposta do produtor seja roteada de volta
-    a ``POST /projects/collect-response``.
+    a ``POST /projects/collect-response``. Gravar em projeto (``project_id`` ou
+    ``persist``) exige sessão de operador (``_operador_se_grava``).
 
     O envio WhatsApp passa por rate limit em memória (ver ``_notify_rate_ok``);
     quando limitado, ``notified`` é ``False`` e ``notify_rate_limited`` vem
@@ -3955,7 +3978,7 @@ def processo_despacho_preparado(
     kpis = proj.get("calculated_kpis") or {}
     inputs = proj.get("mvps_inputs") or {}
     try:
-        inp = _parse_inputs(inputs)
+        inp = _parse_inputs(inputs, armazenado=True)
         if not kpis:
             kpis = FinancialViabilityDAG(inp).evaluate(include_stress=False)
     except ZeroDivisionError as exc:
@@ -4414,9 +4437,10 @@ def intake(
 
     Exige sessão de operador (decisão Rafael 2026-12-25): grava proposta com
     CNPJ/CPF e, com ``inputs`` (snapshot MVPS), também persiste o projeto de
-    viabilidade, vincula ``project_id`` à proposta e registra a posse do
-    operador criador em ``project_operadores`` (BL-05) via ``service_role``,
-    evitando 404 imediato ao abrir processo sobre o projeto recém-criado.
+    viabilidade, vincula ``project_id`` à proposta e dá a quem criou acesso ao
+    projeto (``acesso_ao_projeto`` diz se deu certo). Sem login, 401 e nada
+    é gravado — mesma guarda das leituras ``/proposals*`` (#135), um papel
+    acima porque é escrita.
     """
     client = db.get_client()
     if client is None:
@@ -4425,7 +4449,6 @@ def intake(
     classificacao = proposals.classify_proposal(payload)
 
     project_id = None
-    membership_registrada = False
     if body.inputs:
         try:
             inp = _parse_inputs(body.inputs)
@@ -4447,16 +4470,16 @@ def intake(
             }
             prows = client.insert("projects", project_row)
             project_id = prows[0].get("id") if prows else None
-            if project_id:
-                membership_registrada = processos.grant_project_membership_for_operator(
-                    project_id,
-                    ctx.operador,
-                    granted_by=ctx.nome or ctx.email or "intake",
-                )
         except HTTPException:
             raise
         except Exception as exc:
             raise HTTPException(status_code=502, detail=f"Falha ao avaliar inputs: {exc}")
+
+    # Fora do bloco acima: o projeto já existe, e falhar aqui o deixaria sem proposta.
+    acesso_ao_projeto = (
+        processos.registrar_posse_do_criador(project_id, ctx.operador, ctx.nome or "intake")
+        if project_id else None
+    )
 
     row = _proposal_row(body)
     row["tipo"] = classificacao["tipo"]
@@ -4484,7 +4507,7 @@ def intake(
     return {
         "proposal_id": proposal_id,
         "project_id": project_id,
-        "membership_registrada": membership_registrada,
+        "acesso_ao_projeto": acesso_ao_projeto,
         "status": "CLASSIFICADO" if classificacao["campos_faltantes_classificacao"] == [] else "RECEBIDO",
         "classificacao": classificacao,
         "documents_gerados": persisted_docs,

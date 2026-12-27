@@ -165,8 +165,9 @@ class ResumoRadarView extends StatelessWidget {
           'Soma das ${inteiro(r.comValor)} que informam valor'
               '${diario > 0 ? ', sem as publicações do DOE' : ''}.',
           if (r.valorNacional > 0)
-            '${valorCurto(r.valorNacional)} são do Plano Safra, para o país '
-                'todo. Sem ele: ${valorCurto(r.valorTotal - r.valorNacional)}.',
+            '${valorCurto(r.valorNacional)} são do país todo ou da Região '
+                'Norte. Sem isso: '
+                '${valorCurto(r.valorTotal - r.valorNacional)}.',
           'Não é dinheiro reservado para você.',
         ].join(' '),
       ),

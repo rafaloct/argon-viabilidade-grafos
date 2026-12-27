@@ -11,6 +11,7 @@ Storage: bucket público `processos-anexos` (Supabase Storage REST).
 from __future__ import annotations
 
 import io
+import logging
 import os
 import re
 import uuid
@@ -21,6 +22,8 @@ from typing import Any, Dict, List, Optional
 import httpx
 
 from src import aws_bedrock, db
+
+logger = logging.getLogger(__name__)
 
 STORAGE_BUCKET = "processos-anexos"
 
@@ -155,78 +158,42 @@ def sync_project_membership(project_id: Optional[str]) -> None:
         return
 
 
-def grant_project_membership_for_operator(
-    project_id: Optional[str],
-    operador: Optional[Dict[str, Any]],
-    *,
-    granted_by: Optional[str] = None,
-    papel_no_projeto: str = "apoiador",
+def registrar_posse_do_criador(
+    project_id: str, operador: Dict[str, Any], granted_by: str = "intake",
 ) -> bool:
-    """Registra posse em ``project_operadores`` para o operador criador (BL-05).
+    """Dá ao operador acesso ao projeto que ele acabou de criar (BL-05).
 
-    Resolve o deadlock RLS no ``POST /intake`` sem enfraquecer a política de
-    projetos soltos (decisão 2026-12-25): o operador só ganha acesso ao projeto
-    que acabou de criar. A gravação ocorre exclusivamente via ``service_role``
-    (fail-closed quando ``SUPABASE_SERVICE_ROLE_KEY`` não está configurada) e
-    usa ``papel_no_projeto='apoiador'`` por padrão para não ser sobrescrita por
-    ``sync_project_membership`` (que reconcilia ``responsavel`` de processos).
+    Identifica a pessoa só pelo ``id`` do cadastro que a sessão já trouxe:
+    nome e e-mail não servem, porque podem coincidir com os de outra pessoa.
+    Escreve com ``service_role`` (ninguém se autoconcede posse) e como
+    ``apoiador``, que ``sync_project_membership`` não apaga. Nunca derruba quem
+    chamou: sem concessão, registra o motivo e devolve ``False``.
     """
-    if not project_id or not isinstance(operador, dict):
-        return False
+    operador_id = operador.get("id")
     svc = db.get_service_role_client()
-    if svc is None:
+    if not operador_id or svc is None:
+        logger.warning("posse do criador não registrada — project_id=%s (%s)", project_id,
+                       "sessão sem id de operador" if not operador_id else "sem service_role")
         return False
     try:
-        operador_id = (operador.get("id") or "").strip()
-        if not operador_id:
-            chaves = {
-                (operador.get("user_id") or "").strip().lower(),
-                (operador.get("nome") or "").strip().lower(),
-                (operador.get("email") or "").strip().lower(),
-            }
-            chaves.discard("")
-            if not chaves:
-                return False
-            ops = svc.select(
-                "operadores",
-                {"ativo": "eq.true", "select": "id,user_id,nome,email"},
-            )
-            for op in ops:
-                if (
-                    (op.get("user_id") or "").strip().lower() in chaves
-                    or (op.get("nome") or "").strip().lower() in chaves
-                    or (op.get("email") or "").strip().lower() in chaves
-                ):
-                    operador_id = op["id"]
-                    break
-        if not operador_id:
-            return False
-        existing = svc.select(
-            "project_operadores",
-            {
-                "project_id": f"eq.{project_id}",
-                "operador_id": f"eq.{operador_id}",
-                "select": "project_id",
-            },
-        )
-        if existing:
-            return True
-        svc.insert(
-            "project_operadores",
-            {
-                "project_id": project_id,
-                "operador_id": operador_id,
-                "papel_no_projeto": papel_no_projeto,
-                "granted_by": granted_by or operador.get("nome") or "intake",
-            },
-        )
-        return True
+        svc.insert("project_operadores", {
+            "project_id": project_id,
+            "operador_id": operador_id,
+            "papel_no_projeto": "apoiador",
+            "granted_by": granted_by,
+        })
     except httpx.HTTPStatusError as exc:
-        if exc.response is not None and exc.response.status_code == 409:
+        # 409 também é chave estrangeira inexistente; só 23505 é "já tinha acesso".
+        if exc.response.status_code == 409 and '"23505"' in exc.response.text:
             return True
+        logger.warning("posse do criador não registrada — project_id=%s (HTTP %s)",
+                       project_id, exc.response.status_code)
         return False
-    except httpx.HTTPError:
+    except httpx.HTTPError as exc:
+        logger.warning("posse do criador não registrada — project_id=%s (%s)",
+                       project_id, type(exc).__name__)
         return False
+    return True
 
 
 def _movimentar(client, processo_id: str, tipo: str, descricao: str,
