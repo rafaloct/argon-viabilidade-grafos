@@ -93,6 +93,10 @@ void main() {
       await abrir({'lista': 'procurar'});
       expect(find.text('A confirmar'), findsOneWidget);
       expect(find.textContaining('Valor: Região Norte'), findsOneWidget);
+      await abrir({'lista': 'procurar', 'ver': 'tabela'});
+      if (largura > 700) {
+        expect(find.textContaining(', Região Norte'), findsOneWidget);
+      }
       expect(t.takeException(), isNull);
     });
   }

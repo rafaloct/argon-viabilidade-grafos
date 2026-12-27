@@ -1291,7 +1291,11 @@ class _RadarPageState extends State<RadarPage> {
         (o) => alcanceValor(o).aConfirmar
             ? 'A confirmar'
             : (numero(o['valor_global']) ?? 0) > 0
-            ? _curto(numero(o['valor_global'])!)
+            ? [
+                _curto(numero(o['valor_global'])!),
+                if (alcanceValor(o).abrangencia case final a when a.isNotEmpty)
+                  a,
+              ].join(', ')
             : 'Não informado',
         peso: 2,
         direita: true,
