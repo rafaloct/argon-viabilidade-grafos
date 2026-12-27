@@ -1946,6 +1946,8 @@
     }
     .linha-abrir:hover { text-decoration: underline; text-underline-offset: 3px; }
     .disc-table .linha-abrir { font-size: var(--text-sm); text-transform: none; }
+    .compras tbody th { text-transform: none; overflow-wrap: anywhere; }
+    .compras .sub { display: block; font-size: var(--text-xs); font-weight: 400; color: var(--text-muted); }
     .densa .sub { display: block; margin-top: -0.65rem; padding-bottom: 0.45rem; font-weight: 400; font-size: var(--text-xs); color: var(--text-muted); }
     .densa tbody tr:hover { background: var(--areia); }
     .so-papel { display: none; }
@@ -4331,6 +4333,20 @@
               </details>
 
               <p class="so-tela"><button type="button" class="btn btn-secondary" onclick="imprimirTela()">Imprimir o Radar</button></p>
+              <details id="comprasLista" class="lista-autores" hidden>
+                <summary id="comprasConta">Compras públicas abertas</summary>
+                <div id="comprasFiltros" class="so-tela" hidden>
+                  <div class="form-group"><label for="comprasBusca">Palavra no objeto ou no órgão</label>
+                    <input type="text" id="comprasBusca" placeholder="Ex.: pneus, merenda, obra" oninput="renderCompras()"></div>
+                  <div class="form-group"><label for="comprasMun">Município de quem compra</label>
+                    <select id="comprasMun" onchange="renderCompras()"></select></div>
+                  <div class="form-group"><label for="comprasTipo">Forma de compra</label>
+                    <select id="comprasTipo" onchange="renderCompras()">
+                      <option value="">Todas</option><option>Licitação</option><option>Credenciamento</option><option>Dispensa</option>
+                    </select></div>
+                </div>
+                <div id="comprasTabela"></div>
+              </details>
               <div id="opportunitiesGrid"></div>
             </div>
           </div>
@@ -9977,6 +9993,7 @@
         viewOpp.style.display = 'block';
         syncTerritorialFilterUI();
         filterOpportunities();
+        _pedirCompras();
       }
     }
 
@@ -10077,6 +10094,7 @@
           : `${info.status} (${dt})`);
       });
       if (_cvf && _cvf.ativa) parte('obrasgov', 'Obras da CODEVASF (Obrasgov.br)', _cvf.data_base ? _dataBR(_cvf.data_base) : _cvf.situacao === 'buscando' ? 'buscando' : 'fonte indisponível');
+      if (_cpr && _cpr.ativa) parte('pncp', 'Compras públicas (PNCP)', _cpr.coletado_em ? _formatFreshnessDate(_cpr.coletado_em) : _cpr.situacao === 'buscando' ? 'buscando' : 'fonte indisponível');
       parte('snapshot', 'FNO e programas', 'cadastro do Desenvolve TO');
 
       let statusText = '';
@@ -10742,7 +10760,7 @@
           return;
         }
         const data = await parseJsonResponse(resp);
-        await _pedirCodevasf();
+        await Promise.all([_pedirCodevasf(), _pedirCompras()]);
         const mun = data.municipio;
         const opps = data.oportunidades || [];
         const munOpps = opps.filter(o => !_isStatewideOpportunity(o));
@@ -10762,6 +10780,7 @@
           </dl>
           <p class="so-tela"><button type="button" class="btn btn-secondary" onclick="imprimirFolhaMunicipio()">Imprimir resumo em 1 folha</button></p>
           ${rawHtml(_vocacoesHTML(mun))}
+          ${rawHtml(_comprasNaFicha(nome))}
           ${rawHtml(_codevasfNaFicha(nome))}
           <h4 class="painel-sec">Oportunidades do município${munOpps.length ? ` (${munOpps.length})` : ''}</h4>
         `;
@@ -11284,6 +11303,116 @@
       return html`<h4 class="painel-sec">Obras da CODEVASF${aqui.length ? ` (${aqui.length})` : ''}</h4>
         ${aqui.length + conferir.length ? rawHtml(html`<dl class="ficha">${rawHtml([...aqui, ...conferir].map(linha).join(''))}</dl>`) : rawHtml(html`<p>Sem obra ligada a ${nome} no Obrasgov.br.</p>`)}
         <p class="autoria-rot">Há mais ${amplas} obras ou ações para o estado ou vários municípios. Elas não entram na conta de ${nome}. Base de ${_dataBR(_cvf.data_base)}.</p>`;
+    }
+
+    // ---- Compras públicas abertas (PNCP). Só aparece quando o servidor liga. ----
+    const COMPRAS_POR_VEZ = 15;
+    let _cpr = null;
+    let _cprMostrar = COMPRAS_POR_VEZ;
+    let _cprTentativas = 0;
+    let _cprPedido = null;
+    const _pedirCompras = () => (_cprPedido = _cprPedido || carregarCompras());
+    const _compraPrazo = c => `${_dataBR(c.encerra_em)}, ${c.encerra_em.slice(11, 16).replace(':', 'h')}`;
+    const _compraValor = c => !c.valor_estimado ? 'Sem registro na base' : _brlInteiro(c.valor_estimado) + (c.valor_a_conferir ? ', a conferir no edital' : '');
+    const _comprasVivas = () => _cpr.compras.filter(c => new Date(c.encerra_em + '-03:00') > new Date());
+
+    const _comprasTabela = (linhas, nome) => html`<table class="disc-table compras" aria-label="${nome}">
+      <thead><tr><th scope="col">O que será comprado</th><th scope="col">Encerra</th></tr></thead>
+      <tbody>${rawHtml(linhas.map(c => html`<tr><th scope="row"><button type="button" class="linha-abrir" onclick='abrirCompra(${JSON.stringify(c.id)})'>${c.objeto || 'Compra ' + c.numero}</button><span class="sub">${c.municipio}. Estimado: ${_compraValor(c).replace('Sem', 'sem')}</span></th><td>${_compraPrazo(c)}</td></tr>`).join(''))}</tbody></table>`;
+
+    async function carregarCompras() {
+      try {
+        const r = await fetch('/territorial/compras-abertas');
+        if (!r.ok) return;
+        _cpr = await parseJsonResponse(r);
+      } catch (e) { return; }
+      if (!_cpr.ativa) return;
+      document.getElementById('comprasLista').hidden = false;
+      const pronta = _cpr.situacao === 'pronta';
+      document.getElementById('comprasFiltros').hidden = !pronta;
+      if (pronta) {
+        const sel = document.getElementById('comprasMun');
+        const antes = sel.value;
+        const nomes = Array.from(new Set(_comprasVivas().map(c => c.municipio))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        sel.innerHTML = html`<option value="">Todos os municípios</option>${rawHtml(nomes.map(n => html`<option value="${n}">${n}</option>`).join(''))}`;
+        sel.value = nomes.includes(antes) ? antes : '';
+      }
+      renderCompras();
+      renderTerritorialFreshness();
+      if (_cpr.situacao === 'buscando' && _cprTentativas++ < 5) setTimeout(carregarCompras, 45000);
+    }
+
+    function renderCompras(mais) {
+      const el = document.getElementById('comprasTabela');
+      if (_cpr.situacao !== 'pronta') {
+        el.innerHTML = html`<p class="autoria-rot">${_cpr.situacao === 'buscando' ? 'Buscando no PNCP. A primeira leitura leva cerca de um minuto.' : 'O PNCP não respondeu. Isso não quer dizer que não há compra aberta.'}</p>`;
+        return;
+      }
+      const busca = _normGeoName(document.getElementById('comprasBusca').value);
+      const mun = document.getElementById('comprasMun').value;
+      const tipo = document.getElementById('comprasTipo').value;
+      const vivas = _comprasVivas();
+      const linhas = vivas.filter(c => (!mun || c.municipio === mun) && (!tipo || c.tipo === tipo)
+        && (!busca || _normGeoName(`${c.objeto || ''} ${c.orgao || ''} ${c.unidade || ''}`).includes(busca)));
+      const inicio = mais ? _cprMostrar : 0;
+      _cprMostrar = mais ? _cprMostrar + COMPRAS_POR_VEZ : COMPRAS_POR_VEZ;
+      const restantes = linhas.length - _cprMostrar;
+      document.getElementById('comprasConta').textContent = `Compras públicas abertas (${vivas.length})`;
+      el.innerHTML = html`
+        <p class="autoria-rot" role="status">${linhas.length === 1 ? '1 compra recebe' : `${linhas.length} compras recebem`} proposta. As que encerram antes vêm primeiro.</p>
+        ${linhas.length ? rawHtml(_comprasTabela(linhas.slice(0, _cprMostrar), 'Compras públicas abertas no Tocantins')) : ''}
+        ${restantes > 0 ? rawHtml(html`<p class="so-tela"><button type="button" class="btn btn-secondary" onclick="renderCompras(true)">Mostrar mais (${restantes} restantes)</button></p>`) : ''}
+        ${rawHtml(_comprasFonte())}`;
+      if (mais) { const b = el.querySelectorAll('tbody .linha-abrir')[inicio]; if (b) b.focus(); }
+    }
+
+    const _comprasFonte = () => html`<p class="autoria-rot">Fonte: <a href="${_safeHref(_cpr.fonte.url)}" target="_blank" rel="noopener noreferrer">${_cpr.fonte.nome}</a>, lido em ${_formatFreshnessDate(_cpr.coletado_em)}${_cpr.desatualizada ? ' (cópia antiga; nova leitura pedida)' : ''}. O município é o de quem compra, não o da entrega. O prazo pode mudar: confirme no edital antes de preparar a proposta.</p>`;
+
+    function abrirCompra(id) {
+      const c = _cpr.compras.find(x => x.id === id);
+      if (!c) return;
+      const voltar = _painelMun;
+      _abrirPainel(html`${c.modalidade.replace(' - ', ' ')}`);
+      _painelMun = voltar;
+      document.getElementById('drawerMunContent').innerHTML = html`
+        ${voltar ? rawHtml(html`<p><button type="button" class="btn btn-secondary btn-voltar" onclick='openMunicipalityOpportunities(${JSON.stringify(voltar)})'>Voltar para a ficha de ${voltar}</button></p>`) : ''}
+        <dl class="ficha">
+          <div><dt>O que será comprado</dt><dd>${c.objeto || 'Sem registro na base'}</dd></div>
+          <div><dt>Encerra</dt><dd>${_compraPrazo(c)}</dd></div>
+          <div><dt>Abre</dt><dd>${c.abre_em ? _compraPrazo({ encerra_em: c.abre_em }) : 'Sem registro na base'}</dd></div>
+          <div><dt>Valor estimado</dt><dd>${_compraValor(c)}</dd></div>
+          <div><dt>Quem compra</dt><dd>${c.orgao || 'Sem registro na base'}</dd></div>
+          <div><dt>Unidade</dt><dd>${c.unidade || 'Sem registro na base'}</dd></div>
+          <div><dt>Município de quem compra</dt><dd>${c.municipio}</dd></div>
+          <div><dt>Forma de compra</dt><dd>${c.modalidade}</dd></div>
+          <div><dt>Número</dt><dd>${c.numero}</dd></div>
+          <div><dt>Número no PNCP</dt><dd>${c.id}</dd></div>
+        </dl>
+        <p style="margin-top: 1rem;"><a class="btn btn-primary" href="${_safeHref(c.url)}" target="_blank" rel="noopener noreferrer">Abrir o edital no PNCP</a></p>
+        ${rawHtml(_comprasFonte())}`;
+    }
+
+    function verComprasDoMunicipio(nome) {
+      closeMunDrawer();
+      setTerritorialSubView('opp');
+      document.getElementById('comprasBusca').value = '';
+      document.getElementById('comprasTipo').value = '';
+      document.getElementById('comprasMun').value = nome;
+      renderCompras();
+      const d = document.getElementById('comprasLista');
+      d.open = true;
+      d.scrollIntoView({ block: 'start' });
+      d.querySelector('summary').focus({ preventScroll: true });
+    }
+
+    function _comprasNaFicha(nome) {
+      if (!_cpr || !_cpr.ativa || _cpr.situacao !== 'pronta') return '';
+      const k = _normGeoName(nome);
+      const aqui = _comprasVivas().filter(c => _normGeoName(c.municipio) === k);
+      return html`<h4 class="painel-sec">Compras públicas abertas${aqui.length ? ` (${aqui.length})` : ''}</h4>
+        ${rawHtml(aqui.length ? _comprasTabela(aqui.slice(0, 3), `Compras públicas abertas em ${nome}`) : html`<p>Nenhum órgão de ${nome} recebe proposta no PNCP agora.</p>`)}
+        ${aqui.length > 3 ? rawHtml(html`<p class="so-tela"><button type="button" class="btn btn-secondary" onclick='verComprasDoMunicipio(${JSON.stringify(aqui[0].municipio)})'>Ver as ${aqui.length} compras</button></p>`) : ''}
+        <p class="autoria-rot">PNCP, lido em ${_formatFreshnessDate(_cpr.coletado_em)}. Confirme o prazo no edital.</p>`;
     }
 
     // ---- Painel de detalhe (município ou autor) ----
@@ -12025,7 +12154,7 @@
         nome: 'Beneficiamento de grãos — arroz e milho (modelo Porto Nacional)',
         produto: 'Grãos beneficiados (arroz/milho)',
         vocacao: 'Beneficiamento de grãos',
-        fontes: [{ titulo: 'Custos de produção e preços de grãos', orgao: 'CONAB · Embrapa' }]
+        fontes: [{ titulo: 'Modelo de referência sintético, sem fonte oficial ligada aos preços' }]
       },
       solar: {
         nome: 'Energia solar fotovoltaica (modelo Araguaína)',

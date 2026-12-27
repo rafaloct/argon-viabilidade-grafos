@@ -1,7 +1,7 @@
 # Desenvolve TO — Argon Viabilidade (Tocantins 2045)
 ### Motor em Teoria dos Grafos (DAG) para Análise de Viabilidade Econômico-Financeira, Governança Territorial e Enquadramento Legal
 
-[![CI / CD](https://github.com/rafaloct/argon-viabilidade-grafos/actions/workflows/agentic-ci.yml/badge.svg)](https://github.com/rafaloct/argon-viabilidade-grafos/actions)
+[![CI / CD](https://github.com/rafaloct/argon-viabilidade-grafos/actions/workflows/ci.yml/badge.svg)](https://github.com/rafaloct/argon-viabilidade-grafos/actions)
 [![Python Version](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg?logo=fastapi)](https://fastapi.tiangolo.com)
 [![Supabase PostgREST](https://img.shields.io/badge/Supabase-PostgreSQL%2017-3ECF8E.svg?logo=supabase)](https://supabase.com)

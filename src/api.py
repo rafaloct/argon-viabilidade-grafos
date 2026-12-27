@@ -39,6 +39,8 @@ from src import (
     checklist_documental,
     coach,
     codevasf_obras,
+    pncp_compras,
+    conab_referencias,
     contextual_help,
     cost_reference,
     credit_review,
@@ -108,6 +110,7 @@ def _warm_opportunities_feed() -> None:
 async def _lifespan(app: FastAPI):
     aws_bedrock.assert_guardrail_policy()
     threading.Thread(target=_warm_opportunities_feed, daemon=True).start()
+    conab_referencias.iniciar_agendamento()
     yield
 
 
@@ -602,7 +605,12 @@ def vectors_tocantins_2045() -> dict:
 
 @app.get("/presets/to")
 def presets_to() -> dict:
-    return {"presets": presets_to_lib.PRESETS_TO, "fonte": presets_to_lib.BIBLIOTECA_VERSAO}
+    return {
+        "presets": presets_to_lib.com_referencias(),
+        "fonte": presets_to_lib.BIBLIOTECA_VERSAO,
+        # Diz à tela se vale oferecer a referência opcional, sem outro pedido.
+        "referencias_conab": conab_referencias.ativa(),
+    }
 
 
 @app.get("/precos/to")
@@ -4222,6 +4230,12 @@ def territorial_codevasf() -> dict:
     return codevasf_obras.consultar()
 
 
+@app.get("/territorial/compras-abertas")
+def territorial_compras_abertas() -> dict:
+    """Compras públicas do Tocantins que ainda recebem proposta (PNCP). Só lê a cópia guardada."""
+    return pncp_compras.consultar()
+
+
 @app.get("/territorial/municipalities/{name}/credito-rural")
 def territorial_municipality_credito_rural(
     name: str,
@@ -4258,6 +4272,15 @@ def territorial_municipality_credito_rural(
             "stale_cache": False,
             "erro": str(exc),
         }
+
+
+@app.get("/territorial/municipalities/{name}/conab")
+def territorial_municipality_conab(name: str) -> dict:
+    """Preço ao produtor, custo de produção e safra da CONAB (docs/CONAB_FONTES.md)."""
+    profile = territorial.get_municipality_profile(name)
+    if profile is None:
+        raise HTTPException(status_code=404, detail=f"Município '{name}' não encontrado no Tocantins.")
+    return {"municipio": profile["nome"], **conab_referencias.consultar(profile.get("codigo_ibge"))}
 
 
 @app.get("/territorial/planos-acao/{id_plano_acao}/execucao")
