@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
-from src import ai_flows, aws_bedrock, checklist_documental, ocr_local, processos
+from src import ai_flows, aws_bedrock, checklist_documental, guardrails, ocr_local, processos
 
 log = logging.getLogger(__name__)
 
@@ -125,6 +125,8 @@ def _docs_do_projeto(proj: Dict[str, Any]) -> List[Dict[str, Any]]:
 # Classificação via LLM (texto) e via modelo de visão (imagem)
 # -----------------------------------------------------------------------------
 
+ERRO_GRATUITO = "provedor gratuito bloqueado: documento pode ter dado pessoal"
+
 _PROMPT_SISTEMA = (
     "Você é um analista documental de projetos de fomento bancário (FNO/BASA). "
     "Classifique o documento anexado contra a lista de documentos exigidos do "
@@ -171,6 +173,12 @@ def _chamar_llm(messages: List[Dict[str, Any]], json_mode: bool = True,
                     {"model": eng_b, "ok": False, "tier": tier_efetivo,
                      "error": f"{type(exc).__name__}: {exc}"})
     cfgs = ai_flows._llm_models()
+    # Documento anexado é dado pessoal presumido, como o áudio: não vai a nível gratuito.
+    if cfgs and not guardrails.free_tier_pii_allowed():
+        cfgs = [c for c in cfgs if not guardrails.is_free_model(c[2], c[0])]
+        if not cfgs:
+            ai_flows.LLM_STATUS["error"] = ERRO_GRATUITO
+            return None, ""
     for url, key, model in cfgs:
         try:
             payload: Dict[str, Any] = {
@@ -373,6 +381,9 @@ def analisar_anexo(client, processo_id: str, anexo_id: str,
         # 'em_andamento' para revisão humana.
         analise["inconsistencias"].append(aviso_parcial)
         analise["leitura_parcial"] = True
+    if llm_json is None and ai_flows.LLM_STATUS.get("error") == ERRO_GRATUITO:
+        analise["inconsistencias"].append(
+            "leitura automática não feita: a IA configurada é gratuita e não pode receber documento")
     analise["engine"] = engine or "sem_llm"
     _regras_deterministicas(analise, proj)
 
