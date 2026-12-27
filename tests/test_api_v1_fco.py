@@ -7,6 +7,12 @@ from src.api import app
 
 pytestmark = pytest.mark.usefixtures("auth_ok")  # FIX-CONF-02: rotas de dossiê exigem sessão
 
+
+@pytest.fixture(autouse=True)
+def _enable_fco_v1_sandbox(monkeypatch):
+    monkeypatch.setenv("FCO_API_V1_ENABLED", "1")
+
+
 client = TestClient(app)
 
 
@@ -25,6 +31,7 @@ def test_api_v1_create_and_get_project():
     assert "project_id" in data
     pid = data["project_id"]
     assert data["status"] == "DRAFT"
+    assert data["persistido_em_banco"] is False
 
     # GET project
     resp_get = client.get(f"/api/v1/projects/{pid}")
@@ -76,11 +83,15 @@ def test_api_v1_update_capex_and_calculate():
 
 
 def test_api_v1_submit_workflow_and_immutable_snapshot():
-    # Cria projeto baseline
+    # Cria projeto baseline e valida antes de congelar snapshot (máquina de estados BL-07)
     create_resp = client.post("/api/v1/projects", json={"company_name": "Duty Charque Protocolo"})
     pid = create_resp.json()["project_id"]
 
-    # Submete
+    calc_resp = client.post(f"/api/v1/projects/{pid}/calculate")
+    assert calc_resp.status_code == 200
+    assert calc_resp.json()["status_validacao"] == "VALIDATED"
+
+    # Submete em modo sandbox (sem protocolo bancário fictício nem links 404)
     submit_payload = {
         "version_tag": "v1.0-final",
         "bank_name": "Banco da Amazônia - Agência Palmas Centro",
@@ -88,7 +99,10 @@ def test_api_v1_submit_workflow_and_immutable_snapshot():
     sub_resp = client.post(f"/api/v1/projects/{pid}/submit", json=submit_payload)
     assert sub_resp.status_code == 200
     sub_data = sub_resp.json()
-    assert sub_data["status_final"] == "SUBMITTED"
+    assert sub_data["status_final"] == "CARTA_CONSULTA_READY"
     assert sub_data["snapshot_congelado"] is True
-    assert "PROTO-FCO-" in sub_data["protocolo_bancario"]
-    assert "carta_consulta_pdf" in sub_data["documentos_disponiveis"]
+    assert sub_data["protocolo_bancario"] is None
+    assert sub_data["persistido_em_banco"] is False
+    assert sub_data["protocolo_sandbox_ref"].startswith("SANDBOX-FCO-")
+    assert "export_efno_digital" in sub_data["documentos_disponiveis"]
+    assert "carta_consulta_pdf" not in sub_data["documentos_disponiveis"]
