@@ -91,7 +91,7 @@ def montar(avisos: list[tuple[str, float]], de: date, ate: date) -> dict:
                            for i in sorted(total)}}
 
 
-def baixar(url: str, params: dict, tentativas: int = 3) -> str:
+def baixar(url: str, params: dict, tentativas: int = 6) -> str:
     for n in range(tentativas):
         try:
             r = httpx.get(url, params=params, timeout=120)
