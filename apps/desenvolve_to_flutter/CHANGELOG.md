@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- "De onde vêm os dados" agora agrupa as fontes pela pergunta que ajudam a responder e mostra também as que estão prontas e desligadas. Buscar o nome de uma fonte explica por que a lista está vazia.
 - Ficha do município: abre com três respostas. A prefeitura pode tomar crédito com garantia da União, tem trava agora e o que está aberto. Fonte desligada é dita como tal e nunca vira sim, não ou zero.
 - Linhas do FNO e do Plano Safra dizem de onde é o valor: Região Norte ou Brasil, sem parte do Tocantins publicada. Valor sem fonte que confirme aparece como "a confirmar" e sai da soma.
 - Celular: a ficha do município e a da oportunidade abrem com a folha no alto, e a resposta aparece sem rolar. O mapa continua embaixo, ao baixar a folha.

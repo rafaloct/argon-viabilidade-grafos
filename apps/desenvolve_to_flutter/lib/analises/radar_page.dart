@@ -32,6 +32,7 @@ import 'painel.dart';
 import 'parlamentares.dart';
 import 'pauta.dart';
 import 'pauta_view.dart';
+import 'perguntas.dart';
 import 'radar.dart';
 import 'radar_ferramentas.dart';
 import 'radar_pecas.dart';
@@ -1112,12 +1113,21 @@ class _RadarPageState extends State<RadarPage> {
       for (final e in listasRadar.entries)
         if (e.key != _v.lista && conta(e.key) > 0) e,
     ];
+    final fonte = outras.isEmpty && _base != null
+        ? buscaDeFonte(
+            _v.busca,
+            todasFontes(_base!.feed, capag: _capag?.fonte, oficiais: _oficiais),
+          )
+        : null;
     return EstadoPainel(
-      nome: 'Nada com essa escolha.',
-      texto: outras.isEmpty
-          ? 'Tire um filtro ou busque de outro jeito.'
-          : 'Há resultado em outra lista.',
+      nome: fonte?.nome ?? 'Nada com essa escolha.',
+      texto:
+          fonte?.texto ??
+          (outras.isEmpty
+              ? 'Tire um filtro ou busque de outro jeito.'
+              : 'Há resultado em outra lista.'),
       acoes: [
+        if (fonte != null) ('Ver as fontes', () => _abrir(fontes: true)),
         if (_v.filtrada)
           ('Limpar busca e filtros', () => _mudar(_v.semFiltros())),
         for (final e in outras.take(2))
@@ -1559,8 +1569,8 @@ class _RadarPageState extends State<RadarPage> {
     _nome('De onde vêm os dados', 24),
     const SizedBox(height: 4),
     Text(
-      'Cada fonte, o que ela mostra e quando foi lida. Fonte não ligada não '
-      'mostra número.',
+      'As fontes pela pergunta que ajudam a responder, com a situação e a '
+      'data de cada uma. Fonte não ligada não mostra número.',
       style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
     ),
     const SizedBox(height: 8),
@@ -1577,13 +1587,14 @@ class _RadarPageState extends State<RadarPage> {
   Widget _linhasFontes(_Base b, {required bool conabLida}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final f in fontesDoApp(
-        b.feed,
-        ligadas: [?_capag?.fonte],
-        conabLida: conabLida,
-      ))
-        if (!jaLigada(f.nome, _oficiais)) LinhaFonte(f),
-      for (final f in _oficiais ?? const <Fonte>[]) LinhaFonte(f),
+      FontesPorPergunta(
+        todasFontes(
+          b.feed,
+          capag: _capag?.fonte,
+          oficiais: _oficiais,
+          conabLida: conabLida,
+        ),
+      ),
       if (_oficiais == null)
         Text(
           'O estado das outras fontes oficiais não carregou.',
