@@ -21,6 +21,7 @@ from src import fontes_oficiais  # noqa: E402
 GRAFIAS = {
     "couto de magalhaes": "couto magalhaes",
     "fortaleza do tabocao": "tabocao",
+    "pau darco": "pau d arco",
     "sao valerio da natividade": "sao valerio",
 }
 
