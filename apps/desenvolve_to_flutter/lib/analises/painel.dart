@@ -13,12 +13,11 @@ import 'baixar.dart';
 import 'banco.dart';
 import 'blocos_view.dart';
 import 'dependencias_view.dart';
+import 'fontes.dart';
 import 'formato.dart';
 import 'insumos.dart';
 import 'leitura.dart';
 import 'motor.dart';
-import 'navegador.dart';
-import 'territorio_view.dart';
 
 enum Aba {
   resultado('Resultado'),
@@ -49,43 +48,6 @@ class Calculo {
   final Map<String, Future<Map<String, dynamic>>> pedidos = {};
 }
 
-ButtonStyle botaoCheio() => FilledButton.styleFrom(
-  backgroundColor: Cerrado.vereda,
-  foregroundColor: const Color(0xFFFDF8EA),
-  side: const BorderSide(color: Cerrado.veredaEscura),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-  minimumSize: const Size(0, 48),
-  padding: const EdgeInsets.symmetric(horizontal: 18.4, vertical: 9),
-  visualDensity: VisualDensity.standard,
-  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-  textStyle: sans(13.44, peso: FontWeight.w700, altura: 1.25),
-);
-
-/// Contorno forte no botão que está com o foco do teclado.
-ButtonStyle focoVisivel(ButtonStyle s, {Color cor = const Color(0xFFA8501A)}) =>
-    s.copyWith(
-      side: WidgetStateProperty.resolveWith(
-        (e) => e.contains(WidgetState.focused)
-            ? BorderSide(color: cor, width: 3)
-            : s.side?.resolve(e),
-      ),
-    );
-
-ButtonStyle botaoLeve({bool ativo = false}) => focoVisivel(
-  cor: ativo ? Cerrado.douradoSuave : const Color(0xFFA8501A),
-  OutlinedButton.styleFrom(
-    backgroundColor: ativo ? Cerrado.vereda : Cerrado.cartao,
-    foregroundColor: ativo ? const Color(0xFFFDF8EA) : Cerrado.vereda,
-    side: BorderSide(color: ativo ? Cerrado.veredaEscura : Cerrado.borda),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-    minimumSize: const Size(0, 48),
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-    visualDensity: VisualDensity.standard,
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    textStyle: sans(12.8, peso: FontWeight.w700, altura: 1.25),
-  ),
-);
-
 class PainelAnalises extends StatefulWidget {
   const PainelAnalises({
     super.key,
@@ -94,12 +56,14 @@ class PainelAnalises extends StatefulWidget {
     required this.aoCalcular,
     required this.aoAplicar,
     required this.estreito,
-    this.navegador = const Navegador(),
+    required this.aoRadar,
   });
 
   final Motor motor;
   final Calculo? calculo;
-  final Navegador navegador;
+
+  /// O Radar dos municípios tem tela própria.
+  final VoidCallback aoRadar;
 
   /// Calcula o projeto com os dados do formulário.
   final Future<void> Function() aoCalcular;
@@ -113,10 +77,7 @@ class PainelAnalises extends StatefulWidget {
 }
 
 class _PainelAnalisesState extends State<PainelAnalises> {
-  /// O link compartilhado do Radar abre direto na aba dele.
-  late final _porLink = widget.navegador.consulta['aba'] == 'municipios';
-  late var _aba = _porLink ? Aba.municipios : Aba.resultado;
-  var _trocou = false;
+  var _aba = Aba.resultado;
   var _demonstrativo = 0;
   var _iteracoes = 2048;
 
@@ -125,11 +86,8 @@ class _PainelAnalisesState extends State<PainelAnalises> {
 
   void _abrir(Aba a) {
     if (a == _aba) return;
-    if (_aba == Aba.municipios) widget.navegador.gravarConsulta(const {});
-    setState(() {
-      _aba = a;
-      _trocou = true;
-    });
+    if (a == Aba.municipios) return widget.aoRadar();
+    setState(() => _aba = a);
   }
 
   Calculo get _c => widget.calculo!;
@@ -172,10 +130,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
 
   @override
   Widget build(BuildContext context) {
-    final precisaCalculo =
-        widget.calculo == null &&
-        _aba != Aba.municipios &&
-        _aba != Aba.planilha;
+    final precisaCalculo = widget.calculo == null && _aba != Aba.planilha;
     return CartaoTrilha(
       titulo: 'Análises do projeto',
       apoio:
@@ -184,20 +139,11 @@ class _PainelAnalisesState extends State<PainelAnalises> {
           'Escolha uma análise para ver os números.',
       estreito: widget.estreito,
       children: [
-        Wrap(
-          spacing: 7,
-          runSpacing: 7,
-          children: [
-            for (final a in Aba.values)
-              Semantics(
-                selected: a == _aba,
-                child: OutlinedButton(
-                  onPressed: () => _abrir(a),
-                  style: botaoLeve(ativo: a == _aba),
-                  child: Text(a.rotulo),
-                ),
-              ),
-          ],
+        FaixaAbas(
+          nome: 'Análises do projeto',
+          rotulos: [for (final a in Aba.values) a.rotulo],
+          ativa: _aba.index,
+          aoTrocar: (i) => _abrir(Aba.values[i]),
         ),
         const SizedBox(height: 22),
         if (precisaCalculo)
@@ -227,12 +173,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
               insumos: _c.insumos,
             ),
             Aba.liberacao => _liberacao(),
-            Aba.municipios => TerritorioView(
-              ler: _ler,
-              esquecer: _gerais.remove,
-              navegador: widget.navegador,
-              rolarAoAbrir: _porLink && !_trocou,
-            ),
+            Aba.municipios => const SizedBox(),
           },
       ],
     );
@@ -245,7 +186,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
         child: Text(
           'Calcule o projeto para ver ${_aba == Aba.resultado ? 'o resultado' : '“${_aba.rotulo}”'}. '
           'Pode usar os números de exemplo.',
-          style: sans(13.6, cor: Cerrado.textoSuave),
+          style: sans(14, cor: Cerrado.textoSuave),
         ),
       ),
       const SizedBox(height: 14),
@@ -307,7 +248,8 @@ class _PainelAnalisesState extends State<PainelAnalises> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Subabas(
+        FaixaAbas(
+          nome: 'Demonstrativos',
           rotulos: [for (final a in abas) a.$1],
           ativa: i,
           aoTrocar: (n) => setState(() => _demonstrativo = n),
@@ -350,7 +292,8 @@ class _PainelAnalisesState extends State<PainelAnalises> {
           titulo: 'Simulação de risco de preço e ocupação (Monte Carlo)',
         ),
       ]),
-      Subabas(
+      FaixaAbas(
+        nome: 'Quantidade de cenários',
         rotulos: [for (final n in _opcoes) '${_milhar(n)} cenários'],
         ativa: _opcoes.indexOf(_iteracoes),
         aoTrocar: (i) => setState(() => _iteracoes = _opcoes[i]),
@@ -425,54 +368,6 @@ class _PainelAnalisesState extends State<PainelAnalises> {
   );
 }
 
-class Subabas extends StatelessWidget {
-  const Subabas({
-    super.key,
-    required this.rotulos,
-    required this.ativa,
-    required this.aoTrocar,
-  });
-
-  final List<String> rotulos;
-  final int ativa;
-  final ValueChanged<int> aoTrocar;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 6,
-    runSpacing: 6,
-    children: [
-      for (var i = 0; i < rotulos.length; i++)
-        Semantics(
-          selected: i == ativa,
-          child: TextButton(
-            onPressed: () => aoTrocar(i),
-            style: focoVisivel(
-              TextButton.styleFrom(
-                backgroundColor: i == ativa
-                    ? const Color(0x2ED49B2A)
-                    : Cerrado.territorial,
-                foregroundColor: i == ativa
-                    ? Cerrado.texto
-                    : Cerrado.textoSuave,
-                shape: const StadiumBorder(),
-                minimumSize: const Size(0, 48),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 13,
-                  vertical: 6,
-                ),
-                visualDensity: VisualDensity.standard,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                textStyle: sans(12.48, peso: FontWeight.w700, altura: 1.25),
-              ),
-            ),
-            child: Text(rotulos[i]),
-          ),
-        ),
-    ],
-  );
-}
-
 /// Espera uma resposta do motor e mostra a análise, ou o erro com "tentar de
 /// novo" — a aba nunca fica em branco.
 class Carregando extends StatefulWidget {
@@ -483,12 +378,16 @@ class Carregando extends StatefulWidget {
     required this.construir,
     this.aguarde = 'Carregando…',
     this.enquanto,
+    this.falha = '',
   });
 
   final Future<Map<String, dynamic>> Function() pedir;
   final void Function() esquecer;
   final Widget Function(Map<String, dynamic>) construir;
   final String aguarde;
+
+  /// O que falhou, dito antes do motivo.
+  final String falha;
 
   /// Conteúdo exibido enquanto carrega ou se falhar (análise complementar).
   final Widget? enquanto;
@@ -509,7 +408,7 @@ class _CarregandoState extends State<Carregando> {
       }
       if (s.hasData) return widget.construir(s.data!);
       if (widget.enquanto case final reserva?) return reserva;
-      return ErroComRetentativa('${s.error}', () {
+      return ErroComRetentativa('${widget.falha}${s.error}', () {
         widget.esquecer();
         // Bloco, e não seta: `setState` recusa função que devolve Future.
         setState(() {
@@ -534,11 +433,11 @@ class Aguarde extends StatelessWidget {
           dimension: 18,
           child: CircularProgressIndicator(
             strokeWidth: 2.4,
-            color: Cerrado.dourado,
+            color: Cerrado.vereda,
           ),
         ),
         const SizedBox(width: 12),
-        Expanded(child: Text(texto, style: sans(13.44))),
+        Expanded(child: Text(texto, style: sans(14))),
       ],
     ),
   );
@@ -556,7 +455,7 @@ class ErroComRetentativa extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(mensagem, style: sans(13.44, cor: const Color(0xFF7C2B10))),
+        Text(mensagem, style: sans(14, cor: Cerrado.perigo)),
         const SizedBox(height: 10),
         OutlinedButton(
           onPressed: tentar,
@@ -699,30 +598,33 @@ class _CenariosViewState extends State<CenariosView> {
     final delta = r == null ? 0.0 : _vpl(r) - _vpl(widget.calculo.resultado);
     // O motor troca 0% pelo padrão de 80% quando vem do formulário.
     final semFinanciamento = _valores[4] == 0;
-    return Column(
+    final controles = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [for (var i = 0; i < _controles.length; i++) _controle(i)],
+    );
+    final resposta = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const BlocosView([
-          Paragrafo(
-            'Mexa nos controles e veja o projeto recalculado. Nada muda no '
-            'seu projeto até tocar em “Aplicar cenário”.',
-            titulo: 'E se os números mudarem?',
-          ),
-        ]),
-        for (var i = 0; i < _controles.length; i++) _controle(i),
-        const SizedBox(height: 6),
         if (_calculando)
           const Aguarde('Recalculando cenário…')
         else if (_erro != null)
           ErroComRetentativa(_erro!, _calcular)
-        else if (r != null)
-          BlocosView([
-            Paragrafo(
+        else if (r != null) ...[
+          Text('Diferença no VPL em relação ao seu projeto', style: rotulo()),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
               '${delta >= 0 ? '+' : ''}${brl(delta)}',
-              titulo: 'Diferença no VPL em relação ao seu projeto',
-              tom: delta >= 0 ? Tom.bom : Tom.ruim,
+              style: titulo(
+                36,
+                cor: corDoTom(delta >= 0 ? Tom.bom : Tom.ruim),
+                altura: 1.25,
+              ),
             ),
-          ]),
+          ),
+        ],
+        const SizedBox(height: 10),
         BlocosView([
           Paragrafo(
             v.texto,
@@ -733,6 +635,11 @@ class _CenariosViewState extends State<CenariosView> {
           ),
           indicadores(r ?? widget.calculo.resultado),
         ]),
+        const SeloFonte(
+          'conta do motor do Desenvolve TO',
+          datas: ['Com os números que você digitou, não com dado de mercado'],
+        ),
+        const SizedBox(height: 14),
         if (r != null && semFinanciamento)
           const BlocosView([
             Paragrafo(
@@ -749,17 +656,45 @@ class _CenariosViewState extends State<CenariosView> {
               onPressed: r == null || _calculando || semFinanciamento
                   ? null
                   : () => widget.aoAplicar(_cenario),
-              style: botaoCheio(),
+              style: botaoCheio(proximo: true),
               child: const Text('Aplicar cenário'),
             ),
             OutlinedButton(
               onPressed: _voltar,
               style: botaoLeve(),
-              child: const Text('Voltar ao original'),
+              child: const Text('Desfazer mudanças'),
             ),
           ],
         ),
       ],
+    );
+    return LayoutBuilder(
+      builder: (context, c) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const BlocosView([
+            Paragrafo(
+              'Mexa nos controles e veja o projeto recalculado. Nada muda no '
+              'seu projeto até tocar em “Aplicar cenário”.',
+              titulo: 'E se os números mudarem?',
+            ),
+          ]),
+          if (c.maxWidth >= 860)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: controles),
+                const SizedBox(width: 40),
+                Expanded(child: resposta),
+              ],
+            )
+          else ...[
+            controles,
+            const SizedBox(height: 6),
+            resposta,
+          ],
+        ],
+      ),
     );
   }
 
@@ -776,7 +711,7 @@ class _CenariosViewState extends State<CenariosView> {
                 child: Text(
                   rotulo,
                   style: sans(
-                    13.12,
+                    13,
                     cor: Cerrado.textoSuave,
                     peso: FontWeight.w600,
                   ),
@@ -784,7 +719,7 @@ class _CenariosViewState extends State<CenariosView> {
               ),
               Text(
                 '${_valores[i].round()}%',
-                style: mono(13.6, peso: FontWeight.w700, cor: Cerrado.vereda),
+                style: cifra(14, cor: Cerrado.vereda),
               ),
             ],
           ),
@@ -793,7 +728,7 @@ class _CenariosViewState extends State<CenariosView> {
             min: min,
             max: max,
             semanticFormatterCallback: (v) => '$rotulo: ${v.round()}%',
-            activeColor: Cerrado.terra,
+            activeColor: Cerrado.vereda,
             inactiveColor: Cerrado.borda,
             onChanged: (v) => _mudar(i, v.roundToDouble()),
           ),
@@ -827,7 +762,8 @@ class _PlanilhaViewState extends State<PlanilhaView> {
       children: [
         BlocosView(ancorasPlanilha(widget.dados)),
         const BlocosView([Secao('Navegador das 14 seções da planilha')]),
-        Subabas(
+        FaixaAbas(
+          nome: 'Seções da planilha',
           rotulos: [for (final s in secoes) texto(s['nome_aba_virtual'])],
           ativa: _secao,
           aoTrocar: (i) => setState(() => _secao = i),
@@ -1020,13 +956,13 @@ class _EfnoViewState extends State<EfnoView> {
               constraints: const BoxConstraints(maxHeight: 320),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFF342916),
-                borderRadius: BorderRadius.circular(8),
+                color: Cerrado.veredaEscura,
+                borderRadius: Raio.m,
               ),
               child: SingleChildScrollView(
                 child: Text(
                   json,
-                  style: mono(11.52, cor: const Color(0xFFCDC3A3), altura: 1.5),
+                  style: mono(12, cor: Cerrado.claro, altura: 1.5),
                 ),
               ),
             ),
@@ -1043,7 +979,7 @@ class _EfnoViewState extends State<EfnoView> {
       children: [
         Text(
           aba,
-          style: sans(13.12, cor: Cerrado.texto, peso: FontWeight.w700),
+          style: sans(13, cor: Cerrado.texto, peso: FontWeight.w700),
         ),
         for (final c in campos)
           Container(
@@ -1054,16 +990,13 @@ class _EfnoViewState extends State<EfnoView> {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    texto(c['rotulo']),
-                    style: sans(12.16, altura: 1.4),
-                  ),
+                  child: Text(texto(c['rotulo']), style: sans(12, altura: 1.4)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     texto(c['valor'], '—'),
-                    style: mono(12, altura: 1.4),
+                    style: cifra(13, peso: FontWeight.w600, altura: 1.4),
                   ),
                 ),
                 IconButton(

@@ -320,6 +320,27 @@ def static_icons_svg() -> Response:
     raise HTTPException(status_code=404, detail="icons.svg não encontrado")
 
 
+# As fotos vêm no build do Flutter; fora da imagem, da pasta do próprio app.
+_FOTOS_PARLAMENTARES_DEV = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)), "apps", "desenvolve_to_flutter", "assets", "parlamentares"
+)
+
+
+@app.get("/static/parlamentares/{id_camara}.jpg")
+def static_foto_parlamentar(id_camara: int) -> FileResponse:
+    """Foto oficial da Câmara guardada no projeto, para a tela da equipe."""
+    build = os.path.join(_flutter_web_dir(), "assets", "assets", "parlamentares")
+    for pasta in (build, _FOTOS_PARLAMENTARES_DEV):
+        caminho = os.path.join(pasta, f"{id_camara}.jpg")
+        if os.path.isfile(caminho):
+            return FileResponse(
+                caminho,
+                media_type="image/jpeg",
+                headers={"Cache-Control": "public, max-age=86400"},
+            )
+    raise HTTPException(status_code=404, detail="Foto não encontrada")
+
+
 @app.get("/static/vendor/maplibre/{asset_name}")
 def static_vendor_maplibre(asset_name: str) -> Response:
     """Ativos self-hosted do MapLibre GL JS (sem CDN externa, compatível com CSP)."""

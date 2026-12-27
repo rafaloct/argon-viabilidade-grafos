@@ -7,9 +7,8 @@ import 'package:desenvolve_to_triovia/analises/navegador.dart';
 import 'package:desenvolve_to_triovia/analises/parlamentares.dart';
 import 'package:desenvolve_to_triovia/analises/radar.dart';
 import 'package:desenvolve_to_triovia/analises/radar_ferramentas.dart';
-import 'package:desenvolve_to_triovia/analises/radar_view.dart';
 import 'package:desenvolve_to_triovia/analises/territorio.dart';
-import 'package:desenvolve_to_triovia/analises/territorio_view.dart';
+import 'package:desenvolve_to_triovia/analises/radar_page.dart';
 import 'package:desenvolve_to_triovia/analises/visao.dart';
 import 'package:desenvolve_to_triovia/cerrado.dart';
 import 'package:flutter/services.dart';
@@ -148,8 +147,13 @@ Future<void> _abrir(WidgetTester t, Widget w, [double largura = 360]) async {
   await t.pumpAndSettle();
 }
 
-Widget _tela(Navegador n) =>
-    TerritorioView(ler: _servidor, esquecer: (_) {}, navegador: n);
+Widget _tela(
+  Navegador n, {
+  Future<Map<String, dynamic>> Function(String) ler = _servidor,
+}) => SizedBox(
+  height: 8900,
+  child: RadarPage(ler: ler, esquecer: (_) {}, navegador: n),
+);
 
 Future<void> _tocar(WidgetTester t, String rotulo) async {
   await t.ensureVisible(find.text(rotulo).last);
@@ -249,28 +253,33 @@ void main() {
     });
 
     testWidgets('sem foto oficial aparecem as iniciais', (t) async {
-      await _abrir(t, const AutoriaEmenda('Fulana Fictícia'));
+      await _abrir(t, const RetratoAutor('Fulana Fictícia'));
       expect(find.text('FF'), findsOneWidget);
       expect(find.byType(Image), findsNothing);
-      expect(find.text(creditoFoto), findsNothing);
     });
 
-    testWidgets('com foto oficial aparecem descrição e crédito', (t) async {
+    testWidgets('com foto oficial aparece a descrição', (t) async {
       final s = t.ensureSemantics();
-      await _abrir(t, const AutoriaEmenda('TIAGO DIMAS'));
+      await _abrir(t, const RetratoAutor('TIAGO DIMAS'));
       expect(
         find.bySemanticsLabel(RegExp('Foto oficial de Tiago Dimas')),
         findsOneWidget,
       );
-      expect(find.text(creditoFoto), findsOneWidget);
       s.dispose();
     });
 
-    testWidgets('cartão sem autoria na base não mostra autor', (t) async {
-      await _abrir(t, CartaoOportunidade(_base[6]));
-      expect(find.byType(AutoriaEmenda), findsNothing);
-      await _abrir(t, CartaoOportunidade(_base[0], key: UniqueKey()));
-      expect(find.byType(AutoriaEmenda), findsOneWidget);
+    testWidgets('ficha sem autoria na base não mostra autor', (t) async {
+      for (final (id, n) in [('F1', findsNothing), ('A1', findsOneWidget)]) {
+        await _abrir(
+          t,
+          KeyedSubtree(
+            key: UniqueKey(),
+            child: _tela(_NavegadorFalso({'oportunidade': id})),
+          ),
+        );
+        expect(find.byType(RetratoAutor), n, reason: id);
+        expect(find.text('Autoria da emenda, segundo a fonte'), n);
+      }
     });
   });
 
@@ -377,19 +386,22 @@ void main() {
       expect(v.endereco, {'aba': 'municipios'});
     });
 
-    testWidgets('link abre o município, e a trilha volta', (t) async {
+    testWidgets('link abre o município, e voltar leva à lista', (t) async {
       final n = _NavegadorFalso({'aba': 'municipios', 'municipio': 'Almas'});
       await _abrir(t, _tela(n));
-      expect(find.text('Emendas registradas para Almas (2)'), findsOneWidget);
+      expect(find.text('Emendas para Almas (2)'), findsOneWidget);
       expect(
-        find.textContaining('Valor registrado: R\$ 600.000,55 em 2 emendas'),
+        find.text('R\$ 600.000,55 em 2 emendas registradas.'),
         findsOneWidget,
       );
       // A emenda já listada não se repete entre as outras.
-      expect(find.text('Emenda A1'), findsOneWidget);
-      await _tocar(t, 'Jalapão');
-      expect(n.consulta, {'aba': 'municipios', 'regiao': 'Jalapão'});
-      expect(find.text('Lista dos municípios (4)'), findsOneWidget);
+      expect(
+        find.text('Outras que valem para o município (1)'),
+        findsOneWidget,
+      );
+      await _tocar(t, 'Voltar para a lista');
+      expect(n.consulta, {'aba': 'municipios'});
+      expect(find.text('Procurar 2'), findsOneWidget);
     });
 
     testWidgets('link antigo explica em vez de quebrar', (t) async {
@@ -414,7 +426,8 @@ void main() {
     await t.enterText(find.byType(TextField), 'peix');
     await t.pump();
     expect(find.text('Municípios (1)'), findsOneWidget);
-    await _tocar(t, 'Peixe');
+    await t.tap(find.text('Peixe').first);
+    await t.pumpAndSettle();
     // A ficha é a da busca, e o texto digitado não fica como filtro.
     expect(n.consulta, {'aba': 'municipios', 'municipio': 'Peixe'});
     expect(find.textContaining('1 impedida, fora da conta'), findsOneWidget);
@@ -422,7 +435,7 @@ void main() {
     await t.pumpAndSettle();
     expect(n.local[Favoritos.chave], '["m:Peixe"]');
     expect(n.consulta.toString(), isNot(contains('salv')));
-    await _tocar(t, 'Radar');
+    await _tocar(t, 'Voltar para a lista');
     expect(find.text('Salvos neste aparelho (1)'), findsOneWidget);
     await _tocar(t, 'Apagar todos os salvos');
     expect(n.local[Favoritos.chave], '[]');
@@ -441,6 +454,8 @@ void main() {
   testWidgets('mapa: definição, limites, legenda e troca de medida', (t) async {
     final n = _NavegadorFalso();
     await _abrir(t, _tela(n));
+    await _tocar(t, 'Camadas do mapa');
+    await _tocar(t, 'Entenda os números');
     expect(
       find.textContaining('Presença = investimento registrado na base'),
       findsOneWidget,
@@ -458,7 +473,7 @@ void main() {
       find.text('Mais de R\$\u00a05 milhões: 1 município'),
       findsOneWidget,
     );
-    await _tocar(t, 'Quantidade');
+    await _tocar(t, 'Quantidade de emendas');
     expect(n.consulta['medida'], 'quantidade');
     expect(find.text('2 emendas: 1 município'), findsOneWidget);
   });
@@ -476,7 +491,7 @@ void main() {
     );
     final n = _NavegadorFalso({'regiao': 'Jalapão'});
     await _abrir(t, _tela(n));
-    await _tocar(t, 'Copiar link desta tela');
+    await _tocar(t, 'Copiar link');
     expect(Uri.parse(copiado!).queryParameters['regiao'], 'Jalapão');
     await t.pumpAndSettle(const Duration(seconds: 4));
   });
@@ -498,6 +513,69 @@ void main() {
     });
   }
 
+  testWidgets('as seis listas, com contagem, tabela e autores', (t) async {
+    final n = _NavegadorFalso();
+    await _abrir(t, _tela(n), 1280);
+    for (final a in ['Procurar 2', 'Impedidas 1', 'Diário 0', 'Municípios 4']) {
+      expect(find.text(a), findsOneWidget, reason: a);
+    }
+    await _tocar(t, 'Diário 0');
+    expect(find.text('Nada com essa escolha.'), findsOneWidget);
+    await _tocar(t, 'Ver 2 em Procurar');
+    expect(n.consulta, {'aba': 'municipios'});
+
+    await _tocar(t, 'Autores 2');
+    await _tocar(t, 'Ver em tabela');
+    expect(n.consulta['ver'], 'tabela');
+    List<double> ordem() => [
+      for (final a in ['BANCADA SINTÉTICA', 'Fulana Fictícia'])
+        t.getTopLeft(find.text(a)).dy,
+    ];
+    expect(ordem()[0], lessThan(ordem()[1]), reason: 'maior valor primeiro');
+    await _tocar(t, 'Emendas');
+    expect(ordem()[0], greaterThan(ordem()[1]), reason: 'mais emendas');
+    await _tocar(t, 'Fulana Fictícia');
+    expect(
+      find.text('R\$ 600.000,55 em 2 emendas em 1 município.'),
+      findsOneWidget,
+    );
+    // Impedida e sem município continuam à vista, fora da conta.
+    expect(find.textContaining('Fora do mapa ('), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('voltar refaz o caminho, e Esc faz o mesmo', (t) async {
+    final n = _NavegadorFalso({'oportunidade': 'P1'});
+    await _abrir(t, _tela(n), 1280);
+    await _tocar(t, 'Ver Palmas');
+    expect(n.consulta['municipio'], 'Palmas');
+    expect(find.text('Voltar para a oportunidade'), findsOneWidget);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pumpAndSettle();
+    expect(n.consulta, {'aba': 'municipios', 'oportunidade': 'P1'});
+    await _tocar(t, 'Voltar para a lista');
+    expect(n.consulta, {'aba': 'municipios'});
+  });
+
+  testWidgets('falha do servidor explica e deixa tentar de novo', (t) async {
+    var falha = true;
+    await _abrir(
+      t,
+      SizedBox(
+        height: 3000,
+        child: RadarPage(
+          ler: (r) => falha ? Future.error('Sem conexão.') : _servidor(r),
+          esquecer: (_) {},
+          navegador: _NavegadorFalso(),
+        ),
+      ),
+    );
+    expect(find.text('O Radar não respondeu.'), findsOneWidget);
+    falha = false;
+    await _tocar(t, 'Tentar de novo');
+    expect(find.text('Procurar 2'), findsOneWidget);
+  });
+
   testWidgets('metodologia abre e cita os limites', (t) async {
     await _abrir(t, MetodologiaRadar(ResumoRadar(_base, _feed)));
     await _tocar(t, 'Como os números são feitos');
@@ -509,5 +587,80 @@ void main() {
       find.textContaining('não quer dizer que o lugar não recebeu dinheiro'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('uma fonte fora não derruba a ficha e diz qual falhou', (
+    t,
+  ) async {
+    var fora = true;
+    final n = _NavegadorFalso({'municipio': 'Almas'});
+    await _abrir(
+      t,
+      _tela(
+        n,
+        ler: (r) => fora && r.endsWith('/credito-rural')
+            ? Future.error('Sem conexão.')
+            : _servidor(r),
+      ),
+    );
+    expect(
+      find.text('Crédito rural não carregou. Sem conexão.'),
+      findsOneWidget,
+    );
+    expect(find.text('Preços e custos de referência'), findsOneWidget);
+    fora = false;
+    await _tocar(t, 'Tentar de novo');
+    expect(find.text('Crédito rural não carregou. Sem conexão.'), findsNothing);
+  });
+
+  testWidgets('fontes: endereço próprio, lacunas e volta', (t) async {
+    final n = _NavegadorFalso({'ver': 'fontes'});
+    await _abrir(t, _tela(n));
+    expect(find.text('De onde vêm os dados'), findsWidgets);
+    expect(find.text('Não ligada'), findsNWidgets(6));
+    await _tocar(t, 'Voltar para a lista');
+    expect(n.consulta['ver'], isNull);
+  });
+
+  testWidgets('ficha mostra CONAB e PNCP do código IBGE do município', (
+    t,
+  ) async {
+    // O servidor já usou 1718207, que não existe no IBGE.
+    for (final (codigo, aparece) in [(1718204, true), (1718207, false)]) {
+      Future<Map<String, dynamic>> ler(String r) async => switch (r) {
+        '/territorial/municipalities' => {
+          'municipalities': [
+            {..._mun('Porto Nacional'), 'codigo_ibge': 1718204},
+          ],
+          'cobertura': {'total_ibge': 139},
+        },
+        '/costs/references' => {
+          'references': [
+            for (final fonte in ['CONAB', 'PNCP'])
+              {
+                'fonte': fonte,
+                'municipio_ibge': '$codigo',
+                'indicador': 'Indicador sintético',
+                'valor': 42.5,
+                'unidade': 'R\$/t',
+                'periodo': '2025-12',
+              },
+          ],
+        },
+        _ => _servidor(r),
+      };
+      await t.pumpWidget(const SizedBox());
+      await _abrir(
+        t,
+        _tela(_NavegadorFalso({'municipio': 'Porto Nacional'}), ler: ler),
+      );
+      for (final fonte in ['CONAB', 'PNCP']) {
+        expect(
+          find.text('Fonte: $fonte'),
+          aparece ? findsOneWidget : findsNothing,
+          reason: '$codigo $fonte',
+        );
+      }
+    }
   });
 }

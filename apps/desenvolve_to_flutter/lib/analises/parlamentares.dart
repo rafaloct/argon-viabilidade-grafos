@@ -117,6 +117,14 @@ final _porNome = {for (final f in fotosOficiais) semAcento(f.nome): f};
 
 FotoOficial? fotoDoAutor(String nome) => _porNome[semAcento(nome)];
 
+/// Só afirma cargo com registro: o cadastro da Câmara, de onde veio a foto. A
+/// base das emendas traz o nome, não o cargo.
+String cargoAutor(String nome) => fotoDoAutor(nome) != null
+    ? 'Deputado(a) federal no cadastro da Câmara'
+    : semAcento(nome).startsWith('bancada')
+    ? 'Emenda coletiva de bancada'
+    : 'Cargo não informado na fonte';
+
 /// Primeira e última palavras do nome, sem preposições.
 String iniciais(String nome) {
   final p = [
