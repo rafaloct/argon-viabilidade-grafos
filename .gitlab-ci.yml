@@ -72,8 +72,10 @@ verify-python:
   extends: .testes
   stage: verify
   image: nikolaik/python-nodejs:python3.12-nodejs22
-  # Banco descartável do job: tests/test_rls_postgres_real.py prova o RLS nele.
-  services: ["postgres:16-alpine"]
+  # Banco descartável do job: prova o RLS e a proposta geográfica (PostGIS).
+  services:
+    - name: postgis/postgis:16-3.5-alpine
+      alias: postgres
   variables:
     POSTGRES_HOST_AUTH_METHOD: trust
     RLS_TEST_DSN: "host=postgres user=postgres dbname=postgres"
