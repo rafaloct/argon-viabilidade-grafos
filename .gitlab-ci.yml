@@ -23,6 +23,9 @@ default:
   interruptible: true
 
 variables:
+  # O que a automação busca e publica: main, develop, prs. A produção só entra
+  # aqui depois de provada no staging e aprovada (docs/ENTREGA_CI_CD.md).
+  ENTREGA_ALVOS: "develop"
   GIT_DEPTH: "20"
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.pip-cache"
   PUB_CACHE: "$CI_PROJECT_DIR/.pub-cache"
@@ -142,7 +145,8 @@ publicar:
   needs: [verify-python, verify-flutter, build-web, build-aab-debug]
   resource_group: publicar-$CI_COMMIT_BRANCH
   rules:
-    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_COMMIT_BRANCH == "develop" && $ENTREGA_ALVOS =~ /\bdevelop\b/
+    - if: $CI_COMMIT_BRANCH == "main" && $ENTREGA_ALVOS =~ /\bmain\b/
   script:
     - python scripts/entrega.py promover
     - python scripts/entrega.py conferir

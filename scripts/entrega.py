@@ -19,11 +19,16 @@ import sys
 import tempfile
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 REPO = "rafaloct/argon-viabilidade-grafos"
+# Chave de deploy: só este repositório, só git. Porta 443 passa por qualquer rede.
+GITHUB = f"ssh://git@ssh.github.com:443/{REPO}.git"
+# Identidade pública do servidor, publicada em api.github.com/meta.
+GITHUB_HOST = "[ssh.github.com]:443 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n"
 # ramo de origem -> (ramo que o Dokploy publica, endereço público)
 AMBIENTES = {
     "main": ("publicado/producao", "https://desenvolveto.ipexdesenvolvimento.cloud"),
@@ -37,6 +42,14 @@ ESPERA_S, PAUSA_S = 15 * 60, 15
 
 class Falha(Exception):
     """Mensagem segura para o log."""
+
+
+def alvos() -> list[str]:
+    """O que está ligado, em ENTREGA_ALVOS: main, develop e prs. Vazio não faz nada."""
+    pedidos = os.environ.get("ENTREGA_ALVOS", "").replace(",", " ").split()
+    if set(pedidos) - {*AMBIENTES, "prs"}:
+        raise Falha("ENTREGA_ALVOS aceita só main, develop e prs")
+    return pedidos
 
 
 def _segredo(nome: str) -> str:
@@ -62,86 +75,113 @@ def pedir(url: str, metodo: str = "GET", dados: dict | None = None, cabecalhos: 
         return 0, b""
 
 
-def github(caminho: str, metodo: str = "GET", dados: dict | None = None) -> tuple[int, object]:
-    codigo, corpo = pedir(
-        f"https://api.github.com/repos/{REPO}/{caminho}",
-        metodo,
-        dados,
-        {"Authorization": f"Bearer {_segredo('GITHUB_ENTREGA_TOKEN')}", "Accept": "application/vnd.github+json"},
-    )
-    return codigo, json.loads(corpo) if corpo else None
+# --- git ---------------------------------------------------------------------
 
 
-def cabeca(ramo: str) -> tuple[str, datetime]:
-    codigo, c = github(f"commits/{urllib.parse.quote(ramo, safe='')}")
-    if codigo != 200 or not isinstance(c, dict):
-        raise Falha(f"GitHub respondeu {codigo} ao ler o ramo {ramo}")
-    return c["sha"], datetime.fromisoformat(c["commit"]["committer"]["date"].replace("Z", "+00:00"))
+class Repo:
+    """Repositório temporário com acesso ao GitHub e ao espelho do GitLab."""
+
+    def __init__(self, pasta: str, gitlab: str = "") -> None:
+        self.pasta, self.gitlab = pasta, gitlab
+        self.ssh = ""
+        self.git("init", "-q", "--bare", ".")
+
+    def git(self, *args: str, ok: bool = True) -> str:
+        amb = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+        if self.ssh:
+            amb["GIT_SSH_COMMAND"] = self.ssh
+        if self.gitlab and self.gitlab in args:  # pelo ambiente: fora da linha de comando, da URL e do log
+            basico = base64.b64encode(f"gitlab-ci-token:{_segredo('CI_JOB_TOKEN')}".encode()).decode()
+            amb |= {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.extraHeader", "GIT_CONFIG_VALUE_0": f"Authorization: Basic {basico}"}
+        try:
+            r = subprocess.run(["git", *args], cwd=self.pasta, env=amb, capture_output=True, text=True, timeout=300)
+        except subprocess.TimeoutExpired:
+            raise Falha(f"git {args[0]} passou de 5 minutos") from None
+        if r.returncode and ok:
+            raise Falha(f"git {args[0]} falhou (código {r.returncode})")
+        return r.stdout.strip() if not r.returncode else ""
+
+    def refs(self, origem: str, *padroes: str) -> dict[str, str]:
+        linhas = self.git("ls-remote", origem, *padroes).splitlines()
+        return {ref: sha for sha, ref in (x.split("\t") for x in linhas)}
+
+    def cabeca(self, ramo: str) -> str:
+        sha = self.refs(GITHUB, f"refs/heads/{ramo}").get(f"refs/heads/{ramo}")
+        if not sha:
+            raise Falha(f"o ramo {ramo} não existe no GitHub")
+        return sha
+
+    def traz(self, *shas: str) -> None:
+        self.git("fetch", "-q", GITHUB, *shas)
+
+    def data(self, sha: str) -> datetime:
+        return datetime.fromtimestamp(int(self.git("show", "-s", "--format=%ct", sha)), timezone.utc)
+
+    def contem(self, novo: str, antigo: str) -> bool:
+        """O commit `novo` é o próprio `antigo` ou vem depois dele?"""
+        if novo == antigo:
+            return True
+        self.git("fetch", "-q", GITHUB, novo, antigo, ok=False)
+        base = self.git("merge-base", novo, antigo, ok=False)
+        return bool(base) and base == antigo
 
 
-def contem(novo: str, antigo: str) -> bool:
-    """O commit `novo` é o próprio `antigo` ou vem depois dele?"""
-    if novo == antigo:
-        return True
-    codigo, c = github(f"compare/{antigo}...{novo}")
-    return codigo == 200 and isinstance(c, dict) and c.get("status") == "ahead"
+@contextmanager
+def repositorio():
+    gitlab = f"{os.environ.get('CI_SERVER_URL', '')}/{os.environ.get('CI_PROJECT_PATH', '')}.git"
+    with tempfile.TemporaryDirectory() as d:
+        r = Repo(d, gitlab)
+        chave, host = Path(d, "chave"), Path(d, "host")
+        chave.touch(mode=0o600)
+        try:
+            chave.write_bytes(base64.b64decode(_segredo("GITHUB_ENTREGA_CHAVE"), validate=True))
+        except ValueError:
+            raise Falha("GITHUB_ENTREGA_CHAVE não está em base64") from None
+        host.write_text(GITHUB_HOST)
+        r.ssh = f"ssh -i {chave} -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile={host}"
+        yield r
 
 
 # --- sincronizar -------------------------------------------------------------
 
 
-def ramos_do_github(agora: datetime) -> dict[str, str]:
+def ramos_do_github(r: Repo, agora: datetime) -> dict[str, str]:
     """Ramo no GitLab -> commit do GitHub. Um só nome por PR, sempre pr-<n>."""
-    ramos = {r: cabeca(r)[0] for r in AMBIENTES}
-    codigo, prs = github("pulls?state=open&sort=updated&direction=desc&per_page=50")
-    if codigo != 200 or not isinstance(prs, list):
-        raise Falha(f"GitHub respondeu {codigo} ao listar os PRs")
-    for pr in prs:
-        # PR de outro repositório não roda aqui: o executor é nosso.
-        if (pr["head"].get("repo") or {}).get("full_name") != REPO:
-            continue
-        sha = pr["head"]["sha"]
-        if agora - cabeca(sha)[1] <= PR_RECENTE:
-            ramos[f"pr-{pr['number']}"] = sha
+    ligados = alvos()
+    ramos = {x: r.cabeca(x) for x in AMBIENTES if x in ligados}
+    if "prs" in ligados:
+        refs = r.refs(GITHUB, "refs/heads/*", "refs/pull/*/head")
+        # Só PR de um ramo deste repositório: o executor é nosso.
+        nossos = {s for x, s in refs.items() if x.startswith("refs/heads/")}
+        principal = refs["refs/heads/main"]
+        for ref, sha in refs.items():
+            if ref.startswith("refs/pull/") and sha in nossos:
+                r.traz(sha)
+                if agora - r.data(sha) <= PR_RECENTE and not r.contem(principal, sha):
+                    ramos[f"pr-{ref.split('/')[2]}"] = sha
     return ramos
 
 
-def _git(pasta: str, *args: str, usuario: str = "", token: str = "", ok: bool = True) -> str:
-    amb = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-    if token:  # pelo ambiente: não aparece na linha de comando, na URL nem no log
-        basico = base64.b64encode(f"{usuario}:{token}".encode()).decode()
-        amb |= {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.extraHeader", "GIT_CONFIG_VALUE_0": f"Authorization: Basic {basico}"}
-    r = subprocess.run(["git", *args], cwd=pasta, env=amb, capture_output=True, text=True, timeout=300)
-    if r.returncode and ok:
-        raise Falha(f"git {args[0]} falhou (código {r.returncode})")
-    return r.stdout.strip()
-
-
 def sincronizar() -> None:
-    alvo = ramos_do_github(datetime.now(timezone.utc))
-    gl = dict(usuario="gitlab-ci-token", token=_segredo("CI_JOB_TOKEN"))
-    gh = dict(usuario="x-access-token", token=_segredo("GITHUB_ENTREGA_TOKEN"))
-    url_gl = f"{os.environ['CI_SERVER_URL']}/{os.environ['CI_PROJECT_PATH']}.git"
-    with tempfile.TemporaryDirectory() as d:
-        _git(d, "init", "-q", "--bare")
-        atuais = {
-            linha.split("refs/heads/")[1]: linha.split()[0]
-            for linha in _git(d, "ls-remote", "--heads", url_gl, **gl).splitlines()
-        }
-        mudou = {r: s for r, s in alvo.items() if atuais.get(r) != s}
+    with repositorio() as r:
+        alvo = ramos_do_github(r, datetime.now(timezone.utc))
+        atuais = {x.removeprefix("refs/heads/"): s for x, s in r.refs(r.gitlab, "refs/heads/*").items()}
+        # A automação usa a main; enquanto só o staging está ligado, a develop.
+        fonte = next((x for x in AMBIENTES if x in alvo), "")
+        mudou = {x: s for x, s in alvo.items() if atuais.get(x) != s}
         for ramo, sha in mudou.items():
-            _git(d, "fetch", "-q", f"https://github.com/{REPO}.git", sha, **gh)
+            r.traz(sha)
             antigo = atuais.get(ramo)
             if antigo and ramo.startswith("pr-"):
                 # Mesmo conteúdo já enviado à mão com outro commit: não testa de novo.
-                _git(d, "fetch", "-q", "--depth=1", url_gl, antigo, ok=False, **gl)
-                if _git(d, "rev-parse", f"{antigo}^{{tree}}", ok=False) == _git(d, "rev-parse", f"{sha}^{{tree}}"):
+                r.git("fetch", "-q", "--depth=1", r.gitlab, antigo, ok=False)
+                if r.git("rev-parse", f"{antigo}^{{tree}}", ok=False) == r.git("rev-parse", f"{sha}^{{tree}}"):
                     print(f"{ramo}: conteúdo igual, nada a testar")
                     continue
-            _git(d, "push", "-q", "--force", url_gl, f"{sha}:refs/heads/{ramo}", **gl)
+            r.git("push", "-q", "--force", r.gitlab, f"{sha}:refs/heads/{ramo}")
             print(f"{ramo}: {sha[:7]} enviado")
-            if ramo == "main":  # a automação usa sempre a versão da main
-                _git(d, "push", "-q", "--force", url_gl, f"{sha}:refs/heads/{RAMO_AUTOMACAO}", **gl)
+            if ramo == fonte:
+                r.git("push", "-q", "--force", r.gitlab, f"{sha}:refs/heads/{RAMO_AUTOMACAO}")
             iniciar_ci(ramo)
         if not mudou:
             print("espelho em dia")
@@ -164,23 +204,23 @@ def iniciar_ci(ramo: str) -> None:
 
 def _ambiente() -> tuple[str, str, str, str]:
     ramo, sha = os.environ["CI_COMMIT_BRANCH"], os.environ["CI_COMMIT_SHA"]
-    if ramo not in AMBIENTES:
-        raise Falha(f"o ramo {ramo} não publica nenhum ambiente")
+    if ramo not in AMBIENTES or ramo not in alvos():
+        raise Falha(f"o ramo {ramo} não está ligado em ENTREGA_ALVOS")
     return ramo, sha, *AMBIENTES[ramo]
 
 
 def promover() -> None:
     ramo, sha, publicado, _ = _ambiente()
-    if not contem(cabeca(ramo)[0], sha):
-        raise Falha(f"{sha[:7]} não está em {ramo} no GitHub")
-    # Sem force: nunca volta para trás por engano.
-    codigo, _ = github(f"git/refs/heads/{publicado}", "PATCH", {"sha": sha, "force": False})
-    if codigo == 200:
+    with repositorio() as r:
+        if not r.contem(r.cabeca(ramo), sha):
+            raise Falha(f"{sha[:7]} não está em {ramo} no GitHub")
+        no_ar = r.cabeca(publicado)
+        if r.contem(no_ar, sha):
+            print(f"{publicado} já está em {no_ar[:7]}")
+            return
+        # Sem force: o GitHub recusa se for voltar para trás.
+        r.git("push", "-q", GITHUB, f"{sha}:refs/heads/{publicado}")
         print(f"{publicado} -> {sha[:7]}; o webhook do Dokploy publica a partir daqui")
-    elif codigo == 422 and contem(cabeca(publicado)[0], sha):
-        print(f"{publicado} já tem um commit mais novo que {sha[:7]}")
-    else:
-        raise Falha(f"GitHub respondeu {codigo} ao avançar {publicado}")
 
 
 def saude(base: str) -> dict:
@@ -194,15 +234,16 @@ def saude(base: str) -> dict:
 def conferir(dormir=time.sleep, relogio=time.monotonic) -> None:
     _, sha, _, base = _ambiente()
     fim = relogio() + ESPERA_S
-    while True:
-        s = saude(base)
-        servido = s.get("commit") or ""
-        # Com o cache frio, abrir o Radar dispara coletas simultâneas: espera aquecer.
-        if s.get("status") == "ok" and s.get("feed") == "live+snapshot" and len(servido) == 40 and contem(servido, sha):
-            break
-        if relogio() >= fim:
-            raise Falha(f"{base} serve {servido[:7] or 'commit desconhecido'}, esperado {sha[:7]}")
-        dormir(PAUSA_S)
+    with repositorio() as r:
+        while True:
+            s = saude(base)
+            servido = s.get("commit") or ""
+            # Com o cache frio, abrir o Radar dispara coletas simultâneas: espera aquecer.
+            if s.get("status") == "ok" and s.get("feed") == "live+snapshot" and len(servido) == 40 and r.contem(servido, sha):
+                break
+            if relogio() >= fim:
+                raise Falha(f"{base} serve {servido[:7] or 'commit desconhecido'}, esperado {sha[:7]}")
+            dormir(PAUSA_S)
     for rota in ("/", "/equipe", "/territorial/municipalities"):
         codigo, corpo = pedir(base + rota)
         if codigo != 200 or len(corpo) < 200:
@@ -223,17 +264,21 @@ def divergencia(servido: str, esperado: str, idade: timedelta) -> str:
 
 def vigiar() -> None:
     problemas = []
-    for ramo, (_, base) in AMBIENTES.items():
-        esperado, quando = cabeca(ramo)
-        s = saude(base)
-        if s.get("status") != "ok":
-            problemas.append(f"{base}: /health não está verde")
-            continue
-        p = divergencia(s.get("commit") or "", esperado, datetime.now(timezone.utc) - quando)
-        if p:
-            problemas.append(f"{base}: {p}")
-        else:
-            print(f"{base}: {ramo} {esperado[:7]} em dia ou em entrega")
+    with repositorio() as r:
+        for ramo, (_, base) in AMBIENTES.items():
+            if ramo not in alvos():
+                continue
+            esperado = r.cabeca(ramo)
+            r.traz(esperado)
+            s = saude(base)
+            if s.get("status") != "ok":
+                problemas.append(f"{base}: /health não está verde")
+                continue
+            p = divergencia(s.get("commit") or "", esperado, datetime.now(timezone.utc) - r.data(esperado))
+            if p:
+                problemas.append(f"{base}: {p}")
+            else:
+                print(f"{base}: {ramo} {esperado[:7]} em dia ou em entrega")
     if problemas:
         raise Falha("; ".join(problemas))
 

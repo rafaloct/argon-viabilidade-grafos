@@ -1,6 +1,6 @@
 # Entrega: do commit à produção
 
-Estado: **código em PR rascunho; a ativação depende do Rafael** (seção 4).
+Estado: **só o staging está ligado; a produção depende de aprovação do Rafael** (seção 4).
 Medições de 27/12/2026.
 
 ## 1. Como era
@@ -45,7 +45,8 @@ vigiar, de hora em hora: publicado x esperado; se divergir por mais de 60 min, f
 
 **Por que ramos `publicado/*`.** O Dokploy publica qualquer push no ramo que segue. Seguindo um ramo que só o CI avança, ele passa a depender do CI, usando o webhook que já funciona e sem guardar no GitLab uma chave do Dokploy. O commit é o mesmo da `main` ou da `develop`.
 
-**O que saiu do caminho manual:** envio do espelho à mão, disparo do CI, acompanhamento do deploy e conferência do commit. SSH não é etapa de entrega.
+**O que saiu do caminho manual:** envio do espelho à mão, disparo do CI, acompanhamento do deploy e conferência do commit. SSH no servidor não é etapa de entrega
+(o git usa SSH só para falar com o GitHub).
 
 **Fila:** um nome por PR, então um push novo cancela o CI do anterior. `publicar` e `sincronizar` nunca são cancelados no meio. PR parado há mais de 24 h e conteúdo já testado não voltam para a fila.
 
@@ -62,23 +63,35 @@ Mesmo commit, mesma máquina:
 
 A mesma opção entrou no `Dockerfile`, então o Dokploy também usa menos memória ao publicar.
 
-## 4. Ativação, uma vez só
+## 4. Ativação
 
-Ordem importante: os apps do Dokploy só mudam de ramo no fim. Até lá, a entrega atual continua igual.
+O merge não liga a produção. O que a automação busca e publica está em
+`ENTREGA_ALVOS`, no `.gitlab-ci.yml`: hoje, só `develop`.
 
-1. **GitHub, token restrito** (só o Rafael pode): *fine-grained*, apenas neste repositório, `Contents: read and write` e `Pull requests: read`.
-2. **GitLab, projeto do espelho:** ramos `main`, `develop` e `automacao` protegidos, com envio forçado permitido só para a automação; permitir envio pelo token do job; ramo padrão `main`.
-3. **GitLab, gatilho e variáveis:** criar um gatilho de pipeline. Salvar `GITHUB_ENTREGA_TOKEN` e `GATILHO_CI_TOKEN` como variáveis **mascaradas e protegidas**, para que nenhum `pr-<n>` consiga lê-las.
-4. **GitHub, webhook:** eventos de push e de pull request para o endereço do gatilho no ramo `automacao`. O endereço contém o gatilho: tratar como senha. As entregas ficam visíveis em *Settings > Webhooks > Recent Deliveries*.
-5. **GitLab, agenda:** de hora em hora no ramo `automacao` (o plano gratuito não permite menos).
-6. **GitHub:** criar `publicado/staging` e `publicado/producao` nos commits que já estão no ar.
-7. **Dokploy:** o app de staging passa a seguir `publicado/staging`. Provar com um commit conhecido e só então mudar o de produção para `publicado/producao`.
+**Acessos, com o menor alcance possível:**
 
-Ainda sem prova real: se o GitLab aceita o conteúdo do webhook do GitHub com as
-restrições atuais do projeto. Conferir no passo 4; se recusar, a agenda de hora em
-hora mantém a sincronização enquanto se ajusta.
+| Nome no GitLab | O que é | Alcance |
+| :--- | :--- | :--- |
+| `GITHUB_ENTREGA_CHAVE` | Chave de deploy do GitHub, em base64 | Só git, só neste repositório. Não lê conta, outros repositórios nem configurações |
+| `GATILHO_CI_TOKEN` | Gatilho de pipeline do GitLab | Só abre pipeline neste projeto |
 
-Para desfazer: voltar os dois apps para `develop` e `main`. A entrega volta a ser a de antes.
+As duas são variáveis **mascaradas, ocultas e protegidas**: só jobs de `main`,
+`develop` e `automacao` as recebem, nunca um `pr-<n>`. A chave de deploy não
+expira sozinha: trocar a cada 90 dias. O webhook do GitHub (evento de push)
+aponta para o gatilho no ramo `automacao`; as entregas ficam em *Settings >
+Webhooks > Recent Deliveries*.
+
+**Etapa 1, staging:** criar `publicado/staging`, apontar o app de staging do
+Dokploy para ele e provar com um commit conhecido em `develop`.
+
+**Etapa 2, PRs:** acrescentar `prs` a `ENTREGA_ALVOS` e parar o envio à mão.
+
+**Etapa 3, produção, só com aprovação do Rafael:** criar `publicado/producao` no
+commit que está no ar, acrescentar `main` a `ENTREGA_ALVOS` e, por último, apontar
+o app de produção para `publicado/producao`.
+
+**Para desfazer:** apontar o app de volta para `develop` ou `main` e esvaziar
+`ENTREGA_ALVOS`. Para cortar o acesso, apagar a chave de deploy e o webhook.
 
 ## 5. Decisões de custo e servidor
 
