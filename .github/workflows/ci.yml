@@ -1,0 +1,250 @@
+name: CI
+
+# Os quatro jobs do GitLab (.gitlab-ci.yml), em runners hospedados do GitHub.
+# Nenhum segredo, nenhum artefato e nenhum runner próprio. Merge e publicação
+# não passam por aqui. Detalhes em docs/CI_GITHUB_HOSTED.md.
+
+on:
+  pull_request: # sem filtro de base: PR empilhado também roda
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: 'Commit exato a testar (40 caracteres). Vazio = o do ramo escolhido.'
+        required: false
+        default: ''
+
+permissions: {}
+
+# Um CI por PR ou ramo; commit novo cancela o anterior. Na main, cada commit tem o seu.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || inputs.commit || (github.ref == 'refs/heads/main' && github.sha) || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  FLUTTER_VERSION: '3.50.4' # a mesma imagem do GitLab
+  # O commit do PR, e não a junção com a base: é o mesmo que o GitLab testa.
+  COMMIT: ${{ inputs.commit || github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  areas:
+    name: Áreas alteradas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      python: ${{ steps.areas.outputs.python }}
+      flutter: ${{ steps.areas.outputs.flutter }}
+      java: ${{ steps.areas.outputs.java }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          ref: ${{ env.COMMIT }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - id: areas
+        env:
+          EVENTO: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          marca() { echo "$1=$2" | tee -a "$GITHUB_OUTPUT"; }
+          # Push na main ou na develop e disparo manual testam tudo.
+          if [ "$EVENTO" != pull_request ]; then
+            marca python true; marca flutter true; marca java true; exit 0
+          fi
+          git diff --name-only "$BASE...$COMMIT" > /tmp/arquivos
+          cat /tmp/arquivos
+          tem() { grep -qE "$1" /tmp/arquivos && echo true || echo false; }
+          # A suíte Python lê docs/, supabase/, obsidian-vault/, Dockerfile e arquivos
+          # do app. Por isso só é pulada quando tudo o que mudou está nesta lista.
+          if grep -qvE '^(docs/[^/]+\.md|README\.md|STATUS_DESENVOLVIMENTO\.md|\.github/ISSUE_TEMPLATE/.*)$' /tmp/arquivos; then
+            marca python true
+          else
+            marca python false
+          fi
+          marca flutter "$(tem '^(apps/desenvolve_to_flutter/|\.github/workflows/ci\.yml$)')"
+          marca java "$(tem '^(backend-java/|tests/parity/|\.github/workflows/ci\.yml$)')"
+
+  verify-python:
+    name: verify-python (${{ matrix.parte }}/4)
+    needs: areas
+    if: needs.areas.outputs.python == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false # uma parte com falha não esconde as outras
+      matrix:
+        parte: [1, 2, 3, 4]
+    services:
+      # Banco descartável do job: prova o RLS e a proposta geográfica (PostGIS).
+      postgres:
+        image: postgis/postgis:16-3.5-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      RLS_TEST_DSN: 'host=localhost user=postgres dbname=postgres'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - run: pip install -q -r requirements-dev.txt
+      - if: matrix.parte == 1
+        run: python -m src.cli --self-test > /dev/null
+      # Cada arquivo de teste cai em uma parte só; as quatro somam a suíte inteira.
+      - name: pytest
+        env:
+          PARTE: ${{ matrix.parte }}
+        run: |
+          set -euo pipefail
+          git ls-files 'tests/test_*.py' 'tests/**/test_*.py' | sort -u > /tmp/todos
+          awk -v p="$PARTE" 'NR % 4 == p % 4' /tmp/todos > /tmp/parte
+          echo "$(wc -l < /tmp/parte) de $(wc -l < /tmp/todos) arquivos"
+          xargs -a /tmp/parte pytest -q -p no:cacheprovider
+
+  verify-flutter:
+    name: verify-flutter
+    needs: areas
+    if: needs.areas.outputs.flutter == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/desenvolve_to_flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache-key: pub-${{ hashFiles('apps/desenvolve_to_flutter/pubspec.yaml') }}
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze --no-pub
+      - run: flutter test --no-pub
+
+  build-web:
+    name: build-web
+    needs: areas
+    if: needs.areas.outputs.flutter == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/desenvolve_to_flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache-key: pub-${{ hashFiles('apps/desenvolve_to_flutter/pubspec.yaml') }}
+      - run: flutter pub get
+      - run: flutter build web --release --no-pub --no-web-resources-cdn
+
+  build-aab-debug:
+    name: build-aab-debug
+    needs: areas
+    if: needs.areas.outputs.flutter == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/desenvolve_to_flutter
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            apps/desenvolve_to_flutter/android/**/*.gradle.kts
+            apps/desenvolve_to_flutter/android/gradle/wrapper/gradle-wrapper.properties
+            apps/desenvolve_to_flutter/pubspec.yaml
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+          pub-cache-key: pub-${{ hashFiles('apps/desenvolve_to_flutter/pubspec.yaml') }}
+      - run: flutter pub get
+      - run: flutter build appbundle --debug --no-pub
+
+  java-core:
+    name: java-core
+    needs: areas
+    if: needs.areas.outputs.java == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.COMMIT }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend-java/pom.xml
+      - run: ./mvnw -B -q test
+        working-directory: backend-java
+
+  # O único check a exigir na main: sempre termina, mesmo com área pulada.
+  ci-gate:
+    name: ci-gate
+    needs: [areas, verify-python, verify-flutter, build-web, build-aab-debug, java-core]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          AREAS: ${{ needs.areas.result }}
+          RESULTADOS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "commit $COMMIT"
+          echo "resultados: $RESULTADOS"
+          [ "$AREAS" = success ] || exit 1
+          for r in $RESULTADOS; do
+            case "$r" in success|skipped) ;; *) exit 1 ;; esac
+          done

@@ -85,5 +85,5 @@ extensão `postgis` fica, porque outro objeto pode usá-la.
 ## Testes
 
 `tests/test_proveniencia_postgis.py` cria um banco descartável, aplica a proposta, grava, confere, reverte e
-apaga. No CI, a imagem do banco de teste passou de `postgres:16-alpine` para `postgis/postgis:16-3.5-alpine`:
+apaga. Nos dois CI (GitHub e GitLab), a imagem do banco de teste passou de `postgres:16-alpine` para `postgis/postgis:16-3.5-alpine`:
 o mesmo PostgreSQL 16, com a extensão disponível.
