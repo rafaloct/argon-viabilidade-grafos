@@ -1,6 +1,8 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Mapa: uma fonte oficial ligada pode ser a cor dos municípios, com faixas em número, total, origem e a mesma informação em lista. O link guarda a escolha. Sem fonte ligada, nada muda.
+- Ficha do município: as fontes oficiais ligadas aparecem uma por linha, agrupadas por assunto, com número, origem e data. O detalhe abre ao toque e diz o que o dado não prova. Desligadas, nada muda.
 - Radar, uso diário: título escrito pelo filtro, com parte da base e hora da leitura; filtros de quem, prazo, valor e situação sempre à vista; mapa que responde à pergunta, com rosto só de autor de emenda da lista; resumo do recorte em uma folha; emenda impedida com próxima ação, responsável e prazo; títulos salvos. Responsável, prazo e títulos ficam só no aparelho.
 - Radar: a hora de leitura de cada fonte agora é a de Brasília, como no topo da tela. Antes saía três horas adiantada.
 - Radar: programa vencido sai da lista na virada do dia; fonte que falha é relida em 30 minutos, sem esperar a leitura diária.

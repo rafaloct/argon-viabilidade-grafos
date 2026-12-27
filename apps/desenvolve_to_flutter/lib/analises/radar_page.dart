@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../cerrado.dart';
 import 'blocos_view.dart';
+import 'camada_fonte.dart';
 import 'busca.dart';
 import 'campos.dart';
 import 'capag.dart';
@@ -129,6 +130,11 @@ class _RadarPageState extends State<RadarPage> {
 
   /// Fontes oficiais ligadas; nulo quando a leitura falhou.
   List<Fonte>? _oficiais = const [];
+
+  /// Fontes ligadas que pintam o mapa, e a que foi lida para isso.
+  List<OpcaoCamada> _opcoesCamada = const [];
+  CamadaFonte? _camadaFonte;
+  var _camadaFalhou = false;
   MalhaMapa _malha = MalhaMapa(const []);
   _Base? _base;
 
@@ -194,11 +200,32 @@ class _RadarPageState extends State<RadarPage> {
   Future<void> _carregarOficiais() async {
     List<Fonte>? lidas;
     try {
-      lidas = estadoFontesOficiais(await widget.ler(rotaFontesOficiais()));
+      final d = await widget.ler(rotaFontesOficiais());
+      lidas = estadoFontesOficiais(d);
+      _opcoesCamada = opcoesCamada(d);
     } on Object {
       widget.esquecer(rotaFontesOficiais());
     }
     if (mounted) setState(() => _oficiais = lidas);
+    await _carregarCamada();
+  }
+
+  /// Link com camada desligada ou fora do ar: o mapa volta à cor da pergunta e
+  /// a tela diz por quê.
+  Future<void> _carregarCamada() async {
+    final id = _v.fonteDoMapa;
+    if (id.isEmpty || _camadaFonte?.id == id) return;
+    CamadaFonte? c;
+    try {
+      c = CamadaFonte.de(await widget.ler(rotaCamada(id)));
+    } on Object {
+      widget.esquecer(rotaCamada(id));
+    }
+    if (!mounted || _v.fonteDoMapa != id) return;
+    setState(() {
+      _camadaFonte = c;
+      _camadaFalhou = c == null;
+    });
   }
 
   static String _rota(String base, Map<String, String> filtros) {
@@ -276,6 +303,10 @@ class _RadarPageState extends State<RadarPage> {
       _recortar();
     });
     widget.navegador.gravarConsulta(v.endereco);
+    if (v.fonteDoMapa != antes.fonteDoMapa) {
+      _camadaFalhou = false;
+      unawaited(_carregarCamada());
+    }
     if ([v.regiao, v.vocacao, v.categoria, v.busca].join('|') !=
         [antes.regiao, antes.vocacao, antes.categoria, antes.busca].join('|')) {
       unawaited(_carregar());
@@ -652,10 +683,17 @@ class _RadarPageState extends State<RadarPage> {
 
   static final _semEmenda = Investimento(const []);
 
+  /// A camada escolhida, quando já foi lida.
+  CamadaFonte? get _fonteNoMapa =>
+      _v.fonteDoMapa.isNotEmpty && _camadaFonte?.id == _v.fonteDoMapa
+      ? _camadaFonte
+      : null;
+
   PinturaMapa? get _pintura {
     final b = _base;
     if (b == null) return null;
     final r = _recorte;
+    if (_fonteNoMapa case final c?) return c.pintar(b.municipios);
     return PinturaMapa.camada(
       camada: _v.camadaMapa,
       porValor: _v.medida == 'valor',
@@ -727,6 +765,21 @@ class _RadarPageState extends State<RadarPage> {
     autores: _autoresNoMapa,
     aoAutores: (v) => setState(() => _autoresNoMapa = v),
     aoFontes: () => _abrir(fontes: true),
+    fontes: _opcoesCamada,
+    fonteAtiva: _semCor ? '' : _v.fonteDoMapa,
+    aoFonte: (id) {
+      setState(() => _semCor = false);
+      _mudar(_v.com(camada: 'fonte-$id'));
+    },
+    detalhe: _camadaFalhou
+        ? const AvisoCamada()
+        : _semCor || _fonteNoMapa == null
+        ? null
+        : CamadaFonteView(
+            _fonteNoMapa!,
+            _base?.municipios ?? const [],
+            aoAbrir: (nome) => _abrir(municipio: nome),
+          ),
   );
 
   void _pintar(int i) {
@@ -804,6 +857,9 @@ class _RadarPageState extends State<RadarPage> {
       return a.valor > 0
           ? (_curto(a.valor), '${a.nome}, ${emendas(a.quantidade)}')
           : null;
+    }
+    if (_fonteNoMapa case final c? when !_semCor) {
+      return (inteiro(c.total), '${c.medida}. ${c.origem}.');
     }
     final r = _recorte;
     if (r == null) return null;
@@ -1841,9 +1897,25 @@ class _RadarPageState extends State<RadarPage> {
             ],
             const SizedBox(height: 18),
             _secao('Dados por fonte'),
+            // Desligadas, não ocupam a tela nem enquanto carregam.
+            Carregando(
+              key: ValueKey(rotaFontesOficiais(m['codigo_ibge'])),
+              pedir: () => widget.ler(rotaFontesOficiais(m['codigo_ibge'])),
+              esquecer: () =>
+                  widget.esquecer(rotaFontesOficiais(m['codigo_ibge'])),
+              enquanto: const SizedBox.shrink(),
+              falha: 'As fontes oficiais não carregaram. ',
+              construir: FichaFontesOficiais.new,
+            ),
+            _pedir(rotaCapag, (d) {
+              final c = Capag.de(d);
+              return c == null
+                  ? const SizedBox.shrink()
+                  : CapagView(c, m['codigo_ibge']);
+            }, 'CAPAG'),
             _pedir(
               '$rota/convenios',
-              ConveniosView.new,
+              (d) => ConveniosView(d, comAssunto: _capag == null),
               'Convênios da prefeitura',
               ler: (r) => lerConvenios(widget.ler, widget.esquecer, r),
             ),
@@ -1864,17 +1936,6 @@ class _RadarPageState extends State<RadarPage> {
               '/costs/references',
               (d) => ReferenciasView(referenciasDe(d, m['codigo_ibge'])),
               'Preços e custos de referência',
-            ),
-            _pedir(rotaCapag, (d) {
-              final c = Capag.de(d);
-              return c == null
-                  ? const SizedBox.shrink()
-                  : CapagView(c, m['codigo_ibge']);
-            }, 'CAPAG'),
-            _pedir(
-              rotaFontesOficiais(m['codigo_ibge']),
-              FichaFontesOficiais.new,
-              'Outras fontes oficiais',
             ),
             SecaoDados(
               'Obras, contas, ambiente e água',

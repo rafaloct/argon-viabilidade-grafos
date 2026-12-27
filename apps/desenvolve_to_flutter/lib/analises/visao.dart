@@ -75,7 +75,9 @@ class VisaoRadar {
           ? ''
           : entre('situacao', ['', ...situacoesLista.keys]),
       autor: ler('autor'),
-      camada: entre('mapa', ['', ...camadasMapa.keys]),
+      camada: RegExp(r'^fonte-[a-z]{1,20}$').hasMatch(ler('mapa'))
+          ? ler('mapa')
+          : entre('mapa', ['', ...camadasMapa.keys]),
       medida: entre('medida', const ['valor', 'quantidade']),
       ordem: entre('ordem', ordensLista.keys),
       municipio: ler('municipio'),
@@ -102,6 +104,7 @@ class VisaoRadar {
   final String autor;
 
   /// Vazia segue a pergunta da tela.
+  /// “fonte-ibama” pinta o mapa com uma fonte oficial ligada.
   final String camada;
   final String medida;
   final String ordem;
@@ -110,6 +113,9 @@ class VisaoRadar {
 
   /// De onde vêm os dados.
   final bool fontes;
+
+  String get fonteDoMapa =>
+      camada.startsWith('fonte-') ? camada.substring(6) : '';
 
   /// Só o que difere do padrão, para o link ficar curto.
   Map<String, String> get endereco {
@@ -161,7 +167,8 @@ class VisaoRadar {
 
   /// O mapa responde à pergunta: emenda mostra dinheiro; linha, programa e
   /// Diário mostram onde valem.
-  String get camadaMapa => camada.isNotEmpty
+  /// Vale também enquanto a camada da fonte não chega.
+  String get camadaMapa => camada.isNotEmpty && fonteDoMapa.isEmpty
       ? camada
       : const {'procurar', 'diario'}.contains(situacaoAtiva)
       ? 'alcance'

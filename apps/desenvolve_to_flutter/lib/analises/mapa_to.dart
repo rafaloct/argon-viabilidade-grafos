@@ -513,20 +513,32 @@ class ReguaLuz extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Text(
-                _curto(legenda.first.$1),
-                style: rotulo(cor: Cerrado.textoApagado),
+            // Faixas curtas cabem todas; as longas ficam nos extremos.
+            if (legenda.length <= 5 &&
+                legenda.every((l) => _curto(l.$1).length <= 13))
+              for (final (nome, _) in legenda)
+                Expanded(
+                  child: Text(
+                    _curto(nome),
+                    style: rotulo(cor: Cerrado.textoApagado),
+                  ),
+                )
+            else ...[
+              Expanded(
+                child: Text(
+                  _curto(legenda.first.$1),
+                  style: rotulo(cor: Cerrado.textoApagado),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                _curto(legenda.last.$1),
-                textAlign: TextAlign.right,
-                style: rotulo(cor: Cerrado.textoApagado),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  _curto(legenda.last.$1),
+                  textAlign: TextAlign.right,
+                  style: rotulo(cor: Cerrado.textoApagado),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ],
@@ -552,6 +564,10 @@ class SeletorCamadas extends StatelessWidget {
     required this.autores,
     required this.aoAutores,
     required this.aoFontes,
+    this.fontes = const [],
+    this.fonteAtiva = '',
+    this.aoFonte,
+    this.detalhe,
   });
 
   /// Posição em [camadasBarra]; -1 é sem cor.
@@ -563,6 +579,14 @@ class SeletorCamadas extends StatelessWidget {
   final ValueChanged<bool> aoAutores;
   final VoidCallback aoFontes;
 
+  /// Fontes oficiais ligadas que pintam o mapa: id e título.
+  final List<({String id, String titulo})> fontes;
+  final String fonteAtiva;
+  final ValueChanged<String>? aoFonte;
+
+  /// Números da fonte escolhida, em texto.
+  final Widget? detalhe;
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -573,8 +597,15 @@ class SeletorCamadas extends StatelessWidget {
         for (final (i, c) in camadasBarra.indexed) (i, _longo[c.$1] ?? c.$1),
         (-1, 'Sem cor'),
       ])
-        _opcao(i, nome),
-      if (ativa >= 0) ...[
+        _opcao(nome, i == ativa && fonteAtiva.isEmpty, () => aoEscolher(i)),
+      if (fontes.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Text('Fontes oficiais', style: rotulo()),
+        for (final f in fontes)
+          _opcao(f.titulo, f.id == fonteAtiva, () => aoFonte?.call(f.id)),
+      ],
+      ?detalhe,
+      if (ativa >= 0 || fonteAtiva.isNotEmpty) ...[
         const SizedBox(height: 6),
         Row(
           children: [
@@ -622,10 +653,17 @@ class SeletorCamadas extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _nome('Obras, desmatamento, queimadas e água'),
+            _nome(
+              fontes.isEmpty
+                  ? 'Obras, desmatamento, queimadas e água'
+                  : 'Obras, uso da terra e água',
+            ),
             Text(
-              'Estas camadas ainda não existem no app: o Radar não lê '
-              'Obrasgov, MapBiomas, INPE nem ANA.',
+              fontes.isEmpty
+                  ? 'Estas camadas ainda não existem no app: o Radar não lê '
+                        'Obrasgov, MapBiomas, INPE nem ANA.'
+                  : 'Estas camadas ainda não existem no app: o Radar não lê '
+                        'Obrasgov nem MapBiomas, e a ANA não tem leitura.',
               style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
             ),
             AcaoTexto('De onde vêm os dados', aoFontes),
@@ -646,16 +684,15 @@ class SeletorCamadas extends StatelessWidget {
     style: sans(14, cor: Cerrado.texto, peso: FontWeight.w700, altura: 1.4),
   );
 
-  Widget _opcao(int i, String nome) {
-    final sim = i == ativa;
+  Widget _opcao(String nome, bool sim, VoidCallback aoTocar) {
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: sim,
       label: nome,
-      onTap: () => aoEscolher(i),
+      onTap: aoTocar,
       excludeSemantics: true,
       child: TextButton(
-        onPressed: () => aoEscolher(i),
+        onPressed: aoTocar,
         style: linhaLista().merge(
           TextButton.styleFrom(
             minimumSize: const Size(48, 48),

@@ -126,10 +126,14 @@ void main() {
       await _radar(t, largura, {'municipio': 'Almas'}, _dados);
       expect(find.text('Nota B+'), findsOneWidget);
       expect(
-        find.text('Posição de 01/09/2026, contas de 2025'),
+        find.text('Tesouro Nacional · Posição de 01/09/2026, contas de 2025'),
         findsOneWidget,
       );
+      expect(find.text('Não avalia a sua empresa.'), findsNothing);
+      await t.tap(find.text('Contas da prefeitura (CAPAG)'));
+      await t.pumpAndSettle();
       expect(find.text('Não avalia a sua empresa.'), findsOneWidget);
+      expect(find.textContaining('Licença: ODbL.'), findsOneWidget);
       expect(t.takeException(), isNull);
       await _radar(t, largura, {'municipio': 'Colméia'}, _dados);
       expect(find.text('Sem registro na base.'), findsOneWidget);
