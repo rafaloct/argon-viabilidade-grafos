@@ -1885,7 +1885,7 @@ public class FcoCalculationEngineService {
         }
         FcoKpiDtos.DreDetalhadaDto dreDetalhada = new FcoKpiDtos.DreDetalhadaDto(
             anos, round2(rob), round2(deducoesList), round2(rolList), round2(cpvList),
-            round2(lucroBrutoList), round2(despOperList), round2(lucroOpLiqList),
+            round2(lucroBrutoList), round2(despOperList), round2(lolList),
             round2(ebitdaList), round2(ebitdaList), round2(ebitdaRealList),
             round2(replicate(depreciacao, nYears)), round2(jurosFco),
             round2(csllList), round2(irpjList), round2(lucroLiquidoList));
