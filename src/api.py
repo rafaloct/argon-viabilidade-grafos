@@ -73,6 +73,7 @@ from src import (
     sheet_sections,
     socioambiental,
     territorial,
+    tesouro_capag,
     transferegov_convenios,
     whatsapp_collection,
 )
@@ -121,6 +122,7 @@ app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, 
 app.include_router(api_fco.router)
 app.include_router(transferegov_convenios.router)
 app.include_router(api_agro.router)
+app.include_router(tesouro_capag.router)
 app.include_router(fontes_oficiais.router)
 
 

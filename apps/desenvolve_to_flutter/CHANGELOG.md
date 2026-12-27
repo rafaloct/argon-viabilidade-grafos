@@ -14,6 +14,8 @@
 - Radar: camadas do mapa em um painel (cor, força da cor, autores ligados ou não) e tabela ordenável em telas largas.
 - Radar: fonte, data de referência e data de leitura em cada seção; página "De onde vêm os dados" com o estado de cada fonte, inclusive as que ainda não existem no app.
 - Ficha do município: crédito rural com ano, área, produtos e hora da leitura; preços do PNCP marcados como valor gravado. Uma fonte fora não derruba a ficha.
+- Ficha e tabela de municípios: nota CAPAG do Tesouro para as contas da prefeitura, com data-base, definição e limite. Desligada por padrão.
+- Ficha do município: crédito rural com ano, área, produtos e hora da leitura; preços da CONAB e do PNCP marcados como valor gravado. Uma fonte fora não derruba a ficha.
 - "E se…?" mostra controles e resultado lado a lado em telas largas.
 - Radar: programas do Transferegov que recebem propostas do Tocantins, com o dia final oficial; os prazos mais próximos aparecem primeiro.
 - Ficha do município: convênios e contratos de repasse da prefeitura no Transferegov, com situação, valor e pagamento. Desligado por padrão.
