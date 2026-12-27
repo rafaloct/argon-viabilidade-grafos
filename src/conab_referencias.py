@@ -81,7 +81,7 @@ GRUPOS = {"4744": "soja", "4742": "milho", "4685": "arroz", "4684": "arroz", "87
           "8380": "feijao", "7084": "gergelim", "4193": "boi", "6542": "leite"}
 
 AVISOS_PRECO = {
-    "4193": "é o preço da arroba, não o da carne desossada.",
+    "4193": "a CONAB pesquisa por arroba de 15 kg; o valor por quilo é o que ela publica, não o preço da carne desossada.",
     "6542": "a CONAB pesquisa por litro; o valor por quilo é o que ela publica.",
 }
 
