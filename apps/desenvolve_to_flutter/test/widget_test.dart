@@ -94,13 +94,14 @@ void main() {
   ) async {
     final s = await _abrir(t);
     expect(find.textContaining('SINTÉTICO'), findsOneWidget);
-    expect(find.textContaining('Acesso da equipe'), findsOneWidget);
+    expect(find.text('Equipe'), findsOneWidget);
     expect(s.rotas, ['/presets/to'], reason: 'abrir a tela não calcula');
 
     await _tocar(t, find.text('Calcular viabilidade →'));
     expect(find.text('R\$ 417.339,34'), findsOneWidget);
     expect(find.text('42,4% a.a.'), findsOneWidget);
-    expect(find.text('7,39x'), findsOneWidget);
+    // Na prévia do topo e na análise, o mesmo número.
+    expect(find.text('7,39x'), findsNWidgets(2));
     expect(find.textContaining('SHA-256:'), findsOneWidget);
     // Cálculo público: nenhum pedido manda gravar o projeto.
     expect(s.pedidos.where((p) => p.url.hasQuery), isEmpty);
@@ -123,14 +124,17 @@ void main() {
       ('Sensibilidade', 'R\$ 2.413.675,28'),
       ('Demonstrativos', 'Demonstração do Resultado (DRE)'),
       ('E se…?', 'Aplicar cenário'),
-      ('Leitura pré-protocolo', 'Pré-check socioambiental (referência interna)'),
+      (
+        'Leitura pré-protocolo',
+        'Pré-check socioambiental (referência interna)',
+      ),
       ('Planilha 14 seções', 'Seção 1 de 14 — Identificação'),
       ('Documentos & conferência', 'Documentos pendentes'),
       ('Resultado', 'Teste de estresse'),
     ]) {
       await _tocar(t, find.text(aba));
       if (aba == 'Documentos & conferência') {
-        expect(find.text(esperado.toUpperCase()), findsOneWidget);
+        expect(find.text(esperado), findsOneWidget);
       } else {
         expect(find.text(esperado), findsOneWidget, reason: aba);
       }
@@ -161,7 +165,8 @@ void main() {
     await _tocar(t, find.text('Calcular viabilidade →'));
     await _tocar(t, find.text('Demonstrativos'));
     await _tocar(t, find.text('Solvência'));
-    expect(find.text('7,39x'), findsOneWidget);
+    // Na prévia do topo e na análise, o mesmo número.
+    expect(find.text('7,39x'), findsNWidgets(2));
     expect(find.text('Piso interno de ICSD'), findsOneWidget);
   });
 
@@ -247,9 +252,12 @@ void main() {
   ) async {
     for (final largura in [320.0, 390.0, 768.0, 1280.0]) {
       await _abrir(t, largura);
-      expect(find.textContaining('ferramenta de apoio à análise'), findsWidgets); // F01: sem selo institucional sem lastro
-      expect(find.textContaining('Argon Viabilidade'), findsOneWidget);
-      expect(find.textContaining('Da sua ideia no cerrado'), findsOneWidget);
+      expect(
+        find.textContaining('ferramenta de apoio à análise'),
+        findsWidgets,
+      ); // F01: sem selo institucional sem lastro
+      expect(find.text('Desenvolve TO'), findsOneWidget);
+      expect(find.textContaining('Seu projeto fica de pé?'), findsOneWidget);
       await _tocar(t, find.text('Calcular viabilidade →'));
       expect(find.textContaining('SHA-256:'), findsOneWidget);
       for (final aba in const [
@@ -268,5 +276,17 @@ void main() {
       await _tocar(t, find.text('Adicionar função'));
       expect(t.takeException(), isNull, reason: 'ajustes em $largura');
     }
+  });
+
+  testWidgets('o Radar abre em tela própria e o projeto continua digitado', (
+    t,
+  ) async {
+    await _abrir(t);
+    await t.enterText(_campo('Como se chama o projeto ou a empresa?'), 'Teste');
+    await _tocar(t, find.text('139 Municípios'));
+    // As gravações não têm o Radar: a tela diz isso e a volta funciona.
+    expect(find.text('O Radar não respondeu.'), findsOneWidget);
+    await _tocar(t, find.text('Meu projeto'));
+    expect(find.text('Teste'), findsOneWidget);
   });
 }

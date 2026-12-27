@@ -10,7 +10,6 @@ import 'formato.dart';
 import 'insumos.dart';
 import 'municipios.dart';
 import 'opcoes.dart';
-import 'painel.dart';
 
 const _categoriasItem = {
   'maquinas_equipamentos': 'Máquinas e equipamentos',
@@ -115,7 +114,7 @@ class FormularioViewState extends State<FormularioView> {
         Expanded(
           child: Text(
             rotulo,
-            style: sans(13.12, cor: Cerrado.textoSuave, altura: 1.4),
+            style: sans(13, cor: Cerrado.textoSuave, altura: 1.4),
           ),
         ),
       ],
@@ -124,7 +123,7 @@ class FormularioViewState extends State<FormularioView> {
 
   Widget _secao(String nome) => Padding(
     padding: const EdgeInsets.only(top: 24, bottom: 12),
-    child: Text(nome, style: titulo(16.6, altura: 1.35)),
+    child: Text(nome, style: titulo(16, altura: 1.35)),
   );
 
   @override
@@ -343,7 +342,7 @@ class FormularioViewState extends State<FormularioView> {
     Text(
       'Se preencher itens, eles substituem os totais de obras, máquinas e '
       'móveis.',
-      style: sans(12.48, altura: 1.5),
+      style: sans(13, altura: 1.5),
     ),
     for (final x in _f.itens)
       _linha(
@@ -426,10 +425,7 @@ class FormularioViewState extends State<FormularioView> {
     key: ObjectKey(dono),
     margin: const EdgeInsets.only(top: 10),
     padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: Cerrado.territorial,
-      borderRadius: BorderRadius.circular(8),
-    ),
+    decoration: BoxDecoration(color: Cerrado.papel, borderRadius: Raio.m),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -441,6 +437,14 @@ class FormularioViewState extends State<FormularioView> {
               setState(aoRemover);
               widget.aoMudar();
             },
+            style: focoVisivel(
+              TextButton.styleFrom(
+                foregroundColor: Cerrado.solo,
+                shape: const RoundedRectangleBorder(borderRadius: Raio.m),
+                minimumSize: const Size(48, 48),
+                textStyle: sans(13, peso: FontWeight.w700),
+              ),
+            ),
             child: Text(remover),
           ),
         ),

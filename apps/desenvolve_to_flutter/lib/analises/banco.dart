@@ -53,8 +53,16 @@ List<Bloco> parecerDoBanco(Map<String, dynamic> d) {
       for (final a in lista(d['atencao_geral'])) _achado(a, Tom.atencao),
     ]),
     simples('Documentos a providenciar', 'complementos_solicitados', 6),
-    simples('Perguntas prováveis na análise de crédito', 'perguntas_cliente', 5),
-    simples('Como melhorar antes da conferência final', 'mitigacao_sugerida', 99),
+    simples(
+      'Perguntas prováveis na análise de crédito',
+      'perguntas_cliente',
+      5,
+    ),
+    simples(
+      'Como melhorar antes da conferência final',
+      'mitigacao_sugerida',
+      99,
+    ),
     Paragrafo(texto(d['disclaimer'])),
   ];
   return _semVazios(blocos);
@@ -441,10 +449,7 @@ List<Bloco> liberacao(Map<String, dynamic> r, Map<String, dynamic> insumos) {
               '${icsdOk ? '' : ' + ICSD abaixo do piso'}',
           Tom.atencao,
         )
-      : (
-          'MINUTA PARA CONFERÊNCIA — SEM PENDÊNCIAS NA LISTA INTERNA',
-          Tom.bom,
-        );
+      : ('MINUTA PARA CONFERÊNCIA — SEM PENDÊNCIAS NA LISTA INTERNA', Tom.bom);
   Tom t(bool ok) => ok ? Tom.bom : Tom.ruim;
   return [
     Paragrafo('', titulo: veredicto, tom: tom),

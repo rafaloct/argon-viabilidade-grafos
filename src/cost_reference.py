@@ -19,7 +19,7 @@ Implementa a especificação `docs/vault/28_BASES_DADOS_CUSTOS_OFICIAIS.md` (DAT
   - SINAPI-TO (Caixa/IBGE — insumos e composições coletadas em Palmas/TO);
 - Alimentação dos 4 casos-base oficiais:
   1. `caso_1_frigorifico_charque` (Palmas `1721000`, ~R$ 377 mil)
-  2. `caso_2_beneficiamento_graos` (Porto Nacional `1718207`, ~R$ 850 mil)
+  2. `caso_2_beneficiamento_graos` (Porto Nacional `1718204`, ~R$ 850 mil)
   3. `caso_3_usina_solar_gd` (Araguaína `1702109`, ~R$ 600 mil)
   4. `caso_4_piscicultura_tambaqui` (Gurupi `1709500`, ~R$ 450 mil)
 """
@@ -492,16 +492,16 @@ def _build_initial_snapshot() -> List[Dict[str, Any]]:
             unidade="R$/m2",
             metadata={"praca_coleta": "Palmas/TO"},
         ),
-        # --- CASO 2: BENEFICIAMENTO DE GRÃOS (Porto Nacional 1718207) ---
+        # --- CASO 2: BENEFICIAMENTO DE GRÃOS (Porto Nacional 1718204) ---
         build_cost_reference_record(
             record_id="sidra_pam_5457_soja_porto_nacional_2024",
             fonte="SIDRA",
             orgao="IBGE",
             tabela="PAM_5457",
-            municipio_ibge="1718207",
+            municipio_ibge="1718204",
             periodo="2024",
             valor=2100.00,
-            url="https://apisidra.ibge.gov.br/values/t/5457/n6/1718207/v/214,215/p/2024/c782/40124",
+            url="https://apisidra.ibge.gov.br/values/t/5457/n6/1718204/v/214,215/p/2024/c782/40124",
             fetched_at=DEFAULT_FETCHED_AT,
             caso_base="caso_2_beneficiamento_graos",
             fase="fase_1",
@@ -514,10 +514,10 @@ def _build_initial_snapshot() -> List[Dict[str, Any]]:
             fonte="SIDRA",
             orgao="IBGE",
             tabela="PAM_5457",
-            municipio_ibge="1718207",
+            municipio_ibge="1718204",
             periodo="2024",
             valor=970.00,
-            url="https://apisidra.ibge.gov.br/values/t/5457/n6/1718207/v/214,215/p/2024/c782/40122",
+            url="https://apisidra.ibge.gov.br/values/t/5457/n6/1718204/v/214,215/p/2024/c782/40122",
             fetched_at=DEFAULT_FETCHED_AT,
             caso_base="caso_2_beneficiamento_graos",
             fase="fase_1",
@@ -530,7 +530,7 @@ def _build_initial_snapshot() -> List[Dict[str, Any]]:
             fonte="CONAB",
             orgao="CONAB",
             tabela="CONAB_PRECOS_AGRO",
-            municipio_ibge="1718207",
+            municipio_ibge="1718204",
             periodo="2025-12",
             valor=42.50,
             url=CONAB_PORTAL_URL,
@@ -546,7 +546,7 @@ def _build_initial_snapshot() -> List[Dict[str, Any]]:
             fonte="PNCP",
             orgao="MGI / PNCP",
             tabela="PNCP_EQUIPAMENTOS",
-            municipio_ibge="1718207",
+            municipio_ibge="1718204",
             periodo="2025-12",
             valor=420_000.00,
             url="https://pncp.gov.br/api/consulta/swagger-ui/index.html",
@@ -571,7 +571,7 @@ def _build_initial_snapshot() -> List[Dict[str, Any]]:
             fase="fase_2",
             indicador="Obra civil galpão graneleiro, moega e base de concreto para silos (SINAPI-TO, coleta Palmas)",
             unidade="R$/obra",
-            metadata={"area_m2_referencia": 200.0, "praca_coleta": "Palmas/TO", "municipio_alvo": "1718207"},
+            metadata={"area_m2_referencia": 200.0, "praca_coleta": "Palmas/TO", "municipio_alvo": "1718204"},
         ),
         # --- CASO 3: USINA SOLAR GD (Araguaína 1702109) ---
         build_cost_reference_record(
@@ -746,7 +746,7 @@ def _parse_ptbr_float(raw: Any) -> Optional[float]:
 
 
 def fetch_sidra_pam_5457(
-    municipio_ibge: str = "1718207",
+    municipio_ibge: str = "1718204",
     produto_code: str = "40124",
     periodo: str = "last 1",
     timeout: float = HTTP_TIMEOUT_SECONDS,
@@ -1170,9 +1170,9 @@ def fetch_aneel_tarifas_eto(
 
 CONAB_FALLBACK_CSV = """produto;uf;municipio_ibge;periodo;unidade;valor;caso_base;url
 Boi gordo ao produtor (arroba);TO;1721000;2025-12;R$/@;298.50;caso_1_frigorifico_charque;https://portaldeinformacoes.conab.gov.br/
-Soja em grao ao produtor (saca 60kg);TO;1718207;2025-12;R$/saca_60kg;126.50;caso_2_beneficiamento_graos;https://portaldeinformacoes.conab.gov.br/
-Milho em grao ao produtor (saca 60kg);TO;1718207;2025-12;R$/saca_60kg;58.20;caso_2_beneficiamento_graos;https://portaldeinformacoes.conab.gov.br/
-Tarifa armazenagem e secagem de graos;TO;1718207;2025-12;R$/t;42.50;caso_2_beneficiamento_graos;https://portaldeinformacoes.conab.gov.br/
+Soja em grao ao produtor (saca 60kg);TO;1718204;2025-12;R$/saca_60kg;126.50;caso_2_beneficiamento_graos;https://portaldeinformacoes.conab.gov.br/
+Milho em grao ao produtor (saca 60kg);TO;1718204;2025-12;R$/saca_60kg;58.20;caso_2_beneficiamento_graos;https://portaldeinformacoes.conab.gov.br/
+Tarifa armazenagem e secagem de graos;TO;1718204;2025-12;R$/t;42.50;caso_2_beneficiamento_graos;https://portaldeinformacoes.conab.gov.br/
 Racao extrusada peixes redondos (base milho/soja CONAB);TO;1709500;2025-12;R$/kg;3.75;caso_4_piscicultura_tambaqui;https://portaldeinformacoes.conab.gov.br/
 """
 
@@ -1472,7 +1472,7 @@ def get_calibrated_base_cases() -> Dict[str, Dict[str, Any]]:
             "id": "caso_2_beneficiamento_graos",
             "titulo": "Caso 2 — Beneficiamento de Grãos (Porto Nacional, ~R$ 850 mil)",
             "municipio": "Porto Nacional",
-            "municipio_ibge": "1718207",
+            "municipio_ibge": "1718204",
             "uf": "TO",
             "preset_id_vinculado": "beneficiamento_graos_porto_nacional",
             "orcamento_referencia_rs": 850_000.0,
@@ -1480,7 +1480,7 @@ def get_calibrated_base_cases() -> Dict[str, Dict[str, Any]]:
             "inputs_mvps_calibrados": {
                 "razao_social": "Unidade de Beneficiamento e Armazenagem de Grãos Porto Nacional Ltda.",
                 "municipio": "Porto Nacional",
-                "codigo_ibge_municipio": "1718207",
+                "codigo_ibge_municipio": "1718204",
                 "uf": "TO",
                 "setor": "AGROINDUSTRIA",
                 "regime_tributario": "simples_anexo_ii",

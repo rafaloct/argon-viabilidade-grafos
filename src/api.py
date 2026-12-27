@@ -38,6 +38,8 @@ from src import (
     capex_extract,
     checklist_documental,
     coach,
+    codevasf_obras,
+    pncp_compras,
     contextual_help,
     cost_reference,
     credit_review,
@@ -318,6 +320,27 @@ def static_icons_svg() -> Response:
                 headers={"Cache-Control": "public, max-age=86400"},
             )
     raise HTTPException(status_code=404, detail="icons.svg não encontrado")
+
+
+# As fotos vêm no build do Flutter; fora da imagem, da pasta do próprio app.
+_FOTOS_PARLAMENTARES_DEV = os.path.join(
+    os.path.dirname(os.path.dirname(__file__)), "apps", "desenvolve_to_flutter", "assets", "parlamentares"
+)
+
+
+@app.get("/static/parlamentares/{id_camara}.jpg")
+def static_foto_parlamentar(id_camara: int) -> FileResponse:
+    """Foto oficial da Câmara guardada no projeto, para a tela da equipe."""
+    build = os.path.join(_flutter_web_dir(), "assets", "assets", "parlamentares")
+    for pasta in (build, _FOTOS_PARLAMENTARES_DEV):
+        caminho = os.path.join(pasta, f"{id_camara}.jpg")
+        if os.path.isfile(caminho):
+            return FileResponse(
+                caminho,
+                media_type="image/jpeg",
+                headers={"Cache-Control": "public, max-age=86400"},
+            )
+    raise HTTPException(status_code=404, detail="Foto não encontrada")
 
 
 @app.get("/static/vendor/maplibre/{asset_name}")
@@ -4192,6 +4215,18 @@ def territorial_fomento_sources(
         "pendencias_verificacao": fomento_sources.list_pendencias_verificacao(),
         "coleta": coleta,
     }
+
+
+@app.get("/territorial/codevasf")
+def territorial_codevasf() -> dict:
+    """Obras ligadas à CODEVASF no Tocantins (Obrasgov.br). Só lê a cópia guardada."""
+    return codevasf_obras.consultar()
+
+
+@app.get("/territorial/compras-abertas")
+def territorial_compras_abertas() -> dict:
+    """Compras públicas do Tocantins que ainda recebem proposta (PNCP). Só lê a cópia guardada."""
+    return pncp_compras.consultar()
 
 
 @app.get("/territorial/municipalities/{name}/credito-rural")
