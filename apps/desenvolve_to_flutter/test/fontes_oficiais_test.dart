@@ -103,6 +103,8 @@ void main() {
         }),
       ]),
     );
+    expect(find.textContaining('ainda sem leitura'), findsOneWidget);
+    expect(find.textContaining('não informou a data'), findsNothing);
     expect(
       find.textContaining('O serviço recusou a consulta.'),
       findsOneWidget,
