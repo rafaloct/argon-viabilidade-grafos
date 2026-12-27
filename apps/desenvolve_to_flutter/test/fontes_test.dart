@@ -97,6 +97,7 @@ void main() {
     final d = {
       'references': [
         for (final (fonte, ibge) in [
+          ('PNCP', '1'),
           ('CONAB', '1'),
           ('PNCP', '2'),
           ('SIDRA', '1'),
@@ -113,7 +114,7 @@ void main() {
           },
       ],
     };
-    expect(referenciasDe(d, 1).map((r) => r['fonte']), ['CONAB']);
+    expect(referenciasDe(d, 1).map((r) => r['fonte']), ['PNCP']);
     await _abrir(t, ReferenciasView(referenciasDe(d, 1)));
     expect(find.text('R\$ 42,50 por tonelada'), findsOneWidget);
     expect(
@@ -123,7 +124,7 @@ void main() {
       findsOneWidget,
     );
     await _abrir(t, ReferenciasView(referenciasDe(d, 9)));
-    expect(find.textContaining('Sem registro da CONAB'), findsOneWidget);
+    expect(find.textContaining('Sem registro do PNCP'), findsOneWidget);
   });
 
   test('cada fonte pedida tem estado, e só a lida aparece como lida', () {
@@ -145,7 +146,8 @@ void main() {
     expect(f['Banco Central (SICOR)']!.situacao, SituacaoFonte.lida);
     expect(f.keys.first, 'CONAB');
     expect(f['CONAB']!.mostra, startsWith('Fonte prioritária.'));
-    for (final n in ['CONAB', 'PNCP', 'CODEVASF']) {
+    expect(f['CONAB']!.situacao, SituacaoFonte.naoLigada);
+    for (final n in ['PNCP', 'CODEVASF']) {
       expect(f[n]!.situacao, SituacaoFonte.gravada, reason: n);
     }
     expect(f['Embrapa']!.situacao, SituacaoFonte.soEquipe);
