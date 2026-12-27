@@ -126,6 +126,10 @@ void main() {
       contains('pode haver dado mais novo'),
     );
     expect(
+      fontesConab({..._dados, 'aviso': 'Em teste: uso interno.'}),
+      endsWith('Conferido em 25/12/2026. Em teste: uso interno.'),
+    );
+    expect(
       origemSugestao(_boi),
       'Boi gordo, Média do Tocantins, out.\u00a02026',
     );

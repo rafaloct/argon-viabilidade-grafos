@@ -1,7 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
-- Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. Desligado até decisão.
+- Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. A tela avisa que é uso interno e que falta a resposta da CONAB sobre a licença. Desligado até decisão.
 - Vocação de município só com fonte oficial, ano e valor; 23 municípios ficam “sem registro na base”. Dado ausente não aparece mais como zero ou código inventado.
 - Mapa mostra o Tocantins inteiro, também no celular; municípios em tabela com painel lateral; resumo de município ou oportunidade em 1 folha.
 - Tela da equipe no celular: tabelas viram blocos em vez de rolar para o lado; do autor volta-se à ficha; o endereço guarda aba e município.

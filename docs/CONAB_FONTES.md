@@ -43,17 +43,32 @@ Formato: texto, `;`, Latin-1, sem dicionário de dados publicado junto.
 |---|---|
 | [Consulta de preços de mercado](https://consultaprecosdemercado.conab.gov.br/#/home) | “As informações podem ser reproduzidas, desde que citada a fonte Conab. Proibida a comercialização das informações disponibilizadas.” |
 | [Boletim da safra, dez/2026](https://www.gov.br/conab/pt-br/atuacao/informacoes-agropecuarias/safras/safra-de-graos/boletim-da-safra-de-graos/3o-levantamento-safra-2026-27/3o-levantamento-safra-2026-27) | “Qualquer parte desta publicação pode ser reproduzida, desde que citada a fonte.” |
-| Portal de Informações, onde estão os arquivos | Nenhum termo ao lado dos arquivos. O link “termo de uso” do rodapé leva à página inicial da CONAB. |
-| [Dados abertos da CONAB](https://www.gov.br/conab/pt-br/acesso-a-informacao/dados-abertos) | Diz estar fora do Decreto 8.777/2016. Não há licença padronizada, como Creative Commons. |
+| Portal de Informações, onde estão os arquivos | Nenhum termo ao lado dos arquivos. Rodapé: “Todos os Direitos Reservados”. O link “termo de uso” do rodapé leva à página inicial da CONAB. |
+| [Dados abertos da CONAB](https://www.gov.br/conab/pt-br/acesso-a-informacao/dados-abertos) | Diz estar fora do Decreto 8.777/2016. No rodapé: “Todo o conteúdo deste site está publicado sob a licença Creative Commons Atribuição-SemDerivações 3.0 Não Adaptada”. |
 | dados.gov.br | A busca por “conab” traz conjuntos antigos marcados “Indisponível”. Não é usado. |
+
+Os termos não combinam entre si, e nenhum fala destes arquivos:
+
+- A [CC BY-ND 3.0](https://creativecommons.org/licenses/by-nd/3.0/deed.pt-br) vale para o
+  site gov.br/conab. Ela **permite** uso comercial com crédito e **proíbe** distribuir
+  versão alterada. O portal dos arquivos é outro endereço.
+- Quem proíbe comercializar é a Consulta de Preços de Mercado, também em outro endereço.
+- A favor do uso: a [Lei 9.610/1998](https://www.planalto.gov.br/ccivil_03/leis/l9610.htm),
+  art. 7º, § 2º, não protege os dados em si, só a seleção e a organização da base; e a
+  [Lei 14.129/2021](https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2021/lei/l14129.htm),
+  art. 29, trata de livre utilização. Se ela alcança a CONAB neste caso, não sabemos.
+
+Isto é leitura técnica, não parecer jurídico. A pergunta está pronta, **sem envio**, em
+[CONAB_CONSULTA_FORMAL.md](CONAB_CONSULTA_FORMAL.md). Até a resposta, a tela avisa e a
+produção fica desligada.
 
 Uso adotado, pelo termo mais restritivo:
 
 - só fatos (valor, praça, data, unidade), sempre com o crédito à Conab;
 - nenhum texto nem tabela integral copiada; a tela mostra o último valor de cada produto;
-- o recorte guardado é só do Tocantins e não é oferecido para baixar;
+- o recorte guardado é só do Tocantins e não é oferecido para baixar nem como base;
 - **os dados não podem entrar em produto pago** (relatório vendido, plano, API para
-  terceiros) sem consulta à CONAB: `sic.conab@conab.gov.br`.
+  terceiros) sem resposta da CONAB à consulta formal.
 
 Preço de varejo ficou de fora: a CONAB o publica em parceria com o DIEESE, fonte que
 este projeto não usa.
