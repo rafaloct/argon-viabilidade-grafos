@@ -663,4 +663,43 @@ void main() {
       }
     }
   });
+
+  testWidgets('leitura da CONAB: ligada aparece, desligada não muda nada', (
+    t,
+  ) async {
+    for (final ligada in [true, false]) {
+      Future<Map<String, dynamic>> ler(String r) async => switch (r) {
+        '/presets/to' => {'presets': [], 'referencias_conab': ligada},
+        _ when r.endsWith('/conab') =>
+          ligada
+              ? {
+                  'ativa': true,
+                  'precos': [
+                    {
+                      'id': '4744',
+                      'produto': 'Soja em grão',
+                      'praca': 'Praça sintética',
+                      'data': '2026-11',
+                      'valor': 120.0,
+                      'unidade': 'saca de 60 kg',
+                    },
+                  ],
+                  'credito': 'Fonte: Conab',
+                }
+              : {'ativa': false},
+        _ => _servidor(r),
+      };
+      final n = ligada ? findsOneWidget : findsNothing;
+      await t.pumpWidget(const SizedBox());
+      await _abrir(t, _tela(_NavegadorFalso({'municipio': 'Almas'}), ler: ler));
+      expect(find.text('Preço, custo e safra (CONAB)'), n);
+      expect(find.text('Praça sintética, nov.\u00a02026'), n);
+      expect(find.text('Preços e custos de referência'), findsOneWidget);
+
+      await t.pumpWidget(const SizedBox());
+      await _abrir(t, _tela(_NavegadorFalso({'ver': 'fontes'}), ler: ler));
+      expect(find.textContaining('Lida dos arquivos da CONAB'), n);
+      expect(find.text('CONAB'), findsOneWidget);
+    }
+  });
 }
