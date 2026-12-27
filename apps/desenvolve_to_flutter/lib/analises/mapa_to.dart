@@ -105,6 +105,7 @@ const _coresPndr = {
 
 /// As camadas oferecidas: valor e quantidade são duas medidas do investimento.
 const camadasBarra = [
+  ('Da pergunta', '', ''),
   ('Valor', 'investimento', 'valor'),
   ('Quantidade', 'investimento', 'quantidade'),
   ('Oportunidades', 'oportunidades', ''),
@@ -122,11 +123,27 @@ class PinturaMapa {
     required List<Map<String, dynamic>> municipios,
     required Map<String, int> contagem,
     required Investimento inv,
+    int noEstado = 0,
+    Set<String>? nomes,
   }) {
+    // Da pergunta: quem ela alcança, contando o que vale no estado todo.
+    int alcance(Map<String, dynamic> m) {
+      final k = semAcento(m['nome']);
+      return nomes != null && !nomes.contains(k)
+          ? 0
+          : noEstado + (contagem[k] ?? 0);
+    }
+
     Color cor(Map<String, dynamic> m) {
       final parcial = m['dados_parciais'] == true;
       return switch (camada) {
         'investimento' => Luz.faixas[inv.faixa(m['nome'], porValor: porValor)],
+        'alcance' =>
+          alcance(m) == 0
+              ? Luz.semRegistro
+              : (contagem[semAcento(m['nome'])] ?? 0) == 0
+              ? Luz.faixas[2]
+              : Luz.faixas[4],
         'regioes' => coresRegiao[m['regiao']] ?? Luz.semRegistro,
         'pndr' =>
           parcial
@@ -162,6 +179,11 @@ class PinturaMapa {
               cor,
             ),
         ],
+        'alcance' => [
+          ('Nada da lista vale aqui', Luz.semRegistro),
+          ('Vale por ser do estado todo', Luz.faixas[2]),
+          ('Cita o município', Luz.faixas[4]),
+        ],
         'regioes' => [for (final e in coresRegiao.entries) (e.key, e.value)],
         'pndr' => [
           for (final e in _coresPndr.entries) (e.key, e.value),
@@ -182,8 +204,9 @@ class PinturaMapa {
       switch (camada) {
         'investimento' =>
           porValor
-              ? 'Cor: valor das emendas registradas para o município.'
-              : 'Cor: quantas emendas a base registra para o município.',
+              ? 'Cor: valor das emendas da lista em cada município.'
+              : 'Cor: quantas emendas da lista cada município tem.',
+        'alcance' => 'Cor: onde vale o que está na lista.',
         'regioes' => 'Cor: região de planejamento do estado.',
         'pndr' =>
           'Cor: classe na Política Nacional de Desenvolvimento Regional '
@@ -192,7 +215,7 @@ class PinturaMapa {
           'Cor: prioridade no Fundo Constitucional de Financiamento do Norte '
               '(FNO).',
         _ =>
-          'Cor: quantas oportunidades citam o município, em qualquer situação. '
+          'Cor: quantas oportunidades da lista citam o município. '
               'As que valem para todo o Tocantins não entram.',
       },
     );
@@ -613,6 +636,7 @@ class SeletorCamadas extends StatelessWidget {
   );
 
   static const _longo = {
+    'Da pergunta': 'O que a pergunta pede',
     'Valor': 'Valor das emendas',
     'Quantidade': 'Quantidade de emendas',
   };
