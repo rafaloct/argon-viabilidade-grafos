@@ -722,13 +722,6 @@ class _RadarPageState extends State<RadarPage> {
     if (pronto) {
       if (aberto.isNotEmpty) {
         acesos = {semAcento(aberto)};
-        final autor = _aberta == null ? '' : autorEmenda(_aberta!);
-        pares = [
-          for (final p in b.inv.pares)
-            if (semAcento(p.municipio) == semAcento(aberto) &&
-                (autor.isEmpty || semAcento(p.autor) == semAcento(autor)))
-              p,
-        ];
       } else if (_aberta case final o? when !estadual(o)) {
         acesos = {
           for (final m in lista(o['municipios_elegiveis'])) semAcento(m),
@@ -737,7 +730,7 @@ class _RadarPageState extends State<RadarPage> {
         pares = _autor(_v.autor).pares;
         acesos = {for (final p in pares) semAcento(p.municipio)};
       } else if (_aberta == null) {
-        // Rosto só de quem é autor de emenda da lista.
+        // Só conta emenda da lista.
         acesos = _recorte?.alcance;
         pares = [
           for (final a in _recorte?.autores ?? const <AutorRecorte>[])
@@ -1214,6 +1207,8 @@ class _RadarPageState extends State<RadarPage> {
       apoio: emenda
           ? [
               if (!noLugar && destino.isNotEmpty) autor,
+              if (noLugar && situacaoRadar(o) == SituacaoRadar.impedida)
+                'Impedida',
               if (ano.isNotEmpty) ano,
               if (!titulo.startsWith('Emenda ')) titulo,
             ].join(' · ')
@@ -1624,13 +1619,21 @@ class _RadarPageState extends State<RadarPage> {
     final aceite = RegExp(r'^(\d{4})-(\d{2})-(\d{2})')
         .firstMatch(texto(d['data_aceite']));
     final diario = situacaoRadar(o) == SituacaoRadar.diario;
+    final impedida = tom == Tom.ruim;
     return [
+      if (impedida) ...[
+        AvisoImpedimento(
+          'Impedida: ${semImpedido(motivoImpedimento(o))}',
+          'Próxima ação: ${proximaAcao(o)}',
+        ),
+        const SizedBox(height: 14),
+      ],
       if (autor.isNotEmpty) ...[_retrato(autor), const SizedBox(height: 14)],
       Wrap(
         spacing: 16,
         runSpacing: 4,
         children: [
-          Selo(situacao, tom),
+          if (!impedida) Selo(situacao, tom),
           if (tom != Tom.atencao &&
               lista(o['pendencias_verificacao']).isNotEmpty)
             const Selo('Pendência de verificação', Tom.atencao),
@@ -1672,10 +1675,10 @@ class _RadarPageState extends State<RadarPage> {
         '${quemPode(o)}.'.replaceAll('..', '.'),
         style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
       ),
-      if (tom == Tom.ruim) ...[
+      if (impedida) ...[
         const SizedBox(height: 12),
         _secao('Pauta'),
-        PautaView(o, _pautas),
+        PautaView(o, _pautas, soQuemCuida: true),
       ],
       const SizedBox(height: 16),
       GradeDados([
@@ -1806,6 +1809,14 @@ class _RadarPageState extends State<RadarPage> {
           numero(x['valor_global']) ?? 0,
         ),
       );
+    // O que está parado vem primeiro: é o que pede ação.
+    final paradas = [
+      for (final o in emendas)
+        if (situacaoRadar(o) == SituacaoRadar.impedida) o,
+    ];
+    emendas
+      ..removeWhere(paradas.contains)
+      ..insertAll(0, paradas);
     final ids = {for (final o in emendas) o['id']};
     final rota = '$_rotaMuns/${Uri.encodeComponent(nome)}';
     return [
@@ -1838,6 +1849,20 @@ class _RadarPageState extends State<RadarPage> {
                 altura: 1.5,
               ),
             ),
+            if (paradas.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              AvisoImpedimento(
+                '${paradas.length} '
+                '${paradas.length == 1 ? 'emenda impedida' : 'emendas impedidas'}: '
+                '${brl(paradas.fold<double>(0, (t, o) => t + (numero(o['valor_global']) ?? 0)))} '
+                'sem poder seguir',
+                paradas.length == 1
+                    ? 'Motivo: ${semImpedido(motivoImpedimento(paradas.single))}'
+                    : 'O motivo e a próxima ação estão em cada emenda.',
+                acao: 'Ver o que falta',
+                aoAbrir: () => _abrir(oportunidade: texto(paradas.first['id'])),
+              ),
+            ],
             const SizedBox(height: 14),
             GradeDados([
               ('Região', texto(m['regiao'], 'Não informada')),
@@ -1890,6 +1915,10 @@ class _RadarPageState extends State<RadarPage> {
               const SizedBox(height: 18),
               _secao('Emendas para $nome (${emendas.length})'),
               for (final o in emendas) _linhaOpp(b, o, noLugar: true),
+              for (final s in {
+                for (final o in emendas) texto(o['fonte']): o,
+              }.values)
+                seloOportunidade(s, b.feed),
               Text(
                 'Emenda indicada não é emenda paga, nem obra entregue.',
                 style: sans(13, altura: 1.5),

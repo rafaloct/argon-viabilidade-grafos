@@ -9,12 +9,73 @@ import 'pauta.dart';
 import 'radar.dart';
 import 'radar_ferramentas.dart';
 
+/// “Impedido por Rejeição do Plano” depois da palavra “Impedida” se repete.
+String semImpedido(String motivo) {
+  final s = motivo.replaceFirst(
+    RegExp(r'^impedid[oa] (por|pel[oa]) ', caseSensitive: false),
+    '',
+  );
+  return s.isEmpty ? motivo : s;
+}
+
+/// O impedimento antes de tudo: o que parou, por quê e o próximo passo.
+class AvisoImpedimento extends StatelessWidget {
+  const AvisoImpedimento(
+    this.titulo,
+    this.apoio, {
+    super.key,
+    this.acao = '',
+    this.aoAbrir,
+  });
+
+  final String titulo;
+  final String apoio;
+  final String acao;
+  final VoidCallback? aoAbrir;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(14, 12, 14, aoAbrir == null ? 12 : 2),
+    decoration: BoxDecoration(
+      color: Cerrado.cartao,
+      borderRadius: Raio.m,
+      border: Border.all(color: Cerrado.perigo, width: 1.5),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          titulo,
+          style: sans(
+            16,
+            cor: Cerrado.perigo,
+            peso: FontWeight.w700,
+            altura: 1.4,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(apoio, style: sans(14, cor: Cerrado.texto, altura: 1.45)),
+        if (aoAbrir case final f?) AcaoTexto(acao, f),
+      ],
+    ),
+  );
+}
+
 class PautaView extends StatelessWidget {
-  const PautaView(this.o, this.pautas, {super.key, this.recuo = 0});
+  const PautaView(
+    this.o,
+    this.pautas, {
+    super.key,
+    this.recuo = 0,
+    this.soQuemCuida = false,
+  });
 
   final Map<String, dynamic> o;
   final Pautas pautas;
   final double recuo;
+
+  /// Sem motivo e próxima ação, quando a tela já os mostra no topo.
+  final bool soQuemCuida;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -32,8 +93,10 @@ class PautaView extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _linha('Motivo', motivoImpedimento(o)),
-            _linha('Próxima ação', proximaAcao(o)),
+            if (!soQuemCuida) ...[
+              _linha('Motivo', motivoImpedimento(o)),
+              _linha('Próxima ação', proximaAcao(o)),
+            ],
             _linha(
               'Responsável',
               p.responsavel.isEmpty ? 'a definir' : p.responsavel,

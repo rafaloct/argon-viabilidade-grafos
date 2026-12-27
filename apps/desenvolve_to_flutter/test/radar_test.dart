@@ -310,8 +310,15 @@ void main() {
       );
 
       await ficha('Ponte');
-      expect(find.text('Impedida'), findsOneWidget);
-      expect(find.text('Motivo: Faltou o plano de trabalho'), findsOneWidget);
+      // O impedimento vem antes do autor, do título e do valor.
+      final aviso = find.text('Impedida: Faltou o plano de trabalho');
+      expect(aviso, findsOneWidget);
+      expect(find.textContaining('Próxima ação: '), findsOneWidget);
+      expect(
+        t.getTopLeft(aviso).dy,
+        lessThan(t.getTopLeft(find.text('Ponte').first).dy),
+      );
+      expect(find.text('Definir responsável e prazo'), findsOneWidget);
       expect(find.text('Só quem já foi indicado: Almas.'), findsOneWidget);
 
       await ficha('Escola');

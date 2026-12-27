@@ -431,6 +431,10 @@ void main() {
     // A ficha é a da busca, e o texto digitado não fica como filtro.
     expect(n.consulta, {'aba': 'municipios', 'municipio': 'Peixe'});
     expect(find.textContaining('1 impedida, fora da conta'), findsOneWidget);
+    // O que está parado vem no topo e marcado na lista, não só na conta.
+    expect(find.textContaining('1 emenda impedida: '), findsOneWidget);
+    expect(find.text('Ver o que falta'), findsOneWidget);
+    expect(find.textContaining(RegExp('^Impedida')), findsWidgets);
     await t.tap(find.text('Salvar').first);
     await t.pumpAndSettle();
     expect(n.local[Favoritos.chave], '["m:Peixe"]');
