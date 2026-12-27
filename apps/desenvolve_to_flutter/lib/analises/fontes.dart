@@ -217,15 +217,14 @@ class CreditoRuralView extends StatelessWidget {
 String frase(String s) =>
     s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1).toLowerCase()}';
 
-/// Registros da CONAB e do PNCP em `/costs/references` para um município.
+/// Registros do PNCP em `/costs/references` para um município. Os da CONAB ficam
+/// na seção dela, que traz praça, mês e o aviso de licença.
 List<Map<String, dynamic>> referenciasDe(
   Map<String, dynamic> d,
   Object? codigoIbge,
 ) => [
   for (final r in lista(d['references']).map(mapa))
-    if (const {'CONAB', 'PNCP'}.contains(r['fonte']) &&
-        texto(r['municipio_ibge']) == '$codigoIbge')
-      r,
+    if (r['fonte'] == 'PNCP' && texto(r['municipio_ibge']) == '$codigoIbge') r,
 ];
 
 /// Preços e custos que o servidor traz gravados. Não é leitura ao vivo, e a
@@ -241,7 +240,7 @@ class ReferenciasView extends StatelessWidget {
     children: [
       if (itens.isEmpty)
         _apoio(
-          'Sem registro da CONAB ou do PNCP para este município. O sistema '
+          'Sem registro do PNCP para este município. O sistema '
           'guarda referências de poucos municípios.',
         )
       else
@@ -312,7 +311,7 @@ const naoLigadas = [
 ];
 
 /// Estado de cada fonte. As quatro automáticas vêm do servidor.
-List<Fonte> fontesDoApp(Map<String, dynamic> feed) {
+List<Fonte> fontesDoApp(Map<String, dynamic> feed, {bool conabLida = false}) {
   Fonte automatica(String chave, String nome, String mostra) {
     final f = mapa(mapa(feed['fontes'])[chave]);
     final ok = f['status'] == 'ok';
@@ -338,11 +337,14 @@ List<Fonte> fontesDoApp(Map<String, dynamic> feed) {
   return [
     (
       nome: 'CONAB',
-      mostra:
-          'Fonte prioritária. Preços de referência, na ficha de Palmas, Porto '
-          'Nacional e Gurupi.',
-      situacao: SituacaoFonte.gravada,
-      datas: 'Valor escrito no sistema, não é leitura ao vivo.',
+      mostra: conabLida
+          ? 'Fonte prioritária. Preço ao produtor, custo e safra, na ficha do '
+                'município e no simulador.'
+          : 'Fonte prioritária. Preço, custo e safra, quando for ligada.',
+      situacao: conabLida ? SituacaoFonte.lida : SituacaoFonte.naoLigada,
+      datas: conabLida
+          ? 'Lida dos arquivos da CONAB. A data de cada série está na ficha.'
+          : 'Desligada neste servidor. Nenhum valor da CONAB aparece.',
     ),
     automatica(
       'transferegov',

@@ -13,7 +13,7 @@ Cobre:
 3. Coletores Fase 1:
    - API SIDRA v3 (PAM 5457, PPM 3939, PPM 3940, Abate 1092, IPCA 1737, IPP 6903);
    - ANEEL CKAN DataStore tarifas Energisa TO (A4, B2-rural/aquicultura, B3);
-   - CONAB preços agropecuários (API + fallback CSV).
+   - CONAB: ver tests/test_conab_valores_antigos.py.
 4. Coletores Fase 2:
    - PNCP / Compras.gov.br para equipamentos;
    - SINAPI-TO composições e insumos (Palmas/TO).
@@ -104,7 +104,6 @@ def test_cost_reference_covers_all_phase1_and_phase2_tables():
         "TARIFAS_ETO_A4",
         "TARIFAS_ETO_B2_RURAL",
         "TARIFAS_ETO_B3",
-        "CONAB_PRECOS_AGRO",
         "PNCP_EQUIPAMENTOS",
         "COMPRAS_GOV_CATMAT",
         "SINAPI_TO_COMPOSICOES",
@@ -209,7 +208,7 @@ def test_deflator_ipca_mesmo_periodo_identidade():
 
 
 # ---------------------------------------------------------------------------
-# 3. Coletores Fase 1 (SIDRA v3, ANEEL CKAN, CONAB CSV/API)
+# 3. Coletores Fase 1 (SIDRA v3, ANEEL CKAN, CONAB fora daqui)
 # ---------------------------------------------------------------------------
 
 
@@ -423,20 +422,6 @@ def test_coletor_aneel_ckan_tarifas_eto_aplica_gross_up(monkeypatch):
     assert b3["valor"] == pytest.approx(b3["metadata"]["tarifa_bruta_kwh"], rel=1e-5)
 
 
-def test_coletor_conab_fallback_csv():
-    csv_sample = (
-        "produto;uf;municipio_ibge;periodo;unidade;valor;url\n"
-        "Soja em grao (saca 60kg);TO;1718204;2025-12;R$/saca_60kg;126.50;https://portaldeinformacoes.conab.gov.br/precos\n"
-        "Milho em grao (saca 60kg);TO;1718204;2025-12;R$/saca_60kg;58.20;https://portaldeinformacoes.conab.gov.br/precos\n"
-    )
-    recs = cost_reference.fetch_conab_precos(csv_text=csv_sample)
-    assert len(recs) == 2
-    assert recs[0]["fonte"] == "CONAB"
-    assert recs[0]["tabela"] == "CONAB_PRECOS_AGRO"
-    assert recs[0]["municipio_ibge"] == "1718204"
-    assert recs[0]["valor"] == pytest.approx(126.50)
-
-
 # ---------------------------------------------------------------------------
 # 4. Coletores Fase 2 (PNCP/Compras.gov + SINAPI-TO)
 # ---------------------------------------------------------------------------
@@ -610,21 +595,21 @@ def test_todo_codigo_de_municipio_existe_no_ibge():
     oficiais = _codigos_ibge_oficiais()
     assert len(oficiais) == 139
     assert oficiais["1718204"] == "Porto Nacional"
-    registros = cost_reference.COST_REFERENCE_SNAPSHOT + cost_reference.parse_conab_csv(
-        cost_reference.CONAB_FALLBACK_CSV
-    )
+    registros = cost_reference.COST_REFERENCE_SNAPSHOT
     usados = {r["municipio_ibge"] for r in registros if r["municipio_ibge"] != "BR"}
     usados |= {r["metadata"]["municipio_alvo"] for r in registros if "municipio_alvo" in r["metadata"]}
+    usados |= {codigo for codigo, _ in cost_reference._CASOS_CONAB.values()}
     assert usados <= set(oficiais), usados - set(oficiais)
     for caso in cost_reference.get_calibrated_base_cases().values():
         assert oficiais[caso["municipio_ibge"]] == caso["municipio"]
 
 
-def test_ficha_de_porto_nacional_encontra_conab_e_pncp():
-    """A ficha cruza o código do município com o da referência."""
+def test_ficha_de_porto_nacional_encontra_pncp():
+    """A ficha cruza o código do município com o da referência. A CONAB entra só
+    ligada, com o arquivo oficial: ver test_conab_valores_antigos.py."""
     cliente = TestClient(app)
     municipio = cliente.get("/territorial/municipalities/Porto Nacional").json()
     assert str(municipio["codigo_ibge"]) == "1718204"
     refs = cliente.get("/costs/references").json()["references"]
     fontes = {r["fonte"] for r in refs if r["municipio_ibge"] == str(municipio["codigo_ibge"])}
-    assert {"CONAB", "PNCP"} <= fontes
+    assert "PNCP" in fontes and "CONAB" not in fontes
