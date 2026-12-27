@@ -617,52 +617,52 @@ void main() {
     final n = _NavegadorFalso({'ver': 'fontes'});
     await _abrir(t, _tela(n));
     expect(find.text('De onde vêm os dados'), findsWidgets);
-    expect(find.text('Não ligada'), findsNWidgets(6));
+    expect(find.text('Não ligada'), findsNWidgets(7));
     await _tocar(t, 'Voltar para a lista');
     expect(n.consulta['ver'], isNull);
   });
 
-  testWidgets('ficha mostra CONAB e PNCP do código IBGE do município', (
-    t,
-  ) async {
-    // O servidor já usou 1718207, que não existe no IBGE.
-    for (final (codigo, aparece) in [(1718204, true), (1718207, false)]) {
-      Future<Map<String, dynamic>> ler(String r) async => switch (r) {
-        '/territorial/municipalities' => {
-          'municipalities': [
-            {..._mun('Porto Nacional'), 'codigo_ibge': 1718204},
-          ],
-          'cobertura': {'total_ibge': 139},
-        },
-        '/costs/references' => {
-          'references': [
-            for (final fonte in ['CONAB', 'PNCP'])
-              {
-                'fonte': fonte,
-                'municipio_ibge': '$codigo',
-                'indicador': 'Indicador sintético',
-                'valor': 42.5,
-                'unidade': 'R\$/t',
-                'periodo': '2025-12',
-              },
-          ],
-        },
-        _ => _servidor(r),
-      };
-      await t.pumpWidget(const SizedBox());
-      await _abrir(
-        t,
-        _tela(_NavegadorFalso({'municipio': 'Porto Nacional'}), ler: ler),
-      );
-      for (final fonte in ['CONAB', 'PNCP']) {
-        expect(
-          find.text('Fonte: $fonte'),
-          aparece ? findsOneWidget : findsNothing,
-          reason: '$codigo $fonte',
+  testWidgets(
+    'ficha mostra o PNCP do código IBGE, e a CONAB só na seção dela',
+    (t) async {
+      // O servidor já usou 1718207, que não existe no IBGE.
+      for (final (codigo, aparece) in [(1718204, true), (1718207, false)]) {
+        Future<Map<String, dynamic>> ler(String r) async => switch (r) {
+          '/territorial/municipalities' => {
+            'municipalities': [
+              {..._mun('Porto Nacional'), 'codigo_ibge': 1718204},
+            ],
+            'cobertura': {'total_ibge': 139},
+          },
+          '/costs/references' => {
+            'references': [
+              for (final fonte in ['CONAB', 'PNCP'])
+                {
+                  'fonte': fonte,
+                  'municipio_ibge': '$codigo',
+                  'indicador': 'Indicador sintético',
+                  'valor': 42.5,
+                  'unidade': 'R\$/t',
+                  'periodo': '2025-12',
+                },
+            ],
+          },
+          _ => _servidor(r),
+        };
+        await t.pumpWidget(const SizedBox());
+        await _abrir(
+          t,
+          _tela(_NavegadorFalso({'municipio': 'Porto Nacional'}), ler: ler),
         );
+        expect(
+          find.text('Fonte: PNCP'),
+          aparece ? findsOneWidget : findsNothing,
+          reason: '$codigo',
+        );
+        expect(find.text('Fonte: CONAB'), findsNothing);
       }
-    }
-  });
+    },
+  );
 
   testWidgets('leitura da CONAB: ligada aparece, desligada não muda nada', (
     t,

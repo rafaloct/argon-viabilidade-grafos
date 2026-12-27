@@ -105,7 +105,7 @@ def transcribe_audio(audio_bytes: bytes, media_type: str) -> Optional[str]:
         return None
 
     url, key, model = cfg
-    if guardrails.is_free_model(model) and not guardrails.free_tier_pii_allowed():
+    if guardrails.is_free_model(model, url) and not guardrails.free_tier_pii_allowed():
         logger.warning(
             "voice-extract-audio: modelo :free recusado para áudio (PII "
             "presumida) — configure AI_STT_MODEL pago ou ative "
