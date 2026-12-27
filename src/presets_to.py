@@ -9,10 +9,13 @@ do Tocantins 2045. Cada preset carrega um dicionário ``inputs`` compatível com
 para obter uma avaliação de viabilidade plausível.
 
 Grounding: preços de venda e de matéria-prima foram referenciados em fontes
-públicas reais (CONAB/SIAGRO, CEPEA, Scot Consultoria, Compras.gov.br/CATMAT,
+públicas reais (CEPEA, Scot Consultoria, Compras.gov.br/CATMAT,
 SEFAZ-GO, Radar Solfácil/Greener, tabelas CEASA e lojas atacadistas do próprio
 TO). Onde não há cotação específica para o TO, usa-se a referência
 nacional/regional mais próxima — ver o campo ``observacao`` de cada caso.
+
+CONAB: preço dela só aparece com documento, praça, mês e unidade. O preço ao
+produtor no TO vem do arquivo oficial (``com_referencias``), nunca de valor fixo.
 
 Unidades: embora o campo do motor se chame ``capacidade_instalada_anual_kg``,
 cada preset declara a unidade física real no nome do produto (kg, litro,
@@ -23,6 +26,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
+from src import conab_referencias
 from src.rtc_fonte import PRESET_NCM
 
 BIBLIOTECA_VERSAO = "biblioteca_de_casos_base_v1"
@@ -164,7 +168,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
             "subproduto_nome": "Soro de leite (kg)",
             "preco_venda_subproduto_kg": 0.15,
             "coef_materia_prima_por_kg": 7.0,  # ~7 L de leite por kg de queijo
-            "preco_materia_prima_kg": 2.10,    # leite in natura TO ~R$ 2,03-2,48/L
+            "preco_materia_prima_kg": 2.10,    # leite: premissa do modelo, por litro
             "coef_mat_secundario_por_kg": 0.05,  # sal, coalho e embalagem a vácuo
             "preco_mat_secundario_kg": 15.0,
             "consumo_energia_cap_plena_kwh": 60_000.0,
@@ -196,9 +200,10 @@ PRESETS_TO: List[Dict[str, Any]] = [
                 "url": "https://ailicita.com/catalogo/M/447072",
             },
             {
-                "titulo": "Leite in natura 1L — série mensal Tocantins (Conab/SIAGRO), ~R$ 2,03-2,48/L em 2025-2026",
-                "orgao": "CONAB",
-                "url": "https://www.agrolink.com.br/cotacoes/historico/to/leite-in-natura-1l",
+                "titulo": "Preço do leite, R$ 2,10 por litro: premissa do modelo, sem fonte oficial ligada",
+                "orgao": "",
+                "url": "",
+                "conab": {"grupo": "leite", "codigo_ibge": "1702109", "premissa": "O modelo usa R$ 2,10 por litro"},
             },
             {
                 "titulo": "Queijo coalho artesanal kg — atacarejo Nordeste R$ 34,55-36,65",
@@ -291,7 +296,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
             "subproduto_nome": "Farelo e casca p/ ração (kg)",
             "preco_venda_subproduto_kg": 0.15,
             "coef_materia_prima_por_kg": 3.30,  # ~30% de rendimento raiz→farinha
-            "preco_materia_prima_kg": 0.70,     # raiz ~R$ 700/t (BA R$ 507, PA R$ 925)
+            "preco_materia_prima_kg": 0.70,     # raiz ~R$ 700/t (out/2025: BA R$ 530, PA R$ 916)
             "coef_mat_secundario_por_kg": 0.02,  # sacos de 1kg/5kg
             "preco_mat_secundario_kg": 4.0,
             "consumo_energia_cap_plena_kwh": 36_000.0,
@@ -314,18 +319,13 @@ PRESETS_TO: List[Dict[str, Any]] = [
             "prazo_estoque_pa_dias": 25.0,  # farinha seca estoca bem
         },
         "descricao": "Casa de farinha de médio porte no norte do TO, vendendo sacas de 1kg e 5kg a mercados e distribuidores.",
-        "observacao": "Saca de 50kg ao produtor (CONAB out/2025): BA R$ 168, PA R$ 346, SP/PR ~R$ 124 — adotado R$ 5,00/kg (~R$ 250/saca) entre as referências BA e PA; o norte do TO comercializa farinha de mesa na órbita de preços do Pará/Maranhão. Preço da raiz interpolado entre BA (R$ 507/t) e PA (R$ 925/t). Regime: Simples Anexo II.",
+        "observacao": "Saca de 50kg ao produtor (CONAB out/2025): BA R$ 168, PA R$ 346, SP/PR ~R$ 124 — adotado R$ 5,00/kg (~R$ 250/saca) entre as referências BA e PA; o norte do TO comercializa farinha de mesa na órbita de preços do Pará/Maranhão. Preço da raiz, R$ 0,70/kg, é premissa entre BA (R$ 530,32/t) e PA (R$ 915,70/t), out/2025; a CONAB não cota o TO. Regime: Simples Anexo II.",
         "precos_refs": ["mandioca_raiz_kg", "farinha_mandioca_saca_50kg"],
         "fontes": [
             {
-                "titulo": "Mandioca — Análise Mensal out/2025: farinha ao produtor R$ 124-346/saca 50kg; raiz R$ 507-925/t",
+                "titulo": "Mandioca, análise mensal de out/2025, preço ao produtor: farinha BA R$ 167,97 e PA R$ 345,83 por saca de 50 kg; raiz BA R$ 530,32 e PA R$ 915,70 por tonelada. Sem cotação do TO",
                 "orgao": "CONAB",
                 "url": "https://www.gov.br/conab/pt-br/atuacao/informacoes-agropecuarias/analises-do-mercado-agropecuario-e-extrativista/analises-de-mercado/analise-mensal/mandioca/mandioca-analise-mensal-2025/mandioca_analise_mensal_outubro_2025-1.pdf",
-            },
-            {
-                "titulo": "Preços agropecuários — banco de dados de séries de preços",
-                "orgao": "CONAB",
-                "url": "https://www.gov.br/conab/pt-br/atuacao/informacoes-agropecuarias/precos-agropecuarios",
             },
         ],
     },
@@ -375,12 +375,12 @@ PRESETS_TO: List[Dict[str, Any]] = [
             "prazo_estoque_pa_dias": 25.0,
         },
         "descricao": "Beneficiadora que compra mel bruto de apicultores associados, filtra, padroniza e envase para o varejo regional.",
-        "observacao": "Mel a granel ~R$ 8,55-16/kg (preço de mercado e piso de exportação); mel envasado no varejo R$ 35-60/kg — adotado ex-fábrica R$ 36/kg. Não há cotação TO sistematizada; usadas referências nacionais CONAB/PGPAF e BNB/ETENE. Regime: Simples Anexo II.",
+        "observacao": "Mel a granel ~R$ 8,55-16/kg (preço de mercado e piso de exportação); mel envasado no varejo R$ 35-60/kg — adotado ex-fábrica R$ 36/kg. Não há cotação TO sistematizada; usadas uma notícia sobre o PGPAF e o caderno BNB/ETENE. Regime: Simples Anexo II.",
         "precos_refs": ["mel_bruto_kg", "mel_envasado_kg"],
         "fontes": [
             {
-                "titulo": "PGPAF/CONAB: mel — garantia R$ 15,84/kg; preço médio de mercado R$ 8,55/kg (jan/2025)",
-                "orgao": "CONAB",
+                "titulo": "Notícia sobre o PGPAF, jan/2025: mel com garantia de R$ 15,84/kg e mercado a R$ 8,55/kg. Não conferido na origem",
+                "orgao": "Correio do Povo",
                 "url": "https://www.correiodopovo.com.br/not%C3%ADcias/rural/mel-cebola-e-trigo-recebem-b%C3%B4nus-do-programa-de-garantia-de-pre%C3%A7os-para-a-agricultura-familiar-1.1568661",
             },
             {
@@ -756,6 +756,25 @@ _PRESET_KEYWORDS = (
     ("energia_solar_rural", ("solar", "fotovolta", "kwp", "painel solar", "usina solar")),
     ("charque_bovino", ("charque", "carne seca", "carne de sol", "jerked beef")),
 )
+
+
+def com_referencias() -> List[Dict[str, Any]]:
+    """Modelos com a fonte da CONAB resolvida pelo arquivo oficial do momento.
+
+    Sem dado oficial (desligado ou ainda não baixado), fica o aviso de premissa.
+    Nenhum valor de cálculo do modelo muda aqui.
+    """
+    saida = []
+    for preset in PRESETS_TO:
+        fontes = []
+        for fonte in preset["fontes"]:
+            pedido = fonte.get("conab")
+            citada = conab_referencias.citar(pedido["codigo_ibge"], pedido["grupo"]) if pedido else None
+            if citada:
+                citada["titulo"] += f". {pedido['premissa']}"
+            fontes.append(citada or {k: v for k, v in fonte.items() if k != "conab"})
+        saida.append({**preset, "fontes": fontes})
+    return saida
 
 
 def match_and_scale_preset_to_inputs(

@@ -617,50 +617,89 @@ void main() {
     final n = _NavegadorFalso({'ver': 'fontes'});
     await _abrir(t, _tela(n));
     expect(find.text('De onde vêm os dados'), findsWidgets);
-    expect(find.text('Não ligada'), findsNWidgets(6));
+    expect(find.text('Não ligada'), findsNWidgets(7));
     await _tocar(t, 'Voltar para a lista');
     expect(n.consulta['ver'], isNull);
   });
 
-  testWidgets('ficha mostra CONAB e PNCP do código IBGE do município', (
+  testWidgets(
+    'ficha mostra o PNCP do código IBGE, e a CONAB só na seção dela',
+    (t) async {
+      // O servidor já usou 1718207, que não existe no IBGE.
+      for (final (codigo, aparece) in [(1718204, true), (1718207, false)]) {
+        Future<Map<String, dynamic>> ler(String r) async => switch (r) {
+          '/territorial/municipalities' => {
+            'municipalities': [
+              {..._mun('Porto Nacional'), 'codigo_ibge': 1718204},
+            ],
+            'cobertura': {'total_ibge': 139},
+          },
+          '/costs/references' => {
+            'references': [
+              for (final fonte in ['CONAB', 'PNCP'])
+                {
+                  'fonte': fonte,
+                  'municipio_ibge': '$codigo',
+                  'indicador': 'Indicador sintético',
+                  'valor': 42.5,
+                  'unidade': 'R\$/t',
+                  'periodo': '2025-12',
+                },
+            ],
+          },
+          _ => _servidor(r),
+        };
+        await t.pumpWidget(const SizedBox());
+        await _abrir(
+          t,
+          _tela(_NavegadorFalso({'municipio': 'Porto Nacional'}), ler: ler),
+        );
+        expect(
+          find.text('Fonte: PNCP'),
+          aparece ? findsOneWidget : findsNothing,
+          reason: '$codigo',
+        );
+        expect(find.text('Fonte: CONAB'), findsNothing);
+      }
+    },
+  );
+
+  testWidgets('leitura da CONAB: ligada aparece, desligada não muda nada', (
     t,
   ) async {
-    // O servidor já usou 1718207, que não existe no IBGE.
-    for (final (codigo, aparece) in [(1718204, true), (1718207, false)]) {
+    for (final ligada in [true, false]) {
       Future<Map<String, dynamic>> ler(String r) async => switch (r) {
-        '/territorial/municipalities' => {
-          'municipalities': [
-            {..._mun('Porto Nacional'), 'codigo_ibge': 1718204},
-          ],
-          'cobertura': {'total_ibge': 139},
-        },
-        '/costs/references' => {
-          'references': [
-            for (final fonte in ['CONAB', 'PNCP'])
-              {
-                'fonte': fonte,
-                'municipio_ibge': '$codigo',
-                'indicador': 'Indicador sintético',
-                'valor': 42.5,
-                'unidade': 'R\$/t',
-                'periodo': '2025-12',
-              },
-          ],
-        },
+        '/presets/to' => {'presets': [], 'referencias_conab': ligada},
+        _ when r.endsWith('/conab') =>
+          ligada
+              ? {
+                  'ativa': true,
+                  'precos': [
+                    {
+                      'id': '4744',
+                      'produto': 'Soja em grão',
+                      'praca': 'Praça sintética',
+                      'data': '2026-11',
+                      'valor': 120.0,
+                      'unidade': 'saca de 60 kg',
+                    },
+                  ],
+                  'credito': 'Fonte: Conab',
+                }
+              : {'ativa': false},
         _ => _servidor(r),
       };
+      final n = ligada ? findsOneWidget : findsNothing;
       await t.pumpWidget(const SizedBox());
-      await _abrir(
-        t,
-        _tela(_NavegadorFalso({'municipio': 'Porto Nacional'}), ler: ler),
-      );
-      for (final fonte in ['CONAB', 'PNCP']) {
-        expect(
-          find.text('Fonte: $fonte'),
-          aparece ? findsOneWidget : findsNothing,
-          reason: '$codigo $fonte',
-        );
-      }
+      await _abrir(t, _tela(_NavegadorFalso({'municipio': 'Almas'}), ler: ler));
+      expect(find.text('Preço, custo e safra (CONAB)'), n);
+      expect(find.text('Praça sintética, nov.\u00a02026'), n);
+      expect(find.text('Preços e custos de referência'), findsOneWidget);
+
+      await t.pumpWidget(const SizedBox());
+      await _abrir(t, _tela(_NavegadorFalso({'ver': 'fontes'}), ler: ler));
+      expect(find.textContaining('Lida dos arquivos da CONAB'), n);
+      expect(find.text('CONAB'), findsOneWidget);
     }
   });
 }
