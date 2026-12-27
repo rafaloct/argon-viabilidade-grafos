@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Mapa: uma fonte oficial ligada pode ser a cor dos municípios, com faixas em número, total, origem e a mesma informação em lista. O link guarda a escolha. Sem fonte ligada, nada muda.
 - Ficha do município: as fontes oficiais ligadas aparecem uma por linha, agrupadas por assunto, com número, origem e data. O detalhe abre ao toque e diz o que o dado não prova. Desligadas, nada muda.
 - Radar, uso diário: título escrito pelo filtro, com parte da base e hora da leitura; filtros de quem, prazo, valor e situação sempre à vista; mapa que responde à pergunta, com rosto só de autor de emenda da lista; resumo do recorte em uma folha; emenda impedida com próxima ação, responsável e prazo; títulos salvos. Responsável, prazo e títulos ficam só no aparelho.
 - Radar: a hora de leitura de cada fonte agora é a de Brasília, como no topo da tela. Antes saía três horas adiantada.
@@ -15,6 +16,8 @@
 - Radar: camadas do mapa em um painel (cor, força da cor, autores ligados ou não) e tabela ordenável em telas largas.
 - Radar: fonte, data de referência e data de leitura em cada seção; página "De onde vêm os dados" com o estado de cada fonte, inclusive as que ainda não existem no app.
 - Ficha do município: crédito rural com ano, área, produtos e hora da leitura; preços do PNCP marcados como valor gravado. Uma fonte fora não derruba a ficha.
+- Ficha e tabela de municípios: nota CAPAG do Tesouro para as contas da prefeitura, com data-base, definição e limite. Desligada por padrão.
+- Ficha do município: crédito rural com ano, área, produtos e hora da leitura; preços da CONAB e do PNCP marcados como valor gravado. Uma fonte fora não derruba a ficha.
 - "E se…?" mostra controles e resultado lado a lado em telas largas.
 - Radar: programas do Transferegov que recebem propostas do Tocantins, com o dia final oficial; os prazos mais próximos aparecem primeiro.
 - Radar: o endereço guarda a tela e pode ser compartilhado; busca única por município, programa, órgão e autor; ficha do município com trilha; prazos em 7, 30 e 60 dias; salvos só no aparelho; metodologia e limites.

@@ -88,6 +88,8 @@ def _resumo(d: dict, agora: datetime) -> dict:
         and (d.get("base_antiga") is True
              or agora - datetime.fromisoformat(d["lido_em"]) > timedelta(days=int(d["validade_dias"]))),
         "municipios_com_registro": sum(1 for v in d["municipios"].values() if v) if lida else 0,
+        # Fonte que só tem nomes (terra indígena, unidade federal) não pinta o mapa.
+        "camada": lida and any(_principal(d, v) for v in d["municipios"].values()),
     }
 
 
