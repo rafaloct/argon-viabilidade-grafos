@@ -411,6 +411,12 @@ def extrair_itens_capex(conteudo: bytes, mime: str,
     if not isinstance(llm_json, dict):
         if engine:
             out["engine"] = engine
+        if ai_flows.LLM_STATUS.get("error") == anexo_analise.ERRO_GRATUITO:
+            # Tentar de novo não adianta: a trava recusou, não a rede.
+            out["avisos"].append(
+                "A leitura automática por IA não está disponível para documentos — "
+                "preencha os itens manualmente.")
+            return out
         out["avisos"].append(
             "A leitura automática por IA não conseguiu processar o arquivo "
             "agora — tente novamente ou preencha os itens manualmente.")
