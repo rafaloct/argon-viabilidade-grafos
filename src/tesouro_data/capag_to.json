@@ -1,0 +1,2513 @@
+{
+ "fonte": "Tesouro Nacional, CAPAG dos municípios",
+ "pagina": "https://www.tesourotransparente.gov.br/ckan/dataset/capag-municipios",
+ "arquivo": "https://www.tesourotransparente.gov.br/ckan/dataset/9ff93162-409e-48b5-91d9-cf645a47fdfc/resource/9dbb54de-508e-4c25-b10f-f887e214d660/download/capag-municipios-posicao-2026-set-1.xlsx",
+ "sha256": "e6ea1ec8a472060200243d054b1fe16b4f457c4bf4da17493475c71e18829294",
+ "licenca": "ODbL",
+ "posicao": "2026-09-01",
+ "ano_base": "2025",
+ "municipios": {
+  "1700251": {
+   "municipio": "Abreulândia",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.114869,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.908777,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.003312,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1700301": {
+   "municipio": "Aguiarnópolis",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.0547,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.897964,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.032144,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1700350": {
+   "municipio": "Aliança do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.001757,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.070896,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.012265,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1700400": {
+   "municipio": "Almas",
+   "nota": "n.e.",
+   "endividamento": {
+    "valor": 0.203868,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.87275,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 2.8e-05,
+    "nota": "B"
+   },
+   "icf": "Eicf",
+   "observacao": "Ente possui ranking da informação contábil Eicf"
+  },
+  "1700707": {
+   "municipio": "Alvorada",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.232234,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.916702,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.119564,
+    "nota": "A"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1701002": {
+   "municipio": "Ananás",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.30702,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.019755,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.079796,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1701051": {
+   "municipio": "Angico",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.100599,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.943275,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.016586,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1701101": {
+   "municipio": "Aparecida do Rio Negro",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.183107,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.938967,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.070433,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1701309": {
+   "municipio": "Aragominas",
+   "nota": "n.e.",
+   "endividamento": {
+    "valor": 0.127809,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "liquidez_relativa": {
+    "valor": 0.004165,
+    "nota": "B"
+   },
+   "icf": "Eicf",
+   "observacao": "Ente possui ranking da informação contábil Eicf"
+  },
+  "1701903": {
+   "municipio": "Araguacema",
+   "nota": "n.d.",
+   "endividamento": {
+    "valor": 0.048236,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.772116,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Dicf",
+   "observacao": "Município declarou Obrigações Financeiras com valores negativos. Verifique as colunas Restos a Pagar Liquidados e Não Pagos de Exercícios Anteriores, Restos a Pagar Liquidados e Não Pagos do Exercício, Restos a Pagar Empenhados de Exercícios Anteriores e Demais Obrigações Financeiras da rubrica Total dos Recursos Não Vinculados extraídas do Anexo V do RGF."
+  },
+  "1702000": {
+   "municipio": "Araguaçu",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.207114,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.965175,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.132436,
+    "nota": "A"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1702109": {
+   "municipio": "Araguaína",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.242811,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.861647,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.0682,
+    "nota": "A"
+   },
+   "icf": "Dicf",
+   "observacao": null
+  },
+  "1702158": {
+   "municipio": "Araguanã",
+   "nota": "n.e.",
+   "endividamento": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "poupanca_corrente": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Eicf",
+   "observacao": "Ente possui ranking da informação contábil Eicf"
+  },
+  "1702208": {
+   "municipio": "Araguatins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.216938,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.89988,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.006604,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1702307": {
+   "municipio": "Arapoema",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.397305,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.92887,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.017865,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1702406": {
+   "municipio": "Arraias",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.12285,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.859494,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.000717,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1702554": {
+   "municipio": "Augustinópolis",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.026047,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.920636,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.039532,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1702703": {
+   "municipio": "Aurora do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.02317,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.999668,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.003793,
+    "nota": "C"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1702901": {
+   "municipio": "Axixá do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.17562,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.949774,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.141327,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703008": {
+   "municipio": "Babaçulândia",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.365651,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.940317,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.026523,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703057": {
+   "municipio": "Bandeirantes do Tocantins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.196371,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.926576,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.004918,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703073": {
+   "municipio": "Barra do Ouro",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.105591,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.92475,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.001263,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703107": {
+   "municipio": "Barrolândia",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.132268,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.942759,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.025417,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703206": {
+   "municipio": "Bernardo Sayão",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.006266,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.920648,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.065943,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703305": {
+   "municipio": "Bom Jesus do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.157852,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.922634,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.008387,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703602": {
+   "municipio": "Brasilândia do Tocantins",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.059309,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.819361,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": 0.139716,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703701": {
+   "municipio": "Brejinho de Nazaré",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.150859,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.029029,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.000257,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703800": {
+   "municipio": "Buriti do Tocantins",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.244208,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.929053,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.115972,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703826": {
+   "municipio": "Cachoeirinha",
+   "nota": "n.d.",
+   "endividamento": {
+    "valor": 0.242246,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.959407,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Aicf",
+   "observacao": "Município declarou a Disponibilidade Bruta de Caixa de Recursos não Vinculados com valor negativo. Verifique a coluna Disponibilidade Bruta de Caixa da rubrica Total dos Recursos Não Vinculados do Anexo V do RGF do 2º Semestre/3º Quadrimestre."
+  },
+  "1703842": {
+   "municipio": "Campos Lindos",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.078043,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.855276,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.047717,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703867": {
+   "municipio": "Cariri do Tocantins",
+   "nota": "n.e.",
+   "endividamento": {
+    "valor": 0.02682,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.19694,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Eicf",
+   "observacao": "Ente possui ranking da informação contábil Eicf"
+  },
+  "1703883": {
+   "municipio": "Carmolândia",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.154418,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.108951,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.183363,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703891": {
+   "municipio": "Carrasco Bonito",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.27754,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.017497,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.039142,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1703909": {
+   "municipio": "Caseara",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.083784,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.884385,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.000802,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1704105": {
+   "municipio": "Centenário",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.181042,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.911803,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.042097,
+    "nota": "B"
+   },
+   "icf": "Dicf",
+   "observacao": null
+  },
+  "1704600": {
+   "municipio": "Chapada de Areia",
+   "nota": "n.e.",
+   "endividamento": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "poupanca_corrente": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Eicf",
+   "observacao": "Ente possui ranking da informação contábil Eicf"
+  },
+  "1705102": {
+   "municipio": "Chapada da Natividade",
+   "nota": "n.e.",
+   "endividamento": {
+    "valor": 0.188469,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.980472,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.01298,
+    "nota": "C"
+   },
+   "icf": "Eicf",
+   "observacao": "Ente possui ranking da informação contábil Eicf"
+  },
+  "1705508": {
+   "municipio": "Colinas do Tocantins",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.182531,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.822848,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": 0.113623,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1705557": {
+   "municipio": "Combinado",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.052773,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.912953,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.035249,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1705607": {
+   "municipio": "Conceição do Tocantins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.087681,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.87463,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.011674,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1706001": {
+   "municipio": "Couto Magalhães",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.081687,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.820653,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": -0.000405,
+    "nota": "C"
+   },
+   "icf": "Aicf",
+   "observacao": null
+  },
+  "1706100": {
+   "municipio": "Cristalândia",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.008659,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.952024,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.010249,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1706258": {
+   "municipio": "Crixás do Tocantins",
+   "nota": "n.e.",
+   "endividamento": {
+    "valor": 0.199215,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "liquidez_relativa": {
+    "valor": 0.013428,
+    "nota": "B"
+   },
+   "icf": "Eicf",
+   "observacao": "Ente possui ranking da informação contábil Eicf"
+  },
+  "1706506": {
+   "municipio": "Darcinópolis",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.068801,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.920451,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.004028,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1707009": {
+   "municipio": "Dianópolis",
+   "nota": "B+",
+   "endividamento": {
+    "valor": 0.071489,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.892944,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.006126,
+    "nota": "B"
+   },
+   "icf": "Aicf",
+   "observacao": null
+  },
+  "1707108": {
+   "municipio": "Divinópolis do Tocantins",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.124369,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.79341,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": 0.021613,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1707207": {
+   "municipio": "Dois Irmãos do Tocantins",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.025167,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.889275,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.088893,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1707306": {
+   "municipio": "Dueré",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.00909,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.099031,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.035643,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1707405": {
+   "municipio": "Esperantina",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.511927,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.890651,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.015358,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1707553": {
+   "municipio": "Fátima",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.019868,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.86313,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.049924,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1707652": {
+   "municipio": "Figueirópolis",
+   "nota": "n.d.",
+   "endividamento": {
+    "valor": 0.057989,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.900497,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Cicf",
+   "observacao": "Município declarou Obrigações Financeiras com valores negativos. Verifique as colunas Restos a Pagar Liquidados e Não Pagos de Exercícios Anteriores, Restos a Pagar Liquidados e Não Pagos do Exercício, Restos a Pagar Empenhados de Exercícios Anteriores e Demais Obrigações Financeiras da rubrica Total dos Recursos Não Vinculados extraídas do Anexo V do RGF."
+  },
+  "1707702": {
+   "municipio": "Filadélfia",
+   "nota": "n.d.",
+   "endividamento": {
+    "valor": 0.006722,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.03836,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Bicf",
+   "observacao": "Município declarou a Disponibilidade Bruta de Caixa de Recursos não Vinculados com valor negativo. Verifique a coluna Disponibilidade Bruta de Caixa da rubrica Total dos Recursos Não Vinculados do Anexo V do RGF do 2º Semestre/3º Quadrimestre."
+  },
+  "1708205": {
+   "municipio": "Formoso do Araguaia",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.133293,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.914544,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.01641,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1708254": {
+   "municipio": "Tabocão",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.03602,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.955574,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.060341,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1708304": {
+   "municipio": "Goianorte",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.544469,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.955419,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.045034,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1709005": {
+   "municipio": "Goiatins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.114423,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.92237,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.006783,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1709302": {
+   "municipio": "Guaraí",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.265167,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.832575,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": -5.8e-05,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1709500": {
+   "municipio": "Gurupi",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.175787,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.849838,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": 0.026539,
+    "nota": "B"
+   },
+   "icf": "Dicf",
+   "observacao": null
+  },
+  "1709807": {
+   "municipio": "Ipueiras",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.07599,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.061409,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.051662,
+    "nota": "C"
+   },
+   "icf": "Dicf",
+   "observacao": null
+  },
+  "1710508": {
+   "municipio": "Itacajá",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.286402,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.888711,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.006119,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1710706": {
+   "municipio": "Itaguatins",
+   "nota": "n.d.",
+   "endividamento": {
+    "valor": 1.356509,
+    "nota": "C"
+   },
+   "poupanca_corrente": {
+    "valor": 0.932469,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Aicf",
+   "observacao": "Município declarou a Disponibilidade Bruta de Caixa de Recursos não Vinculados com valor negativo. Verifique a coluna Disponibilidade Bruta de Caixa da rubrica Total dos Recursos Não Vinculados do Anexo V do RGF do 2º Semestre/3º Quadrimestre."
+  },
+  "1710904": {
+   "municipio": "Itapiratins",
+   "nota": "B+",
+   "endividamento": {
+    "valor": 0.193574,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.854987,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.022254,
+    "nota": "B"
+   },
+   "icf": "Aicf",
+   "observacao": null
+  },
+  "1711100": {
+   "municipio": "Itaporã do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.128689,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.968086,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.00479,
+    "nota": "C"
+   },
+   "icf": "Aicf",
+   "observacao": null
+  },
+  "1711506": {
+   "municipio": "Jaú do Tocantins",
+   "nota": "n.d.",
+   "endividamento": {
+    "valor": 0.135224,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.027729,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Dicf",
+   "observacao": "Município declarou Obrigações Financeiras com valores negativos. Verifique as colunas Restos a Pagar Liquidados e Não Pagos de Exercícios Anteriores, Restos a Pagar Liquidados e Não Pagos do Exercício, Restos a Pagar Empenhados de Exercícios Anteriores e Demais Obrigações Financeiras da rubrica Total dos Recursos Não Vinculados extraídas do Anexo V do RGF."
+  },
+  "1711803": {
+   "municipio": "Juarina",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.040242,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.93303,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.000581,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1711902": {
+   "municipio": "Lagoa da Confusão",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.258543,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.937947,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.066598,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1711951": {
+   "municipio": "Lagoa do Tocantins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.179782,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.900628,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.005409,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1712009": {
+   "municipio": "Lajeado",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.105975,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.903158,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.001877,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1712157": {
+   "municipio": "Lavandeira",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.08493,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.934339,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.03931,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1712405": {
+   "municipio": "Lizarda",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.08778,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.952578,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.001586,
+    "nota": "B"
+   },
+   "icf": "Aicf",
+   "observacao": null
+  },
+  "1712454": {
+   "municipio": "Luzinópolis",
+   "nota": "n.d.",
+   "endividamento": {
+    "valor": 0.05414,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.062426,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Cicf",
+   "observacao": "Município declarou a Disponibilidade Bruta de Caixa de Recursos não Vinculados com valor negativo. Verifique a coluna Disponibilidade Bruta de Caixa da rubrica Total dos Recursos Não Vinculados do Anexo V do RGF do 2º Semestre/3º Quadrimestre."
+  },
+  "1712504": {
+   "municipio": "Marianópolis do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.00719,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.911094,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.001578,
+    "nota": "C"
+   },
+   "icf": "Aicf",
+   "observacao": null
+  },
+  "1712702": {
+   "municipio": "Mateiros",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.179804,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.959419,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.019627,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1712801": {
+   "municipio": "Maurilândia do Tocantins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.131575,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.907483,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.034505,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1713205": {
+   "municipio": "Miracema do Tocantins",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.217005,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.805072,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": 0.052856,
+    "nota": "A"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1713304": {
+   "municipio": "Miranorte",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.172345,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.850317,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.005762,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1713601": {
+   "municipio": "Monte do Carmo",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.095407,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.938645,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.088773,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1713700": {
+   "municipio": "Monte Santo do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.135836,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.970509,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.014706,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1713809": {
+   "municipio": "Palmeiras do Tocantins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.036158,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.915129,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.029525,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1713957": {
+   "municipio": "Muricilândia",
+   "nota": "n.e.",
+   "endividamento": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "poupanca_corrente": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Eicf",
+   "observacao": "Ente possui ranking da informação contábil Eicf"
+  },
+  "1714203": {
+   "municipio": "Natividade",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.087718,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.918893,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.008633,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1714302": {
+   "municipio": "Nazaré",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.034567,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.903594,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.011474,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1714880": {
+   "municipio": "Nova Olinda",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.091221,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.826183,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": 0.073723,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1715002": {
+   "municipio": "Nova Rosalândia",
+   "nota": "A+",
+   "endividamento": {
+    "valor": 0.038882,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.904096,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.12511,
+    "nota": "A"
+   },
+   "icf": "Aicf",
+   "observacao": null
+  },
+  "1715101": {
+   "municipio": "Novo Acordo",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.139202,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.895015,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.005968,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1715150": {
+   "municipio": "Novo Alegre",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.002314,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.884768,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.046179,
+    "nota": "C"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1715259": {
+   "municipio": "Novo Jardim",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.005806,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.947041,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.014225,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1715507": {
+   "municipio": "Oliveira de Fátima",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.097375,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.868721,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.003183,
+    "nota": "B"
+   },
+   "icf": "Dicf",
+   "observacao": null
+  },
+  "1715705": {
+   "municipio": "Palmeirante",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.151591,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.886422,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.134775,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1715754": {
+   "municipio": "Palmeirópolis",
+   "nota": "n.d.",
+   "endividamento": {
+    "valor": 0.04004,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.863746,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Bicf",
+   "observacao": "Município declarou Obrigações Financeiras com valores negativos. Verifique as colunas Restos a Pagar Liquidados e Não Pagos de Exercícios Anteriores, Restos a Pagar Liquidados e Não Pagos do Exercício, Restos a Pagar Empenhados de Exercícios Anteriores e Demais Obrigações Financeiras da rubrica Total dos Recursos Não Vinculados extraídas do Anexo V do RGF."
+  },
+  "1716109": {
+   "municipio": "Paraíso do Tocantins",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.056981,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.836137,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": 0.063801,
+    "nota": "A"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1716208": {
+   "municipio": "Paranã",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.187175,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.95373,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.024555,
+    "nota": "B"
+   },
+   "icf": "Dicf",
+   "observacao": null
+  },
+  "1716307": {
+   "municipio": "Pau D'Arco",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.024173,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.94565,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.023794,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1716505": {
+   "municipio": "Pedro Afonso",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.106796,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.858231,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.056023,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1716604": {
+   "municipio": "Peixe",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.131222,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.910586,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.02632,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1716653": {
+   "municipio": "Pequizeiro",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.079118,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.922604,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.020135,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1716703": {
+   "municipio": "Colméia",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.012519,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.904872,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.015928,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1717008": {
+   "municipio": "Pindorama do Tocantins",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.114292,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.80471,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": 0.007993,
+    "nota": "B"
+   },
+   "icf": "Dicf",
+   "observacao": null
+  },
+  "1717206": {
+   "municipio": "Piraquê",
+   "nota": "B+",
+   "endividamento": {
+    "valor": 0.027841,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.917318,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.006319,
+    "nota": "B"
+   },
+   "icf": "Aicf",
+   "observacao": null
+  },
+  "1717503": {
+   "municipio": "Pium",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.006137,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.033777,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.004454,
+    "nota": "B"
+   },
+   "icf": "Dicf",
+   "observacao": null
+  },
+  "1717800": {
+   "municipio": "Ponte Alta do Bom Jesus",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.178885,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.896812,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.046815,
+    "nota": "C"
+   },
+   "icf": "Dicf",
+   "observacao": null
+  },
+  "1717909": {
+   "municipio": "Ponte Alta do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.082299,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.864819,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.000565,
+    "nota": "C"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1718006": {
+   "municipio": "Porto Alegre do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.097954,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.979702,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.0115,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1718204": {
+   "municipio": "Porto Nacional",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.134462,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.893637,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.0,
+    "nota": "C"
+   },
+   "icf": "Dicf",
+   "observacao": null
+  },
+  "1718303": {
+   "municipio": "Praia Norte",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.042926,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.913261,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.022535,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1718402": {
+   "municipio": "Presidente Kennedy",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.104199,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.88363,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.043111,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1718451": {
+   "municipio": "Pugmil",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.124006,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.982978,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.012093,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1718501": {
+   "municipio": "Recursolândia",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.011238,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.922162,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.003273,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1718550": {
+   "municipio": "Riachinho",
+   "nota": "n.e.",
+   "endividamento": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "poupanca_corrente": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Eicf",
+   "observacao": "Ente possui ranking da informação contábil Eicf"
+  },
+  "1718659": {
+   "municipio": "Rio da Conceição",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.075682,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.950099,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.01432,
+    "nota": "C"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1718709": {
+   "municipio": "Rio dos Bois",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.041432,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.997106,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.004798,
+    "nota": "C"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1718758": {
+   "municipio": "Rio Sono",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.167883,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.921014,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.008397,
+    "nota": "C"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1718808": {
+   "municipio": "Sampaio",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.11117,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.900934,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.079368,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1718840": {
+   "municipio": "Sandolândia",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.163901,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.985191,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.021476,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1718865": {
+   "municipio": "Santa Fé do Araguaia",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.352696,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.924365,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.001688,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1718881": {
+   "municipio": "Santa Maria do Tocantins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.181628,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.897398,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.007957,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1718899": {
+   "municipio": "Santa Rita do Tocantins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.303158,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.875754,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.000889,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1718907": {
+   "municipio": "Santa Rosa do Tocantins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.014736,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.942627,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.00714,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1719004": {
+   "municipio": "Santa Tereza do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.239897,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 1.134984,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.002526,
+    "nota": "C"
+   },
+   "icf": "Dicf",
+   "observacao": null
+  },
+  "1720002": {
+   "municipio": "Santa Terezinha do Tocantins",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.005422,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.863273,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.201431,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1720101": {
+   "municipio": "São Bento do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.11681,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.950902,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.021901,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1720150": {
+   "municipio": "São Félix do Tocantins",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.050746,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.898887,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.052727,
+    "nota": "A"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1720200": {
+   "municipio": "São Miguel do Tocantins",
+   "nota": "A",
+   "endividamento": {
+    "valor": 0.23303,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.832815,
+    "nota": "A"
+   },
+   "liquidez_relativa": {
+    "valor": 0.005741,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1720259": {
+   "municipio": "São Salvador do Tocantins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.057325,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.914507,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.002277,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1720309": {
+   "municipio": "São Sebastião do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.119519,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.973564,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.004302,
+    "nota": "B"
+   },
+   "icf": "Aicf",
+   "observacao": null
+  },
+  "1720499": {
+   "municipio": "São Valério",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.020724,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.963349,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.006619,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1720655": {
+   "municipio": "Silvanópolis",
+   "nota": "n.d.",
+   "endividamento": {
+    "valor": 0.003749,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.885245,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Bicf",
+   "observacao": "Município declarou a Disponibilidade Bruta de Caixa de Recursos não Vinculados com valor negativo. Verifique a coluna Disponibilidade Bruta de Caixa da rubrica Total dos Recursos Não Vinculados do Anexo V do RGF do 2º Semestre/3º Quadrimestre."
+  },
+  "1720804": {
+   "municipio": "Sítio Novo do Tocantins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.139702,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.990905,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": 0.041354,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1720853": {
+   "municipio": "Sucupira",
+   "nota": "n.d.",
+   "endividamento": {
+    "valor": 0.066934,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.968581,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "icf": "Dicf",
+   "observacao": "Município declarou a Disponibilidade Bruta de Caixa de Recursos não Vinculados com valor negativo. Verifique a coluna Disponibilidade Bruta de Caixa da rubrica Total dos Recursos Não Vinculados do Anexo V do RGF do 2º Semestre/3º Quadrimestre. Município declarou Obrigações Financeiras com valores negativos. Verifique as colunas Restos a Pagar Liquidados e Não Pagos de Exercícios Anteriores, Restos a Pagar Liquidados e Não Pagos do Exercício, Restos a Pagar Empenhados de Exercícios Anteriores e Demais Obrigações Financeiras da rubrica Total dos Recursos Não Vinculados extraídas do Anexo V do RGF."
+  },
+  "1720903": {
+   "municipio": "Taguatinga",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.071278,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.900556,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.074,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1720937": {
+   "municipio": "Taipas do Tocantins",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.166818,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.89253,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.005801,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1720978": {
+   "municipio": "Talismã",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.058645,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.992556,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.016415,
+    "nota": "C"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1721000": {
+   "municipio": "Palmas",
+   "nota": "B+",
+   "endividamento": {
+    "valor": 0.212711,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.873497,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.004138,
+    "nota": "B"
+   },
+   "icf": "Aicf",
+   "observacao": null
+  },
+  "1721109": {
+   "municipio": "Tocantínia",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.127991,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.88991,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.006971,
+    "nota": "B"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1721208": {
+   "municipio": "Tocantinópolis",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.084415,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.85189,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.03004,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1721257": {
+   "municipio": "Tupirama",
+   "nota": "n.e.",
+   "endividamento": {
+    "valor": 0.087763,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": null,
+    "nota": "n.d."
+   },
+   "liquidez_relativa": {
+    "valor": 0.021135,
+    "nota": "B"
+   },
+   "icf": "Eicf",
+   "observacao": "Ente possui ranking da informação contábil Eicf"
+  },
+  "1721307": {
+   "municipio": "Tupiratins",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.0,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.98909,
+    "nota": "C"
+   },
+   "liquidez_relativa": {
+    "valor": -0.0128,
+    "nota": "C"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  },
+  "1722081": {
+   "municipio": "Wanderlândia",
+   "nota": "C",
+   "endividamento": {
+    "valor": 0.225187,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.93627,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": -0.310853,
+    "nota": "C"
+   },
+   "icf": "Cicf",
+   "observacao": null
+  },
+  "1722107": {
+   "municipio": "Xambioá",
+   "nota": "B",
+   "endividamento": {
+    "valor": 0.083528,
+    "nota": "A"
+   },
+   "poupanca_corrente": {
+    "valor": 0.917184,
+    "nota": "B"
+   },
+   "liquidez_relativa": {
+    "valor": 0.015645,
+    "nota": "B"
+   },
+   "icf": "Bicf",
+   "observacao": null
+  }
+ }
+}

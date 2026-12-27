@@ -11,6 +11,7 @@ import '../cerrado.dart';
 import 'blocos_view.dart';
 import 'busca.dart';
 import 'campos.dart';
+import 'capag.dart';
 import 'fontes.dart';
 import 'formato.dart';
 import 'investimento.dart';
@@ -144,6 +145,7 @@ class _RadarPageState extends State<RadarPage> {
   /// Telas por onde a pessoa passou até a ficha aberta.
   final _passado = <VisaoRadar>[];
 
+  Capag? _capag;
   MalhaMapa _malha = MalhaMapa(const []);
   _Base? _base;
   _Recorte? _recorte;
@@ -166,6 +168,7 @@ class _RadarPageState extends State<RadarPage> {
     super.initState();
     widget.navegador.gravarConsulta(_v.endereco);
     unawaited(_carregarMalha());
+    unawaited(_carregarCapag());
     unawaited(_carregar());
   }
 
@@ -186,6 +189,16 @@ class _RadarPageState extends State<RadarPage> {
     } on Object {
       // Sem a malha, a lista e a tabela seguem inteiras.
       widget.esquecer(_geo);
+    }
+  }
+
+  /// Sem a CAPAG, a coluna não aparece; a ficha é quem avisa a falha.
+  Future<void> _carregarCapag() async {
+    try {
+      final c = Capag.de(await widget.ler(rotaCapag));
+      if (mounted) setState(() => _capag = c);
+    } on Object {
+      widget.esquecer(rotaCapag);
     }
   }
 
@@ -1108,6 +1121,7 @@ class _RadarPageState extends State<RadarPage> {
       texto(m['nome']),
       b.inv.linha(m['nome']),
       ...linhasMunicipio(m, r.contagem),
+      if (_capag case final c?) 'CAPAG: ${c.curta(m['codigo_ibge'])}',
     ].join('\n');
     int quantas(Map<String, dynamic> m) =>
         r.contagem[semAcento(m['nome'])] ?? 0;
@@ -1129,7 +1143,10 @@ class _RadarPageState extends State<RadarPage> {
           lido: lido,
           linha: (m) => LinhaResultado(
             nome: texto(m['nome']),
-            apoio: texto(m['regiao'], 'Região não informada'),
+            apoio: [
+              texto(m['regiao'], 'Região não informada'),
+              if (_capag case final c?) 'CAPAG: ${c.curta(m['codigo_ibge'])}',
+            ].join(' · '),
             valor: valor(m),
             lido: lido(m),
             aoTocar: () => _abrir(municipio: texto(m['nome'])),
@@ -1166,6 +1183,14 @@ class _RadarPageState extends State<RadarPage> {
                   ? 100
                   : 80,
             ),
+            if (_capag case final c?)
+              ColunaRadar<Map<String, dynamic>>(
+                'CAPAG',
+                (m) => c.curta(m['codigo_ibge']),
+                peso: 2,
+                direita: true,
+                ordem: (m) => c.posicao(m['codigo_ibge']),
+              ),
             ColunaRadar<Map<String, dynamic>>(
               'Oportunidades',
               (m) => '${quantas(m)}',
@@ -1336,7 +1361,8 @@ class _RadarPageState extends State<RadarPage> {
       style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
     ),
     const SizedBox(height: 8),
-    for (final f in fontesDoApp(b.feed)) LinhaFonte(f),
+    for (final f in fontesDoApp(b.feed, ligadas: [?_capag?.fonte]))
+      LinhaFonte(f),
   ];
 
   Widget _nome(String s, [double tamanho = 28]) => Semantics(
@@ -1680,13 +1706,20 @@ class _RadarPageState extends State<RadarPage> {
               (d) => ReferenciasView(referenciasDe(d, m['codigo_ibge'])),
               'Preços e custos de referência',
             ),
+            _pedir(rotaCapag, (d) {
+              final c = Capag.de(d);
+              return c == null
+                  ? const SizedBox.shrink()
+                  : CapagView(c, m['codigo_ibge']);
+            }, 'CAPAG'),
             SecaoDados(
               'Obras, contas, ambiente e água',
               children: [
                 Text(
                   'O Radar ainda não lê estas fontes, então não há número '
                   'aqui: obras do Obrasgov e da CODEVASF, compras abertas do '
-                  'PNCP, Siconfi, CAPAG, MapBiomas, INPE e ANA.',
+                  'PNCP, Siconfi, ${_capag == null ? 'CAPAG, ' : ''}'
+                  'MapBiomas, INPE e ANA.',
                   style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
                 ),
                 AcaoTexto('Ver todas as fontes', () => _abrir(fontes: true)),

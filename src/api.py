@@ -68,6 +68,7 @@ from src import (
     sheet_sections,
     socioambiental,
     territorial,
+    tesouro_capag,
     whatsapp_collection,
 )
 from src.engine import (
@@ -113,6 +114,7 @@ async def _lifespan(app: FastAPI):
 app = FastAPI(title="Desenvolve TO — Argon Viabilidade", version=__version__, lifespan=_lifespan)
 app.include_router(api_fco.router)
 app.include_router(api_agro.router)
+app.include_router(tesouro_capag.router)
 
 
 # --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
