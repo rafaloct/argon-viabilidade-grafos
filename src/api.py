@@ -58,6 +58,7 @@ from src import (
     fomento_sources,
     fontes_saude,
     gdocs_export,
+    geo_camadas,
     guardrails,
     java_bridge,
     log_seguro,
@@ -4264,6 +4265,26 @@ def territorial_compra_detalhe(id: str = Query(max_length=40)) -> dict:
     if detalhe is None:
         raise HTTPException(status_code=404, detail="Compra não encontrada entre as que recebem proposta.")
     return detalhe
+@app.get("/territorial/geo/camadas")
+def territorial_geo_camadas() -> dict:
+    """Camadas do mapa em blocos: origem, licença, situação e endereço. Desligado por padrão."""
+    return geo_camadas.catalogo()
+
+
+@app.get("/territorial/geo/{camada}/{z}/{x}/{y}.mvt")
+def territorial_geo_bloco(request: Request, camada: str, z: int, x: int, y: int, v: str = "") -> Response:
+    try:
+        corpo, cabecalhos = geo_camadas.bloco(camada, z, x, y, v)
+    except geo_camadas.SemCamada:
+        raise HTTPException(status_code=404, detail="Camada não encontrada.")
+    except geo_camadas.SemDado:
+        raise HTTPException(status_code=503, detail="Camada sem leitura disponível no momento.",
+                            headers={"Retry-After": "300", "Cache-Control": "no-store"})
+    except geo_camadas.BlocoGrande:
+        raise HTTPException(status_code=413, detail="Aproxime o mapa para ver esta camada.")
+    if cabecalhos["ETag"] in request.headers.get("if-none-match", ""):
+        return Response(status_code=304, headers=cabecalhos)
+    return Response(corpo, status_code=200 if corpo else 204, media_type=geo_camadas.TIPO, headers=cabecalhos)
 
 
 @app.get("/territorial/municipalities/{name}/credito-rural")
