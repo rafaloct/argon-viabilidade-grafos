@@ -1,0 +1,991 @@
+{
+ "base": "Base de dez. 2026",
+ "definicao": "CNPJ em situação ativa com endereço no município. Conta filial, MEI, associação, igreja e órgão público.",
+ "id": "rfb",
+ "intermediario": "",
+ "licenca": "não informada junto dos arquivos; crédito Receita Federal",
+ "lido_em": "2026-12-27T05:11:50+00:00",
+ "limite": "Ativo no cadastro não quer dizer funcionando: muita empresa para sem dar baixa.",
+ "motivo": "",
+ "municipios": {
+  "1700251": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 214
+   }
+  ],
+  "1700301": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 306
+   }
+  ],
+  "1700350": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 496
+   }
+  ],
+  "1700400": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 633
+   }
+  ],
+  "1700707": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 1189
+   }
+  ],
+  "1701002": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 755
+   }
+  ],
+  "1701051": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 185
+   }
+  ],
+  "1701101": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 472
+   }
+  ],
+  "1701309": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 215
+   }
+  ],
+  "1701903": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 458
+   }
+  ],
+  "1702000": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 834
+   }
+  ],
+  "1702109": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 25206
+   }
+  ],
+  "1702158": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 302
+   }
+  ],
+  "1702208": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 2115
+   }
+  ],
+  "1702307": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 506
+   }
+  ],
+  "1702406": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 620
+   }
+  ],
+  "1702554": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 1675
+   }
+  ],
+  "1702703": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 247
+   }
+  ],
+  "1702901": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 551
+   }
+  ],
+  "1703008": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 373
+   }
+  ],
+  "1703057": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 245
+   }
+  ],
+  "1703073": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 257
+   }
+  ],
+  "1703107": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 417
+   }
+  ],
+  "1703206": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 266
+   }
+  ],
+  "1703305": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 259
+   }
+  ],
+  "1703602": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 131
+   }
+  ],
+  "1703701": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 455
+   }
+  ],
+  "1703800": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 493
+   }
+  ],
+  "1703826": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 162
+   }
+  ],
+  "1703842": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 556
+   }
+  ],
+  "1703867": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 426
+   }
+  ],
+  "1703883": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 195
+   }
+  ],
+  "1703891": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 124
+   }
+  ],
+  "1703909": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 473
+   }
+  ],
+  "1704105": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 134
+   }
+  ],
+  "1704600": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 88
+   }
+  ],
+  "1705102": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 227
+   }
+  ],
+  "1705508": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 4151
+   }
+  ],
+  "1705557": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 473
+   }
+  ],
+  "1705607": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 300
+   }
+  ],
+  "1706001": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 376
+   }
+  ],
+  "1706100": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 633
+   }
+  ],
+  "1706258": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 150
+   }
+  ],
+  "1706506": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 491
+   }
+  ],
+  "1707009": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 2031
+   }
+  ],
+  "1707108": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 756
+   }
+  ],
+  "1707207": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 469
+   }
+  ],
+  "1707306": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 356
+   }
+  ],
+  "1707405": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 374
+   }
+  ],
+  "1707553": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 350
+   }
+  ],
+  "1707652": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 452
+   }
+  ],
+  "1707702": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 385
+   }
+  ],
+  "1708205": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 1931
+   }
+  ],
+  "1708254": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 295
+   }
+  ],
+  "1708304": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 355
+   }
+  ],
+  "1709005": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 505
+   }
+  ],
+  "1709302": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 2929
+   }
+  ],
+  "1709500": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 12851
+   }
+  ],
+  "1709807": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 130
+   }
+  ],
+  "1710508": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 454
+   }
+  ],
+  "1710706": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 249
+   }
+  ],
+  "1710904": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 230
+   }
+  ],
+  "1711100": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 181
+   }
+  ],
+  "1711506": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 278
+   }
+  ],
+  "1711803": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 168
+   }
+  ],
+  "1711902": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 1786
+   }
+  ],
+  "1711951": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 257
+   }
+  ],
+  "1712009": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 426
+   }
+  ],
+  "1712157": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 114
+   }
+  ],
+  "1712405": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 186
+   }
+  ],
+  "1712454": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 189
+   }
+  ],
+  "1712504": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 497
+   }
+  ],
+  "1712702": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 345
+   }
+  ],
+  "1712801": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 196
+   }
+  ],
+  "1713205": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 1862
+   }
+  ],
+  "1713304": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 1451
+   }
+  ],
+  "1713601": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 379
+   }
+  ],
+  "1713700": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 177
+   }
+  ],
+  "1713809": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 293
+   }
+  ],
+  "1713957": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 166
+   }
+  ],
+  "1714203": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 923
+   }
+  ],
+  "1714302": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 235
+   }
+  ],
+  "1714880": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 749
+   }
+  ],
+  "1715002": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 319
+   }
+  ],
+  "1715101": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 426
+   }
+  ],
+  "1715150": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 116
+   }
+  ],
+  "1715259": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 167
+   }
+  ],
+  "1715507": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 97
+   }
+  ],
+  "1715705": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 316
+   }
+  ],
+  "1715754": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 807
+   }
+  ],
+  "1716109": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 8009
+   }
+  ],
+  "1716208": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 610
+   }
+  ],
+  "1716307": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 288
+   }
+  ],
+  "1716505": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 1551
+   }
+  ],
+  "1716604": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 1013
+   }
+  ],
+  "1716653": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 357
+   }
+  ],
+  "1716703": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 802
+   }
+  ],
+  "1717008": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 289
+   }
+  ],
+  "1717206": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 164
+   }
+  ],
+  "1717503": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 525
+   }
+  ],
+  "1717800": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 250
+   }
+  ],
+  "1717909": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 579
+   }
+  ],
+  "1718006": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 240
+   }
+  ],
+  "1718204": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 8980
+   }
+  ],
+  "1718303": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 282
+   }
+  ],
+  "1718402": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 325
+   }
+  ],
+  "1718451": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 182
+   }
+  ],
+  "1718501": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 195
+   }
+  ],
+  "1718550": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 170
+   }
+  ],
+  "1718659": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 162
+   }
+  ],
+  "1718709": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 202
+   }
+  ],
+  "1718758": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 361
+   }
+  ],
+  "1718808": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 255
+   }
+  ],
+  "1718840": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 371
+   }
+  ],
+  "1718865": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 580
+   }
+  ],
+  "1718881": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 158
+   }
+  ],
+  "1718899": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 223
+   }
+  ],
+  "1718907": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 378
+   }
+  ],
+  "1719004": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 229
+   }
+  ],
+  "1720002": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 145
+   }
+  ],
+  "1720101": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 322
+   }
+  ],
+  "1720150": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 244
+   }
+  ],
+  "1720200": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 618
+   }
+  ],
+  "1720259": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 192
+   }
+  ],
+  "1720309": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 199
+   }
+  ],
+  "1720499": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 329
+   }
+  ],
+  "1720655": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 450
+   }
+  ],
+  "1720804": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 490
+   }
+  ],
+  "1720853": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 128
+   }
+  ],
+  "1720903": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 962
+   }
+  ],
+  "1720937": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 137
+   }
+  ],
+  "1720978": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 265
+   }
+  ],
+  "1721000": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 63295
+   }
+  ],
+  "1721109": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 361
+   }
+  ],
+  "1721208": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 1533
+   }
+  ],
+  "1721257": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 143
+   }
+  ],
+  "1721307": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 128
+   }
+  ],
+  "1722081": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 576
+   }
+  ],
+  "1722107": [
+   {
+    "rotulo": "CNPJ ativos",
+    "unidade": "n",
+    "valor": 920
+   }
+  ]
+ },
+ "nome": "Receita Federal",
+ "pagina": "https://arquivos.receitafederal.gov.br/index.php/s/YggdBLfdninEJX9",
+ "situacao": "lida",
+ "titulo": "Empresas no município",
+ "validade_dias": 60,
+ "vazio": "Sem CNPJ ativo deste município na base."
+}

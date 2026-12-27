@@ -80,10 +80,12 @@ SAFRAS = {"4744": "Soja", "4742": "Milho", "4684": "Arroz", "8380": "Feijão", "
 GRUPOS = {"4744": "soja", "4742": "milho", "4685": "arroz", "4684": "arroz", "8778": "feijao", "8629": "feijao",
           "8380": "feijao", "7084": "gergelim", "4193": "boi", "6542": "leite"}
 
-AVISOS_PRECO = {
+# A nota fala da unidade que está ao lado dela. A do quilo não serve para o preço por arroba ou litro.
+AVISOS_POR_QUILO = {
     "4193": "a CONAB pesquisa por arroba de 15 kg; o valor por quilo é o que ela publica, não o preço da carne desossada.",
     "6542": "a CONAB pesquisa por litro; o valor por quilo é o que ela publica.",
 }
+AVISOS_NA_UNIDADE = {"4193": "é o preço da arroba, não o da carne desossada."}
 
 _MUNICIPIOS = {str(m["codigo_ibge"]): m["nome"] for m in territorial.load_to_centroides()["municipios"]}
 _REGIOES = json.loads((Path(__file__).parent / "regioes_imediatas_to.json").read_text(encoding="utf-8"))["municipios"]
@@ -452,7 +454,8 @@ def _precos(dados: dict, regiao: str, hoje: datetime) -> list[dict]:
                     "valor": estado["valor"], "unidade": "quilo", "por_kg": round(estado["valor"], 2)}
         else:
             continue
-        saida.append({"id": id_produto, "grupo": GRUPOS[id_produto], "produto": rotulo, **item, "aviso": AVISOS_PRECO.get(id_produto, "")})
+        avisos = AVISOS_POR_QUILO if item["unidade"] == "quilo" else AVISOS_NA_UNIDADE
+        saida.append({"id": id_produto, "grupo": GRUPOS[id_produto], "produto": rotulo, **item, "aviso": avisos.get(id_produto, "")})
     return saida
 
 
@@ -526,7 +529,7 @@ def consultar(codigo_ibge: object, hoje: Optional[datetime] = None) -> dict:
         # Culturas acompanhadas na safra que a CONAB não cota ao produtor no estado (hoje, gergelim).
         "sem_preco": [s["produto"] for s in safras if precos and s["grupo"] not in com_preco],
         # Só o que tem preço por quilo pode ir para os campos do simulador, que são por quilo.
-        "sugestoes": [p for p in precos if p["por_kg"]],
+        "sugestoes": [{**p, "aviso": AVISOS_POR_QUILO.get(p["id"], "")} for p in precos if p["por_kg"]],
         "fontes": fontes,
         "vencida": any(f["vencida"] for f in fontes),
         "credito": "Fonte: Conab, Portal de Informações",

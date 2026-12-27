@@ -5,6 +5,7 @@ Mostra, na ficha do município, os convênios, contratos de repasse e termos de 
 ## Fonte
 
 - API pública de transferências discricionárias: <https://api-publica.transferegov.gestao.gov.br/discricionarias>, sem chave, licença ODbL declarada na página da API. Conferida em 27/12/2026.
+- Limite de pedidos: não encontrado na documentação. Por isso são no máximo 4 ao mesmo tempo, com cópia guardada.
 - Rotas usadas: `/data-atualizacao`, `/propostas` e `/instrumento`.
 
 ## O que entra
