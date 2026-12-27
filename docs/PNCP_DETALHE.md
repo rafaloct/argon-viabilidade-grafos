@@ -21,4 +21,6 @@ Ao abrir uma compra na tela da equipe, o servidor busca no PNCP os itens, os arq
 
 ## Limites
 
+Limite de pedidos da API: não encontrado na documentação. Por isso só há leitura quando alguém abre a compra.
+
 Até 50 itens, 50 arquivos, 10 itens com resultado e 10 contratos por compra. O que passar disso fica no edital. A cópia fica na memória e some a cada publicação.
