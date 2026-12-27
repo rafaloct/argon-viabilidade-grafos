@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- "Seu projeto fica de pé?": os três passos do alto viraram botões e levam à parte certa da tela. Depois de calcular, o passo atual é "Análises"; antes pulava direto para o memorial.
 - Mapa: escolher "Valor" ou "Quantidade" em Procurar ou Diário pinta com todas as emendas da base, e a legenda diz isso. Antes o mapa ficava todo cinza.
 - "De onde vêm os dados" agora agrupa as fontes pela pergunta que ajudam a responder e mostra também as que estão prontas e desligadas. Buscar o nome de uma fonte explica por que a lista está vazia.
 - Ficha do município: abre com três respostas. A prefeitura pode tomar crédito com garantia da União, tem trava agora e o que está aberto. Fonte desligada é dita como tal e nunca vira sim, não ou zero.

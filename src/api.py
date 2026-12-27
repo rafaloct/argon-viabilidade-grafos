@@ -133,6 +133,8 @@ app.include_router(api_agro.router)
 app.include_router(ficha_unica.router)
 app.include_router(tesouro_capag.router)
 app.include_router(fontes_oficiais.router)
+from src import schema_inputs  # noqa: E402
+app.include_router(schema_inputs.router)
 
 
 # --- Rate limit dos endpoints /ai/* (OpenRouter pago) ------------------------
