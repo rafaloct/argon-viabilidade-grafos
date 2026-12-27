@@ -17,6 +17,7 @@ import 'capag.dart';
 import 'conab.dart';
 import 'conab_view.dart';
 import 'convenios.dart';
+import 'decisao_municipio.dart';
 import 'filtro_fixo.dart';
 import 'folha_recorte.dart';
 import 'fontes.dart';
@@ -1889,20 +1890,39 @@ class _RadarPageState extends State<RadarPage> {
                 altura: 1.5,
               ),
             ),
-            if (paradas.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              AvisoImpedimento(
-                '${paradas.length} '
-                '${paradas.length == 1 ? 'emenda impedida' : 'emendas impedidas'}: '
-                '${brl(paradas.fold<double>(0, (t, o) => t + (numero(o['valor_global']) ?? 0)))} '
-                'sem poder seguir',
-                paradas.length == 1
-                    ? 'Motivo: ${semImpedido(motivoImpedimento(paradas.single))}'
-                    : 'O motivo e a próxima ação estão em cada emenda.',
-                acao: 'Ver o que falta',
-                aoAbrir: () => _abrir(oportunidade: texto(paradas.first['id'])),
+            const SizedBox(height: 14),
+            DecisaoView(
+              DecisaoMunicipio.de(
+                municipio: m,
+                capag: _capag,
+                impedidas: paradas,
+                opps: b.opps,
+                dataBase: b.resumo.dataBase,
+                ambienteLido: _oficiais?.isNotEmpty ?? false,
               ),
-            ],
+              aoVerTrava: () => paradas.length == 1
+                  ? _abrir(oportunidade: texto(paradas.single['id']))
+                  : _mudar(const VisaoRadar(lista: 'impedidas')),
+              aoVerAbertas: () => _mudar(const VisaoRadar()),
+            ),
+            const SizedBox(height: 6),
+            _acoes([
+              if (widget.aoProjeto case final f?)
+                _botaoProximo('Montar projeto aqui', () => f(nome)),
+              _leve(
+                'Resumo em 1 folha',
+                () => abrirLink(
+                  '/equipe#folha-municipio=${Uri.encodeComponent(nome)}',
+                ),
+                lido: 'Imprimir resumo em 1 folha de $nome',
+              ),
+              BotaoSalvar(_favoritos, Favoritos.municipio(nome), nome),
+              AcaoTexto(
+                'Copiar link',
+                _copiarLink,
+                lido: 'Copiar link desta tela',
+              ),
+            ]),
             const SizedBox(height: 14),
             GradeDados([
               ('Região', texto(m['regiao'], 'Não informada')),
@@ -1933,24 +1953,6 @@ class _RadarPageState extends State<RadarPage> {
                   ? SituacaoFonte.gravada
                   : SituacaoFonte.lida,
             ),
-            const SizedBox(height: 16),
-            _acoes([
-              if (widget.aoProjeto case final f?)
-                _botaoProximo('Montar projeto aqui', () => f(nome)),
-              _leve(
-                'Resumo em 1 folha',
-                () => abrirLink(
-                  '/equipe#folha-municipio=${Uri.encodeComponent(nome)}',
-                ),
-                lido: 'Imprimir resumo em 1 folha de $nome',
-              ),
-              BotaoSalvar(_favoritos, Favoritos.municipio(nome), nome),
-              AcaoTexto(
-                'Copiar link',
-                _copiarLink,
-                lido: 'Copiar link desta tela',
-              ),
-            ]),
             if (emendas.isNotEmpty) ...[
               const SizedBox(height: 18),
               _secao('Emendas para $nome (${emendas.length})'),
