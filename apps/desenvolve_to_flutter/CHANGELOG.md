@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Ficha do município: abre com três respostas. A prefeitura pode tomar crédito com garantia da União, tem trava agora e o que está aberto. Fonte desligada é dita como tal e nunca vira sim, não ou zero.
 - Mapa: os rostos e as iniciais dos autores saíram do território. O marcador agora é o número de emendas do município; quem indicou continua na lista e na ficha.
 - Emenda impedida: o aviso, com motivo e próxima ação, vem antes de tudo na folha da emenda e na ficha do município, e a linha traz "Impedida" escrito.
 - Ficha do município: a lista de emendas mostra a fonte e a data da leitura.
