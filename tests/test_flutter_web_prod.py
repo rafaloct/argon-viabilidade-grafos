@@ -34,7 +34,7 @@ def client():
 def test_raiz_serve_flutter_quando_build_presente(client, flutter_dir):
     res = client.get("/")
     assert res.status_code == 200
-    assert "Viabilidade FNO" in res.text
+    assert "flutter_bootstrap.js" in res.text
     assert 'base href="/flutter/v-' in res.text
 
 
@@ -78,7 +78,7 @@ def test_equipe_preserva_interface_completa(client, flutter_dir):
     for rota in ("/equipe", "/legado"):
         res = client.get(rota)
         assert res.status_code == 200
-        assert "Desenvolve TO — Argon Viabilidade" in res.text
+        assert "— Argon Viabilidade</span></h1>" in res.text
 
 
 def test_assets_flutter_e_traversal_bloqueado(client, flutter_dir):
@@ -104,4 +104,4 @@ def test_raiz_fallback_legado_sem_build(client, tmp_path, monkeypatch):
     monkeypatch.setenv("FLUTTER_WEB_DIR", str(tmp_path / "ausente"))
     res = client.get("/")
     assert res.status_code == 200
-    assert "Desenvolve TO — Argon Viabilidade" in res.text
+    assert "— Argon Viabilidade</span></h1>" in res.text

@@ -44,10 +44,6 @@ COPY static/ ./static/
 # oficiais hasheados) — src/rules_fno.py valida vigência + integridade.
 COPY rules/ ./rules/
 
-# SÓ NA develop (staging), nunca na main: mantém a CONAB ligada no staging.
-ENV CONAB_REFERENCIAS_ATIVA=true \
-    CONAB_REFERENCIAS_PASTA=/app/estado/conab
-
 COPY --from=commit /COMMIT ./COMMIT
 
 USER app

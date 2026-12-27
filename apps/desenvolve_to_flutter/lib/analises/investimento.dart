@@ -24,7 +24,7 @@ class InvestimentoMunicipio {
   int get quantidade => emendas.length;
 }
 
-/// Um autor em um município: é o que cada marcador do mapa mostra.
+/// Um autor em um município. O marcador do mapa soma os do mesmo município.
 class ParInvestimento {
   ParInvestimento(this.autor, this.municipio);
 

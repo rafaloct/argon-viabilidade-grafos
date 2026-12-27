@@ -1371,7 +1371,7 @@
   "pr": 109,
   "merge_squash": "2b4186b",
   "staging_prod_verificados": "staging /health 200 + producao /health 200 pos-merge; corpus/harness nao alteram runtime (tests/+scripts/+docs) — gate Java do CI (amostra 124 casos via manifesto) verde pre-merge"
-  },
+ },
  "recriacao_telas_triovia": {
   "status": "draft_pr",
   "base": "main 4ce6ae8",

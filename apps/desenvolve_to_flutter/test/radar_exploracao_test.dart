@@ -431,6 +431,10 @@ void main() {
     // A ficha é a da busca, e o texto digitado não fica como filtro.
     expect(n.consulta, {'aba': 'municipios', 'municipio': 'Peixe'});
     expect(find.textContaining('1 impedida, fora da conta'), findsOneWidget);
+    // O que está parado vem no topo e marcado na lista, não só na conta.
+    expect(find.textContaining('1 emenda impedida: '), findsOneWidget);
+    expect(find.text('Ver o que falta'), findsOneWidget);
+    expect(find.textContaining(RegExp('^Impedida')), findsWidgets);
     await t.tap(find.text('Salvar').first);
     await t.pumpAndSettle();
     expect(n.local[Favoritos.chave], '["m:Peixe"]');
@@ -453,6 +457,7 @@ void main() {
 
   testWidgets('mapa: definição, limites, legenda e troca de medida', (t) async {
     final n = _NavegadorFalso();
+    n.consulta = {'lista': 'municipios'};
     await _abrir(t, _tela(n));
     await _tocar(t, 'Camadas do mapa');
     await _tocar(t, 'Entenda os números');
@@ -491,8 +496,11 @@ void main() {
     );
     final n = _NavegadorFalso({'regiao': 'Jalapão'});
     await _abrir(t, _tela(n));
-    await _tocar(t, 'Copiar link');
-    expect(Uri.parse(copiado!).queryParameters['regiao'], 'Jalapão');
+    await _tocar(t, 'Compartilhar');
+    final linhas = copiado!.split('\n');
+    expect(linhas.first, contains('na região Jalapão'));
+    expect(linhas[1], contains('8 registros da base, lidos em 26/12/2026'));
+    expect(Uri.parse(linhas.last).queryParameters['regiao'], 'Jalapão');
     await t.pumpAndSettle(const Duration(seconds: 4));
   });
 
@@ -617,52 +625,52 @@ void main() {
     final n = _NavegadorFalso({'ver': 'fontes'});
     await _abrir(t, _tela(n));
     expect(find.text('De onde vêm os dados'), findsWidgets);
-    expect(find.text('Não ligada'), findsNWidgets(6));
+    expect(find.text('Não ligada'), findsNWidgets(7));
     await _tocar(t, 'Voltar para a lista');
     expect(n.consulta['ver'], isNull);
   });
 
-  testWidgets('ficha mostra CONAB e PNCP do código IBGE do município', (
-    t,
-  ) async {
-    // O servidor já usou 1718207, que não existe no IBGE.
-    for (final (codigo, aparece) in [(1718204, true), (1718207, false)]) {
-      Future<Map<String, dynamic>> ler(String r) async => switch (r) {
-        '/territorial/municipalities' => {
-          'municipalities': [
-            {..._mun('Porto Nacional'), 'codigo_ibge': 1718204},
-          ],
-          'cobertura': {'total_ibge': 139},
-        },
-        '/costs/references' => {
-          'references': [
-            for (final fonte in ['CONAB', 'PNCP'])
-              {
-                'fonte': fonte,
-                'municipio_ibge': '$codigo',
-                'indicador': 'Indicador sintético',
-                'valor': 42.5,
-                'unidade': 'R\$/t',
-                'periodo': '2025-12',
-              },
-          ],
-        },
-        _ => _servidor(r),
-      };
-      await t.pumpWidget(const SizedBox());
-      await _abrir(
-        t,
-        _tela(_NavegadorFalso({'municipio': 'Porto Nacional'}), ler: ler),
-      );
-      for (final fonte in ['CONAB', 'PNCP']) {
-        expect(
-          find.text('Fonte: $fonte'),
-          aparece ? findsOneWidget : findsNothing,
-          reason: '$codigo $fonte',
+  testWidgets(
+    'ficha mostra o PNCP do código IBGE, e a CONAB só na seção dela',
+    (t) async {
+      // O servidor já usou 1718207, que não existe no IBGE.
+      for (final (codigo, aparece) in [(1718204, true), (1718207, false)]) {
+        Future<Map<String, dynamic>> ler(String r) async => switch (r) {
+          '/territorial/municipalities' => {
+            'municipalities': [
+              {..._mun('Porto Nacional'), 'codigo_ibge': 1718204},
+            ],
+            'cobertura': {'total_ibge': 139},
+          },
+          '/costs/references' => {
+            'references': [
+              for (final fonte in ['CONAB', 'PNCP'])
+                {
+                  'fonte': fonte,
+                  'municipio_ibge': '$codigo',
+                  'indicador': 'Indicador sintético',
+                  'valor': 42.5,
+                  'unidade': 'R\$/t',
+                  'periodo': '2025-12',
+                },
+            ],
+          },
+          _ => _servidor(r),
+        };
+        await t.pumpWidget(const SizedBox());
+        await _abrir(
+          t,
+          _tela(_NavegadorFalso({'municipio': 'Porto Nacional'}), ler: ler),
         );
+        expect(
+          find.text('Fonte: PNCP'),
+          aparece ? findsOneWidget : findsNothing,
+          reason: '$codigo',
+        );
+        expect(find.text('Fonte: CONAB'), findsNothing);
       }
-    }
-  });
+    },
+  );
 
   testWidgets('leitura da CONAB: ligada aparece, desligada não muda nada', (
     t,

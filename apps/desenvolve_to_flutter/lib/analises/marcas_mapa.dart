@@ -1,5 +1,5 @@
-/// Autores de emenda no mapa: marcadores com foto oficial ou iniciais, grupos
-/// quando se encostam e a lista com os mesmos dados.
+/// Emendas no mapa: um número por município, grupos quando se encostam. Quem
+/// indicou aparece na lista e na ficha, nunca sobre o território.
 library;
 
 import 'dart:math' as math;
@@ -10,15 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import '../cerrado.dart';
 import 'formato.dart';
 import 'investimento.dart';
-import 'parlamentares.dart';
-import 'radar_ferramentas.dart';
 
 const tamanhoMarca = 48.0;
-
-/// O que a pessoa lê ou ouve sobre um autor em um município.
-String resumoPar(ParInvestimento p) =>
-    '${brl(p.valor)} em ${p.quantidade} '
-    '${p.quantidade == 1 ? 'emenda' : 'emendas'}';
 
 class GrupoMarcas {
   GrupoMarcas(this.centro, this.itens);
@@ -76,7 +69,7 @@ class CamadaMarcas extends StatefulWidget {
     this.limites,
   });
 
-  /// Parte livre da tela, onde a roda e a dica precisam caber.
+  /// Parte livre da tela, onde a dica precisa caber.
   final Rect? limites;
 
   final List<ParInvestimento> pares;
@@ -84,7 +77,7 @@ class CamadaMarcas extends StatefulWidget {
   /// Lugar do município na tela; nulo quando a malha não o tem.
   final Offset? Function(String municipio) posicao;
   final Size tamanho;
-  final ValueChanged<ParInvestimento> aoAbrir;
+  final ValueChanged<String> aoAbrir;
   final ValueChanged<Set<String>> aoAproximar;
 
   @override
@@ -92,9 +85,6 @@ class CamadaMarcas extends StatefulWidget {
 }
 
 class _CamadaMarcasState extends State<CamadaMarcas> {
-  /// Município com o grupo aberto em roda.
-  String? _aberto;
-
   /// Marcador com a dica à vista: lugar e linhas de texto.
   (Offset, String, List<String>)? _dica;
 
@@ -103,75 +93,25 @@ class _CamadaMarcasState extends State<CamadaMarcas> {
     setState(() => _dica = onde == null ? null : (onde, titulo, linhas ?? []));
   }
 
-  void _recolher() => setState(() {
-    _aberto = null;
-    _dica = null;
-  });
-
   @override
   Widget build(BuildContext context) {
     final por = <String, List<ParInvestimento>>{};
     for (final p in widget.pares) {
       por.putIfAbsent(p.municipio, () => []).add(p);
     }
-    final roda = por.remove(_aberto);
     final grupos = agruparMarcas([
       for (final e in por.entries)
         if (widget.posicao(e.key) case final o?) GrupoMarcas(o, e.value),
     ])..sort((a, b) => a.centro.dy.compareTo(b.centro.dy));
     final area = widget.limites ?? Offset.zero & widget.tamanho;
-    var raio = 0.0;
-    Offset? centro;
-    if (roda != null) {
-      const passo = tamanhoMarca + 4;
-      raio = math.max(passo, roda.length * passo / (2 * math.pi));
-      // A roda inteira precisa caber no mapa.
-      final folga = raio + tamanhoMarca / 2 + 2;
-      final o = widget.posicao(_aberto!) ?? area.center;
-      double dentro(double v, double de, double ate) => ate - de < folga * 2
-          ? (de + ate) / 2
-          : v.clamp(de + folga, ate - folga);
-      centro = Offset(
-        dentro(o.dx, area.left, area.right),
-        dentro(o.dy, area.top, area.bottom),
-      );
-      roda.sort((a, b) => b.valor.compareTo(a.valor));
-    }
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            _aberto != null ? _recolher() : _mostrar(null),
+        const SingleActivator(LogicalKeyboardKey.escape): () => _mostrar(null),
       },
       child: Stack(
         children: [
           for (final g in grupos)
-            if (area.inflate(12).contains(g.centro) &&
-                (centro == null ||
-                    (g.centro - centro).distance > raio + tamanhoMarca))
-              g.itens.length == 1
-                  ? _pessoa(g.itens.single, g.centro)
-                  : _grupo(g),
-          if (roda != null) ...[
-            _marca(
-              centro!,
-              'Recolher os ${roda.length} autores de $_aberto',
-              _aberto!,
-              const ['Recolher o grupo'],
-              _recolher,
-              const Icon(Icons.close, size: 22, color: Cerrado.texto),
-              fundo: Cerrado.cartao,
-            ),
-            for (final (i, p) in roda.indexed)
-              _pessoa(
-                p,
-                centro +
-                    Offset.fromDirection(
-                      -math.pi / 2 + i * 2 * math.pi / roda.length,
-                      raio,
-                    ),
-                focar: i == 0,
-              ),
-          ],
+            if (area.inflate(12).contains(g.centro)) _numero(g),
           if (_dica case (final onde, final titulo, final linhas))
             _balao(onde, titulo, linhas),
         ],
@@ -179,49 +119,31 @@ class _CamadaMarcasState extends State<CamadaMarcas> {
     );
   }
 
-  Widget _pessoa(ParInvestimento p, Offset onde, {bool focar = false}) {
-    final cargo = cargoAutor(p.autor);
-    return _marca(
-      onde,
-      '${p.autor}, $cargo, ${p.municipio}: ${resumoPar(p)}. Abrir a ficha',
-      p.autor,
-      [cargo, '${p.municipio}: ${resumoPar(p)}'],
-      () => widget.aoAbrir(p),
-      AvatarAutor(p.autor, tamanho: 40),
-      focar: focar,
-    );
-  }
-
-  Widget _grupo(GrupoMarcas g) {
+  Widget _numero(GrupoMarcas g) {
     final um = g.municipios.length == 1;
     final onde = um ? g.municipios.single : '${g.municipios.length} municípios';
-    final quem = '${g.autores} ${g.autores == 1 ? 'autor' : 'autores'}';
+    final quem = 'de ${g.autores} ${g.autores == 1 ? 'autor' : 'autores'}';
     final total =
-        '${brl(g.valor)} em ${g.quantidade} '
-        '${g.quantidade == 1 ? 'emenda' : 'emendas'}';
+        '${g.quantidade} ${g.quantidade == 1 ? 'emenda' : 'emendas'} $quem, '
+        '${brl(g.valor)}';
     return _marca(
       g.centro,
-      'Grupo de ${g.itens.length} marcadores: $quem, $onde, $total. '
-          'Abrir o grupo',
-      '$quem, $onde',
-      [total, um ? 'Toque para abrir o grupo' : 'Toque para aproximar'],
+      '$onde: $total. ${um ? 'Abrir a ficha' : 'Aproximar'}',
+      onde,
+      [total, um ? 'Toque para abrir a ficha' : 'Toque para aproximar'],
       () {
-        if (um) {
-          setState(() {
-            _aberto = g.municipios.single;
-            _dica = null;
-          });
-        } else {
-          _recolher();
-          widget.aoAproximar(g.municipios);
-        }
+        _mostrar(null);
+        um
+            ? widget.aoAbrir(g.municipios.single)
+            : widget.aoAproximar(g.municipios);
       },
       Text(
-        '${g.itens.length}',
+        '${g.quantidade}',
         textScaler: TextScaler.noScaling,
-        style: cifra(15, cor: Cerrado.claro, altura: 1),
+        style: cifra(15, cor: um ? Cerrado.vereda : Cerrado.claro, altura: 1),
       ),
-      fundo: Cerrado.vereda,
+      fundo: um ? Cerrado.cartao : Cerrado.vereda,
+      aro: um ? Cerrado.vereda : Cerrado.cartao,
     );
   }
 
@@ -234,7 +156,6 @@ class _CamadaMarcasState extends State<CamadaMarcas> {
     Widget face, {
     Color fundo = Cerrado.cartao,
     Color aro = Cerrado.cartao,
-    bool focar = false,
   }) => Positioned(
     key: ValueKey(rotulo),
     left: onde.dx - tamanhoMarca / 2,
@@ -247,7 +168,6 @@ class _CamadaMarcasState extends State<CamadaMarcas> {
       aoDestacar: (v) => _mostrar(v ? onde : null, titulo, linhas),
       fundo: fundo,
       aro: aro,
-      focar: focar,
       child: face,
     ),
   );
@@ -308,7 +228,6 @@ class _BotaoMarca extends StatefulWidget {
     required this.aoDestacar,
     required this.fundo,
     required this.aro,
-    required this.focar,
     required this.child,
   });
 
@@ -317,7 +236,6 @@ class _BotaoMarca extends StatefulWidget {
   final ValueChanged<bool> aoDestacar;
   final Color fundo;
   final Color aro;
-  final bool focar;
   final Widget child;
 
   @override
@@ -335,7 +253,6 @@ class _BotaoMarcaState extends State<_BotaoMarca> {
     onTap: widget.aoTocar,
     child: ExcludeSemantics(
       child: FocusableActionDetector(
-        autofocus: widget.focar,
         mouseCursor: SystemMouseCursors.click,
         onFocusChange: (v) {
           setState(() => _foco = v);
@@ -385,19 +302,19 @@ class LegendaMarcas extends StatelessWidget {
     children: [
       for (final (sinal, fundo, cor, aro, texto) in const [
         (
-          'AB',
-          Cerrado.territorial,
+          '2',
+          Cerrado.cartao,
           Cerrado.vereda,
-          Cerrado.contorno,
-          'Foto oficial ou iniciais: autor de emenda registrada para o '
-              'município.',
+          Cerrado.vereda,
+          'Número: emendas registradas para o município. Toque para abrir a '
+              'ficha e ver quem indicou.',
         ),
         (
-          '3',
+          '9',
           Cerrado.vereda,
           Cerrado.claro,
           Cerrado.vereda,
-          'Número: marcadores juntos. Toque para aproximar ou abrir.',
+          'Número cheio: municípios vizinhos somados. Toque para aproximar.',
         ),
       ])
         Padding(
@@ -431,11 +348,6 @@ class LegendaMarcas extends StatelessWidget {
             ],
           ),
         ),
-      Text(
-        'O marcador mostra investimento registrado na base, não a presença '
-        'física da pessoa.',
-        style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
-      ),
     ],
   );
 }

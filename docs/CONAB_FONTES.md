@@ -59,8 +59,8 @@ Os termos não combinam entre si, e nenhum fala destes arquivos:
   art. 29, trata de livre utilização. Se ela alcança a CONAB neste caso, não sabemos.
 
 Isto é leitura técnica, não parecer jurídico. A pergunta está pronta, **sem envio**, em
-[CONAB_CONSULTA_FORMAL.md](CONAB_CONSULTA_FORMAL.md). Até a resposta, a tela avisa e a
-produção fica desligada.
+[CONAB_CONSULTA_FORMAL.md](CONAB_CONSULTA_FORMAL.md). O Rafael autorizou ligar em produção
+em 27/12/2026, antes da resposta. A tela segue avisando.
 
 Uso adotado, pelo termo mais restritivo:
 
@@ -89,6 +89,9 @@ Ligar: `CONAB_REFERENCIAS_ATIVA=true` e `CONAB_REFERENCIAS_PASTA` numa pasta que
 sobreviva à troca do contêiner. Desligar: `false`; a ficha e o simulador voltam a ser o
 que eram, sem apagar nada.
 
+Em produção, a chave está no comando de início do app no Dokploy
+(`env CONAB_REFERENCIAS_ATIVA=true uvicorn …`). Reverter: limpar o comando e publicar de novo.
+
 ## Regras de conta
 
 - **Quilo:** unidade em quilos ou tonelada é dividida. Se a CONAB também publica o valor por
@@ -110,7 +113,19 @@ que eram, sem apagar nada.
 - O custo é de uma fazenda típica da agricultura empresarial. Não representa agricultura
   familiar nem outro município.
 - Os dados não têm pessoa nem empresa.
-- `src/cost_reference.py` tem valores fixos de dez/2025 atribuídos à CONAB que não batem com
-  o arquivo oficial (soja R$ 126,50 contra R$ 123,00 a saca; milho R$ 58,20 contra R$ 56,40)
-  e um código de Porto Nacional que não existe. Este trabalho não os alterou, porque eles
-  calibram casos de referência.
+
+## Valor com o nome da CONAB no resto do sistema
+
+Só há dois jeitos de um número levar o nome da CONAB:
+
+1. vir do arquivo oficial, com praça, mês e unidade (`cost_reference.referencias_conab` e
+   `presets_to.com_referencias`); com a chave desligada, ele não aparece;
+2. citar um documento oficial aberto e conferido, com estado, mês e unidade. Hoje, só as
+   análises mensais da mandioca de outubro e novembro de 2025.
+
+O cadastro de custos (`POST /costs/ingest`) recusa valor com fonte CONAB.
+`tests/test_conab_valores_antigos.py` impede a volta de valor solto.
+
+## Trocar o aviso depois do envio da consulta
+
+Preencher `CONSULTA_ENVIADA = ("DD/MM/AAAA", "protocolo")` em `src/conab_referencias.py`. O aviso passa de "falta consultar" para "consulta enviada, aguardando resposta" em todas as telas. O uso interno e a proibição de venda continuam escritos até a resposta.
