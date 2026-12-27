@@ -3,6 +3,8 @@
 Verificado em 26/12/2026, só em endereço oficial. “Não verificado” quer dizer que
 não conseguimos ler a fonte daqui, e não que ela não exista.
 
+Contratos no PNCP e Geoportal, em detalhe: `docs/CODEVASF_PNCP_GIS.md`.
+
 ## Resumo
 
 - O **Geoportal** da CODEVASF responde com desafio antirrobô (HTTP 403). Nenhum
