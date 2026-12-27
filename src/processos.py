@@ -11,6 +11,7 @@ Storage: bucket público `processos-anexos` (Supabase Storage REST).
 from __future__ import annotations
 
 import io
+import logging
 import os
 import re
 import uuid
@@ -21,6 +22,8 @@ from typing import Any, Dict, List, Optional
 import httpx
 
 from src import aws_bedrock, db
+
+logger = logging.getLogger(__name__)
 
 STORAGE_BUCKET = "processos-anexos"
 
@@ -153,6 +156,44 @@ def sync_project_membership(project_id: Optional[str]) -> None:
                         for oid in operador_ids])
     except httpx.HTTPError:
         return
+
+
+def registrar_posse_do_criador(
+    project_id: str, operador: Dict[str, Any], granted_by: str = "intake",
+) -> bool:
+    """Dá ao operador acesso ao projeto que ele acabou de criar (BL-05).
+
+    Identifica a pessoa só pelo ``id`` do cadastro que a sessão já trouxe:
+    nome e e-mail não servem, porque podem coincidir com os de outra pessoa.
+    Escreve com ``service_role`` (ninguém se autoconcede posse) e como
+    ``apoiador``, que ``sync_project_membership`` não apaga. Nunca derruba quem
+    chamou: sem concessão, registra o motivo e devolve ``False``.
+    """
+    operador_id = operador.get("id")
+    svc = db.get_service_role_client()
+    if not operador_id or svc is None:
+        logger.warning("posse do criador não registrada — project_id=%s (%s)", project_id,
+                       "sessão sem id de operador" if not operador_id else "sem service_role")
+        return False
+    try:
+        svc.insert("project_operadores", {
+            "project_id": project_id,
+            "operador_id": operador_id,
+            "papel_no_projeto": "apoiador",
+            "granted_by": granted_by,
+        })
+    except httpx.HTTPStatusError as exc:
+        # 409 também é chave estrangeira inexistente; só 23505 é "já tinha acesso".
+        if exc.response.status_code == 409 and '"23505"' in exc.response.text:
+            return True
+        logger.warning("posse do criador não registrada — project_id=%s (HTTP %s)",
+                       project_id, exc.response.status_code)
+        return False
+    except httpx.HTTPError as exc:
+        logger.warning("posse do criador não registrada — project_id=%s (%s)",
+                       project_id, type(exc).__name__)
+        return False
+    return True
 
 
 def _movimentar(client, processo_id: str, tipo: str, descricao: str,
