@@ -45,7 +45,7 @@ jobs:
           if [ -n "$BASE" ]; then
             # No PR, só o leitor que mudou. A Receita baixa alguns gigabytes: só à mão.
             git diff --name-only --diff-filter=d "$BASE...HEAD" -- 'scripts/fontes/*.py' > /tmp/mudou
-            fontes=$(todas | grep -vx rfb | while read -r f; do grep -qx "scripts/fontes/$f.py" /tmp/mudou && echo "$f" || true; done)
+            fontes=$(todas | { grep -vx rfb || true; } | while read -r f; do grep -qx "scripts/fontes/$f.py" /tmp/mudou && echo "$f" || true; done)
           elif [ -n "$PEDIDA" ]; then
             fontes=$(todas | grep -xF -- "$PEDIDA")
           else
