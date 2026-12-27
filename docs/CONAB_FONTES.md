@@ -122,3 +122,7 @@ Só há dois jeitos de um número levar o nome da CONAB:
 
 O cadastro de custos (`POST /costs/ingest`) recusa valor com fonte CONAB.
 `tests/test_conab_valores_antigos.py` impede a volta de valor solto.
+
+## Trocar o aviso depois do envio da consulta
+
+Preencher `CONSULTA_ENVIADA = ("DD/MM/AAAA", "protocolo")` em `src/conab_referencias.py`. O aviso passa de "falta consultar" para "consulta enviada, aguardando resposta" em todas as telas. O uso interno e a proibição de venda continuam escritos até a resposta.

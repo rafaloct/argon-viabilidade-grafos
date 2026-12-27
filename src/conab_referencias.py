@@ -36,11 +36,23 @@ from src import territorial
 logger = logging.getLogger(__name__)
 
 PORTAL = "https://portaldeinformacoes.conab.gov.br/"
-# Sai da tela só depois da resposta da Conab (docs/CONAB_CONSULTA_FORMAL.md).
-AVISO_USO = (
-    "Em teste: uso interno, sem venda nem redistribuição. O site da Conab adota a licença "
-    "CC BY-ND 3.0, que não permite versão alterada. Falta consultar a Conab sobre estes arquivos."
-)
+# Consulta formal enviada pelo Fala.BR: (data, protocolo). Ao preencher, o aviso muda em todas as telas.
+CONSULTA_ENVIADA: tuple[str, str] | None = None
+
+
+def aviso_uso(consulta: tuple[str, str] | None = None) -> str:
+    """Aviso de licença. Sai da tela só depois da resposta da Conab (docs/CONAB_CONSULTA_FORMAL.md)."""
+    situacao = (
+        f"Consulta enviada à Conab em {consulta[0]} (protocolo {consulta[1]}), aguardando resposta."
+        if consulta
+        else "Falta consultar a Conab sobre estes arquivos."
+    )
+    return (
+        "Em teste: uso interno, sem venda nem redistribuição. O site da Conab adota a licença "
+        f"CC BY-ND 3.0, que não permite versão alterada. {situacao}"
+    )
+
+
 _BASE = PORTAL + "downloads/arquivos/"
 VERSAO = 1
 LIMITE_BYTES = 40_000_000
@@ -518,7 +530,7 @@ def consultar(codigo_ibge: object, hoje: Optional[datetime] = None) -> dict:
         "fontes": fontes,
         "vencida": any(f["vencida"] for f in fontes),
         "credito": "Fonte: Conab, Portal de Informações",
-        "aviso": AVISO_USO,
+        "aviso": aviso_uso(CONSULTA_ENVIADA),
         "portal": PORTAL,
     }
 

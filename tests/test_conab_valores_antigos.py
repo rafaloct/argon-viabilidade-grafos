@@ -99,3 +99,12 @@ def test_racao_do_caso_4_fica_marcada_como_premissa_e_a_conta_nao_muda():
     premissa = caso["premissas_sem_fonte"][0]
     assert caso["inputs_mvps_calibrados"][premissa["campo"]] == premissa["valor"] == 3.75
     assert FinancialViabilityDAG(MinimumViableProjectInputs(**caso["inputs_mvps_calibrados"])).evaluate()
+
+
+def test_aviso_troca_quando_a_consulta_for_enviada():
+    assert conab.CONSULTA_ENVIADA is None, "só o responsável informa data e protocolo"
+    antes, depois = conab.aviso_uso(), conab.aviso_uso(("01/01/2027", "000"))
+    assert antes.endswith("Falta consultar a Conab sobre estes arquivos.")
+    assert depois.endswith("Consulta enviada à Conab em 01/01/2027 (protocolo 000), aguardando resposta.")
+    for aviso in (antes, depois):
+        assert "uso interno, sem venda nem redistribuição" in aviso

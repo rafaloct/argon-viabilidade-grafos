@@ -595,21 +595,21 @@ def test_todo_codigo_de_municipio_existe_no_ibge():
     oficiais = _codigos_ibge_oficiais()
     assert len(oficiais) == 139
     assert oficiais["1718204"] == "Porto Nacional"
-    registros = cost_reference.COST_REFERENCE_SNAPSHOT + cost_reference.parse_conab_csv(
-        cost_reference.CONAB_FALLBACK_CSV
-    )
+    registros = cost_reference.COST_REFERENCE_SNAPSHOT
     usados = {r["municipio_ibge"] for r in registros if r["municipio_ibge"] != "BR"}
     usados |= {r["metadata"]["municipio_alvo"] for r in registros if "municipio_alvo" in r["metadata"]}
+    usados |= {codigo for codigo, _ in cost_reference._CASOS_CONAB.values()}
     assert usados <= set(oficiais), usados - set(oficiais)
     for caso in cost_reference.get_calibrated_base_cases().values():
         assert oficiais[caso["municipio_ibge"]] == caso["municipio"]
 
 
-def test_ficha_de_porto_nacional_encontra_conab_e_pncp():
-    """A ficha cruza o código do município com o da referência."""
+def test_ficha_de_porto_nacional_encontra_pncp():
+    """A ficha cruza o código do município com o da referência. A CONAB entra só
+    ligada, com o arquivo oficial: ver test_conab_valores_antigos.py."""
     cliente = TestClient(app)
     municipio = cliente.get("/territorial/municipalities/Porto Nacional").json()
     assert str(municipio["codigo_ibge"]) == "1718204"
     refs = cliente.get("/costs/references").json()["references"]
     fontes = {r["fonte"] for r in refs if r["municipio_ibge"] == str(municipio["codigo_ibge"])}
-    assert {"CONAB", "PNCP"} <= fontes
+    assert "PNCP" in fontes and "CONAB" not in fontes
