@@ -1,9 +1,9 @@
 """Contrato único Schema-Driven Form & Stepper (BL-08).
 
 Expõe ``GET /schema/project-inputs`` derivando os campos diretamente de
-``MinimumViableProjectInputs`` (fonte única de verdade), eliminando o drift
-entre os formulários/steppers da Web (``static_index.html``) e do app Flutter
-(``apps/desenvolve_to_flutter``).
+``MinimumViableProjectInputs`` (fonte única de verdade). As telas da Web
+(``static_index.html``) e do app Flutter ainda não leem este contrato; ele
+existe para que passem a ler e deixem de divergir.
 """
 
 from __future__ import annotations
@@ -276,7 +276,14 @@ def _infer_type(annotation: Any) -> str:
     return "string"
 
 
+# O motor usa a empresa do caso-base quando o nome não vem; um formulário não
+# pode sugerir a razão social de outra empresa.
+_SEM_SUGESTAO = {"razao_social"}
+
+
 def _field_default(f: dataclasses.Field) -> Any:
+    if f.name in _SEM_SUGESTAO:
+        return ""
     if f.default is not dataclasses.MISSING:
         return f.default
     if f.default_factory is not dataclasses.MISSING:

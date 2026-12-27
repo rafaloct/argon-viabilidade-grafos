@@ -82,3 +82,11 @@ def test_schema_etapas_visibilidade_e_linguagem_simples():
     assert campos["tma_desconto_anual"]["linguagem_simples"]["tooltip"]
     assert "linguagem_simples" in campos["metodo_tma"]
     assert campos["metodo_tma"]["linguagem_simples"]["rotulo"]
+
+
+def test_schema_nao_sugere_razao_social_de_outra_empresa():
+    resp = client.get("/schema/project-inputs")
+    campos = {c["nome"]: c for c in resp.json()["campos"]}
+    assert campos["razao_social"]["default"] == ""
+    empresa = MinimumViableProjectInputs().razao_social
+    assert empresa and empresa not in resp.text

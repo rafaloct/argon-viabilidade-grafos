@@ -239,10 +239,18 @@ List<String> detalhesOportunidade(Map<String, dynamic> o) => [
   ...fichaOportunidade(o),
 ];
 
-String valorOportunidade(Map<String, dynamic> o) =>
-    (numero(o['valor_global']) ?? 0) > 0
-    ? brl(o['valor_global'])
-    : 'Valor não informado na fonte';
+String valorOportunidade(Map<String, dynamic> o) {
+  if ((numero(o['valor_global']) ?? 0) <= 0) {
+    return 'Valor não informado na fonte';
+  }
+  final a = mapa(o['valor_alcance']);
+  final v = brl(o['valor_global']);
+  return a['confirmado'] == false
+      ? 'Valor a confirmar. ${texto(a['aviso'])}'
+      : texto(a['abrangencia']).isEmpty
+      ? v
+      : '$v, ${texto(a['abrangencia'])}';
+}
 
 const rotulosFicha = {
   'codigo_plano_acao': 'Plano de ação',

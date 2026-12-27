@@ -452,6 +452,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
                 return Semantics(
                   button: habilitado,
                   selected: i == ativo,
+                  onTap: habilitado ? () => _irParaPasso(i) : null,
                   label:
                       'Passo ${i + 1} de ${rotulos.length}: $rotulo, $estado',
                   excludeSemantics: true,
@@ -459,6 +460,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
                     onTap: habilitado ? () => _irParaPasso(i) : null,
                     borderRadius: Raio.m,
                     child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
                       padding: const EdgeInsets.only(top: 8, bottom: 4),
                       decoration: BoxDecoration(
                         border: Border(

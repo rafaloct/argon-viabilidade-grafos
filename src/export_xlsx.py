@@ -859,16 +859,31 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _apply_header_style(ws_dre.cell(row=3, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
     ws_dre.row_dimensions[3].height = 20
 
+    # BL-04: DRE fechada verticalmente (ROL - CPV = Lucro Bruto; Lucro Bruto -
+    # Desp. Operacionais [incl. juros] = Lucro Operacional Líquido; - CSLL - IRPJ = LL).
+    # Depreciação (já no CPV), Juros (já em Desp. Op.), EBIT e EBITDA real saem no
+    # bloco de conciliação abaixo, evitando subtração duplicada na coluna.
+    lol_serie = dre.get("lucro_operacional_liquido_rs") or [
+        round(float(lb or 0) - float(do or 0), 2)
+        for lb, do in zip(
+            dre.get("lucro_bruto_rs", []),
+            dre.get("despesas_operacionais_rs", []),
+        )
+    ]
+    ebit_serie = dre.get("ebit_lajir_rs") or dre.get("ebitda_lajida_rs", [])
+    ebitda_real_serie = dre.get("ebitda_lajida_real_rs") or [
+        round(float(eb or 0) + float(dp or 0), 2)
+        for eb, dp in zip(ebit_serie, dre.get("depreciacao_fiscal_rs", []))
+    ]
+
     dre_mapping = [
         ("Receita Operacional Bruta (ROB)", dre.get("receita_bruta_rs", []), False),
         ("(-) Deduções Tributárias sobre Vendas", dre.get("deducoes_tributarias_rs", []), False),
         ("(=) Receita Operacional Líquida (ROL)", dre.get("receita_liquida_rs", []), True),
-        ("(-) Custo dos Produtos Vendidos (CPV)", dre.get("custo_produtos_vendidos_rs", []), False),
+        ("(-) Custo dos Produtos Vendidos (CPV, incl. Depreciação)", dre.get("custo_produtos_vendidos_rs", []), False),
         ("(=) Lucro Bruto", dre.get("lucro_bruto_rs", []), True),
-        ("(-) Despesas Operacionais e Fixas", dre.get("despesas_operacionais_rs", []), False),
-        ("(=) EBITDA / LAJIDA (Geração Operacional)", dre.get("ebitda_lajida_rs", []), True),
-        ("(-) Depreciação Fiscal", dre.get("depreciacao_fiscal_rs", []), False),
-        ("(-) Juros do Financiamento FNO", dre.get("juros_financiamento_fno_rs", []), False),
+        ("(-) Despesas Operacionais e Financeiras (incl. Juros FNO)", dre.get("despesas_operacionais_rs", []), False),
+        ("(=) Lucro Operacional Líquido (LAIR antes da CSLL)", lol_serie, True),
         ("(-) CSLL", dre.get("csll_rs", []), False),
         ("(-) IRPJ", dre.get("irpj_rs", []), False),
         ("(=) LUCRO LÍQUIDO DO EXERCÍCIO", dre.get("lucro_liquido_rs", []), True),
@@ -882,6 +897,30 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         curr_row += 1
 
     _add_thin_borders(ws_dre, 3, curr_row - 1, 1, 1 + len(anos))
+
+    curr_row += 1
+    ws_dre.merge_cells(start_row=curr_row, start_column=1, end_row=curr_row, end_column=1 + len(anos))
+    _apply_header_style(
+        ws_dre.cell(row=curr_row, column=1),
+        "CONCILIAÇÃO OPERACIONAL — ITENS JÁ INCLUSOS NA DRE ACIMA (MEMO)",
+        bg_color=COLOR_SUBHEADER_BG,
+        font_size=10,
+    )
+    curr_row += 1
+    memo_start = curr_row
+    memo_mapping = [
+        ("(Memo) Depreciação Fiscal (inclusa no CPV)", dre.get("depreciacao_fiscal_rs", []), False),
+        ("(Memo) Juros do Financiamento FNO (inclusos nas Desp. Operacionais)", dre.get("juros_financiamento_fno_rs", []), False),
+        ("(Memo) EBIT / LAJIR (Lucro Bruto − Desp. Comerciais e Adm.)", ebit_serie, True),
+        ("(Memo) EBITDA / LAJIDA Real (EBIT + Depreciação)", ebitda_real_serie, True),
+    ]
+    for label, serie, is_bold in memo_mapping:
+        _apply_text_cell(ws_dre.cell(row=curr_row, column=1), label, bold=is_bold)
+        for col_idx, val in enumerate(serie, start=2):
+            _apply_currency_cell(ws_dre.cell(row=curr_row, column=col_idx), val, bold=is_bold)
+        curr_row += 1
+
+    _add_thin_borders(ws_dre, memo_start - 1, curr_row - 1, 1, 1 + len(anos))
     _auto_fit_columns(ws_dre)
 
     # 4. ABA FLUXO DE CAIXA LIVRE

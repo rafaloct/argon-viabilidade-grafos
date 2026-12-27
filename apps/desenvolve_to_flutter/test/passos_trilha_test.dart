@@ -123,4 +123,37 @@ void main() {
       );
     },
   );
+
+  for (final largura in [360.0, 1200.0]) {
+    testWidgets('passos têm 48 px e aceitam o toque do leitor de tela em '
+        '${largura.toInt()} px', (t) async {
+      t.view.physicalSize = Size(largura, 2600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final leitor = t.ensureSemantics();
+
+      await t.pumpWidget(
+        DesenvolveToApp(key: UniqueKey(), motor: _motorSimulado()),
+      );
+      await t.pumpAndSettle();
+      for (final rotulo in ['1. Dados do projeto', '3. Memorial com hash']) {
+        final alvo = find.ancestor(
+          of: find.text(rotulo),
+          matching: find.byType(InkWell),
+        );
+        expect(t.getSize(alvo.first).height, greaterThanOrEqualTo(48));
+      }
+
+      await _tocar(t, find.text('Calcular viabilidade →'));
+      t.semantics.tap(
+        find.semantics.byLabel('Passo 3 de 3: Memorial com hash, a seguir'),
+      );
+      await t.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel('Passo 3 de 3: Memorial com hash, atual'),
+        findsOneWidget,
+      );
+      leitor.dispose();
+    });
+  }
 }
