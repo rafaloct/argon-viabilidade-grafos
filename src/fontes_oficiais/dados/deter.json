@@ -1,0 +1,1578 @@
+{
+ "base": "Imagens de 01/12/2025 a 30/11/2026",
+ "definicao": "Aviso é um sinal rápido de corte da vegetação visto por satélite, para orientar a fiscalização.",
+ "id": "deter",
+ "intermediario": "",
+ "licenca": "CC BY-SA 4.0; crédito INPE, TerraBrasilis. Totais por município calculados aqui.",
+ "lido_em": "2026-12-27T11:47:36+00:00",
+ "limite": "Não é a medida oficial do desmatamento, que é a do PRODES. O aviso não diz se o corte tinha licença, não aponta culpado e não responde sobre um imóvel.",
+ "motivo": "",
+ "municipios": {
+  "1700251": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 42
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 586.1
+   }
+  ],
+  "1700301": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 43.1
+   }
+  ],
+  "1700350": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 8
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 66.4
+   }
+  ],
+  "1700400": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 67
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 2108.8
+   }
+  ],
+  "1700707": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 18
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 173.8
+   }
+  ],
+  "1701002": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 24.9
+   }
+  ],
+  "1701051": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 13
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 301.1
+   }
+  ],
+  "1701101": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 44
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 740.5
+   }
+  ],
+  "1701309": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 29
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 474.4
+   }
+  ],
+  "1701903": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 56
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1438.8
+   }
+  ],
+  "1702000": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 50
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 671.3
+   }
+  ],
+  "1702109": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 13
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 80.8
+   }
+  ],
+  "1702158": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 2.8
+   }
+  ],
+  "1702208": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 34
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 335.4
+   }
+  ],
+  "1702406": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 140
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 3422.6
+   }
+  ],
+  "1702554": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 16.0
+   }
+  ],
+  "1702703": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 27.7
+   }
+  ],
+  "1702901": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1.4
+   }
+  ],
+  "1703008": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 55
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 772.0
+   }
+  ],
+  "1703057": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 5.2
+   }
+  ],
+  "1703073": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 37
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 794.2
+   }
+  ],
+  "1703107": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 16
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 178.5
+   }
+  ],
+  "1703206": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 6.8
+   }
+  ],
+  "1703305": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 28
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 374.6
+   }
+  ],
+  "1703602": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 8.1
+   }
+  ],
+  "1703701": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 23
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 317.1
+   }
+  ],
+  "1703826": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 6.5
+   }
+  ],
+  "1703842": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 62
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1039.6
+   }
+  ],
+  "1703867": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 11
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 88.3
+   }
+  ],
+  "1703909": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 11
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 131.1
+   }
+  ],
+  "1704105": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 73
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 2818.2
+   }
+  ],
+  "1704600": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 15
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 205.0
+   }
+  ],
+  "1705102": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 45
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 636.3
+   }
+  ],
+  "1705508": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 3.1
+   }
+  ],
+  "1705607": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 66
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 2250.9
+   }
+  ],
+  "1706001": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 46
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 679.5
+   }
+  ],
+  "1706100": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 30
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 271.4
+   }
+  ],
+  "1706258": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 22
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 395.3
+   }
+  ],
+  "1706506": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 55
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1049.7
+   }
+  ],
+  "1707009": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 42
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1614.0
+   }
+  ],
+  "1707108": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 59
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 645.6
+   }
+  ],
+  "1707207": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 85
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1292.8
+   }
+  ],
+  "1707306": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 66
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1040.4
+   }
+  ],
+  "1707553": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 15.1
+   }
+  ],
+  "1707652": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 28
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 403.4
+   }
+  ],
+  "1707702": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 65
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1144.6
+   }
+  ],
+  "1708205": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 115
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1476.3
+   }
+  ],
+  "1708254": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 78.5
+   }
+  ],
+  "1708304": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 78
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1025.3
+   }
+  ],
+  "1709005": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 118
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 3185.9
+   }
+  ],
+  "1709302": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 41
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 337.0
+   }
+  ],
+  "1709500": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 14
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 114.2
+   }
+  ],
+  "1709807": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 205.9
+   }
+  ],
+  "1710508": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 95
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1603.1
+   }
+  ],
+  "1710706": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 10
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 64.9
+   }
+  ],
+  "1710904": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 40
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 610.7
+   }
+  ],
+  "1711100": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 23.6
+   }
+  ],
+  "1711506": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 54
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 668.5
+   }
+  ],
+  "1711803": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 21.8
+   }
+  ],
+  "1711902": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 59
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 563.9
+   }
+  ],
+  "1711951": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 25
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 340.5
+   }
+  ],
+  "1712009": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 3.5
+   }
+  ],
+  "1712157": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 9
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 73.3
+   }
+  ],
+  "1712405": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 91
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 4790.4
+   }
+  ],
+  "1712454": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 34.8
+   }
+  ],
+  "1712504": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 33
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 358.0
+   }
+  ],
+  "1712702": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 27
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 2009.0
+   }
+  ],
+  "1712801": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 15.8
+   }
+  ],
+  "1713205": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 33
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 407.3
+   }
+  ],
+  "1713304": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 15
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 131.7
+   }
+  ],
+  "1713601": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 91
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1854.4
+   }
+  ],
+  "1713700": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 12
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 109.9
+   }
+  ],
+  "1713809": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 31
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 359.7
+   }
+  ],
+  "1713957": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 12.8
+   }
+  ],
+  "1714203": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 98
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 3012.4
+   }
+  ],
+  "1714302": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 25.9
+   }
+  ],
+  "1714880": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 31
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 368.7
+   }
+  ],
+  "1715002": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 122.4
+   }
+  ],
+  "1715101": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 48
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1582.5
+   }
+  ],
+  "1715150": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 41.1
+   }
+  ],
+  "1715259": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 25
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 6094.3
+   }
+  ],
+  "1715507": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 3.1
+   }
+  ],
+  "1715705": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 79
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1358.9
+   }
+  ],
+  "1715754": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 32
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 413.2
+   }
+  ],
+  "1716109": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 22
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 167.8
+   }
+  ],
+  "1716208": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 393
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 12891.9
+   }
+  ],
+  "1716307": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 42.6
+   }
+  ],
+  "1716505": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 39
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 423.4
+   }
+  ],
+  "1716604": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 88
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1283.9
+   }
+  ],
+  "1716653": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 29.9
+   }
+  ],
+  "1716703": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 8
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 46.0
+   }
+  ],
+  "1717008": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 42
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 279.5
+   }
+  ],
+  "1717206": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 22.3
+   }
+  ],
+  "1717503": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 82
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1817.3
+   }
+  ],
+  "1717800": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 47
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 640.7
+   }
+  ],
+  "1717909": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 141
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 5560.3
+   }
+  ],
+  "1718006": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 8
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 193.3
+   }
+  ],
+  "1718204": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 56
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 659.2
+   }
+  ],
+  "1718303": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 18.7
+   }
+  ],
+  "1718402": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 175.9
+   }
+  ],
+  "1718451": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 35.4
+   }
+  ],
+  "1718501": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 54
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 944.4
+   }
+  ],
+  "1718659": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 79.7
+   }
+  ],
+  "1718709": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 59
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 2091.6
+   }
+  ],
+  "1718758": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 164
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 5926.5
+   }
+  ],
+  "1718808": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 18.1
+   }
+  ],
+  "1718840": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 45
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 951.9
+   }
+  ],
+  "1718865": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 23.5
+   }
+  ],
+  "1718881": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 64
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1657.1
+   }
+  ],
+  "1718899": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 109
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 2366.7
+   }
+  ],
+  "1718907": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 25
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 548.6
+   }
+  ],
+  "1719004": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 23
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 242.9
+   }
+  ],
+  "1720002": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 5.8
+   }
+  ],
+  "1720101": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 24
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 191.7
+   }
+  ],
+  "1720150": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 31
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 2238.0
+   }
+  ],
+  "1720200": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 41.4
+   }
+  ],
+  "1720259": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 42
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1579.6
+   }
+  ],
+  "1720499": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 76
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1461.2
+   }
+  ],
+  "1720655": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 17
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 135.6
+   }
+  ],
+  "1720804": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 3.7
+   }
+  ],
+  "1720853": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 8
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 100.7
+   }
+  ],
+  "1720903": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 78
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 1549.1
+   }
+  ],
+  "1720937": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 24
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 916.9
+   }
+  ],
+  "1720978": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 22
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 241.6
+   }
+  ],
+  "1721000": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 46
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 407.6
+   }
+  ],
+  "1721109": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 28
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 430.2
+   }
+  ],
+  "1721257": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 12
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 120.8
+   }
+  ],
+  "1721307": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 34
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 907.4
+   }
+  ],
+  "1722081": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 66
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 2027.4
+   }
+  ],
+  "1722107": [
+   {
+    "rotulo": "Avisos em 12 meses",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Área somada dos avisos",
+    "unidade": "ha",
+    "valor": 14.6
+   }
+  ]
+ },
+ "nome": "INPE DETER",
+ "pagina": "https://terrabrasilis.dpi.inpe.br/",
+ "situacao": "lida",
+ "titulo": "Avisos de desmatamento (DETER)",
+ "validade_dias": 45,
+ "vazio": "Sem aviso deste município no período, nas bases do Cerrado e da Amazônia."
+}

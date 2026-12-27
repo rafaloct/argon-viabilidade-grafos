@@ -208,7 +208,26 @@ def test_preco_da_regiao_vem_antes_da_media_do_estado():
     assert produto(palmas, "soja")["praca"] == "Média do Tocantins" and produto(palmas, "soja")["valor"] == 2.05
     assert produto(porto, "milho")["valor"] == 0.92, "varejo não entra"
     assert produto(porto, "boi") is None, "preço zero é ausência"
-    assert produto(porto, "leite")["unidade"] == "litro" and produto(porto, "leite")["aviso"]
+    assert produto(porto, "leite")["unidade"] == "litro"
+
+
+def test_nota_do_preco_acompanha_a_unidade_mostrada():
+    """Preço por arroba ou litro não pode vir com a nota do preço por quilo, e vice-versa."""
+    dados = arquivos()
+    dados["PrecosMensalRegiaoImediata.txt"] += b"\n" + regiao("4193", valor="375.25", unidade="15 kg", kg="25,02").encode("latin-1")
+    dados["PrecosMensalUF.txt"] += f"\nX;Y;4193;TO;NO;2026;10;{PRODUTOR};25,08\nX;Y;6542;TO;NO;2026;11;{PRODUTOR};2,32".encode("latin-1")
+    conab.atualizar(cliente(dados))
+    porto, palmas = conab.consultar(PORTO, HOJE), conab.consultar(PALMAS, HOJE)
+    vistos = {(m, g): (produto(d, g)["unidade"], produto(d, g)["aviso"])
+              for m, d in (("região", porto), ("estado", palmas)) for g in ("boi", "leite")}
+    assert vistos["região", "boi"] == ("arroba de 15 kg", "é o preço da arroba, não o da carne desossada.")
+    assert vistos["região", "leite"] == ("litro", "")
+    assert vistos["estado", "boi"][0] == vistos["estado", "leite"][0] == "quilo"
+    assert "por quilo" in vistos["estado", "boi"][1] and "por quilo" in vistos["estado", "leite"][1]
+    # No simulador o preço é sempre por quilo, qualquer que seja a praça.
+    for d in (porto, palmas):
+        assert all("por quilo" in produto(d, g, "sugestoes")["aviso"] for g in ("boi", "leite"))
+        assert produto(d, "soja", "sugestoes")["aviso"] == ""
 
 
 def test_regiao_atrasada_cede_para_a_media_do_estado_e_dado_velho_some():
