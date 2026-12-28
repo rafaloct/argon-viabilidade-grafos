@@ -81,8 +81,13 @@ PLAIN_LANGUAGE_MAP: Dict[str, PlainTerm] = {
     ),
     "EBITDA": PlainTerm(
         termo="EBITDA (LAJIDA)",
-        rotulo="caixa gerado pela operação",
+        rotulo="resultado antes do desgaste das máquinas",
         tooltip="O dinheiro que a operação gera por ano antes de pagar banco, imposto de renda e o desgaste das máquinas.",
+    ),
+    "EBIT": PlainTerm(
+        termo="EBIT (LAJIR)",
+        rotulo="resultado da operação",
+        tooltip="O que a operação deixa por ano antes de pagar banco e imposto de renda, já descontado o desgaste das máquinas.",
     ),
     "TMA": PlainTerm(
         termo="Taxa Mínima de Atratividade (TMA)",

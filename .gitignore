@@ -13,6 +13,14 @@ venv/
 backend-java/target/
 backend-java/.jqwik-database/
 
+# Flutter local build/pub artifacts
+apps/desenvolve_to_flutter/.dart_tool/
+apps/desenvolve_to_flutter/.flutter-plugins*
+apps/desenvolve_to_flutter/build/
+apps/desenvolve_to_flutter/pubspec.lock
+apps/desenvolve_to_flutter/android/local.properties
+apps/desenvolve_to_flutter/android/app/src/main/java/
+
 # Segredos locais do Obsidian Vault (NUNCA commitar)
 obsidian-vault/Segredos e acessos.md
 obsidian-vault/*Segredos*

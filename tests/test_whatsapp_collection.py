@@ -256,7 +256,7 @@ def test_resolve_forcado_postgrest_sem_probe_fecha(client, monkeypatch):
 # Endpoint — abertura via missing-inputs
 # ---------------------------------------------------------------------------
 
-def test_missing_inputs_abre_sessao_com_blocos(client, monkeypatch):
+def test_missing_inputs_abre_sessao_com_blocos(client, auth_ok, monkeypatch):
     fake = FakeSupabase()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
 
@@ -282,7 +282,7 @@ def test_missing_inputs_abre_sessao_com_blocos(client, monkeypatch):
     assert col["flow"]["telas_total"] == 2
 
 
-def test_missing_inputs_sem_phone_nao_abre_sessao(client, monkeypatch):
+def test_missing_inputs_sem_phone_nao_abre_sessao(client, auth_ok, monkeypatch):
     fake = FakeSupabase()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
     res = client.post("/projects/missing-inputs", json={"project_id": PROJECT_ID})
@@ -290,7 +290,7 @@ def test_missing_inputs_sem_phone_nao_abre_sessao(client, monkeypatch):
     assert res.json()["collection"] is None
 
 
-def test_missing_inputs_notify_payload_leva_collection(client, monkeypatch):
+def test_missing_inputs_notify_payload_leva_collection(client, auth_ok, monkeypatch):
     import httpx
 
     monkeypatch.setenv("N8N_MISSING_INPUTS_WEBHOOK", "https://n8n.example.com/wh")
@@ -437,7 +437,7 @@ def test_inbound_completa_sessao_e_projeto(client, monkeypatch):
     assert patch["status"] == "INPUTS_COMPLETE"
 
 
-def test_session_get_e_404(client, monkeypatch):
+def test_session_get_e_404(client, auth_ok, monkeypatch):
     fake = FakeSupabase()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
     res = client.post("/projects/missing-inputs", json={
@@ -451,7 +451,7 @@ def test_session_get_e_404(client, monkeypatch):
     assert nf.status_code == 404
 
 
-def test_reengagement_due_claim_e_teto(client, monkeypatch):
+def test_reengagement_due_claim_e_teto(client, auth_ok, monkeypatch):
     fake = FakeSupabase()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
     res = client.post("/projects/missing-inputs", json={
@@ -489,7 +489,7 @@ def test_endpoints_protegidos_por_collect_token(client, monkeypatch):
 # ACEITE — E2E: menos mensagens por sessão que o fluxo legado
 # ---------------------------------------------------------------------------
 
-def test_e2e_menos_mensagens_por_sessao(client, monkeypatch):
+def test_e2e_menos_mensagens_por_sessao(client, auth_ok, monkeypatch):
     """Simula a sessão completa: abertura → 2 inbounds com progresso +
     1 reenvio duplicado + 1 anexo sem vínculo.
 

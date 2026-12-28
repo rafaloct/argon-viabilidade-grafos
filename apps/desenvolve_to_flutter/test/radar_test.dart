@@ -310,11 +310,15 @@ void main() {
       );
 
       await ficha('Ponte');
-      expect(find.text('Impedida'), findsOneWidget);
+      // O impedimento vem antes do autor, do título e do valor.
+      final aviso = find.text('Impedida: Faltou o plano de trabalho');
+      expect(aviso, findsOneWidget);
+      expect(find.textContaining('Próxima ação: '), findsOneWidget);
       expect(
-        find.text('Por que está impedida: Faltou o plano de trabalho'),
-        findsOneWidget,
+        t.getTopLeft(aviso).dy,
+        lessThan(t.getTopLeft(find.text('Ponte').first).dy),
       );
+      expect(find.text('Definir responsável e prazo'), findsOneWidget);
       expect(find.text('Só quem já foi indicado: Almas.'), findsOneWidget);
 
       await ficha('Escola');
@@ -380,7 +384,7 @@ void main() {
     }
 
     await _radar(t, 360, q: {'lista': 'municipios'}, ler: ler);
-    await t.tap(find.text('Filtros'));
+    await t.tap(find.text('Mais filtros'));
     await t.pumpAndSettle();
     await t.tap(find.text('Todas as regiões'));
     await t.pumpAndSettle();
@@ -463,7 +467,7 @@ void main() {
       },
       'doe_to': {'status': 'falha', 'itens': 0},
     });
-    expect(linha, contains('Transferegov: 116 itens, 26/12/2026'));
+    expect(linha, contains('Transferegov: 116 itens, 26/12/2026 às 14:07'));
     expect(linha, contains('Diário Oficial do Estado: fonte indisponível'));
     expect(linha, isNot(contains('0 itens')));
   });

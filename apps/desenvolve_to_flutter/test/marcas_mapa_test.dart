@@ -3,7 +3,6 @@ import 'package:desenvolve_to_triovia/analises/investimento.dart';
 import 'package:desenvolve_to_triovia/analises/marcas_mapa.dart';
 import 'package:desenvolve_to_triovia/analises/parlamentares.dart';
 import 'package:desenvolve_to_triovia/analises/mapa_to.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -92,35 +91,34 @@ void main() {
   });
 
   for (final largura in [360.0, 1100.0]) {
-    testWidgets('grupo abre, foto aparece e Escape recolhe em $largura', (
+    testWidgets('número por município, sem rosto nem inicial, em $largura', (
       t,
     ) async {
       final s = t.ensureSemantics();
       final tocados = await _abrir(t, largura);
-      final grupo = find.bySemanticsLabel(RegExp('^Grupo de .*Almas'));
-      if (grupo.evaluate().isEmpty) {
+      final almas = find.bySemanticsLabel(RegExp('^Almas: '));
+      if (almas.evaluate().isEmpty) {
         // No celular os dois municípios vizinhos vêm juntos: aproxima antes.
-        await t.tap(find.bySemanticsLabel(RegExp('^Grupo de .*2 municípios')));
+        await t.tap(find.bySemanticsLabel(RegExp('^2 municípios: 4 emendas')));
         await t.pumpAndSettle();
         expect(find.text('Voltar para o mapa inteiro'), findsOneWidget);
       }
-      await t.tap(grupo);
-      await t.pumpAndSettle();
-      final foto = find.bySemanticsLabel(
-        RegExp(r'^Tiago Dimas, .*, Almas: R\$ 1\.500,00 em 2 emendas'),
+      expect(
+        find.bySemanticsLabel(
+          RegExp(
+            r'^Almas: 3 emendas de 2 autores, R\$ 1\.800,00\. Abrir a ficha',
+          ),
+        ),
+        findsOneWidget,
       );
-      expect(foto, findsOneWidget);
-      expect(find.byType(Image), findsOneWidget);
-      expect(find.text('EF'), findsOneWidget);
-      // O primeiro da roda recebe o foco e mostra a dica.
-      expect(find.text('Tiago Dimas'), findsOneWidget);
+      expect(find.byType(Image), findsNothing);
+      expect(find.text('EF'), findsNothing);
+      expect(find.text('3'), findsOneWidget);
       await expectLater(t, meetsGuideline(androidTapTargetGuideline));
       await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
-      await t.sendKeyEvent(LogicalKeyboardKey.enter);
-      expect(tocados, ['Almas']);
-      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.tap(almas);
       await t.pumpAndSettle();
-      expect(foto, findsNothing);
+      expect(tocados, ['Almas']);
       expect(t.takeException(), isNull);
       s.dispose();
     });

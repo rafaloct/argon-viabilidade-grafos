@@ -33,6 +33,8 @@ GitLab, e não a junção com a base: antes de mesclar, o PR precisa ter a `main
 - **Permissões:** `contents: read` por job. Actions fixadas por SHA.
 - **Forks:** `pull_request` comum, sem segredo. `pull_request_target` é proibido.
 - **Artefatos:** nenhum no `ci.yml`, porque qualquer pessoa poderia baixar.
+- Download do código parado por 30 segundos é abandonado e tentado de novo pelo próprio
+  `actions/checkout` (`GIT_HTTP_LOW_SPEED_*`). Antes, travava o job até o tempo limite.
 
 ## O que o arquivo não resolve
 

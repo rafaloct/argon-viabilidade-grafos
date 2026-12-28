@@ -19,6 +19,8 @@ import httpx
 
 logger = logging.getLogger(__name__)
 
+COPIAS: list["CopiaLocal"] = []   # toda fonte com cópia entra aqui sozinha
+
 
 class CopiaLocal:
     def __init__(self, *, nome: str, var_ativa: str, var_caminho: str, arquivo: str,
@@ -28,6 +30,7 @@ class CopiaLocal:
         self._trava = threading.Lock()
         self.coletando = False
         self.falhou_em: Optional[float] = None
+        COPIAS.append(self)
 
     def ativa(self) -> bool:
         return os.environ.get(self.var_ativa, "").strip().lower() in {"1", "true", "yes", "on"}
@@ -61,7 +64,9 @@ class CopiaLocal:
             return True
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError) as exc:
             self.falhou_em = time.time()
-            logger.warning("%s: coleta falhou (%s)", self.nome, type(exc).__name__)
+            motivo = (f"HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError)
+                      else type(exc).__name__)
+            logger.warning("%s: coleta falhou (%s)", self.nome, motivo)
             return False
         finally:
             self.coletando = False

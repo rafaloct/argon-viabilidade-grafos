@@ -1,10 +1,48 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Memorial com hash: o cabeçalho mostra o desenho da cadeia do projeto, com o produto e o VPL. O texto do memorial e o hash não mudaram.
+- Número com ponto de milhar e sem centavos (18.000) é lido como dezoito mil. Antes, virava 18. Quando o número tem ponto e não tem vírgula, o campo mostra como ele foi lido ("Lido como 18.000.").
+- Os passos (Dados, Análises, Memorial) ficam no topo da tela ao rolar, e o destaque acompanha a seção que está sendo lida.
+- Abertura: aviso de carregamento no lugar da tela em branco, e o motor gráfico (2 MB) não é baixado de novo a cada publicação.
+- Planilha Excel: com a opção "CSLL no caixa", o fluxo de caixa mostra a CSLL provisionada, e as linhas somam até o total.
+- Radar e PDF não esperam mais a coleta diária das oportunidades: a lista anterior aparece na hora, e a nova entra quando fica pronta. Antes, a primeira visita depois do vencimento esperava mais de um minuto.
+- PDF do Projeto Definitivo: nota explicando por que os juros do cronograma anual e do demonstrativo mensal somam valores diferentes. O cálculo não mudou.
+- PDF do Projeto Definitivo: todos os totais em negrito, e o cabeçalho se repete quando a tabela continua na página seguinte.
+- Tela inicial centralizada em telas largas. Antes, acima de 1200 px, a página ficava encostada à esquerda.
+- PDF do Projeto Definitivo: dívida, solvência e TIR por horizonte em tabelas com cabeçalho. Antes, o "R$" ficava numa linha e o valor na de baixo.
+- PDF do Projeto Definitivo: o fluxo de caixa mostra todas as linhas, e o imposto pago aparece antes do total. Antes, vinha depois e parecia descontado duas vezes. Na versão em tela, os anos vão de 1 a 6, como no resto do documento.
+- PDF do Projeto Definitivo: a tabela de capital de giro mostra os anos e todas as parcelas, que agora somam até o total.
+- Planilha Excel: as colunas têm a largura dos números. Antes, valores como a receita bruta da DRE apareciam como `###`.
+- Tela da equipe: "Versões anteriores do projeto", no atendimento, mostra o VPL de cada versão, quem trocou, quando e o que mudou. O botão "Restaurar" volta aos números guardados e guarda antes os que estavam valendo.
+- Tela da equipe: botão "Atualizar este projeto", que troca os números de um projeto salvo e guarda a versão anterior.
+- Tela da equipe: calcular não salva mais. O botão "Salvar projeto", junto do resultado, guarda os números quando a pessoa decide; antes, cada cálculo criava um projeto novo.
+- Documentos, validades e prazos usam a data de Brasília. Antes, o que era gerado depois das 21h saía com a data do dia seguinte.
+- PDF da Carta Consulta e do Projeto Definitivo: números no padrão brasileiro (2.227.000,00) e textos com acento. Nenhum valor mudou.
+- DRE da tela, da tela da equipe e dos documentos: as linhas agora somam até o lucro líquido. Depreciação e juros, que já estavam no custo e nas despesas, saíram da conta e foram para um quadro de conferência. O que era chamado de EBITDA era EBIT e passou a ter o nome certo; o EBITDA aparece à parte. Nenhum valor nem o ICSD mudou.
+- Preços da CONAB: quando a busca falha, o sistema tenta de novo em 1, 5, 15 e 30 minutos. Antes, uma falha logo depois de uma publicação deixava a tela sem os preços por 6 horas.
+- Ficha do município e preços da CONAB: desenho da cadeia ao lado do nome. O crédito rural mostra quanto cada cadeia da vocação representa do total; bovinos aparecem em uma linha só, porque o Banco Central não separa corte e leite. No simulador, a CONAB mostra insumo e produto lado a lado quando os dois são da mesma cadeia.
+- Tela da equipe: a busca das compras do PNCP insiste quando uma página falha e, se desistir, tenta de novo em 10 minutos. Antes, uma página com erro deixava a lista vazia por uma hora.
+- Tela da equipe: calcular continua aberto, mas só salva o projeto com o login da equipe. Sem login ou com a sessão vencida, o resultado aparece e um aviso diz que não foi salvo. Quem salva passa a ter acesso ao projeto.
+- "Seu projeto fica de pé?": os três passos do alto viraram botões e levam à parte certa da tela. Depois de calcular, o passo atual é "Análises"; antes pulava direto para o memorial.
+- Mapa: escolher "Valor" ou "Quantidade" em Procurar ou Diário pinta com todas as emendas da base, e a legenda diz isso. Antes o mapa ficava todo cinza.
+- "De onde vêm os dados" agora agrupa as fontes pela pergunta que ajudam a responder e mostra também as que estão prontas e desligadas. Buscar o nome de uma fonte explica por que a lista está vazia.
+- Ficha do município: abre com três respostas. A prefeitura pode tomar crédito com garantia da União, tem trava agora e o que está aberto. Fonte desligada é dita como tal e nunca vira sim, não ou zero.
+- Linhas do FNO e do Plano Safra dizem de onde é o valor: Região Norte ou Brasil, sem parte do Tocantins publicada. Valor sem fonte que confirme aparece como "a confirmar" e sai da soma.
+- Celular: a ficha do município e a da oportunidade abrem com a folha no alto, e a resposta aparece sem rolar. O mapa continua embaixo, ao baixar a folha.
+- Mapa: os rostos e as iniciais dos autores saíram do território. O marcador agora é o número de emendas do município; quem indicou continua na lista e na ficha.
+- Emenda impedida: o aviso, com motivo e próxima ação, vem antes de tudo na folha da emenda e na ficha do município, e a linha traz "Impedida" escrito.
+- Ficha do município: a lista de emendas mostra a fonte e a data da leitura.
+- Mapa: uma fonte oficial ligada pode ser a cor dos municípios, com faixas em número, total, origem e a mesma informação em lista. O link guarda a escolha. Sem fonte ligada, nada muda.
+- Ficha do município: as fontes oficiais ligadas aparecem uma por linha, agrupadas por assunto, com número, origem e data. O detalhe abre ao toque e diz o que o dado não prova. Desligadas, nada muda.
+- Radar, uso diário: título escrito pelo filtro, com parte da base e hora da leitura; filtros de quem, prazo, valor e situação sempre à vista; mapa que responde à pergunta, com rosto só de autor de emenda da lista; resumo do recorte em uma folha; emenda impedida com próxima ação, responsável e prazo; títulos salvos. Responsável, prazo e títulos ficam só no aparelho.
+- Radar: a hora de leitura de cada fonte agora é a de Brasília, como no topo da tela. Antes saía três horas adiantada.
 - Radar: programa vencido sai da lista na virada do dia; fonte que falha é relida em 30 minutos, sem esperar a leitura diária.
 - Radar: Portal da Transparência fora do ar aparece como falha, não mais como "0 itens"; visitas ao mesmo tempo não disparam mais várias leituras das fontes.
 - Ficha do município: saem os preços fixos antigos com o nome da CONAB. O que é da CONAB vem só do arquivo oficial, na seção dela.
+- Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. A tela avisa que é uso interno e que falta a resposta da CONAB sobre a licença. Ligado em produção em 27/12/2026, por decisão do Rafael.
 - Preço pago ao produtor, custo de produção e safra da CONAB na ficha do município e, no simulador, como referência opcional: mostra praça, mês e unidade, só entra no campo quando a pessoa aceita e pode ser desfeito. A tela avisa que é uso interno e que falta a resposta da CONAB sobre a licença. Desligado até decisão.
+- Tela da equipe: ao abrir uma compra pública, aparecem os itens, os arquivos do edital e, se houver, resultados, contratos e termos. Nome de pessoa física não é mostrado. Desligado por padrão, junto com as compras.
 - Tela da equipe: compras públicas do Tocantins que ainda recebem proposta, lidas do PNCP, no Radar e na ficha do município. Desligada por padrão.
 - Tela da equipe: camada de obras ligadas à CODEVASF, lidas do Obrasgov.br, com lista e ficha. Desligada por padrão.
 - Porto Nacional: código IBGE corrigido (1718204). As referências do PNCP passam a aparecer na ficha do município.
@@ -12,8 +50,11 @@
 - Radar: camadas do mapa em um painel (cor, força da cor, autores ligados ou não) e tabela ordenável em telas largas.
 - Radar: fonte, data de referência e data de leitura em cada seção; página "De onde vêm os dados" com o estado de cada fonte, inclusive as que ainda não existem no app.
 - Ficha do município: crédito rural com ano, área, produtos e hora da leitura; preços do PNCP marcados como valor gravado. Uma fonte fora não derruba a ficha.
+- Ficha e tabela de municípios: nota CAPAG do Tesouro para as contas da prefeitura, com data-base, definição e limite. Desligada por padrão.
+- Ficha do município: crédito rural com ano, área, produtos e hora da leitura; preços da CONAB e do PNCP marcados como valor gravado. Uma fonte fora não derruba a ficha.
 - "E se…?" mostra controles e resultado lado a lado em telas largas.
 - Radar: programas do Transferegov que recebem propostas do Tocantins, com o dia final oficial; os prazos mais próximos aparecem primeiro.
+- Ficha do município: convênios e contratos de repasse da prefeitura no Transferegov, com situação, valor e pagamento. Desligado por padrão.
 - Radar: o endereço guarda a tela e pode ser compartilhado; busca única por município, programa, órgão e autor; ficha do município com trilha; prazos em 7, 30 e 60 dias; salvos só no aparelho; metodologia e limites.
 - Radar: mapa de investimento por município (valor ou quantidade de emendas) com lista ordenável, e autoria da emenda com foto oficial da Câmara ou iniciais.
 - Radar de Oportunidades começa pela conclusão: três números com definição e data-base, três passos, cartões com quem pode, valor, prazo e fonte, siglas traduzidas e lista de municípios com a mesma informação do mapa. O filtro de região passa a valer também para as oportunidades.
@@ -23,6 +64,10 @@
 - Tela inicial com a identidade da interface anterior (Capim Dourado /
   Jalapão): barra do governo, trançado, tipografia, passos e cartões.
 - "Acesso da equipe" abre direto no login.
+- Teste de paridade antigo × Flutter do mapa de dependências: blocos,
+  tipos e linhagem ("Explique este número") de cada KPI terminal batem com
+  o `upstream_subgraph` do motor antigo (`test/grafo_paridade_test.dart`,
+  `tests/test_flutter_grafo_paridade.py`).
 - Exportação do memorial de viabilidade em JSON estruturado e CSV
   ano a ano, determinística e testada, com o mesmo SHA-256 do memorial.
 - Estado/retomada atualizado: PR #131 mesclado, release v0.1.0, repo

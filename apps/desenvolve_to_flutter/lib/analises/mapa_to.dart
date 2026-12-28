@@ -105,6 +105,7 @@ const _coresPndr = {
 
 /// As camadas oferecidas: valor e quantidade são duas medidas do investimento.
 const camadasBarra = [
+  ('Da pergunta', '', ''),
   ('Valor', 'investimento', 'valor'),
   ('Quantidade', 'investimento', 'quantidade'),
   ('Oportunidades', 'oportunidades', ''),
@@ -114,7 +115,12 @@ const camadasBarra = [
 ];
 
 class PinturaMapa {
-  const PinturaMapa(this.cores, this.legenda, this.explicacao);
+  const PinturaMapa(
+    this.cores,
+    this.legenda,
+    this.explicacao, {
+    this.nota = '',
+  });
 
   factory PinturaMapa.camada({
     required String camada,
@@ -122,11 +128,28 @@ class PinturaMapa {
     required List<Map<String, dynamic>> municipios,
     required Map<String, int> contagem,
     required Investimento inv,
+    int noEstado = 0,
+    Set<String>? nomes,
+    bool daBase = false,
   }) {
+    // Da pergunta: quem ela alcança, contando o que vale no estado todo.
+    int alcance(Map<String, dynamic> m) {
+      final k = semAcento(m['nome']);
+      return nomes != null && !nomes.contains(k)
+          ? 0
+          : noEstado + (contagem[k] ?? 0);
+    }
+
     Color cor(Map<String, dynamic> m) {
       final parcial = m['dados_parciais'] == true;
       return switch (camada) {
         'investimento' => Luz.faixas[inv.faixa(m['nome'], porValor: porValor)],
+        'alcance' =>
+          alcance(m) == 0
+              ? Luz.semRegistro
+              : (contagem[semAcento(m['nome'])] ?? 0) == 0
+              ? Luz.faixas[2]
+              : Luz.faixas[4],
         'regioes' => coresRegiao[m['regiao']] ?? Luz.semRegistro,
         'pndr' =>
           parcial
@@ -162,6 +185,11 @@ class PinturaMapa {
               cor,
             ),
         ],
+        'alcance' => [
+          ('Nada da lista vale aqui', Luz.semRegistro),
+          ('Vale por ser do estado todo', Luz.faixas[2]),
+          ('Cita o município', Luz.faixas[4]),
+        ],
         'regioes' => [for (final e in coresRegiao.entries) (e.key, e.value)],
         'pndr' => [
           for (final e in _coresPndr.entries) (e.key, e.value),
@@ -181,9 +209,14 @@ class PinturaMapa {
       },
       switch (camada) {
         'investimento' =>
-          porValor
-              ? 'Cor: valor das emendas registradas para o município.'
-              : 'Cor: quantas emendas a base registra para o município.',
+          daBase
+              ? '${porValor ? 'Cor: valor das emendas em cada município.' : 'Cor: quantas emendas cada município tem.'} '
+                    'Conta todas as emendas da base, sem os filtros, porque '
+                    'esta lista não tem emendas.'
+              : porValor
+              ? 'Cor: valor das emendas da lista em cada município.'
+              : 'Cor: quantas emendas da lista cada município tem.',
+        'alcance' => 'Cor: onde vale o que está na lista.',
         'regioes' => 'Cor: região de planejamento do estado.',
         'pndr' =>
           'Cor: classe na Política Nacional de Desenvolvimento Regional '
@@ -192,9 +225,10 @@ class PinturaMapa {
           'Cor: prioridade no Fundo Constitucional de Financiamento do Norte '
               '(FNO).',
         _ =>
-          'Cor: quantas oportunidades citam o município, em qualquer situação. '
+          'Cor: quantas oportunidades da lista citam o município. '
               'As que valem para todo o Tocantins não entram.',
       },
+      nota: daBase && camada == 'investimento' ? 'Emendas de toda a base' : '',
     );
   }
 
@@ -202,6 +236,9 @@ class PinturaMapa {
   final Map<String, Color> cores;
   final List<(String, Color)> legenda;
   final String explicacao;
+
+  /// O que a régua precisa dizer junto das cores.
+  final String nota;
 }
 
 class MapaTocantins extends StatefulWidget {
@@ -381,7 +418,7 @@ class _MapaTocantinsState extends State<MapaTocantins> {
                 return visivel.contains(p) ? p : null;
               },
               limites: util,
-              aoAbrir: (p) => widget.aoTocar(p.municipio),
+              aoAbrir: widget.aoTocar,
               aoAproximar: (m) => setState(() => _perto = m),
             ),
           ),
@@ -456,18 +493,26 @@ class _TerritorioPainter extends CustomPainter {
 /// Régua de cor com os dois extremos escritos; a legenda completa fica no
 /// painel, em texto.
 class ReguaLuz extends StatelessWidget {
-  const ReguaLuz(this.legenda, {super.key});
+  const ReguaLuz(this.legenda, {super.key, this.nota = ''});
 
   final List<(String, Color)> legenda;
+  final String nota;
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Legenda das cores: ${legenda.map((l) => l.$1).join('; ')}',
+    label:
+        'Legenda das cores: '
+        '${[if (nota.isNotEmpty) nota, ...legenda.map((l) => l.$1)].join('; ')}',
     excludeSemantics: true,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (nota.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Text(nota, style: rotulo(cor: Cerrado.textoApagado)),
+          ),
         Row(
           children: [
             for (final (_, cor) in legenda)
@@ -490,20 +535,32 @@ class ReguaLuz extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Text(
-                _curto(legenda.first.$1),
-                style: rotulo(cor: Cerrado.textoApagado),
+            // Faixas curtas cabem todas; as longas ficam nos extremos.
+            if (legenda.length <= 5 &&
+                legenda.every((l) => _curto(l.$1).length <= 13))
+              for (final (nome, _) in legenda)
+                Expanded(
+                  child: Text(
+                    _curto(nome),
+                    style: rotulo(cor: Cerrado.textoApagado),
+                  ),
+                )
+            else ...[
+              Expanded(
+                child: Text(
+                  _curto(legenda.first.$1),
+                  style: rotulo(cor: Cerrado.textoApagado),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                _curto(legenda.last.$1),
-                textAlign: TextAlign.right,
-                style: rotulo(cor: Cerrado.textoApagado),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  _curto(legenda.last.$1),
+                  textAlign: TextAlign.right,
+                  style: rotulo(cor: Cerrado.textoApagado),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ],
@@ -517,8 +574,8 @@ class ReguaLuz extends StatelessWidget {
       .replaceFirst(' milhões', ' mi');
 }
 
-/// Cor dos municípios, força dela e autores ligados ou não. A ordem é fixa:
-/// cor embaixo, divisa no meio e autores por cima.
+/// Cor dos municípios, força dela e números ligados ou não. A ordem é fixa:
+/// cor embaixo, divisa no meio e números por cima.
 class SeletorCamadas extends StatelessWidget {
   const SeletorCamadas({
     super.key,
@@ -529,6 +586,10 @@ class SeletorCamadas extends StatelessWidget {
     required this.autores,
     required this.aoAutores,
     required this.aoFontes,
+    this.fontes = const [],
+    this.fonteAtiva = '',
+    this.aoFonte,
+    this.detalhe,
   });
 
   /// Posição em [camadasBarra]; -1 é sem cor.
@@ -540,6 +601,14 @@ class SeletorCamadas extends StatelessWidget {
   final ValueChanged<bool> aoAutores;
   final VoidCallback aoFontes;
 
+  /// Fontes oficiais ligadas que pintam o mapa: id e título.
+  final List<({String id, String titulo})> fontes;
+  final String fonteAtiva;
+  final ValueChanged<String>? aoFonte;
+
+  /// Números da fonte escolhida, em texto.
+  final Widget? detalhe;
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -550,8 +619,15 @@ class SeletorCamadas extends StatelessWidget {
         for (final (i, c) in camadasBarra.indexed) (i, _longo[c.$1] ?? c.$1),
         (-1, 'Sem cor'),
       ])
-        _opcao(i, nome),
-      if (ativa >= 0) ...[
+        _opcao(nome, i == ativa && fonteAtiva.isEmpty, () => aoEscolher(i)),
+      if (fontes.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Text('Fontes oficiais', style: rotulo()),
+        for (final f in fontes)
+          _opcao(f.titulo, f.id == fonteAtiva, () => aoFonte?.call(f.id)),
+      ],
+      ?detalhe,
+      if (ativa >= 0 || fonteAtiva.isNotEmpty) ...[
         const SizedBox(height: 6),
         Row(
           children: [
@@ -579,7 +655,7 @@ class SeletorCamadas extends StatelessWidget {
           borderRadius: Raio.m,
           child: Row(
             children: [
-              Expanded(child: _nome('Autores das emendas')),
+              Expanded(child: _nome('Números no mapa')),
               Switch(
                 value: autores,
                 onChanged: aoAutores,
@@ -591,7 +667,7 @@ class SeletorCamadas extends StatelessWidget {
         ),
       ),
       Text(
-        'Uma cor por vez. Os autores ficam sempre por cima.',
+        'Uma cor por vez. Os números ficam sempre por cima.',
         style: sans(13, altura: 1.5),
       ),
       const SizedBox(height: 10),
@@ -599,10 +675,17 @@ class SeletorCamadas extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _nome('Obras, desmatamento, queimadas e água'),
+            _nome(
+              fontes.isEmpty
+                  ? 'Obras, desmatamento, queimadas e água'
+                  : 'Obras, uso da terra e água',
+            ),
             Text(
-              'Estas camadas ainda não existem no app: o Radar não lê '
-              'Obrasgov, MapBiomas, INPE nem ANA.',
+              fontes.isEmpty
+                  ? 'Estas camadas ainda não existem no app: o Radar não lê '
+                        'Obrasgov, MapBiomas, INPE nem ANA.'
+                  : 'Estas camadas ainda não existem no app: o Radar não lê '
+                        'Obrasgov nem MapBiomas, e a ANA não tem leitura.',
               style: sans(13, cor: Cerrado.textoSuave, altura: 1.5),
             ),
             AcaoTexto('De onde vêm os dados', aoFontes),
@@ -613,6 +696,7 @@ class SeletorCamadas extends StatelessWidget {
   );
 
   static const _longo = {
+    'Da pergunta': 'O que a pergunta pede',
     'Valor': 'Valor das emendas',
     'Quantidade': 'Quantidade de emendas',
   };
@@ -622,16 +706,15 @@ class SeletorCamadas extends StatelessWidget {
     style: sans(14, cor: Cerrado.texto, peso: FontWeight.w700, altura: 1.4),
   );
 
-  Widget _opcao(int i, String nome) {
-    final sim = i == ativa;
+  Widget _opcao(String nome, bool sim, VoidCallback aoTocar) {
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: sim,
       label: nome,
-      onTap: () => aoEscolher(i),
+      onTap: aoTocar,
       excludeSemantics: true,
       child: TextButton(
-        onPressed: () => aoEscolher(i),
+        onPressed: aoTocar,
         style: linhaLista().merge(
           TextButton.styleFrom(
             minimumSize: const Size(48, 48),
