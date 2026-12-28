@@ -38,10 +38,9 @@ def test_quadro_de_pessoal_tira_a_folha_do_modelo():
 def test_notas_so_aparecem_quando_valem():
     base = " ".join(premissas.notas_do_metodo(*_roda()))
     assert "IRPJ de R$ 124.408,58" in base and "e CSLL de R$" not in base
-    assert "0,643%" not in base and "prejuízo" not in base and "ainda por pagar" not in base
+    assert "0,643%" not in base and "ainda por pagar" not in base
     assert "CSLL de R$ 41.464,97" in " ".join(premissas.notas_do_metodo(*_roda(csll_em_caixa=True)))
     assert "A taxa informada, de 10% ao ano" in " ".join(premissas.notas_do_metodo(*_roda(taxa_juros_anual_pos_carencia=0.10)))
-    assert "imposto negativo" in " ".join(premissas.notas_do_metodo(*_roda(**PREJUIZO)))
     curto = " ".join(premissas.notas_do_metodo(*_roda(curva_ocupacao_capacidade=[0.5, 0.6, 0.7, 0.8])))
     assert "ainda por pagar ao banco" in curto
 
@@ -152,6 +151,26 @@ def test_quadro_mensal_da_divida_soma_o_que_foi_emprestado(k):
     quadro = [l.split(" | ") for l in linhas[i + 2:i + 6]]
     centavos = [[round(float(x.replace(".", "").replace(",", ".")) * 100) for x in l[2:]] for l in quadro]
     assert sum(l[2] for l in centavos) == sum(l[0] for l in centavos)
+
+
+@pytest.mark.parametrize("preco", [1.7, 1.8, 2.0])
+def test_prejuizo_nao_gera_imposto_a_favor(preco):
+    """A planilha devolvia dinheiro no ano de prejuízo; a lei não devolve."""
+    r, inp = _roda(preco_venda_principal_kg=preco)
+    dag = FinancialViabilityDAG(inp)
+    dag.evaluate()
+    for lucro, csll, irpj in zip(dag.nodes["lucro_op_liquido"], dag.nodes["csll"], dag.nodes["irpj"]):
+        assert csll >= 0 and irpj >= 0
+        if lucro <= 0:
+            assert csll == irpj == 0
+    assert min(r["analise_regime_tributario"]["carga_ir_csll_referencia_legado_rs"]) >= 0
+
+
+def test_valores_apos_a_correcao_do_imposto():
+    def vpl(**k):
+        return _roda(**k)[0]["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+    assert vpl() == 417339.34
+    assert vpl(preco_venda_principal_kg=1.8) == -953274.33
 
 
 def test_giro_acima_do_teto_regional_e_dito():

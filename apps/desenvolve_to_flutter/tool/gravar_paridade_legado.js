@@ -16,8 +16,11 @@ presumido_fco:{regimeTributario:'lucro_presumido',regimeConsumo:'iva_dual',progr
 itens:{cnpjCpf:'11144477735',_itens:[['Câmara fria','maquinas_equipamentos','2','35000.5'],['Utilitário','veiculo','1','90000']],_pessoal:[['Operador','3','1900','MOD'],['Gerente','1','4200','MOI']],socioTipoImovel:'rural',socioPossuiCar:'sim',socioEmbargos:'nao',socioLicenca:''},
 modelo:{_preset:'mel_abelhas'}};
 (async()=>{const b=await chromium.launch();const nomes=Object.keys(C).filter((_,i)=>i%4==PARTE);const out={};
-for(const n of nomes){const p=await b.newPage();p.on('dialog',d=>d.accept());const R={};
-p.on('response',async r=>{const u=new URL(r.url());if(r.request().method()==='POST'&&!u.search.includes('persist')){try{R[u.pathname]=await r.json()}catch(e){}}});
+for(const n of nomes){const p=await b.newPage();p.on('dialog',d=>d.accept());const R={};let pedido=null;
+p.on('response',async r=>{const u=new URL(r.url());if(r.request().method()==='POST'&&!u.search.includes('persist')){try{
+// A resposta do cálculo da abertura pode chegar depois da deste caso.
+if(u.pathname==='/projects/evaluate'&&pedido&&JSON.stringify(JSON.parse(r.request().postData()).inputs)!==pedido)return;
+R[u.pathname]=await r.json()}catch(e){}}});
 await p.route('**/projects/evaluate?*',async x=>{const q=x.request();const r=await x.fetch({url:q.url().split('?')[0]});R['/projects/evaluate']=await r.json();await x.fulfill({response:r})});
 await p.goto('http://localhost:8011/legado',{waitUntil:'load'});await p.waitForTimeout(2500);
 const c=C[n];
@@ -29,7 +32,7 @@ out[n]=await p.evaluate(async([c])=>{
  for(const [d,cat,q,v] of c._itens||[]){addItemInvestimento();const t=[...document.querySelectorAll('.item-descricao')].at(-1).closest('tr');t.querySelector('.item-descricao').value=d;t.querySelector('.item-categoria').value=cat;t.querySelector('.item-quantidade').value=q;t.querySelector('.item-valor').value=v}
  for(const [f,q,s,tp] of c._pessoal||[]){addQuadroPessoal();const t=[...document.querySelectorAll('.pessoal-funcao')].at(-1).closest('tr');t.querySelector('.pessoal-funcao').value=f;t.querySelector('.pessoal-quantidade').value=q;t.querySelector('.pessoal-salario').value=s;t.querySelector('.pessoal-tipo').value=tp}
  return {campos:c,payload:getSimulatorInputs()}},[c]);
-const o=out[n];
+const o=out[n];pedido=JSON.stringify(o.payload);
 // A prévia da abertura já respondeu; daqui em diante só valem as respostas deste caso.
 await p.waitForLoadState('networkidle');for(const k in R)delete R[k];
 await p.evaluate(()=>evaluateProject());await p.waitForTimeout(1500);

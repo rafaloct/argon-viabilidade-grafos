@@ -154,10 +154,6 @@ def notas_do_metodo(result: Dict[str, Any], inp: Any) -> List[str]:
             "O imposto de um ano é pago no ano seguinte. O do último ano ("
             + " e ".join(f"{n} de {_rs(v)}" for n, v in fora)
             + ") seria pago depois do prazo analisado e não foi descontado do VPL.")
-    if any(float(v or 0) < -0.005 for k in ("irpj_rs", "csll_rs") for v in dre.get(k) or []):
-        notas.append(
-            "Nos anos de prejuízo, este regime calcula imposto negativo, que entra como dinheiro a favor. A lei não "
-            "devolve imposto por prejuízo: leia o resultado como otimista.")
     taxa = float(getattr(inp, "taxa_juros_anual_pos_carencia", 0.08) or 0)
     if abs(taxa - 0.08) > 1e-9:
         notas.append(
