@@ -52,6 +52,20 @@ void main() {
     expect(rolagem.position.maxScrollExtent, 0);
   });
 
+  test('centavos do arredondamento são ditos na nota', () {
+    final t =
+        divida({
+              'cronograma_mensal_divida': [
+                {'mes': 1, 'fase': 'implantacao', 'desembolso_rs': 100.0},
+                {'mes': 2, 'fase': 'amortizacao_giro', 'amortizacao_rs': 40.03},
+                {'mes': 3, 'fase': 'amortizacao_fixo', 'amortizacao_rs': 60.05},
+              ],
+            }).last
+            as Tabela;
+    expect(t.linhas.last.celulas.last, r'R$ 100,08');
+    expect(t.nota, contains(r'soma R$ 0,08 a mais que o valor emprestado'));
+  });
+
   test('diz quais números ainda são do exemplo', () {
     final f = Formulario();
     expect(iguaisAoExemplo(f.insumos()), hasLength(7));

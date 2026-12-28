@@ -20,12 +20,36 @@ ItemSelo _achado(Object? it, Tom tom) {
   );
 }
 
+(String, Tom) _situacao(Map<String, dynamic> d) => switch (d['parecer']) {
+  'seguir' => ('Seguir para a conferência pré-protocolo', Tom.bom),
+  'travar' => ('Não avançar ainda', Tom.ruim),
+  _ => ('Seguir com ressalvas', Tom.atencao),
+};
+
+/// A mesma situação no alto do Resultado, do memorial e da aba do banco: número
+/// bom não vira conclusão enquanto houver bloqueador.
+Paragrafo situacaoPreProtocolo(Map<String, dynamic> d) {
+  final (rotulo, tom) = _situacao(d);
+  final bloqueadores = [
+    for (final b in lista(d['bloqueadores']))
+      texto(b is Map ? mapa(b)['item'] : b),
+  ];
+  final docs = cru(
+    numero(mapa(d['resumo'])['documentos_bloqueantes_total']) ?? 0,
+  );
+  return Paragrafo(
+    [
+      if (bloqueadores.isNotEmpty) 'O que impede: ${bloqueadores.join('; ')}.',
+      'Documentos que faltam para o protocolo: $docs.',
+      'A lista completa está em “Leitura pré-protocolo”.',
+    ].join('\n'),
+    titulo: 'Situação pré-protocolo: $rotulo',
+    tom: tom,
+  );
+}
+
 List<Bloco> parecerDoBanco(Map<String, dynamic> d) {
-  final (rotulo, tom) = switch (d['parecer']) {
-    'seguir' => ('Seguir para a conferência pré-protocolo', Tom.bom),
-    'travar' => ('Não avançar ainda', Tom.ruim),
-    _ => ('Seguir com ressalvas', Tom.atencao),
-  };
+  final (rotulo, tom) = _situacao(d);
   final docs = cru(
     numero(mapa(d['resumo'])['documentos_bloqueantes_total']) ?? 0,
   );
@@ -231,6 +255,16 @@ List<Bloco> roteiroAgencias(Map<String, dynamic> d) {
   ]);
 }
 
+/// A Carta Consulta declara só a parte a realizar; o investimento total soma o
+/// terreno que já é do projeto e o giro do dia a dia. Os dois números saem
+/// juntos, para um não parecer erro do outro.
+String partesDaCarta(Map<String, dynamic> r) =>
+    'Itens a realizar que vão na carta: '
+    '${brl(mapa(r['resumo_investimento'])['carta_consulta_total_rs'])}. '
+    'Investimento total do projeto: '
+    '${brl(mapa(r['usos_e_fontes'])['usos_total_rs'])}. Crédito pedido: '
+    '${brl(mapa(r['usos_e_fontes'])['financiamento_fomento_rs'])}.';
+
 List<Bloco> memorial(Map<String, dynamic> d) {
   final fora = lista(d['leaks']).length;
   final soltos = lista(d['unresolved']);
@@ -350,8 +384,8 @@ List<Bloco> liberacao(Map<String, dynamic> r, Map<String, dynamic> insumos) {
     _doc(
       'gerado',
       'Carta Consulta ao agente financeiro (FNO/BASA)',
-      'Minuta gerada pela plataforma para conferência — valor total: '
-          '${brl(mapa(r['resumo_investimento'])['carta_consulta_total_rs'])}.',
+      'Minuta gerada pela plataforma para conferência. '
+          '${partesDaCarta(r)}',
     ),
     _doc(
       'gerado',
