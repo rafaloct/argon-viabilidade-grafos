@@ -48,7 +48,7 @@ def _tela(acao, logado=True, **trocas):
                  "/territorial/municipalities": [200, {"municipalities": [{"nome": "Palmas"}, {"nome": "Arraias"}]}]}
     respostas.update({"/" + k: v for k, v in trocas.items()})
     constantes = "\n".join(re.search(rf"^    (?:const|let) {n} = .*?;(?: +//[^\n]*)?$", HTML, re.S | re.M).group(0)
-                           for n in ("_AGRO_MOTIVOS", "_agroPendente", "_agroVez"))
+                           for n in ("_AGRO_MOTIVOS", "_agroPendente", "_agroVez", "_agroInicial", "_procAgroDe"))
     return _roda_js(_BASE % {"logado": json.dumps(logado), "respostas": json.dumps(respostas)}
                     + constantes + "\n" + "\n".join(_funcao(f) for f in FUNCOES)
                     + f"(async () => {{ await loadAgro(); {acao}\n console.log(JSON.stringify("
@@ -161,3 +161,65 @@ def test_leitor_nao_acessa(monkeypatch):
     cliente = TestClient(api.app)
     for rota in ("situacao", "culturas?somente_cache=true", "zarc?municipio=Palmas&cultura_id=60&somente_cache=true"):
         assert cliente.get("/interno/agro/" + rota, headers={"Authorization": "Bearer x"}).status_code == 403
+
+
+# --- Época de plantio dentro do processo -------------------------------------
+LISTA = {"dados": [{"id": 5757, "nome": "MILHO 2ª SAFRA (NÍVEL MANEJO)"}, {"id": 57, "nome": "MILHO 2ª SAFRA"},
+                   {"id": 56, "nome": "MILHO"}, {"id": 60, "nome": "SOJA"}, {"id": 62, "nome": "FEIJÃO"},
+                   {"id": 139, "nome": "MANDIOCA (AIPIM, MACAXEIRA)"}]}
+
+
+def _processo(produto="Soja em grão (kg)", municipio="Palmas", depois="", **trocas):
+    p = json.dumps({"id": "p1", "projeto": {"mvps_inputs": {"produto_principal": produto, "municipio": municipio}}})
+    hoje = {**ZARC, "plantio": {"data": "2026-12-28", "sem_dado_para_a_safra": False, "riscos": [
+        {"ciclo": "GRUPO I", "solo": "AD1", "menor_risco_pct": 30}, {"ciclo": "GRUPO I", "solo": "AD2", "menor_risco_pct": 20},
+        {"ciclo": "GRUPO II", "solo": "AD1", "menor_risco_pct": None}]}}
+    respostas = {"culturas": [200, LISTA], "zarc": [200, hoje], **trocas}
+    return _tela("log.length = 0; el('casca').innerHTML = '<div id=\"procAgro\"></div>';"
+                 f"await _agroNoProcesso({p}); globalThis.extra = el('procAgro').innerHTML; {depois}", **respostas)
+
+
+def test_processo_mostra_o_risco_de_hoje_sem_gastar():
+    r = _processo()
+    assert "SOJA em Palmas" in r["extra"] and "menor risco publicado é 20%" in r["extra"]
+    assert "26/12/2026, 10:19" in r["extra"] and "Embrapa" in r["extra"]
+    assert r["gastam"] == [] and all("somente_cache=true" in u for u in r["log"]) and len(r["log"]) == 2
+
+
+@pytest.mark.parametrize("produto,cultura", [("Milho verde", "56"), ("Farinha de mandioca", "139"), ("FEIJAO carioca", "62")])
+def test_produto_casa_com_a_lavoura(produto, cultura):
+    assert any(f"cultura_id={cultura}&" in u for u in _processo(produto)["log"])
+
+
+@pytest.mark.parametrize("produto", ["Charque (kg)", "Queijo coalho", "Sojado", ""])
+def test_produto_sem_lavoura_nao_mostra_nada(produto):
+    r = _processo(produto)
+    assert r["extra"] == "" and not any("zarc" in u for u in r["log"])
+
+
+def test_sem_resposta_guardada_so_oferece_o_botao():
+    r = _processo(zarc=FALTA)
+    assert "Ainda não consultada" in r["extra"] and "Ver época de plantio" in r["extra"] and r["gastam"] == []
+
+
+@pytest.mark.parametrize("plantio,texto", [
+    ({"sem_dado_para_a_safra": True, "riscos": []}, "safra de hoje"),
+    ({"sem_dado_para_a_safra": False, "riscos": [{"ciclo": "I", "solo": "AD1", "menor_risco_pct": None}]}, "fora da época")])
+def test_processo_diz_quando_nao_ha_risco(plantio, texto):
+    assert texto in _processo(zarc=[200, {**ZARC, "plantio": plantio}])["extra"]
+
+
+@pytest.mark.parametrize("resposta", [[503, {"detail": {"motivo": "desligada", "mensagem": "x"}}], [403, {"detail": "x"}]])
+def test_desligada_ou_sem_acesso_o_processo_segue_sem_o_bloco(resposta):
+    assert _processo(culturas=[[200, LISTA], resposta])["extra"] == ""
+
+
+def test_vindo_do_processo_a_tela_abre_preenchida_e_nao_gasta():
+    r = _processo(zarc=FALTA, depois="globalThis.switchTab = () => {}; _agroAbrir('Palmas', 60); await loadAgro();"
+                                     "await new Promise(ok => setTimeout(ok, 20)); globalThis.extra = [el('agroMunicipio').value, el('agroCultura').value];")
+    assert r["extra"] == ["Palmas", "60"] and "deve gastar 2 consultas" in r["html"] and r["gastam"] == []
+
+
+def test_o_processo_chama_o_bloco():
+    f = _funcao("renderProcesso")
+    assert 'id="procAgro"' in f and "_agroNoProcesso(p)" in f
