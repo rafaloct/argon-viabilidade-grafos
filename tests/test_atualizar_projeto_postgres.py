@@ -36,6 +36,16 @@ class _Rest:
             return self.conn.execute(sql, params).fetchall()
 
     def select(self, tabela, params=None):
+        if tabela == "projects_versoes" and params["select"] == "projeto,grafo":
+            return [{"projeto": p, "grafo": g} for p, g in self._roda(
+                f"SELECT projeto, grafo FROM {G}.projects_versoes WHERE project_id = %s AND versao = %s",
+                (params["project_id"][3:], params["versao"][3:]))]
+        if tabela == "projects_versoes":
+            return [r[0] for r in self._roda(
+                f"""SELECT jsonb_build_object('versao', versao, 'substituida_em', substituida_em,
+                    'substituida_por_nome', substituida_por_nome, 'inputs', projeto->'mvps_inputs',
+                    'indicadores', projeto->'calculated_kpis'->'indicadores_viabilidade')
+                    FROM {G}.projects_versoes WHERE project_id = %s ORDER BY versao DESC""", (params["project_id"][3:],))]
         assert tabela == "projects"
         return [r[0] for r in self._roda(f"SELECT to_jsonb(p) FROM {G}.projects p WHERE id = %s", (params["id"][3:],))]
 
@@ -77,6 +87,7 @@ def app(banco, monkeypatch):
     monkeypatch.setattr(api.processos, "registrar_posse_do_criador", lambda *a: True)
     ctx = auth.AuthCtx(user={}, operador={"id": str(uuid.uuid4()), "nome": "Ana"}, token="t", client=rest)
     monkeypatch.setitem(api.app.dependency_overrides, auth.require_project("operador"), lambda: ctx)
+    monkeypatch.setitem(api.app.dependency_overrides, auth.require_project("leitor"), lambda: ctx)
     monkeypatch.setitem(api.app.dependency_overrides, api._operador_se_salva, lambda: ctx)
     return TestClient(api.app)
 
@@ -128,6 +139,75 @@ def test_atualizacoes_seguidas_guardam_todas_as_versoes(banco, app, salvo):
         atual = r.json()
     assert [(v[0], v[1]["municipio"]) for v in _versoes(banco, salvo["project_id"])] == [
         (1, "Palmas"), (2, "Gurupi"), (3, "Araguaína")]
+
+
+def test_lista_de_versoes_diz_o_que_mudou_em_cada_troca(app, salvo):
+    url = f"/projects/{salvo['project_id']}/versoes"
+    assert app.get(url).json()["versoes"] == []
+    atual = salvo
+    for dados in ({"municipio": "Gurupi"}, {"municipio": "Gurupi", "preco_venda_principal_kg": 2.5}):
+        atual = _atualiza(app, atual, dados).json()
+    v2, v1 = app.get(url).json()["versoes"]
+    assert (v2["versao"], v1["versao"], v1["substituida_por"]) == (2, 1, "Ana")
+    assert v1["mudancas"] == [{"campo": "municipio", "antes": "Palmas", "depois": "Gurupi", "detalhado": True}]
+    assert [(m["campo"], m["depois"]) for m in v2["mudancas"]] == [("preço de venda", 2.5)]
+    assert v1["vpl_rs"] == salvo["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+
+
+def _restaura(app, pid, versao, base=None, confirmar=True):
+    base = base or app.get(f"/projects/{pid}/versoes").json()["base"]
+    return app.post(f"/projects/{pid}/versoes/{versao}/restaurar", json={"base": base, "confirmar": confirmar})
+
+
+def _sem(linha, *fora):
+    return {k: v for k, v in linha.items() if k not in fora}
+
+
+def test_restaurar_volta_exatamente_e_guarda_a_que_valia(banco, app, salvo):
+    pid = salvo["project_id"]
+    banco.execute(f"INSERT INTO {G}.processos (project_id, status) VALUES (%s, 'em_montagem')", (pid,))
+    original = _foto(banco, pid)
+    assert _atualiza(app, salvo, {"municipio": "Gurupi", "preco_venda_principal_kg": 2.5}).status_code == 200
+    # A coleta chega depois da atualização e não pode sumir ao restaurar.
+    banco.execute(f"""UPDATE {G}.projects SET mvps_inputs = mvps_inputs || '{{"_respostas_coletadas": {{"x": 1}}}}'
+                      WHERE id = %s""", (pid,))
+    valia = _foto(banco, pid)
+    r = _restaura(app, pid, 1)
+    assert r.status_code == 200, r.text
+    volta = _foto(banco, pid)
+    antes, agora = original["projeto"][0][0], volta["projeto"][0][0]
+    assert agora["mvps_inputs"].pop("_respostas_coletadas") == {"x": 1}
+    assert _sem(agora, "updated_at") == _sem(antes, "updated_at")  # valores idênticos, sem recalcular
+    assert volta["nos"] == original["nos"] and volta["arestas"] == original["arestas"]
+    versoes = _versoes(banco, pid)
+    assert [v[0] for v in versoes] == [1, 2] and versoes[1][1] == valia["projeto"][0][0]
+    assert {"versao_restaurada": 1, "versao_guardada": 2} in [m[0]["metadata"] for m in volta["mov"]]
+    # E dá para desfazer: a versão que valia volta igual.
+    assert _restaura(app, pid, 2, base=r.json()["base"]).status_code == 200
+    assert _sem(_foto(banco, pid)["projeto"][0][0], "updated_at") == _sem(valia["projeto"][0][0], "updated_at")
+    assert len(_versoes(banco, pid)) == 3
+
+
+def test_restaurar_recusa_sem_mudar_uma_linha(banco, app, salvo):
+    pid = salvo["project_id"]
+    atual = _atualiza(app, salvo, {"municipio": "Gurupi"}).json()["atualizacao"]["base"]
+    antes = _foto(banco, pid)
+    for resposta, codigo in ((_restaura(app, pid, 1, confirmar=False), 422), (_restaura(app, pid, 9), 404),
+                             (_restaura(app, pid, 1, base="0" * 64), 409)):
+        assert resposta.status_code == codigo
+    assert _foto(banco, pid) == antes
+    banco.execute(f"INSERT INTO {G}.processos (project_id, status) VALUES (%s, 'despachado')", (pid,))
+    r = _restaura(app, pid, 1, base=atual)
+    assert r.status_code == 409 and "já foi despachado" in r.json()["detail"]
+    assert _foto(banco, pid)["projeto"] == antes["projeto"] and len(_versoes(banco, pid)) == 1
+
+
+def test_restaurar_repetido_nao_grava_de_novo(banco, app, salvo):
+    pid = salvo["project_id"]
+    base = _atualiza(app, salvo, {"municipio": "Gurupi"}).json()["atualizacao"]["base"]
+    assert _restaura(app, pid, 1, base=base).status_code == 200
+    assert _restaura(app, pid, 1, base=base).json()["versao_guardada"] is None
+    assert len(_versoes(banco, pid)) == 2
 
 
 def test_numeros_quebrados_nao_parecem_mudanca_de_outra_pessoa(app, salvo):
