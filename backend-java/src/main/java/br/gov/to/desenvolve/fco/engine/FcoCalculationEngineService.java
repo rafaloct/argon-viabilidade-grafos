@@ -966,11 +966,11 @@ public class FcoCalculationEngineService {
                     irpjAno = BigDecimal.ZERO;
                 }
                 default -> {
-                    csllAno = lolAno.multiply(new BigDecimal("0.0909"), MC);
+                    csllAno = lolAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.0909"), MC); // prejuízo não gera imposto
                     lairAno = lolAno.subtract(csllAno, MC);
                     irpjAno = (lairAno.compareTo(LIMITE_ADICIONAL_IRPJ) > 0)
                             ? lairAno.multiply(new BigDecimal("0.30"), MC)
-                            : lairAno.multiply(new BigDecimal("0.25"), MC);
+                            : lairAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.25"), MC);
                 }
             }
             csllList.add(csllAno);
@@ -1730,8 +1730,8 @@ public class FcoCalculationEngineService {
             BigDecimal llairRef = lol.multiply(new BigDecimal("0.9091"), MC);
             BigDecimal irpjRef = llairRef.compareTo(LIMITE_ADICIONAL_IRPJ) > 0
                     ? llairRef.multiply(new BigDecimal("0.30"), MC)
-                    : llairRef.multiply(new BigDecimal("0.25"), MC);
-            irLegadoRef.add(lol.multiply(new BigDecimal("0.0909"), MC).add(irpjRef, MC));
+                    : llairRef.max(BigDecimal.ZERO).multiply(new BigDecimal("0.25"), MC);
+            irLegadoRef.add(lol.max(BigDecimal.ZERO).multiply(new BigDecimal("0.0909"), MC).add(irpjRef, MC));
             BigDecimal lolPos = lol.max(BigDecimal.ZERO);
             irLucroReal.add(lolPos.multiply(new BigDecimal("0.15"), MC)
                     .add(lolPos.subtract(BD_240K, MC).max(BigDecimal.ZERO)

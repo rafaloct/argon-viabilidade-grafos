@@ -1554,10 +1554,11 @@ class FinancialViabilityDAG:
             llair = list(lucro_op_liquido)
             irpj = [0.0] * n_years
         else:
-            # Convenção efetiva da planilha legada auditada (CSLL 9,09%; IRPJ 25%/30%)
-            csll = [lol * 0.0909 for lol in lucro_op_liquido]
+            # Convenção da planilha legada (CSLL 9,09%; IRPJ 25%/30%). Prejuízo não gera
+            # imposto: a planilha devolvia dinheiro, o que a lei não faz.
+            csll = [max(0.0, lol) * 0.0909 for lol in lucro_op_liquido]
             llair = [lucro_op_liquido[t] - csll[t] for t in range(n_years)]
-            irpj = [val * 0.30 if val > 179_999.99 else val * 0.25 for val in llair]
+            irpj = [val * 0.30 if val > 179_999.99 else max(0.0, val) * 0.25 for val in llair]
         lucro_liquido = [llair[t] - irpj[t] for t in range(n_years)]
 
         # 4. Necessidades de Capital de Giro (Seção 5.6)
@@ -2203,10 +2204,10 @@ class FinancialViabilityDAG:
         # Análise comparativa de regimes tributários — consultiva; exibe as três
         # alternativas estatutárias lado a lado com o regime efetivo selecionado.
         ir_legado_ref = [
-            (lucro_op_liquido[t] * 0.0909) + (
+            (max(0.0, lucro_op_liquido[t]) * 0.0909) + (
                 (lucro_op_liquido[t] * 0.9091) * 0.30
                 if (lucro_op_liquido[t] * 0.9091) > 179_999.99
-                else (lucro_op_liquido[t] * 0.9091) * 0.25
+                else max(0.0, lucro_op_liquido[t] * 0.9091) * 0.25
             )
             for t in range(n_years)
         ]
