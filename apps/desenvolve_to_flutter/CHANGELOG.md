@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Tela da equipe: "Versões anteriores do projeto", no atendimento, mostra o VPL de cada versão, quem trocou, quando e o que mudou. O botão "Restaurar" volta aos números guardados e guarda antes os que estavam valendo.
 - Tela da equipe: botão "Atualizar este projeto", que troca os números de um projeto salvo e guarda a versão anterior.
 - Tela da equipe: calcular não salva mais. O botão "Salvar projeto", junto do resultado, guarda os números quando a pessoa decide; antes, cada cálculo criava um projeto novo.
 - Documentos, validades e prazos usam a data de Brasília. Antes, o que era gerado depois das 21h saía com a data do dia seguinte.
