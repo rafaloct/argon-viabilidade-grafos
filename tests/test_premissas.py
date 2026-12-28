@@ -107,3 +107,20 @@ def test_resumo_da_planilha_nao_afirma_o_que_nao_verificou():
     assert "ABAIXO DA TMA" in texto
     for afirmacao in ("Excelente", "GARANTIDO", "CONFORME LIMITE"):
         assert afirmacao not in texto
+
+
+def test_local_do_documento_vem_do_municipio():
+    def capa(**i):
+        return TestClient(api.app).post("/projects/evaluate", json={"inputs": i}).json()["capa_documento"]["local_documento"]
+    assert capa(municipio="Gurupi") == "Gurupi/TO" and capa() == "Palmas/TO"
+    assert capa(municipio="Gurupi", local_documento="Araguaína/TO") == "Araguaína/TO"
+
+
+@pytest.mark.parametrize("k", [{}, {"maquinas_equipamentos_total_rs": 333333.33, "pct_financiamento_fomento": 0.77}])
+def test_quadro_mensal_da_divida_soma_o_que_foi_emprestado(k):
+    r, inp = _roda(**k)
+    linhas = documents._pdf_lines(r, inp, True)
+    i = linhas.index("== DEMONSTRATIVO MENSAL DA DÍVIDA (FASES) ==")
+    quadro = [l.split(" | ") for l in linhas[i + 2:i + 6]]
+    centavos = [[round(float(x.replace(".", "").replace(",", ".")) * 100) for x in l[2:]] for l in quadro]
+    assert sum(l[2] for l in centavos) == sum(l[0] for l in centavos)

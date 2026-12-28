@@ -1658,6 +1658,15 @@ def _nota_juros(result: Dict[str, Any]) -> str:
     )
 
 
+def _fecha_centavos(fases: Dict[str, Dict[str, float]]) -> None:
+    """Cada parcela é arredondada; a última fase absorve os centavos, e o quadro soma o que foi emprestado."""
+    if not fases:
+        return
+    falta = sum(f["desembolso"] - f["amortizacao"] for f in fases.values())
+    if abs(falta) < 1:
+        list(fases.values())[-1]["amortizacao"] += falta
+
+
 def _demonstrativo_mensal_html(result: Dict[str, Any]) -> str:
     """Resumo por fase do demonstrativo mensal de desembolso/carência (M32)."""
     cm = result.get("cronograma_mensal_divida") or []
@@ -1674,8 +1683,8 @@ def _demonstrativo_mensal_html(result: Dict[str, Any]) -> str:
     intro = _narrativa(
         f"O demonstrativo mensal explicita as fases da dívida: a implantação, com "
         f"{n_desembolsos} desembolsos escalonados ao longo de {n_impl} "
-        f"{_plural(n_impl, 'mês', 'meses')} cujos juros se capitalizam; a carência, com pagamento "
-        f"apenas de juros por {n_carencia} {_plural(n_carencia, 'mês', 'meses')}; e a amortização — "
+        f"{_plural(n_impl, 'mês', 'meses')}, com juros pagos a cada mês; a carência, de "
+        f"{n_carencia} {_plural(n_carencia, 'mês', 'meses')}, sem cobrança; e a amortização — "
         f"{meses_fase.get('amortizacao_giro', 0)} parcelas mensais do capital de giro associado e "
         f"{meses_fase.get('amortizacao_fixo', 0)} parcelas mensais do investimento fixo."
     )
@@ -1686,6 +1695,7 @@ def _demonstrativo_mensal_html(result: Dict[str, Any]) -> str:
         f["juros"] += x["juros_rs"]
         f["amortizacao"] += x["amortizacao_rs"]
         f["fim"] = x["mes"]
+    _fecha_centavos(fases)
     rotulo = {"implantacao": "Implantação (3 desembolsos)", "carencia": "Carência",
               "amortizacao_giro": "Amortização do giro (12m)", "amortizacao_fixo": "Amortização do fixo (48m)"}
     rows = [
@@ -3220,6 +3230,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 f["juros"] += x["juros_rs"]
                 f["amortizacao"] += x["amortizacao_rs"]
                 f["fim"] = x["mes"]
+            _fecha_centavos(fases)
             rotulo = {"implantacao": "Implantação", "carencia": "Carência",
                       "amortizacao_giro": "Amortização do giro", "amortizacao_fixo": "Amortização do fixo"}
             lines.append("Fase: | Meses | Desembolsos | Juros | Amortizações")
@@ -3400,7 +3411,8 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 if isinstance(v, dict) and "erro" not in v:
                     lines.append(
                         f"- {rotulo_est.get(k, k)}: VPL R$ {_num(v.get('vpl_liquido_rs'))} | "
-                        f"TIR {_num(v.get('tir_pct'))}% | payback {_num(v.get('payback_descontado_anos'))} anos | "
+                        f"TIR {_tir_pct(v.get('tir_pct'))} | "
+                        f"payback {_num(v['payback_descontado_anos']) + ' anos' if isinstance(v.get('payback_descontado_anos'), (int, float)) else 'não recupera'} | "
                         f"{'viavel' if v.get('viavel') else 'inviavel'}"
                     )
                 else:

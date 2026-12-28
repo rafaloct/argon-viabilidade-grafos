@@ -2778,7 +2778,10 @@ class FinancialViabilityDAG:
             },
             "capa_documento": {
                 "programa_fomento": inp.programa_fomento,
-                "local_documento": inp.local_documento,
+                # O padrão é a capital; sem local escolhido, vale o município do projeto.
+                "local_documento": (
+                    f"{inp.municipio}/{inp.uf}" if inp.local_documento == "Palmas/TO" else inp.local_documento
+                ),
                 "data_documento": inp.data_documento,
                 "garantias_oferecidas": list(inp.garantias_oferecidas),
             },
