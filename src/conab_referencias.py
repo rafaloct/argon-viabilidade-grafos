@@ -58,6 +58,8 @@ VERSAO = 1
 LIMITE_BYTES = 40_000_000
 VERSOES_GUARDADAS = 3
 DIA_S = 86_400
+# Depois de falha, antes de voltar ao intervalo normal. Só as fontes que falharam são pedidas.
+ESPERAS_APOS_FALHA_S = (60, 300, 900, 1800)
 # Dado mais velho que isto deixa de servir de referência e some da tela.
 IDADE_MAXIMA_MESES = 24
 
@@ -398,17 +400,26 @@ def atualizar(cliente: Optional[httpx.Client] = None, *, forcar: bool = False) -
 
 
 def iniciar_agendamento(intervalo_s: int = 6 * 3600) -> Optional[threading.Thread]:
-    """Confere os prazos a cada 6 horas, fora de qualquer pedido. Nada roda desligado."""
+    """Confere os prazos a cada 6 horas, fora de qualquer pedido. Nada roda desligado.
+
+    Falha encurta a espera: logo depois de uma publicação não há cópia guardada,
+    e uma conexão perdida deixaria a tela sem os preços por 6 horas.
+    """
     if not ativa():
         return None
 
     def ciclo() -> None:
+        falhas = 0
         while ativa():
             try:
-                atualizar()
+                falhou = "falhou" in atualizar().values()
             except Exception:  # noqa: BLE001 - a tarefa de fundo não pode morrer
                 logger.exception("CONAB: ciclo de atualização falhou")
-            time.sleep(intervalo_s)
+                falhou = True
+            curta = falhou and falhas < len(ESPERAS_APOS_FALHA_S)
+            espera = ESPERAS_APOS_FALHA_S[falhas] if curta else intervalo_s
+            falhas = falhas + 1 if curta else 0
+            time.sleep(espera)
 
     tarefa = threading.Thread(target=ciclo, daemon=True, name="conab-referencias")
     tarefa.start()

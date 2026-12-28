@@ -94,6 +94,54 @@ def test_desligada_por_padrao_nao_le_nem_agenda(monkeypatch):
     assert r.json() == {"municipio": "Porto Nacional", "ativa": False}
 
 
+H6 = 6 * 3600
+
+
+@pytest.mark.parametrize("ciclos, esperas", [
+    (["ok", "ok"], [H6, H6]),
+    (["falha", "ok", "ok"], [60, H6, H6]),
+    (["falha", "erro", "falha", "ok", "falha"], [60, 300, 900, H6, 60]),
+    # Fora do ar por muito tempo: quatro tentativas próximas e volta ao intervalo normal.
+    (["falha"] * 6, [60, 300, 900, 1800, H6, 60]),
+])
+def test_falha_encurta_a_espera_e_nao_vira_insistencia_sem_fim(monkeypatch, ciclos, esperas):
+    restantes, dormiu = list(ciclos), []
+
+    def atualizar():
+        c = restantes.pop(0)
+        if c == "erro":
+            raise RuntimeError("inesperado")
+        return {"precos_uf": "falhou" if c == "falha" else "nova versão", "custos": "em dia"}
+    monkeypatch.setattr(conab, "ativa", lambda: bool(restantes) or not dormiu)
+    monkeypatch.setattr(conab, "atualizar", atualizar)
+    monkeypatch.setattr(conab.time, "sleep", dormiu.append)
+    conab.iniciar_agendamento().join(timeout=5)
+    assert dormiu == esperas
+
+
+def test_nova_tentativa_so_pede_a_fonte_que_falhou():
+    bons = arquivos()
+    pedidos = []
+
+    def responder(falha):
+        c = cliente(bons)
+        original = c._transport.handler
+
+        def r(req):
+            pedidos.append(str(req.url))
+            if falha and "UF" in str(req.url).upper():
+                raise httpx.ConnectError("fora")
+            return original(req)
+        return httpx.Client(transport=httpx.MockTransport(r))
+    primeira = conab.atualizar(responder(True))
+    assert sorted(set(primeira.values())) == ["falhou", "nova versão"]
+    falharam = [n for n, v in primeira.items() if v == "falhou"]
+    pedidos.clear()
+    segunda = conab.atualizar(responder(False))
+    assert [n for n, v in segunda.items() if v == "nova versão"] == falharam
+    assert len(pedidos) == len(falharam)
+
+
 def test_consulta_nunca_baixa_e_municipio_desconhecido_da_404():
     d = conab.consultar(PORTO)
     assert d["situacao"] == "indisponivel" and d["precos"] == [] and d["fontes"] == [] and d["sem_preco"] == []
