@@ -64,7 +64,7 @@ const fetchJsonWithRetry = async (u, o) => {
 };
 """
 
-_AVISO = "let _inputsSalvos = null, _inputsCalculados = null, _projetoSalvo = null, campos = {preco: 1};\n"
+_AVISO = "let _vezCalculo = 0, _inputsSalvos = null, _inputsCalculados = null, _projetoSalvo = null, campos = {preco: 1};\n"
 
 
 def _abre_pagina(hash_="", depois="", sessao=None, recusa=None):
@@ -239,3 +239,34 @@ def test_restaurar_usa_o_projeto_da_propria_lista():
 def test_restaurar_recusado_avisa_e_libera_o_botao():
     r = _restaura_js("true", "'já foi despachado'")
     assert r["ativo"] == "p1" and r["travado"] is False and "já foi despachado" in r["alertas"][0]
+
+
+def test_resposta_atrasada_nao_cobre_a_do_calculo_novo():
+    """O cálculo da abertura pode responder depois do que a pessoa pediu."""
+    r = _roda_js(
+        _PAGINA.replace("HASH", '""').replace("SESSAO", "null").replace("RECUSA", "null").replace(
+            "const fetchJsonWithRetry = async", "const naoUsado = async")
+        + _AVISO + _funcao("_estadoSalvar") + _funcao("_recusaNumeroIlegivel") + """
+        const solta = [];
+        const fetchJsonWithRetry = (u, o) => new Promise(r => solta.push(() => r({pedido: JSON.parse(o.body).inputs.preco})));
+        """ + _funcao("evaluateProject") + """
+        (async () => {
+          const velho = evaluateProject(); campos.preco = 2; const novo = evaluateProject();
+          solta[1](); await novo; solta[0](); await velho;
+          console.log(JSON.stringify(lastEvaluatedResult));
+        })();""")
+    assert r == {"pedido": 2}
+
+
+def test_abertura_nao_troca_o_percentual_ja_digitado():
+    def pct(valor, abertura):
+        return _roda_js("""
+        const caixa = {classList: {add() {}, remove() {}}}, campo = {value: VALOR, defaultValue: '80'};
+        const document = {getElementById: id => id === 'pctFinanciamento' ? campo : id === 'trilhaMunicipio' ? {value: 'Palmas'} : caixa};
+        const html = () => '', rawHtml = x => x; let trilhaMunProfile, _doModelo = {};
+        const fetch = async () => ({ok: true}), parseJsonResponse = async () => ({municipio: {prioritario_fno: false}, oportunidades: []});
+        """.replace("VALOR", json.dumps(valor)) + _funcao("onTrilhaMunicipioChange")
+                        + f"onTrilhaMunicipioChange({json.dumps(abertura)}).then(() => console.log(JSON.stringify(campo.value)));")
+    assert pct("100", True) == "100"
+    # Trocar o município depois continua aplicando o teto dele.
+    assert pct("100", False) == 80 and pct("80", True) == 80

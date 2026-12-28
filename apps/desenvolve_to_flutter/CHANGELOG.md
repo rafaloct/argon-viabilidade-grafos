@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Modelo de referência vai inteiro para o cálculo: folha, energia, prazos, imposto e juros do próprio modelo. Antes, valiam os do charque, e nove dos dez saíam de 1,5 a 5,4 vezes melhores do que são. Juros do 1º ano seguem a taxa do contrato, e ano de prejuízo não gera imposto a favor.
 - Carta Consulta, investimento total e crédito pedido aparecem juntos, com o nome de cada um. A tabela da dívida explica por que os juros por ano e mês a mês somam valores diferentes. A prévia mostra a TMA usada e "indefinida" quando não há TIR. O campo com "1.540" diz que leu 1540 e como escrever o decimal. Nenhum cálculo mudou.
 - Memorial com hash: o cabeçalho mostra o desenho da cadeia do projeto, com o produto e o VPL. O texto do memorial e o hash não mudaram.
 - Número com ponto de milhar e sem centavos (18.000) é lido como dezoito mil. Antes, virava 18. Quando o número tem ponto e não tem vírgula, o campo mostra como ele foi lido ("Lido como 18.000.").

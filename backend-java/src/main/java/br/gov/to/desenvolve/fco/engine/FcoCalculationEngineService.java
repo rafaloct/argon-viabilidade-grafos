@@ -68,7 +68,6 @@ public class FcoCalculationEngineService {
     public static final MathContext MC = MathContext.DECIMAL128;
     public static final int YEARS = 6;
     private static final BigDecimal D360 = new BigDecimal("360.0");
-    private static final BigDecimal TX_MES_IMPLANTACAO = new BigDecimal("0.00643");
     private static final RoundingMode R2 = RoundingMode.HALF_EVEN;
     private static final BigDecimal BD_240K = new BigDecimal("240000.0");
     private static final BigDecimal LIMITE_ADICIONAL_IRPJ = new BigDecimal("179999.99");
@@ -637,22 +636,27 @@ public class FcoCalculationEngineService {
         graph.add("custo_projeto_total", projetoTotal, "fin_obras", "fin_maq", "fin_giro_assoc");
         graph.add("fin_total", totalFinanciadoFco, "fin_obras", "fin_maq", "fin_giro_assoc", "fin_projeto");
 
+        // Equivalente mensal da taxa do contrato, com as cinco casas da planilha (8% a.a. = 0,00643).
+        BigDecimal txMes = BigDecimal.valueOf(Math.pow(
+                        BigDecimal.ONE.add(in.taxaJurosAnualPosCarencia()).doubleValue(), 1.0 / 12.0) - 1.0)
+                .setScale(5, RoundingMode.HALF_EVEN);
+
         // Cronograma Ano 1 (Carência): desembolsos w1..w3 nos meses 1, 3 e 4;
-        // juros de implantação de 0,643%/mês sobre o saldo acumulado (m1→z3,
+        // juros de implantação pela taxa do contrato sobre o saldo acumulado (m1→z3,
         // m2→z3, m3→z4, m4..m11→z5). Idêntico nos dois modos (paridade Python).
         BigDecimal w1 = fcoObras.divide(BigDecimal.valueOf(2), MC).add(fcoProjeto, MC); // 57.230,4907904
         BigDecimal z3 = w1;
-        BigDecimal y3 = z3.multiply(TX_MES_IMPLANTACAO, MC); // 367,992056
+        BigDecimal y3 = z3.multiply(txMes, MC); // 367,992056
 
         BigDecimal w2 = fcoObras.divide(BigDecimal.valueOf(2), MC).add(fcoMaquinas.divide(BigDecimal.valueOf(2), MC), MC); // 85.138,144
         BigDecimal z4 = z3.add(w2, MC); // 142.368,6347904
-        BigDecimal y4 = z3.multiply(TX_MES_IMPLANTACAO, MC); // 367,992056 (mês 2: saldo ainda = z3)
+        BigDecimal y4 = z3.multiply(txMes, MC); // 367,992056 (mês 2: saldo ainda = z3)
 
         BigDecimal w3 = fcoMaquinas.divide(BigDecimal.valueOf(2), MC).add(fcoGiroAssociado, MC); // 82.532,2864
         BigDecimal z5 = z4.add(w3, MC); // 224.900,9211904
-        BigDecimal y5 = z4.multiply(TX_MES_IMPLANTACAO, MC); // 915,430322
+        BigDecimal y5 = z4.multiply(txMes, MC); // 915,430322
 
-        BigDecimal y6 = z5.multiply(TX_MES_IMPLANTACAO, MC).multiply(BigDecimal.valueOf(8), MC); // 11.568,903386
+        BigDecimal y6 = z5.multiply(txMes, MC).multiply(BigDecimal.valueOf(8), MC); // 11.568,903386
         BigDecimal jurosAno1 = y3.add(y4, MC).add(y5, MC).add(y6, MC); // 13.220,317819
         BigDecimal amortAno1 = BigDecimal.ZERO;
         BigDecimal saldoAno1 = z5; // 224.900,9211904
@@ -713,7 +717,7 @@ public class FcoCalculationEngineService {
                 BigDecimal amortM;
                 String fase;
                 if (mes <= 11) {
-                    jurosM = saldoM.multiply(TX_MES_IMPLANTACAO, MC);
+                    jurosM = saldoM.multiply(txMes, MC);
                     amortM = BigDecimal.ZERO;
                     fase = "implantacao";
                 } else if (mes == 12) {
@@ -966,11 +970,11 @@ public class FcoCalculationEngineService {
                     irpjAno = BigDecimal.ZERO;
                 }
                 default -> {
-                    csllAno = lolAno.multiply(new BigDecimal("0.0909"), MC);
+                    csllAno = lolAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.0909"), MC); // prejuízo não gera imposto
                     lairAno = lolAno.subtract(csllAno, MC);
                     irpjAno = (lairAno.compareTo(LIMITE_ADICIONAL_IRPJ) > 0)
                             ? lairAno.multiply(new BigDecimal("0.30"), MC)
-                            : lairAno.multiply(new BigDecimal("0.25"), MC);
+                            : lairAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.25"), MC);
                 }
             }
             csllList.add(csllAno);
@@ -1730,8 +1734,8 @@ public class FcoCalculationEngineService {
             BigDecimal llairRef = lol.multiply(new BigDecimal("0.9091"), MC);
             BigDecimal irpjRef = llairRef.compareTo(LIMITE_ADICIONAL_IRPJ) > 0
                     ? llairRef.multiply(new BigDecimal("0.30"), MC)
-                    : llairRef.multiply(new BigDecimal("0.25"), MC);
-            irLegadoRef.add(lol.multiply(new BigDecimal("0.0909"), MC).add(irpjRef, MC));
+                    : llairRef.max(BigDecimal.ZERO).multiply(new BigDecimal("0.25"), MC);
+            irLegadoRef.add(lol.max(BigDecimal.ZERO).multiply(new BigDecimal("0.0909"), MC).add(irpjRef, MC));
             BigDecimal lolPos = lol.max(BigDecimal.ZERO);
             irLucroReal.add(lolPos.multiply(new BigDecimal("0.15"), MC)
                     .add(lolPos.subtract(BD_240K, MC).max(BigDecimal.ZERO)

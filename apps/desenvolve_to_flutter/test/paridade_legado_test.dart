@@ -17,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 final _numero = RegExp(r'[-−]?(?:R\$\s?)?-?\d[\d.]*(?:,\d+)?');
 
 /// Números de um texto, venham com ponto (`42.4%`) ou vírgula (`42,4%`).
+final _ncm = RegExp(r'\b\d{4}\.\d{2}\.\d{2}\b');
+
 List<double> numeros(String t) => [
   for (final m in _numero.allMatches(t))
     () {
@@ -188,7 +190,7 @@ void main() {
               .toSet();
           final falta = {
             for (final t in antes)
-              for (final n in numeros(t))
+              for (final n in numeros(t.replaceAll(_ncm, '')))
                 // Linha zerada do ICMS e base CIAP inexistente viraram frase.
                 if (!(id == 'statementViewICMS' &&
                         (n == 0 || t.contains('1/48'))) &&
@@ -197,6 +199,11 @@ void main() {
                   '$n em "$t"',
           };
           expect(falta, isEmpty, reason: agora.join(' | '));
+
+          // Código fiscal não é número: tem de aparecer igual.
+          for (final m in antes.expand(_ncm.allMatches)) {
+            expect(agora.join(), contains(m[0]));
+          }
 
           // Linha a linha: o número certo ao lado do rótulo certo.
           final chaves = antes.map(_normal).toList();
