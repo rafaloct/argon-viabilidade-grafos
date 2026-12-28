@@ -32,6 +32,9 @@ def _dias(v: float) -> str:
 _PESSOAL = "Ajustes técnicos, quadro de pessoal"
 _FIXA = "fixa no cálculo"
 _SEM_CAMPO = "ainda sem campo na tela"
+_PADRAO = "padrão do sistema"
+_ENVIADO = "enviado com o projeto ou pelo modelo escolhido"
+_FORMULA = "fórmula do cálculo"
 
 # (campos do motor, nome, texto do valor, onde se muda)
 _PREMISSAS = (
@@ -86,14 +89,20 @@ def _do_modelo(campo: str, inputs: Optional[Dict[str, Any]], inp: Any) -> bool:
 
 
 def premissas_do_modelo(inp: Any, inputs: Optional[Dict[str, Any]] = None) -> List[Dict[str, str]]:
-    pessoal = bool(getattr(inp, "quadro_pessoal", None))
+    quadro = getattr(inp, "quadro_pessoal", None) or []
     saida = []
     for campos, nome, valor, onde in _PREMISSAS:
-        if onde == _PESSOAL and pessoal:
+        if onde == _PESSOAL and quadro:
+            mes = sum(float(q.get("quantidade") or 0) * float(q.get("salario_mensal") or 0) for q in quadro)
+            gente = sum(float(q.get("quantidade") or 0) for q in quadro)
+            saida.append({"nome": "Equipe, sem encargos", "valor": f"{_n(gente, 0)} {'pessoa' if gente == 1 else 'pessoas'}, {_rs(mes)} por mês",
+                          "origem": _ENVIADO, "onde_mudar": onde})
             continue
-        if any(_do_modelo(c, inputs, inp) for c in campos):
-            saida.append({"nome": nome, "valor": valor(inp), "onde_mudar": onde})
-    return saida + [{"nome": n, "valor": v, "onde_mudar": _FIXA} for n, v in _FIXAS]
+        padrao = any(_do_modelo(c, inputs, inp) for c in campos)
+        # Veio com o projeto (do modelo escolhido, por exemplo) mas a tela não mostra: também é dito.
+        if padrao or onde == _SEM_CAMPO:
+            saida.append({"nome": nome, "valor": valor(inp), "origem": _PADRAO if padrao else _ENVIADO, "onde_mudar": onde})
+    return saida + [{"nome": n, "valor": v, "origem": _FORMULA, "onde_mudar": _FIXA} for n, v in _FIXAS]
 
 
 _REGIME = {

@@ -2963,20 +2963,20 @@ def _oportunidades_linhas_texto(inp: Any) -> List[str]:
 def _transparencia_linhas(result: Dict[str, Any], inp: Any) -> List[str]:
     t = premissas.bloco(result, inp)
     return ["", "== PREMISSAS DO MODELO E MÉTODO ==",
-            "Valores que o cálculo usou e que não foram informados, ou estão iguais aos do modelo de referência "
-            "(charque). Confira cada um antes do protocolo.",
-            "Premissa | Valor usado | Onde se muda",
-            *(f"{p['nome']} | {p['valor']} | {p['onde_mudar']}" for p in t["premissas"]), "",
+            "Valores que o cálculo usou sem campo na tela ou sem terem sido informados. O padrão do sistema é o do "
+            "charque. Confira cada um antes do protocolo.",
+            "Premissa | Valor usado | De onde veio e onde se muda",
+            *(f"{p['nome']} | {p['valor']} | {p['origem']}; {p['onde_mudar']}" for p in t["premissas"]), "",
             *(f"- {n}" for n in t["metodo"]), ""]
 
 
 def _transparencia_html(result: Dict[str, Any], inp: Any) -> str:
     t = premissas.bloco(result, inp)
     return (
-        _narrativa("Valores que o cálculo usou e que não foram informados, ou estão iguais aos do modelo de "
-                   "referência (charque). Confira cada um antes do protocolo.")
-        + _table(["Premissa", "Valor usado", "Onde se muda"],
-                 [[p["nome"], p["valor"], p["onde_mudar"]] for p in t["premissas"]])
+        _narrativa("Valores que o cálculo usou sem campo na tela ou sem terem sido informados. O padrão do sistema é "
+                   "o do charque. Confira cada um antes do protocolo.")
+        + _table(["Premissa", "Valor usado", "De onde veio e onde se muda"],
+                 [[p["nome"], p["valor"], f"{p['origem']}; {p['onde_mudar']}"] for p in t["premissas"]])
         + "".join(_narrativa(_esc(n)) for n in t["metodo"])
     )
 

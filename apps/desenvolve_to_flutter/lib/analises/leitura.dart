@@ -315,19 +315,22 @@ List<Bloco> transparencia(Map<String, dynamic> r) {
       ]),
     if (premissas.isNotEmpty)
       Tabela(
-        'O que entrou na conta sem você informar',
-        const ['Premissa', 'Valor usado', 'Onde se muda'],
+        'O que entrou na conta sem campo na tela',
+        const ['Premissa', 'Valor usado', 'De onde veio e onde se muda'],
         [
           for (final p in premissas)
             Linha([
               texto(p['nome']),
               texto(p['valor']),
-              texto(p['onde_mudar']),
+              [
+                texto(p['origem']),
+                texto(p['onde_mudar']),
+              ].where((s) => s.isNotEmpty).join('; '),
             ]),
         ],
         nota:
-            'Os valores são os do modelo de referência (charque). Confira cada '
-            'um antes do protocolo.',
+            'O padrão do sistema é o do charque. Confira cada um antes do '
+            'protocolo.',
       ),
   ];
 }

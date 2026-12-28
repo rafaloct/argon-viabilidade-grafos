@@ -124,6 +124,19 @@ class Formulario {
     return v == null || v == 0 ? padrao : v;
   }
 
+  /// Percentual do campo. Se ele ainda é o do modelo, vale o do modelo, até
+  /// quando é zero: tilápia e gado não pagam ICMS, e zero virava 17%.
+  double _pct(String id, double padrao, String chave) {
+    final digitado = lerNumero(this[id]);
+    final modelo = numero(doModelo[chave]);
+    if (digitado != null &&
+        modelo != null &&
+        (digitado / 100 - modelo).abs() < 1e-9) {
+      return modelo;
+    }
+    return _n(id, padrao) / 100;
+  }
+
   Map<String, dynamic> insumos() {
     final i = <String, dynamic>{
       ...doModelo,
@@ -143,12 +156,28 @@ class Formulario {
       'capacidade_instalada_anual_kg': _n('capacidade'),
       'preco_venda_principal_kg': _n('precoVenda'),
       'preco_materia_prima_kg': _n('precoMP'),
-      'pct_financiamento_fomento': _n('pctFinanciamento', 80) / 100,
-      'taxa_juros_anual_pos_carencia': _n('taxaJuros', 8) / 100,
-      'pct_capital_giro_associado': _n('pctGiroAssociado', 30) / 100,
+      'pct_financiamento_fomento': _pct(
+        'pctFinanciamento',
+        80,
+        'pct_financiamento_fomento',
+      ),
+      'taxa_juros_anual_pos_carencia': _pct(
+        'taxaJuros',
+        8,
+        'taxa_juros_anual_pos_carencia',
+      ),
+      'pct_capital_giro_associado': _pct(
+        'pctGiroAssociado',
+        30,
+        'pct_capital_giro_associado',
+      ),
       'coef_materia_prima_por_kg': _n('coefMP', 1.54),
-      'aliquota_icms_vendas': _n('aliquotaICMS', 17) / 100,
-      'aliquota_pis_cofins_vendas': _n('aliquotaPIS', 2.65) / 100,
+      'aliquota_icms_vendas': _pct('aliquotaICMS', 17, 'aliquota_icms_vendas'),
+      'aliquota_pis_cofins_vendas': _pct(
+        'aliquotaPIS',
+        2.65,
+        'aliquota_pis_cofins_vendas',
+      ),
     };
 
     // Opcionais: só viajam quando diferem do padrão do motor.
@@ -292,13 +321,22 @@ class Formulario {
       ('aliquotaICMS', 'ICMS', '17%'),
       ('aliquotaPIS', 'PIS/COFINS', '2,65%'),
     ])
-      if (lerNumero(this[id]) == 0) '$nome ($padrao)',
+      if (lerNumero(this[id]) == 0 &&
+          !(id == 'aliquotaICMS' &&
+              numero(doModelo['aliquota_icms_vendas']) == 0))
+        '$nome ($padrao)',
   ];
 
   /// Preenche o formulário com um modelo de `/presets/to`, como a trilha
   /// anterior: só os campos que ela preenchia, os demais ficam como estão.
   void aplicarModelo(Map<String, dynamic> modelo) {
     final i = mapa(modelo['inputs']);
+    void t(String id, Object? v) {
+      if (texto(v).isNotEmpty) this[id] = texto(v);
+    }
+
+    // Projeto novo: documento, garantias, ajustes, orçamento e equipe do
+    // anterior não podem seguir valendo por baixo do modelo escolhido.
     campos
       ..clear()
       ..addAll(exemplo);
@@ -325,17 +363,6 @@ class Formulario {
     taxa('pctGiroAssociado', 'pct_capital_giro_associado');
     taxa('aliquotaICMS', 'aliquota_icms_vendas');
     taxa('aliquotaPIS', 'aliquota_pis_cofins_vendas');
-    void t(String id, Object? v) {
-      if (texto(v).isNotEmpty) this[id] = texto(v);
-    }
-
-    // Projeto novo: documento, garantias, ajustes, orçamento e equipe do
-    // anterior não podem seguir valendo por baixo do modelo escolhido.
-    campos
-      ..clear()
-      ..addAll(exemplo);
-    itens.clear();
-    pessoal.clear();
 
     // O que o modelo não informa vira zero (ou 1, no coeficiente): nada do
     // projeto anterior sobra sem a pessoa ver.
