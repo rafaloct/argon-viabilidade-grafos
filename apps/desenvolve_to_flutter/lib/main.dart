@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'analises/banco.dart' show situacaoPreProtocolo;
 import 'analises/blocos_view.dart';
 import 'analises/cadeias.dart';
 import 'analises/formato.dart';
@@ -714,6 +715,17 @@ class _TrilhaPageState extends State<TrilhaPage> {
           ),
           const SizedBox(height: 12),
         ],
+        // Fora do texto com hash: a situação muda com os documentos juntados.
+        Carregando(
+          key: ValueKey((c, 'situacao')),
+          pedir: () => c.pedidos.putIfAbsent(
+            '/projects/credit-review',
+            () => _motor.calcular('/projects/credit-review', c.insumos),
+          ),
+          esquecer: () => c.pedidos.remove('/projects/credit-review'),
+          aguarde: 'Conferindo a situação pré-protocolo…',
+          construir: (d) => BlocosView([situacaoPreProtocolo(d)]),
+        ),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

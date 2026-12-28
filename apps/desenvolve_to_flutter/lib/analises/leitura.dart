@@ -153,8 +153,8 @@ double? _tmaPct(Map<String, dynamic> r) {
       icsd >= piso) {
     return (
       titulo:
-          'Leitura interna pré-protocolo: indicadores acima dos pisos '
-          'informados, sem garantia de aprovação.',
+          'Só os números: indicadores acima dos pisos informados, sem '
+          'garantia de aprovação.',
       texto: parecer,
       tom: Tom.bom,
     );
@@ -331,7 +331,12 @@ List<Bloco> _politicaRegional(Map<String, dynamic> p) {
       titulo:
           'Política regional — índice interno TrioVia (sem valor oficial): '
           '${score['score_total'] == null ? '—' : cru(score['score_total'])}/100'
-          '${texto(score['selo']).isEmpty ? '' : ' — ${texto(score['selo'])}'}',
+          '${switch (score['selo']) {
+            'PROJETO_ESTRATEGICO_QUALIFICADO' => ' — prioridade alta no índice',
+            'PROJETO_ELEGIVEL' => ' — prioridade média no índice',
+            'PROJETO_REGULAR' => ' — prioridade regular no índice',
+            _ => '',
+          }}',
       tom: Tom.info,
     ),
   ];
