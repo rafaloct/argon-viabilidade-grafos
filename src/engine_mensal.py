@@ -65,6 +65,11 @@ MAX_MESES = 120
 # adimplência quando ativo).
 TAXA_JUROS_IMPLANTACAO_MES = 0.00643
 
+
+def taxa_implantacao_mes(taxa_anual: float) -> float:
+    """Taxa mensal equivalente à anual do contrato, nas cinco casas da planilha: 8% ao ano dá 0,00643."""
+    return round((1.0 + taxa_anual) ** (1.0 / 12.0) - 1.0, 5)
+
 MESES_GIRO = 12  # parcelas mensais do giro associado (meses 13-24)
 MESES_FIXO = 48  # parcelas mensais do fixo (meses 25-72)
 
@@ -209,6 +214,7 @@ def build_cronograma_divida_mensal(
             f"(esperado um de {MODOS_JUROS_CARENCIA})"
         )
 
+    tx_implantacao = taxa_implantacao_mes(taxa_juros_efetiva_aa / fator_juros_bonus)
     serie: List[Dict[str, Any]] = []
     saldo = 0.0
     juros_capitalizados = 0.0
@@ -220,7 +226,7 @@ def build_cronograma_divida_mensal(
 
         if m <= 11:
             fase = "implantacao"
-            juros_mes = saldo * TAXA_JUROS_IMPLANTACAO_MES * fator_juros_bonus
+            juros_mes = saldo * tx_implantacao * fator_juros_bonus
             amort = 0.0
         elif m == 12:
             fase = "carencia"
@@ -735,7 +741,7 @@ def build_projecao_mensal(
         },
         "parametros": {
             "taxa_juros_efetiva_aa": mq(taxa_juros_efetiva_aa, 6),
-            "taxa_implantacao_mes": TAXA_JUROS_IMPLANTACAO_MES,
+            "taxa_implantacao_mes": taxa_implantacao_mes(taxa_juros_efetiva_aa / fator_juros_bonus),
             "tma_aa": mq(tma_aa, 6),
             "curva_ocupacao_mensal_custom": curva_mensal is not None,
         },

@@ -123,7 +123,7 @@ void main() {
     expect(jsonDecode(mc.body), containsPair('seed', 42));
 
     for (final (aba, esperado) in const [
-      ('Sensibilidade', 'R\$ 2.568.580,36'),
+      ('Sensibilidade', 'R\$ 2.568.489,18'),
       ('Demonstrativos', 'Demonstração do Resultado (DRE)'),
       ('E se…?', 'Aplicar cenário'),
       (
@@ -235,7 +235,7 @@ void main() {
     await _tocar(t, find.text('Sensibilidade'));
     expect(find.textContaining('motor ocupado'), findsOneWidget);
     await _tocar(t, find.text('Tentar de novo'));
-    expect(find.text('R\$ 2.568.580,36'), findsOneWidget);
+    expect(find.text('R\$ 2.568.489,18'), findsOneWidget);
   });
 
   testWidgets('dado que falta é avisado sem chamar o motor', (t) async {

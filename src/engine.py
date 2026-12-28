@@ -1112,7 +1112,8 @@ class FinancialViabilityDAG:
         z3 = w1
         z4 = z3 + w2
         z5 = z4 + w3
-        juros_ano1_nominal = (z3 * 0.00643) + (z3 * 0.00643) + (z4 * 0.00643) + (z5 * 0.00643 * 8.0)
+        tx_mes = _engine_mensal.taxa_implantacao_mes(inp.taxa_juros_anual_pos_carencia)
+        juros_ano1_nominal = (z3 * tx_mes) + (z3 * tx_mes) + (z4 * tx_mes) + (z5 * tx_mes * 8.0)
         juros_ano1 = juros_ano1_nominal * fator_juros_bonus
 
         amortizacao = [0.0] * n_years
@@ -1155,7 +1156,7 @@ class FinancialViabilityDAG:
             desemb = desembolsos.get(mes, 0.0)
             saldo_m += desemb
             if mes <= 11:
-                juros_m = saldo_m * 0.00643 * fator_juros_bonus
+                juros_m = saldo_m * tx_mes * fator_juros_bonus
                 amort_m = 0.0
                 fase = "implantacao"
             elif mes == 12:

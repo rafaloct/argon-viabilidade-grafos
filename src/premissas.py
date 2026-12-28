@@ -154,11 +154,6 @@ def notas_do_metodo(result: Dict[str, Any], inp: Any) -> List[str]:
             "O imposto de um ano é pago no ano seguinte. O do último ano ("
             + " e ".join(f"{n} de {_rs(v)}" for n, v in fora)
             + ") seria pago depois do prazo analisado e não foi descontado do VPL.")
-    taxa = float(getattr(inp, "taxa_juros_anual_pos_carencia", 0.08) or 0)
-    if abs(taxa - 0.08) > 1e-9:
-        notas.append(
-            f"No 1º ano, os juros usam 0,643% ao mês (8% ao ano). A taxa informada, de {_pct(taxa)} ao ano, "
-            "vale a partir do 2º ano.")
     divida = result.get("cronograma_divida") or []
     resto = float((divida[-1].get("saldo_devedor_final_rs") if divida else 0) or 0)
     if resto > 1:
