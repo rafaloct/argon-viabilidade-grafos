@@ -39,6 +39,9 @@ RAMO_AUTOMACAO = "automacao"
 PR_RECENTE = timedelta(hours=24)
 CARENCIA = timedelta(minutes=60)
 ESPERA_S, PAUSA_S = 15 * 60, 15
+# Leitura parada é abandonada e repetida: o passo inteiro costuma levar 30 s. Envio
+# não se repete, porque muda o que vai ao ar.
+LEITURAS, LEITURA_S, TENTATIVAS, ENVIO_S = {"fetch", "ls-remote"}, 120, 3, 300
 
 
 class Falha(Exception):
@@ -94,10 +97,16 @@ class Repo:
         if self.gitlab and self.gitlab in args:  # pelo ambiente: fora da linha de comando, da URL e do log
             basico = base64.b64encode(f"gitlab-ci-token:{_segredo('CI_JOB_TOKEN')}".encode()).decode()
             amb |= {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.extraHeader", "GIT_CONFIG_VALUE_0": f"Authorization: Basic {basico}"}
-        try:
-            r = subprocess.run(["git", *args], cwd=self.pasta, env=amb, capture_output=True, text=True, timeout=300)
-        except subprocess.TimeoutExpired:
-            raise Falha(f"git {args[0]} passou de 5 minutos") from None
+        leitura = args[0] in LEITURAS
+        limite = LEITURA_S if leitura else ENVIO_S
+        for falta in reversed(range(TENTATIVAS if leitura else 1)):
+            try:
+                r = subprocess.run(["git", *args], cwd=self.pasta, env=amb, capture_output=True, text=True, timeout=limite)
+                break
+            except subprocess.TimeoutExpired:
+                if not falta:
+                    raise Falha(f"git {args[0]} passou de {limite // 60} minutos" + (f" em {TENTATIVAS} tentativas" if leitura else "")) from None
+                print(f"git {args[0]} parado há {limite // 60} minutos; tentando de novo")
         if r.returncode and ok:
             raise Falha(f"git {args[0]} falhou (código {r.returncode})")
         return r.stdout.strip() if not r.returncode else ""
