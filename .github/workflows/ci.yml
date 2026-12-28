@@ -26,6 +26,10 @@ env:
   FLUTTER_VERSION: '3.50.4' # a mesma imagem do GitLab
   # O commit do PR, e não a junção com a base: é o mesmo que o GitLab testa.
   COMMIT: ${{ inputs.commit || github.event.pull_request.head.sha || github.sha }}
+  # Conexão parada por 30 s: o git desiste, e o actions/checkout tenta de novo.
+  # Sem isso, um download travado segura o job até o tempo limite.
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
 
 jobs:
   areas:
