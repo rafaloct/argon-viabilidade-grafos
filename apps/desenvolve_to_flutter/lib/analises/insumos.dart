@@ -91,6 +91,10 @@ class Formulario {
   final List<ItemInvestimento> itens = [];
   final List<ItemPessoal> pessoal = [];
 
+  /// O que o modelo informa e o formulário não mostra: folha, energia, prazos,
+  /// imposto. Sem isto, valiam os números do charque para qualquer produto.
+  final Map<String, dynamic> doModelo = {};
+
   String operator [](String id) => campos[id] ?? '';
   void operator []=(String id, String valor) => campos[id] = valor;
 
@@ -104,6 +108,7 @@ class Formulario {
 
   Map<String, dynamic> insumos() {
     final i = <String, dynamic>{
+      ...doModelo,
       'razao_social': this['razaoSocial'],
       'cnpj_ou_cpf': this['cnpjCpf'],
       'produto_principal': this['produtoPrincipal'],
@@ -276,6 +281,32 @@ class Formulario {
   /// anterior: só os campos que ela preenchia, os demais ficam como estão.
   void aplicarModelo(Map<String, dynamic> modelo) {
     final i = mapa(modelo['inputs']);
+    campos
+      ..clear()
+      ..addAll(exemplo);
+    itens.clear();
+    pessoal.clear();
+    doModelo
+      ..clear()
+      ..addAll(i);
+    // Estes têm campo na tela: quem manda é o campo.
+    for (final (id, chave) in const [
+      ('regimeTributario', 'regime_tributario'),
+      ('regimeConsumo', 'regime_consumo'),
+    ]) {
+      final x = texto(doModelo.remove(chave));
+      if (x.isNotEmpty) this[id] = x;
+    }
+    void taxa(String id, String chave) {
+      final n = numero(i[chave]);
+      if (n != null) this[id] = cru(double.parse((n * 100).toStringAsFixed(4)));
+    }
+
+    taxa('taxaJuros', 'taxa_juros_anual_pos_carencia');
+    taxa('pctFinanciamento', 'pct_financiamento_fomento');
+    taxa('pctGiroAssociado', 'pct_capital_giro_associado');
+    taxa('aliquotaICMS', 'aliquota_icms_vendas');
+    taxa('aliquotaPIS', 'aliquota_pis_cofins_vendas');
     void t(String id, Object? v) {
       if (texto(v).isNotEmpty) this[id] = texto(v);
     }
