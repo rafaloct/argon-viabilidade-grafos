@@ -14,7 +14,7 @@ icms_st:{aplicarIcmsSt:true,pctVendasInterestaduais:'45',mvaAjustadaPct:'50',ali
 simples_iva:{regimeTributario:'simples_anexo_ii',regimeConsumo:'iva_dual_transicao',metodoTma:'wacc',proLaboreClassificacao:'fixo',produtoCestaBasica:'sim'},
 presumido_fco:{regimeTributario:'lucro_presumido',regimeConsumo:'iva_dual',programaFomento:'FCO',municipio:'Mateiros',setor:'AGROPECUARIA',utilidadesAdicionais:'12000',dataDocumento:'2026-05-10',garantiasBancarias:'Aval; Hipoteca do galpão'},
 itens:{cnpjCpf:'11144477735',_itens:[['Câmara fria','maquinas_equipamentos','2','35000.5'],['Utilitário','veiculo','1','90000']],_pessoal:[['Operador','3','1900','MOD'],['Gerente','1','4200','MOI']],socioTipoImovel:'rural',socioPossuiCar:'sim',socioEmbargos:'nao',socioLicenca:''},
-modelo:{_preset:'mel_abelhas'}};
+modelo:{_preset:'mel_abelhas',regimeTributario:'simples_anexo_ii'}};
 (async()=>{const b=await chromium.launch();const nomes=Object.keys(C).filter((_,i)=>i%4==PARTE);const out={};
 for(const n of nomes){const p=await b.newPage();p.on('dialog',d=>d.accept());const R={};let pedido=null;
 p.on('response',async r=>{const u=new URL(r.url());if(r.request().method()==='POST'&&!u.search.includes('persist')){try{
@@ -23,7 +23,8 @@ if(u.pathname==='/projects/evaluate'&&pedido&&JSON.stringify(JSON.parse(r.reques
 R[u.pathname]=await r.json()}catch(e){}}});
 await p.route('**/projects/evaluate?*',async x=>{const q=x.request();const r=await x.fetch({url:q.url().split('?')[0]});R['/projects/evaluate']=await r.json();await x.fulfill({response:r})});
 await p.goto('http://localhost:8011/legado',{waitUntil:'load'});await p.waitForTimeout(2500);
-const c=C[n];
+// A tela não calcula sem regime escolhido; onde o caso não diz, vale a convenção da planilha.
+const c={...C[n],regimeTributario:C[n].regimeTributario||'legado'};
 out[n]=await p.evaluate(async([c])=>{
  const set=(id,v)=>{const e=document.getElementById(id);if(!e)throw Error(id);if(e.type==='checkbox')e.checked=v;else e.value=v};
  set('razaoSocial','Projeto de exemplo');

@@ -211,6 +211,16 @@ class _TrilhaPageState extends State<TrilhaPage> {
     final pendencia = _formulario.pendencia();
     if (pendencia != null) {
       setState(() => _erro = pendencia);
+      // “Calcular agora” fica longe do formulário: leva até o que falta.
+      if (_premissasKey.currentContext case final onde?) {
+        unawaited(
+          Scrollable.ensureVisible(
+            onde,
+            alignment: 1,
+            duration: const Duration(milliseconds: 300),
+          ),
+        );
+      }
       return;
     }
     final n = ++_pedidoCalculo;
@@ -612,11 +622,17 @@ class _TrilhaPageState extends State<TrilhaPage> {
         Align(
           alignment: Alignment.centerLeft,
           child: FilledButton(
-            onPressed: _calculando ? null : _calcular,
+            onPressed: _calculando || _formulario['regimeTributario'].isEmpty
+                ? null
+                : _calcular,
             style: botaoCheio(proximo: true),
             child: Text(_calculando ? 'Calculando…' : 'Calcular viabilidade →'),
           ),
         ),
+        if (_formulario['regimeTributario'].isEmpty) ...[
+          const SizedBox(height: 8),
+          Text(pedeRegime, style: sans(14, cor: Cerrado.textoSuave)),
+        ],
       ],
     );
   }
@@ -627,8 +643,11 @@ class _TrilhaPageState extends State<TrilhaPage> {
     final r = _previa;
     if (r == null) {
       return Text(
-        'O valor do projeto aparece aqui quando você muda um número ou toca '
-        'em calcular.',
+        _formulario['regimeTributario'].isEmpty
+            ? 'O valor do projeto aparece aqui depois que você escolher o '
+                  'regime tributário, no fim do formulário.'
+            : 'O valor do projeto aparece aqui quando você muda um número ou '
+                  'toca em calcular.',
         style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
       );
     }

@@ -43,7 +43,7 @@ def _salvo(**extra):
 
 def _put(banco, inputs=None, **corpo):
     return cliente.put(f"/projects/{PID}", json={
-        "inputs": inputs or {}, "base": api._digital(banco.projeto["mvps_inputs"]), "confirmar": True, **corpo})
+        "inputs": {"regime_tributario": "legado", **(inputs or {})}, "base": api._digital(banco.projeto["mvps_inputs"]), "confirmar": True, **corpo})
 
 
 def test_exige_login():
@@ -76,7 +76,7 @@ def test_atualiza_mantem_coleta_e_mesmo_calculo(ligado):
     assert "municipio" in p["p_descricao"] and p["p_autor_nome"] == "Ana"
     d = r.json()
     assert d["project_id"] == PID and d["atualizacao"]["base"] == api._digital(p["p_novo"]["mvps_inputs"])
-    so_calculo = cliente.post("/projects/evaluate", json={"inputs": {"municipio": "Gurupi"}}).json()
+    so_calculo = cliente.post("/projects/evaluate", json={"inputs": {"municipio": "Gurupi", "regime_tributario": "legado"}}).json()
     assert {k: d[k] for k in so_calculo} == so_calculo
 
 
@@ -111,9 +111,9 @@ def test_salvar_so_devolve_a_base_quando_ligado(monkeypatch):
     monkeypatch.setattr(api.processos, "registrar_posse_do_criador", lambda *a: True)
     url = "/projects/evaluate?persist=true&persist_graph=true"
     monkeypatch.setenv("ATUALIZAR_PROJETO_ENABLED", "0")
-    assert "atualizacao" not in cliente.post(url, json={"inputs": {}}).json()
+    assert "atualizacao" not in cliente.post(url, json={"inputs": {"regime_tributario": "legado"}}).json()
     monkeypatch.delenv("ATUALIZAR_PROJETO_ENABLED")
-    assert len(cliente.post(url, json={"inputs": {}}).json()["atualizacao"]["base"]) == 64
+    assert len(cliente.post(url, json={"inputs": {"regime_tributario": "legado"}}).json()["atualizacao"]["base"]) == 64
 
 
 def test_versoes_exige_login():
