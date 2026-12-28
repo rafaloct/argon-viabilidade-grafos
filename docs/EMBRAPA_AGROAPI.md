@@ -47,6 +47,13 @@ do login. Mostra o contador e consulta o ZARC por município e cultura.
   clique em "Buscar e gastar".
 - O clima fica fora da tela: uma consulta completa gasta até 5.
 
+### No processo do projeto
+
+Quando o produto do projeto é uma lavoura zoneada ("Soja em grão", "Farinha de mandioca"), o
+processo mostra a época de plantio: o menor risco publicado para plantar hoje, com a data da
+consulta e a fonte. Só usa o que está guardado. Se não houver resposta guardada, mostra um botão
+que abre a tela já com município e cultura; o gasto continua exigindo o clique em "Buscar e gastar".
+
 ## Como a quota é protegida
 
 1. **Orçamento de 900 por ciclo** (máximo 1.000, mesmo que a configuração peça mais) e **60 por dia**. A unidade é gasta antes da chamada e não volta se ela falhar.
@@ -87,6 +94,9 @@ aviso ou bloqueio. Hoje o serviço só informa.
 
 ## Falta para produção
 
-- Contratar um plano ou decidir o que fazer quando o mês gratuito acabar.
+- Contratar um plano ou decidir o que fazer quando o mês gratuito acabar. As fichas da Embrapa,
+  lidas em 28/12/2026, dizem que o acesso é interrompido após 1.000 requisições ou um mês e só
+  continua com contrato: Agritec R$ 250,00 por mês (10 mil requisições) e ClimAPI R$ 400,00 por mês
+  (60 mil). Excedente: R$ 1,50 a cada 100 e R$ 6,00 a cada 1.000.
 - Confirmar com a Embrapa os termos de cache e de exibição a terceiros.
 - Rever o contador se houver mais de uma réplica: o SQLite serve a uma máquina só.
