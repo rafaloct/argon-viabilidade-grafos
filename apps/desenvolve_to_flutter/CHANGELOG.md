@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Tela inicial centralizada em telas largas. Antes, acima de 1200 px, a página ficava encostada à esquerda.
 - PDF do Projeto Definitivo: a tabela de capital de giro mostra os anos e todas as parcelas, que agora somam até o total.
 - Planilha Excel: as colunas têm a largura dos números. Antes, valores como a receita bruta da DRE apareciam como `###`.
 - Tela da equipe: "Versões anteriores do projeto", no atendimento, mostra o VPL de cada versão, quem trocou, quando e o que mudou. O botão "Restaurar" volta aos números guardados e guarda antes os que estavam valendo.
