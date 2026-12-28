@@ -988,6 +988,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         ("A6. (+) Aporte de Capital Próprio", fc.get("aporte_proprio_fc_rs", []), False),
         ("Recebimentos Totais do Período", fc.get("recebimentos_totais_fc_rs", []), True),
         ("B1. (-) Aquisição de Ativo Fixo (incl. projeto)", fc.get("aquisicao_ativo_fixo_fc_rs", []), False),
+        *([("B1b. (-) Tarifas do BASA", fc["tarifas_basa_fc_rs"], False)] if any(fc.get("tarifas_basa_fc_rs") or []) else []),
         ("B2. (-) Amortização do Financiamento", fc.get("amortizacao_fc_rs", []), False),
         ("B3. (-) IRPJ Pago", fc.get("ir_pago_rs", []), False),
         ("B3b. (-) CSLL Paga", fc.get("csll_pago_rs", []), False),
