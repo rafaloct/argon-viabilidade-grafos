@@ -28,6 +28,11 @@ class ResumoRadarView extends StatelessWidget {
         child: Text('Radar de Oportunidades', style: titulo(28, altura: 1.2)),
       ),
       const SizedBox(height: 10),
+      Text(
+        'Números da base inteira. Os filtros da tela não mudam esta parte.',
+        style: sans(13, altura: 1.5),
+      ),
+      const SizedBox(height: 10),
       CaixaContexto(child: _conclusao()),
       const SizedBox(height: 18),
       LayoutBuilder(
@@ -160,8 +165,9 @@ class ResumoRadarView extends StatelessWidget {
           'Soma das ${inteiro(r.comValor)} que informam valor'
               '${diario > 0 ? ', sem as publicações do DOE' : ''}.',
           if (r.valorNacional > 0)
-            '${valorCurto(r.valorNacional)} são do Plano Safra, para o país '
-                'todo. Sem ele: ${valorCurto(r.valorTotal - r.valorNacional)}.',
+            '${valorCurto(r.valorNacional)} são do país todo ou da Região '
+                'Norte. Sem isso: '
+                '${valorCurto(r.valorTotal - r.valorNacional)}.',
           'Não é dinheiro reservado para você.',
         ].join(' '),
       ),

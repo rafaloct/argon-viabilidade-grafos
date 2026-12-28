@@ -2397,6 +2397,12 @@
     "expected": "119808383.49",
     "gate": "financial"
    },
+   "indicadores_viabilidade.payback_descontado_meses": {
+    "actual": "28.90",
+    "class": "tie_drift",
+    "expected": "29.00",
+    "gate": "general"
+   },
    "indicadores_viabilidade.tir_acionista_fcfe_pct": {
     "actual": "23.18",
     "class": "centavo_drift",
@@ -2407,6 +2413,12 @@
     "actual": "21.31",
     "class": "tie_drift",
     "expected": "21.30",
+    "gate": "general"
+   },
+   "indicadores_viabilidade.tir_modificada_6_anos_pct": {
+    "actual": "13.81",
+    "class": "tie_drift",
+    "expected": "13.80",
     "gate": "general"
    },
    "indicadores_viabilidade.vp_fluxos_descontados_rs": {
@@ -74171,10 +74183,22 @@
     "expected": "INDEFINIDO",
     "gate": "general"
    },
+   "indicadores_viabilidade.tir_acionista_fcfe_pct": {
+    "actual": "-27.66",
+    "class": "tie_drift",
+    "expected": "-27.65",
+    "gate": "general"
+   },
    "indicadores_viabilidade.tir_interna_6_anos_pct": {
     "actual": "-34.64",
     "class": "tie_drift",
     "expected": "-34.63",
+    "gate": "general"
+   },
+   "indicadores_viabilidade.tir_modificada_6_anos_pct": {
+    "actual": "-19.40",
+    "class": "tie_drift",
+    "expected": "-19.39",
     "gate": "general"
    },
    "indicadores_viabilidade.tir_projeto_fcff_pct": {
@@ -111710,6 +111734,12 @@
     "actual": "-4.99",
     "class": "material_diff",
     "expected": "12.16",
+    "gate": "general"
+   },
+   "indicadores_viabilidade.tir_projeto_fcff_pct": {
+    "actual": "INDEFINIDO",
+    "class": "indefinido_mismatch",
+    "expected": "209.09",
     "gate": "general"
    },
    "indicadores_viabilidade.tir_status": {
@@ -297303,6 +297333,12 @@
     "actual": "0.45",
     "class": "tie_drift",
     "expected": "0.44",
+    "gate": "general"
+   },
+   "indicadores_viabilidade.payback_descontado_meses": {
+    "actual": "4.90",
+    "class": "tie_drift",
+    "expected": "4.80",
     "gate": "general"
    },
    "indicadores_viabilidade.tir_acionista_fcfe_pct": {

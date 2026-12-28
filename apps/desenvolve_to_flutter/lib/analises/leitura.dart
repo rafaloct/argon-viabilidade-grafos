@@ -380,15 +380,16 @@ List<Bloco> dre(Map<String, dynamic> r) => [
       ('receita_bruta_rs', '(+) Receita Operacional Bruta (ROB)'),
       ('deducoes_tributarias_rs', '(-) Deduções Tributárias (ICMS/PIS/COFINS)'),
       ('receita_liquida_rs', '(=) Receita Operacional Líquida (ROL)'),
-      ('custo_produtos_vendidos_rs', '(-) Custos dos Produtos Vendidos (CPV)'),
+      (
+        'custo_produtos_vendidos_rs',
+        '(-) Custos dos Produtos Vendidos (CPV, com depreciação)',
+      ),
       ('lucro_bruto_rs', '(=) Lucro Bruto Operacional'),
       (
         'despesas_operacionais_rs',
-        '(-) Despesas Operacionais (Comerciais/ADM)',
+        '(-) Despesas Operacionais e Financeiras (com juros)',
       ),
-      ('ebitda_lajida_rs', '(=) EBITDA / LAJIDA (Geração de Caixa)'),
-      ('depreciacao_fiscal_rs', '(-) Depreciação Fiscal (IN RFB 1.700)'),
-      ('juros_financiamento_fno_rs', '(-) Despesas Financeiras (Juros FNO)'),
+      ('lucro_operacional_liquido_rs', '(=) Lucro Operacional Líquido'),
       ('csll_rs', '(-) CSLL'),
       ('irpj_rs', '(-) IRPJ'),
       ('lucro_liquido_rs', '(=) Lucro Líquido do Exercício'),
@@ -397,9 +398,23 @@ List<Bloco> dre(Map<String, dynamic> r) => [
       'receita_bruta_rs',
       'receita_liquida_rs',
       'lucro_bruto_rs',
-      'ebitda_lajida_rs',
+      'lucro_operacional_liquido_rs',
       'lucro_liquido_rs',
     },
+  ),
+  // Estas linhas já estão dentro da DRE: como desconto, contariam duas vezes.
+  _anual(
+    'Para conferência (já incluído na DRE)',
+    mapa(r['dre_detalhada']),
+    const [
+      ('depreciacao_fiscal_rs', 'Depreciação fiscal (já no CPV)'),
+      (
+        'juros_financiamento_fno_rs',
+        'Juros do financiamento (já nas despesas)',
+      ),
+      ('ebit_lajir_rs', 'EBIT / LAJIR'),
+      ('ebitda_lajida_real_rs', 'EBITDA / LAJIDA (EBIT + depreciação)'),
+    ],
   ),
 ];
 
@@ -771,9 +786,9 @@ List<Bloco> solvencia(Map<String, dynamic> r) {
         icsd >= piso ? Tom.bom : Tom.atencao,
       ),
       Cartao(
-        'Caixa gerado pela operação (margem EBITDA)',
+        'Resultado da operação (margem EBIT)',
         '${cru(s['margem_ebitda_media_pct'])}%',
-        'Geração operacional / vendas',
+        'EBIT / vendas',
         Tom.info,
       ),
       Cartao(
@@ -815,8 +830,9 @@ List<Bloco> solvencia(Map<String, dynamic> r) {
         titulo: 'Leitura interna pré-protocolo (solvência)',
       ),
     Paragrafo(
-      'ICSD = EBITDA / serviço anual da dívida: quantas vezes o caixa do ano '
-      'paga a parcela do banco. Com 1,0x, todo o caixa vai para o banco. A '
+      'ICSD = (EBIT − imposto de renda pago) / serviço anual da dívida: '
+      'quantas vezes o resultado da operação paga a parcela do banco. Com '
+      '1,0x, todo ele vai para o banco. A '
       'política interna pede ${dec(piso)}x; a régua de referência do FNO '
       'limita o '
       'comprometimento a ${dec(teto ?? 70)}% no FNO (ICSD ${dec(basa)}x; no '

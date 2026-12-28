@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:desenvolve_to_triovia/analises/blocos_view.dart';
+import 'package:desenvolve_to_triovia/analises/cadeias.dart';
 import 'package:desenvolve_to_triovia/analises/motor.dart';
+import 'package:desenvolve_to_triovia/cerrado.dart';
 import 'package:desenvolve_to_triovia/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -100,8 +102,8 @@ void main() {
     await _tocar(t, find.text('Calcular viabilidade →'));
     expect(find.text('R\$ 417.339,34'), findsOneWidget);
     expect(find.text('42,4% a.a.'), findsOneWidget);
-    // Na prévia do topo e na análise, o mesmo número.
-    expect(find.text('7,39x'), findsNWidgets(2));
+    // Na prévia do topo (que já rolou para fora) e na análise, o mesmo número.
+    expect(find.text('7,39x', skipOffstage: false), findsNWidgets(2));
     expect(find.textContaining('SHA-256:'), findsOneWidget);
     // Cálculo público: nenhum pedido manda gravar o projeto.
     expect(s.pedidos.where((p) => p.url.hasQuery), isEmpty);
@@ -165,8 +167,8 @@ void main() {
     await _tocar(t, find.text('Calcular viabilidade →'));
     await _tocar(t, find.text('Demonstrativos'));
     await _tocar(t, find.text('Solvência'));
-    // Na prévia do topo e na análise, o mesmo número.
-    expect(find.text('7,39x'), findsNWidgets(2));
+    // Na prévia do topo (que já rolou para fora) e na análise, o mesmo número.
+    expect(find.text('7,39x', skipOffstage: false), findsNWidgets(2));
     expect(find.text('Piso interno de ICSD'), findsOneWidget);
   });
 
@@ -245,6 +247,61 @@ void main() {
     await _tocar(t, find.text('Calcular viabilidade →'));
     expect(find.textContaining('Informe a quantidade vendida'), findsOneWidget);
     expect(s.rotas, isNot(contains('/projects/evaluate')));
+  });
+
+  testWidgets('memorial mostra a cadeia do projeto sem mudar o hash', (
+    t,
+  ) async {
+    await _abrir(t);
+    Finder noMemorial(Finder f) => find.descendant(
+      of: find.ancestor(
+        of: find.textContaining('SHA-256:'),
+        matching: find.byType(CartaoTrilha),
+      ),
+      matching: f,
+    );
+    String hash() => t
+        .widgetList<SelectableText>(find.byType(SelectableText))
+        .map((w) => w.data ?? '')
+        .firstWhere((x) => x.startsWith('SHA-256:'));
+
+    await _tocar(t, find.text('Calcular viabilidade →'));
+    expect(noMemorial(find.byType(IconeCadeia)), findsOneWidget);
+    expect(noMemorial(find.text('Charque (kg)')), findsOneWidget);
+    expect(
+      noMemorial(find.text('Cadeia do projeto: Boi de corte')),
+      findsOneWidget,
+    );
+    expect(noMemorial(find.text('VPL R\$ 417.339,34')), findsOneWidget);
+    // O hash do exemplo é o mesmo de antes do desenho.
+    expect(
+      hash(),
+      'SHA-256: 35987e8e76bd8ab6db7e925e2e1b0533d65d89dea7bd510251457f904e8d74f0',
+    );
+
+    // Produto fora das cadeias: só o texto.
+    await t.enterText(
+      _campo('O que você produz (ou quer produzir)?'),
+      'Camisetas',
+    );
+    await _tocar(t, find.text('Calcular viabilidade →'));
+    expect(noMemorial(find.byType(IconeCadeia)), findsNothing);
+    expect(hash(), startsWith('SHA-256: '));
+  });
+
+  testWidgets('a página fica no centro em qualquer largura', (t) async {
+    for (final largura in [390.0, 1280.0, 1440.0, 1920.0]) {
+      await _abrir(t, largura);
+      final passos = t.getRect(find.text('1. Dados do projeto'));
+      final botao = t.getRect(find.text('Equipe'));
+      final esquerda = t.getRect(find.byType(Scaffold)).left + passos.left;
+      if (largura > 1200) {
+        // Conteúdo de 1200 px com 20 px de respiro de cada lado.
+        expect(esquerda, closeTo((largura - 1200) / 2 + 20, 1));
+        expect(largura - botao.right, closeTo((largura - 1200) / 2 + 30, 2));
+      }
+      expect(t.takeException(), isNull);
+    }
   });
 
   testWidgets('mantém a identidade da interface anterior sem estourar a tela', (

@@ -1,0 +1,96 @@
+name: Fontes oficiais ao vivo
+
+# Lê de novo cada fonte e compara com o arquivo gravado. Não grava, não publica e não é
+# check obrigatório: órgão fora do ar vira aviso. Roda no PR que muda o leitor e à mão.
+
+on:
+  pull_request:
+    paths: ['scripts/fontes/**', '.github/workflows/fontes.yml']
+  workflow_dispatch:
+    inputs:
+      fonte:
+        description: 'Id da fonte (ex.: ibama). Vazio lê todas, inclusive a Receita, que leva cerca de 1 hora.'
+        required: false
+        default: ''
+
+permissions: {}
+
+concurrency:
+  group: fontes-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # Conexão parada por 30 s: o git desiste, e o actions/checkout tenta de novo.
+  GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+  GIT_HTTP_LOW_SPEED_TIME: '30'
+
+jobs:
+  escolher:
+    name: Escolher as fontes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      fontes: ${{ steps.lista.outputs.fontes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - id: lista
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PEDIDA: ${{ inputs.fonte }}
+        run: |
+          set -euo pipefail
+          todas() { git ls-files 'scripts/fontes/*.py' | xargs -n1 basename -s .py | grep -vxE 'comum|atualizar|__init__' || true; }
+          if [ -n "$BASE" ]; then
+            # No PR, só o leitor que mudou. A Receita baixa alguns gigabytes: só à mão.
+            git diff --name-only --diff-filter=d "$BASE...HEAD" -- 'scripts/fontes/*.py' > /tmp/mudou
+            fontes=$(todas | { grep -vx rfb || true; } | while read -r f; do grep -qx "scripts/fontes/$f.py" /tmp/mudou && echo "$f" || true; done)
+          elif [ -n "$PEDIDA" ]; then
+            fontes=$(todas | grep -xF -- "$PEDIDA")
+          else
+            fontes=$(todas)
+          fi
+          echo "fontes=$(printf '%s' "$fontes" | jq -Rsc 'split("\n") | map(select(. != ""))')" | tee -a "$GITHUB_OUTPUT"
+
+  ler:
+    name: Ler ${{ matrix.fonte }}
+    needs: escolher
+    if: needs.escolher.outputs.fontes != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        fonte: ${{ fromJSON(needs.escolher.outputs.fontes) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+      - run: pip install -q -r requirements.txt
+      - env:
+          FONTE: ${{ matrix.fonte }}
+        run: python -m scripts.fontes.atualizar "$FONTE"
+      # Só totais públicos por município: o contrato recusa qualquer outra coisa.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fonte-${{ matrix.fonte }}
+          path: src/fontes_oficiais/dados/${{ matrix.fonte }}.json
+          if-no-files-found: ignore
+          retention-days: 14

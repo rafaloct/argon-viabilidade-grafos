@@ -35,6 +35,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from src import datas
+
 SCHEMA_RULE = "desenvolveto.rules/v1"
 SCHEMA_MANIFEST = "desenvolveto.rules-manifest/v1"
 MANIFEST_NAME = "manifest.json"
@@ -90,7 +92,7 @@ def _parse_date(value: Optional[str], *, campo: str, rule_id: str) -> Optional[d
 
 
 def _hoje() -> date:
-    return date.today()
+    return datas.hoje()
 
 
 def _check_hash(valor: Any, *, onde: str) -> None:

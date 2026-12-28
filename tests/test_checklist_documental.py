@@ -104,7 +104,7 @@ def test_definitivo_html_contem_documentacao_obrigatoria():
 def test_pdf_lines_espelha_checklist_definitivo():
     result, inp = _result_and_inputs()
     corpo = "\n".join(documents._pdf_lines(result, inp, definitivo=True))
-    assert "DOCUMENTACAO OBRIGATORIA PARA PROTOCOLO" in corpo
+    assert "DOCUMENTAÇÃO OBRIGATÓRIA PARA PROTOCOLO" in corpo
     assert "BLOQUEIA PROTOCOLO" in corpo
     corpo_carta = "\n".join(documents._pdf_lines(result, inp, definitivo=False))
     assert "DOCUMENTACAO OBRIGATORIA" not in corpo_carta

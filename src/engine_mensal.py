@@ -32,7 +32,7 @@ Componentes nativos:
 Reconciliação (aceite do item): a saída anual do motor reconcilia com a
 soma/derivação do mensal dentro da tolerância contábil —
 
-- linhas estruturais (ROB, deduções, CPV, EBITDA, amortização, ΔNCG)
+- linhas estruturais (ROB, deduções, CPV, EBIT, amortização, ΔNCG)
   somam exatamente o valor anual (|diff| ≤ R$ 0,05);
 - os juros mensais são **estritamente mais finos** que a convenção anual
   certificada (que cobra i a.a. sobre o saldo de abertura do ano): a
@@ -350,6 +350,7 @@ def build_projecao_mensal(
     tma_aa: float,
     vpl_anual: float,
     tir_anual: Optional[float],
+    csll_em_caixa: bool = False,
 ) -> Dict[str, Any]:
     """Projeção mensal nativa + reconciliação anual↔mensal.
 
@@ -442,8 +443,9 @@ def build_projecao_mensal(
         aporte_m = aporte_proprio_total if m == 1 else 0.0
         capex_m = capex_total if m == 1 else 0.0
 
+        csll_competencia_caixa_m = 0.0 if csll_em_caixa else csll_m
         cf_m = (
-            ebitda_m + dep_m - juros_pago_m - outras_fin_m - csll_m
+            ebitda_m + dep_m - juros_pago_m - outras_fin_m - csll_competencia_caixa_m
             + desemb_fin_m + aporte_m - capex_m - amort_m - ir_m - csll_pago_m
             - max(0.0, vcg_m)
         )
@@ -697,7 +699,7 @@ def build_projecao_mensal(
         "reconciliado": reconciliado,
         "divergencias": divergencias,
         "metodologia": (
-            "Linhas 'soma_exata' fecham a centavos (ROB, deduções, CPV, EBITDA, "
+            "Linhas 'soma_exata' fecham a centavos (ROB, deduções, CPV, EBIT, "
             "ΔNCG e — fora de CAPITALIZE — amortização). Os juros mensais "
             "incidem sobre o saldo intra-anual decrescente — estritamente mais "
             "finos que a convenção anual certificada (i a.a. sobre o saldo de "

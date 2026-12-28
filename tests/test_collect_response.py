@@ -268,7 +268,7 @@ class FakeSupabaseRW(FakeSupabase):
         return [dict(row, id=self.new_id) for row in normalized]
 
 
-def test_missing_inputs_echoes_project_id_and_inputs_snapshot(client, monkeypatch):
+def test_missing_inputs_echoes_project_id_and_inputs_snapshot(client, auth_ok, monkeypatch):
     """project_id informado (projeto já persistido) volta no payload outbound."""
     fake = FakeSupabaseRW(mvps_inputs={"produto_principal": "charque"})
     monkeypatch.setattr("src.db.get_client", lambda: fake)
@@ -297,7 +297,7 @@ def test_missing_inputs_echoes_project_id_and_inputs_snapshot(client, monkeypatc
     assert patch["missing_human_nodes"] == body["missing"]
 
 
-def test_missing_inputs_persist_creates_stub_project(client, monkeypatch):
+def test_missing_inputs_persist_creates_stub_project(client, auth_ok, monkeypatch):
     """persist=true insere um projeto-stub e o id gerado entra no payload."""
     fake = FakeSupabaseRW()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
@@ -330,7 +330,7 @@ def test_missing_inputs_persist_without_db_503(client, monkeypatch):
     assert res.status_code == 503
 
 
-def test_missing_inputs_webhook_payload_carries_routing(client, monkeypatch):
+def test_missing_inputs_webhook_payload_carries_routing(client, auth_ok, monkeypatch):
     """O payload para o n8n inclui project_id + inputs + callback_path."""
     import httpx
 
@@ -362,7 +362,7 @@ def test_missing_inputs_webhook_payload_carries_routing(client, monkeypatch):
     assert sent["callback_path"] == "/whatsapp/collect/inbound"
 
 
-def test_missing_inputs_evolution_message_carries_metadata(client, monkeypatch):
+def test_missing_inputs_evolution_message_carries_metadata(client, auth_ok, monkeypatch):
     """O sendText da Evolution inclui metadata.project_id e Ref. no texto."""
     import httpx
 

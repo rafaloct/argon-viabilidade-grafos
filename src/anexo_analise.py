@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 
-from src import ai_flows, aws_bedrock, checklist_documental, guardrails, ocr_local, processos
+from src import ai_flows, aws_bedrock, checklist_documental, datas, guardrails, ocr_local, processos
 
 log = logging.getLogger(__name__)
 
@@ -257,7 +257,7 @@ def _regras_deterministicas(analise: Dict[str, Any],
     avisos = analise.setdefault("avisos_renovacao", [])
     validade = _parse_data(campos.get("data_validade"))
     if validade:
-        dias_restantes = (validade - date.today()).days
+        dias_restantes = (validade - datas.hoje()).days
         analise["dias_ate_vencimento"] = dias_restantes
         if dias_restantes < 0:
             inc.append(f"documento vencido em {validade.isoformat()}")

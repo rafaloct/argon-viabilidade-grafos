@@ -39,6 +39,7 @@ dados, nunca valores inferidos a partir do plano. Cache próprio de 24h
 from __future__ import annotations
 
 import hashlib
+import logging
 import math
 import os
 import re
@@ -52,6 +53,9 @@ from urllib.parse import urlencode
 
 import httpx
 
+from src import datas
+
+logger = logging.getLogger("desenvolveto")
 
 TRANSFEREGOV_PLANOS_URL_DEFAULT = (
     "https://api-publica.transferegov.gestao.gov.br"
@@ -777,7 +781,7 @@ _PROPONENTE = {
 
 
 def _hoje_brasilia() -> date:
-    return datetime.now(timezone(timedelta(hours=-3))).date()
+    return datas.hoje()
 
 
 def _data_iso(v: object) -> Optional[date]:
@@ -1678,6 +1682,17 @@ def _coletar_tudo(static_base: list[dict], now: float) -> None:
     c["expires_at"] = now + _CACHE_TTL_S
 
 
+def _recoletar(static_base: list[dict], now: float) -> None:
+    try:
+        if now >= _oportunidades_cache["expires_at"]:
+            _coletar_tudo(static_base, now)
+    except Exception:
+        _oportunidades_cache["expires_at"] = now + _RELER_FALHA_S  # tenta de novo mais tarde
+        logger.exception("recoleta de oportunidades falhou; vale a base anterior")
+    finally:
+        _coleta_lock.release()
+
+
 def get_opportunities(static_base: list[dict]) -> list[dict]:
     """Base efetiva de oportunidades: snapshot estático + itens live, cache ~24h.
 
@@ -1687,15 +1702,16 @@ def get_opportunities(static_base: list[dict]) -> list[dict]:
     """
     now = time.monotonic()
     c = _oportunidades_cache
-    if c["base"] is None or now >= c["expires_at"]:
-        # Uma coleta por vez. Sem base, quem chega espera por ela; com base
-        # vencida, os outros seguem com a anterior.
-        if _coleta_lock.acquire(blocking=c["base"] is None):
-            try:
-                if c["base"] is None or now >= c["expires_at"]:
-                    _coletar_tudo(static_base, now)
-            finally:
-                _coleta_lock.release()
+    if c["base"] is None:
+        # Primeira coleta: quem chega espera por ela.
+        with _coleta_lock:
+            if c["base"] is None:
+                _coletar_tudo(static_base, now)
+    elif now >= c["expires_at"]:
+        # Base vencida: ninguém espera. Uma coleta por vez, em segundo plano;
+        # até ela terminar, vale a base anterior.
+        if _coleta_lock.acquire(blocking=False):
+            threading.Thread(target=_recoletar, args=(static_base, now), daemon=True).start()
     else:
         _reler_se_preciso(static_base, now)
     hoje = _hoje_brasilia()

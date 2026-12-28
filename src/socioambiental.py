@@ -47,7 +47,7 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
-from src import legal
+from src import datas, legal
 from src.participantes_societario import merge_grupo_economico
 
 # ---------------------------------------------------------------------------
@@ -744,7 +744,7 @@ def validar_protocolo_basa_ambiental(
         or d.get("protocolo_basa_data_emissao")
     )
     dt_emissao = _parse_date(dt_raw)
-    dt_ref = _parse_date(data_referencia) or date.today()
+    dt_ref = _parse_date(data_referencia) or datas.hoje()
     status_raw = str(
         p.get("status") or d.get("protocolo_basa_status") or ""
     ).strip()

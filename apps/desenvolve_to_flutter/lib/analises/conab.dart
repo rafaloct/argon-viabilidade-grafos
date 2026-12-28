@@ -23,12 +23,19 @@ String reais(Object? v) => brl(v).replaceFirst(' ', '\u00a0');
 
 /// Uma linha da ficha: nome e origem à esquerda, valor e unidade à direita.
 class LinhaConab {
-  const LinhaConab(this.nome, this.origem, this.valor, this.unidade);
+  const LinhaConab(
+    this.nome,
+    this.origem,
+    this.valor,
+    this.unidade, {
+    this.grupo = '',
+  });
 
   final String nome;
   final String origem;
   final String valor;
   final String unidade;
+  final String grupo;
 }
 
 List<LinhaConab> precosConab(Map<String, dynamic> d) => [
@@ -38,6 +45,7 @@ List<LinhaConab> precosConab(Map<String, dynamic> d) => [
       '${texto(p['praca'])}, ${mesAno(p['data'])}',
       reais(p['valor']),
       'por ${texto(p['unidade'])}',
+      grupo: texto(p['grupo']),
     ),
 ];
 
@@ -64,6 +72,7 @@ List<LinhaConab> custosConab(Map<String, dynamic> d) => [
           '${reais(c['operacional_ha'])} por hectare',
       reais(c['operacional_unidade']),
       'por ${texto(c['unidade'])}',
+      grupo: texto(c['grupo']),
     ),
 ];
 
@@ -87,6 +96,7 @@ List<LinhaConab> safrasConab(Map<String, dynamic> d) => [
       ].join('. '),
       '${_mil(s['producao_mil_t'])}\u00a0mil\u00a0t',
       '${inteiro((numero(s['produtividade_kg_ha']) ?? 0).round())} kg por ha',
+      grupo: texto(s['grupo']),
     ),
 ];
 

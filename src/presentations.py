@@ -19,7 +19,7 @@ from pptx.dml.color import RGBColor
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Emu, Inches, Pt
 
-from src import checklist_documental
+from src import checklist_documental, datas
 
 _TERRA = RGBColor(0x2C, 0x1D, 0x14)
 _DOURADO = RGBColor(0xD4, 0x9B, 0x2A)
@@ -183,7 +183,7 @@ def _slide_capa(prs, result, inp):
     capa = result.get("capa_documento", {}) or {}
     programa = capa.get("programa_fomento") or "FNO"
     local = capa.get("local_documento") or f"{inp.municipio}/{inp.uf}"
-    data = capa.get("data_documento") or date.today().strftime("%d/%m/%Y")
+    data = capa.get("data_documento") or datas.hoje().strftime("%d/%m/%Y")
     _text(slide, Inches(0.7), Inches(0.65), Inches(11), Inches(0.3),
           [[("DESENVOLVE TO · TOCANTINS 2045", 11, _DOURADO, True, "Segoe UI")]])
     _text(slide, Inches(0.7), Inches(1.15), Inches(11.9), Inches(0.5),

@@ -5,6 +5,7 @@ Build sintético em tmp: nenhum dado real, nenhuma rede.
 
 import os
 import re
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -34,7 +35,7 @@ def client():
 def test_raiz_serve_flutter_quando_build_presente(client, flutter_dir):
     res = client.get("/")
     assert res.status_code == 200
-    assert "Viabilidade FNO" in res.text
+    assert "flutter_bootstrap.js" in res.text
     assert 'base href="/flutter/v-' in res.text
 
 
@@ -67,6 +68,44 @@ def test_cada_build_tem_endereco_proprio_e_o_antigo_nao_fica_guardado(
     assert res.headers["cache-control"] == "no-store"
 
 
+def test_motor_grafico_guarda_o_endereco_entre_publicacoes(client, flutter_dir):
+    """Dois megabytes que não mudam: só o Flutter novo faz baixar de novo."""
+    assert "motor-grafico" not in client.get("/").text  # build sem CanvasKit usa o padrão
+    motor = flutter_dir / "canvaskit" / "chromium" / "canvaskit.wasm"
+    motor.parent.mkdir(parents=True)
+    motor.write_bytes(b"motor 1")
+    os.utime(flutter_dir / "index.html", ns=(1, 1))
+
+    def _motor():
+        return re.search(r'name="motor-grafico" content="(/flutter/motor-[0-9a-f]{16}/)"', client.get("/").text)[1]
+
+    antes, pagina = _motor(), _endereco(client)
+    res = client.get(antes + "chromium/canvaskit.wasm")
+    assert res.content == b"motor 1" and res.headers["content-type"] == "application/wasm"
+    assert "immutable" in res.headers["cache-control"]
+
+    (flutter_dir / "main.dart.js").write_text("// app novo", encoding="utf-8")
+    os.utime(flutter_dir / "index.html", ns=(2, 2))
+    assert _endereco(client) != pagina and _motor() == antes
+
+    motor.write_bytes(b"motor 2")
+    os.utime(flutter_dir / "index.html", ns=(3, 3))
+    assert _motor() != antes
+    assert client.get(antes + "chromium/canvaskit.wasm").headers["cache-control"] == "no-store"
+    # O endereço do motor só abre a pasta dele.
+    assert client.get(_motor() + "main.dart.js").status_code == 404
+    assert client.get(_motor() + "%2e%2e/main.dart.js").status_code == 404
+
+
+def test_tela_de_abertura_some_no_primeiro_quadro():
+    web = Path(__file__).resolve().parents[1] / "apps" / "desenvolve_to_flutter" / "web"
+    pagina = (web / "index.html").read_text(encoding="utf-8")
+    assert 'id="abertura" role="status"' in pagina and "flutter-first-frame" in pagina
+    assert "prefers-reduced-motion" in pagina and "<noscript>" in pagina
+    bootstrap = (web / "flutter_bootstrap.js").read_text(encoding="utf-8")
+    assert "{{flutter_js}}" in bootstrap and "{{flutter_build_config}}" in bootstrap and "canvasKitBaseUrl" in bootstrap
+
+
 def test_endereco_com_versao_nao_abre_caminho_fora_do_build(client, flutter_dir):
     base = _endereco(client)
     assert client.get(base + "%2e%2e/src/api.py").status_code == 404
@@ -78,7 +117,7 @@ def test_equipe_preserva_interface_completa(client, flutter_dir):
     for rota in ("/equipe", "/legado"):
         res = client.get(rota)
         assert res.status_code == 200
-        assert "Desenvolve TO — Argon Viabilidade" in res.text
+        assert "— Argon Viabilidade</span></h1>" in res.text
 
 
 def test_assets_flutter_e_traversal_bloqueado(client, flutter_dir):
@@ -104,4 +143,4 @@ def test_raiz_fallback_legado_sem_build(client, tmp_path, monkeypatch):
     monkeypatch.setenv("FLUTTER_WEB_DIR", str(tmp_path / "ausente"))
     res = client.get("/")
     assert res.status_code == 200
-    assert "Desenvolve TO — Argon Viabilidade" in res.text
+    assert "— Argon Viabilidade</span></h1>" in res.text
