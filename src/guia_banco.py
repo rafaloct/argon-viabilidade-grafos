@@ -116,7 +116,8 @@ def build_guia_banco(
             f"É {'o' if doc_kind in _MASCULINOS else 'a'} {doc_kind} do seu projeto: a engenharia financeira completa "
             "que o banco usa para avaliar se o empreendimento se paga e se a "
             "parcela cabe no caixa. Todos os valores são calculados de forma "
-            "auditável a partir dos dados declarados.",
+            "auditável a partir dos dados declarados e, onde nada foi informado, "
+            "das premissas do modelo, listadas no documento.",
         ),
         (
             "Para onde levar",

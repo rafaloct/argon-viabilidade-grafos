@@ -41,9 +41,10 @@ def test_fases_trazem_prazos_e_desembolsos_do_cronograma(pdf):
     assert [f[0] for f in fases] == ["Implantação (3 desembolsos)", "Carência (1 mês)",
                                      "Amortização do giro (12 meses)", "Amortização do fixo (48 meses)"]
     assert [f[1] for f in fases] == ["1 a 11", "12 a 12", "13 a 24", "25 a 72"]
-    for coluna, chave in ((2, "desembolso_rs"), (3, "juros_rs"), (4, "amortizacao_rs")):
+    # A amortização soma exatamente o que foi emprestado: os centavos de cada parcela fecham na última fase.
+    for coluna, chave in ((2, "desembolso_rs"), (3, "juros_rs"), (4, "desembolso_rs")):
         total = sum(x[chave] for x in result["cronograma_mensal_divida"])
-        assert sum(_valor(f[coluna]) for f in fases) == pytest.approx(total, abs=0.05)
+        assert sum(_valor(f[coluna]) for f in fases) == pytest.approx(total, abs=0.05 if coluna == 3 else 0.005)
 
 
 def test_solvencia_tem_uma_coluna_por_ano(pdf):

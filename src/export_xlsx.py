@@ -16,7 +16,7 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities, xlsx_recalc
+from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities, premissas, xlsx_recalc
 
 # Cores institucionais bancárias
 COLOR_HEADER_BG = "0D3B2E"  # Verde Petróleo escuro (FNO / Gov TO)
@@ -29,6 +29,13 @@ COLOR_GREEN_TXT = "15803D"
 COLOR_GOLD = "B45309"
 
 FONT_NAME = "Segoe UI"
+
+
+# O que não foi verificado ("a conferir", "a comprovar", referência) sai em cinza: não é bom nem ruim.
+_COR_STATUS = {
+    **dict.fromkeys(("POSITIVO", "ACIMA DA TMA", "DENTRO DO PRAZO", "EQUILIBRADO"), COLOR_GREEN_TXT),
+    **dict.fromkeys(("A CONFERIR NO BANCO", "A COMPROVAR", "REFERÊNCIA", "MÉTRICA CANÔNICA", "NÃO APLICÁVEL"), "6B7280"),
+}
 
 
 def _apply_header_style(cell, text: str, bg_color: str = COLOR_HEADER_BG, font_size: int = 11, bold: bool = True):
@@ -745,14 +752,15 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     finan = usos_fontes.get("financiamento_fomento_rs", 0.0)
     proprio = usos_fontes.get("recursos_proprios_rs", 0.0)
 
+    tma_usada = (result.get("auditoria_grafo") or {}).get("tma_efetiva_aa") or inputs.tma_desconto_anual
     kpis_data = [
-        ("Valor Presente Líquido (VPL a 12% a.a.)", vpl, "currency", "> R$ 0,00", "VIÁVEL (Excelente)" if vpl > 0 else "INVIÁVEL"),
+        (f"Valor Presente Líquido (VPL a {premissas.tma_usada_pct(result, inputs)} a.a.)", vpl, "currency", "> R$ 0,00", "POSITIVO" if vpl > 0 else "NEGATIVO"),
         (
-            ("Taxa Interna de Retorno (TIR Anual)", tir, "percent", "> Taxa FNO (~8,5% a.a.)",
-             "SUPERIOR AO CUSTO" if tir > 0.085 else "INSUFICIENTE")
+            ("Taxa Interna de Retorno (TIR Anual)", tir, "percent", f"≥ TMA ({premissas.tma_usada_pct(result, inputs)} a.a.)",
+             "ACIMA DA TMA" if tir >= tma_usada else "ABAIXO DA TMA")
             if tir is not None
             else ("Taxa Interna de Retorno (TIR Anual)", _TIR_STATUS_LABEL.get(tir_status, "INDEFINIDA"),
-                  "text", "> Taxa FNO (~8,5% a.a.)", "PREJUDICADO — decisão pelo VPL")
+                  "text", f"≥ TMA ({premissas.tma_usada_pct(result, inputs)} a.a.)", "PREJUDICADO — decisão pelo VPL")
         ),
         (
             ("Taxa Interna de Retorno Modificada (TIRM/MIRR Anual)", tirm, "percent",
@@ -770,8 +778,8 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
                   "text", "< 6 anos do horizonte", "ALTO RISCO")
         ),
         ("Investimento Total do Projeto", inv_total, "currency", "100,0% do orçamento", "EQUILIBRADO"),
-        ("Financiamento Solicitado FNO / BASA", finan, "currency", f"{(finan/inv_total*100) if inv_total else 0:.1f}% dos Usos", "CONFORME LIMITE"),
-        ("Recursos Próprios (Contrapartida)", proprio, "currency", f"{(proprio/inv_total*100) if inv_total else 0:.1f}% dos Usos", "GARANTIDO"),
+        ("Financiamento Solicitado FNO / BASA", finan, "currency", f"{(finan/inv_total*100) if inv_total else 0:.1f}% dos Usos", "A CONFERIR NO BANCO"),
+        ("Recursos Próprios (Contrapartida)", proprio, "currency", f"{(proprio/inv_total*100) if inv_total else 0:.1f}% dos Usos", "A COMPROVAR"),
     ]
 
     for label, val, val_type, bench, status in kpis_data:
@@ -785,7 +793,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
             _apply_text_cell(c_val, str(val), bold=True, align="right")
         _apply_text_cell(ws_resumo.cell(row=row_idx, column=3), bench, align="center")
         c_stat = ws_resumo.cell(row=row_idx, column=4)
-        _apply_text_cell(c_stat, status, bold=True, align="center", color=COLOR_GREEN_TXT if "VIÁVEL" in status or "SUPERIOR" in status or "DENTRO" in status or "EQUILIBRADO" in status or "CONFORME" in status or "GARANTIDO" in status else "EF4444")
+        _apply_text_cell(c_stat, status, bold=True, align="center", color=_COR_STATUS.get(status, "EF4444"))
         row_idx += 1
 
     _add_thin_borders(ws_resumo, kpi_start_row - 1, row_idx - 1, 1, 4)
@@ -793,7 +801,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     # Parecer Bancário
     row_idx += 1
     ws_resumo.merge_cells(f"A{row_idx}:G{row_idx}")
-    ws_resumo[f"A{row_idx}"] = "PARECER DE AUDITORIA BANCÁRIA E CONFORMIDADE REGULATÓRIA"
+    ws_resumo[f"A{row_idx}"] = "LEITURA INTERNA PRÉ-PROTOCOLO (NÃO É PARECER DO BANCO)"
     ws_resumo[f"A{row_idx}"].font = Font(name=FONT_NAME, size=11, bold=True, color=COLOR_HEADER_BG)
     row_idx += 1
 
@@ -803,14 +811,14 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     tir_txt_parecer = f" e TIR de {tir*100:.2f}% a.a." if tir is not None else " (TIR indefinida/ambígua — decisão pelo VPL)"
     if vpl > 0:
         parecer_texto = (
-            f"PARECER BANCÁRIO FAVORÁVEL: O projeto apresenta viabilidade com VPL positivo de "
+            f"O VPL é positivo: "
             f"R$ {vpl:,.2f}{tir_txt_parecer} "
             f"A invariante contábil fundamental (Usos == Fontes) foi verificada matematicamente com resíduo exato de R$ {residuo:.2f}. "
-            f"Habilitado para tramitação no Banco da Amazônia (e-FNO), BNDES e Agência de Fomento do Tocantins."
+            f"VPL positivo não habilita o protocolo: garantias e documentos estão nas abas Check_up BASA e Docs Protocolo."
         )
     else:
         parecer_texto = (
-            f"PARECER COM RESSALVAS: O projeto apresenta VPL de R$ {vpl:,.2f} à TMA adotada — "
+            f"O projeto apresenta VPL de R$ {vpl:,.2f} à TMA adotada — "
             f"abaixo do ponto de corte para viabilidade. Recomenda-se revisar premissas de receita, "
             f"CAPEX e estrutura de capital antes do protocolo. "
             f"A invariante contábil (Usos == Fontes) foi verificada com resíduo de R$ {residuo:.2f}."
@@ -1009,7 +1017,10 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     for label, serie, is_bold in fc_mapping:
         _apply_text_cell(ws_fc.cell(row=curr_row, column=1), label, bold=is_bold)
         for col_idx, val in enumerate(serie, start=2):
-            _apply_currency_cell(ws_fc.cell(row=curr_row, column=col_idx), val, bold=is_bold)
+            if label.startswith("Ponto de Equilíbrio") and isinstance(val, (int, float)) and val < 0:
+                _apply_text_cell(ws_fc.cell(row=curr_row, column=col_idx), "não há", align="right")
+            else:
+                _apply_currency_cell(ws_fc.cell(row=curr_row, column=col_idx), val, bold=is_bold)
         curr_row += 1
 
     for label, serie in [
@@ -1018,7 +1029,10 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     ]:
         _apply_text_cell(ws_fc.cell(row=curr_row, column=1), label)
         for col_idx, val in enumerate(serie, start=2):
-            _apply_number_cell(ws_fc.cell(row=curr_row, column=col_idx), val)
+            if isinstance(val, (int, float)) and val < 0:
+                _apply_text_cell(ws_fc.cell(row=curr_row, column=col_idx), "não há", align="right")
+            else:
+                _apply_number_cell(ws_fc.cell(row=curr_row, column=col_idx), val)
         curr_row += 1
     _apply_text_cell(ws_fc.cell(row=curr_row + 1, column=1), "VP dos Fluxos Descontados à TMA:", bold=True)
     _apply_currency_cell(ws_fc.cell(row=curr_row + 1, column=2), indicadores.get("vp_fluxos_descontados_rs", 0.0), bold=True)
@@ -1900,7 +1914,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     else:
         _apply_text_cell(ws_tir.cell(row=curr_row, column=2), "não alcançado no horizonte", bold=True, align="right")
     curr_row += 1
-    _apply_text_cell(ws_tir.cell(row=curr_row, column=1), "VPL Líquido (TMA 12% a.a.):", bold=True)
+    _apply_text_cell(ws_tir.cell(row=curr_row, column=1), f"VPL Líquido (TMA {premissas.tma_usada_pct(result, inputs)} a.a.):", bold=True)
     _apply_currency_cell(ws_tir.cell(row=curr_row, column=2), indicadores.get("vpl_liquido_12aa_rs", 0.0), bold=True)
 
     _auto_fit_columns(ws_tir)
@@ -2313,6 +2327,29 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         ws_da.column_dimensions["F"].width = 45
     except Exception:
         pass
+
+    # Última aba: o que o cálculo usou sem ter sido informado, e como o VPL é feito.
+    transparencia = premissas.bloco(result, inputs)
+    ws_pm = wb.create_sheet("Premissas do Modelo")
+    ws_pm.views.sheetView[0].showGridLines = False
+    for col_i, h in enumerate(["Premissa não informada ou igual ao modelo", "Valor usado", "Onde se muda"], start=1):
+        _apply_header_style(ws_pm.cell(row=1, column=col_i), h)
+    linha = 2
+    for p in transparencia["premissas"]:
+        for col_i, k in enumerate(("nome", "valor", "onde_mudar"), start=1):
+            _apply_text_cell(ws_pm.cell(row=linha, column=col_i), p[k])
+        linha += 1
+    _add_thin_borders(ws_pm, 1, linha - 1, 1, 3)
+    linha += 1
+    _apply_text_cell(ws_pm.cell(row=linha, column=1), "Como o VPL é calculado", bold=True)
+    for nota in transparencia["metodo"]:
+        linha += 1
+        ws_pm.merge_cells(start_row=linha, start_column=1, end_row=linha, end_column=3)
+        _apply_text_cell(ws_pm.cell(row=linha, column=1), nota)
+        ws_pm.cell(row=linha, column=1).alignment = Alignment(wrap_text=True, vertical="top")
+        ws_pm.row_dimensions[linha].height = 48
+    for letra, largura in (("A", 46), ("B", 74), ("C", 40)):
+        ws_pm.column_dimensions[letra].width = largura
 
     _alargar_para_numeros(wb)
 

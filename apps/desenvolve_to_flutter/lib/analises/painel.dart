@@ -201,14 +201,40 @@ class _PainelAnalisesState extends State<PainelAnalises> {
     ],
   );
 
+  /// Mesmo pedido da leitura pré-protocolo: uma resposta só, sem chance de as
+  /// telas discordarem.
+  Widget _situacao() => Carregando(
+    key: ValueKey((_c, 'situacao')),
+    pedir: () => _pedir('/projects/credit-review'),
+    esquecer: () => _c.pedidos.remove('/projects/credit-review'),
+    aguarde: 'Conferindo a situação pré-protocolo…',
+    construir: (d) => BlocosView([situacaoPreProtocolo(d)]),
+  );
+
   Widget _resultado() {
     final r = _c.resultado;
     final v = veredito(r);
+    final doExemplo = iguaisAoExemplo(_c.insumos);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _situacao(),
+        if (doExemplo.isNotEmpty)
+          BlocosView([
+            Paragrafo(
+              'Vieram do exemplo sintético: ${doExemplo.join(', ')}. Troque '
+              'pelos números do seu projeto antes de usar este resultado.',
+              titulo: 'Este resultado ainda usa números do exemplo',
+              tom: Tom.atencao,
+            ),
+          ]),
         BlocosView([
-          Paragrafo(v.texto, titulo: v.titulo, tom: v.tom),
+          // Número acima do piso não é conclusão: quem conclui é a situação.
+          Paragrafo(
+            v.texto,
+            titulo: v.titulo,
+            tom: v.tom == Tom.bom ? Tom.info : v.tom,
+          ),
           indicadores(r),
         ]),
         Carregando(
@@ -219,6 +245,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
           // O enquadramento não espera nem depende da política regional.
           enquanto: BlocosView(enquadramento(r)),
         ),
+        BlocosView(transparencia(r)),
         BlocosView(retornoAvancado(r)),
         _analise(
           '/coach/insights',
@@ -347,6 +374,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
       ),
       const SizedBox(height: 12),
       const BlocosView([Secao('Memorial do projeto')]),
+      _situacao(),
       _analise(
         '/ai/narrative-preview',
         (d) => BlocosView(memorial(d)),
