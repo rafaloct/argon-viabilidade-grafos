@@ -26,7 +26,7 @@ class _Banco:
 
 @pytest.fixture
 def ligado(monkeypatch):
-    monkeypatch.setenv("ATUALIZAR_PROJETO_ENABLED", "1")
+    monkeypatch.delenv("ATUALIZAR_PROJETO_ENABLED", raising=False)  # o padrão é ligado
     ctx = auth.AuthCtx(user={}, operador={"id": "op-1", "nome": "Ana", "papel": "operador"}, token="t", client=None)
     monkeypatch.setitem(api.app.dependency_overrides, auth.require_project("operador"), lambda: ctx)
 
@@ -51,7 +51,7 @@ def test_exige_login():
 
 
 def test_desligado_nao_toca_no_banco(ligado, monkeypatch):
-    monkeypatch.delenv("ATUALIZAR_PROJETO_ENABLED")
+    monkeypatch.setenv("ATUALIZAR_PROJETO_ENABLED", "0")
     banco = ligado(_Banco(_salvo()))
     assert _put(banco).status_code == 503 and banco.chamadas == []
 
@@ -110,9 +110,9 @@ def test_salvar_so_devolve_a_base_quando_ligado(monkeypatch):
     monkeypatch.setattr(db, "get_client", lambda: _Insere())
     monkeypatch.setattr(api.processos, "registrar_posse_do_criador", lambda *a: True)
     url = "/projects/evaluate?persist=true&persist_graph=true"
-    monkeypatch.delenv("ATUALIZAR_PROJETO_ENABLED", raising=False)
+    monkeypatch.setenv("ATUALIZAR_PROJETO_ENABLED", "0")
     assert "atualizacao" not in cliente.post(url, json={"inputs": {}}).json()
-    monkeypatch.setenv("ATUALIZAR_PROJETO_ENABLED", "1")
+    monkeypatch.delenv("ATUALIZAR_PROJETO_ENABLED")
     assert len(cliente.post(url, json={"inputs": {}}).json()["atualizacao"]["base"]) == 64
 
 

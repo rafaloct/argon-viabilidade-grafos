@@ -951,8 +951,8 @@ def projects_evaluate(
 # --- Atualizar um projeto salvo (migration 024) ------------------------------
 # A versão anterior é copiada e a nova gravada na mesma transação, no banco.
 def _atualizar_projeto_ligado() -> bool:
-    """Desligado até a tabela de versões existir no banco."""
-    return os.environ.get("ATUALIZAR_PROJETO_ENABLED", "").strip().lower() in ("1", "true", "yes", "on")
+    """Ligado: a tabela de versões (024) existe no banco. ``=0`` desliga sem publicar código."""
+    return os.environ.get("ATUALIZAR_PROJETO_ENABLED", "1").strip().lower() not in ("0", "false", "no", "off")
 
 
 def _digital(mvps: Any) -> str:
@@ -990,7 +990,7 @@ def atualizar_projeto(
     projeto despachado, com taxa cobrada ou mudado por outra pessoa.
     """
     if not _atualizar_projeto_ligado():
-        raise HTTPException(status_code=503, detail="Atualizar projeto salvo ainda não está ligado.")
+        raise HTTPException(status_code=503, detail="Atualizar projeto salvo está desligado.")
     if not body.confirmar:
         raise HTTPException(status_code=422, detail="Confirme a atualização: os números salvos serão trocados.")
     client = db.get_service_role_client()

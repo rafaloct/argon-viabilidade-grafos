@@ -1,4 +1,4 @@
--- Migration: 024_projetos_versoes.sql  (PROPOSTA — não aplicada)
+-- Migration: 024_projetos_versoes.sql  (aplicada em 28/12/2026)
 -- Atualizar um projeto salvo sem perder a versão anterior.
 --
 -- Só acrescenta: uma tabela e uma função. Não altera nem apaga linha existente.
