@@ -437,7 +437,7 @@ def test_documentos_html_pdf_efno_e_despacho_com_garantias_estruturadas():
     pdf_lines = documents._pdf_lines(res, inp, definitivo=True)
     assert any("Garantia Inicial (sem obras):" in ln for ln in pdf_lines)
     assert any("Garantia Final (com progressivas):" in ln for ln in pdf_lines)
-    assert any("Escada Avaliacao Imoveis: LAUDO_NBR_14653" in ln for ln in pdf_lines)
+    assert any("Escada Avaliação Imóveis: LAUDO_NBR_14653" in ln for ln in pdf_lines)
 
     # 4. Payload e-FNO preserva lista legada + adiciona bloco estruturado
     efno = documents.generate_efno_payload(res, inp)

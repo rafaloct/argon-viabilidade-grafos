@@ -122,8 +122,8 @@ def test_render_pdf_definitivo_capa_e_sumario():
     assert "Palmas" in capa
     assert "Projeto apresentado" in capa
     sumario = reader.pages[1].extract_text()
-    assert "SUMARIO" in sumario
-    assert "IDENTIFICACAO" in sumario
+    assert "SUMÁRIO" in sumario
+    assert "IDENTIFICAÇÃO" in sumario
 
 
 def test_render_pdf_bytes():
@@ -308,8 +308,8 @@ def test_render_projeto_definitivo_icms_st_consultivo():
     assert st["observacao"] in html
     # Espelho no corpo de linhas do PDF definitivo
     corpo = "\n".join(documents._pdf_lines(result, inp, definitivo=True))
-    assert "ICMS Substituicao Tributaria" in corpo
-    assert f"{st['icms_st_a_recolher_rs'][0]:,.2f}" in corpo
+    assert "ICMS Substituição Tributária" in corpo
+    assert documents._num(st['icms_st_a_recolher_rs'][0]) in corpo
     assert st["observacao"] in corpo
     # Sem a flag o bloco nem é emitido nem renderizado
     result_off, inp_off = _result_and_inputs()
@@ -361,12 +361,12 @@ def test_pdf_lines_definitivo_novas_secoes_bancarias():
     for marcador in [
         "DRE - DEMONSTRATIVO DO RESULTADO",
         "FLUXO DE CAIXA DO PROJETO",
-        "CRONOGRAMA ANUAL DA DIVIDA",
-        "DEMONSTRATIVO MENSAL DA DIVIDA",
-        "SOLVENCIA BANCARIA (ICSD/DSCR)",
-        "REGIMES TRIBUTARIOS",
-        "REFORMA TRIBUTARIA DO CONSUMO",
-        "ANALISE DE ESTRESSE",
+        "CRONOGRAMA ANUAL DA DÍVIDA",
+        "DEMONSTRATIVO MENSAL DA DÍVIDA",
+        "SOLVÊNCIA BANCÁRIA (ICSD/DSCR)",
+        "REGIMES TRIBUTÁRIOS",
+        "REFORMA TRIBUTÁRIA DO CONSUMO",
+        "ANÁLISE DE ESTRESSE",
         "TRILHA DE AUDITORIA",
     ]:
         assert marcador in corpo
@@ -389,8 +389,8 @@ def test_render_projeto_definitivo_memoria_embalagem():
     assert _brl_fmt(emb["custo_total_rs"][-1]) in html
     # Espelho no corpo de linhas do PDF definitivo
     corpo = "\n".join(documents._pdf_lines(result, inp, definitivo=True))
-    assert "MEMORIA DE EMBALAGEM" in corpo
-    assert f"{emb['custo_total_rs'][0]:,.2f}" in corpo
+    assert "MEMÓRIA DE EMBALAGEM" in corpo
+    assert documents._num(emb['custo_total_rs'][0]) in corpo
     # Sem o bloco, nada é renderizado (guarda de dados vazios)
     result_vazio = {**result, "embalagem_detalhada": {}}
     html_vazio = documents.render_projeto_definitivo(result_vazio, inp)
