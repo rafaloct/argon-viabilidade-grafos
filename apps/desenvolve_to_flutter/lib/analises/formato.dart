@@ -58,9 +58,10 @@ double? lerNumero(String texto) {
   return n == null || !n.isFinite ? null : n;
 }
 
-/// Como foi lido um número com ponto e sem vírgula, que pode ser milhar ou
-/// decimal. `null` quando não há dúvida.
-String? lidoComo(String texto) {
+/// Como um número com ponto e sem vírgula foi lido, para a pessoa conferir:
+/// o ponto pode ser milhar ou decimal. `null` quando não há dúvida.
+/// Só informa; quem lê é [lerNumero].
+String? avisoDeLeitura(String texto) {
   if (!texto.contains('.') || texto.contains(',')) return null;
   final n = lerNumero(texto);
   if (n == null) return null;
@@ -69,7 +70,7 @@ String? lidoComo(String texto) {
     RegExp(r'(\d)(?=(\d{3})+$)'),
     (m) => '${m[1]}.',
   );
-  return [inteiro, ...partes.skip(1)].join(',');
+  return 'Lido como ${[inteiro, ...partes.skip(1)].join(',')}.';
 }
 
 Map<String, dynamic> mapa(Object? v) =>

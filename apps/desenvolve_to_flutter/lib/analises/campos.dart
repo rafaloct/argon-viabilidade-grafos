@@ -74,24 +74,26 @@ class CampoTexto extends StatelessWidget {
     porque,
     ValueListenableBuilder(
       valueListenable: controle,
-      builder: (_, valor, _) {
-        // Ponto pode ser milhar ou decimal: a pessoa vê como o número foi lido.
-        final lido = numerico ? lidoComo(valor.text) : null;
-        return TextField(
-          controller: controle,
-          onChanged: aoMudar,
-          keyboardType: numerico
-              ? const TextInputType.numberWithOptions(decimal: true)
-              : null,
-          style: sans(15, cor: Cerrado.texto, altura: 1.25),
-          decoration: InputDecoration(
-            hintText: dica.isEmpty ? null : dica,
-            hintStyle: sans(14, cor: Cerrado.textoSuave, altura: 1.25),
-            helperText: lido == null ? null : 'Lido como $lido',
-            helperStyle: sans(13, cor: Cerrado.vereda, peso: FontWeight.w600),
+      builder: (_, valor, _) => TextField(
+        controller: controle,
+        onChanged: aoMudar,
+        keyboardType: numerico
+            ? const TextInputType.numberWithOptions(decimal: true)
+            : null,
+        style: sans(15, cor: Cerrado.texto, altura: 1.25),
+        decoration: InputDecoration(
+          hintText: dica.isEmpty ? null : dica,
+          hintStyle: sans(14, cor: Cerrado.textoSuave, altura: 1.25),
+          helperText: numerico ? avisoDeLeitura(valor.text) : null,
+          helperMaxLines: 3,
+          helperStyle: sans(
+            13,
+            cor: Cerrado.vereda,
+            peso: FontWeight.w600,
+            altura: 1.35,
           ),
-        );
-      },
+        ),
+      ),
     ),
   );
 }
