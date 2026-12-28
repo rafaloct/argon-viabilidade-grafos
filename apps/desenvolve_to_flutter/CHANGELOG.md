@@ -1,9 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
-- Campo de número com ponto mostra como o valor foi lido ("Lido como 18. Se for milhar, escreva 18000."). A leitura não mudou.
-- Os passos (Dados, Análises, Memorial) ficam no topo da tela ao rolar, e o destaque acompanha a seção que está sendo lida.
-- Abertura: aviso de carregamento no lugar da tela em branco, e o motor gráfico (2 MB) não é baixado de novo a cada publicação.
+- Número com ponto de milhar e sem centavos (18.000) é lido como dezoito mil. Antes, virava 18. Quando o número tem ponto e não tem vírgula, o campo mostra como ele foi lido ("Lido como 18.000.").
 - Os passos (Dados, Análises, Memorial) ficam no topo da tela ao rolar, e o destaque acompanha a seção que está sendo lida.
 - Abertura: aviso de carregamento no lugar da tela em branco, e o motor gráfico (2 MB) não é baixado de novo a cada publicação.
 - Planilha Excel: com a opção "CSLL no caixa", o fluxo de caixa mostra a CSLL provisionada, e as linhas somam até o total.
@@ -11,21 +9,10 @@
 - PDF do Projeto Definitivo: nota explicando por que os juros do cronograma anual e do demonstrativo mensal somam valores diferentes. O cálculo não mudou.
 - PDF do Projeto Definitivo: todos os totais em negrito, e o cabeçalho se repete quando a tabela continua na página seguinte.
 - Tela inicial centralizada em telas largas. Antes, acima de 1200 px, a página ficava encostada à esquerda.
-- PDF do Projeto Definitivo: nota explicando por que os juros do cronograma anual e do demonstrativo mensal somam valores diferentes. O cálculo não mudou.
-- PDF do Projeto Definitivo: todos os totais em negrito, e o cabeçalho se repete quando a tabela continua na página seguinte.
-- Radar e PDF não esperam mais a coleta diária das oportunidades: a lista anterior aparece na hora, e a nova entra quando fica pronta. Antes, a primeira visita depois do vencimento esperava mais de um minuto.
-- Planilha Excel: com a opção "CSLL no caixa", o fluxo de caixa mostra a CSLL provisionada, e as linhas somam até o total.
-- Tela inicial centralizada em telas largas. Antes, acima de 1200 px, a página ficava encostada à esquerda.
 - PDF do Projeto Definitivo: dívida, solvência e TIR por horizonte em tabelas com cabeçalho. Antes, o "R$" ficava numa linha e o valor na de baixo.
 - PDF do Projeto Definitivo: o fluxo de caixa mostra todas as linhas, e o imposto pago aparece antes do total. Antes, vinha depois e parecia descontado duas vezes. Na versão em tela, os anos vão de 1 a 6, como no resto do documento.
 - PDF do Projeto Definitivo: a tabela de capital de giro mostra os anos e todas as parcelas, que agora somam até o total.
 - Planilha Excel: as colunas têm a largura dos números. Antes, valores como a receita bruta da DRE apareciam como `###`.
-- Tela da equipe: "Versões anteriores do projeto", no atendimento, mostra o VPL de cada versão, quem trocou, quando e o que mudou. O botão "Restaurar" volta aos números guardados e guarda antes os que estavam valendo.
-- Tela da equipe: botão "Atualizar este projeto", que troca os números de um projeto salvo e guarda a versão anterior.
-- Planilha Excel: as colunas têm a largura dos números. Antes, valores como a receita bruta da DRE apareciam como `###`.
-- PDF do Projeto Definitivo: a tabela de capital de giro mostra os anos e todas as parcelas, que agora somam até o total.
-- PDF do Projeto Definitivo: o fluxo de caixa mostra todas as linhas, e o imposto pago aparece antes do total. Antes, vinha depois e parecia descontado duas vezes. Na versão em tela, os anos vão de 1 a 6, como no resto do documento.
-- PDF do Projeto Definitivo: dívida, solvência e TIR por horizonte em tabelas com cabeçalho. Antes, o "R$" ficava numa linha e o valor na de baixo.
 - Tela da equipe: "Versões anteriores do projeto", no atendimento, mostra o VPL de cada versão, quem trocou, quando e o que mudou. O botão "Restaurar" volta aos números guardados e guarda antes os que estavam valendo.
 - Tela da equipe: botão "Atualizar este projeto", que troca os números de um projeto salvo e guarda a versão anterior.
 - Tela da equipe: calcular não salva mais. O botão "Salvar projeto", junto do resultado, guarda os números quando a pessoa decide; antes, cada cálculo criava um projeto novo.
