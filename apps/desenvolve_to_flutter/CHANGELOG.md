@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Preços da CONAB: quando a busca falha, o sistema tenta de novo em 1, 5, 15 e 30 minutos. Antes, uma falha logo depois de uma publicação deixava a tela sem os preços por 6 horas.
 - Ficha do município e preços da CONAB: desenho da cadeia ao lado do nome. O crédito rural mostra quanto cada cadeia da vocação representa do total; bovinos aparecem em uma linha só, porque o Banco Central não separa corte e leite. No simulador, a CONAB mostra insumo e produto lado a lado quando os dois são da mesma cadeia.
 - Tela da equipe: a busca das compras do PNCP insiste quando uma página falha e, se desistir, tenta de novo em 10 minutos. Antes, uma página com erro deixava a lista vazia por uma hora.
 - Tela da equipe: calcular continua aberto, mas só salva o projeto com o login da equipe. Sem login ou com a sessão vencida, o resultado aparece e um aviso diz que não foi salvo. Quem salva passa a ter acesso ao projeto.

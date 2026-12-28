@@ -76,7 +76,8 @@ este projeto não usa.
 ## Como o arquivo entra
 
 1. Uma tarefa de fundo confere os prazos a cada 6 horas: preços e safra a cada 7 dias,
-   custo a cada 30. Nenhum pedido da tela baixa arquivo. À mão:
+   custo a cada 30. Se uma fonte falha, só ela é pedida de novo em 1, 5, 15 e 30 minutos,
+   e depois volta ao intervalo normal. Nenhum pedido da tela baixa arquivo. À mão:
    `python -m src.conab_referencias`.
 2. Só entra se for texto, tiver as colunas conhecidas, até 40 MB, algum registro do
    Tocantins, data igual ou mais nova e pelo menos metade dos registros da versão anterior.
