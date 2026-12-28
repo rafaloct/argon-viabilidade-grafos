@@ -499,6 +499,14 @@ List<Bloco> divida(Map<String, dynamic> r) {
   }
   double soma(Iterable<Map<String, dynamic>> l, String k) =>
       l.fold(0, (t, m) => t + (numero(m[k]) ?? 0));
+  // Os números são os do motor, já arredondados parcela a parcela: a sobra de
+  // centavos é dita na nota, em vez de parecer erro de conta.
+  final sobra = soma(meses, 'amortizacao_rs') - soma(meses, 'desembolso_rs');
+  final centavos = sobra.abs() >= 0.005 && sobra.abs() < 1
+      ? '\nA amortização soma ${brl(sobra.abs())} a '
+            '${sobra > 0 ? 'mais' : 'menos'} que o valor emprestado, pelo '
+            'arredondamento de cada parcela.'
+      : '';
   List<String> somas(Iterable<Map<String, dynamic>> l) => [
     for (final k in const ['desembolso_rs', 'juros_rs', 'amortizacao_rs'])
       brl(soma(l, k)),
@@ -556,7 +564,7 @@ List<Bloco> divida(Map<String, dynamic> r) {
         nota:
             'Saldo devedor ao fim do mês ${meses.length}: '
             '${brl(meses.last['saldo_devedor_rs'])}'
-            '${_doisTotaisDeJuros(r, soma(meses, 'juros_rs'))}',
+            '${_doisTotaisDeJuros(r, soma(meses, 'juros_rs'))}$centavos',
       ),
   ];
 }

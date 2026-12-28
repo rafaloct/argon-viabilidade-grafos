@@ -57,6 +57,8 @@ _PREMISSAS = (
     (("pct_rob_desconto_duplicatas", "prazo_desconto_duplicatas_dias"), "Desconto de duplicatas",
      lambda i: f"{_pct(i.pct_rob_desconto_duplicatas)} da receita, por {_dias(i.prazo_desconto_duplicatas_dias)}",
      _SEM_CAMPO),
+    (("garantias_oferecidas",), "Garantias citadas nos documentos",
+     lambda i: "; ".join(str(g) for g in i.garantias_oferecidas), "Ajustes técnicos, garantias oferecidas"),
     (("taxa_elaboracao_projeto_pct_fin",), "Custo de elaborar o projeto",
      lambda i: f"{_pct(i.taxa_elaboracao_projeto_pct_fin)} do financiamento", _SEM_CAMPO),
 )
