@@ -19,7 +19,7 @@ from pptx.dml.color import RGBColor
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Emu, Inches, Pt
 
-from src import checklist_documental, datas
+from src import checklist_documental, datas, premissas
 
 _TERRA = RGBColor(0x2C, 0x1D, 0x14)
 _DOURADO = RGBColor(0xD4, 0x9B, 0x2A)
@@ -224,7 +224,7 @@ def _slide_kpis(prs, result, inp):
         ("Investimento total", _mi(uf.get("usos_total_rs")), "usos = fontes (invariante auditado)"),
         ("Financiamento de fomento", _mi(uf.get("financiamento_fomento_rs")), "linha constitucional + giro associado"),
         ("Recursos próprios", _mi(uf.get("recursos_proprios_rs")), "contra-partida do proponente"),
-        ("VPL líquido (12% a.a.)", _mi(ind.get("vpl_liquido_12aa_rs")), "valor presente líquido do projeto"),
+        (f"VPL líquido ({premissas.tma_usada_pct(result, inp)} a.a.)", _mi(ind.get("vpl_liquido_12aa_rs")), "valor presente líquido do projeto"),
         ("TIR do projeto", _pct(ind.get("tir_interna_6_anos_pct")), "retorno interno em 6 anos"),
         ("Payback descontado",
          (
@@ -233,7 +233,7 @@ def _slide_kpis(prs, result, inp):
              else "não alcançado"
          ),
          (
-             f"{ind['payback_descontado_meses']} meses a TMA 12% a.a.".replace(".", ",")
+             f"{ind['payback_descontado_meses']} meses a TMA {premissas.tma_usada_pct(result, inp)} a.a.".replace(".", ",")
              if isinstance(ind.get("payback_descontado_meses"), (int, float))
              else "fora do horizonte projetado"
          )),

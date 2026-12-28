@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, checkup_basa, datas, despacho_agencia, documento_fiscal, endividamento_scr, guia_banco, opportunities, participantes_societario, regional_policies, socioambiental
+from src import checklist_documental, checkup_basa, datas, despacho_agencia, documento_fiscal, endividamento_scr, guia_banco, opportunities, participantes_societario, premissas, regional_policies, socioambiental
 
 
 
@@ -663,12 +663,11 @@ def _kpis_html(result: Dict[str, Any], inp: Any) -> str:
     ind = result.get("indicadores_viabilidade", {})
     proj = result.get("projecao_anual", {})
     n_years = max((len(v) for v in proj.values() if isinstance(v, list)), default=6)
-    tma_pct = float(getattr(inp, "tma_desconto_anual", 0.0) or 0.0) * 100.0
     intro = _narrativa(
         f"Este item analisa o retorno dos investimentos aplicados no empreendimento dentro dos "
         f"períodos projetados, determinando se o capital obterá resultado superior ao de outras "
         f"opções do mercado de investimentos. O valor atual do fluxo de caixa descontado para o "
-        f"período de {n_years} anos, à taxa mínima de atratividade de {tma_pct:.0f}% ao ano, é de "
+        f"período de {n_years} anos, à taxa mínima de atratividade de {premissas.tma_usada_pct(result, inp)} ao ano, é de "
         f"{_brl(ind.get('vp_fluxos_descontados_rs'))}, apresentando diferença de "
         f"{_brl(ind.get('vpl_liquido_12aa_rs'))} para os investimentos deste projeto."
     )
@@ -686,7 +685,7 @@ def _kpis_html(result: Dict[str, Any], inp: Any) -> str:
             + "</div>"
         )
     return intro + _kpi_cards([
-        ("VPL Líquido (12% a.a.)", _brl(ind.get("vpl_liquido_12aa_rs"))),
+        (f"VPL Líquido ({premissas.tma_usada_pct(result, inp)} a.a.)", _brl(ind.get("vpl_liquido_12aa_rs"))),
         ("TIR (6 anos)", _pct(ind.get("tir_interna_6_anos_pct"))),
         ("Payback descontado", payback_txt),
         ("VP dos fluxos descontados", _brl(ind.get("vp_fluxos_descontados_rs"))),
@@ -712,7 +711,10 @@ def _projecao_html(result: Dict[str, Any], inp: Any) -> str:
     rows = []
     for key, label in _PROJECTION_ROWS:
         valores = proj.get(key, []) or []
-        rows.append([label] + [_brl(v) for v in valores])
+        if key in ("peo_rs", "pef_rs"):
+            rows.append([label] + [_equilibrio(v, _brl) for v in valores])
+        else:
+            rows.append([label] + [_brl(v) for v in valores])
     return intro + _table(headers, rows, numeric_cols=set(range(1, n_years + 1))) + _embalagem_html(result)
 
 
@@ -827,7 +829,7 @@ def _page(title: str, inp: Any, body_sections: List[str], subtitle: str) -> str:
 <main class="container">
 {sections}
 </main>
-<div class="nota-legal">Documento gerado eletronicamente pela Plataforma Desenvolve TO (Tocantins 2045). Os valores decorrem de cálculo auditável a partir dos dados declarados pelo proponente e de fontes oficiais (Receita Federal, BCB, SUDECO, BNDES). Este documento é instrumento de apresentação e análise preliminar — não constitui aprovação de crédito nem garantia de contratação.</div>
+<div class="nota-legal">Documento gerado eletronicamente pela Plataforma Desenvolve TO (Tocantins 2045). Os valores decorrem de cálculo auditável a partir dos dados declarados pelo proponente, das premissas do modelo listadas neste documento e de fontes oficiais (Receita Federal, BCB, SUDECO, BNDES). Este documento é instrumento de apresentação e análise preliminar — não constitui aprovação de crédito nem garantia de contratação.</div>
 <footer class="doc-end">Plataforma Desenvolve TO — Tocantins 2045 · Motor Argon Viability Graph</footer>
 </body>
 </html>"""
@@ -1216,7 +1218,7 @@ def _peo_pef_html(result: Dict[str, Any]) -> str:
         ("peo_equivalente_kg_mes", "PEO equivalente (kg/mês)", lambda v: f"{v:,.0f}".replace(",", ".")),
         ("pef_equivalente_kg_mes", "PEF equivalente (kg/mês)", lambda v: f"{v:,.0f}".replace(",", ".")),
     ]:
-        rows.append([label] + [fmt(v) if isinstance(v, (int, float)) else "—" for v in (fontes[key].get(key) or [])])
+        rows.append([label] + [_equilibrio(v, fmt) if isinstance(v, (int, float)) else "—" for v in (fontes[key].get(key) or [])])
     return intro + _table(rows[0], rows[1:], numeric_cols=set(range(1, n_anos + 1)))
 
 
@@ -1224,12 +1226,11 @@ def _tir_horizonte_html(result: Dict[str, Any], inp: Any) -> str:
     tir = (result.get("indicadores_viabilidade", {}) or {}).get("tir_por_horizonte", [])
     if not tir:
         return ""
-    tma_pct = float(getattr(inp, "tma_desconto_anual", 0.0) or 0.0) * 100.0
     intro = _narrativa(
         "A taxa interna de retorno mensura os retornos do investimento considerando a ausência de "
         "custos de oportunidade, ou seja, é a taxa que iguala a zero o valor presente líquido. "
         f"A TIR descontada mensura os mesmos retornos tendo como parâmetro o custo de oportunidade "
-        f"de {tma_pct:.0f}% ao ano."
+        f"de {premissas.tma_usada_pct(result, inp)} ao ano."
     )
     rows = [
         [f"{t['horizonte_anos']} anos",
@@ -2321,7 +2322,7 @@ def _page_definitivo(title: str, inp: Any, capa: str, sumario: str, sections_htm
 {sections_html}
 {_assinaturas_html(inp)}
 </main>
-<div class="nota-legal">Documento gerado eletronicamente pela Plataforma Desenvolve TO (Tocantins 2045). Os valores decorrem de cálculo auditável a partir dos dados declarados pelo proponente e de fontes oficiais (Receita Federal, BCB, SUDECO, BNDES). Este documento é instrumento de apresentação e análise preliminar — não constitui aprovação de crédito nem garantia de contratação.</div>
+<div class="nota-legal">Documento gerado eletronicamente pela Plataforma Desenvolve TO (Tocantins 2045). Os valores decorrem de cálculo auditável a partir dos dados declarados pelo proponente, das premissas do modelo listadas neste documento e de fontes oficiais (Receita Federal, BCB, SUDECO, BNDES). Este documento é instrumento de apresentação e análise preliminar — não constitui aprovação de crédito nem garantia de contratação.</div>
 <footer class="page-footer">{_esc(inp.razao_social)} — Plataforma Desenvolve TO</footer>
 <footer class="doc-end">Plataforma Desenvolve TO — Tocantins 2045 · Motor Argon Viability Graph</footer>
 </body>
@@ -2344,6 +2345,7 @@ def render_carta_consulta(result: Dict[str, Any], inp: Any) -> str:
     gar_cc = _garantias_html(result, inp, carta_consulta=True)
     if gar_cc:
         sections.append(f"<h2>Garantias Oferecidas (Estimativa — Bloco 12)</h2>{gar_cc}")
+    sections.append(f"<h2>Premissas do Modelo e Método</h2>{_transparencia_html(result, inp)}")
     return _page(
         "Carta Consulta — Projeto de Investimento",
         inp,
@@ -2840,6 +2842,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
         ("Projeção Mensal Nativa — Reconciliação Anual↔Mensal", _projecao_mensal_html(result)),
         # FILA-CREDIT-01: idem — seção aditiva ao fim.
         ("Score de Prontidão 5Cs + Altman Z''", _score_5cs_html(result, inp)),
+        ("Premissas do Modelo e Método", _transparencia_html(result, inp)),
     ]
     return _page_definitivo(
         "Projeto Definitivo — Análise de Viabilidade Econômico-Financeira",
@@ -2859,7 +2862,7 @@ def render_projeto_definitivo(result: Dict[str, Any], inp: Any) -> str:
 _PDF_SYMBOL_FALLBACK = str.maketrans({
     "→": "->", "←": "<-", "↔": "<->", "⇒": "=>",
     "≥": ">=", "≤": "<=", "≈": "~", "≠": "!=", "≡": "=", "−": "-", "‑": "-",
-    "✓": "v", "✔": "v", "✗": "x", "✘": "x",
+    "⁻": "^-", "⁷": "7", "✓": "v", "✔": "v", "✗": "x", "✘": "x",
     " ": " ", " ": " ", "﻿": "",
 })
 
@@ -2868,6 +2871,18 @@ def _latin1(text: Any) -> str:
     # cp1252 cobre — – “ ” • … (ausentes em latin-1); decodificar como latin-1
     # preserva os mesmos bytes que o FPDF reemite na fonte WinAnsi (— = 0x97).
     return str(text).translate(_PDF_SYMBOL_FALLBACK).encode("cp1252", "replace").decode("latin-1")
+
+
+def _equilibrio(value: Any, fmt: Any = None) -> str:
+    """Ponto de equilíbrio. Negativo é margem por unidade negativa: vender mais só
+    aumenta o prejuízo, e não existe volume que equilibre."""
+    if isinstance(value, (int, float)) and value < 0:
+        return "não há"
+    return (fmt or _num)(value)
+
+
+def _tir_pct(value: Any) -> str:
+    return f"{_num(value)}%" if isinstance(value, (int, float)) else "indefinida"
 
 
 def _num(value: Any) -> str:
@@ -2933,6 +2948,27 @@ def _oportunidades_linhas_texto(inp: Any) -> List[str]:
         )
     lines.append("")
     return lines
+
+
+def _transparencia_linhas(result: Dict[str, Any], inp: Any) -> List[str]:
+    t = premissas.bloco(result, inp)
+    return ["", "== PREMISSAS DO MODELO E MÉTODO ==",
+            "Valores que o cálculo usou e que não foram informados, ou estão iguais aos do modelo de referência "
+            "(charque). Confira cada um antes do protocolo.",
+            "Premissa | Valor usado | Onde se muda",
+            *(f"{p['nome']} | {p['valor']} | {p['onde_mudar']}" for p in t["premissas"]), "",
+            *(f"- {n}" for n in t["metodo"]), ""]
+
+
+def _transparencia_html(result: Dict[str, Any], inp: Any) -> str:
+    t = premissas.bloco(result, inp)
+    return (
+        _narrativa("Valores que o cálculo usou e que não foram informados, ou estão iguais aos do modelo de "
+                   "referência (charque). Confira cada um antes do protocolo.")
+        + _table(["Premissa", "Valor usado", "Onde se muda"],
+                 [[p["nome"], p["valor"], p["onde_mudar"]] for p in t["premissas"]])
+        + "".join(_narrativa(_esc(n)) for n in t["metodo"])
+    )
 
 
 def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
@@ -3050,11 +3086,11 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     lines.append("")
     lines += _oportunidades_linhas_texto(inp)
     lines.append("== INDICADORES DE VIABILIDADE (KPIs) ==")
-    lines.append(f"VPL Líquido (12% a.a.): R$ {_num(ind.get('vpl_liquido_12aa_rs'))}")
+    lines.append(f"VPL Líquido ({premissas.tma_usada_pct(result, inp)} a.a.): R$ {_num(ind.get('vpl_liquido_12aa_rs'))}")
     tir_txt = (
         f"{_num(ind.get('tir_interna_6_anos_pct'))}%"
         if isinstance(ind.get("tir_interna_6_anos_pct"), (int, float))
-        else f"indefinida ({ind.get('tir_status', '—')})"
+        else "indefinida"
     )
     lines.append(f"TIR (6 anos): {tir_txt}")
     if isinstance(ind.get("tir_modificada_6_anos_pct"), (int, float)):
@@ -3072,9 +3108,10 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         lines.append(f"Alerta: {alerta}")
     lines.append(f"VP dos fluxos descontados: R$ {_num(ind.get('vp_fluxos_descontados_rs'))}")
     lines.append(
-        f"O valor atual do fluxo de caixa descontado, a {inp.tma_desconto_anual * 100:.0f}% a.a., "
+        f"O valor atual do fluxo de caixa descontado, a {premissas.tma_usada_pct(result, inp)} a.a., "
         f"apresenta diferença de R$ {_num(ind.get('vpl_liquido_12aa_rs'))} para os investimentos do projeto."
     )
+    lines += _transparencia_linhas(result, inp)
     if definitivo:
         chk = checklist_documental.aplicar_checklist(
             {"programa_fomento": getattr(inp, "programa_fomento", "") or ""},
@@ -3106,7 +3143,8 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         for key, label in _PROJECTION_ROWS:
             valores = proj.get(key, []) or []
             lines.append(
-                f"{label} | " + " | ".join(f"{_num(v):>12}" for v in valores)
+                f"{label} | " + " | ".join(
+                    f"{(_equilibrio(v) if key in ('peo_rs', 'pef_rs') else _num(v)):>12}" for v in valores)
             )
         emb = result.get("embalagem_detalhada") or {}
         if any(emb.get(k) for k in ("saco_vacuo_30kg_rs", "saco_1kg_rs", "caixa_papelao_rs", "custo_total_rs")):
@@ -3236,15 +3274,15 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         lines.append("== PONTOS DE EQUILÍBRIO E RETORNO ==")
         lines.append("PEO = custos fixos / margem de contribuição; PEF acresce a amortização da dívida.")
         lines.append("TIR mensura o retorno sem custo de oportunidade (VPL = 0); TIR descontada usa a TMA.")
-        lines.append(f"PEO kg/mês (últ. ano): {_num((ind.get('peo_equivalente_kg_mes') or [None])[-1] if ind.get('peo_equivalente_kg_mes') else None)}")
-        lines.append(f"PEF kg/mês (últ. ano): {_num((ind.get('pef_equivalente_kg_mes') or [None])[-1] if ind.get('pef_equivalente_kg_mes') else None)}")
-        lines.append(f"TIR do projeto (FCFF, desalavancada): {_num(ind.get('tir_projeto_fcff_pct'))}%")
-        lines.append(f"TIR do acionista (FCFE, alavancada): {_num(ind.get('tir_acionista_fcfe_pct'))}%")
+        lines.append(f"PEO kg/mês (últ. ano): {_equilibrio((ind.get('peo_equivalente_kg_mes') or [None])[-1] if ind.get('peo_equivalente_kg_mes') else None)}")
+        lines.append(f"PEF kg/mês (últ. ano): {_equilibrio((ind.get('pef_equivalente_kg_mes') or [None])[-1] if ind.get('pef_equivalente_kg_mes') else None)}")
+        lines.append(f"TIR do projeto (FCFF, desalavancada): {_tir_pct(ind.get('tir_projeto_fcff_pct'))}")
+        lines.append(f"TIR do acionista (FCFE, alavancada): {_tir_pct(ind.get('tir_acionista_fcfe_pct'))}")
         tirs = ind.get("tir_por_horizonte", []) or []
         if tirs:
             lines.append("TIR por horizonte: | Período | Anual | Mensal | Descontada período | Descontada anual | Descontada mensal")
             for t in tirs:
-                lines.append(f"{t['horizonte_anos']} anos | " + " | ".join(f"{_num(t.get(k))}%" for k in (
+                lines.append(f"{t['horizonte_anos']} anos | " + " | ".join(_tir_pct(t.get(k)) for k in (
                     "tir_periodo_pct", "tir_anual_pct", "tir_mensal_pct", "tir_descontada_periodo_pct",
                     "tir_descontada_anual_pct", "tir_descontada_mensal_pct")))
         art = result.get("analise_regime_tributario") or {}
@@ -3920,7 +3958,7 @@ def _pdf_assinaturas(pdf: FPDF, inp: Any) -> None:
         _latin1(
             "Documento gerado eletronicamente pela Plataforma Desenvolve TO (Tocantins 2045). "
             "Os valores decorrem de cálculo auditável a partir dos dados declarados pelo "
-            "proponente e de fontes oficiais. Instrumento de apresentação e análise "
+            "proponente, das premissas do modelo listadas neste documento e de fontes oficiais. Instrumento de apresentação e análise "
             "preliminar — não constitui aprovação de crédito nem garantia de contratação."
         ),
         new_x="LMARGIN", new_y="NEXT",
