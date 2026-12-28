@@ -39,7 +39,8 @@ Paragrafo situacaoPreProtocolo(Map<String, dynamic> d) {
   );
   return Paragrafo(
     [
-      if (bloqueadores.isNotEmpty) 'O que impede: ${bloqueadores.join('; ')}.',
+      if (bloqueadores.isNotEmpty)
+        'O que impede: ${bloqueadores.join('; ').replaceFirst(RegExp(r'\.+$'), '')}.',
       'Documentos que faltam para o protocolo: $docs.',
       'A lista completa está em “Leitura pré-protocolo”.',
     ].join('\n'),

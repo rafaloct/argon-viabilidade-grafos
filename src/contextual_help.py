@@ -102,7 +102,7 @@ STAGE_EXERCISES: List[StageExercise] = [
     StageExercise(
         etapa=2,
         slug="Enquadramento",
-        pergunta="Pergunte ao seu contador: qual regime de imposto a empresa usa hoje? Se não tiver contador, deixe o padrão — você confere tudo na Revisão.",
+        pergunta="Pergunte ao seu contador: qual regime de imposto a empresa usa hoje? A tela não escolhe por você, e sem o regime não há cálculo.",
     ),
     StageExercise(
         etapa=3,

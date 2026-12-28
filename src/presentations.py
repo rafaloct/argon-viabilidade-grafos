@@ -19,7 +19,7 @@ from pptx.dml.color import RGBColor
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Emu, Inches, Pt
 
-from src import checklist_documental, datas, premissas
+from src import checklist_documental, datas, premissas, regimes
 
 _TERRA = RGBColor(0x2C, 0x1D, 0x14)
 _DOURADO = RGBColor(0xD4, 0x9B, 0x2A)
@@ -191,7 +191,7 @@ def _slide_capa(prs, result, inp):
     _text(slide, Inches(0.7), Inches(1.7), Inches(11.9), Inches(1.1),
           [[(inp.razao_social or "Empreendimento", 34, _PAPEL, True, "Georgia")]])
     _text(slide, Inches(0.7), Inches(3.35), Inches(11.9), Inches(0.45),
-          [[(f"{inp.produto_principal} · {inp.municipio}/{inp.uf}", 16, _TEXTO, False, "Segoe UI")]])
+          [[(f"{inp.produto_principal} · {inp.municipio}/{inp.uf} · {regimes.declaracao(result, inp)}", 16, _TEXTO, False, "Segoe UI")]])
     enq = result.get("enquadramento_e_financiadores", {}) or {}
     destino = enq.get("instituicao_gestora_regional") or "Instituição Financeira"
     _text(slide, Inches(0.7), Inches(4.35), Inches(11.9), Inches(0.4),

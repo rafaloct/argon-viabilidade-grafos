@@ -3,7 +3,9 @@ import 'dart:io';
 
 import 'package:desenvolve_to_triovia/analises/blocos_view.dart';
 import 'package:desenvolve_to_triovia/analises/cadeias.dart';
+import 'package:desenvolve_to_triovia/analises/insumos.dart';
 import 'package:desenvolve_to_triovia/analises/motor.dart';
+import 'package:desenvolve_to_triovia/analises/opcoes.dart';
 import 'package:desenvolve_to_triovia/cerrado.dart';
 import 'package:desenvolve_to_triovia/main.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,6 +77,13 @@ Future<void> _tocar(WidgetTester t, Finder alvo) async {
   await t.pumpAndSettle();
 }
 
+/// A tela não calcula sem regime; aqui vale o da gravação.
+Future<void> _calcular(WidgetTester t) async {
+  final regime = find.text('Convenção da planilha de origem').first;
+  await _tocar(t, regime);
+  await _tocar(t, find.text('Calcular viabilidade →'));
+}
+
 Finder _campo(String rotulo) => find.descendant(
   of: find.ancestor(of: find.text(rotulo), matching: find.byType(Column)).first,
   matching: find.byType(TextField),
@@ -99,7 +108,7 @@ void main() {
     expect(find.text('Equipe'), findsOneWidget);
     expect(s.rotas, ['/presets/to'], reason: 'abrir a tela não calcula');
 
-    await _tocar(t, find.text('Calcular viabilidade →'));
+    await _calcular(t);
     expect(find.text('R\$ 417.339,34'), findsOneWidget);
     expect(find.text('42,4% a.a.'), findsOneWidget);
     // Na prévia do topo (que já rolou para fora) e na análise, o mesmo número.
@@ -109,10 +118,40 @@ void main() {
     expect(s.pedidos.where((p) => p.url.hasQuery), isEmpty);
   });
 
+  testWidgets('sem regime escolhido o botão não calcula; com ele, declara', (
+    t,
+  ) async {
+    final s = await _abrir(t);
+    FilledButton botao() => t.widget(
+      find.ancestor(
+        of: find.text('Calcular viabilidade →'),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    expect(botao().onPressed, isNull);
+    expect(find.text(pedeRegime), findsOneWidget);
+    for (final frase in regimeParaQuem.values) {
+      expect(find.text(frase), findsOneWidget);
+    }
+    await _tocar(t, find.text('Lucro Real'));
+    expect(botao().onPressed, isNotNull);
+    expect(find.text(pedeRegime), findsNothing);
+    await _tocar(t, find.text('Calcular viabilidade →'));
+    final pedido = s.pedidos.lastWhere((p) => p.url.path.endsWith('evaluate'));
+    expect(
+      (jsonDecode(pedido.body) as Map)['inputs'],
+      containsPair('regime_tributario', 'lucro_real'),
+    );
+  });
+
   testWidgets('cada análise abre e mostra o resultado do motor', (t) async {
     final s = await _abrir(t);
     // Abrir uma análise antes de calcular orienta, em vez de ficar em branco.
     await _tocar(t, find.text('Risco'));
+    await _tocar(t, find.text('Calcular agora'));
+    expect(s.rotas, ['/presets/to'], reason: 'sem regime não calcula');
+    expect(find.text(pedeRegime), findsNWidgets(2));
+    await _tocar(t, find.text('Convenção da planilha de origem').first);
     await _tocar(t, find.text('Calcular agora'));
 
     expect(find.text('99,22%'), findsOneWidget);
@@ -164,7 +203,7 @@ void main() {
 
   testWidgets('solvência mostra o índice e o parecer', (t) async {
     await _abrir(t);
-    await _tocar(t, find.text('Calcular viabilidade →'));
+    await _calcular(t);
     await _tocar(t, find.text('Demonstrativos'));
     await _tocar(t, find.text('Solvência'));
     // Na prévia do topo (que já rolou para fora) e na análise, o mesmo número.
@@ -176,7 +215,7 @@ void main() {
     t,
   ) async {
     final s = await _abrir(t);
-    await _tocar(t, find.text('Calcular viabilidade →'));
+    await _calcular(t);
     await _tocar(t, find.text('Sensibilidade'));
     expect(find.text('R\$ 417.339,34'), findsOneWidget);
 
@@ -187,7 +226,7 @@ void main() {
     await t.pumpAndSettle(const Duration(seconds: 1));
     expect(find.text('Você mudou as premissas'), findsOneWidget);
 
-    await _tocar(t, find.text('Calcular viabilidade →'));
+    await _calcular(t);
     expect(find.text('Você mudou as premissas'), findsNothing);
     expect(find.text('R\$ 417.339,34'), findsNothing);
     final n = s.rotas.where((r) => r == '/projects/sensitivity').length;
@@ -198,7 +237,7 @@ void main() {
     t,
   ) async {
     final s = await _abrir(t);
-    await _tocar(t, find.text('Calcular viabilidade →'));
+    await _calcular(t);
     await _tocar(t, find.text('E se…?'));
     await t.ensureVisible(find.byType(Slider).at(1));
     await t.pumpAndSettle();
@@ -227,7 +266,7 @@ void main() {
 
   testWidgets('falha do servidor aparece e dá para tentar de novo', (t) async {
     final s = await _abrir(t);
-    await _tocar(t, find.text('Calcular viabilidade →'));
+    await _calcular(t);
     s.falhas['/projects/sensitivity'] = http.Response(
       '{"detail":"motor ocupado"}',
       503,
@@ -244,7 +283,7 @@ void main() {
       _campo('Quanto consegue vender por ano? (kg ou unidades)'),
       '0',
     );
-    await _tocar(t, find.text('Calcular viabilidade →'));
+    await _calcular(t);
     expect(find.textContaining('Informe a quantidade vendida'), findsOneWidget);
     expect(s.rotas, isNot(contains('/projects/evaluate')));
   });
@@ -265,7 +304,7 @@ void main() {
         .map((w) => w.data ?? '')
         .firstWhere((x) => x.startsWith('SHA-256:'));
 
-    await _tocar(t, find.text('Calcular viabilidade →'));
+    await _calcular(t);
     expect(noMemorial(find.byType(IconeCadeia)), findsOneWidget);
     expect(noMemorial(find.text('Charque (kg)')), findsOneWidget);
     expect(
@@ -273,10 +312,10 @@ void main() {
       findsOneWidget,
     );
     expect(noMemorial(find.text('VPL R\$ 417.339,34')), findsOneWidget);
-    // O hash do exemplo é o mesmo de antes do desenho.
+    // O desenho não entra no hash; o regime escolhido, sim.
     expect(
       hash(),
-      'SHA-256: 35987e8e76bd8ab6db7e925e2e1b0533d65d89dea7bd510251457f904e8d74f0',
+      'SHA-256: 9f4b14c483777b348d77f1c7b3e680c2c7710d30eb76736c66c749f5b7d05bb6',
     );
 
     // Produto fora das cadeias: só o texto.
@@ -284,7 +323,7 @@ void main() {
       _campo('O que você produz (ou quer produzir)?'),
       'Camisetas',
     );
-    await _tocar(t, find.text('Calcular viabilidade →'));
+    await _calcular(t);
     expect(noMemorial(find.byType(IconeCadeia)), findsNothing);
     expect(hash(), startsWith('SHA-256: '));
   });
@@ -315,7 +354,7 @@ void main() {
       ); // F01: sem selo institucional sem lastro
       expect(find.text('Desenvolve TO'), findsOneWidget);
       expect(find.textContaining('Seu projeto fica de pé?'), findsOneWidget);
-      await _tocar(t, find.text('Calcular viabilidade →'));
+      await _calcular(t);
       expect(find.textContaining('SHA-256:'), findsOneWidget);
       for (final aba in const [
         'Demonstrativos',

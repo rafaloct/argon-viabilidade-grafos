@@ -34,7 +34,7 @@ def banco(monkeypatch):
 
 
 def _posta(params="", **cab):
-    return TestClient(api.app).post(f"/projects/evaluate{params}", json={"inputs": {}}, headers=cab)
+    return TestClient(api.app).post(f"/projects/evaluate{params}", json={"inputs": {"regime_tributario": "legado"}}, headers=cab)
 
 
 @pytest.mark.parametrize("params", SALVAR)

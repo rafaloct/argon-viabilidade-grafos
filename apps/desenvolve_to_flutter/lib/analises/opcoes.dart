@@ -30,10 +30,10 @@ const opcoesCampo = <String, Map<String, String>>{
     'PRONAMPE': 'Pronampe — Lei nº 13.999/2020',
   },
   'regimeTributario': {
-    'legado': 'Convenção da planilha',
-    'lucro_real': 'Lucro Real',
+    'simples_anexo_ii': 'Simples Nacional, Anexo II (indústria)',
     'lucro_presumido': 'Lucro Presumido',
-    'simples_anexo_ii': 'Simples Nacional — Anexo II',
+    'lucro_real': 'Lucro Real',
+    'legado': 'Convenção da planilha de origem',
   },
   'regimeConsumo': {
     'legado': 'Atual — ICMS + PIS/COFINS',
@@ -62,4 +62,22 @@ const opcoesCampo = <String, Map<String, String>>{
   'socioPossuiCar': {'': 'Não sei', 'sim': 'Sim', 'nao': 'Não'},
   'socioEmbargos': {'': 'Não sei', 'sim': 'Sim', 'nao': 'Não'},
   'socioLicenca': {'': 'Não sei', 'sim': 'Sim', 'nao': 'Não'},
+};
+
+/// Para quem cada regime costuma servir. Sem recomendar: quem decide é a
+/// pessoa. Mesmas frases de `src/regimes.py` e da tela da equipe.
+const regimeParaQuem = {
+  'simples_anexo_ii':
+      'Costuma servir à empresa que vende até R\$ 4,8 milhões por ano. '
+      'É um imposto só, sobre a venda.',
+  'lucro_presumido':
+      'Costuma servir à empresa que vende até R\$ 78 milhões por ano e '
+      'tem margem alta. O imposto é sobre a venda, mesmo no prejuízo.',
+  'lucro_real':
+      'Costuma servir a quem tem margem baixa ou anos de prejuízo. O '
+      'imposto é sobre o lucro. Acima de R\$ 78 milhões por ano, é '
+      'obrigatório.',
+  'legado':
+      'Não é um regime da lei. Serve só para conferir com a planilha '
+      'antiga.',
 };
