@@ -54,6 +54,29 @@ double? lerNumero(String texto) {
   return n == null || !n.isFinite ? null : n;
 }
 
+/// Como um número com ponto e sem vírgula foi lido, para a pessoa conferir:
+/// o ponto pode ser milhar ou decimal. `null` quando não há dúvida.
+/// Só informa; quem lê é [lerNumero].
+String? avisoDeLeitura(String texto) {
+  if (!texto.contains('.') || texto.contains(',')) return null;
+  final n = lerNumero(texto);
+  if (n == null) return null;
+  final partes = cru(n).split(',');
+  final lido = [
+    partes[0].replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+$)'),
+      (m) => '${m[1]}.',
+    ),
+    ...partes.skip(1),
+  ].join(',');
+  // 18.000 parece milhar, mas é lido como 18.
+  final semPontos = texto.trim().replaceAll('.', '');
+  final pareceMilhar = RegExp(r'^[1-9]\d{0,2}\.\d{3}$').hasMatch(texto.trim());
+  return pareceMilhar && n < 1000
+      ? 'Lido como $lido. Se for milhar, escreva $semPontos.'
+      : 'Lido como $lido.';
+}
+
 Map<String, dynamic> mapa(Object? v) =>
     v is Map ? v.cast<String, dynamic>() : const {};
 
