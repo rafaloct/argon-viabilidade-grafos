@@ -12921,6 +12921,12 @@
       }
     }
 
+    // Sem preço, vale o de referência; zero digitado ou do modelo é zero.
+    function _precoSubproduto(texto) {
+      const v = lerNumero(texto);
+      return Number.isFinite(v) ? v : 0.05;
+    }
+
     function trilhaSyncToEngine() {
       const nome = document.getElementById('trilhaNome').value.trim();
       const doc = document.getElementById('trilhaDoc').value.trim();
@@ -12945,7 +12951,7 @@
       document.getElementById('subprodutoNome').value = subNome;
       const precoSubEl = document.getElementById('trilhaPrecoSubproduto');
       document.getElementById('precoVendaSubproduto').value =
-        numeroNoCampo(subNome ? (lerNumero((precoSubEl || {}).value) || 0.05) : 0);
+        numeroNoCampo(subNome ? _precoSubproduto((precoSubEl || {}).value) : 0);
       const terrEl = document.getElementById('trilhaTerreno');
       document.getElementById('terrenoRealizado').value =
         numeroNoCampo(terrEl ? (lerNumero(terrEl.value) || 0) : 0);
