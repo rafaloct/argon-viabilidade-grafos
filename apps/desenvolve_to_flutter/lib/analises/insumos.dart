@@ -280,6 +280,14 @@ class Formulario {
       if (texto(v).isNotEmpty) this[id] = texto(v);
     }
 
+    // Projeto novo: documento, garantias, ajustes, orçamento e equipe do
+    // anterior não podem seguir valendo por baixo do modelo escolhido.
+    campos
+      ..clear()
+      ..addAll(exemplo);
+    itens.clear();
+    pessoal.clear();
+
     // O que o modelo não informa vira zero (ou 1, no coeficiente): nada do
     // projeto anterior sobra sem a pessoa ver.
     void v(String id, String chave, [String ausente = '0']) {
