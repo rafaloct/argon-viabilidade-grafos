@@ -81,6 +81,13 @@ List<Cadeia> cadeiasDoTexto(String texto) => texto.trim().isEmpty
           if (c.aparece(texto)) c,
       ];
 
+/// Cadeia do produto do projeto. `null` quando o texto não cita nenhuma ou cita
+/// mais de uma (farinha de milho): o desenho não adivinha.
+Cadeia? cadeiaDoProduto(String produto) {
+  final citadas = cadeiasDoTexto(produto);
+  return citadas.length == 1 ? citadas.single : null;
+}
+
 /// Cadeia de um grupo da CONAB (`soja`, `leite`, `boi`…), quando houver ícone.
 Cadeia? cadeiaDoGrupo(String grupo) =>
     cadeias.where((c) => c.id == grupo).firstOrNull;
