@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- PDF do Projeto Definitivo: nota explicando por que os juros do cronograma anual e do demonstrativo mensal somam valores diferentes. O cálculo não mudou.
 - PDF do Projeto Definitivo: todos os totais em negrito, e o cabeçalho se repete quando a tabela continua na página seguinte.
 - PDF do Projeto Definitivo: dívida, solvência e TIR por horizonte em tabelas com cabeçalho. Antes, o "R$" ficava numa linha e o valor na de baixo.
 - PDF do Projeto Definitivo: o fluxo de caixa mostra todas as linhas, e o imposto pago aparece antes do total. Antes, vinha depois e parecia descontado duas vezes. Na versão em tela, os anos vão de 1 a 6, como no resto do documento.

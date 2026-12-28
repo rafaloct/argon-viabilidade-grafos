@@ -1637,6 +1637,20 @@ def _rtc_fonte_html(rt: Dict[str, Any]) -> str:
     return tabela
 
 
+def _nota_juros(result: Dict[str, Any]) -> str:
+    """Por que os juros dos dois quadros da dívida somam valores diferentes."""
+    anual = sum(x.get("juros_fno_rs") or 0 for x in result.get("cronograma_divida") or [])
+    mensal = sum(x.get("juros_rs") or 0 for x in result.get("cronograma_mensal_divida") or [])
+    if not anual or not mensal or abs(anual - mensal) < 1:
+        return ""
+    return (
+        f"Os dois quadros da dívida usam métodos diferentes para os juros. O cronograma anual (total de "
+        f"R$ {_num(anual)}) aplica a taxa anual ao saldo do início de cada ano. O demonstrativo mensal (total de "
+        f"R$ {_num(mensal)}) aplica a taxa mensal equivalente ao saldo de cada mês, que diminui a cada parcela. "
+        f"A DRE, o fluxo de caixa e os indicadores deste documento usam o cronograma anual."
+    )
+
+
 def _demonstrativo_mensal_html(result: Dict[str, Any]) -> str:
     """Resumo por fase do demonstrativo mensal de desembolso/carência (M32)."""
     cm = result.get("cronograma_mensal_divida") or []
@@ -1671,7 +1685,9 @@ def _demonstrativo_mensal_html(result: Dict[str, Any]) -> str:
         [rotulo.get(k, k), f"m{v['ini']}–m{v['fim']}", _brl(v["desembolso"]), _brl(v["juros"]), _brl(v["amortizacao"])]
         for k, v in fases.items()
     ]
-    return intro + _table(["Fase", "Meses", "Desembolsos", "Juros", "Amortizações"], rows, numeric_cols={2, 3, 4})
+    nota = _nota_juros(result)
+    return (intro + _table(["Fase", "Meses", "Desembolsos", "Juros", "Amortizações"], rows, numeric_cols={2, 3, 4})
+            + (_narrativa(nota) if nota else ""))
 
 
 def _estresse_html(result: Dict[str, Any]) -> str:
@@ -3169,6 +3185,9 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                            else f"{duracao} {'meses' if duracao != 1 else 'mês'}")
                 lines.append(f"{rotulo.get(k, k)} ({detalhe}) | {v['ini']} a {v['fim']} | "
                              f"{_num(v['desembolso'])} | {_num(v['juros'])} | {_num(v['amortizacao'])}")
+            nota = _nota_juros(result)
+            if nota:
+                lines.append(nota)
         sol = result.get("solvencia_bancaria") or {}
         if sol:
             lines.append("")
