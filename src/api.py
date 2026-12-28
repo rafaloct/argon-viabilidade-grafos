@@ -1049,7 +1049,8 @@ def atualizar_projeto(
     """Troca os números de um projeto salvo e guarda a versão anterior.
 
     Exige ``confirmar`` e a ``base`` devolvida no salvamento. Não atualiza
-    projeto despachado, com taxa cobrada ou mudado por outra pessoa.
+    projeto despachado, com taxa cobrada ou mudado por outra pessoa. Devolvido
+    pelo gestor aceita correção (migration 025).
     """
     if not _atualizar_projeto_ligado():
         raise HTTPException(status_code=503, detail="Atualizar projeto salvo está desligado.")
