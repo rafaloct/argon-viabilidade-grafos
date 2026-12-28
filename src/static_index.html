@@ -982,12 +982,13 @@
     .trilha-hint b { color: var(--primary); }
 
     /* "Por que perguntamos isso" — linha de contexto em linguagem simples */
-    .regime-lista { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.9rem 1rem; margin: 1rem 0; }
+    .regime-lista { border: 1px solid var(--card-border); border-radius: var(--radius-md); padding: 0.9rem 1rem; margin: 1rem 0; }
     .trilha-why[hidden] { display: none; }
+    #btnTrilhaFinish:disabled, #btnSubmit:disabled { opacity: 0.45; cursor: not-allowed; }
     .regime-lista legend { font-weight: 700; padding: 0 0.35rem; }
     .regime-lista label { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0; cursor: pointer; }
     .regime-lista input { margin-top: 0.25rem; flex: none; width: auto; }
-    .regime-lista small { display: block; color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; }
+    .regime-lista small { display: block; font-weight: 400; color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; }
     .trilha-why {
       display: block;
       font-size: var(--text-xs);
@@ -13102,6 +13103,8 @@
         sub.innerHTML = simulated
           ? 'Cenário simulado pelo modo "e se" — <b>não aplicado</b> ao seu projeto ainda.<span class="sim-badge">simulação</span>'
           : 'Resumo executivo recalculado pelo motor de viabilidade — minuta para conferência, sem valor oficial.';
+        const regime = data.regime_tributario || {};
+        if (regime.nome) sub.innerHTML += html`<br><b>Regime tributário:</b> ${regime.nome}${regime.escolhido ? '' : ' (não foi escolhido)'}.`;
       }
       const ind = data.indicadores_viabilidade || {};
       const uf = data.usos_e_fontes || {};
@@ -13448,7 +13451,7 @@
       }
       if (!inputs.regime_tributario) {
         _trilhaLiveSeq++;
-        bar.innerHTML = '<div class="live-title">A prévia aparece quando você escolher o regime tributário, no passo 3.</div>';
+        bar.innerHTML = '<div class="live-note">A prévia aparece quando você escolher o regime tributário, no passo 3.</div>';
         bar.classList.add('open');
         return;
       }

@@ -101,6 +101,11 @@ def test_as_duas_telas_usam_as_mesmas_frases_sem_recomendar():
     assert not re.search(r"recomend|melhor|ideal|vantaj", textos)
 
 
+def test_resultado_da_equipe_declara_o_regime():
+    corpo = _funcao("renderTrilhaResult")
+    assert "<b>Regime tributário:</b> ${regime.nome}" in corpo and "não foi escolhido" in corpo
+
+
 def test_equipe_abre_sem_regime_e_nao_calcula():
     assert '<option value="" selected>Escolha o regime…</option>' in HTML
     assert not re.search(r'name="trilhaRegime"[^>]*checked', HTML)
