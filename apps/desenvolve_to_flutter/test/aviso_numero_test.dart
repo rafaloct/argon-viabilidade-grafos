@@ -4,10 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test('o aviso diz o que foi lido, e a leitura não muda', () {
+  test('o aviso diz exatamente o que foi lido', () {
     const casos = {
-      '18.000': (18.0, 'Lido como 18. Se for milhar, escreva 18000.'),
-      '1.540': (1.54, 'Lido como 1,54. Se for milhar, escreva 1540.'),
+      '18.000': (18000.0, 'Lido como 18.000.'),
+      '1.540': (1540.0, 'Lido como 1.540.'),
       '2.20': (2.2, 'Lido como 2,2.'),
       '0.050': (0.05, 'Lido como 0,05.'),
       '134221.86': (134221.86, 'Lido como 134.221,86.'),
@@ -51,7 +51,7 @@ void main() {
     }
 
     await mostrar(numerico: true);
-    expect(find.textContaining('Se for milhar, escreva 18000'), findsOneWidget);
+    expect(find.text('Lido como 18.000.'), findsOneWidget);
     await t.enterText(find.byType(TextField), '18000');
     await t.pumpAndSettle();
     expect(find.textContaining('Lido como'), findsNothing);

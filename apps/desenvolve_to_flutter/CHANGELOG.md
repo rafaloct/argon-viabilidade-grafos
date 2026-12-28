@@ -1,7 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
-- Campo de número com ponto mostra como o valor foi lido ("Lido como 18. Se for milhar, escreva 18000."). A leitura não mudou.
+- Número com ponto de milhar e sem centavos (18.000) é lido como dezoito mil. Antes, virava 18. Quando o número tem ponto e não tem vírgula, o campo mostra como ele foi lido ("Lido como 18.000.").
 - Os passos (Dados, Análises, Memorial) ficam no topo da tela ao rolar, e o destaque acompanha a seção que está sendo lida.
 - Abertura: aviso de carregamento no lugar da tela em branco, e o motor gráfico (2 MB) não é baixado de novo a cada publicação.
 - Planilha Excel: com a opção "CSLL no caixa", o fluxo de caixa mostra a CSLL provisionada, e as linhas somam até o total.

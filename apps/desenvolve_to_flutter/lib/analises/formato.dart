@@ -41,13 +41,17 @@ String cru(Object? v) {
   return s.replaceAll('.', ',');
 }
 
-/// Lê um número digitado. Aceita 2.20, 2,20, 1.234,56 e 2.000.000.
+/// 18.000, 200.000, 2.000.000: ponto separando milhares, como se escreve no
+/// Brasil. 0.050 e 2.20 continuam decimais.
+final _milhares = RegExp(r'^-?[1-9]\d{0,2}(\.\d{3})+$');
+
+/// Lê um número digitado. Aceita 2.20, 2,20, 1.234,56, 18.000 e 2.000.000.
 double? lerNumero(String texto) {
   var t = texto.trim().replaceAll(' ', '');
   if (t.isEmpty) return null;
   if (t.contains(',')) {
     t = t.replaceAll('.', '').replaceAll(',', '.');
-  } else if ('.'.allMatches(t).length > 1) {
+  } else if (_milhares.hasMatch(t) || '.'.allMatches(t).length > 1) {
     t = t.replaceAll('.', '');
   }
   final n = double.tryParse(t);
@@ -62,19 +66,11 @@ String? avisoDeLeitura(String texto) {
   final n = lerNumero(texto);
   if (n == null) return null;
   final partes = cru(n).split(',');
-  final lido = [
-    partes[0].replaceAllMapped(
-      RegExp(r'(\d)(?=(\d{3})+$)'),
-      (m) => '${m[1]}.',
-    ),
-    ...partes.skip(1),
-  ].join(',');
-  // 18.000 parece milhar, mas é lido como 18.
-  final semPontos = texto.trim().replaceAll('.', '');
-  final pareceMilhar = RegExp(r'^[1-9]\d{0,2}\.\d{3}$').hasMatch(texto.trim());
-  return pareceMilhar && n < 1000
-      ? 'Lido como $lido. Se for milhar, escreva $semPontos.'
-      : 'Lido como $lido.';
+  final inteiro = partes[0].replaceAllMapped(
+    RegExp(r'(\d)(?=(\d{3})+$)'),
+    (m) => '${m[1]}.',
+  );
+  return 'Lido como ${[inteiro, ...partes.skip(1)].join(',')}.';
 }
 
 Map<String, dynamic> mapa(Object? v) =>
