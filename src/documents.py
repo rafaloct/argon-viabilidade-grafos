@@ -989,6 +989,28 @@ def _quadro_pessoal_html(result: Dict[str, Any], inp: Any) -> str:
     return html
 
 
+# As parcelas somam até o capital de giro próprio, nos dois formatos.
+_GIRO_ROWS = [
+    ("caixa_minimo_rs", "Caixa mínimo"),
+    ("financiamento_vendas_rs", "Financiamento de vendas (clientes)"),
+    ("estoque_materia_prima_rs", "Estoque de matéria-prima"),
+    ("estoque_material_secundario_rs", "Estoque de material secundário"),
+    ("estoque_produto_acabado_rs", "Estoque de produtos acabados"),
+    ("credito_fornecedores_rs", "(-) Crédito de fornecedores"),
+    ("desconto_duplicatas_rs", "(-) Desconto de duplicatas"),
+    ("impostos_a_recolher_rs", "(-) Impostos a recolher"),
+    ("iva_credito_apropriar_rs", "Créditos de IVA a apropriar"),
+    ("fco_capital_giro_associado_rs", "(-) Recurso de giro FNO/FCO"),
+    ("capital_giro_proprio_rs", "Capital de giro próprio"),
+]
+
+
+def _linhas_do_giro(ncg: Dict[str, Any]) -> List[Tuple[str, List[float]]]:
+    """Linhas da composição. Créditos de IVA só aparecem quando existem."""
+    return [(label, ncg.get(key) or []) for key, label in _GIRO_ROWS
+            if key != "iva_credito_apropriar_rs" or any(ncg.get(key) or [])]
+
+
 def _ncg_html(result: Dict[str, Any], inp: Any) -> str:
     ncg = result.get("capital_giro_detalhado", {})
     if not ncg:
@@ -1005,21 +1027,9 @@ def _ncg_html(result: Dict[str, Any], inp: Any) -> str:
         f"a recolher). O saldo é o capital de giro próprio exigido, complementado pelo giro "
         f"associado do fundo constitucional."
     )
-    chaves = [
-        ("caixa_minimo_rs", "Caixa mínimo"),
-        ("financiamento_vendas_rs", "Financiamento de vendas (clientes)"),
-        ("estoque_materia_prima_rs", "Estoque de matéria-prima"),
-        ("estoque_material_secundario_rs", "Estoque de material secundário"),
-        ("estoque_produto_acabado_rs", "Estoque de produtos acabados"),
-        ("credito_fornecedores_rs", "(-) Crédito de fornecedores"),
-        ("desconto_duplicatas_rs", "(-) Desconto de duplicatas"),
-        ("impostos_a_recolher_rs", "(-) Impostos a recolher"),
-        ("fco_capital_giro_associado_rs", "Recurso de giro FNO/FCO"),
-        ("capital_giro_proprio_rs", "Capital de giro próprio"),
-    ]
     n = max((len(v) for v in ncg.values() if isinstance(v, list)), default=0)
     headers = ["Componente"] + [f"Ano {t + 1}" for t in range(n)]
-    rows = [[label] + [_brl(v) for v in (ncg.get(key) or [])] for key, label in chaves]
+    rows = [[label] + [_brl(v) for v in valores] for label, valores in _linhas_do_giro(ncg)]
     return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1))) + _fleuriet_html(result)
 
 
@@ -1228,6 +1238,45 @@ def _tir_horizonte_html(result: Dict[str, Any], inp: Any) -> str:
     )
 
 
+# O imposto pago já está em "Pagamentos totais": vem antes do total, nunca depois.
+_FLUXO_ROWS = [
+    ("lucro_liquido_fc_rs", "A1. Lucro líquido"),
+    ("depreciacao_fc_rs", "A2. (+) Depreciação"),
+    ("irpj_provisionado_fc_rs", "A3. (+) IRPJ provisionado"),
+    ("geracao_operacional_caixa_rs", "Autogeração de caixa (A1+A2+A3)"),
+    ("financiamento_fixo_fc_rs", "A4. (+) Financiamento do ativo fixo"),
+    ("var_cap_giro_liberacao_fc_rs", "A5. (+) Liberação de capital de giro"),
+    ("aporte_proprio_fc_rs", "A6. (+) Aporte de capital próprio"),
+    ("recebimentos_totais_fc_rs", "Recebimentos totais"),
+    ("aquisicao_ativo_fixo_fc_rs", "B1. (-) Aquisição de ativo fixo (incl. projeto)"),
+    ("tarifas_basa_fc_rs", "B1b. (-) Tarifas do BASA"),
+    ("amortizacao_fc_rs", "B2. (-) Amortização do financiamento"),
+    ("ir_pago_rs", "B3. (-) IRPJ pago"),
+    ("csll_pago_rs", "B3b. (-) CSLL paga"),
+    ("var_cap_giro_aplicacao_fc_rs", "B4. (-) Variação positiva do capital de giro"),
+    ("pagamentos_totais_fc_rs", "Pagamentos totais"),
+    ("saldo_caixa_liquido_anual_rs", "Saldo líquido anual"),
+    ("saldo_caixa_acumulado_rs", "Saldo acumulado"),
+]
+
+
+def _linhas_do_fluxo(fc: Dict[str, Any]) -> List[Tuple[str, List[float]]]:
+    """Linhas do fluxo de caixa. Tarifas do BASA e CSLL provisionada (que entra na
+    autogeração quando a CSLL é paga no ano seguinte) só aparecem quando existem."""
+    linhas = []
+    for key, label in _FLUXO_ROWS:
+        valores = fc.get(key) or []
+        if key == "geracao_operacional_caixa_rs":
+            partes = [fc.get(k) or [] for k in ("lucro_liquido_fc_rs", "depreciacao_fc_rs", "irpj_provisionado_fc_rs")]
+            csll = [round(total - sum(ano), 2) for total, *ano in zip(valores, *partes)]
+            if any(v > 0.05 for v in csll):  # abaixo disso é arredondamento
+                linhas.append(("A3b. (+) CSLL provisionada", csll))
+                label = "Autogeração de caixa (A1+A2+A3+A3b)"
+        if key != "tarifas_basa_fc_rs" or any(valores):
+            linhas.append((label, valores))
+    return linhas
+
+
 def _fluxo_caixa_html(result: Dict[str, Any]) -> str:
     fc = result.get("fluxo_caixa_detalhado", {})
     intro = _narrativa(
@@ -1237,27 +1286,9 @@ def _fluxo_caixa_html(result: Dict[str, Any]) -> str:
         "fixo (inclusive o projeto), a amortização do financiamento, o imposto de renda pago e a "
         "variação positiva do capital de giro."
     )
-    chaves = [
-        ("lucro_liquido_fc_rs", "A1. Lucro líquido"),
-        ("depreciacao_fc_rs", "A2. (+) Depreciação"),
-        ("irpj_provisionado_fc_rs", "A3. (+) IRPJ provisionado"),
-        ("geracao_operacional_caixa_rs", "Autogeração de caixa (A1+A2+A3)"),
-        ("financiamento_fixo_fc_rs", "A4. (+) Financiamento do ativo fixo"),
-        ("var_cap_giro_liberacao_fc_rs", "A5. (+) Liberação de capital de giro"),
-        ("aporte_proprio_fc_rs", "A6. (+) Aporte de capital próprio"),
-        ("recebimentos_totais_fc_rs", "Recebimentos totais"),
-        ("aquisicao_ativo_fixo_fc_rs", "B1. (-) Aquisição de ativo fixo (incl. projeto)"),
-        ("amortizacao_fc_rs", "B2. (-) Amortização do financiamento"),
-        ("ir_pago_rs", "B3. (-) IRPJ pago"),
-        ("csll_pago_rs", "B3b. (-) CSLL paga"),
-        ("var_cap_giro_aplicacao_fc_rs", "B4. (-) Variação positiva do capital de giro"),
-        ("pagamentos_totais_fc_rs", "Pagamentos totais"),
-        ("saldo_caixa_liquido_anual_rs", "Saldo líquido anual"),
-        ("saldo_caixa_acumulado_rs", "Saldo acumulado"),
-    ]
     n = max((len(v) for v in fc.values() if isinstance(v, list)), default=0)
-    headers = ["Conta"] + [f"Ano {t}" for t in range(n)]
-    rows = [[label] + [_brl(v) for v in (fc.get(key) or [])] for key, label in chaves]
+    headers = ["Conta"] + [f"Ano {t + 1}" for t in range(n)]
+    rows = [[label] + [_brl(v) for v in valores] for label, valores in _linhas_do_fluxo(fc)]
     csll = _alerta_csll_zero(result)
     csll_html = f'<div class="alert">{_esc(csll)}</div>' if csll else ""
     return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1))) + csll_html
@@ -3081,17 +3112,8 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             lines.append("")
             lines.append("== FLUXO DE CAIXA DO PROJETO ==")
             lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
-            for key, label in [
-                ("recebimentos_totais_fc_rs", "Recebimentos"),
-                ("pagamentos_totais_fc_rs", "Pagamentos"),
-                ("ir_pago_rs", "(-) IRPJ pago"),
-                ("csll_pago_rs", "(-) CSLL pago"),
-                ("saldo_caixa_liquido_anual_rs", "Saldo líquido"),
-                ("saldo_caixa_acumulado_rs", "Saldo acumulado"),
-            ]:
-                lines.append(
-                    f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (fc.get(key) or []))
-                )
+            for label, valores in _linhas_do_fluxo(fc):
+                lines.append(f"{label} | " + " | ".join(f"{_num(v):>12}" for v in valores))
         _csll = _alerta_csll_zero(result)
         if _csll:
             lines.append(_csll)
@@ -3105,15 +3127,9 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 f"estoques MP {inp.prazo_estoque_mp_dias:.0f}d, MS {inp.prazo_estoque_ms_dias:.0f}d, "
                 f"PA {inp.prazo_estoque_pa_dias:.0f}d; fornecedores {inp.prazo_fornecedores_dias:.0f}d."
             )
-            for key, label in [
-                ("caixa_minimo_rs", "Caixa mínimo"),
-                ("financiamento_vendas_rs", "Financ. vendas"),
-                ("estoque_materia_prima_rs", "Estoque MP"),
-                ("estoque_produto_acabado_rs", "Estoque PA"),
-                ("credito_fornecedores_rs", "(-) Fornecedores"),
-                ("capital_giro_proprio_rs", "Giro próprio"),
-            ]:
-                lines.append(f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (ncg.get(key) or [])))
+            lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
+            for label, valores in _linhas_do_giro(ncg):
+                lines.append(f"{label} | " + " | ".join(f"{_num(v):>12}" for v in valores))
         crono = result.get("cronograma_divida") or []
         if crono:
             lines.append("")
