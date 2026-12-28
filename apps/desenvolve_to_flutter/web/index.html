@@ -8,8 +8,36 @@
   <meta name="description" content="Desenvolve TO — Viabilidade de Crédito Rural (FNO), TrioVia.">
   <title>Desenvolve TO — Viabilidade FNO</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    body { margin: 0; background: #E8F0EF; }
+    #abertura { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; justify-items: center;
+      font-family: system-ui, sans-serif; color: #141E22; background: #E8F0EF; text-align: center; padding: 24px; }
+    #abertura strong { font-size: 24px; }
+    #abertura p { margin: 0; font-size: 16px; max-width: 34ch; line-height: 1.5; }
+    #abertura i { width: 160px; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(11, 79, 89, .2); }
+    #abertura i::after { content: ""; display: block; width: 40%; height: 100%; border-radius: 2px; background: #0B4F59;
+      animation: abrindo 1.2s ease-in-out infinite alternate; }
+    @keyframes abrindo { to { transform: translateX(150%); } }
+    @media (prefers-reduced-motion: reduce) { #abertura i::after { animation: none; width: 100%; } }
+  </style>
 </head>
 <body>
+  <div id="abertura" role="status">
+    <strong>Desenvolve TO</strong>
+    <i aria-hidden="true"></i>
+    <p id="abertura-texto">Abrindo o sistema. Na primeira vez pode levar alguns segundos.</p>
+    <noscript><p>Este sistema precisa de JavaScript ligado no navegador.</p></noscript>
+  </div>
+  <script>
+    const demora = setTimeout(() => {
+      document.getElementById('abertura-texto').textContent =
+        'Está demorando mais que o normal. Confira a internet e recarregue a página.';
+    }, 30000);
+    addEventListener('flutter-first-frame', () => {
+      clearTimeout(demora);
+      document.getElementById('abertura').remove();
+    }, { once: true });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

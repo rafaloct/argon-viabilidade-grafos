@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Abertura: aviso de carregamento no lugar da tela em branco, e o motor gráfico (2 MB) não é baixado de novo a cada publicação.
 - PDF do Projeto Definitivo: nota explicando por que os juros do cronograma anual e do demonstrativo mensal somam valores diferentes. O cálculo não mudou.
 - PDF do Projeto Definitivo: todos os totais em negrito, e o cabeçalho se repete quando a tabela continua na página seguinte.
 - Tela inicial centralizada em telas largas. Antes, acima de 1200 px, a página ficava encostada à esquerda.
