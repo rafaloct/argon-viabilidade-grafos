@@ -261,6 +261,17 @@ def _versao_flutter_atual() -> str:
     return _versao_flutter(base, indice.st_mtime_ns)
 
 
+def _motor_flutter_atual() -> str:
+    """Endereço do motor gráfico (CanvasKit, 2 MB). Só muda quando o Flutter muda:
+    com o endereço do build, cada publicação fazia todos baixarem de novo."""
+    base = os.path.realpath(_flutter_web_dir())
+    pasta = os.path.join(base, "canvaskit")
+    if not os.path.isdir(pasta):
+        return ""
+    indice = os.stat(os.path.join(base, "index.html"))
+    return "motor-" + _versao_flutter(pasta, indice.st_mtime_ns)[2:]
+
+
 def _legacy_index() -> HTMLResponse:
     if os.path.isfile(_STATIC_INDEX_FILE):
         try:
@@ -283,9 +294,11 @@ def index(municipio: str = "") -> HTMLResponse:
             with open(flutter_index, "r", encoding="utf-8") as f:
                 # Endereço próprio por build: navegador e CDN guardavam fonte e
                 # código da versão anterior depois de um deploy.
+                motor = _motor_flutter_atual()
                 pagina = f.read().replace(
                     '<base href="/flutter/">',
-                    f'<base href="/flutter/{_versao_flutter_atual()}/">',
+                    f'<base href="/flutter/{_versao_flutter_atual()}/">'
+                    + (f'<meta name="motor-grafico" content="/flutter/{motor}/">' if motor else ""),
                     1,
                 )
                 cartao = compartilhar.do_municipio(municipio) or compartilhar.INICIO
@@ -312,8 +325,13 @@ _FLUTTER_NO_CACHE = {"flutter_bootstrap.js", "main.dart.js", "flutter_service_wo
 def flutter_asset(asset_path: str) -> FileResponse:
     base = os.path.realpath(_flutter_web_dir())
     versao, _, resto = asset_path.partition("/")
-    com_versao = re.fullmatch(r"v-[0-9a-f]{16}", versao) is not None
+    com_versao = re.fullmatch(r"(v|motor)-[0-9a-f]{16}", versao) is not None
+    atual = ""
     if com_versao:
+        do_motor = versao.startswith("motor-")
+        atual = _motor_flutter_atual() if do_motor else _versao_flutter_atual()
+        if do_motor:
+            base = os.path.join(base, "canvaskit")
         asset_path = resto
     target = os.path.realpath(os.path.join(base, asset_path))
     if target != base and not target.startswith(base + os.sep):
@@ -330,7 +348,7 @@ def flutter_asset(asset_path: str) -> FileResponse:
         # serve, mas não deixa ninguém guardar com o endereço trocado.
         cache = (
             "public, max-age=31536000, immutable"
-            if versao == _versao_flutter_atual()
+            if versao == atual
             else "no-store"
         )
     elif os.path.basename(target) in _FLUTTER_NO_CACHE:
