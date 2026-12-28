@@ -116,6 +116,32 @@ def test_salvar_so_devolve_a_base_quando_ligado(monkeypatch):
     assert len(cliente.post(url, json={"inputs": {}}).json()["atualizacao"]["base"]) == 64
 
 
+def test_versoes_exige_login():
+    assert cliente.get(f"/projects/{PID}/versoes").status_code in (401, 503)
+
+
+def test_restaurar_exige_login():
+    r = cliente.post(f"/projects/{PID}/versoes/1/restaurar", json={"base": "0" * 64, "confirmar": True})
+    assert r.status_code in (401, 503)
+
+
+@pytest.mark.parametrize("papel, pode", [("leitor", False), ("operador", True)])
+def test_so_operador_ve_o_botao_de_restaurar(monkeypatch, papel, pode):
+    class _Lista(_Banco):
+        def select(self, tabela, params=None):
+            return [self.projeto] if tabela == "projects" else []
+    ctx = auth.AuthCtx(user={}, operador={"papel": papel}, token="t", client=None)
+    monkeypatch.setitem(api.app.dependency_overrides, auth.require_project("leitor"), lambda: ctx)
+    monkeypatch.setattr(db, "get_service_role_client", lambda *a, **k: _Lista(_salvo()))
+    assert cliente.get(f"/projects/{PID}/versoes").json()["pode_restaurar"] is pode
+
+
+def test_lista_e_bloco_so_dizem_que_mudaram():
+    antes, depois = {"uf": "TO", "itens_investimento": [1]}, {"uf": "TO", "itens_investimento": [2]}
+    assert api._mudancas(antes, depois) == [
+        {"campo": "itens investimento", "antes": None, "depois": None, "detalhado": False}]
+
+
 def test_projeto_com_historico_nao_e_apagado(monkeypatch):
     class _Recusa(_Banco):
         def delete(self, tabela, params=None):
