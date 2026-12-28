@@ -313,6 +313,7 @@
     .proc-empty { color: var(--text-muted); font-size: var(--text-sm); font-style: italic; }
     .proc-kv { font-size: var(--text-sm); color: var(--text-muted); }
     /* ---- Embrapa: ZARC (só equipe) ---- */
+    .lido-como { display: block; margin-top: 0.3rem; font-size: var(--text-sm); font-weight: 600; color: var(--primary); }
     .agro-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin: 0.8rem 0; background: var(--border-papel); border-top: 2px solid var(--primary); border-bottom: 1px solid var(--border-papel); }
     .agro-numeros > div { background: var(--card-bg); padding: 0.8rem 0.9rem; }
     .agro-numeros dt { font-size: var(--text-sm); color: var(--text-soft); }
@@ -2483,25 +2484,25 @@
             </div>
             <div class="form-group">
               <label>Quanto você consegue vender por ano? (kg ou unidades) *</label>
-              <input type="number" min="0" step="1" id="trilhaCapacidade" placeholder="Ex.: 120000 kg de queijo por ano" oninput="clearEst(this)">
+              <input type="text" inputmode="decimal" data-numero id="trilhaCapacidade" placeholder="Ex.: 120000 kg de queijo por ano" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> é o que define o seu faturamento anual — um chute honesto já serve.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaCapacidade')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
               <label>Por quanto você vende cada quilo ou unidade? (R$) *</label>
-              <input type="number" min="0" step="0.01" id="trilhaPreco" placeholder="Ex.: 28.50 por kg de queijo" oninput="clearEst(this)">
+              <input type="text" inputmode="decimal" data-numero id="trilhaPreco" placeholder="Ex.: 28,50 por kg de queijo" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> preço de venda vezes quantidade é a receita — a conta mais importante do projeto.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaPreco')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
               <label>Quanto custa cada quilo da matéria-prima? (R$)</label>
-              <input type="number" min="0" step="0.01" id="trilhaCustoMP" placeholder="Ex.: 14.00 por litro de leite" oninput="clearEst(this)">
+              <input type="text" inputmode="decimal" data-numero id="trilhaCustoMP" placeholder="Ex.: 14,00 por litro de leite" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> é o que você paga no insumo (leite, carne, fruta) — define quanto sobra de lucro.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaCustoMP')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
               <label>Quantos quilos de matéria-prima viram 1 kg de produto?</label>
-              <input type="number" min="0" step="0.01" id="trilhaCoef" placeholder="Ex.: 1.54" oninput="clearEst(this)">
+              <input type="text" inputmode="decimal" data-numero id="trilhaCoef" placeholder="Ex.: 1,54" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> mede o aproveitamento — ex.: 1,54 kg de carne in natura viram 1 kg de charque.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaCoef')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
@@ -2522,7 +2523,7 @@
               </div>
               <div class="form-group">
                 <label>Preço de venda do subproduto (R$/kg ou un)</label>
-                <input type="number" min="0" step="0.01" id="trilhaPrecoSubproduto" placeholder="Ex.: 0.50" oninput="clearEst(this)">
+                <input type="text" inputmode="decimal" data-numero id="trilhaPrecoSubproduto" placeholder="Ex.: 0,50" oninput="clearEst(this)">
                 <span class="trilha-why"><b>Por que perguntamos:</b> quanto vale cada quilo do que sobra da produção.</span>
               </div>
             </div>
@@ -2550,19 +2551,19 @@
           <div class="form-grid">
             <div class="form-group">
               <label>Quanto vai custar a construção / galpão? (R$)</label>
-              <input type="number" min="0" step="0.01" id="trilhaObras" placeholder="Ex.: 134000 — galpão simples de alvenaria" oninput="clearEst(this)">
+              <input type="text" inputmode="decimal" data-numero id="trilhaObras" placeholder="Ex.: 134000 — galpão simples de alvenaria" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> obras são o item mais pesado do financiamento — o banco compara com a tabela SINAPI.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaObras')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
               <label>Quanto custam as máquinas e equipamentos? (R$)</label>
-              <input type="number" min="0" step="0.01" id="trilhaMaquinas" placeholder="Ex.: 78000 — câmara fria, desidratador, balança" oninput="clearEst(this)">
+              <input type="text" inputmode="decimal" data-numero id="trilhaMaquinas" placeholder="Ex.: 78000 — câmara fria, desidratador, balança" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> as máquinas são a garantia do financiamento — é o bem que o banco pode retomar.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaMaquinas')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
             <div class="form-group">
               <label>E móveis, veículo e computador? (R$)</label>
-              <input type="number" min="0" step="0.01" id="trilhaMoveis" placeholder="Ex.: 8000 — freezer, computador, móveis" oninput="clearEst(this)">
+              <input type="text" inputmode="decimal" data-numero id="trilhaMoveis" placeholder="Ex.: 8000 — freezer, computador, móveis" oninput="clearEst(this)">
               <span class="trilha-why"><b>Por que perguntamos:</b> completa o investimento total — some tudo o que precisa comprar, mesmo o pequeno.</span>
               <button type="button" class="ref-btn" onclick="trilhaRef('trilhaMoveis')"><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg> Não sei — usar valor de referência</button>
             </div>
@@ -2578,7 +2579,7 @@
             <div class="form-grid" style="margin-top: 0.5rem;">
               <div class="form-group">
                 <label>Valor do que já está pronto / terreno (R$)</label>
-                <input type="number" min="0" step="0.01" id="trilhaTerreno" placeholder="Ex.: 18000 — terreno próprio" oninput="clearEst(this)">
+                <input type="text" inputmode="decimal" data-numero id="trilhaTerreno" placeholder="Ex.: 18000 — terreno próprio" oninput="clearEst(this)">
                 <span class="trilha-why"><b>Por que perguntamos:</b> o que já está pago conta como sua contrapartida no financiamento — o banco financia menos e você paga menos juros.</span>
               </div>
             </div>
@@ -2973,7 +2974,7 @@
               </div>
               <div class="form-group" data-cond="subproduto">
                 <label>Preço do Subproduto (R$/un)</label>
-                <input type="number" min="0" step="0.01" id="precoVendaSubproduto" value="0.05">
+                <input type="text" inputmode="decimal" data-numero id="precoVendaSubproduto" value="0,05">
               </div>
               <div class="form-group">
                 <label>Município (TO)</label>
@@ -3156,19 +3157,19 @@
             <div class="form-grid">
               <div class="form-group">
                 <label>Investimento em Máquinas &amp; Equipamentos (R$)</label>
-                <input type="number" step="0.01" id="maquinas" value="78623.50">
+                <input type="text" inputmode="decimal" data-numero id="maquinas" value="78623,50">
               </div>
               <div class="form-group">
                 <label>Investimento em Obras Civis &amp; Galpão (R$)</label>
-                <input type="number" step="0.01" id="obras" value="134221.86">
+                <input type="text" inputmode="decimal" data-numero id="obras" value="134221,86">
               </div>
               <div class="form-group">
                 <label>Móveis, Utensílios &amp; TI (R$)</label>
-                <input type="number" step="0.01" id="moveis" value="8064.00">
+                <input type="text" inputmode="decimal" data-numero id="moveis" value="8064">
               </div>
               <div class="form-group">
                 <label>Terreno / Investimento já Realizado (R$)</label>
-                <input type="number" min="0" step="0.01" id="terrenoRealizado" value="18000.00">
+                <input type="text" inputmode="decimal" data-numero id="terrenoRealizado" value="18000">
               </div>
               <div class="why-card" data-why="socios">
                 <div class="why-title"><svg class="ico" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg> Por que pedimos isso — Sócios — a parte que sai do seu bolso</div>
@@ -3252,15 +3253,15 @@
             <div class="form-grid">
               <div class="form-group">
                 <label>% Financiamento dos Itens Fixos</label>
-                <input type="number" step="1" id="pctFinanciamento" value="80" title="Até 80% padrão BASA, até 100% em municípios prioritários PNDR">
+                <input type="text" inputmode="decimal" data-numero id="pctFinanciamento" value="80" title="Até 80% padrão BASA, até 100% em municípios prioritários PNDR">
               </div>
               <div class="form-group">
                 <label>Taxa de Juros Nominal Anual (% a.a.)</label>
-                <input type="number" step="0.1" id="taxaJuros" value="8.0" title="Taxa FNO com bônus de pontualidade de 15%">
+                <input type="text" inputmode="decimal" data-numero id="taxaJuros" value="8" title="Taxa FNO com bônus de pontualidade de 15%">
               </div>
               <div class="form-group">
                 <label>% Capital de Giro Associado Financiado</label>
-                <input type="number" step="1" id="pctGiroAssociado" value="30" title="Até 30% dos itens fixos financiados pelo fundo">
+                <input type="text" inputmode="decimal" data-numero id="pctGiroAssociado" value="30" title="Até 30% dos itens fixos financiados pelo fundo">
               </div>
               <div class="form-group">
                 <label>Cronograma de Amortização (Meses)</label>
@@ -3305,15 +3306,15 @@
             <div class="form-grid">
               <div class="form-group">
                 <label>Capacidade Anual Plena (kg ou unidades)</label>
-                <input type="number" step="0.01" id="capacidade" value="2000000.0">
+                <input type="text" inputmode="decimal" data-numero id="capacidade" value="2000000">
               </div>
               <div class="form-group">
                 <label>Preço Unitário Matéria-Prima (R$/un ou kg)</label>
-                <input type="number" step="0.01" id="precoMP" value="1.00">
+                <input type="text" inputmode="decimal" data-numero id="precoMP" value="1">
               </div>
               <div class="form-group" data-cond="bom">
                 <label>Coeficiente Técnico (kg MP / kg Produto)</label>
-                <input type="number" step="0.01" id="coefMP" value="1.54">
+                <input type="text" inputmode="decimal" data-numero id="coefMP" value="1,54">
               </div>
               <div class="wiz-cond-hint" data-cond-hint="semBom" style="grid-column: 1 / -1; margin-top: 0;">Comércio e serviços não transformam matéria-prima — o coeficiente técnico não se aplica e foi ocultado.</div>
             </div>
@@ -3346,15 +3347,15 @@
             <div class="form-grid">
               <div class="form-group">
                 <label>Preço Venda Unitário (R$/un ou kg)</label>
-                <input type="number" step="0.01" id="precoVenda" value="2.20">
+                <input type="text" inputmode="decimal" data-numero id="precoVenda" value="2,20">
               </div>
               <div class="form-group">
                 <label>Alíquota Efetiva ICMS Vendas (%)</label>
-                <input type="number" step="0.1" id="aliquotaICMS" value="17.0" title="Alíquota estadual (reduzida para ~2% com incentivo PROSPERAR/PROINDÚSTRIA)">
+                <input type="text" inputmode="decimal" data-numero id="aliquotaICMS" value="17" title="Alíquota estadual (reduzida para ~2% com incentivo PROSPERAR/PROINDÚSTRIA)">
               </div>
               <div class="form-group">
                 <label>Alíquota PIS/COFINS/FINSOCIAL (%)</label>
-                <input type="number" step="0.01" id="aliquotaPIS" value="2.65" title="Tributação federal sobre faturamento">
+                <input type="text" inputmode="decimal" data-numero id="aliquotaPIS" value="2,65" title="Tributação federal sobre faturamento">
               </div>
               <div class="form-group">
                 <label>ICMS Substituição Tributária (Consultivo)</label>
@@ -3365,23 +3366,23 @@
               </div>
               <div class="form-group" data-cond="st">
                 <label>Vendas Interestaduais (% da ROB)</label>
-                <input type="number" step="0.1" min="0" max="100" id="pctVendasInterestaduais" value="30.0" title="Fração da receita bruta destinada a outros UFs — base de incidência da substituição tributária">
+                <input type="text" inputmode="decimal" data-numero id="pctVendasInterestaduais" value="30" title="Fração da receita bruta destinada a outros UFs — base de incidência da substituição tributária">
               </div>
               <div class="form-group" data-cond="st">
                 <label>MVA/IVA Ajustada (%)</label>
-                <input type="number" step="0.1" id="mvaAjustadaPct" placeholder="40.0 (padrão)" title="Margem de Valor Agregado do convênio/protocolo ajustada para a operação interestadual. Vazio = padrão documental de 40%">
+                <input type="text" inputmode="decimal" data-numero id="mvaAjustadaPct" placeholder="40,0 (padrão)" title="Margem de Valor Agregado do convênio/protocolo ajustada para a operação interestadual. Vazio = padrão documental de 40%">
               </div>
               <div class="form-group" data-cond="st">
                 <label>Alíquota ICMS Interna Destino (%)</label>
-                <input type="number" step="0.1" id="aliquotaIcmsInternaDestino" placeholder="= alíquota de vendas" title="Alíquota interna do ICMS no UF de destino. Vazio = mesma alíquota efetiva das vendas">
+                <input type="text" inputmode="decimal" data-numero id="aliquotaIcmsInternaDestino" placeholder="= alíquota de vendas" title="Alíquota interna do ICMS no UF de destino. Vazio = mesma alíquota efetiva das vendas">
               </div>
               <div class="form-group" data-cond="st">
                 <label>Alíquota ICMS Interestadual (%)</label>
-                <input type="number" step="0.1" id="aliquotaIcmsInterestadual" value="4.0" title="4% nas operações Sul/Sudeste → Norte/Nordeste/Centro-Oeste/ES (Res. SF nº 13/2012); 7% nas demais rotas internas; 12% para mercadoria importada">
+                <input type="text" inputmode="decimal" data-numero id="aliquotaIcmsInterestadual" value="4" title="4% nas operações Sul/Sudeste → Norte/Nordeste/Centro-Oeste/ES (Res. SF nº 13/2012); 7% nas demais rotas internas; 12% para mercadoria importada">
               </div>
               <div class="form-group">
                 <label>Utilidades Adicionais (R$/ano)</label>
-                <input type="number" step="0.01" min="0" id="utilidadesAdicionais" placeholder="0.00" title="Custos anuais de água, serviço químico/higienização e combustível de cozinha — itens que a planilha legada deixava em branco (2.9). Soma como custo indireto aditivo; vazio = 0">
+                <input type="text" inputmode="decimal" data-numero id="utilidadesAdicionais" placeholder="0,00" title="Custos anuais de água, serviço químico/higienização e combustível de cozinha — itens que a planilha legada deixava em branco (2.9). Soma como custo indireto aditivo; vazio = 0">
               </div>
               <div class="why-card" data-why="faturamento">
                 <div class="why-title"><svg class="ico" viewBox="0 0 24 24"><path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/></svg> Por que pedimos isso — Faturamento — quanto a empresa vende</div>
@@ -4863,8 +4864,8 @@
     }
 
     function wizReceitaAno1() {
-      const cap = parseFloat((wizEl('capacidade') || {}).value) || 0;
-      const preco = parseFloat((wizEl('precoVenda') || {}).value) || 0;
+      const cap = lerNumero((wizEl('capacidade') || {}).value) || 0;
+      const preco = lerNumero((wizEl('precoVenda') || {}).value) || 0;
       return cap * 0.5 * preco; // ano 1 = 50% da capacidade (convenção do motor)
     }
 
@@ -4948,7 +4949,7 @@
     function wizRevRowsValidas(sel, descSel, valSel) {
       let ok = false;
       document.querySelectorAll(sel).forEach(tr => {
-        const vv = parseFloat((tr.querySelector(valSel) || {}).value) || 0;
+        const vv = lerNumero((tr.querySelector(valSel) || {}).value) || 0;
         const dd = ((tr.querySelector(descSel) || {}).value || '').trim();
         if (vv > 0 || dd) ok = true;
       });
@@ -4964,7 +4965,7 @@
         const s = wizEl(id);
         return (s && s.selectedOptions && s.selectedOptions[0]) ? s.selectedOptions[0].textContent.trim() : v(id);
       };
-      const num = id => parseFloat(v(id)) || 0;
+      const num = id => lerNumero(v(id)) || 0;
       const capex = num('maquinas') + num('obras') + num('moveis') + num('terrenoRealizado');
       const stOn = !!(wizEl('aplicarIcmsSt') && wizEl('aplicarIcmsSt').checked);
       const temSub = wizCondVisible('subproduto') && v('subprodutoNome');
@@ -6334,20 +6335,70 @@
       document.getElementById('municipio').value = p.municipio;
       document.getElementById('setor').value = p.setor;
       document.getElementById('vetor2045').value = p.vetor;
-      document.getElementById('maquinas').value = p.maquinas;
-      document.getElementById('obras').value = p.obras;
-      document.getElementById('moveis').value = p.moveis;
-      document.getElementById('capacidade').value = p.capacidade;
-      document.getElementById('precoVenda').value = p.precoVenda;
-      document.getElementById('precoMP').value = p.precoMP;
-      if (p.pctFin !== undefined && document.getElementById('pctFinanciamento')) document.getElementById('pctFinanciamento').value = p.pctFin;
-      if (p.juros !== undefined && document.getElementById('taxaJuros')) document.getElementById('taxaJuros').value = p.juros;
-      if (p.giroAssoc !== undefined && document.getElementById('pctGiroAssociado')) document.getElementById('pctGiroAssociado').value = p.giroAssoc;
-      if (p.coefMP !== undefined && document.getElementById('coefMP')) document.getElementById('coefMP').value = p.coefMP;
-      if (p.icms !== undefined && document.getElementById('aliquotaICMS')) document.getElementById('aliquotaICMS').value = p.icms;
-      if (p.pis !== undefined && document.getElementById('aliquotaPIS')) document.getElementById('aliquotaPIS').value = p.pis;
+      document.getElementById('maquinas').value = numeroNoCampo(p.maquinas);
+      document.getElementById('obras').value = numeroNoCampo(p.obras);
+      document.getElementById('moveis').value = numeroNoCampo(p.moveis);
+      document.getElementById('capacidade').value = numeroNoCampo(p.capacidade);
+      document.getElementById('precoVenda').value = numeroNoCampo(p.precoVenda);
+      document.getElementById('precoMP').value = numeroNoCampo(p.precoMP);
+      if (p.pctFin !== undefined && document.getElementById('pctFinanciamento')) document.getElementById('pctFinanciamento').value = numeroNoCampo(p.pctFin);
+      if (p.juros !== undefined && document.getElementById('taxaJuros')) document.getElementById('taxaJuros').value = numeroNoCampo(p.juros);
+      if (p.giroAssoc !== undefined && document.getElementById('pctGiroAssociado')) document.getElementById('pctGiroAssociado').value = numeroNoCampo(p.giroAssoc);
+      if (p.coefMP !== undefined && document.getElementById('coefMP')) document.getElementById('coefMP').value = numeroNoCampo(p.coefMP);
+      if (p.icms !== undefined && document.getElementById('aliquotaICMS')) document.getElementById('aliquotaICMS').value = numeroNoCampo(p.icms);
+      if (p.pis !== undefined && document.getElementById('aliquotaPIS')) document.getElementById('aliquotaPIS').value = numeroNoCampo(p.pis);
       wizApplyConditionals();
       evaluateProject();
+    }
+
+    // Número digitado como se escreve no Brasil: 18.000 é dezoito mil, 1,54 e 2.20
+    // são decimais. A mesma regra do aplicativo (lerNumero, em formato.dart).
+    // Vazio ou texto que não é número devolve NaN.
+    const _MILHARES = /^-?[1-9]\d{0,2}(\.\d{3})+$/;
+    function lerNumero(texto) {
+      let t = String(texto === null || texto === undefined ? '' : texto).replace(/\s/g, '');
+      if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+      else if (_MILHARES.test(t) || t.split('.').length > 2) t = t.replace(/\./g, '');
+      return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : NaN;
+    }
+
+    // Número do sistema dentro de um campo: com vírgula, para ser lido igual.
+    function numeroNoCampo(v) {
+      return typeof v === 'number' && isFinite(v) ? String(v).replace('.', ',') : v;
+    }
+
+    // O ponto pode ser milhar ou decimal: diz como foi lido e como corrigir.
+    function _comoFoiLido(texto) {
+      const t = String(texto || '').trim();
+      if (!t.includes('.') || t.includes(',') || t.split('.').length > 2 || isNaN(lerNumero(t))) return '';
+      return _MILHARES.test(t)
+        ? `Lido como ${lerNumero(t)}, sem casas decimais. Se for decimal, use vírgula: ${t.replace('.', ',')}.`
+        : `Lido como ${numeroNoCampo(lerNumero(t))}.`;
+    }
+
+    document.addEventListener('input', e => {
+      const el = e.target;
+      if (!el || !el.matches || !el.matches('[data-numero]')) return;
+      const texto = _comoFoiLido(el.value);
+      let nota = el.nextElementSibling;
+      if (!nota || !nota.classList.contains('lido-como')) {
+        if (!texto) return;
+        nota = document.createElement('small');
+        nota.className = 'lido-como';
+        nota.setAttribute('role', 'status');
+        el.after(nota);
+      }
+      if (texto) nota.textContent = texto; else nota.remove();
+    });
+
+    // Texto que não é número não pode virar o valor padrão em silêncio.
+    function _recusaNumeroIlegivel() {
+      const el = Array.from(document.querySelectorAll('[data-numero]')).find(x => x.value.trim() && isNaN(lerNumero(x.value)));
+      if (!el) return false;
+      const rotulo = el.id && document.querySelector(`label[for="${el.id}"]`);
+      alert(`Confira ${rotulo ? '"' + rotulo.textContent.trim() + '"' : 'a lista de itens ou de pessoal'}: "${el.value.trim()}" não é um número.`);
+      el.focus();
+      return true;
     }
 
     function fmtBRL(val) {
@@ -6426,8 +6477,8 @@
             <option value="terreno">Terreno</option>
           </select>
         </td>
-        <td><input type="number" class="item-quantidade" min="0" step="0.01" placeholder="1"></td>
-        <td><input type="number" class="item-valor" min="0" step="0.01" placeholder="0,00"></td>
+        <td><input type="text" inputmode="decimal" data-numero class="item-quantidade" placeholder="1"></td>
+        <td><input type="text" inputmode="decimal" data-numero class="item-valor" placeholder="0,00"></td>
         <td><button type="button" class="btn btn-secondary disc-remove" onclick="removeDiscRow(this)" title="Remover item">&times;</button></td>
       `;
       tbody.appendChild(tr);
@@ -6453,8 +6504,8 @@
             <option value="terreno">Terreno</option>
           </select>
         </td>
-        <td><input type="number" class="item-quantidade" min="0" step="0.01" placeholder="1"></td>
-        <td><input type="number" class="item-valor" min="0" step="0.01" placeholder="0,00"></td>
+        <td><input type="text" inputmode="decimal" data-numero class="item-quantidade" placeholder="1"></td>
+        <td><input type="text" inputmode="decimal" data-numero class="item-valor" placeholder="0,00"></td>
         <td><button type="button" class="btn btn-secondary disc-remove" onclick="removeDiscRow(this)" title="Remover item">&times;</button></td>
       `;
       tbody.appendChild(tr);
@@ -6626,7 +6677,7 @@
         const conf = _CAPEX_AGGREGATE_FIELDS[cat];
         const preenchido = conf.ids.some(id => {
           const el = document.getElementById(id);
-          return el && parseFloat(el.value) > 0;
+          return el && lerNumero(el.value) > 0;
         });
         if (preenchido) labels.push(conf.label);
       });
@@ -6648,9 +6699,9 @@
         const cat = tr.querySelector('.item-categoria');
         if (cat) cat.value = it.categoria;
         const qtd = tr.querySelector('.item-quantidade');
-        if (qtd) qtd.value = it.quantidade;
+        if (qtd) qtd.value = numeroNoCampo(it.quantidade);
         const val = tr.querySelector('.item-valor');
-        if (val) val.value = it.valor_unitario;
+        if (val) val.value = numeroNoCampo(it.valor_unitario);
       });
       _capexPreviewAvisos.length = 0;
       renderCapexPreview();
@@ -6674,8 +6725,8 @@
       const tr = document.createElement('tr');
       tr.innerHTML = html`
         <td><input type="text" class="pessoal-funcao" placeholder="Ex.: Operador de produção"></td>
-        <td><input type="number" class="pessoal-quantidade" min="0" step="1" placeholder="1"></td>
-        <td><input type="number" class="pessoal-salario" min="0" step="0.01" placeholder="0,00"></td>
+        <td><input type="text" inputmode="decimal" data-numero class="pessoal-quantidade" placeholder="1"></td>
+        <td><input type="text" inputmode="decimal" data-numero class="pessoal-salario" placeholder="0,00"></td>
         <td>
           <select class="pessoal-tipo">
             <option value="MOD" selected>MOD — direta</option>
@@ -6698,37 +6749,37 @@
         cnpj_ou_cpf: document.getElementById('cnpjCpf').value,
         produto_principal: document.getElementById('produtoPrincipal').value,
         subproduto_nome: document.getElementById('subprodutoNome').value,
-        preco_venda_subproduto_kg: parseFloat((document.getElementById('precoVendaSubproduto') || {}).value) || 0,
+        preco_venda_subproduto_kg: lerNumero((document.getElementById('precoVendaSubproduto') || {}).value) || 0,
         municipio: document.getElementById('municipio').value,
         uf: 'TO',
         setor: document.getElementById('setor').value,
         vetor_tocantins_2045_code: document.getElementById('vetor2045').value,
-        maquinas_equipamentos_total_rs: parseFloat(document.getElementById('maquinas').value) || 0,
-        obras_civis_total_rs: parseFloat(document.getElementById('obras').value) || 0,
-        moveis_utensilios_total_rs: parseFloat(document.getElementById('moveis').value) || 0,
-        terreno_realizado_rs: parseFloat((document.getElementById('terrenoRealizado') || {}).value) || 0,
-        capacidade_instalada_anual_kg: parseFloat(document.getElementById('capacidade').value) || 0,
-        preco_venda_principal_kg: parseFloat(document.getElementById('precoVenda').value) || 0,
-        preco_materia_prima_kg: parseFloat(document.getElementById('precoMP').value) || 0,
+        maquinas_equipamentos_total_rs: lerNumero(document.getElementById('maquinas').value) || 0,
+        obras_civis_total_rs: lerNumero(document.getElementById('obras').value) || 0,
+        moveis_utensilios_total_rs: lerNumero(document.getElementById('moveis').value) || 0,
+        terreno_realizado_rs: lerNumero((document.getElementById('terrenoRealizado') || {}).value) || 0,
+        capacidade_instalada_anual_kg: lerNumero(document.getElementById('capacidade').value) || 0,
+        preco_venda_principal_kg: lerNumero(document.getElementById('precoVenda').value) || 0,
+        preco_materia_prima_kg: lerNumero(document.getElementById('precoMP').value) || 0,
       };
 
       const pctFinEl = document.getElementById('pctFinanciamento');
-      if (pctFinEl) inputs.pct_financiamento_fomento = (parseFloat(pctFinEl.value) || 80) / 100.0;
+      if (pctFinEl) inputs.pct_financiamento_fomento = (lerNumero(pctFinEl.value) || 80) / 100.0;
 
       const taxaJurosEl = document.getElementById('taxaJuros');
-      if (taxaJurosEl) inputs.taxa_juros_anual_pos_carencia = (parseFloat(taxaJurosEl.value) || 8.0) / 100.0;
+      if (taxaJurosEl) inputs.taxa_juros_anual_pos_carencia = (lerNumero(taxaJurosEl.value) || 8.0) / 100.0;
 
       const pctGiroEl = document.getElementById('pctGiroAssociado');
-      if (pctGiroEl) inputs.pct_capital_giro_associado = (parseFloat(pctGiroEl.value) || 30) / 100.0;
+      if (pctGiroEl) inputs.pct_capital_giro_associado = (lerNumero(pctGiroEl.value) || 30) / 100.0;
 
       const coefMPEl = document.getElementById('coefMP');
-      if (coefMPEl) inputs.coef_materia_prima_por_kg = parseFloat(coefMPEl.value) || 1.54;
+      if (coefMPEl) inputs.coef_materia_prima_por_kg = lerNumero(coefMPEl.value) || 1.54;
 
       const icmsEl = document.getElementById('aliquotaICMS');
-      if (icmsEl) inputs.aliquota_icms_vendas = (parseFloat(icmsEl.value) || 17.0) / 100.0;
+      if (icmsEl) inputs.aliquota_icms_vendas = (lerNumero(icmsEl.value) || 17.0) / 100.0;
 
       const pisEl = document.getElementById('aliquotaPIS');
-      if (pisEl) inputs.aliquota_pis_cofins_vendas = (parseFloat(pisEl.value) || 2.65) / 100.0;
+      if (pisEl) inputs.aliquota_pis_cofins_vendas = (lerNumero(pisEl.value) || 2.65) / 100.0;
 
       const regimeEl = document.getElementById('regimeTributario');
       if (regimeEl && regimeEl.value !== 'legado') inputs.regime_tributario = regimeEl.value;
@@ -6754,7 +6805,7 @@
       if (icmsDetEl && icmsDetEl.checked) inputs.icms_credito_detalhado = true;
 
       const utilEl = document.getElementById('utilidadesAdicionais');
-      if (utilEl && (parseFloat(utilEl.value) || 0) > 0) inputs.outros_indiretos_adicionais_anual_rs = parseFloat(utilEl.value);
+      if (utilEl && (lerNumero(utilEl.value) || 0) > 0) inputs.outros_indiretos_adicionais_anual_rs = lerNumero(utilEl.value);
 
       // ICMS Substituição Tributária (opt-in consultivo): os seis campos só
       // viajam no payload quando o checkbox está marcado — o motor emite o
@@ -6763,15 +6814,15 @@
       if (icmsStEl && icmsStEl.checked) {
         inputs.aplicar_icms_st = true;
         const pctInterEl = document.getElementById('pctVendasInterestaduais');
-        inputs.pct_vendas_interestaduais = (parseFloat((pctInterEl || {}).value) || 0) / 100.0;
+        inputs.pct_vendas_interestaduais = (lerNumero((pctInterEl || {}).value) || 0) / 100.0;
         const mvaEl = document.getElementById('mvaAjustadaPct');
-        const mvaVal = mvaEl ? parseFloat(mvaEl.value) : NaN;
+        const mvaVal = mvaEl ? lerNumero(mvaEl.value) : NaN;
         if (!isNaN(mvaVal)) inputs.mva_ajustada_pct = mvaVal / 100.0;
         const aliqDestEl = document.getElementById('aliquotaIcmsInternaDestino');
-        const aliqDestVal = aliqDestEl ? parseFloat(aliqDestEl.value) : NaN;
+        const aliqDestVal = aliqDestEl ? lerNumero(aliqDestEl.value) : NaN;
         if (!isNaN(aliqDestVal)) inputs.aliquota_icms_interna_destino = aliqDestVal / 100.0;
         const aliqInterEl = document.getElementById('aliquotaIcmsInterestadual');
-        const aliqInterVal = aliqInterEl ? parseFloat(aliqInterEl.value) : NaN;
+        const aliqInterVal = aliqInterEl ? lerNumero(aliqInterEl.value) : NaN;
         inputs.aliquota_icms_interestadual = (isNaN(aliqInterVal) ? 4.0 : aliqInterVal) / 100.0;
         const cnaeEl = document.getElementById('cnaePrincipal');
         if (cnaeEl && cnaeEl.value.trim() !== '') inputs.cnae_principal = cnaeEl.value.trim();
@@ -6797,12 +6848,12 @@
       const itensInvestimento = [];
       document.querySelectorAll('#tbodyItensInvestimento tr').forEach(tr => {
         const descricao = (tr.querySelector('.item-descricao') || {}).value || '';
-        const valor_unitario = parseFloat((tr.querySelector('.item-valor') || {}).value) || 0;
+        const valor_unitario = lerNumero((tr.querySelector('.item-valor') || {}).value) || 0;
         if (descricao.trim() !== '' || valor_unitario > 0) {
           itensInvestimento.push({
             categoria: (tr.querySelector('.item-categoria') || {}).value || 'maquinas_equipamentos',
             descricao: descricao.trim(),
-            quantidade: parseFloat((tr.querySelector('.item-quantidade') || {}).value) || 0,
+            quantidade: lerNumero((tr.querySelector('.item-quantidade') || {}).value) || 0,
             valor_unitario: valor_unitario
           });
         }
@@ -6815,12 +6866,12 @@
       const itensTrilha = [];
       document.querySelectorAll('#tbodyTrilhaItens tr').forEach(tr => {
         const descricao = (tr.querySelector('.item-descricao') || {}).value || '';
-        const valor_unitario = parseFloat((tr.querySelector('.item-valor') || {}).value) || 0;
+        const valor_unitario = lerNumero((tr.querySelector('.item-valor') || {}).value) || 0;
         if (descricao.trim() !== '' || valor_unitario > 0) {
           itensTrilha.push({
             categoria: (tr.querySelector('.item-categoria') || {}).value || 'maquinas_equipamentos',
             descricao: descricao.trim(),
-            quantidade: parseFloat((tr.querySelector('.item-quantidade') || {}).value) || 0,
+            quantidade: lerNumero((tr.querySelector('.item-quantidade') || {}).value) || 0,
             valor_unitario: valor_unitario
           });
         }
@@ -6831,11 +6882,11 @@
       const quadroPessoal = [];
       document.querySelectorAll('#tbodyQuadroPessoal tr').forEach(tr => {
         const funcao = (tr.querySelector('.pessoal-funcao') || {}).value || '';
-        const salario_mensal = parseFloat((tr.querySelector('.pessoal-salario') || {}).value) || 0;
+        const salario_mensal = lerNumero((tr.querySelector('.pessoal-salario') || {}).value) || 0;
         if (funcao.trim() !== '' || salario_mensal > 0) {
           quadroPessoal.push({
             funcao: funcao.trim(),
-            quantidade: parseFloat((tr.querySelector('.pessoal-quantidade') || {}).value) || 0,
+            quantidade: lerNumero((tr.querySelector('.pessoal-quantidade') || {}).value) || 0,
             salario_mensal: salario_mensal,
             tipo: (tr.querySelector('.pessoal-tipo') || {}).value || 'MOD'
           });
@@ -6907,6 +6958,7 @@
     // Calcular nunca salva. Quem salva é o botão "Salvar projeto", que recalcula
     // com o que está no formulário e guarda o mesmo resultado que mostra.
     async function evaluateProject({ persist = false, atualizar = null } = {}) {
+      if (_recusaNumeroIlegivel()) return;
       const btn = document.getElementById('btnSubmit');
       btn.disabled = true;
       const sessao = persist ? _auth() : null;
@@ -7250,7 +7302,9 @@
       // ---- Seção 2: Empreendimento ----
       const s2 = [
         docRow('gerado', 'Carta Consulta ao agente financeiro (FNO/BASA)',
-          'Gerada pela plataforma — valor total: ' + fmtBRL((r.resumo_investimento || {}).carta_consulta_total_rs || 0) + '.'),
+          'Gerada pela plataforma. Itens a realizar que vão na carta: ' + fmtBRL((r.resumo_investimento || {}).carta_consulta_total_rs || 0)
+          + '. Investimento total do projeto: ' + fmtBRL((r.usos_e_fontes || {}).usos_total_rs || 0)
+          + '. Crédito pedido: ' + fmtBRL((r.usos_e_fontes || {}).financiamento_fomento_rs || 0) + '.'),
         docRow('gerado', 'Projeto Definitivo — 22 seções técnicas (DRE, fluxo de caixa, NCG, ICSD)',
           'Documento bancário completo disponível para exportação (aba Simulador & Docs).'),
         docRow('gerado', 'Orçamento discriminado de investimento (CAPEX) e cronograma físico-financeiro',
@@ -12356,19 +12410,20 @@
         if (!ok) return;
       }
       if (from === 2) {
+        if (_recusaNumeroIlegivel()) return;
         let ok = fieldError('trilhaProduto',
           document.getElementById('trilhaProduto').value.trim() ? null : 'Descreva o produto ou atividade principal.');
-        const cap = parseFloat(document.getElementById('trilhaCapacidade').value) || 0;
-        const preco = parseFloat(document.getElementById('trilhaPreco').value) || 0;
-        const custo = parseFloat(document.getElementById('trilhaCustoMP').value) || 0;
-        const coef = parseFloat(document.getElementById('trilhaCoef').value) || 0;
+        const cap = lerNumero(document.getElementById('trilhaCapacidade').value) || 0;
+        const preco = lerNumero(document.getElementById('trilhaPreco').value) || 0;
+        const custo = lerNumero(document.getElementById('trilhaCustoMP').value) || 0;
+        const coef = lerNumero(document.getElementById('trilhaCoef').value) || 0;
         ok = fieldError('trilhaCapacidade', cap <= 0 ? 'Informe a quantidade vendida por ano (maior que zero — um chute honesto serve).' : null) && ok;
         ok = fieldError('trilhaPreco', preco <= 0 ? 'Informe o preço de venda (maior que zero).' : null) && ok;
         ok = fieldError('trilhaCustoMP', custo < 0 ? 'O custo não pode ser negativo — deixe em branco se não souber.' : null) && ok;
         ok = fieldError('trilhaCoef', coef <= 0 ? 'O coeficiente deve ser maior que zero (ex.: 1,54).' : null) && ok;
         const precoSub = document.getElementById('trilhaPrecoSubproduto');
         if (precoSub) {
-          const v = parseFloat(precoSub.value) || 0;
+          const v = lerNumero(precoSub.value) || 0;
           ok = fieldError('trilhaPrecoSubproduto', v < 0 ? 'O preço não pode ser negativo.' : null) && ok;
         }
         if (!ok) return;
@@ -12603,7 +12658,7 @@
           opt.text = v;
           el.appendChild(opt);
         }
-        el.value = v;
+        el.value = numeroNoCampo(v);
       };
       if (p.razao) set('trilhaNome', p.razao);
       set('trilhaMunicipio', p.municipio);
@@ -12753,7 +12808,7 @@
         ? trilhaPresetSel[key]
         : TRILHA_REF[id];
       if (v === null || v === undefined) return;
-      el.value = v;
+      el.value = numeroNoCampo(v);
       markEst(id, 'estimativa — revise depois',
         trilhaPresetSel ? 'preset' : 'ref',
         trilhaPresetSel ? trilhaChainOfPreset(trilhaPresetSel) : TRILHA_CHAIN_TEMPLATE);
@@ -12849,33 +12904,34 @@
       document.getElementById('subprodutoNome').value = subNome;
       const precoSubEl = document.getElementById('trilhaPrecoSubproduto');
       document.getElementById('precoVendaSubproduto').value =
-        subNome ? (parseFloat((precoSubEl || {}).value) || 0.05) : 0;
+        numeroNoCampo(subNome ? (lerNumero((precoSubEl || {}).value) || 0.05) : 0);
       const terrEl = document.getElementById('trilhaTerreno');
       document.getElementById('terrenoRealizado').value =
-        terrEl ? (parseFloat(terrEl.value) || 0) : 0;
-      document.getElementById('obras').value = parseFloat(document.getElementById('trilhaObras').value) || 0;
-      document.getElementById('maquinas').value = parseFloat(document.getElementById('trilhaMaquinas').value) || 0;
-      document.getElementById('moveis').value = parseFloat(document.getElementById('trilhaMoveis').value) || 0;
-      document.getElementById('capacidade').value = parseFloat(document.getElementById('trilhaCapacidade').value) || 0;
-      document.getElementById('precoVenda').value = parseFloat(document.getElementById('trilhaPreco').value) || 0;
-      document.getElementById('precoMP').value = parseFloat(document.getElementById('trilhaCustoMP').value) || 0;
-      document.getElementById('coefMP').value = parseFloat(document.getElementById('trilhaCoef').value) || 1;
+        numeroNoCampo(terrEl ? (lerNumero(terrEl.value) || 0) : 0);
+      document.getElementById('obras').value = numeroNoCampo(lerNumero(document.getElementById('trilhaObras').value) || 0);
+      document.getElementById('maquinas').value = numeroNoCampo(lerNumero(document.getElementById('trilhaMaquinas').value) || 0);
+      document.getElementById('moveis').value = numeroNoCampo(lerNumero(document.getElementById('trilhaMoveis').value) || 0);
+      document.getElementById('capacidade').value = numeroNoCampo(lerNumero(document.getElementById('trilhaCapacidade').value) || 0);
+      document.getElementById('precoVenda').value = numeroNoCampo(lerNumero(document.getElementById('trilhaPreco').value) || 0);
+      document.getElementById('precoMP').value = numeroNoCampo(lerNumero(document.getElementById('trilhaCustoMP').value) || 0);
+      document.getElementById('coefMP').value = numeroNoCampo(lerNumero(document.getElementById('trilhaCoef').value) || 1);
       wizApplyConditionals();
     }
 
     async function trilhaFinish() {
-      const capex = (parseFloat(document.getElementById('trilhaObras').value) || 0)
-        + (parseFloat(document.getElementById('trilhaMaquinas').value) || 0)
-        + (parseFloat(document.getElementById('trilhaMoveis').value) || 0);
+      if (_recusaNumeroIlegivel()) return;
+      const capex = (lerNumero(document.getElementById('trilhaObras').value) || 0)
+        + (lerNumero(document.getElementById('trilhaMaquinas').value) || 0)
+        + (lerNumero(document.getElementById('trilhaMoveis').value) || 0);
       // Detalhamento item a item (opcional) também conta como investimento informado
       const capexItens = Array.from(document.querySelectorAll('#tbodyTrilhaItens tr')).reduce((sum, tr) => {
-        const qtd = parseFloat((tr.querySelector('.item-quantidade') || {}).value) || 0;
-        const val = parseFloat((tr.querySelector('.item-valor') || {}).value) || 0;
+        const qtd = lerNumero((tr.querySelector('.item-quantidade') || {}).value) || 0;
+        const val = lerNumero((tr.querySelector('.item-valor') || {}).value) || 0;
         return sum + qtd * val;
       }, 0);
       let ok = true;
       for (const [id, nome] of [['trilhaObras', 'obras'], ['trilhaMaquinas', 'máquinas'], ['trilhaMoveis', 'móveis'], ['trilhaTerreno', 'terreno/obra pronta']]) {
-        const v = parseFloat((document.getElementById(id) || {}).value) || 0;
+        const v = lerNumero((document.getElementById(id) || {}).value) || 0;
         ok = fieldError(id, v < 0 ? `O valor de ${nome} não pode ser negativo.` : null) && ok;
       }
       if (!ok) return;
@@ -13421,7 +13477,7 @@
         return;
       }
       const i = whatIfLastInputs;
-      const set = (id, v) => { const el = document.getElementById(id); if (el) { el.value = v; clearEst(el); } };
+      const set = (id, v) => { const el = document.getElementById(id); if (el) { el.value = numeroNoCampo(v); clearEst(el); } };
       set('trilhaPreco', i.preco_venda_principal_kg);
       set('trilhaCapacidade', i.capacidade_instalada_anual_kg);
       set('trilhaCustoMP', i.preco_materia_prima_kg);
@@ -13478,7 +13534,7 @@
 
     function trilhaInputsParcial(base) {
       const v = id => (document.getElementById(id) || {}).value || '';
-      const n = id => parseFloat(v(id)) || 0;
+      const n = id => lerNumero(v(id)) || 0;
       const out = Object.assign({}, base || {});
       if (v('trilhaProduto')) out.produto_principal = v('trilhaProduto');
       if (n('trilhaCapacidade') > 0) out.capacidade_instalada_anual_kg = n('trilhaCapacidade');
@@ -13568,7 +13624,7 @@
         if (!fid) continue;
         const el = document.getElementById(fid);
         if (!el) continue;
-        el.value = n.extracted_value;
+        el.value = numeroNoCampo(n.extracted_value);
         markEst(fid, 'sugerido pela IA — confirme', 'ia', '');
         el.dispatchEvent(new Event('input', { bubbles: true }));
         addChip(AI_NODE_STEP[n.node_key] || 2,
