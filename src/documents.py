@@ -3118,53 +3118,44 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         if crono:
             lines.append("")
             lines.append("== CRONOGRAMA ANUAL DA DÍVIDA ==")
+            lines.append("Ano | Saldo inicial | Amortização | Juros | Serviço da dívida | Saldo final")
             for x in crono:
-                lines.append(
-                    f"Ano {x.get('ano')}: saldo inicial R$ {_num(x.get('saldo_devedor_inicial_rs'))} | "
-                    f"amortização R$ {_num(x.get('amortizacao_principal_rs'))} | "
-                    f"juros R$ {_num(x.get('juros_fno_rs'))} | "
-                    f"serviço R$ {_num(x.get('servico_total_divida_rs'))} | "
-                    f"saldo final R$ {_num(x.get('saldo_devedor_final_rs'))}"
-                )
+                lines.append(f"{x.get('ano')} | " + " | ".join(_num(x.get(k)) for k in (
+                    "saldo_devedor_inicial_rs", "amortizacao_principal_rs", "juros_fno_rs",
+                    "servico_total_divida_rs", "saldo_devedor_final_rs")))
         cm = result.get("cronograma_mensal_divida") or []
         if cm:
             lines.append("")
             lines.append("== DEMONSTRATIVO MENSAL DA DÍVIDA (FASES) ==")
+            # Prazos e número de desembolsos saem do próprio cronograma.
             fases: Dict[str, Dict[str, float]] = {}
             for x in cm:
-                f = fases.setdefault(x["fase"], {"desembolso": 0.0, "juros": 0.0, "amortizacao": 0.0, "ini": x["mes"], "fim": x["mes"]})
+                f = fases.setdefault(x["fase"], {"desembolso": 0.0, "parcelas": 0, "juros": 0.0,
+                                                 "amortizacao": 0.0, "ini": x["mes"], "fim": x["mes"]})
                 f["desembolso"] += x["desembolso_rs"]
+                f["parcelas"] += x["desembolso_rs"] > 0
                 f["juros"] += x["juros_rs"]
                 f["amortizacao"] += x["amortizacao_rs"]
                 f["fim"] = x["mes"]
-            rotulo = {"implantacao": "Implantação (3 desembolsos)", "carencia": "Carência",
-                      "amortizacao_giro": "Amortização do giro (12m)", "amortizacao_fixo": "Amortização do fixo (48m)"}
+            rotulo = {"implantacao": "Implantação", "carencia": "Carência",
+                      "amortizacao_giro": "Amortização do giro", "amortizacao_fixo": "Amortização do fixo"}
+            lines.append("Fase: | Meses | Desembolsos | Juros | Amortizações")
             for k, v in fases.items():
-                lines.append(
-                    f"{rotulo.get(k, k)}: m{v['ini']}-m{v['fim']} | "
-                    f"desembolsos R$ {_num(v['desembolso'])} | juros R$ {_num(v['juros'])} | "
-                    f"amortizações R$ {_num(v['amortizacao'])}"
-                )
+                duracao = v["fim"] - v["ini"] + 1
+                detalhe = (f"{v['parcelas']} desembolso{'s' if v['parcelas'] != 1 else ''}" if v["parcelas"]
+                           else f"{duracao} {'meses' if duracao != 1 else 'mês'}")
+                lines.append(f"{rotulo.get(k, k)} ({detalhe}) | {v['ini']} a {v['fim']} | "
+                             f"{_num(v['desembolso'])} | {_num(v['juros'])} | {_num(v['amortizacao'])}")
         sol = result.get("solvencia_bancaria") or {}
         if sol:
             lines.append("")
             lines.append("== SOLVÊNCIA BANCÁRIA (ICSD/DSCR) ==")
-            lines.append(
-                "ICSD ano a ano: " + " | ".join(
-                    f"A{t + 1} {_num(v)}" if isinstance(v, (int, float)) else f"A{t + 1} -"
-                    for t, v in enumerate(sol.get("icsd_ano_a_ano") or [])
-                )
-            )
+            series = [("ICSD", sol.get("icsd_ano_a_ano") or []), ("CFADS (R$)", sol.get("cfads_rs") or []),
+                      ("ICSD-CFADS (DSCR)", sol.get("icsd_cfads_ano_a_ano") or [])]
+            lines.append("Ano | " + " | ".join(str(t + 1) for t in range(max(len(v) for _, v in series))))
+            for label, valores in series:
+                lines.append(f"{label} | " + " | ".join(_num(v) if isinstance(v, (int, float)) else "-" for v in valores))
             lines.append(f"Média ICSD: {_num(sol.get('media_icsd'))}")
-            lines.append(
-                "CFADS (R$): " + " | ".join(f"A{t + 1} {_num(v)}" for t, v in enumerate(sol.get("cfads_rs") or []))
-            )
-            lines.append(
-                "ICSD-CFADS ano a ano: " + " | ".join(
-                    f"A{t + 1} {_num(v)}" if isinstance(v, (int, float)) else f"A{t + 1} -"
-                    for t, v in enumerate(sol.get("icsd_cfads_ano_a_ano") or [])
-                )
-            )
             lines.append(f"Média ICSD-CFADS (DSCR): {_num(sol.get('media_icsd_cfads'))}")
             pol = sol.get("politica") or {}
             if pol:
@@ -3201,14 +3192,13 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         lines.append(f"PEF kg/mês (últ. ano): {_num((ind.get('pef_equivalente_kg_mes') or [None])[-1] if ind.get('pef_equivalente_kg_mes') else None)}")
         lines.append(f"TIR do projeto (FCFF, desalavancada): {_num(ind.get('tir_projeto_fcff_pct'))}%")
         lines.append(f"TIR do acionista (FCFE, alavancada): {_num(ind.get('tir_acionista_fcfe_pct'))}%")
-        for t in ind.get("tir_por_horizonte", []) or []:
-            lines.append(
-                f"TIR {t['horizonte_anos']} anos: período {_num(t.get('tir_periodo_pct'))}% | "
-                f"anual {_num(t.get('tir_anual_pct'))}% | mensal {_num(t.get('tir_mensal_pct'))}% | "
-                f"descontada período {_num(t.get('tir_descontada_periodo_pct'))}% | "
-                f"descontada anual {_num(t.get('tir_descontada_anual_pct'))}% | "
-                f"descontada mensal {_num(t.get('tir_descontada_mensal_pct'))}%"
-            )
+        tirs = ind.get("tir_por_horizonte", []) or []
+        if tirs:
+            lines.append("TIR por horizonte: | Período | Anual | Mensal | Descontada período | Descontada anual | Descontada mensal")
+            for t in tirs:
+                lines.append(f"{t['horizonte_anos']} anos | " + " | ".join(f"{_num(t.get(k))}%" for k in (
+                    "tir_periodo_pct", "tir_anual_pct", "tir_mensal_pct", "tir_descontada_periodo_pct",
+                    "tir_descontada_anual_pct", "tir_descontada_mensal_pct")))
         art = result.get("analise_regime_tributario") or {}
         if art:
             lines.append("")
@@ -3232,6 +3222,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             icms = art.get("icms_detalhado") or {}
             if icms:
                 lines.append(f"Apuração ICMS (convenção {icms.get('convencao')}):")
+                lines.append("Ano | " + " | ".join(str(t + 1) for t in range(len(icms.get("debito_vendas_rs") or []))))
                 for key, label in [
                     ("debito_vendas_rs", "Débito vendas"),
                     ("credito_entradas_rs", "(-) Cred. entradas"),
@@ -3786,7 +3777,8 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
                 label = segs[0]
                 vals = segs[1:]
             vals = [re.sub(r"^\w{2,14}:\s*", "", v) for v in vals if v]
-            tbl_buf.append((label.lstrip("- ").strip(), vals, label.rstrip().endswith(":")))
+            cabecalho = label.rstrip().endswith(":") or label.strip() == "Ano"
+            tbl_buf.append((label.lstrip("- ").strip().removesuffix(":"), vals, cabecalho))
             continue
         flush_table()
         if line.startswith("=="):
