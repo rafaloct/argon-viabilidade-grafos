@@ -56,3 +56,13 @@ def test_o_que_a_pessoa_muda_vale_mais_que_o_modelo():
     assert _pedido(tilapia, "els.aliquotaICMS.value = '12';")["aliquota_icms_vendas"] == 0.12
     solto = _pedido(tilapia, "_usaDadosDoModelo(null);")
     assert "quadro_pessoal" not in solto and solto["aliquota_icms_vendas"] == 0.17
+
+
+def test_subproduto_sem_valor_no_modelo_continua_zero():
+    """Na tilápia, zero virava R$ 0,05 no passo a passo e o VPL subia R$ 13.505."""
+    precos = _roda_js(
+        re.search(r"const _MILHARES = .*?;", HTML)[0] + _funcao("lerNumero") + _funcao("numeroNoCampo")
+        + _funcao("_precoSubproduto")
+        + "console.log(JSON.stringify(['0', numeroNoCampo(0), '0,15', '', undefined].map(_precoSubproduto)));")
+    assert precos == [0, 0, 0.15, 0.05, 0.05]
+    assert "_precoSubproduto((precoSubEl || {}).value)" in _funcao("trilhaSyncToEngine")
