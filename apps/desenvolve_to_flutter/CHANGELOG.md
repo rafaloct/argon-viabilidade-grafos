@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Carta Consulta, investimento total e crédito pedido aparecem juntos, com o nome de cada um. A tabela da dívida explica por que os juros por ano e mês a mês somam valores diferentes. A prévia mostra a TMA usada e "indefinida" quando não há TIR. O campo com "1.540" diz que leu 1540 e como escrever o decimal. Nenhum cálculo mudou.
 - Memorial com hash: o cabeçalho mostra o desenho da cadeia do projeto, com o produto e o VPL. O texto do memorial e o hash não mudaram.
 - Número com ponto de milhar e sem centavos (18.000) é lido como dezoito mil. Antes, virava 18. Quando o número tem ponto e não tem vírgula, o campo mostra como ele foi lido ("Lido como 18.000.").
 - Os passos (Dados, Análises, Memorial) ficam no topo da tela ao rolar, e o destaque acompanha a seção que está sendo lida.

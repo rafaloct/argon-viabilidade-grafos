@@ -70,7 +70,14 @@ String? avisoDeLeitura(String texto) {
     RegExp(r'(\d)(?=(\d{3})+$)'),
     (m) => '${m[1]}.',
   );
-  return 'Lido como ${[inteiro, ...partes.skip(1)].join(',')}.';
+  final lido = [inteiro, ...partes.skip(1)].join(',');
+  // "1.540" lido como "1.540" não responde nada: diz o número sem ponto e
+  // mostra como escrever o decimal.
+  if (lido == texto.trim() && '.'.allMatches(lido).length == 1) {
+    return 'Lido como ${cru(n)}, sem casas decimais. '
+        'Se for decimal, use vírgula: ${lido.replaceFirst('.', ',')}.';
+  }
+  return 'Lido como $lido.';
 }
 
 Map<String, dynamic> mapa(Object? v) =>
