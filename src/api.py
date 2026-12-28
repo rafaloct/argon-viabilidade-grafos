@@ -951,8 +951,8 @@ def projects_evaluate(
 # --- Atualizar um projeto salvo (migration 024) ------------------------------
 # A versão anterior é copiada e a nova gravada na mesma transação, no banco.
 def _atualizar_projeto_ligado() -> bool:
-    """Desligado até a tabela de versões existir no banco."""
-    return os.environ.get("ATUALIZAR_PROJETO_ENABLED", "").strip().lower() in ("1", "true", "yes", "on")
+    """Ligado: a tabela de versões (024) existe no banco. ``=0`` desliga sem publicar código."""
+    return os.environ.get("ATUALIZAR_PROJETO_ENABLED", "1").strip().lower() not in ("0", "false", "no", "off")
 
 
 def _digital(mvps: Any) -> str:
@@ -972,10 +972,43 @@ class AtualizarProjetoRequest(EvaluateRequest):
     confirmar: bool = False
 
 
-def _nao_atualiza(motivo: str) -> HTTPException:
+_MOTIVOS_NAO_RESTAURA = {
+    "processo_despachado": "O processo deste projeto já foi despachado com os números atuais. Nada mudou.",
+    "taxa_cobrada": "A taxa deste projeto já foi cobrada com os números atuais. Nada mudou.",
+    "mudou": "O projeto mudou depois que você abriu esta lista. Nada foi trocado; abra a lista de novo.",
+}
+
+
+def _nao_atualiza(motivo: str, restaurando: bool = False) -> HTTPException:
     if motivo == "nao_encontrado":
         return HTTPException(status_code=404, detail="Projeto não encontrado.")
+    if restaurando and motivo in _MOTIVOS_NAO_RESTAURA:
+        return HTTPException(status_code=409, detail=_MOTIVOS_NAO_RESTAURA[motivo])
     return HTTPException(status_code=409, detail="Não foi atualizado: " + _MOTIVOS_NAO_ATUALIZA.get(motivo, motivo))
+
+
+def _trocar_versao(client, ctx: auth.AuthCtx, project_id: str, vistos: dict, novo: dict,
+                   nos: List[dict], arestas: List[dict], descricao: str, metadados: dict,
+                   restaurando: bool = False) -> dict:
+    """Guarda a versão atual e grava a nova, numa transação só (migration 024)."""
+    try:
+        gravado = client.rpc("atualizar_projeto", {
+            "p_project_id": project_id,
+            "p_inputs_vistos": vistos,
+            "p_novo": novo,
+            "p_nos": nos,
+            "p_arestas": arestas,
+            "p_autor_id": ctx.operador.get("id"),
+            "p_autor_nome": ctx.nome,
+            "p_descricao": descricao,
+            "p_metadados": metadados,
+        })
+    except httpx.HTTPError as exc:
+        raise _supabase_persist_error(exc)
+    if not isinstance(gravado, dict) or not gravado.get("ok"):
+        raise _nao_atualiza(str(gravado.get("motivo")) if isinstance(gravado, dict) else "resposta inesperada do banco",
+                            restaurando)
+    return gravado
 
 
 @app.put("/projects/{project_id}")
@@ -990,7 +1023,7 @@ def atualizar_projeto(
     projeto despachado, com taxa cobrada ou mudado por outra pessoa.
     """
     if not _atualizar_projeto_ligado():
-        raise HTTPException(status_code=503, detail="Atualizar projeto salvo ainda não está ligado.")
+        raise HTTPException(status_code=503, detail="Atualizar projeto salvo está desligado.")
     if not body.confirmar:
         raise HTTPException(status_code=422, detail="Confirme a atualização: os números salvos serão trocados.")
     client = db.get_service_role_client()
@@ -1018,23 +1051,10 @@ def atualizar_projeto(
     campos = [c for c, v in dataclasses.asdict(inp).items() if v != antes.get(c)]
     nomes = ", ".join(_short_label(c) for c in campos[:8]) + (f" e mais {len(campos) - 8}" if len(campos) > 8 else "")
     nos, arestas = _grafo_do_projeto(dag, result)
-    try:
-        gravado = client.rpc("atualizar_projeto", {
-            "p_project_id": project_id,
-            "p_inputs_vistos": vistos,
-            "p_novo": novo,
-            "p_nos": nos,
-            "p_arestas": arestas,
-            "p_autor_id": ctx.operador.get("id"),
-            "p_autor_nome": ctx.nome,
-            "p_descricao": f"Números do projeto atualizados: {nomes or 'recalculado sem mudança nos dados'}. "
-                           "A versão anterior está guardada.",
-            "p_metadados": {"campos": campos},
-        })
-    except httpx.HTTPError as exc:
-        raise _supabase_persist_error(exc)
-    if not isinstance(gravado, dict) or not gravado.get("ok"):
-        raise _nao_atualiza(str(gravado.get("motivo")) if isinstance(gravado, dict) else "resposta inesperada do banco")
+    gravado = _trocar_versao(
+        client, ctx, project_id, vistos, novo, nos, arestas,
+        f"Números do projeto atualizados: {nomes or 'recalculado sem mudança nos dados'}. "
+        "A versão anterior está guardada.", {"campos": campos})
     result = {
         **result,
         "project_id": project_id,
@@ -1042,6 +1062,115 @@ def atualizar_projeto(
         "atualizacao": {"base": _digital(gravado.get("mvps_inputs")), "versao_guardada": gravado.get("versao_guardada")},
     }
     return _com_avisos(body, inp, result)
+
+
+def _mudancas(antes: Dict[str, Any], depois: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Campos diferentes entre duas versões. Lista e bloco só dizem que mudaram."""
+    def simples(v: Any) -> Any:
+        return None if isinstance(v, (list, dict)) else v
+    return [
+        {"campo": _short_label(c), "antes": simples(antes.get(c)), "depois": simples(depois.get(c)),
+         "detalhado": not isinstance(antes.get(c), (list, dict)) and not isinstance(depois.get(c), (list, dict))}
+        for c in sorted(_INPUT_FIELDS & (set(antes) | set(depois))) if antes.get(c) != depois.get(c)
+    ]
+
+
+@app.get("/projects/{project_id}/versoes")
+def versoes_do_projeto(
+    project_id: str, ctx: auth.AuthCtx = Depends(auth.require_project("leitor")),
+) -> dict:
+    """Versões anteriores, da mais nova para a mais antiga, e o que mudou em seguida."""
+    client = db.get_service_role_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        atual = client.select("projects", {"id": f"eq.{project_id}", "select": "mvps_inputs,vpl:calculated_kpis->indicadores_viabilidade->vpl_liquido_12aa_rs"})
+        linhas = client.select("projects_versoes", {
+            "project_id": f"eq.{project_id}", "order": "versao.desc",
+            "select": "versao,substituida_em,substituida_por_nome,inputs:projeto->mvps_inputs,"
+                      "indicadores:projeto->calculated_kpis->indicadores_viabilidade",
+        })
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not atual:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    seguinte, versoes = atual[0].get("mvps_inputs") or {}, []
+    for linha in linhas:
+        inputs, ind = linha.get("inputs") or {}, linha.get("indicadores") or {}
+        versoes.append({
+            "versao": linha["versao"],
+            "substituida_em": linha["substituida_em"],
+            "substituida_por": linha.get("substituida_por_nome"),
+            "vpl_rs": ind.get("vpl_liquido_12aa_rs"),
+            "mudancas": _mudancas(inputs, seguinte),
+        })
+        seguinte = inputs
+    return {
+        "project_id": project_id,
+        "base": _digital(atual[0].get("mvps_inputs")),
+        "vpl_atual_rs": atual[0].get("vpl"),
+        "pode_restaurar": _atualizar_projeto_ligado() and auth.ROLE_LEVEL.get(ctx.papel, 0) >= auth.ROLE_LEVEL["operador"],
+        "versoes": versoes,
+    }
+
+
+class RestaurarVersaoRequest(BaseModel):
+    base: str = Field(min_length=64, max_length=64)
+    confirmar: bool = False
+
+
+_COLUNAS_DA_VERSAO = (
+    "razao_social", "municipio", "uf", "setor", "porte_enquadrado", "fundo_competente",
+    "vetor_tocantins_2045_code", "mvps_inputs", "calculated_kpis", "missing_human_nodes", "status",
+)
+
+
+@app.post("/projects/{project_id}/versoes/{versao}/restaurar")
+def restaurar_versao(
+    project_id: str,
+    versao: int,
+    body: RestaurarVersaoRequest,
+    ctx: auth.AuthCtx = Depends(auth.require_project("operador")),
+) -> dict:
+    """Volta aos números de uma versão guardada, exatamente como estavam.
+
+    A versão que estava valendo vai para o histórico antes. Não recalcula.
+    Segue as mesmas recusas de ``atualizar_projeto``.
+    """
+    if not _atualizar_projeto_ligado():
+        raise HTTPException(status_code=503, detail="Atualizar projeto salvo está desligado.")
+    if not body.confirmar:
+        raise HTTPException(status_code=422, detail="Confirme a volta à versão: os números atuais serão trocados.")
+    client = db.get_service_role_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        atual = client.select("projects", {"id": f"eq.{project_id}", "select": "mvps_inputs"})
+        guardada = client.select("projects_versoes", {
+            "project_id": f"eq.{project_id}", "versao": f"eq.{versao}", "select": "projeto,grafo"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not atual:
+        raise _nao_atualiza("nao_encontrado")
+    if not guardada:
+        raise HTTPException(status_code=404, detail="Versão não encontrada.")
+    vistos = atual[0].get("mvps_inputs") or {}
+    novo = {c: guardada[0]["projeto"].get(c) for c in _COLUNAS_DA_VERSAO}
+    # O que a coleta recebeu não volta no tempo.
+    novo["mvps_inputs"] = {**(novo["mvps_inputs"] or {}), **{k: vistos[k] for k in _STORED_ONLY_INPUT_KEYS & set(vistos)}}
+    ind = (novo["calculated_kpis"] or {}).get("indicadores_viabilidade") or {}
+    saida = {"ok": True, "project_id": project_id, "versao": versao,
+             "razao_social": novo["razao_social"], "vpl_rs": ind.get("vpl_liquido_12aa_rs")}
+    if _digital(vistos) != body.base:
+        if _digital(vistos) != _digital(novo["mvps_inputs"]):
+            raise _nao_atualiza("mudou", restaurando=True)
+        return {**saida, "base": _digital(vistos), "versao_guardada": None}  # pedido repetido
+    grafo = guardada[0].get("grafo") or {}
+    gravado = _trocar_versao(
+        client, ctx, project_id, vistos, novo, grafo.get("nos") or [], grafo.get("arestas") or [],
+        f"Projeto voltou aos números da versão {versao}. A versão que estava valendo foi guardada.",
+        {"versao_restaurada": versao}, restaurando=True)
+    return {**saida, "base": _digital(gravado.get("mvps_inputs")), "versao_guardada": gravado.get("versao_guardada")}
 
 
 @app.delete("/projects/{project_id}", dependencies=[Depends(auth.require_role("supervisor"))])

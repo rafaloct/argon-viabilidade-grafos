@@ -7855,6 +7855,7 @@
             <p class="proc-kv">Nenhum processo de acompanhamento aberto para este projeto.
             Abrir um processo registra cada movimentação da equipe de apoio até o despacho ao gestor.</p>
             <div class="actions"><button class="btn btn-secondary" onclick="procCriar()">Abrir processo de atendimento</button></div>
+            ${rawHtml(_versoesCaixa(activeProjectId))}
           </div>`;
           return;
         }
@@ -7862,6 +7863,70 @@
         _procAtivo = det;
         renderProcesso(host, det);
       } catch (e) { console.warn('processos falhou', e); }
+    }
+
+    // Versões anteriores do projeto: só leitura, carregadas quando a pessoa abre.
+    function _versoesCaixa(projectId) {
+      return html`<details class="proc-kv" style="margin-top: 0.8rem;" ontoggle="if (this.open) carregarVersoes(this, ${JSON.stringify(projectId)})">
+        <summary style="cursor: pointer; padding: 0.6rem 0;">Versões anteriores do projeto</summary>
+        <div role="status"></div>
+      </details>`;
+    }
+
+    function _versoesHtml(d) {
+      const versoes = d.versoes || [];
+      if (!versoes.length) return html`<p>Este projeto ainda não foi atualizado.</p>`;
+      const valor = v => v === null || v === undefined || v === '' ? 'vazio' : typeof v === 'number' ? v.toLocaleString('pt-BR', { maximumFractionDigits: 6 })
+        : v === true ? 'sim' : v === false ? 'não' : String(v);
+      return versoes.map(v => html`<div class="mov-item">
+        <strong>Versão ${v.versao}</strong> · VPL ${v.vpl_rs === null || v.vpl_rs === undefined ? '—' : fmtBRL(v.vpl_rs)}
+        <div class="mov-autor">trocada em ${new Date(v.substituida_em).toLocaleString('pt-BR', { timeZone: 'America/Araguaina', dateStyle: 'short', timeStyle: 'short' })}${v.substituida_por ? ' por ' + v.substituida_por : ''}</div>
+        <div>${v.mudancas.length ? 'Depois dela mudou: ' + v.mudancas.slice(0, 8).map(m => m.detalhado ? m.campo + ' de ' + valor(m.antes) + ' para ' + valor(m.depois) : m.campo).join('; ')
+          + (v.mudancas.length > 8 ? ' e mais ' + (v.mudancas.length - 8) : '') : 'Os dados não mudaram.'}</div>
+        ${rawHtml(d.pode_restaurar ? html`<button type="button" class="btn btn-secondary" style="margin-top: 0.5rem;" onclick="restaurarVersao(this, ${JSON.stringify(v.versao)})">Restaurar versão ${v.versao}</button>` : '')}
+      </div>`).join('');
+    }
+
+    async function carregarVersoes(caixa, projectId) {
+      const alvo = caixa.querySelector('[role="status"]');
+      alvo.textContent = 'Carregando...';
+      try {
+        const d = await parseJsonResponse(await authFetch(`/projects/${projectId}/versoes`));
+        caixa._versoes = d; // cada caixa restaura só o seu projeto
+        alvo.innerHTML = _versoesHtml(d);
+      } catch (e) { alvo.textContent = 'Não foi possível carregar as versões: ' + e.message; }
+    }
+
+    // Volta aos números guardados. Sempre pergunta antes; o servidor guarda a
+    // versão que estava valendo.
+    async function restaurarVersao(btn, versao) {
+      const caixa = btn.closest('details'), d = caixa._versoes, v = d && d.versoes.find(x => x.versao === versao);
+      if (!v) return;
+      const vpl = x => x === null || x === undefined ? 'não calculado' : fmtBRL(x);
+      if (!confirm('Restaurar a versão ' + versao + ' deste projeto?\n\n'
+        + 'VPL atual: ' + vpl(d.vpl_atual_rs) + '\nVPL da versão ' + versao + ': ' + vpl(v.vpl_rs) + '\n\n'
+        + 'Os números atuais serão trocados. Eles ficam guardados como mais uma versão.')) return;
+      const alvo = caixa.querySelector('[role="status"]');
+      btn.disabled = true;
+      try {
+        const r = await parseJsonResponse(await authFetch(`/projects/${d.project_id}/versoes/${versao}/restaurar`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ base: d.base, confirmar: true })
+        }));
+        // Os números na tela não são mais os do projeto salvo.
+        if (activeProjectId === r.project_id || (_projetoSalvo && _projetoSalvo.id === r.project_id)) {
+          activeProjectId = null;
+          _inputsSalvos = null;
+          _projetoSalvo = { id: r.project_id, base: r.base, nome: r.razao_social || 'sem nome', vpl: r.vpl_rs };
+          _estadoSalvar('O projeto salvo voltou à versão ' + versao + '. Esta tela ainda mostra outros números.');
+        }
+        await carregarVersoes(caixa, d.project_id);
+        alvo.insertAdjacentHTML('afterbegin', html`<p><strong>O projeto voltou à versão ${versao}.</strong></p>`);
+      } catch (e) {
+        btn.disabled = false;
+        alert('Não foi possível restaurar a versão: ' + e.message);
+      }
     }
 
     function renderProcesso(host, p) {
@@ -7967,6 +8032,7 @@
         ${rawHtml(editForm)}
         ${rawHtml(despachoForm)}
         ${rawHtml(andamentoForm)}
+        ${rawHtml(_versoesCaixa(p.project_id))}
         <div class="proc-grid">
           <div>
             <div class="proc-col-title">Anexos do dossiê</div>
