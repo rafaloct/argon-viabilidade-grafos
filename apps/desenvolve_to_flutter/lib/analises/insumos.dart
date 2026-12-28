@@ -36,6 +36,24 @@ class ItemPessoal {
   String salario;
 }
 
+/// Números que continuam iguais aos do exemplo. A tela abre preenchida, então
+/// um clique já dá resultado: quem lê precisa saber de quem são os números.
+List<String> iguaisAoExemplo(Map<String, dynamic> insumos) {
+  final exemplo = Formulario().insumos();
+  return [
+    for (final (chave, nome) in const [
+      ('capacidade_instalada_anual_kg', 'quantidade por ano'),
+      ('preco_venda_principal_kg', 'preço de venda'),
+      ('preco_materia_prima_kg', 'custo da matéria-prima'),
+      ('obras_civis_total_rs', 'obras'),
+      ('maquinas_equipamentos_total_rs', 'máquinas'),
+      ('moveis_utensilios_total_rs', 'móveis'),
+      ('terreno_realizado_rs', 'terreno'),
+    ])
+      if (insumos[chave] == exemplo[chave]) nome,
+  ];
+}
+
 /// Valores digitados, com as mesmas chaves (ids) do formulário anterior.
 class Formulario {
   Formulario() : campos = {...exemplo};

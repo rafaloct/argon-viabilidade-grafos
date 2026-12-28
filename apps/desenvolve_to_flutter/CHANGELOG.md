@@ -7,6 +7,7 @@
 - Trocar o modelo de referência limpa o que era do projeto anterior: documento, garantias, ajustes, orçamento e equipe. O resultado mostra as premissas que não foram informadas, com o valor usado e onde se muda, e como a conta foi feita.
 - Os passos (Dados, Análises, Memorial) ficam no topo da tela ao rolar, e o destaque acompanha a seção que está sendo lida.
 - Abertura: aviso de carregamento no lugar da tela em branco, e o motor gráfico (2 MB) não é baixado de novo a cada publicação.
+- Demonstrativos: em tela de 1280 px, a coluna do Ano 6 aparece inteira. Na ficha, os valores das emendas têm duas casas e somam o total; no contrato mês a mês, a sobra de centavos da amortização é explicada. O formulário e o resultado dizem quais números ainda são do exemplo, e a pergunta da quantidade avisa que a conta começa com 50% dela.
 - Planilha Excel: com a opção "CSLL no caixa", o fluxo de caixa mostra a CSLL provisionada, e as linhas somam até o total.
 - Radar e PDF não esperam mais a coleta diária das oportunidades: a lista anterior aparece na hora, e a nova entra quando fica pronta. Antes, a primeira visita depois do vencimento esperava mais de um minuto.
 - PDF do Projeto Definitivo: nota explicando por que os juros do cronograma anual e do demonstrativo mensal somam valores diferentes. O cálculo não mudou.

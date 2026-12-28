@@ -1251,7 +1251,9 @@ class _RadarPageState extends State<RadarPage> {
           ? ''
           : alcanceValor(o).aConfirmar
           ? 'A confirmar'
-          : _curto(valor),
+          // Na ficha, o total vem logo acima: com uma casa, 4,95 virava 5 e a
+          // soma da lista não batia com ele.
+          : _curto(valor, noLugar ? 2 : 1),
       lido: [
         titulo,
         if (emenda) 'Autoria: $autor',
@@ -2200,11 +2202,11 @@ class _RadarPageState extends State<RadarPage> {
 }
 
 /// R$ 12,4 mi: cabe na linha e no céu. O valor exato fica na ficha.
-String _curto(num v) {
+String _curto(num v, [int casas = 1]) {
   final x = v.toDouble();
   // Espaço que não quebra linha, para o número não se separar do R$.
   String n(double d, String s) =>
-      'R\$\u00a0${dec(d, 1).replaceFirst(',0', '')}\u00a0$s';
+      'R\$\u00a0${dec(d, casas).replaceFirst(RegExp(r',0+$'), '')}\u00a0$s';
   if (x >= 999.95e6) return n(x / 1e9, 'bi');
   if (x >= 999.95e3) return n(x / 1e6, 'mi');
   if (x >= 1e3) return n(x / 1e3, 'mil');

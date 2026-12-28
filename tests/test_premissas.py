@@ -152,3 +152,20 @@ def test_quadro_mensal_da_divida_soma_o_que_foi_emprestado(k):
     quadro = [l.split(" | ") for l in linhas[i + 2:i + 6]]
     centavos = [[round(float(x.replace(".", "").replace(",", ".")) * 100) for x in l[2:]] for l in quadro]
     assert sum(l[2] for l in centavos) == sum(l[0] for l in centavos)
+
+
+def test_giro_acima_do_teto_regional_e_dito():
+    from src import regional_policies
+    def texto(**k):
+        r, inp = _roda(**k)
+        return regional_policies.evaluate_regional_policy_benefits(inp, r)["parecer_socioeconomico_formal"]
+    assert "usa 30% de giro, acima desse teto" in texto(municipio="Palmas")
+    assert "acima desse teto" not in texto(municipio="Palmas", pct_capital_giro_associado=0.25)
+
+
+def test_garantia_padrao_nao_passa_por_informada():
+    _, inp = _roda()
+    nomes = [p["nome"] for p in premissas.premissas_do_modelo(inp, {})]
+    assert "Garantias citadas nos documentos" in nomes
+    assert "Garantias citadas nos documentos" not in [
+        p["nome"] for p in premissas.premissas_do_modelo(inp, {"garantias_oferecidas": ["Hipoteca"]})]

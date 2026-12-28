@@ -156,6 +156,14 @@ class TabelaView extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, c) {
       final estreito = c.maxWidth < 560;
+      // O nome da conta quebra linha antes de empurrar o último ano para fora
+      // da tela: cada coluna de valor ocupa até 128 px.
+      final nome = estreito
+          ? 150.0
+          : (c.maxWidth - 128 * (t.colunas.length - 1) - 22).clamp(
+              150.0,
+              360.0,
+            );
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -189,7 +197,7 @@ class TabelaView extends StatelessWidget {
                           _celula(
                             t.colunas[i],
                             i,
-                            estreito,
+                            nome,
                             sans(
                               12,
                               cor: Cerrado.textoSuave,
@@ -212,7 +220,7 @@ class TabelaView extends StatelessWidget {
                             _celula(
                               i < l.celulas.length ? l.celulas[i] : '',
                               i,
-                              estreito,
+                              nome,
                               i == 0 || _textual
                                   ? sans(
                                       13,
@@ -258,11 +266,11 @@ class TabelaView extends StatelessWidget {
   bool get _textual =>
       t.linhas.any((l) => l.celulas.skip(1).any((c) => c.length > 34));
 
-  Widget _celula(String s, int i, bool estreito, TextStyle estilo) => Padding(
+  Widget _celula(String s, int i, double nome, TextStyle estilo) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
     child: i == 0
         ? ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: estreito ? 150 : 360),
+            constraints: BoxConstraints(maxWidth: nome),
             child: Text(s, style: estilo),
           )
         : Text(

@@ -629,10 +629,18 @@ def evaluate_regional_policy_benefits(
     else:
         trecho_finam = ""
 
+    # O cálculo aceita qualquer giro: sem dizer, o texto citava um teto que a conta não seguia.
+    giro_pct = float(getattr(inputs, "pct_capital_giro_associado", 0.0) or 0.0) * 100.0
+    trecho_giro = (
+        f"O cálculo deste projeto usa {giro_pct:.0f}% de giro, acima desse teto: ajuste o percentual antes do protocolo. "
+        if giro_pct > teto_giro_associado_pct + 1e-9 else ""
+    )
+
     parecer_texto = (
         f"O empreendimento em {inputs.municipio}/{uf} enquadra-se na tipologia '{tipologia}' da PNDR "
         f"(Decreto nº 9.810/2019 / PNDR III), conferindo elegibilidade a teto de financiamento de até {teto_fixos_pct:.0f}% "
         f"das inversões fixas pelo FNO e capital de giro associado de até {teto_giro_associado_pct:.0f}%. "
+        f"{trecho_giro}"
         f"O Fator de Localização aplicável aos encargos é {fator_localizacao:.1f} "
         f"({'município prioritário' if prioritario_fno else 'município não prioritário'}). "
         f"O alinhamento ao vetor '{inputs.vetor_tocantins_2045_code}' e a geração de empregos na cadeia de "
