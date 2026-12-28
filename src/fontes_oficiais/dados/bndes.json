@@ -1,0 +1,1977 @@
+{
+ "base": "Até setembro de 2026",
+ "definicao": "Dinheiro que o BNDES liberou para projetos no município, direto ou por outro banco.",
+ "id": "bndes",
+ "intermediario": "",
+ "licenca": "Open Database License (ODbL)",
+ "lido_em": "2026-12-28T14:51:54+00:00",
+ "limite": "Não é crédito disponível nem diz quem recebeu. Em 2026, R$ 632,5 milhões do estado vieram sem município e ficam fora da conta.",
+ "motivo": "",
+ "municipios": {
+  "1700251": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 5838439.49
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3651002.51
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 8151812.51
+   }
+  ],
+  "1700301": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1000000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 20197085.91
+   }
+  ],
+  "1700350": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1600000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1409336.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 9515066.04
+   }
+  ],
+  "1700400": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 2234000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 999600.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 10165930.79
+   }
+  ],
+  "1700707": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 9289673.6
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 6805774.19
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 55142061.16
+   }
+  ],
+  "1701002": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1143850.0
+   }
+  ],
+  "1701051": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 248000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 990000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 990000.0
+   }
+  ],
+  "1701101": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 5300954.25
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 14052675.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 41816562.08
+   }
+  ],
+  "1701309": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 820000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 2027085.0
+   }
+  ],
+  "1701903": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 4403799.52
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3641744.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 17390782.22
+   }
+  ],
+  "1702000": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 359000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2133929.03
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 21709775.35
+   }
+  ],
+  "1702109": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 91340497.24
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 44352922.71
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 144488695.32
+   }
+  ],
+  "1702158": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 2996683.45
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 328950.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1450610.0
+   }
+  ],
+  "1702208": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 3532419.04
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2553722.5
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 7987626.71
+   }
+  ],
+  "1702307": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 387765.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 681000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 7449431.75
+   }
+  ],
+  "1702406": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 947975.04
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 840000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 2343876.3
+   }
+  ],
+  "1702554": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 794047.51
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3301286.91
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 4866020.83
+   }
+  ],
+  "1702703": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 634507.71
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 929007.71
+   }
+  ],
+  "1702901": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 550000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 150000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 194367.39
+   }
+  ],
+  "1703008": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 248000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1856700.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 12742627.0
+   }
+  ],
+  "1703057": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 512250.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 494250.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 34325523.05
+   }
+  ],
+  "1703073": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 35018000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 30898895.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 35485099.09
+   }
+  ],
+  "1703107": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 2779400.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1171293.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 3874193.0
+   }
+  ],
+  "1703206": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1200000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2015764.37
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 20184644.79
+   }
+  ],
+  "1703305": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 5894259.13
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 19178071.4
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 37819316.15
+   }
+  ],
+  "1703602": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 74204.15
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 100000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 3163255.0
+   }
+  ],
+  "1703701": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 514253.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2493750.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 30001700.63
+   }
+  ],
+  "1703800": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1025714.31
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 250000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1192300.0
+   }
+  ],
+  "1703842": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 2205000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3242560.85
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 25666049.15
+   }
+  ],
+  "1703867": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 851873.95
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3699438.6
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 43478881.6
+   }
+  ],
+  "1703891": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 396280.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2792462.4
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 2792462.4
+   }
+  ],
+  "1703909": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 905870.48
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 10548500.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 65355215.37
+   }
+  ],
+  "1704105": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 200000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1547000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 4146412.3
+   }
+  ],
+  "1704600": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 4644000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1128600.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 3321350.0
+   }
+  ],
+  "1705102": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 7172700.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2157625.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 11001325.0
+   }
+  ],
+  "1705508": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 28358735.33
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 66280223.53
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 143987898.45
+   }
+  ],
+  "1705557": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1428999.8
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 805639.14
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1346337.04
+   }
+  ],
+  "1705607": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 532250.45
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 176395.51
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 2598469.21
+   }
+  ],
+  "1706001": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1286797.75
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1749990.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 35782975.31
+   }
+  ],
+  "1706100": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 179690.77
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3384449.29
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 20908015.6
+   }
+  ],
+  "1706258": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1989065.83
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 15646649.22
+   }
+  ],
+  "1706506": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 5810750.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 16732524.5
+   }
+  ],
+  "1707009": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 3075962.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 4819795.5
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 19459819.63
+   }
+  ],
+  "1707108": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 3782980.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 955100.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 25075861.4
+   }
+  ],
+  "1707207": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 699000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3773668.91
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 21566874.78
+   }
+  ],
+  "1707306": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1553268.56
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1587690.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 12830020.2
+   }
+  ],
+  "1707405": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 646184.0
+   }
+  ],
+  "1707553": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 392890.06
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 987731.2
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 22411285.2
+   }
+  ],
+  "1707652": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 18645402.08
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 5186000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 17153943.54
+   }
+  ],
+  "1707702": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 91574.57
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 219965.2
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1697965.2
+   }
+  ],
+  "1708205": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 2221919.19
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2560340.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 36704066.05
+   }
+  ],
+  "1708254": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1291964.13
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1132253.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 20995065.2
+   }
+  ],
+  "1708304": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3356150.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 16364085.69
+   }
+  ],
+  "1709005": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 70744.82
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2923938.08
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 28360304.03
+   }
+  ],
+  "1709302": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 10105199.23
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3511540.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 22243839.23
+   }
+  ],
+  "1709500": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 43569513.75
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 22822286.33
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 155951648.63
+   }
+  ],
+  "1709807": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 2579700.0
+   }
+  ],
+  "1710508": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 656007.6
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3006752.4
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 8939708.93
+   }
+  ],
+  "1710706": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1567773.0
+   }
+  ],
+  "1710904": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 11058487.25
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3788413.95
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 18959499.66
+   }
+  ],
+  "1711100": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 599975.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 250000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1664168.45
+   }
+  ],
+  "1711506": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 217015.62
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 3519265.62
+   }
+  ],
+  "1711803": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 210000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 3886000.0
+   }
+  ],
+  "1711902": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 3134000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1738580.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 40941411.4
+   }
+  ],
+  "1711951": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 5054250.0
+   }
+  ],
+  "1712009": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 329518.05
+   }
+  ],
+  "1712405": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 557000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1061000.0
+   }
+  ],
+  "1712454": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1345000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1345000.0
+   }
+  ],
+  "1712504": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 8712411.85
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 33175291.2
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 77536334.11
+   }
+  ],
+  "1712702": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 946310.86
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2454529.44
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 38984006.02
+   }
+  ],
+  "1712801": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 3206988.5
+   }
+  ],
+  "1713205": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 4152843.1
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 5985381.24
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 56035609.31
+   }
+  ],
+  "1713304": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 6210325.04
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 4583300.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 45227192.93
+   }
+  ],
+  "1713601": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 8159750.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2078000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 59320291.49
+   }
+  ],
+  "1713700": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1529150.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 4180450.0
+   }
+  ],
+  "1713809": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1590000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 339910.33
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 2357624.75
+   }
+  ],
+  "1713957": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 384930.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 490000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 3986352.95
+   }
+  ],
+  "1714203": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 895000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1025000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 18810021.76
+   }
+  ],
+  "1714302": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 545305.02
+   }
+  ],
+  "1714880": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 8082101.28
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 204639.23
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 8063120.34
+   }
+  ],
+  "1715002": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 252000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 9624937.8
+   }
+  ],
+  "1715101": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 7193500.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 17911690.55
+   }
+  ],
+  "1715150": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 9930000.0
+   }
+  ],
+  "1715259": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 660360.0
+   }
+  ],
+  "1715507": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2500000.02
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 3456500.02
+   }
+  ],
+  "1715705": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1338730.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3611000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 6722099.6
+   }
+  ],
+  "1715754": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1075250.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 6086793.1
+   }
+  ],
+  "1716109": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 42496835.44
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 21101304.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 46459522.55
+   }
+  ],
+  "1716208": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 266400.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 466000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 4615037.06
+   }
+  ],
+  "1716307": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 3375.18
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 61759.01
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1781551.08
+   }
+  ],
+  "1716505": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 11630695.48
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 9262186.42
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 26307467.8
+   }
+  ],
+  "1716604": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 6437130.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 6039185.03
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 47834286.86
+   }
+  ],
+  "1716653": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 948495.33
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 2098318.56
+   }
+  ],
+  "1716703": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1856389.41
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3829401.5
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 10271468.92
+   }
+  ],
+  "1717008": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 5585253.2
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3712700.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 4222300.0
+   }
+  ],
+  "1717206": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 4000000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2617150.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 20046865.0
+   }
+  ],
+  "1717503": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 2080000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 714894.47
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 22807917.94
+   }
+  ],
+  "1717800": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3984750.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 7859454.0
+   }
+  ],
+  "1717909": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 382500.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 5686542.2
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 21034643.4
+   }
+  ],
+  "1718204": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 32116987.99
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 18372216.36
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 321731711.46
+   }
+  ],
+  "1718303": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 90000.0
+   }
+  ],
+  "1718402": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 243530.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 256750.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 3850013.06
+   }
+  ],
+  "1718451": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 700000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 985000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 13354109.79
+   }
+  ],
+  "1718501": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1455299.0
+   }
+  ],
+  "1718550": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 182000.0
+   }
+  ],
+  "1718659": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 5000000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 10000000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 10000000.0
+   }
+  ],
+  "1718709": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 367840.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1963015.0
+   }
+  ],
+  "1718758": [
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3191000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 13995987.51
+   }
+  ],
+  "1718840": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 400717.31
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 5838115.16
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 17858481.32
+   }
+  ],
+  "1718865": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 7410819.99
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 55000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 8348305.42
+   }
+  ],
+  "1718881": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 5908722.9
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 3620818.37
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 10017406.27
+   }
+  ],
+  "1718899": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 4041072.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2833399.15
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 70863503.77
+   }
+  ],
+  "1718907": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1386500.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 19253012.2
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 36434346.26
+   }
+  ],
+  "1719004": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1865450.0
+   }
+  ],
+  "1720101": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 353750.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1059810.0
+   }
+  ],
+  "1720150": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 280500.0
+   }
+  ],
+  "1720200": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 6070621.84
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 288000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 5619000.0
+   }
+  ],
+  "1720259": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 262409.09
+   }
+  ],
+  "1720499": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1599900.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 2655856.18
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 24997796.76
+   }
+  ],
+  "1720655": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 314000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 4443000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 16194239.73
+   }
+  ],
+  "1720804": [
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 534952.47
+   }
+  ],
+  "1720853": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 1105000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1000000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 29977221.35
+   }
+  ],
+  "1720903": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 6938444.27
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 97380.85
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 3813821.07
+   }
+  ],
+  "1720937": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 900000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 548000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 1109500.0
+   }
+  ],
+  "1720978": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 461702.07
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 6033996.73
+   }
+  ],
+  "1721000": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 256420555.97
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 38925201.91
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 358335488.67
+   }
+  ],
+  "1721109": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 140519.04
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 6229517.04
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 11312452.92
+   }
+  ],
+  "1721208": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 69717216.33
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1545000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 82121434.44
+   }
+  ],
+  "1721257": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 289000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 4790997.0
+   }
+  ],
+  "1721307": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 212000.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 1065004.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 4377104.0
+   }
+  ],
+  "1722081": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 285000.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 2460915.65
+   }
+  ],
+  "1722107": [
+   {
+    "rotulo": "Em 2026, até setembro",
+    "unidade": "rs",
+    "valor": 6599900.0
+   },
+   {
+    "rotulo": "Em 2025",
+    "unidade": "rs",
+    "valor": 373900.0
+   },
+   {
+    "rotulo": "De 2021 a 2025",
+    "unidade": "rs",
+    "valor": 35466936.01
+   }
+  ]
+ },
+ "nome": "BNDES",
+ "pagina": "https://dadosabertos.bndes.gov.br/dataset/desembolsos-mensais",
+ "situacao": "lida",
+ "titulo": "Financiamento do BNDES",
+ "validade_dias": 60,
+ "vazio": "Sem liberação do BNDES neste município desde 2021, na base."
+}
