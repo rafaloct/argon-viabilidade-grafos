@@ -796,13 +796,7 @@ async def _operador_se_salva(
     return await auth.require_role("operador")(authorization)
 
 
-@app.post("/projects/evaluate")
-def projects_evaluate(
-    body: EvaluateRequest,
-    persist: bool = Query(False),
-    persist_graph: bool = Query(False),
-    ctx: Optional[auth.AuthCtx] = Depends(_operador_se_salva),
-) -> dict:
+def _avaliar(body: EvaluateRequest) -> Tuple[MinimumViableProjectInputs, FinancialViabilityDAG, dict]:
     inp = _parse_inputs(body.inputs)
     dag = FinancialViabilityDAG(inp)
     _py_t0 = time.perf_counter()
@@ -851,31 +845,68 @@ def projects_evaluate(
             },
             daemon=True,
         ).start()
+    return inp, dag, result
 
+
+def _linha_do_projeto(body: EvaluateRequest, inp: MinimumViableProjectInputs, result: dict) -> Dict[str, Any]:
+    enquadramento = result["enquadramento_e_financiadores"]
+    mvps = dataclasses.asdict(inp)
+    # Blocos passthrough (ex.: ``socioambiental``) não entram no dataclass —
+    # reanexar para que endpoints auxiliares (pré-check M93) leiam do JSONB.
+    for _k in _PASSTHROUGH_INPUT_KEYS:
+        if isinstance(body.inputs, dict) and _k in body.inputs:
+            mvps[_k] = body.inputs[_k]
+    return {
+        "razao_social": inp.razao_social,
+        "municipio": inp.municipio,
+        "uf": inp.uf,
+        "setor": inp.setor,
+        "porte_enquadrado": enquadramento["enquadramento_societario_tributario"],
+        "fundo_competente": enquadramento["fundo_constitucional_competente"],
+        "vetor_tocantins_2045_code": inp.vetor_tocantins_2045_code,
+        "mvps_inputs": mvps,
+        "calculated_kpis": result,
+        "missing_human_nodes": detect_missing_human_inputs(mvps),
+        "status": "EVALUATED",
+    }
+
+
+def _grafo_do_projeto(dag: FinancialViabilityDAG, result: dict) -> Tuple[List[dict], List[dict]]:
+    payload = dag.build_graph_payload(result)
+    nos = [{k: n[k] for k in ("node_key", "node_type", "formula_expr", "node_value")} for n in payload["nodes"]]
+    arestas = [{k: a[k] for k in ("source_node_key", "target_node_key", "edge_relation")} for a in payload["edges"]]
+    return nos, arestas
+
+
+def _com_avisos(body: EvaluateRequest, inp: MinimumViableProjectInputs, result: dict) -> dict:
+    # Guard anti-contaminação de template (campos herdados do caso-base
+    # Charque (kg) quando o produto é outro) — fail-visible, não bloqueia.
+    contaminacao = detect_template_default_inheritance(body.inputs)
+    if contaminacao["campos_suspeitos"]:
+        result = {**result, "avisos_contaminacao_template": contaminacao}
+    # Nós-raiz pendentes — o coach contextual (UX-4) e os canais de coleta
+    # leem o estado do DAG direto da resposta de evaluate, sem chamada extra.
+    result = {
+        **result,
+        "missing_human_nodes": detect_missing_human_inputs(
+            body.inputs if isinstance(body.inputs, dict) else dataclasses.asdict(inp)),
+    }
+    return result
+
+
+@app.post("/projects/evaluate")
+def projects_evaluate(
+    body: EvaluateRequest,
+    persist: bool = Query(False),
+    persist_graph: bool = Query(False),
+    ctx: Optional[auth.AuthCtx] = Depends(_operador_se_salva),
+) -> dict:
+    inp, dag, result = _avaliar(body)
     if persist or persist_graph:
         client = db.get_client()
         if client is None:
             raise HTTPException(status_code=503, detail=_PERSIST_503)
-        enquadramento = result["enquadramento_e_financiadores"]
-        mvps = dataclasses.asdict(inp)
-        # Blocos passthrough (ex.: ``socioambiental``) não entram no dataclass —
-        # reanexar para que endpoints auxiliares (pré-check M93) leiam do JSONB.
-        for _k in _PASSTHROUGH_INPUT_KEYS:
-            if isinstance(body.inputs, dict) and _k in body.inputs:
-                mvps[_k] = body.inputs[_k]
-        project_row = {
-            "razao_social": inp.razao_social,
-            "municipio": inp.municipio,
-            "uf": inp.uf,
-            "setor": inp.setor,
-            "porte_enquadrado": enquadramento["enquadramento_societario_tributario"],
-            "fundo_competente": enquadramento["fundo_constitucional_competente"],
-            "vetor_tocantins_2045_code": inp.vetor_tocantins_2045_code,
-            "mvps_inputs": mvps,
-            "calculated_kpis": result,
-            "missing_human_nodes": detect_missing_human_inputs(mvps),
-            "status": "EVALUATED",
-        }
+        project_row = _linha_do_projeto(body, inp, result)
         try:
             rows, vetor_dropped = _insert_project_row(client, project_row)
         except httpx.HTTPError as exc:
@@ -889,30 +920,11 @@ def projects_evaluate(
                 "vínculo FK (código preservado em mvps_inputs).")}
 
         if persist_graph:
-            payload = dag.build_graph_payload(result)
+            nos, arestas = _grafo_do_projeto(dag, result)
             if project_id:
-                node_rows = [
-                    {
-                        "project_id": project_id,
-                        "node_key": n["node_key"],
-                        "node_type": n["node_type"],
-                        "formula_expr": n["formula_expr"],
-                        "node_value": n["node_value"],
-                    }
-                    for n in payload["nodes"]
-                ]
-                edge_rows = [
-                    {
-                        "project_id": project_id,
-                        "source_node_key": e["source_node_key"],
-                        "target_node_key": e["target_node_key"],
-                        "edge_relation": e["edge_relation"],
-                    }
-                    for e in payload["edges"]
-                ]
                 try:
-                    client.insert("graph_nodes", node_rows)
-                    client.insert("graph_edges", edge_rows)
+                    client.insert("graph_nodes", [{"project_id": project_id, **n} for n in nos])
+                    client.insert("graph_edges", [{"project_id": project_id, **a} for a in arestas])
                 except Exception:
                     try:
                         client.delete("projects", {"id": f"eq.{project_id}"})
@@ -925,24 +937,111 @@ def projects_evaluate(
             if project_id:
                 result = {
                     **result,
-                    "graph": {"nodes": len(payload["nodes"]), "edges": len(payload["edges"])},
+                    "graph": {"nodes": len(nos), "edges": len(arestas)},
                 }
+            if project_id and _atualizar_projeto_ligado():
+                result = {**result, "atualizacao": {"base": _digital(rows[0].get("mvps_inputs"))}}
         # Sem isso, um operador comum não abre processo sobre o que acabou de salvar.
         if project_id:
             result = {**result, "acesso_ao_projeto": processos.registrar_posse_do_criador(
                 project_id, ctx.operador, ctx.nome or "evaluate")}
-    # Guard anti-contaminação de template (campos herdados do caso-base
-    # Charque (kg) quando o produto é outro) — fail-visible, não bloqueia.
-    contaminacao = detect_template_default_inheritance(body.inputs)
-    if contaminacao["campos_suspeitos"]:
-        result = {**result, "avisos_contaminacao_template": contaminacao}
-    # Nós-raiz pendentes — o coach contextual (UX-4) e os canais de coleta
-    # leem o estado do DAG direto da resposta de evaluate, sem chamada extra.
+    return _com_avisos(body, inp, result)
+
+
+# --- Atualizar um projeto salvo (migration 024) ------------------------------
+# A versão anterior é copiada e a nova gravada na mesma transação, no banco.
+def _atualizar_projeto_ligado() -> bool:
+    """Desligado até a tabela de versões existir no banco."""
+    return os.environ.get("ATUALIZAR_PROJETO_ENABLED", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _digital(mvps: Any) -> str:
+    """Identifica os dados salvos que a pessoa tinha na tela."""
+    return hashlib.sha256(json.dumps(mvps or {}, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+_MOTIVOS_NAO_ATUALIZA = {
+    "processo_despachado": "o processo deste projeto já foi despachado com os números anteriores. Salve como novo projeto.",
+    "taxa_cobrada": "a taxa deste projeto já foi cobrada com os números anteriores. Salve como novo projeto.",
+    "mudou": "alguém mudou este projeto depois que você o salvou. Nada foi sobrescrito; salve como novo projeto.",
+}
+
+
+class AtualizarProjetoRequest(EvaluateRequest):
+    base: str = Field(min_length=64, max_length=64)
+    confirmar: bool = False
+
+
+def _nao_atualiza(motivo: str) -> HTTPException:
+    if motivo == "nao_encontrado":
+        return HTTPException(status_code=404, detail="Projeto não encontrado.")
+    return HTTPException(status_code=409, detail="Não foi atualizado: " + _MOTIVOS_NAO_ATUALIZA.get(motivo, motivo))
+
+
+@app.put("/projects/{project_id}")
+def atualizar_projeto(
+    project_id: str,
+    body: AtualizarProjetoRequest,
+    ctx: auth.AuthCtx = Depends(auth.require_project("operador")),
+) -> dict:
+    """Troca os números de um projeto salvo e guarda a versão anterior.
+
+    Exige ``confirmar`` e a ``base`` devolvida no salvamento. Não atualiza
+    projeto despachado, com taxa cobrada ou mudado por outra pessoa.
+    """
+    if not _atualizar_projeto_ligado():
+        raise HTTPException(status_code=503, detail="Atualizar projeto salvo ainda não está ligado.")
+    if not body.confirmar:
+        raise HTTPException(status_code=422, detail="Confirme a atualização: os números salvos serão trocados.")
+    client = db.get_service_role_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        rows = client.select("projects", {"id": f"eq.{project_id}"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not rows:
+        raise _nao_atualiza("nao_encontrado")
+    vistos = rows[0].get("mvps_inputs") or {}
+    inp, dag, result = _avaliar(body)
+    novo = _linha_do_projeto(body, inp, result)
+    # Respostas da coleta e blocos que o formulário não envia continuam no projeto.
+    for chave in (_PASSTHROUGH_INPUT_KEYS | _STORED_ONLY_INPUT_KEYS) & set(vistos):
+        novo["mvps_inputs"].setdefault(chave, vistos[chave])
+    if _digital(vistos) != body.base:
+        if _digital(vistos) != _digital(novo["mvps_inputs"]):
+            raise _nao_atualiza("mudou")
+        # Pedido repetido (a resposta anterior se perdeu): já está gravado.
+        return _com_avisos(body, inp, {**result, "project_id": project_id, "atualizacao": {
+            "base": _digital(vistos), "versao_guardada": None}})
+    antes = dataclasses.asdict(_hydrate_stored_inputs(vistos))
+    campos = [c for c, v in dataclasses.asdict(inp).items() if v != antes.get(c)]
+    nomes = ", ".join(_short_label(c) for c in campos[:8]) + (f" e mais {len(campos) - 8}" if len(campos) > 8 else "")
+    nos, arestas = _grafo_do_projeto(dag, result)
+    try:
+        gravado = client.rpc("atualizar_projeto", {
+            "p_project_id": project_id,
+            "p_inputs_vistos": vistos,
+            "p_novo": novo,
+            "p_nos": nos,
+            "p_arestas": arestas,
+            "p_autor_id": ctx.operador.get("id"),
+            "p_autor_nome": ctx.nome,
+            "p_descricao": f"Números do projeto atualizados: {nomes or 'recalculado sem mudança nos dados'}. "
+                           "A versão anterior está guardada.",
+            "p_metadados": {"campos": campos},
+        })
+    except httpx.HTTPError as exc:
+        raise _supabase_persist_error(exc)
+    if not isinstance(gravado, dict) or not gravado.get("ok"):
+        raise _nao_atualiza(str(gravado.get("motivo")) if isinstance(gravado, dict) else "resposta inesperada do banco")
     result = {
         **result,
-        "missing_human_nodes": detect_missing_human_inputs(inputs_payload),
+        "project_id": project_id,
+        "graph": {"nodes": len(nos), "edges": len(arestas)},
+        "atualizacao": {"base": _digital(gravado.get("mvps_inputs")), "versao_guardada": gravado.get("versao_guardada")},
     }
-    return result
+    return _com_avisos(body, inp, result)
 
 
 @app.delete("/projects/{project_id}", dependencies=[Depends(auth.require_role("supervisor"))])
@@ -959,6 +1058,9 @@ def delete_project(project_id: str) -> dict:
     try:
         client.delete("projects", {"id": f"eq.{project_id}"})
     except httpx.HTTPError as exc:
+        resp = getattr(exc, "response", None) if isinstance(exc, httpx.HTTPStatusError) else None
+        if resp is not None and "projects_versoes" in resp.text:
+            raise HTTPException(status_code=409, detail="Este projeto tem versões anteriores guardadas e não foi apagado.")
         raise HTTPException(status_code=502, detail=f"Falha ao remover o projeto no Supabase: {exc}")
     return {"deleted": True, "project_id": project_id}
 

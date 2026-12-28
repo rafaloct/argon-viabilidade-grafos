@@ -2648,7 +2648,11 @@
         <div class="trilha-card">
           <h3>Seu projeto, em linguagem simples</h3>
           <p class="trilha-sub" id="trilhaResultSub">Resumo executivo recalculado pelo motor de viabilidade — minuta para conferência, sem valor oficial.</p>
-          <div class="info-box" id="avisoNaoSalvoTrilha" role="status" style="display: none; margin: 0.75rem 0;"></div>
+          <div class="info-box" id="salvarProjetoTrilha" style="display: none; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 1.25rem;">
+            <span id="salvarEstadoTrilha" role="status" style="flex: 1 1 220px;">Estes números ainda não foram salvos.</span>
+            <button type="button" class="btn btn-secondary" id="salvarAtualizaTrilha" onclick="atualizarProjeto()" style="display: none;">Atualizar este projeto</button>
+            <button type="button" class="btn btn-primary" id="salvarBtnTrilha" onclick="salvarProjeto()">Salvar projeto</button>
+          </div>
           <div id="trilhaVerdict"></div>
           <div class="kpi-grid" id="trilhaKpis" style="margin: 0.5rem 0 1rem 0;"></div>
 
@@ -3511,7 +3515,11 @@
 
         <!-- RESULTADOS DO SIMULADOR (MÓDULOS 6 A 9 INTEGRADOS) -->
         <div id="resultsPanel" style="margin-top: 1.5rem;">
-          <div class="info-box" id="avisoNaoSalvo" role="status" style="display: none; margin-bottom: 1.25rem;"></div>
+          <div class="info-box" id="salvarProjeto" style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 1.25rem;">
+            <span id="salvarEstado" role="status" style="flex: 1 1 220px;">Estes números ainda não foram salvos.</span>
+            <button type="button" class="btn btn-secondary" id="salvarAtualiza" onclick="atualizarProjeto()" style="display: none;">Atualizar este projeto</button>
+            <button type="button" class="btn btn-primary" id="salvarBtn" onclick="salvarProjeto()">Salvar projeto</button>
+          </div>
           <div class="info-box" id="contaminationAlert" style="display: none; margin-bottom: 1.25rem; background: #F7F5F0; border: 1px dashed var(--ocre); color: var(--ocre-darkest);"></div>
 
           <div class="info-box" id="enquadramentoAlert" style="margin-bottom: 1.25rem;">
@@ -6845,52 +6853,108 @@
       return inputs;
     }
 
-    const _AVISO_SALVAR = 'O projeto ainda não está salvo. Entre com o login da equipe em Gestão de Atendimento e calcule de novo.';
+    const _AVISO_SALVAR = 'O projeto ainda não está salvo. Use "Salvar projeto", no alto do resultado.';
+    let _inputsSalvos = null; // o que foi salvo em activeProjectId
+    let _inputsCalculados = null; // o que gerou o resultado na tela
+    // Último projeto salvo nesta tela que pode ser atualizado: {id, base, nome, vpl}
+    let _projetoSalvo = null;
 
-    // Na Trilha, aberta ao produtor, só quem tinha entrado precisa do aviso.
-    function _avisoNaoSalvo(msg, tinhaSessao) {
-      for (const [id, texto] of [['avisoNaoSalvo', msg], ['avisoNaoSalvoTrilha', tinhaSessao ? msg : '']]) {
-        const el = document.getElementById(id);
-        if (el) { el.textContent = texto; el.style.display = texto ? 'block' : 'none'; }
+    // Estado do salvamento junto do resultado. Na Trilha, aberta ao produtor,
+    // só aparece para quem entrou com o login da equipe.
+    function _estadoSalvar(msg) {
+      const entrou = !!_auth(), salvo = !!activeProjectId;
+      const texto = msg || (salvo ? 'Projeto salvo com estes números.'
+        : entrou ? 'Estes números ainda não foram salvos.' + (_projetoSalvo ? ' O projeto salvo continua com os anteriores.' : '')
+        : 'Estes números não foram salvos. Só a equipe salva projeto.');
+      for (const onde of ['', 'Trilha']) {
+        const caixa = document.getElementById('salvarProjeto' + onde);
+        const estado = document.getElementById('salvarEstado' + onde);
+        const btn = document.getElementById('salvarBtn' + onde);
+        if (!caixa || !estado || !btn) continue;
+        caixa.style.display = !onde || entrou || msg ? 'flex' : 'none';
+        estado.textContent = texto;
+        btn.disabled = salvo;
+        btn.style.display = salvo ? 'none' : ''; // o texto ao lado já diz que está salvo
+        const podeAtualizar = entrou && !salvo && !!_projetoSalvo;
+        btn.textContent = podeAtualizar ? 'Salvar como novo' : entrou ? 'Salvar projeto' : 'Entrar para salvar';
+        const atualiza = document.getElementById('salvarAtualiza' + onde);
+        if (atualiza) { atualiza.style.display = podeAtualizar ? '' : 'none'; atualiza.disabled = false; }
       }
     }
 
-    // Todo clique de calcular é ação do usuário e, com login da equipe, salva o
-    // projeto. Sem login só calcula. A prévia da abertura passa persist: false.
-    async function evaluateProject({ persist = true } = {}) {
+    async function salvarProjeto() {
+      if (!_auth()) { abrirGestao(); return; }
+      await evaluateProject({ persist: true });
+    }
+
+    // Troca os números do projeto salvo. Sempre pergunta antes; o servidor
+    // guarda a versão anterior.
+    async function atualizarProjeto() {
+      if (!_auth() || !_projetoSalvo) return;
+      // A pergunta mostra o resultado do que está no formulário agora.
+      if (JSON.stringify(getSimulatorInputs()) !== _inputsCalculados) await evaluateProject();
+      const inputs = getSimulatorInputs();
+      if (JSON.stringify(inputs) !== _inputsCalculados || activeProjectId || !_projetoSalvo) return;
+      const nome = inputs.razao_social || 'sem nome', antes = _projetoSalvo;
+      const vpl = ((lastEvaluatedResult || {}).indicadores_viabilidade || {}).vpl_liquido_12aa_rs;
+      if (!confirm('Atualizar o projeto de ' + antes.nome + '?\n\n'
+        + (nome !== antes.nome ? 'O nome passa a ser: ' + nome + '\n' : '')
+        + 'VPL salvo: ' + fmtBRL(antes.vpl) + '\nVPL novo: ' + fmtBRL(vpl) + '\n\n'
+        + 'Os números salvos serão trocados pelos que estão na tela. A versão anterior fica guardada.')) return;
+      await evaluateProject({ persist: true, atualizar: antes });
+    }
+
+    // Calcular nunca salva. Quem salva é o botão "Salvar projeto", que recalcula
+    // com o que está no formulário e guarda o mesmo resultado que mostra.
+    async function evaluateProject({ persist = false, atualizar = null } = {}) {
       const btn = document.getElementById('btnSubmit');
       btn.disabled = true;
       const sessao = persist ? _auth() : null;
-      btn.innerText = sessao ? 'Calculando e salvando...' : 'Calculando...';
+      btn.innerText = sessao ? 'Salvando...' : 'Calculando...';
+      for (const id of ['salvarBtn', 'salvarBtnTrilha', 'salvarAtualiza', 'salvarAtualizaTrilha']) {
+        const b = document.getElementById(id);
+        if (b) b.disabled = true;
+      }
+      let aviso = '';
 
       graphDataCache = null; // invalida o grafo cacheado — inputs mudaram
       const payload = { inputs: getSimulatorInputs() };
 
       try {
-        const calcular = (salva) => fetchJsonWithRetry('/projects/evaluate' + (salva ? '?persist=true&persist_graph=true' : ''), {
-          method: 'POST',
+        const calcular = (salva) => fetchJsonWithRetry(salva && atualizar ? '/projects/' + atualizar.id
+          : '/projects/evaluate' + (salva ? '?persist=true&persist_graph=true' : ''), {
+          method: salva && atualizar ? 'PUT' : 'POST',
           headers: Object.assign({ 'Content-Type': 'application/json' }, salva ? { 'Authorization': 'Bearer ' + sessao.access_token } : {}),
-          body: JSON.stringify(payload)
+          body: JSON.stringify(salva && atualizar ? Object.assign({ base: atualizar.base, confirmar: true }, payload) : payload)
         });
         let data = null;
-        let aviso = persist && !sessao ? 'Cálculo pronto. ' + _AVISO_SALVAR : '';
         if (sessao) {
           try {
             data = await calcular(true);
           } catch (e) {
             // Sessão vencida ou papel sem permissão: o cálculo não pode se perder.
-            if (e.status !== 401 && e.status !== 403) throw e;
+            const recusou = atualizar && (e.status === 404 || e.status === 409);
+            if (e.status !== 401 && e.status !== 403 && !recusou) throw e;
             if (e.status === 401) _authClear();
             aviso = e.status === 401
-              ? 'Cálculo pronto, mas não salvo: sua sessão venceu. Entre de novo em Gestão de Atendimento e calcule outra vez.'
-              : 'Cálculo pronto, mas não salvo: seu acesso não permite salvar projeto.';
+              ? 'Não foi salvo: sua sessão venceu. Entre de novo e salve; os números continuam aqui.'
+              : recusou ? e.message
+              : 'Não foi salvo: seu acesso não permite salvar projeto.';
+            if (recusou) _projetoSalvo = null; // só resta salvar como novo
           }
         }
         if (!data) data = await calcular(false);
         lastEvaluatedResult = data;
-        // Sem salvar, o projeto anterior não vale para estes números.
-        activeProjectId = data.project_id || null;
-        _avisoNaoSalvo(aviso, !!sessao);
+        // O projeto salvo só vale enquanto os números forem os mesmos.
+        const inputsAgora = JSON.stringify(payload.inputs);
+        _inputsCalculados = inputsAgora;
+        if (data.project_id) {
+          activeProjectId = data.project_id;
+          _inputsSalvos = inputsAgora;
+          _projetoSalvo = data.atualizacao ? { id: data.project_id, base: data.atualizacao.base, nome: payload.inputs.razao_social || 'sem nome',
+            vpl: (data.indicadores_viabilidade || {}).vpl_liquido_12aa_rs } : null;
+        }
+        else if (inputsAgora !== _inputsSalvos) { activeProjectId = null; _inputsSalvos = null; }
 
         // M91 — revisão pré-protocolo ("leitura interna pré-protocolo"): dispara em
         // paralelo, sem bloquear o fluxo; falha deixa o painel oculto.
@@ -6983,8 +7047,9 @@
         coachRefresh(); // UX-4: KPI insights do resultado recém-calculado
 
       } catch (e) {
-        alert('Erro ao calcular projeto: ' + e.message);
+        alert((sessao ? 'Erro ao salvar projeto: ' : 'Erro ao calcular projeto: ') + e.message);
       } finally {
+        _estadoSalvar(aviso);
         btn.disabled = false;
         btn.innerHTML = '<svg class="ico" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg> Recalcular Viabilidade (Módulos 1 a 9)';
       }
@@ -7473,12 +7538,15 @@
         const d = await resp.json();
         if (!resp.ok || !d.access_token) { _loginErro('Login recusado — confira o e-mail do operador e a senha. (' + (d.error_description || d.msg || resp.status) + ')'); return; }
         sessionStorage.setItem('dto_auth', JSON.stringify({access_token: d.access_token, email}));
+        _estadoSalvar();
         await loadFilaProcessos();
       } catch (e) { _loginErro('Falha no login: ' + e.message); } finally { if (btn) { btn.disabled = false; btn.textContent = 'Entrar →'; } }
     }
 
     function doLogout() {
       _authClear();
+      _projetoSalvo = null;
+      _estadoSalvar();
       _filaSel = null;
       const host = document.getElementById('filaTabela');
       const det = document.getElementById('filaDetail');
