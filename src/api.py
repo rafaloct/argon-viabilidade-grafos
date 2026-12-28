@@ -73,6 +73,7 @@ from src import (
     plain_language,
     precos_base_to as precos_base_to_lib,
     premissas,
+    regimes,
     presentations,
     presets_to as presets_to_lib,
     processos,
@@ -660,6 +661,9 @@ def _parse_inputs(
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.errors())
     _attach_passthrough_keys(inp, raw_inputs, armazenado=armazenado)
+    if not armazenado:
+        # No projeto salvo, quem diz se houve escolha é o resultado guardado.
+        inp._regime_escolhido = regimes.informado(raw_inputs)
     curva = getattr(inp, "curva_ocupacao_capacidade", [])
     if not (CURVA_MIN_LEN <= len(curva) <= CURVA_MAX_LEN):
         raise HTTPException(
@@ -881,7 +885,14 @@ def _avaliar(body: EvaluateRequest) -> Tuple[MinimumViableProjectInputs, Financi
             },
             daemon=True,
         ).start()
+    result = {**result, "regime_tributario": regimes.bloco(inp, body.inputs)}
     return inp, dag, result
+
+
+def _exige_regime(body: EvaluateRequest) -> None:
+    """Projeto salvo guarda um regime escolhido, nunca um padrão que ninguém viu."""
+    if not regimes.informado(body.inputs):
+        raise HTTPException(status_code=422, detail=regimes.PEDE.replace("calcular", "salvar"))
 
 
 def _linha_do_projeto(body: EvaluateRequest, inp: MinimumViableProjectInputs, result: dict) -> Dict[str, Any]:
@@ -939,6 +950,8 @@ def projects_evaluate(
     persist_graph: bool = Query(False),
     ctx: Optional[auth.AuthCtx] = Depends(_operador_se_salva),
 ) -> dict:
+    if persist or persist_graph:
+        _exige_regime(body)
     inp, dag, result = _avaliar(body)
     if persist or persist_graph:
         client = db.get_client()
@@ -1065,6 +1078,7 @@ def atualizar_projeto(
         raise HTTPException(status_code=503, detail="Atualizar projeto salvo está desligado.")
     if not body.confirmar:
         raise HTTPException(status_code=422, detail="Confirme a atualização: os números salvos serão trocados.")
+    _exige_regime(body)
     client = db.get_service_role_client()
     if client is None:
         raise HTTPException(status_code=503, detail=_PERSIST_503)
@@ -1682,7 +1696,7 @@ def processo_memorial(processo_id: str, kind: str = "carta_consulta",
     bundle = ai_flows.polish_narrative_llm(bundle) or bundle
     rendered = ai_flows.render_narrative(
         bundle, result, dataclasses.asdict(inp),
-        ref_map=ai_flows.ref_map_processo(proc),
+        ref_map=ai_flows.ref_map_processo(proc), regime=regimes.declaracao(result, inp),
     )
     return {
         "processo_id": processo_id,
@@ -2795,7 +2809,7 @@ def ai_narrative_preview(body: NarrativePreviewRequest) -> dict:
         )
     bundle = ai_flows.compose_narrative_tokens(kind=body.kind)
     bundle = ai_flows.polish_narrative_llm(bundle) or bundle
-    rendered = ai_flows.render_narrative(bundle, result, dataclasses.asdict(inp))
+    rendered = ai_flows.render_narrative(bundle, result, dataclasses.asdict(inp), regime=regimes.declaracao(result, inp))
     return {
         "engine": bundle.engine,
         "kind": body.kind,
@@ -4117,7 +4131,7 @@ def projects_run_e2e_cycle(body: E2ECycleRequest) -> dict:
         t0 = time.perf_counter()
         bundle = ai_flows.compose_narrative_tokens(kind="definitivo")
         polished = ai_flows.polish_narrative_llm(bundle) or bundle
-        rendered = ai_flows.render_narrative(polished, kpis, dataclasses.asdict(inp))
+        rendered = ai_flows.render_narrative(polished, kpis, dataclasses.asdict(inp), regime=regimes.declaracao(kpis, inp))
         return {
             "engine": polished.engine,
             "secoes_renderizadas": rendered["secoes_renderizadas"],

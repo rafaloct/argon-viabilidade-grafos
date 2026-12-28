@@ -19,11 +19,12 @@ import re
 import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 from typing import Any, Callable, Dict, List, Literal, Optional, Tuple
 
 from pydantic import BaseModel, Field, model_validator
 
-from src import aws_bedrock, extenso, guardrails, numparse
+from src import aws_bedrock, extenso, guardrails, numparse, regimes
 
 BACKEND_ID = "mock_deterministic"
 
@@ -1248,7 +1249,8 @@ def compose_narrative_tokens(
                 "O empreendimento {{NODE:razao_social}}, estabelecido no município de "
                 "{{NODE:municipio}}/{{NODE:uf}}, enquadra-se como {{KPI:enquadramento_e_financiadores.enquadramento_societario_tributario}} "
                 "e é elegível ao {{KPI:enquadramento_e_financiadores.fundo_constitucional_competente}} "
-                "nos termos da Lei nº 7.827/1989 e da Programação Financeira FNO vigente."
+                "nos termos da Lei nº 7.827/1989 e da Programação Financeira FNO vigente. "
+                "Regime tributário usado no cálculo: {{NODE:regime_tributario}}."
             ),
         ),
         NarrativeSection(
@@ -1331,6 +1333,7 @@ def render_narrative(
     result: Dict[str, Any],
     inputs: Dict[str, Any],
     ref_map: Optional[Dict[str, str]] = None,
+    regime: str = "",
 ) -> Dict[str, Any]:
     """Resolve os tokens do bundle contra o resultado do DAG.
 
@@ -1338,7 +1341,9 @@ def render_narrative(
     [...]}`` — bindings alimenta o lineage manifest do dossiê. ``ref_map``
     (opcional) resolve tokens ``{{REF:}}`` com evidências do processo.
     """
-    kpi_res = guardrails.kpi_resolver(result, inputs)
+    # O memorial diz o nome do regime, não o código, e se ninguém o escolheu.
+    regime = regime or regimes.declaracao(result, SimpleNamespace(**inputs))
+    kpi_res = guardrails.kpi_resolver(result, {**inputs, "regime_tributario": regime})
 
     def resolver(kind: str, key: str) -> Any:
         if kind == "REF":

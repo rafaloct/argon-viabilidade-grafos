@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
+from src import regimes
 from src.engine import MinimumViableProjectInputs
 
 _BASE = MinimumViableProjectInputs()
@@ -105,13 +106,6 @@ def premissas_do_modelo(inp: Any, inputs: Optional[Dict[str, Any]] = None) -> Li
     return saida + [{"nome": n, "valor": v, "origem": _FORMULA, "onde_mudar": _FIXA} for n, v in _FIXAS]
 
 
-_REGIME = {
-    "lucro_real": "Lucro Real: IRPJ de 15%, mais 10% acima de R$ 240 mil por ano, e CSLL de 9%",
-    "lucro_presumido": "Lucro Presumido: IRPJ e CSLL sobre 8% e 12% da receita",
-    "simples_anexo_ii": "Simples Nacional, Anexo II: imposto único sobre a receita",
-}
-
-
 def _nota_credito(result: Dict[str, Any], inp: Any) -> List[str]:
     """Por que o crédito não é o percentual digitado vezes o investimento."""
     uf = result.get("usos_e_fontes") or {}
@@ -126,12 +120,10 @@ def _nota_credito(result: Dict[str, Any], inp: Any) -> List[str]:
         "do projeto."]
 
 
-def _notas_imposto(inp: Any) -> List[str]:
-    regime = _REGIME.get(
-        str(getattr(inp, "regime_tributario", "legado")),
-        "convenção da planilha de origem, que não é um regime da lei: CSLL de 9,09% e IRPJ de 25%, ou de 30% quando o "
-        "lucro do ano passa de R$ 180 mil")
-    notas = [f"Imposto sobre o lucro: {regime}. Muda-se em Ajustes técnicos, regime tributário."]
+def _notas_imposto(result: Dict[str, Any], inp: Any) -> List[str]:
+    notas = regimes.notas(result, inp)
+    if regimes.codigo(inp) == "simples_anexo_ii":
+        return notas  # o imposto único já está no lugar do ICMS e do ISS
     icms = _pct(float(getattr(inp, "aliquota_icms_vendas", 0) or 0))
     if str(getattr(inp, "setor", "")).upper().startswith("SERVI"):
         notas.append(
@@ -152,7 +144,7 @@ def notas_do_metodo(result: Dict[str, Any], inp: Any) -> List[str]:
         "projeto e que o VPL só do sócio.",
         "Não entram o valor de revenda dos bens nem a volta do capital de giro no fim do prazo.",
     ]
-    notas = _nota_credito(result, inp) + _notas_imposto(inp) + notas
+    notas = _nota_credito(result, inp) + _notas_imposto(result, inp) + notas
     dre = result.get("dre_detalhada") or {}
     fora = [("IRPJ", (dre.get("irpj_rs") or [0])[-1])]
     if getattr(inp, "csll_em_caixa", False):

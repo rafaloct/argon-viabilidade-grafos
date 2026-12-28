@@ -94,14 +94,15 @@ def app(banco, monkeypatch):
 
 @pytest.fixture
 def salvo(app):
-    r = app.post("/projects/evaluate?persist=true&persist_graph=true", json={"inputs": {"municipio": "Palmas"}})
+    r = app.post("/projects/evaluate?persist=true&persist_graph=true", json={
+        "inputs": {"municipio": "Palmas", "regime_tributario": "legado"}})
     assert r.status_code == 200, r.text
     return r.json()
 
 
 def _atualiza(app, salvo, inputs, base=None):
     return app.put(f"/projects/{salvo['project_id']}", json={
-        "inputs": inputs, "base": base or salvo["atualizacao"]["base"], "confirmar": True})
+        "inputs": {"regime_tributario": "legado", **inputs}, "base": base or salvo["atualizacao"]["base"], "confirmar": True})
 
 
 def _versoes(conn, pid):

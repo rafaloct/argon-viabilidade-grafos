@@ -31,6 +31,11 @@ void main() {
 
   test('o modelo vai inteiro, com ICMS zero e tudo', () {
     final f = Formulario()..aplicarModelo({'inputs': modelo});
+    // Menos o regime: nem o modelo escolhe pela pessoa.
+    expect(f.insumos().containsKey('regime_tributario'), isFalse);
+    expect(f.pendencia(), pedeRegime);
+    f['regimeTributario'] = 'simples_anexo_ii';
+    expect(f.pendencia(), isNull);
     final i = f.insumos();
     for (final MapEntry(:key, :value) in modelo.entries) {
       expect(i[key], value, reason: key);

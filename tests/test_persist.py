@@ -54,7 +54,7 @@ def _tables(calls):
 def test_persist_graph_full_flow(client, monkeypatch):
     fake = FakeSupabase()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
-    res = client.post("/projects/evaluate?persist_graph=true", json={})
+    res = client.post("/projects/evaluate?persist_graph=true", json={"inputs": {"regime_tributario": "legado"}})
     assert res.status_code == 200
     body = res.json()
     assert body["project_id"] == PROJECT_ID
@@ -83,7 +83,7 @@ def test_persist_graph_full_flow(client, monkeypatch):
 def test_persist_graph_implies_persist(client, monkeypatch):
     fake = FakeSupabase()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
-    res = client.post("/projects/evaluate?persist_graph=true", json={"inputs": {"uf": "GO"}})
+    res = client.post("/projects/evaluate?persist_graph=true", json={"inputs": {"uf": "GO", "regime_tributario": "legado"}})
     assert res.status_code == 200
     assert "projects" in _tables(fake.calls)
 
@@ -91,7 +91,7 @@ def test_persist_graph_implies_persist(client, monkeypatch):
 def test_persist_alone_does_not_write_graph(client, monkeypatch):
     fake = FakeSupabase()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
-    res = client.post("/projects/evaluate?persist=true", json={})
+    res = client.post("/projects/evaluate?persist=true", json={"inputs": {"regime_tributario": "legado"}})
     assert res.status_code == 200
     assert _tables(fake.calls) == ["projects"]
     assert "graph" not in res.json()
@@ -100,14 +100,14 @@ def test_persist_alone_does_not_write_graph(client, monkeypatch):
 def test_persist_graph_without_client_503(client, monkeypatch):
     monkeypatch.delenv("SUPABASE_KEY", raising=False)
     monkeypatch.setattr("src.db.get_client", lambda: None)
-    res = client.post("/projects/evaluate?persist_graph=true", json={})
+    res = client.post("/projects/evaluate?persist_graph=true", json={"inputs": {"regime_tributario": "legado"}})
     assert res.status_code == 503
 
 
 def test_persist_graph_failure_triggers_compensating_delete(client, monkeypatch):
     fake = FakeSupabase(fail_on_table="graph_edges")
     monkeypatch.setattr("src.db.get_client", lambda: fake)
-    res = client.post("/projects/evaluate?persist_graph=true", json={})
+    res = client.post("/projects/evaluate?persist_graph=true", json={"inputs": {"regime_tributario": "legado"}})
     assert res.status_code == 502
 
     deletes = [c for c in fake.calls if c[0] == "delete"]
