@@ -117,10 +117,21 @@ def _warm_opportunities_feed() -> None:
         logger.exception("feed warm-up falhou — snapshot estático segue servindo")
 
 
+def _manter_opportunities_feed() -> None:
+    """Aquece e confere de hora em hora: a base vencida se renova sem depender de visita."""
+    _warm_opportunities_feed()
+    while True:
+        time.sleep(60 * 60)
+        try:
+            opportunities.list_opportunities()
+        except Exception:
+            logger.exception("conferência do feed falhou — vale a base anterior")
+
+
 @asynccontextmanager
 async def _lifespan(app: FastAPI):
     aws_bedrock.assert_guardrail_policy()
-    threading.Thread(target=_warm_opportunities_feed, daemon=True).start()
+    threading.Thread(target=_manter_opportunities_feed, daemon=True).start()
     conab_referencias.iniciar_agendamento()
     yield
 

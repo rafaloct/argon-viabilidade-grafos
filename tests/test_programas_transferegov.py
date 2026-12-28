@@ -319,6 +319,52 @@ def test_base_vencida_continua_servindo_durante_a_coleta(monkeypatch, relogio):
         feed._coleta_lock.release()
 
 
+def test_base_vencida_nao_faz_ninguem_esperar(monkeypatch):
+    """Quem chega logo depois do vencimento recebe a base anterior na hora."""
+    feed.reset_oportunidades_cache()
+    liberar, coletas = threading.Event(), []
+
+    def _coleta(itens):
+        return {"transferegov": ("ok", itens, "2026-12-26T00:00:00+00:00")}
+
+    monkeypatch.setattr(feed, "_coletar_partes", lambda: _coleta([]))
+    assert [o["id"] for o in feed.get_opportunities([{"id": "A"}])] == ["A"]
+
+    def _lenta():
+        coletas.append(1)
+        assert liberar.wait(10)
+        return _coleta([{"id": "B", "nome": "Nova"}])
+
+    monkeypatch.setattr(feed, "_coletar_partes", _lenta)
+    feed._oportunidades_cache["expires_at"] = 0.0
+    try:
+        for _ in range(5):  # nenhuma visita trava, e só uma coleta corre
+            assert [o["id"] for o in feed.get_opportunities([{"id": "A"}])] == ["A"]
+        assert coletas == [1]
+    finally:
+        liberar.set()
+    assert feed._coleta_lock.acquire(timeout=10)  # espera a coleta terminar
+    feed._coleta_lock.release()
+    assert {o["id"] for o in feed.get_opportunities([{"id": "A"}])} == {"A", "B"}
+    assert coletas == [1]
+
+
+def test_recoleta_que_quebra_mantem_a_base_e_tenta_mais_tarde(monkeypatch, relogio):
+    _fontes(monkeypatch, [[ESPECIAL]], [[_lido(MUNICIPAL)]])
+    antes = _ids()
+
+    def _quebra():
+        raise RuntimeError("sintético")
+
+    monkeypatch.setattr(feed, "_coletar_partes", _quebra)
+    relogio[0] += feed._CACHE_TTL_S
+    assert _ids() == antes
+    assert feed._coleta_lock.acquire(timeout=10)
+    feed._coleta_lock.release()
+    assert feed._oportunidades_cache["expires_at"] == relogio[0] + feed._RELER_FALHA_S
+    assert _ids() == antes
+
+
 def test_coleta_que_quebra_solta_a_trava(monkeypatch):
     feed.reset_oportunidades_cache()
 
