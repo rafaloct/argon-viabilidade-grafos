@@ -7615,6 +7615,7 @@
     };
     let _agroPendente = null;   // pedido que espera a confirmação da pessoa
     let _agroVez = 0;           // descarta resposta de um pedido que já foi trocado
+    let _agroInicial = null;    // município e cultura do projeto, ao vir do processo
 
     async function _agroPedir(caminho) {
       const resp = await authFetch('/interno/agro/' + caminho);
@@ -7715,7 +7716,61 @@
             <input id="agroPlantio" type="date"></div>
           <div><button type="submit" class="btn btn-primary" style="width:100%;">Consultar</button></div>
         </form>`;
+      const ini = _agroInicial;
+      _agroInicial = null;
+      if (!ini || !municipios.some(m => m.nome === ini.municipio)) return;
+      document.getElementById('agroMunicipio').value = ini.municipio;
+      document.getElementById('agroCultura').value = String(ini.cultura);
+      agroConsultar();   // só lê o que está guardado; gastar continua pedindo o clique
     }
+
+    // Cultura zoneada do produto do projeto. A lista da Embrapa começa pelo nome
+    // da lavoura ("MILHO 2ª SAFRA"): vale a primeira palavra dela no produto.
+    function _agroCultura(produto, culturas) {
+      const norm = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const palavras = norm(produto).split(/[^a-z]+/);
+      const nomes = culturas.filter(c => palavras.includes(norm(c.nome).split(/[^a-z]+/)[0]));
+      return nomes.sort((a, b) => a.nome.length - b.nome.length)[0] || null;
+    }
+
+    function _agroAbrir(municipio, cultura) {
+      _agroInicial = { municipio, cultura };
+      switchTab('agro');
+    }
+
+    // Época de plantio dentro do processo. Nunca gasta consulta: mostra o que está
+    // guardado ou só o botão. Sem lavoura no produto, ou desligada, não aparece nada.
+    async function _agroNoProcesso(p) {
+      const inp = ((p.projeto || {}).mvps_inputs) || {};
+      if (!inp.produto_principal || !inp.municipio) return;
+      const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Araguaina' });
+      const mostrar = corpo => {
+        const alvo = document.getElementById('procAgro');
+        if (alvo && (_procAgroDe === p.id)) alvo.innerHTML = corpo;
+      };
+      _procAgroDe = p.id;
+      try {
+        const cultura = _agroCultura(inp.produto_principal, (await _agroPedir('culturas?somente_cache=true')).dados);
+        if (!cultura) return;
+        const botao = texto => html`<button type="button" class="btn btn-secondary" style="margin-top: 0.4rem;" onclick="_agroAbrir(${JSON.stringify(inp.municipio)}, ${JSON.stringify(cultura.id)})">${texto}</button>`;
+        const titulo = html`<div class="doc-section-title">Época de plantio: ${cultura.nome} em ${inp.municipio}</div>`;
+        try {
+          const q = new URLSearchParams({ municipio: inp.municipio, cultura_id: cultura.id, plantio: hoje, somente_cache: 'true' });
+          const r = await _agroPedir('zarc?' + q);
+          const riscos = r.plantio.riscos.map(x => x.menor_risco_pct).filter(x => x !== null);
+          const frase = !r.janelas.length ? 'A Embrapa não tem zoneamento desta cultura para este município.'
+            : r.plantio.sem_dado_para_a_safra ? 'Não há zoneamento publicado para a safra de hoje.'
+            : riscos.length ? `Plantando hoje, o menor risco publicado é ${Math.min(...riscos)}%. Depende do solo e do ciclo da planta.`
+            : 'Hoje está fora da época de plantio publicada, em todos os solos e ciclos.';
+          mostrar(html`<div class="proc-kv" style="margin: 0.6rem 0;">${rawHtml(titulo)}<div>${frase}</div>
+            <div class="mov-autor">Consultado em ${_agroQuando(r.consultado_em)}. ${r.fonte}.${r.desatualizado ? ' Resposta antiga: pode haver zoneamento mais novo.' : ''}</div>
+            ${rawHtml(botao('Ver todas as épocas'))}</div>`);
+        } catch (e) {
+          if (e.custo) mostrar(html`<div class="proc-kv" style="margin: 0.6rem 0;">${rawHtml(titulo)}<div>Ainda não consultada na Embrapa.</div>${rawHtml(botao('Ver época de plantio'))}</div>`);
+        }
+      } catch (e) { /* desligada ou sem acesso: o processo segue sem o bloco */ }
+    }
+    let _procAgroDe = null;     // processo aberto por último: resposta atrasada de outro não entra
 
     function _agroLimpar() {
       _agroPendente = null;
@@ -8029,6 +8084,7 @@
         ${rawHtml(prontidaoHtml)}
         ${rawHtml(acaoHtml)}
         <div id="proc-memorial"></div>
+        <div id="procAgro"></div>
         ${rawHtml(editForm)}
         ${rawHtml(despachoForm)}
         ${rawHtml(andamentoForm)}
@@ -8054,6 +8110,7 @@
         </div>
       </div>`;
       carregarDocSelect(p.project_id);
+      _agroNoProcesso(p);
     }
 
     // Preenche o select de vinculação na ordem do checklist do projeto
