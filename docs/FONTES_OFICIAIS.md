@@ -28,6 +28,9 @@ No GitHub, o workflow "Fontes oficiais ao vivo" roda isso no PR que muda um leit
 o arquivo lido como artefato por 14 dias e não grava nada. Fonte fora do ar vira aviso, não erro.
 Passada a validade do arquivo, a tela avisa que pode haver dado mais novo.
 
+`hidroweb` é a única que pede login: `ANA_HIDROWEB_IDENTIFICADOR` e `ANA_HIDROWEB_SENHA` no ambiente de quem
+roda o script. O workflow não tem a credencial e só avisa. O servidor não a usa.
+
 ## Acrescentar uma fonte
 
 Três arquivos novos: `scripts/fontes/<id>.py`, `src/fontes_oficiais/dados/<id>.json` e

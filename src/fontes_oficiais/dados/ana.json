@@ -1,0 +1,1687 @@
+{
+ "base": "Atlas Irrigação 2021",
+ "base_antiga": true,
+ "definicao": "Área irrigada estimada pela ANA para o Atlas Irrigação de 2021.",
+ "id": "ana",
+ "intermediario": "",
+ "licenca": "sem restrição de licença, segundo a ANA; crédito ANA",
+ "lido_em": "2026-12-28T14:33:13+00:00",
+ "limite": "É estimativa por município, não medida do seu imóvel. Não diz se há água disponível nem substitui a outorga.",
+ "motivo": "",
+ "municipios": {
+  "1700251": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1700301": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 21.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1700350": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 136.8
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 136.8
+   }
+  ],
+  "1700400": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1700707": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1701002": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1701051": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1701101": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 99.7
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 99.7
+   }
+  ],
+  "1701309": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1701903": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 7.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1702000": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 755.7
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 256.2
+   }
+  ],
+  "1702109": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 496.4
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 49.4
+   }
+  ],
+  "1702158": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1702208": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 115.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1702307": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1702406": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 13.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1702554": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1702703": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1702901": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 9.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703008": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 37.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703057": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703073": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 10.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703107": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703206": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703305": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703602": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703701": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 947.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 947.0
+   }
+  ],
+  "1703800": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 4.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703826": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 19.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703842": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 426.4
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 365.4
+   }
+  ],
+  "1703867": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 876.1
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 740.4
+   }
+  ],
+  "1703883": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703891": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 3.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1703909": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 66.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 66.0
+   }
+  ],
+  "1704105": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1704600": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1705102": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1705508": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 20.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1705557": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 11.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1705607": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1706001": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 9.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1706100": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 6341.9
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1706258": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 167.6
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1706506": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 29.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1707009": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 755.4
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 79.4
+   }
+  ],
+  "1707108": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1707207": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1707306": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 7092.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1707405": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 65.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1707553": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1707652": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 237.5
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 237.5
+   }
+  ],
+  "1707702": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 48.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1708205": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 26855.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1708254": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1708304": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1709005": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 209.1
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 205.1
+   }
+  ],
+  "1709302": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 374.2
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1709500": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 408.7
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 209.7
+   }
+  ],
+  "1709807": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 95.1
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 95.1
+   }
+  ],
+  "1710508": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1710706": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 17.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1710904": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1711100": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 34.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1711506": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 2.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1711803": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1711902": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 49021.1
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1711951": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1712009": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 156.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1712157": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1712405": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1712454": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 13.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1712504": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1712702": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 50.8
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 50.8
+   }
+  ],
+  "1712801": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1713205": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 368.7
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 67.7
+   }
+  ],
+  "1713304": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 51.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1713601": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 197.3
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 197.3
+   }
+  ],
+  "1713700": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1713809": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 48.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1713957": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1714203": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1714302": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 20.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1714880": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 132.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1715002": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1715101": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1715150": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1715259": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1715507": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1715705": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 141.8
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 138.8
+   }
+  ],
+  "1715754": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 36.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1716109": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 136.5
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 85.5
+   }
+  ],
+  "1716208": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 76.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1716307": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1716505": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 17373.5
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 4576.8
+   }
+  ],
+  "1716604": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 1396.2
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 906.9
+   }
+  ],
+  "1716653": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1716703": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1717008": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1717206": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1717503": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 21034.6
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 1300.1
+   }
+  ],
+  "1717800": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1717909": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 6.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718006": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718204": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 4132.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 1113.2
+   }
+  ],
+  "1718303": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718402": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718451": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718501": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718550": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 8.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718659": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 3.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718709": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 2195.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718758": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 220.9
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 202.9
+   }
+  ],
+  "1718808": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718840": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 320.8
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 320.8
+   }
+  ],
+  "1718865": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718881": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718899": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 6929.6
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1718907": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 124.2
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 124.2
+   }
+  ],
+  "1719004": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1720002": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1720101": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 52.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1720150": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1720200": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 40.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1720259": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 21.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1720309": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 8.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1720499": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 277.6
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 240.6
+   }
+  ],
+  "1720655": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 387.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 387.0
+   }
+  ],
+  "1720804": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 15.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1720853": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 309.4
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 309.4
+   }
+  ],
+  "1720903": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 17.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1720937": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1720978": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1721000": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 752.5
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 426.5
+   }
+  ],
+  "1721109": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 213.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 170.8
+   }
+  ],
+  "1721208": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 36.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1721257": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 1799.9
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1721307": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1722081": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 470.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ],
+  "1722107": [
+   {
+    "rotulo": "Área irrigada",
+    "unidade": "ha",
+    "valor": 0.0
+   },
+   {
+    "rotulo": "Por pivô central",
+    "unidade": "ha",
+    "valor": 0.0
+   }
+  ]
+ },
+ "nome": "ANA",
+ "pagina": "https://dadosabertos.ana.gov.br/datasets/78603a9cf4514c8c84ebf620ec5cbf84_0",
+ "situacao": "lida",
+ "titulo": "Área irrigada",
+ "validade_dias": 365,
+ "vazio": "Sem área irrigada deste município na base da ANA."
+}

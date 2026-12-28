@@ -69,6 +69,7 @@ from src import (
     numparse,
     opportunities,
     opportunities_feed,
+    oportunidades_copia,
     plain_language,
     precos_base_to as precos_base_to_lib,
     presentations,
@@ -118,10 +119,15 @@ def _warm_opportunities_feed() -> None:
 
 
 def _manter_opportunities_feed() -> None:
-    """Aquece e confere de hora em hora: a base vencida se renova sem depender de visita."""
+    """Aquece e confere de hora em hora: a base vencida se renova sem depender de visita.
+
+    Também apaga do disco a cópia fora do prazo, mesmo que as fontes não respondam.
+    """
+    oportunidades_copia.apagar_vencidas()
     _warm_opportunities_feed()
     while True:
         time.sleep(60 * 60)
+        oportunidades_copia.apagar_vencidas()
         try:
             opportunities.list_opportunities()
         except Exception:

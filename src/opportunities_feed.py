@@ -53,7 +53,7 @@ from urllib.parse import urlencode
 
 import httpx
 
-from src import datas
+from src import datas, oportunidades_copia
 
 logger = logging.getLogger("desenvolveto")
 
@@ -143,6 +143,7 @@ _oportunidades_cache: dict = {
 }
 _releitura_lock = threading.Lock()  # uma releitura por vez
 _coleta_lock = threading.Lock()  # uma coleta completa por vez
+_copia_pendente = True  # a cópia em disco só vale na primeira coleta do processo
 
 # Cache lazy de execução por plano de ação: id_plano_acao ->
 # {"expires_at": float, "payload": dict}. Separado de _oportunidades_cache
@@ -1535,6 +1536,8 @@ def _merge_opportunities(static_base: list[dict], live_items: list[dict]) -> lis
 
 def reset_oportunidades_cache() -> None:
     """Limpa o cache do feed (testes / refresh forçado via endpoint)."""
+    global _copia_pendente
+    _copia_pendente = False  # quem pede atualização quer a fonte, não a cópia
     _oportunidades_cache.update(
         {
             "expires_at": 0.0,
@@ -1584,13 +1587,16 @@ def _coletar_fonte(origem: str) -> tuple[str, list[dict], str]:
     return ("ok" if raw is not None else "falha"), itens, ts
 
 
+_FONTES = ("transferegov", "portal_transparencia", "doe_to", "transferegov_programas")
+
+
 def _coletar_partes() -> dict:
     # Programas é a fonte lenta: corre junto com as outras para não somar tempo.
     with ThreadPoolExecutor(max_workers=1) as pool:
         programas = pool.submit(_coletar_fonte, "transferegov_programas")
         partes = {
             origem: _coletar_fonte(origem)
-            for origem in ("transferegov", "portal_transparencia", "doe_to")
+            for origem in _FONTES[:3]
         }
         partes["transferegov_programas"] = programas.result()
     return partes
@@ -1651,6 +1657,7 @@ def _reler_falhas(static_base: list[dict]) -> None:
         # Falhou de novo: mantém o que já estava guardado daquela fonte.
         boas = {o: lida for o, lida in relidas.items() if lida[0] == "ok"}
         _guardar({**partes, **boas}, static_base, time.monotonic())
+        oportunidades_copia.gravar(_oportunidades_cache["partes"])
     finally:
         _releitura_lock.release()
 
@@ -1680,6 +1687,24 @@ def _coletar_tudo(static_base: list[dict], now: float) -> None:
         }
     _guardar(partes, static_base, now)
     c["expires_at"] = now + _CACHE_TTL_S
+    oportunidades_copia.gravar(partes)
+
+
+def _usar_copia(static_base: list[dict], now: float) -> bool:
+    """Começa pela cópia em disco. Fonte sem cópia conta como falha e é relida logo."""
+    global _copia_pendente
+    if not _copia_pendente:
+        return False
+    _copia_pendente = False
+    lidas = oportunidades_copia.ler()
+    if not lidas:
+        return False
+    ts = _agora_iso()
+    _guardar({o: lidas.get(o, ("falha", [], ts)) for o in _FONTES}, static_base, now)
+    idade = max(datetime.now(timezone.utc) - datetime.fromisoformat(p[2]) for p in lidas.values())
+    _oportunidades_cache["expires_at"] = now + max(0.0, _CACHE_TTL_S - idade.total_seconds())
+    _oportunidades_cache["reler_em"] = now
+    return True
 
 
 def _recoletar(static_base: list[dict], now: float) -> None:
@@ -1705,7 +1730,7 @@ def get_opportunities(static_base: list[dict]) -> list[dict]:
     if c["base"] is None:
         # Primeira coleta: quem chega espera por ela.
         with _coleta_lock:
-            if c["base"] is None:
+            if c["base"] is None and not _usar_copia(static_base, now):
                 _coletar_tudo(static_base, now)
     elif now >= c["expires_at"]:
         # Base vencida: ninguém espera. Uma coleta por vez, em segundo plano;
@@ -1734,4 +1759,5 @@ def get_feed_status() -> dict:
     if n:
         prog = fontes["transferegov_programas"]
         fontes["transferegov_programas"] = {**prog, "itens": prog["itens"] - n}
-    return {"fonte": c["fonte"], "live": c["live"] - n, "fontes": fontes}
+    return {"fonte": c["fonte"], "live": c["live"] - n, "fontes": fontes,
+            "copia_em_disco": oportunidades_copia.situacao()}
