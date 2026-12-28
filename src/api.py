@@ -72,6 +72,7 @@ from src import (
     oportunidades_copia,
     plain_language,
     precos_base_to as precos_base_to_lib,
+    premissas,
     presentations,
     presets_to as presets_to_lib,
     processos,
@@ -925,6 +926,8 @@ def _com_avisos(body: EvaluateRequest, inp: MinimumViableProjectInputs, result: 
         **result,
         "missing_human_nodes": detect_missing_human_inputs(
             body.inputs if isinstance(body.inputs, dict) else dataclasses.asdict(inp)),
+        # O que o cálculo usou sem a pessoa informar, e como o VPL é feito.
+        "transparencia": premissas.bloco(result, inp, body.inputs if isinstance(body.inputs, dict) else None),
     }
     return result
 

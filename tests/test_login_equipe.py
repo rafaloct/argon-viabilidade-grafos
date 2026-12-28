@@ -48,7 +48,7 @@ const confirm = m => { log.perguntas.push(m); return responde; }, fmtBRL = v => 
 const log = {puts: [], perguntas: [], urls: [], tokens: [], abas: [], tecnico: false, foco: null, saiu: false, alertas: []};
 let graphDataCache, lastEvaluatedResult, activeProjectId = null, sessao = SESSAO;
 const els = {}, el = id => els[id] = els[id] || {id, style: {}, focus() { log.foco = id; }, scrollIntoView() {}};
-const document = {getElementById: el};
+const document = {getElementById: el, querySelectorAll: () => []};
 const location = {hash: HASH};
 const alert = m => log.alertas.push(m), getSimulatorInputs = () => ({...campos});
 const _auth = () => sessao, _authClear = () => { sessao = null; log.saiu = true; };
@@ -64,14 +64,14 @@ const fetchJsonWithRetry = async (u, o) => {
 };
 """
 
-_AVISO = "let _inputsSalvos = null, _inputsCalculados = null, _projetoSalvo = null, campos = {preco: 1};\n"
+_AVISO = "let _vezCalculo = 0, _inputsSalvos = null, _inputsCalculados = null, _projetoSalvo = null, campos = {preco: 1};\n"
 
 
 def _abre_pagina(hash_="", depois="", sessao=None, recusa=None):
     pagina = _PAGINA.replace("HASH", json.dumps(hash_)).replace(
         "SESSAO", json.dumps(sessao)).replace("RECUSA", json.dumps(recusa))
     return _roda_js(
-        pagina + _AVISO + _funcao("_estadoSalvar") + _funcao("salvarProjeto") + _funcao("atualizarProjeto") + _funcao("evaluateProject") + _funcao("abrirGestao")
+        pagina + _AVISO + _funcao("_estadoSalvar") + _funcao("salvarProjeto") + _funcao("atualizarProjeto") + _funcao("_recusaNumeroIlegivel") + _funcao("evaluateProject") + _funcao("abrirGestao")
         + f"(async () => {{ {_abertura()}\n await new Promise(r => setTimeout(r, 0)); {depois} "
         "console.log(JSON.stringify({...log, projeto: activeProjectId, "
         "estado: el('salvarEstado').textContent, mostra: el('salvarBtn').style.display, botao: el('salvarBtn').textContent, travado: el('salvarBtn').disabled, "
@@ -239,3 +239,34 @@ def test_restaurar_usa_o_projeto_da_propria_lista():
 def test_restaurar_recusado_avisa_e_libera_o_botao():
     r = _restaura_js("true", "'já foi despachado'")
     assert r["ativo"] == "p1" and r["travado"] is False and "já foi despachado" in r["alertas"][0]
+
+
+def test_resposta_atrasada_nao_cobre_a_do_calculo_novo():
+    """O cálculo da abertura pode responder depois do que a pessoa pediu."""
+    r = _roda_js(
+        _PAGINA.replace("HASH", '""').replace("SESSAO", "null").replace("RECUSA", "null").replace(
+            "const fetchJsonWithRetry = async", "const naoUsado = async")
+        + _AVISO + _funcao("_estadoSalvar") + _funcao("_recusaNumeroIlegivel") + """
+        const solta = [];
+        const fetchJsonWithRetry = (u, o) => new Promise(r => solta.push(() => r({pedido: JSON.parse(o.body).inputs.preco})));
+        """ + _funcao("evaluateProject") + """
+        (async () => {
+          const velho = evaluateProject(); campos.preco = 2; const novo = evaluateProject();
+          solta[1](); await novo; solta[0](); await velho;
+          console.log(JSON.stringify(lastEvaluatedResult));
+        })();""")
+    assert r == {"pedido": 2}
+
+
+def test_abertura_nao_troca_o_percentual_ja_digitado():
+    def pct(valor, abertura):
+        return _roda_js("""
+        const caixa = {classList: {add() {}, remove() {}}}, campo = {value: VALOR, defaultValue: '80'};
+        const document = {getElementById: id => id === 'pctFinanciamento' ? campo : id === 'trilhaMunicipio' ? {value: 'Palmas'} : caixa};
+        const html = () => '', rawHtml = x => x; let trilhaMunProfile;
+        const fetch = async () => ({ok: true}), parseJsonResponse = async () => ({municipio: {prioritario_fno: false}, oportunidades: []});
+        """.replace("VALOR", json.dumps(valor)) + _funcao("onTrilhaMunicipioChange")
+                        + f"onTrilhaMunicipioChange({json.dumps(abertura)}).then(() => console.log(JSON.stringify(campo.value)));")
+    assert pct("100", True) == "100"
+    # Trocar o município depois continua aplicando o teto dele.
+    assert pct("100", False) == 80 and pct("80", True) == 80

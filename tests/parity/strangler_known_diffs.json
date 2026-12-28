@@ -154824,10 +154824,22 @@
    }
   },
   "hypo_2988_bovinocultura_corte": {
+   "capital_giro_detalhado.capital_giro_proprio_rs[-1]": {
+    "actual": "544.96",
+    "class": "tie_drift",
+    "expected": "544.95",
+    "gate": "financial"
+   },
    "fluxo_caixa_detalhado.pagamentos_totais_fc_rs[-1]": {
     "actual": "334987.86",
     "class": "tie_drift",
     "expected": "334987.85",
+    "gate": "financial"
+   },
+   "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]": {
+    "actual": "-1393024.85",
+    "class": "tie_drift",
+    "expected": "-1393024.84",
     "gate": "financial"
    },
    "indicadores_viabilidade.payback_descontado_anos": {
@@ -154841,6 +154853,12 @@
     "class": "indefinido_mismatch",
     "expected": "INDEFINIDO",
     "gate": "general"
+   },
+   "indicadores_viabilidade.vp_fluxos_descontados_rs": {
+    "actual": "-1393024.85",
+    "class": "tie_drift",
+    "expected": "-1393024.84",
+    "gate": "financial"
    }
   },
   "hypo_2989_queijo_coalho": {

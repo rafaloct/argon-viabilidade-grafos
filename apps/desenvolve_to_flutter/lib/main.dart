@@ -5,12 +5,13 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'analises/banco.dart' show situacaoPreProtocolo;
 import 'analises/blocos_view.dart';
 import 'analises/cadeias.dart';
 import 'analises/formato.dart';
 import 'analises/formulario_view.dart';
 import 'analises/insumos.dart';
-import 'analises/leitura.dart' show Paragrafo, Tom;
+import 'analises/leitura.dart' show Paragrafo, Tom, tirTexto, tmaPct;
 import 'analises/memorial.dart';
 import 'analises/motor.dart';
 import 'analises/navegador.dart';
@@ -549,6 +550,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
 
   Widget _premissas(bool estreito) {
     final padroes = _formulario.zerosTrocadosPeloPadrao();
+    final doExemplo = iguaisAoExemplo(_formulario.insumos());
     return CartaoTrilha(
       titulo: 'Quais são os números do projeto?',
       apoio:
@@ -569,7 +571,10 @@ class _TrilhaPageState extends State<TrilhaPage> {
             TextSpan(
               children: [
                 TextSpan(
-                  text: 'Exemplo SINTÉTICO. ',
+                  text: doExemplo.isEmpty
+                      ? 'Modelo da lista é exemplo SINTÉTICO. '
+                      : 'Exemplo SINTÉTICO. Ainda são do exemplo, e não do '
+                            'seu projeto: ${doExemplo.join(', ')}. ',
                   style: sans(
                     14,
                     cor: Cerrado.textoSuave,
@@ -641,7 +646,12 @@ class _TrilhaPageState extends State<TrilhaPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Prévia do VPL a 12% ao ano', style: rotulo()),
+          Text(
+            tmaPct(r) == null
+                ? 'Prévia do VPL'
+                : 'Prévia do VPL a ${dec(tmaPct(r), 0)}% ao ano',
+            style: rotulo(),
+          ),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -656,7 +666,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
             runSpacing: 8,
             children: [
               dado('Crédito', brl(uf['financiamento_fomento_rs'])),
-              dado('TIR', pct(ind['tir_interna_6_anos_pct'] ?? 0, 1)),
+              dado('TIR', tirTexto(ind)),
               dado('ICSD', icsd == 0 ? '—' : '${dec(icsd)}x'),
             ],
           ),
@@ -714,6 +724,17 @@ class _TrilhaPageState extends State<TrilhaPage> {
           ),
           const SizedBox(height: 12),
         ],
+        // Fora do texto com hash: a situação muda com os documentos juntados.
+        Carregando(
+          key: ValueKey((c, 'situacao')),
+          pedir: () => c.pedidos.putIfAbsent(
+            '/projects/credit-review',
+            () => _motor.calcular('/projects/credit-review', c.insumos),
+          ),
+          esquecer: () => c.pedidos.remove('/projects/credit-review'),
+          aguarde: 'Conferindo a situação pré-protocolo…',
+          construir: (d) => BlocosView([situacaoPreProtocolo(d)]),
+        ),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

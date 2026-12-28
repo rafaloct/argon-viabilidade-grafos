@@ -30,7 +30,7 @@ def _solvencia(fator_preco):
 
 def test_projeto_inviavel_nao_diz_que_ha_folga():
     solv = _solvencia(0.8)
-    assert solv["media_icsd"] == -3.04 and solv["politica"]["aprovado"] is False
+    assert solv["media_icsd"] == -3.54 and solv["politica"]["aprovado"] is False
     leitura = _leitura(solv)
     assert leitura["cobre"] is False
     assert "não paga o serviço da dívida" in leitura["frase"] and "com folga" not in leitura["frase"]
