@@ -7,13 +7,13 @@ changelog:
       - wontfix
       - epico
   categories:
-    - title: "🔒 Segurança"
+    - title: "Segurança"
       labels: [seguranca]
-    - title: "✨ Funcionalidades"
+    - title: "Funcionalidades"
       labels: [enhancement, retencao, monetizacao, maturacao]
-    - title: "🐛 Correções"
+    - title: "Correções"
       labels: [bug]
-    - title: "📚 Documentação"
+    - title: "Documentação"
       labels: [documentation]
     - title: "Outras mudanças"
       labels: ["*"]
