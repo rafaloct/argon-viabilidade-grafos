@@ -2013,7 +2013,8 @@ class _RadarPageState extends State<RadarPage> {
             ),
             _pedir(
               '$rota/credito-rural',
-              CreditoRuralView.new,
+              (d) =>
+                  CreditoRuralView(d, vocacao: texto(m['vocacao_principal'])),
               'Crédito rural',
             ),
             // Fonte prioritária. Desligada, em falha ou sem dado, não ocupa a tela.
