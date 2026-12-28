@@ -43,7 +43,9 @@ def auth_ok():
     for role in auth.ROLE_LEVEL:
         api.app.dependency_overrides[auth.require_role(role)] = lambda ctx=ctx: ctx
     api.app.dependency_overrides[api._operador_se_grava] = lambda: None
+    api.app.dependency_overrides[api._operador_se_salva] = lambda: ctx
     yield ctx
     api.app.dependency_overrides.pop(api._operador_se_grava, None)
+    api.app.dependency_overrides.pop(api._operador_se_salva, None)
     for role in auth.ROLE_LEVEL:
         api.app.dependency_overrides.pop(auth.require_role(role), None)
