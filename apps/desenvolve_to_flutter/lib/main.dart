@@ -138,6 +138,9 @@ class _TrilhaPageState extends State<TrilhaPage> {
   /// Passo ativo do trilho (0 = Dados, 1 = Análises, 2 = Memorial com hash).
   int _passoAtivo = 0;
 
+  /// A página está indo para um passo tocado; a rolagem não muda o destaque.
+  bool _rolandoSozinho = false;
+
   /// As premissas mudaram depois do último cálculo.
   bool _desatualizado = false;
   Timer? _espera;
@@ -241,15 +244,38 @@ class _TrilhaPageState extends State<TrilhaPage> {
   }
 
   void _rolarPara(GlobalKey chave) =>
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         final alvo = chave.currentContext;
-        if (alvo != null) {
-          Scrollable.ensureVisible(
-            alvo,
-            duration: const Duration(milliseconds: 250),
-          );
-        }
+        if (alvo == null) return;
+        _rolandoSozinho = true;
+        await Scrollable.ensureVisible(
+          alvo,
+          duration: const Duration(milliseconds: 250),
+        );
+        _rolandoSozinho = false;
       });
+
+  /// O destaque do trilho acompanha a seção que a pessoa está lendo.
+  bool _aoRolar(ScrollUpdateNotification n) {
+    // Premissa mudada: o passo é "Dados" até calcular de novo.
+    if (n.depth != 0 || _rolandoSozinho || _calculo == null || _desatualizado) {
+      return false;
+    }
+    // Linha de leitura: um pouco abaixo do trilho fixo.
+    final linha = n.metrics.viewportDimension * .35;
+    var passo = 0;
+    for (final (i, chave) in [_resultadoKey, _memorialKey].indexed) {
+      final caixa = chave.currentContext?.findRenderObject();
+      if (caixa is RenderBox &&
+          caixa.attached &&
+          caixa.localToGlobal(Offset.zero).dy <= linha) {
+        passo = i + 1;
+      }
+    }
+    if (n.metrics.extentAfter < 1 && n.metrics.extentBefore > 0) passo = 2;
+    if (passo != _passoAtivo) setState(() => _passoAtivo = passo);
+    return false;
+  }
 
   void _mostrarResultado() => _rolarPara(_resultadoKey);
 
@@ -281,67 +307,58 @@ class _TrilhaPageState extends State<TrilhaPage> {
   @override
   Widget build(BuildContext context) {
     // Mesmo ponto de quebra da interface anterior (560 px).
-    final largura = MediaQuery.sizeOf(context).width;
+    final Size(width: largura, height: altura) = MediaQuery.sizeOf(context);
     final estreito = largura <= 560;
+    final margem = estreito ? 8.0 : 20.0;
+    // Largura toda para o fundo; conteúdo de até 1200 px no centro.
+    Widget centro(Widget filho) => Align(
+      alignment: Alignment.topCenter,
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: filho,
+      ),
+    );
+    final trilho = ColoredBox(
+      color: Cerrado.ceu,
+      child: centro(
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: estreito ? 16 : 20,
+            vertical: 8,
+          ),
+          child: _passos(),
+        ),
+      ),
+    );
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              // Ocupa a largura toda: sem isto, em tela maior que 1200 px a
-              // página fica encostada à esquerda.
-              const SizedBox(width: double.infinity),
-              _abertura(estreito: estreito, emLinha: largura >= 860),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1200),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    estreito ? 8 : 20,
-                    estreito ? 24 : 40,
-                    estreito ? 8 : 20,
-                    64,
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: _aoRolar,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: centro(
+                  Padding(
+                    padding: EdgeInsets.only(bottom: estreito ? 16 : 32),
+                    child: _abertura(
+                      estreito: estreito,
+                      emLinha: largura >= 860,
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: estreito ? 8 : 0,
-                        ),
-                        child: _passos(),
-                      ),
-                      const SizedBox(height: 28),
-                      KeyedSubtree(
-                        key: _premissasKey,
-                        child: _premissas(estreito),
-                      ),
-                      if (_desatualizado && _calculo != null)
-                        const BlocosView([
-                          Paragrafo(
-                            'As análises abaixo ainda são do último cálculo. '
-                            'Toque em “Calcular viabilidade” para atualizar.',
-                            titulo: 'Você mudou as premissas',
-                            tom: Tom.atencao,
-                          ),
-                        ]),
-                      KeyedSubtree(
-                        key: _resultadoKey,
-                        child: PainelAnalises(
-                          motor: _motor,
-                          aoRadar: widget.aoRadar,
-                          calculo: _calculo,
-                          aoCalcular: () => _calcular(rolar: false),
-                          aoAplicar: _aplicarCenario,
-                          estreito: estreito,
-                        ),
-                      ),
-                      if (_calculo case final c?)
-                        KeyedSubtree(
-                          key: _memorialKey,
-                          child: _memorial(c, estreito),
-                        ),
-                      _rodape(),
-                    ],
+                ),
+              ),
+              // Em tela baixa (celular deitado) o trilho rola com a página,
+              // para não tirar espaço do formulário.
+              if (altura >= 480)
+                PinnedHeaderSliver(child: trilho)
+              else
+                SliverToBoxAdapter(child: trilho),
+              SliverToBoxAdapter(
+                child: centro(
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(margem, 20, margem, 64),
+                    child: _conteudo(estreito),
                   ),
                 ),
               ),
@@ -351,6 +368,36 @@ class _TrilhaPageState extends State<TrilhaPage> {
       ),
     );
   }
+
+  Widget _conteudo(bool estreito) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      KeyedSubtree(key: _premissasKey, child: _premissas(estreito)),
+      if (_desatualizado && _calculo != null)
+        const BlocosView([
+          Paragrafo(
+            'As análises abaixo ainda são do último cálculo. '
+            'Toque em “Calcular viabilidade” para atualizar.',
+            titulo: 'Você mudou as premissas',
+            tom: Tom.atencao,
+          ),
+        ]),
+      KeyedSubtree(
+        key: _resultadoKey,
+        child: PainelAnalises(
+          motor: _motor,
+          aoRadar: widget.aoRadar,
+          calculo: _calculo,
+          aoCalcular: () => _calcular(rolar: false),
+          aoAplicar: _aplicarCenario,
+          estreito: estreito,
+        ),
+      ),
+      if (_calculo case final c?)
+        KeyedSubtree(key: _memorialKey, child: _memorial(c, estreito)),
+      _rodape(),
+    ],
+  );
 
   /// Marca, caminho para o Radar e a equipe, chamada e prévia do motor.
   Widget _abertura({required bool estreito, required bool emLinha}) {
