@@ -192,7 +192,7 @@ def test_xlsx_usos_fontes_split_real_fno():
 
 
 def test_xlsx_parecer_condicional_vpl_negativo():
-    """Parecer deve ser 'COM RESSALVAS' quando VPL < 0 e sem emoji (auditoria M44)."""
+    """VPL < 0 é dito como tal, sem emoji e sem parecer que não é nosso (auditoria M44)."""
     inp = MinimumViableProjectInputs(
         razao_social="Teste Inviável", municipio="Palmas",
         obras_civis_total_rs=900000.0, maquinas_equipamentos_total_rs=800000.0,
@@ -209,8 +209,9 @@ def test_xlsx_parecer_condicional_vpl_negativo():
             for r in range(1, 60) for c in range(1, 8)
             if ws.cell(row=r, column=c).value
         ]
-        parecer = " ".join(t for t in textos if "PARECER" in t)
-        assert "RESSALVAS" in parecer
+        parecer = " ".join(textos)
+        assert "abaixo do ponto de corte para viabilidade" in parecer and "NEGATIVO" in textos
+        assert "NÃO É PARECER DO BANCO" in parecer
         assert "✅" not in parecer and "FAVORÁVEL" not in parecer
 
 

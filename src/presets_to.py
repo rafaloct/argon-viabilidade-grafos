@@ -654,7 +654,7 @@ PRESETS_TO: List[Dict[str, Any]] = [
     {
         "id": "energia_solar_rural",
         "nome": "Integradora de Energia Solar Rural",
-        "produto_principal": "Sistema fotovoltaico instalado (kWp)",
+        "produto_principal": "Sistema fotovoltaico instalado (Wp)",
         "subproduto_nome": "Serviços de O&M",
         "vocacao": "Transição energética — GD fotovoltaica para o campo",
         "municipios_tipicos": ["Palmas", "Gurupi", "Araguaína"],
@@ -665,8 +665,8 @@ PRESETS_TO: List[Dict[str, Any]] = [
             "municipio": "Gurupi",
             "uf": "TO",
             "setor": "SERVICOS",
-            "produto_principal": "Sistema fotovoltaico instalado (kWp)",
-            "capacidade_instalada_anual_kg": 800_000.0,  # ~800 kWp/ano (~65 kWp/mês)
+            "produto_principal": "Sistema fotovoltaico instalado (Wp)",
+            "capacidade_instalada_anual_kg": 800_000.0,  # em Wp, como o preço: ~800 kWp/ano (~65 kWp/mês)
             "preco_venda_principal_kg": 3.80,  # R$/Wp instalado, chave na mão (rural interior)
             "subproduto_nome": "Serviços de O&M",
             "preco_venda_subproduto_kg": 0.0,
