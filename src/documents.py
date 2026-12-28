@@ -1267,21 +1267,43 @@ _DRE_ROWS = [
     ("receita_bruta_rs", "Receita Operacional Bruta (ROB)"),
     ("deducoes_tributarias_rs", "(-) Deduções tributárias sobre vendas"),
     ("receita_liquida_rs", "Receita Operacional Líquida (ROL)"),
-    ("custo_produtos_vendidos_rs", "(-) Custo dos Produtos Vendidos (CPV)"),
+    ("custo_produtos_vendidos_rs", "(-) Custo dos Produtos Vendidos (CPV, com depreciação)"),
     ("lucro_bruto_rs", "Lucro Bruto"),
-    ("despesas_operacionais_rs", "(-) Despesas operacionais"),
-    ("ebitda_lajida_rs", "EBITDA / LAJIDA"),
-    ("depreciacao_fiscal_rs", "(-) Depreciação fiscal"),
-    ("juros_financiamento_fno_rs", "(-) Juros do financiamento"),
+    ("despesas_operacionais_rs", "(-) Despesas operacionais e financeiras (com juros)"),
+    ("lucro_operacional_liquido_rs", "Lucro Operacional Líquido"),
     ("csll_rs", "(-) CSLL"),
     ("irpj_rs", "(-) IRPJ"),
     ("lucro_liquido_rs", "Lucro Líquido do exercício"),
 ]
 
+# Já estão dentro das linhas da DRE: listá-las como desconto contaria duas vezes.
+_TITULO_CONFERENCIA = "Para conferência (já incluído acima)"
+_DRE_CONFERENCIA = [
+    ("depreciacao_fiscal_rs", "Depreciação fiscal (já no CPV)"),
+    ("juros_financiamento_fno_rs", "Juros do financiamento (já nas despesas)"),
+    ("ebit_lajir_rs", "EBIT / LAJIR"),
+    ("ebitda_lajida_real_rs", "EBITDA / LAJIDA (EBIT + depreciação)"),
+]
+
+
+def _dre_completa(result: Dict[str, Any]) -> Dict[str, Any]:
+    """``dre_detalhada`` com as séries que projetos salvos antes de 27/12/2026 não
+    têm. Neles, ``ebitda_lajida_rs`` já era o EBIT (o CPV inclui a depreciação)."""
+    dre = dict(result.get("dre_detalhada") or {})
+
+    def soma(a: str, b: str, sinal: int) -> List[float]:
+        return [round((x or 0.0) + sinal * (y or 0.0), 2) for x, y in zip(dre.get(a) or [], dre.get(b) or [])]
+
+    if dre:
+        dre.setdefault("lucro_operacional_liquido_rs", soma("lucro_bruto_rs", "despesas_operacionais_rs", -1))
+        dre.setdefault("ebit_lajir_rs", dre.get("ebitda_lajida_rs") or [])
+        dre.setdefault("ebitda_lajida_real_rs", soma("ebit_lajir_rs", "depreciacao_fiscal_rs", 1))
+    return dre
+
 
 def _dre_html(result: Dict[str, Any], inp: Any) -> str:
-    """DRE gerencial ano a ano (12 linhas — dre_detalhada do motor)."""
-    dre = result.get("dre_detalhada") or {}
+    """DRE gerencial ano a ano (dre_detalhada do motor), com quadro de conferência."""
+    dre = _dre_completa(result)
     if not dre:
         return ""
     regime = (result.get("auditoria_grafo") or {}).get("regime_tributario_efetivo") or "—"
@@ -1297,8 +1319,14 @@ def _dre_html(result: Dict[str, Any], inp: Any) -> str:
     )
     n = max((len(v) for v in dre.values() if isinstance(v, list)), default=0)
     headers = ["DRE"] + [f"Ano {t + 1}" for t in range(n)]
-    rows = [[label] + [_brl(v) for v in (dre.get(key) or [])] for key, label in _DRE_ROWS]
-    return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1)))
+    num = set(range(1, n + 1))
+
+    def linhas(contas: List[tuple]) -> List[List[str]]:
+        return [[label] + [_brl(v) for v in (dre.get(key) or [])] for key, label in contas]
+
+    return (intro + _table(headers, linhas(_DRE_ROWS), numeric_cols=num)
+            + _table([_TITULO_CONFERENCIA] + headers[1:],
+                     linhas(_DRE_CONFERENCIA), numeric_cols=num))
 
 
 def _cronograma_divida_html(result: Dict[str, Any], inp: Any) -> str:
@@ -1332,7 +1360,7 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
     if not sol:
         return ""
     intro = _narrativa(
-        "A solvência do projeto é aferida pelo ICSD — razão entre o EBITDA deduzido do imposto de "
+        "A solvência do projeto é aferida pelo ICSD — razão entre o EBIT deduzido do imposto de "
         "renda pago e o serviço anual da dívida — e pelo DSCR sobre o CFADS, ambos confrontados "
         "com o piso mínimo exigido pela política de crédito do fundo constitucional."
     )
@@ -1343,7 +1371,7 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
 
     headers = ["Indicador"] + [f"Ano {t + 1}" for t in range(n)] + ["Média"]
     rows = [
-        ["ICSD = (EBITDA − IR pago) / serviço da dívida"]
+        ["ICSD = (EBIT − IR pago) / serviço da dívida"]
         + [_idx(v) for v in (sol.get("icsd_ano_a_ano") or [])]
         + [_idx(sol.get("media_icsd"))],
     ]
@@ -1399,7 +1427,7 @@ def _solvencia_html(result: Dict[str, Any]) -> str:
                 _veredito_consolidado(result, pol),
             ])
     rows_pol.extend([
-        ["Margem EBITDA média sobre a ROB", _pct(sol.get("margem_ebitda_media_pct"))],
+        ["Margem EBIT média sobre a ROB", _pct(sol.get("margem_ebitda_media_pct"))],
         ["Margem líquida média sobre a ROB", _pct(sol.get("margem_liquida_media_pct"))],
         ["Resíduo da invariante Usos = Fontes", _brl(sol.get("invariante_usos_fontes_residuo_rs"))],
     ])
@@ -3018,12 +3046,15 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                     lines.append(
                         f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (emb.get(key) or []))
                     )
-        dre = result.get("dre_detalhada") or {}
+        dre = _dre_completa(result)
         if dre:
             lines.append("")
             lines.append("== DRE - DEMONSTRATIVO DO RESULTADO ==")
             lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
-            for key, label in _DRE_ROWS:
+            for key, label in [*_DRE_ROWS, ("", _TITULO_CONFERENCIA), *_DRE_CONFERENCIA]:
+                if not key:
+                    lines.append(f"{label} | " + " | ".join([""] * n_years))
+                    continue
                 lines.append(
                     f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (dre.get(key) or []))
                 )
@@ -3127,7 +3158,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                     f"anos abaixo do piso: {', '.join(str(a) for a in anos_abaixo) if anos_abaixo else 'nenhum'} | "
                     f"{'aprovado' if ver_pol else 'em analise'} na politica interna"
                 )
-            lines.append(f"Margem EBITDA media: {_num(sol.get('margem_ebitda_media_pct'))}% | "
+            lines.append(f"Margem EBIT media: {_num(sol.get('margem_ebitda_media_pct'))}% | "
                          f"Margem liquida media: {_num(sol.get('margem_liquida_media_pct'))}%")
             lines.append(f"Residuo Usos = Fontes: R$ {_num(sol.get('invariante_usos_fontes_residuo_rs'))}")
             if sol.get("parecer_solvencia_comite"):

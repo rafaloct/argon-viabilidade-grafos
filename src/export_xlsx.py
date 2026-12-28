@@ -152,7 +152,7 @@ _R_PISO = 13      # Piso DSCR/ICSD da política interna (x)
 _R_TERC = 14      # Recursos de terceiros — capital de giro (R$)
 _R_HDR_ANOS = 16  # Cabeçalho "Série / Ano" → colunas B..: 1..N
 _R_SALDO = 17     # Saldo de caixa líquido anual
-_R_EBITDA = 18    # EBITDA / LAJIDA
+_R_EBITDA = 18    # EBIT / LAJIR (chave legada ebitda_lajida_rs)
 _R_IR = 19        # IR pago
 _R_SERV = 20      # Serviço total da dívida
 _R_VPL_REF = 23   # Referência motor: VPL
@@ -234,7 +234,7 @@ def _write_fast_sheets(wb, result: Dict[str, Any], inputs: Any) -> None:
         ws_in.cell(row=_R_HDR_ANOS, column=2 + i).value = i + 1
     for row, label, serie in [
         (_R_SALDO, "Saldo de caixa líquido anual (R$)", saldo),
-        (_R_EBITDA, "EBITDA / LAJIDA (R$)", ebitda),
+        (_R_EBITDA, "EBIT / LAJIR (R$)", ebitda),
         (_R_IR, "IR pago no exercício (R$)", ir_pago),
         (_R_SERV, "Serviço total da dívida (R$)", servico),
     ]:
@@ -305,7 +305,7 @@ def _write_fast_sheets(wb, result: Dict[str, Any], inputs: Any) -> None:
         # engine.py::fluxo_descontado.
         _w(4, 2 + i, f"={_IN}{col}{_R_SALDO}/(1+{_IN}$B${_R_TMA})^{col}$3")
         _w(5, 2 + i, f"={col}4" if i == 0 else f"={get_column_letter(1 + i)}5+{col}4")
-        # ICSD: (EBITDA − IR pago) / serviço da dívida, guardado por denominador
+        # ICSD: (EBIT − IR pago) / serviço da dívida, guardado por denominador
         # mínimo — espelha engine.py::icsd (None → texto vazio).
         _w(7, 2 + i,
            f"=IF({_IN}{col}{_R_SERV}>{_IN}$B${_R_SERV_MIN},"
@@ -1022,7 +1022,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     _apply_header_style(ws_solv["A1"], "ANÁLISE DE SOLVÊNCIA BANCÁRIA E COBERTURA DO SERVIÇO DA DÍVIDA", bg_color=COLOR_HEADER_BG, font_size=12)
     ws_solv.row_dimensions[1].height = 24
 
-    solv_headers = ["Ano", "Índice ICSD (x)", "Mínimo Exigido", "Margem EBITDA (%)", "Parecer do Comitê de Risco"]
+    solv_headers = ["Ano", "Índice ICSD (x)", "Mínimo Exigido", "Margem EBIT (%)", "Parecer do Comitê de Risco"]
     for col_i, h in enumerate(solv_headers, start=1):
         _apply_header_style(ws_solv.cell(row=3, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
     ws_solv.row_dimensions[3].height = 20
@@ -1763,7 +1763,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
 
         # Resumo anual da projeção mensal.
         pm_res = pm.get("resumo_anual") or []
-        res_headers = ["Ano", "ROB (R$)", "Deduções (R$)", "CPV (R$)", "EBITDA (R$)", "Juros pagos (R$)", "Amortização (R$)", "Fluxo de caixa (R$)"]
+        res_headers = ["Ano", "ROB (R$)", "Deduções (R$)", "CPV (R$)", "EBIT (R$)", "Juros pagos (R$)", "Amortização (R$)", "Fluxo de caixa (R$)"]
         for col_i, h in enumerate(res_headers, start=1):
             _apply_header_style(ws_pm.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
         start_res = curr_row
@@ -1782,7 +1782,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         curr_row += 1
 
         # Série mensal completa (t=1..N).
-        pm_headers = ["Mês", "Ano", "Fase dívida", "Ocupação (%)", "ROB (R$)", "EBITDA (R$)", "Juros pagos (R$)", "Amortização (R$)", "Saldo devedor (R$)", "Fluxo de caixa (R$)"]
+        pm_headers = ["Mês", "Ano", "Fase dívida", "Ocupação (%)", "ROB (R$)", "EBIT (R$)", "Juros pagos (R$)", "Amortização (R$)", "Saldo devedor (R$)", "Fluxo de caixa (R$)"]
         for col_i, h in enumerate(pm_headers, start=1):
             _apply_header_style(ws_pm.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
         ws_pm.row_dimensions[curr_row].height = 20

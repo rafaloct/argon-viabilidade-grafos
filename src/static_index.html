@@ -3545,16 +3545,17 @@
               <p>É o espelho contábil oficial que comprova se a fábrica realmente dá lucro ou prejuízo ano a ano. Não olha se o dinheiro já caiu na conta, mas sim se a produção vendeu mais do que custou para ser feita.</p>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
-                <p>Estrutura dedutiva em cascata: <strong>Receita Operacional Bruta (ROB)</strong> (-) Deduções Tributárias (ICMS/PIS/COFINS) (=) <strong>Receita Líquida (ROL)</strong> (-) <strong>Custo dos Produtos Vendidos (CPV)</strong> (=) <strong>Lucro Bruto</strong> (-) Despesas Operacionais e Comerciais (=) <strong>EBITDA / LAJIDA</strong> (-) Depreciação Fiscal dos Ativos (IN RFB 1.700) (-) Despesas Financeiras (Juros FNO) (-) CSLL e IRPJ (=) <strong>Lucro Líquido Final do Exercício</strong>.</p>
+                <p>Estrutura dedutiva em cascata: <strong>Receita Operacional Bruta (ROB)</strong> (-) Deduções Tributárias (ICMS/PIS/COFINS) (=) <strong>Receita Líquida (ROL)</strong> (-) <strong>Custo dos Produtos Vendidos (CPV)</strong> (=) <strong>Lucro Bruto</strong> (-) Despesas Operacionais e Financeiras (=) <strong>Lucro Operacional Líquido</strong> (-) CSLL e IRPJ (=) <strong>Lucro Líquido Final do Exercício</strong>.</p>
               </div>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que a análise de crédito costuma avaliar:</span>
-                <p>Verifica se o Lucro Líquido é positivo e crescente ao longo dos 6 anos e se a Margem EBITDA é forte o suficiente para absorver flutuações de preço da matéria-prima.</p>
+                <p>Verifica se o Lucro Líquido é positivo e crescente ao longo dos 6 anos e se a margem EBIT é forte o suficiente para absorver flutuações de preço da matéria-prima.</p>
+                <p>No quadro de conferência, o <strong>EBITDA</strong> é o <span title="O dinheiro que a operação gera por ano antes de pagar banco, imposto de renda e o desgaste das máquinas.">resultado antes do desgaste das máquinas</span>; o <strong>EBIT</strong> já desconta esse desgaste.</p>
               </div>
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-              <p style="font-size: var(--text-sm); color: var(--text-muted); margin: 0;">Projeção contábil e fiscal de 6 anos com apuração de Receita Líquida, CPV, EBITDA, Depreciação Fiscal (IN RFB 1.700) e Lucro Líquido:</p>
+              <p style="font-size: var(--text-sm); color: var(--text-muted); margin: 0;">Projeção contábil e fiscal de 6 anos com apuração de Receita Líquida, CPV, Lucro Operacional e Lucro Líquido. Depreciação, juros, EBIT e EBITDA ficam no quadro de conferência:</p>
             </div>
             <div id="statementViewDRE" style="overflow-x: auto;">
               <div class="dto-state">
@@ -3565,7 +3566,7 @@
                 </svg>
                 <div>
                   <div class="dto-state-title">DRE de 6 anos aguardando execução</div>
-                  <p class="dto-state-text">Clique em <strong>Recalcular Viabilidade</strong> para projetar receita, CPV, EBITDA, depreciação fiscal e lucro líquido.</p>
+                  <p class="dto-state-text">Clique em <strong>Recalcular Viabilidade</strong> para projetar receita, CPV, lucro operacional e lucro líquido.</p>
                 </div>
               </div>
             </div>
@@ -3677,7 +3678,7 @@
               <p>São as 4 perguntas de ouro que todo investidor e gerente de banco fazem: (1) O projeto cria riqueza real acima da poupança/Selic? (VPL); (2) Qual é a taxa de rentabilidade anual? (TIR); (3) Em quantos anos o dinheiro volta para o bolso? (Payback); e (4) A empresa gera caixa suficiente para honrar o financiamento com folga? (ICSD).</p>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
-                <p>O <strong>VPL</strong> desconta os fluxos livres de caixa a 12% a.a. e subtrai o investimento total inicial. A <strong>TIR</strong> calcula numericamente (Newton-Raphson) a taxa intrínseca de retorno. O <strong>Payback</strong> interpola o momento de recuperação do investimento. O <strong>ICSD</strong> mede a razão entre EBITDA e o serviço da dívida (amortização + juros).</p>
+                <p>O <strong>VPL</strong> desconta os fluxos livres de caixa a 12% a.a. e subtrai o investimento total inicial. A <strong>TIR</strong> calcula numericamente (Newton-Raphson) a taxa intrínseca de retorno. O <strong>Payback</strong> interpola o momento de recuperação do investimento. O <strong>ICSD</strong> mede a razão entre o EBIT menos o imposto de renda pago e o serviço da dívida (amortização + juros).</p>
               </div>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que a análise de crédito costuma avaliar:</span>
@@ -5369,21 +5370,28 @@
           { l: "(+) Receita Operacional Bruta (ROB)", v: dre.receita_bruta_rs, b: true, c: "#0B4F59" },
           { l: "(-) Deduções Tributárias (ICMS/PIS/COFINS)", v: dre.deducoes_tributarias_rs, b: false },
           { l: "(=) Receita Operacional Líquida (ROL)", v: dre.receita_liquida_rs, b: true },
-          { l: "(-) Custos dos Produtos Vendidos (CPV)", v: dre.custo_produtos_vendidos_rs, b: false },
+          { l: "(-) Custos dos Produtos Vendidos (CPV, com depreciação)", v: dre.custo_produtos_vendidos_rs, b: false },
           { l: "(=) Lucro Bruto Operacional", v: dre.lucro_bruto_rs, b: true, c: "#15523E" },
-          { l: "(-) Despesas Operacionais (Comerciais/ADM)", v: dre.despesas_operacionais_rs, b: false },
-          { l: "(=) EBITDA / LAJIDA (Geração de Caixa)", v: dre.ebitda_lajida_rs, b: true, c: "#0B4F59" },
-          { l: "(-) Depreciação Fiscal (IN RFB 1.700)", v: dre.depreciacao_fiscal_rs, b: false },
-          { l: "(-) Despesas Financeiras (Juros FNO)", v: dre.juros_financiamento_fno_rs, b: false },
+          { l: "(-) Despesas Operacionais e Financeiras (com juros)", v: dre.despesas_operacionais_rs, b: false },
+          { l: "(=) Lucro Operacional Líquido", v: dre.lucro_operacional_liquido_rs, b: true, c: "#0B4F59" },
           { l: "(-) CSLL", v: dre.csll_rs, b: false },
           { l: "(-) IRPJ", v: dre.irpj_rs, b: false },
           { l: "(=) Lucro Líquido do Exercício", v: dre.lucro_liquido_rs, b: true, c: "#15523E" },
+          { titulo: "Para conferência (já incluído acima)" },
+          { l: "Depreciação fiscal (já no CPV)", v: dre.depreciacao_fiscal_rs, b: false },
+          { l: "Juros do financiamento (já nas despesas)", v: dre.juros_financiamento_fno_rs, b: false },
+          { l: "EBIT / LAJIR", v: dre.ebit_lajir_rs, b: false },
+          { l: "EBITDA / LAJIDA (EBIT + depreciação)", v: dre.ebitda_lajida_real_rs, b: false },
         ];
         rows.forEach(r => {
+          if (r.titulo) {
+            h += html`<tr><th scope="colgroup" colspan="${dre.anos.length + 1}" style="text-align: left; padding: 0.9rem 0.5rem 0.4rem; color: var(--text);">${r.titulo}</th></tr>`;
+            return;
+          }
           const style = r.b ? `font-weight: 700; background: rgba(43,36,24,0.02); color: ${r.c || '#141E22'};` : 'color: var(--text-muted);';
           h += html`<tr style="border-bottom: 1px solid rgba(43,36,24,0.05); ${style}">
             <td style="text-align: left; padding: 0.4rem 0.5rem;">${r.l}</td>
-            ${rawHtml(r.v.map(val => html`<td style="padding: 0.4rem 0.5rem;">${fmtBRL(val)}</td>`).join(''))}
+            ${rawHtml((r.v || []).map(val => html`<td style="padding: 0.4rem 0.5rem;">${fmtBRL(val)}</td>`).join(''))}
           </tr>`;
         });
         h += html`</tbody></table>`;
@@ -5566,7 +5574,7 @@
               <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.3rem;">Mínimo política: ${fmtNum(pol && pol.piso_dscr ? pol.piso_dscr : 1.3)}x · BASA: ICSD ${fmtNum(solv.dscr_minimo_basa_equivalente || 1.43)}x</div>
             </div>
             <div class="kpi-card">
-              <div class="label" title="O dinheiro que a operação gera por ano antes de pagar banco, imposto de renda e o desgaste das máquinas."><span class="pl-term">Caixa gerado pela operação</span> (margem EBITDA)</div>
+              <div class="label" title="O que a operação deixa por ano antes de pagar banco e imposto de renda, já descontado o desgaste das máquinas."><span class="pl-term">Resultado da operação</span> (margem EBIT)</div>
               <div class="value blue">${solv.margem_ebitda_media_pct}%</div>
               <div style="font-size: var(--text-xs); color: var(--text-muted); margin-top: 0.3rem;">Geração operacional / vendas</div>
             </div>
@@ -5583,10 +5591,10 @@
           </div>
           <div id="exp-icsd-solv" class="explain-panel">
             <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> ICSD (Índice de Cobertura do Serviço da Dívida): O que significa?</div>
-            <p>É o termômetro de risco do banqueiro. Mede quantas vezes a geração operacional de caixa líquida da fábrica (EBITDA) é capaz de cobrir o boleto anual do financiamento bancário (Amortização do Principal + Juros FNO).</p>
+            <p>É o termômetro de risco do banqueiro. Mede quantas vezes o resultado da operação (EBIT), depois do imposto de renda, é capaz de cobrir o boleto anual do financiamento bancário (Amortização do Principal + Juros FNO).</p>
             <div class="explain-section">
               <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este valor:</span>
-              <p><code>ICSD = EBITDA / Serviço Anual da Dívida</code>. Se o ICSD for 1.0x, todo o caixa da empresa vai só para pagar o banco, sem sobrar nada. A política interna de crédito exige ICSD mínimo de ${fmtNum(pol && pol.piso_dscr ? pol.piso_dscr : 1.3)}x; a régua oficial do Check_up BASA limita o comprometimento da disponibilidade bruta a ${fmtNum(solv.comprometimento_basa_teto_pct || 70)}% no FNO (equivale a ICSD &ge; ${fmtNum(solv.dscr_minimo_basa_equivalente || 1.43)}x; no PRONAF o teto é 80%, ICSD &ge; 1,25x). Nosso projeto atinge média de <strong>${solv.media_icsd.toFixed(2)}x</strong> — um sinal forte de solvência na análise do banco (a decisão de crédito continua sendo do agente financeiro).</p>
+              <p><code>ICSD = (EBIT − IR pago) / Serviço Anual da Dívida</code>. Se o ICSD for 1.0x, todo o resultado da operação vai só para pagar o banco, sem sobrar nada. A política interna de crédito exige ICSD mínimo de ${fmtNum(pol && pol.piso_dscr ? pol.piso_dscr : 1.3)}x; a régua oficial do Check_up BASA limita o comprometimento da disponibilidade bruta a ${fmtNum(solv.comprometimento_basa_teto_pct || 70)}% no FNO (equivale a ICSD &ge; ${fmtNum(solv.dscr_minimo_basa_equivalente || 1.43)}x; no PRONAF o teto é 80%, ICSD &ge; 1,25x). Nosso projeto atinge média de <strong>${solv.media_icsd.toFixed(2)}x</strong> — um sinal forte de solvência na análise do banco (a decisão de crédito continua sendo do agente financeiro).</p>
             </div>
           </div>
           <div class="info-box" style="margin-top: 1rem; ${leituraSolv.cobre

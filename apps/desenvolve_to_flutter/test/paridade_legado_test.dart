@@ -225,6 +225,25 @@ void main() {
         });
       }
 
+      test('a DRE soma até o lucro líquido', () {
+        final linhas = (dre(r).first as Tabela).linhas
+            .map((l) => l.celulas)
+            .toList();
+        double valor(String conta, int ano) =>
+            numeros(linhas.firstWhere((l) => l.first.contains(conta))[ano])
+                .single;
+        for (var ano = 1; ano < linhas.first.length; ano++) {
+          var saldo = valor('(ROB)', ano);
+          for (final l in linhas.skip(1)) {
+            final v = numeros(l[ano]).single;
+            if (l.first.startsWith('(-)')) saldo -= v;
+            if (l.first.startsWith('(=)')) {
+              expect(v, closeTo(saldo, 0.03), reason: '${l.first}, ano $ano');
+            }
+          }
+        }
+      });
+
       test('veredito igual', () {
         final antes = lista(textos['trilhaVerdict']).cast<String>();
         // A frase final do legado aponta para um botão de WhatsApp da trilha.
