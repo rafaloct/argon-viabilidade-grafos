@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'analises/baixar.dart';
 import 'analises/banco.dart' show situacaoPreProtocolo;
 import 'analises/blocos_view.dart';
 import 'analises/cadeias.dart';
@@ -12,6 +13,7 @@ import 'analises/formato.dart';
 import 'analises/formulario_view.dart';
 import 'analises/insumos.dart';
 import 'analises/leitura.dart' show Paragrafo, Tom, tirTexto, tmaPct;
+import 'analises/memoria_csv.dart';
 import 'analises/memorial.dart';
 import 'analises/motor.dart';
 import 'analises/navegador.dart';
@@ -747,6 +749,18 @@ class _TrilhaPageState extends State<TrilhaPage> {
                 style: mono(13, cor: Cerrado.douradoSuave),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+            onPressed: () => baixarArquivo(
+              'memoria-de-calculo.csv',
+              utf8.encode(memoriaCsv(c.insumos, c.resultado)),
+              'text/csv;charset=utf-8',
+            ),
+            child: const Text('Baixar memória de cálculo (CSV)'),
           ),
         ),
       ],
