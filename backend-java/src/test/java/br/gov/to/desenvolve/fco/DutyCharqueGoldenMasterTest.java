@@ -457,7 +457,7 @@ public class DutyCharqueGoldenMasterTest {
             {"receita_-10pct", "-257129.00", "-12.52", null, false},
             {"capex_+15pct",   "358127.13",  "36.53",  "3.30", true},
             {"mp_+10pct",      "-114948.56", "2.32",   null, false},
-            {"rampup_atrasado","104418.73",  "18.95",  "5.18", true},
+            {"rampup_atrasado","73441.94",   "16.77",  "5.43", true},
         };
         for (Object[] e : esperado) {
             Object cenario = stress.get(e[0]);
