@@ -296,6 +296,49 @@ def test_vigia_avisa_so_depois_da_carencia(gh, monkeypatch):
     assert "staging-dto" in str(e.value) and "desenvolveto.ipex" not in str(e.value)
 
 
+def _git_que_trava(monkeypatch, comando, vezes):
+    """`git comando` estoura o limite nas primeiras `vezes` chamadas."""
+    original, chamadas = subprocess.run, []
+
+    def _run(cmd, **k):
+        if cmd[:2] == ["git", comando] and "timeout" in k:
+            chamadas.append(k["timeout"])
+            if len(chamadas) <= vezes:
+                raise subprocess.TimeoutExpired(cmd, k["timeout"])
+        return original(cmd, **k)
+
+    monkeypatch.setattr(entrega.subprocess, "run", _run)
+    return chamadas
+
+
+def test_download_parado_e_tentado_de_novo(gh, monkeypatch, capsys):
+    novo = gh.commit("novo")
+    monkeypatch.setenv("CI_COMMIT_SHA", novo)
+    chamadas = _git_que_trava(monkeypatch, "fetch", 2)
+    entrega.promover()
+    assert chamadas[:3] == [entrega.LEITURA_S] * 3
+    assert gh.sha("refs/heads/publicado/producao") == novo
+    assert "tentando de novo" in capsys.readouterr().out
+
+
+def test_download_que_nao_volta_falha_sem_publicar(gh, monkeypatch):
+    antes = gh.sha("refs/heads/publicado/producao")
+    monkeypatch.setenv("CI_COMMIT_SHA", gh.commit("novo"))
+    chamadas = _git_que_trava(monkeypatch, "fetch", 99)
+    with pytest.raises(entrega.Falha, match="em 3 tentativas"):
+        entrega.promover()
+    assert len(chamadas) == entrega.TENTATIVAS
+    assert gh.sha("refs/heads/publicado/producao") == antes
+
+
+def test_envio_parado_nao_se_repete(gh, monkeypatch):
+    monkeypatch.setenv("CI_COMMIT_SHA", gh.commit("novo"))
+    chamadas = _git_que_trava(monkeypatch, "push", 99)
+    with pytest.raises(entrega.Falha, match="git push passou de 5 minutos"):
+        entrega.promover()
+    assert chamadas == [entrega.ENVIO_S]
+
+
 def test_falha_nunca_mostra_a_chave(gh, monkeypatch, capsys):
     monkeypatch.setattr(entrega, "GITHUB", "/caminho/que/nao/existe")
     assert entrega.main(["vigiar"]) == 1
