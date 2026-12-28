@@ -2645,7 +2645,7 @@
 
           <fieldset class="regime-lista">
             <legend>Qual é o regime tributário da empresa? *</legend>
-            <p class="trilha-why">O imposto muda muito de um para outro. Na dúvida, confirme com o contador.</p>
+            <p class="trilha-why">O imposto muda muito de um para outro. Confirme o regime e os limites de receita com o contador.</p>
             <label><input type="radio" name="trilhaRegime" value="simples_anexo_ii" onchange="_escolheRegime(this.value)">
               <span><b>Simples Nacional, Anexo II (indústria)</b><small>Costuma servir à empresa que vende até R$ 4,8 milhões por ano. É um imposto só, sobre a venda.</small></span></label>
             <label><input type="radio" name="trilhaRegime" value="lucro_presumido" onchange="_escolheRegime(this.value)">
@@ -6459,7 +6459,7 @@
       const s = (setor || {}).value, r = _regime();
       const texto = s === 'SERVICOS'
         ? 'Serviços: o cálculo não tem ISS' + (r === 'simples_anexo_ii' ? ' nem os Anexos III, IV e V do Simples, usados por serviço.'
-          : r === 'lucro_presumido' ? ' e usa no Presumido as bases de comércio e indústria (8% e 12%). Serviço, em geral, usa 32%.' : '.')
+          : r === 'lucro_presumido' ? ' e usa no Presumido a base de 32% da receita, a dos serviços em geral. Alguns têm base menor: confirme com o contador.' : '.')
         : s === 'COMERCIO' && r === 'simples_anexo_ii' ? 'Comércio: o cálculo só tem o Anexo II do Simples, o da indústria. Comércio usa o Anexo I.' : '';
       for (const id of ['regimeAvisoTrilha', 'regimeAvisoTecnico']) {
         const p = document.getElementById(id);

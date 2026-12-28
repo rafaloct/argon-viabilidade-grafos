@@ -113,8 +113,8 @@ class FormularioViewState extends State<FormularioView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'O imposto muda muito de um para outro. Na dúvida, confirme com o '
-          'contador.',
+          'O imposto muda muito de um para outro. Confirme o regime e os '
+          'limites de receita com o contador.',
           style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
         ),
         const SizedBox(height: 6),
