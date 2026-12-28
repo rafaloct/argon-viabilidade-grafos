@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Planilha Excel: com a opção "CSLL no caixa", o fluxo de caixa mostra a CSLL provisionada, e as linhas somam até o total.
 - Tela inicial centralizada em telas largas. Antes, acima de 1200 px, a página ficava encostada à esquerda.
 - PDF do Projeto Definitivo: dívida, solvência e TIR por horizonte em tabelas com cabeçalho. Antes, o "R$" ficava numa linha e o valor na de baixo.
 - PDF do Projeto Definitivo: o fluxo de caixa mostra todas as linhas, e o imposto pago aparece antes do total. Antes, vinha depois e parecia descontado duas vezes. Na versão em tela, os anos vão de 1 a 6, como no resto do documento.
