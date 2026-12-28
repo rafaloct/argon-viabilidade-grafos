@@ -45731,10 +45731,22 @@
     "expected": "352.26",
     "gate": "general"
    },
+   "indicadores_viabilidade.tir_interna_6_anos_pct": {
+    "actual": "350.37",
+    "class": "centavo_drift",
+    "expected": "350.39",
+    "gate": "general"
+   },
    "indicadores_viabilidade.tir_modificada_6_anos_pct": {
     "actual": "138.50",
     "class": "tie_drift",
     "expected": "138.49",
+    "gate": "general"
+   },
+   "indicadores_viabilidade.tir_projeto_fcff_pct": {
+    "actual": "281.98",
+    "class": "tie_drift",
+    "expected": "281.99",
     "gate": "general"
    },
    "indicadores_viabilidade.vp_fluxos_descontados_rs": {
@@ -74224,6 +74236,12 @@
     "class": "material_diff",
     "expected": "417082957.59",
     "gate": "financial"
+   },
+   "solvencia_bancaria.margem_liquida_media_pct": {
+    "actual": "56.30",
+    "class": "material_diff",
+    "expected": "56.40",
+    "gate": "general"
    },
    "solvencia_bancaria.media_icsd": {
     "actual": "2738.93",
@@ -135262,6 +135280,12 @@
     "expected": "148235961.46",
     "gate": "financial"
    },
+   "indicadores_viabilidade.payback_descontado_anos": {
+    "actual": "0.39",
+    "class": "tie_drift",
+    "expected": "0.38",
+    "gate": "general"
+   },
    "indicadores_viabilidade.tir_acionista_fcfe_pct": {
     "actual": "234.55",
     "class": "material_diff",
@@ -135303,6 +135327,12 @@
     "class": "material_diff",
     "expected": "23281402.10",
     "gate": "financial"
+   },
+   "solvencia_bancaria.margem_liquida_media_pct": {
+    "actual": "36.80",
+    "class": "material_diff",
+    "expected": "36.90",
+    "gate": "general"
    },
    "solvencia_bancaria.media_icsd": {
     "actual": "290.45",
@@ -154824,10 +154854,22 @@
    }
   },
   "hypo_2988_bovinocultura_corte": {
+   "capital_giro_detalhado.capital_giro_proprio_rs[-1]": {
+    "actual": "544.96",
+    "class": "tie_drift",
+    "expected": "544.95",
+    "gate": "financial"
+   },
    "fluxo_caixa_detalhado.pagamentos_totais_fc_rs[-1]": {
     "actual": "334987.86",
     "class": "tie_drift",
     "expected": "334987.85",
+    "gate": "financial"
+   },
+   "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]": {
+    "actual": "-1393024.85",
+    "class": "tie_drift",
+    "expected": "-1393024.84",
     "gate": "financial"
    },
    "indicadores_viabilidade.payback_descontado_anos": {
@@ -154841,6 +154883,12 @@
     "class": "indefinido_mismatch",
     "expected": "INDEFINIDO",
     "gate": "general"
+   },
+   "indicadores_viabilidade.vp_fluxos_descontados_rs": {
+    "actual": "-1393024.85",
+    "class": "tie_drift",
+    "expected": "-1393024.84",
+    "gate": "financial"
    }
   },
   "hypo_2989_queijo_coalho": {
@@ -220979,6 +221027,12 @@
     "expected": "INDEFINIDO",
     "gate": "general"
    },
+   "indicadores_viabilidade.tir_modificada_6_anos_pct": {
+    "actual": "-29.86",
+    "class": "tie_drift",
+    "expected": "-29.85",
+    "gate": "general"
+   },
    "indicadores_viabilidade.vp_fluxos_descontados_rs": {
     "actual": "-555300664.06",
     "class": "material_diff",
@@ -268215,6 +268269,12 @@
     "expected": "12.20",
     "gate": "general"
    },
+   "solvencia_bancaria.margem_liquida_media_pct": {
+    "actual": "7.40",
+    "class": "material_diff",
+    "expected": "7.30",
+    "gate": "general"
+   },
    "solvencia_bancaria.media_icsd": {
     "actual": "102.90",
     "class": "material_diff",
@@ -304503,6 +304563,12 @@
     "actual": "60.00",
     "class": "indefinido_mismatch",
     "expected": "INDEFINIDO",
+    "gate": "general"
+   },
+   "indicadores_viabilidade.tir_projeto_fcff_pct": {
+    "actual": "15.70",
+    "class": "tie_drift",
+    "expected": "15.71",
     "gate": "general"
    },
    "indicadores_viabilidade.vp_fluxos_descontados_rs": {

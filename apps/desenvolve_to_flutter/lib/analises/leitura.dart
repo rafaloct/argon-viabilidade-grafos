@@ -315,19 +315,22 @@ List<Bloco> transparencia(Map<String, dynamic> r) {
       ]),
     if (premissas.isNotEmpty)
       Tabela(
-        'O que entrou na conta sem você informar',
-        const ['Premissa', 'Valor usado', 'Onde se muda'],
+        'O que entrou na conta sem campo na tela',
+        const ['Premissa', 'Valor usado', 'De onde veio e onde se muda'],
         [
           for (final p in premissas)
             Linha([
               texto(p['nome']),
               texto(p['valor']),
-              texto(p['onde_mudar']),
+              [
+                texto(p['origem']),
+                texto(p['onde_mudar']),
+              ].where((s) => s.isNotEmpty).join('; '),
             ]),
         ],
         nota:
-            'Os valores são os do modelo de referência (charque). Confira cada '
-            'um antes do protocolo.',
+            'O padrão do sistema é o do charque. Confira cada um antes do '
+            'protocolo.',
       ),
   ];
 }
@@ -724,7 +727,12 @@ List<Bloco> orcamentoEPessoal(Map<String, dynamic> r) {
               brl(total(p, 'salario_mensal') * 13),
             ]),
         ],
-        nota: 'MOD ${brl(mod)} · MOI ${brl(moi)}',
+        nota: [
+          'MOD ${brl(mod)}',
+          'MOI ${brl(moi)}',
+          if (quadro.isNotEmpty)
+            '${quadro.length} ${quadro.length == 1 ? 'função' : 'funções'}',
+        ].join(' · '),
       ),
   ];
 }
@@ -1086,6 +1094,9 @@ List<Bloco> _reforma(Map<String, dynamic> ref) {
     Paragrafo(
       [
         'Cesta básica: ${texto(ref['regra_cesta_basica'])}',
+        if (texto(mapa(ref['rtc_fonte'])['ncm_produto']) case final ncm
+            when ncm.isNotEmpty)
+          'NCM do produto: $ncm. Confira a classificação na tabela do Fisco.',
         'Alíquota de referência: estimativas '
             '${texto(ali['estimativas_recentes_pct'], '—')} · cenário alto '
             'sugerido ${pct(ali['cenario_alto_sugerido_pct'], 1)} · '
