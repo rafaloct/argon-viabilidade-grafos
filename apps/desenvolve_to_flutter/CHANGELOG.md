@@ -10,6 +10,7 @@
 - Planilha Excel: com a opção "CSLL no caixa", o fluxo de caixa mostra a CSLL provisionada, e as linhas somam até o total.
 - Radar e PDF não esperam mais a coleta diária das oportunidades: a lista anterior aparece na hora, e a nova entra quando fica pronta. Antes, a primeira visita depois do vencimento esperava mais de um minuto.
 - PDF do Projeto Definitivo: nota explicando por que os juros do cronograma anual e do demonstrativo mensal somam valores diferentes. O cálculo não mudou.
+- A situação pré-protocolo ("Não avançar ainda") aparece no alto do Resultado e do memorial, com o que impede. Antes, só na aba de leitura, e o resultado podia parecer aprovado.
 - PDF do Projeto Definitivo: todos os totais em negrito, e o cabeçalho se repete quando a tabela continua na página seguinte.
 - Tela inicial centralizada em telas largas. Antes, acima de 1200 px, a página ficava encostada à esquerda.
 - PDF do Projeto Definitivo: dívida, solvência e TIR por horizonte em tabelas com cabeçalho. Antes, o "R$" ficava numa linha e o valor na de baixo.
