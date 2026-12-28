@@ -371,9 +371,9 @@ def test_pdf_lines_definitivo_novas_secoes_bancarias():
     ]:
         assert marcador in corpo
     sol = result["solvencia_bancaria"]
-    assert f"{sol['media_icsd']:,.2f}" in corpo
+    assert documents._num(sol['media_icsd']) in corpo
     dre = result["dre_detalhada"]
-    assert f"{dre['ebitda_lajida_rs'][0]:,.2f}" in corpo
+    assert documents._num(dre['ebitda_lajida_rs'][0]) in corpo
 
 
 def test_render_projeto_definitivo_memoria_embalagem():
