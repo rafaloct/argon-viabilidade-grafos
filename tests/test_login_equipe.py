@@ -48,7 +48,7 @@ const confirm = m => { log.perguntas.push(m); return responde; }, fmtBRL = v => 
 const log = {puts: [], perguntas: [], urls: [], tokens: [], abas: [], tecnico: false, foco: null, saiu: false, alertas: []};
 let graphDataCache, lastEvaluatedResult, activeProjectId = null, sessao = SESSAO;
 const els = {}, el = id => els[id] = els[id] || {id, style: {}, focus() { log.foco = id; }, scrollIntoView() {}};
-const document = {getElementById: el};
+const document = {getElementById: el, querySelectorAll: () => []};
 const location = {hash: HASH};
 const alert = m => log.alertas.push(m), getSimulatorInputs = () => ({...campos});
 const _auth = () => sessao, _authClear = () => { sessao = null; log.saiu = true; };
@@ -71,7 +71,7 @@ def _abre_pagina(hash_="", depois="", sessao=None, recusa=None):
     pagina = _PAGINA.replace("HASH", json.dumps(hash_)).replace(
         "SESSAO", json.dumps(sessao)).replace("RECUSA", json.dumps(recusa))
     return _roda_js(
-        pagina + _AVISO + _funcao("_estadoSalvar") + _funcao("salvarProjeto") + _funcao("atualizarProjeto") + _funcao("evaluateProject") + _funcao("abrirGestao")
+        pagina + _AVISO + _funcao("_estadoSalvar") + _funcao("salvarProjeto") + _funcao("atualizarProjeto") + _funcao("_recusaNumeroIlegivel") + _funcao("evaluateProject") + _funcao("abrirGestao")
         + f"(async () => {{ {_abertura()}\n await new Promise(r => setTimeout(r, 0)); {depois} "
         "console.log(JSON.stringify({...log, projeto: activeProjectId, "
         "estado: el('salvarEstado').textContent, mostra: el('salvarBtn').style.display, botao: el('salvarBtn').textContent, travado: el('salvarBtn').disabled, "
