@@ -156,4 +156,64 @@ void main() {
       leitor.dispose();
     });
   }
+
+  Future<void> abrir(WidgetTester t, Size tela) async {
+    t.view.physicalSize = tela;
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      DesenvolveToApp(key: UniqueKey(), motor: _motorSimulado()),
+    );
+    await t.pumpAndSettle();
+  }
+
+  Future<void> rolar(WidgetTester t, double dy) async {
+    await t.drag(find.byType(CustomScrollView), Offset(0, -dy));
+    await t.pumpAndSettle();
+  }
+
+  final trilho = find.text('1. Dados do projeto');
+
+  for (final tela in const [Size(390, 800), Size(1280, 800)]) {
+    testWidgets('trilho fica no topo ao rolar em ${tela.width.toInt()} px, '
+        'com o destaque na seção lida', (t) async {
+      await abrir(t, tela);
+      expect(t.getTopLeft(trilho).dy, greaterThan(200));
+      await rolar(t, 900);
+      expect(t.getTopLeft(trilho).dy, lessThan(40));
+
+      await _tocar(t, find.text('Calcular viabilidade →'));
+      expect(
+        find.bySemanticsLabel('Passo 2 de 3: Análises, atual'),
+        findsOneWidget,
+      );
+      // O passo tocado para logo abaixo do trilho, não escondido por ele.
+      await t.tap(trilho);
+      await t.pumpAndSettle();
+      expect(
+        t.getTopLeft(find.text('Quais são os números do projeto?')).dy,
+        greaterThan(t.getBottomLeft(trilho).dy),
+      );
+      expect(
+        find.bySemanticsLabel('Passo 1 de 3: Dados do projeto, atual'),
+        findsOneWidget,
+      );
+      // Rolando com o dedo até o fim, o destaque chega ao memorial.
+      for (var i = 0; i < 40; i++) {
+        await rolar(t, 700);
+      }
+      expect(
+        find.bySemanticsLabel('Passo 3 de 3: Memorial com hash, atual'),
+        findsOneWidget,
+      );
+      expect(t.getTopLeft(trilho).dy, lessThan(40));
+      expect(t.takeException(), isNull);
+    });
+  }
+
+  testWidgets('em tela baixa o trilho rola com a página', (t) async {
+    await abrir(t, const Size(800, 360));
+    await rolar(t, 900);
+    expect(trilho.hitTestable(), findsNothing);
+  });
 }

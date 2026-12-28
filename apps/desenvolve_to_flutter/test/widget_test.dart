@@ -100,8 +100,8 @@ void main() {
     await _tocar(t, find.text('Calcular viabilidade →'));
     expect(find.text('R\$ 417.339,34'), findsOneWidget);
     expect(find.text('42,4% a.a.'), findsOneWidget);
-    // Na prévia do topo e na análise, o mesmo número.
-    expect(find.text('7,39x'), findsNWidgets(2));
+    // Na prévia do topo (que já rolou para fora) e na análise, o mesmo número.
+    expect(find.text('7,39x', skipOffstage: false), findsNWidgets(2));
     expect(find.textContaining('SHA-256:'), findsOneWidget);
     // Cálculo público: nenhum pedido manda gravar o projeto.
     expect(s.pedidos.where((p) => p.url.hasQuery), isEmpty);
@@ -165,8 +165,8 @@ void main() {
     await _tocar(t, find.text('Calcular viabilidade →'));
     await _tocar(t, find.text('Demonstrativos'));
     await _tocar(t, find.text('Solvência'));
-    // Na prévia do topo e na análise, o mesmo número.
-    expect(find.text('7,39x'), findsNWidgets(2));
+    // Na prévia do topo (que já rolou para fora) e na análise, o mesmo número.
+    expect(find.text('7,39x', skipOffstage: false), findsNWidgets(2));
     expect(find.text('Piso interno de ICSD'), findsOneWidget);
   });
 
