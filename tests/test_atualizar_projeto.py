@@ -116,6 +116,16 @@ def test_salvar_so_devolve_a_base_quando_ligado(monkeypatch):
     assert len(cliente.post(url, json={"inputs": {}}).json()["atualizacao"]["base"]) == 64
 
 
+def test_versoes_exige_login():
+    assert cliente.get(f"/projects/{PID}/versoes").status_code in (401, 503)
+
+
+def test_lista_e_bloco_so_dizem_que_mudaram():
+    antes, depois = {"uf": "TO", "itens_investimento": [1]}, {"uf": "TO", "itens_investimento": [2]}
+    assert api._mudancas(antes, depois) == [
+        {"campo": "itens investimento", "antes": None, "depois": None, "detalhado": False}]
+
+
 def test_projeto_com_historico_nao_e_apagado(monkeypatch):
     class _Recusa(_Banco):
         def delete(self, tabela, params=None):

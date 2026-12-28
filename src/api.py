@@ -1044,6 +1044,48 @@ def atualizar_projeto(
     return _com_avisos(body, inp, result)
 
 
+def _mudancas(antes: Dict[str, Any], depois: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Campos diferentes entre duas versões. Lista e bloco só dizem que mudaram."""
+    def simples(v: Any) -> Any:
+        return None if isinstance(v, (list, dict)) else v
+    return [
+        {"campo": _short_label(c), "antes": simples(antes.get(c)), "depois": simples(depois.get(c)),
+         "detalhado": not isinstance(antes.get(c), (list, dict)) and not isinstance(depois.get(c), (list, dict))}
+        for c in sorted(_INPUT_FIELDS & (set(antes) | set(depois))) if antes.get(c) != depois.get(c)
+    ]
+
+
+@app.get("/projects/{project_id}/versoes", dependencies=[Depends(auth.require_project("leitor"))])
+def versoes_do_projeto(project_id: str) -> dict:
+    """Versões anteriores, da mais nova para a mais antiga, e o que mudou em seguida."""
+    client = db.get_service_role_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        atual = client.select("projects", {"id": f"eq.{project_id}", "select": "mvps_inputs"})
+        linhas = client.select("projects_versoes", {
+            "project_id": f"eq.{project_id}", "order": "versao.desc",
+            "select": "versao,substituida_em,substituida_por_nome,inputs:projeto->mvps_inputs,"
+                      "indicadores:projeto->calculated_kpis->indicadores_viabilidade",
+        })
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not atual:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    seguinte, versoes = atual[0].get("mvps_inputs") or {}, []
+    for linha in linhas:
+        inputs, ind = linha.get("inputs") or {}, linha.get("indicadores") or {}
+        versoes.append({
+            "versao": linha["versao"],
+            "substituida_em": linha["substituida_em"],
+            "substituida_por": linha.get("substituida_por_nome"),
+            "vpl_rs": ind.get("vpl_liquido_12aa_rs"),
+            "mudancas": _mudancas(inputs, seguinte),
+        })
+        seguinte = inputs
+    return {"project_id": project_id, "versoes": versoes}
+
+
 @app.delete("/projects/{project_id}", dependencies=[Depends(auth.require_role("supervisor"))])
 def delete_project(project_id: str) -> dict:
     client = db.get_client()

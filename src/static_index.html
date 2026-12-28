@@ -7855,6 +7855,7 @@
             <p class="proc-kv">Nenhum processo de acompanhamento aberto para este projeto.
             Abrir um processo registra cada movimentação da equipe de apoio até o despacho ao gestor.</p>
             <div class="actions"><button class="btn btn-secondary" onclick="procCriar()">Abrir processo de atendimento</button></div>
+            ${rawHtml(_versoesCaixa(activeProjectId))}
           </div>`;
           return;
         }
@@ -7862,6 +7863,35 @@
         _procAtivo = det;
         renderProcesso(host, det);
       } catch (e) { console.warn('processos falhou', e); }
+    }
+
+    // Versões anteriores do projeto: só leitura, carregadas quando a pessoa abre.
+    function _versoesCaixa(projectId) {
+      return html`<details class="proc-kv" style="margin-top: 0.8rem;" ontoggle="if (this.open) carregarVersoes(this, ${JSON.stringify(projectId)})">
+        <summary style="cursor: pointer; padding: 0.6rem 0;">Versões anteriores do projeto</summary>
+        <div role="status"></div>
+      </details>`;
+    }
+
+    function _versoesHtml(versoes) {
+      if (!versoes.length) return html`<p>Este projeto ainda não foi atualizado.</p>`;
+      const valor = v => v === null || v === undefined || v === '' ? 'vazio' : typeof v === 'number' ? v.toLocaleString('pt-BR', { maximumFractionDigits: 6 })
+        : v === true ? 'sim' : v === false ? 'não' : String(v);
+      return versoes.map(v => html`<div class="mov-item">
+        <strong>Versão ${v.versao}</strong> · VPL ${v.vpl_rs === null || v.vpl_rs === undefined ? '—' : fmtBRL(v.vpl_rs)}
+        <div class="mov-autor">trocada em ${new Date(v.substituida_em).toLocaleString('pt-BR', { timeZone: 'America/Araguaina', dateStyle: 'short', timeStyle: 'short' })}${v.substituida_por ? ' por ' + v.substituida_por : ''}</div>
+        <div>${v.mudancas.length ? 'Depois dela mudou: ' + v.mudancas.slice(0, 8).map(m => m.detalhado ? m.campo + ' de ' + valor(m.antes) + ' para ' + valor(m.depois) : m.campo).join('; ')
+          + (v.mudancas.length > 8 ? ' e mais ' + (v.mudancas.length - 8) : '') : 'Os dados não mudaram.'}</div>
+      </div>`).join('');
+    }
+
+    async function carregarVersoes(caixa, projectId) {
+      const alvo = caixa.querySelector('[role="status"]');
+      alvo.textContent = 'Carregando...';
+      try {
+        const d = await parseJsonResponse(await authFetch(`/projects/${projectId}/versoes`));
+        alvo.innerHTML = _versoesHtml(d.versoes || []);
+      } catch (e) { alvo.textContent = 'Não foi possível carregar as versões: ' + e.message; }
     }
 
     function renderProcesso(host, p) {
@@ -7967,6 +7997,7 @@
         ${rawHtml(editForm)}
         ${rawHtml(despachoForm)}
         ${rawHtml(andamentoForm)}
+        ${rawHtml(_versoesCaixa(p.project_id))}
         <div class="proc-grid">
           <div>
             <div class="proc-col-title">Anexos do dossiê</div>

@@ -36,6 +36,12 @@ class _Rest:
             return self.conn.execute(sql, params).fetchall()
 
     def select(self, tabela, params=None):
+        if tabela == "projects_versoes":
+            return [r[0] for r in self._roda(
+                f"""SELECT jsonb_build_object('versao', versao, 'substituida_em', substituida_em,
+                    'substituida_por_nome', substituida_por_nome, 'inputs', projeto->'mvps_inputs',
+                    'indicadores', projeto->'calculated_kpis'->'indicadores_viabilidade')
+                    FROM {G}.projects_versoes WHERE project_id = %s ORDER BY versao DESC""", (params["project_id"][3:],))]
         assert tabela == "projects"
         return [r[0] for r in self._roda(f"SELECT to_jsonb(p) FROM {G}.projects p WHERE id = %s", (params["id"][3:],))]
 
@@ -77,6 +83,7 @@ def app(banco, monkeypatch):
     monkeypatch.setattr(api.processos, "registrar_posse_do_criador", lambda *a: True)
     ctx = auth.AuthCtx(user={}, operador={"id": str(uuid.uuid4()), "nome": "Ana"}, token="t", client=rest)
     monkeypatch.setitem(api.app.dependency_overrides, auth.require_project("operador"), lambda: ctx)
+    monkeypatch.setitem(api.app.dependency_overrides, auth.require_project("leitor"), lambda: ctx)
     monkeypatch.setitem(api.app.dependency_overrides, api._operador_se_salva, lambda: ctx)
     return TestClient(api.app)
 
@@ -128,6 +135,19 @@ def test_atualizacoes_seguidas_guardam_todas_as_versoes(banco, app, salvo):
         atual = r.json()
     assert [(v[0], v[1]["municipio"]) for v in _versoes(banco, salvo["project_id"])] == [
         (1, "Palmas"), (2, "Gurupi"), (3, "Araguaína")]
+
+
+def test_lista_de_versoes_diz_o_que_mudou_em_cada_troca(app, salvo):
+    url = f"/projects/{salvo['project_id']}/versoes"
+    assert app.get(url).json()["versoes"] == []
+    atual = salvo
+    for dados in ({"municipio": "Gurupi"}, {"municipio": "Gurupi", "preco_venda_principal_kg": 2.5}):
+        atual = _atualiza(app, atual, dados).json()
+    v2, v1 = app.get(url).json()["versoes"]
+    assert (v2["versao"], v1["versao"], v1["substituida_por"]) == (2, 1, "Ana")
+    assert v1["mudancas"] == [{"campo": "municipio", "antes": "Palmas", "depois": "Gurupi", "detalhado": True}]
+    assert [(m["campo"], m["depois"]) for m in v2["mudancas"]] == [("preço de venda", 2.5)]
+    assert v1["vpl_rs"] == salvo["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
 
 
 def test_numeros_quebrados_nao_parecem_mudanca_de_outra_pessoa(app, salvo):
