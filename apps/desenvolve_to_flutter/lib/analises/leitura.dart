@@ -302,6 +302,36 @@ List<Bloco> enquadramento(
   ];
 }
 
+/// O que o motor usou sem a pessoa informar, e como a conta é feita. Vem
+/// pronto da API, igual ao PDF e à planilha; servidor antigo não manda.
+List<Bloco> transparencia(Map<String, dynamic> r) {
+  final t = mapa(r['transparencia']);
+  final premissas = lista(t['premissas']).map(mapa);
+  final metodo = lista(t['metodo']);
+  return [
+    if (metodo.isNotEmpty)
+      ListaSelos('Como este resultado foi calculado', [
+        for (final m in metodo) ItemSelo(texto(m), tom: Tom.info),
+      ]),
+    if (premissas.isNotEmpty)
+      Tabela(
+        'O que entrou na conta sem você informar',
+        const ['Premissa', 'Valor usado', 'Onde se muda'],
+        [
+          for (final p in premissas)
+            Linha([
+              texto(p['nome']),
+              texto(p['valor']),
+              texto(p['onde_mudar']),
+            ]),
+        ],
+        nota:
+            'Os valores são os do modelo de referência (charque). Confira cada '
+            'um antes do protocolo.',
+      ),
+  ];
+}
+
 List<Bloco> _politicaRegional(Map<String, dynamic> p) {
   final score = mapa(p['score_tocantins_2045']);
   final fno = mapa(p['diretrizes_fno_basa']);
