@@ -202,3 +202,40 @@ def test_link_da_equipe_abre_direto_no_login():
 def test_equipe_sem_atalho_abre_como_antes():
     aberta = _abre_pagina()
     assert aberta["tecnico"] is False and aberta["abas"] == []
+
+
+def _restaura_js(responde, falha="null"):
+    return _roda_js("""
+const log = {posts: [], perguntas: [], alertas: [], recarregou: 0}; let activeProjectId = 'p1', _inputsSalvos = 'x', _projetoSalvo = null;
+const confirm = m => { log.perguntas.push(m); return RESPONDE; }, alert = m => log.alertas.push(m), fmtBRL = v => 'R$' + v;
+const _estadoSalvar = m => { log.estado = m; }, html = (s, ...v) => String.raw({raw: s}, ...v);
+const authFetch = async (u, o) => { log.posts.push([u, JSON.parse(o.body)]); return u; };
+const parseJsonResponse = async r => { const e = FALHA; if (e) throw new Error(e); return {project_id: r.split('/')[2], base: 'nova', razao_social: 'A', vpl_rs: 1}; };
+const carregarVersoes = async () => { log.recarregou++; };
+const caixa = id => ({_versoes: {project_id: id, base: 'b-' + id, vpl_atual_rs: 9, versoes: [{versao: 1, vpl_rs: 1}]},
+  querySelector: () => ({insertAdjacentHTML() {}})});
+const botao = c => ({disabled: false, closest: () => c});
+""".replace("RESPONDE", responde).replace("FALHA", falha) + _funcao("restaurarVersao") + """
+(async () => { const um = caixa('p1'), dois = caixa('p2'), b1 = botao(um);
+  await restaurarVersao(botao(dois), 1); log.depoisDoOutro = activeProjectId; await restaurarVersao(b1, 1);
+  console.log(JSON.stringify({...log, ativo: activeProjectId, salvo: _projetoSalvo, travado: b1.disabled})); })();""")
+
+
+def test_restaurar_pergunta_antes_e_nao_faz_nada_sem_confirmacao():
+    r = _restaura_js("false")
+    assert len(r["perguntas"]) == 2 and "ficam guardados" in r["perguntas"][0]
+    assert "VPL atual: R$9" in r["perguntas"][0] and "VPL da versão 1: R$1" in r["perguntas"][0]
+    assert r["posts"] == [] and r["ativo"] == "p1"
+
+
+def test_restaurar_usa_o_projeto_da_propria_lista():
+    r = _restaura_js("true")
+    assert r["posts"] == [[f"/projects/{p}/versoes/1/restaurar", {"base": f"b-{p}", "confirmar": True}] for p in ("p2", "p1")]
+    assert r["depoisDoOutro"] == "p1"  # restaurar outro projeto não mexe no que está na tela
+    # Documentos do projeto não valem para os números que continuam na tela.
+    assert r["ativo"] is None and r["salvo"]["base"] == "nova" and "voltou à versão 1" in r["estado"]
+
+
+def test_restaurar_recusado_avisa_e_libera_o_botao():
+    r = _restaura_js("true", "'já foi despachado'")
+    assert r["ativo"] == "p1" and r["travado"] is False and "já foi despachado" in r["alertas"][0]
