@@ -12446,13 +12446,13 @@
         document.getElementById('trilhaMunicipio').innerHTML = opts;
         const modSel = document.getElementById('municipio');
         if (modSel) modSel.innerHTML = opts;
-        onTrilhaMunicipioChange();
+        onTrilhaMunicipioChange(true);
       } catch (e) {
         console.warn('Falha ao carregar municípios:', e);
       }
     }
 
-    async function onTrilhaMunicipioChange() {
+    async function onTrilhaMunicipioChange(abertura = false) {
       const nome = document.getElementById('trilhaMunicipio').value;
       const box = document.getElementById('trilhaMunInfo');
       try {
@@ -12471,7 +12471,8 @@
         box.classList.add('open');
         // teto FNO por tipologia PNDR já refletido no módulo técnico
         const pctEl = document.getElementById('pctFinanciamento');
-        if (pctEl) pctEl.value = m.prioritario_fno ? 100 : 80;
+        // Na abertura, a lista pode chegar depois de a pessoa digitar: o valor dela fica.
+        if (pctEl && !(abertura && pctEl.value !== pctEl.defaultValue)) pctEl.value = m.prioritario_fno ? 100 : 80;
         const finBox = document.getElementById('trilhaFinInfo');
         finBox.innerHTML = html`Pelo perfil do seu município, o Banco da Amazônia pode financiar ${rawHtml(teto)}. O restante é contrapartida sua (pode ser terreno, obra já feita ou dinheiro).`;
         finBox.classList.add('open');
