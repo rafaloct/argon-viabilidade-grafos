@@ -52,6 +52,8 @@ from urllib.parse import urlencode
 
 import httpx
 
+from src import datas
+
 
 TRANSFEREGOV_PLANOS_URL_DEFAULT = (
     "https://api-publica.transferegov.gestao.gov.br"
@@ -777,7 +779,7 @@ _PROPONENTE = {
 
 
 def _hoje_brasilia() -> date:
-    return datetime.now(timezone(timedelta(hours=-3))).date()
+    return datas.hoje()
 
 
 def _data_iso(v: object) -> Optional[date]:
