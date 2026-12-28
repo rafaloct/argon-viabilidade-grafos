@@ -53,6 +53,19 @@ def test_pdf_e_html_usam_as_mesmas_linhas_e_os_mesmos_anos():
     assert all(r in html for r in esperadas)
 
 
+@pytest.mark.parametrize("dados", CENARIOS.values(), ids=CENARIOS)
+def test_fluxo_da_planilha_soma_ate_os_totais(dados):
+    inp, result = _avalia(dados)
+    aba = load_workbook(export_xlsx.generate_viability_xlsx(result, inp))["4. Fluxo de Caixa"]
+    linhas = [(str(r[0].value), [c.value for c in r[1:7]]) for r in aba.iter_rows(min_row=4) if r[0].value]
+    soma = lambda ano, *inicios: sum(v[ano] for r, v in linhas if r.startswith(inicios))  # noqa: E731
+    for ano in range(6):
+        assert soma(ano, "A1.", "A2.", "A3.", "A3b.") == pytest.approx(soma(ano, "Geração Operacional"), abs=0.05)
+        assert soma(ano, "Geração Operacional", "A4.", "A5.", "A6.") == pytest.approx(soma(ano, "Recebimentos Totais"), abs=0.05)
+        assert soma(ano, "B1", "B2", "B3", "B4") == pytest.approx(soma(ano, "(-) Pagamentos Totais"), abs=0.05)
+    assert any(r.startswith("A3b.") for r, _ in linhas) is bool(dados.get("csll_em_caixa"))
+
+
 def test_planilha_mostra_as_tarifas_so_quando_existem():
     for dados, tem in (({}, False), ({"incluir_tarifas_basa": True}, True)):
         inp, result = _avalia(dados)
