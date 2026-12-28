@@ -18,6 +18,7 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 from src import checkup_basa as _checkup_basa
+from src import datas
 from src import depreciacao_in1700 as _depreciacao_in1700
 from src import endividamento_scr as _endividamento_scr
 from src import engine_mensal as _engine_mensal
@@ -1418,7 +1419,7 @@ class FinancialViabilityDAG:
         fonte_ref_iva: Optional[str] = None
         split_iva_ref: Optional[Dict[str, float]] = None
         if transicao_ativa:
-            ano_inicio = inp.ano_inicio_operacao or datetime.now().year
+            ano_inicio = inp.ano_inicio_operacao or datas.hoje().year
             codigo_ibge_resolvido = (
                 inp.codigo_ibge_municipio
                 if inp.codigo_ibge_municipio is not None
@@ -2145,7 +2146,7 @@ class FinancialViabilityDAG:
         ]
         cpv_fixo_ano = [cpv_total[t] - cpv_variavel_ano[t] for t in range(n_years)]
         desp_adm_variavel_ano = [desp_adm[t] - pro_labore_anual for t in range(n_years)]
-        ano_base_mensal = inp.ano_inicio_operacao or datetime.now().year
+        ano_base_mensal = inp.ano_inicio_operacao or datas.hoje().year
         projecao_mensal = _engine_mensal.build_projecao_mensal(
             convencao=inp.convencao_contagem,
             modo_juros_carencia=inp.modo_juros_carencia,

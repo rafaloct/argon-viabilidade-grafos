@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional
 
 import httpx
 
-from src import aws_bedrock, db
+from src import aws_bedrock, datas, db
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +83,7 @@ def _storage_headers(token: Optional[str] = None,
 
 
 def _gen_numero(seq_hint: str = "") -> str:
-    return f"DTO-{datetime.now().strftime('%Y')}-{uuid.uuid4().hex[:6].upper()}"
+    return f"DTO-{datas.agora().strftime('%Y')}-{uuid.uuid4().hex[:6].upper()}"
 
 
 def criar_processo(client, project_id: str, linha_fomento: Optional[str] = None,

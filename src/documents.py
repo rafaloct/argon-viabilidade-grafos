@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, checkup_basa, despacho_agencia, documento_fiscal, endividamento_scr, guia_banco, opportunities, participantes_societario, regional_policies, socioambiental
+from src import checklist_documental, checkup_basa, datas, despacho_agencia, documento_fiscal, endividamento_scr, guia_banco, opportunities, participantes_societario, regional_policies, socioambiental
 
 
 
@@ -801,7 +801,7 @@ def _despacho_agencia_html(result: Dict[str, Any], inp: Any) -> str:
 
 def _page(title: str, inp: Any, body_sections: List[str], subtitle: str) -> str:
     sections = "\n".join(body_sections)
-    emissao = date.today().strftime("%d/%m/%Y")
+    emissao = datas.hoje().strftime("%d/%m/%Y")
     return f"""<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -2158,7 +2158,7 @@ def _capa_html(result: Dict[str, Any], inp: Any) -> str:
     else:
         destino = f"Projeto apresentado ao {_esc(instituicao)}"
     local = capa.get("local_documento") or f"{inp.municipio}/{inp.uf}"
-    data = capa.get("data_documento") or date.today().strftime("%d/%m/%Y")
+    data = capa.get("data_documento") or datas.hoje().strftime("%d/%m/%Y")
     return f"""<section class="capa">
 <div class="capa-topo"><div class="capa-programa">{_esc(programa)}</div></div>
 <div class="capa-centro">
@@ -2203,7 +2203,7 @@ def _assinaturas_html(inp: Any) -> str:
     """Fecho bancário: local/data e linhas de assinatura do proponente e do
     responsável técnico (padrão de projeto definitivo protocolável)."""
     local = f"{inp.municipio}/{inp.uf}"
-    data = date.today().strftime("%d/%m/%Y")
+    data = datas.hoje().strftime("%d/%m/%Y")
     return f"""<div class="assinaturas">
 <div class="ass-titulo">Declaração e Assinaturas</div>
 <div class="ass-local-data">{_esc(local)}, {data} — Declaro(amos) que as informações prestadas neste projeto são verdadeiras e assumo(amos) o compromisso de utilizá-lo para os fins a que se destina.</div>
@@ -3572,7 +3572,7 @@ def _pdf_capa(pdf: FPDF, result: Dict[str, Any], inp: Any) -> None:
     else:
         destino = f"Projeto apresentado ao {instituicao}"
     local = capa.get("local_documento") or f"{inp.municipio}/{inp.uf}"
-    data = capa.get("data_documento") or date.today().strftime("%d/%m/%Y")
+    data = capa.get("data_documento") or datas.hoje().strftime("%d/%m/%Y")
     # Moldura dupla da capa (terra externa + dourado interno)
     pdf.set_draw_color(44, 29, 20)
     pdf.set_line_width(1.2)
@@ -3824,7 +3824,7 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
 def _pdf_assinaturas(pdf: FPDF, inp: Any) -> None:
     """Fecho bancario do PDF definitivo: declaracao, local/data e linhas de
     assinatura (espelho do bloco .assinaturas do HTML)."""
-    data = date.today().strftime("%d/%m/%Y")
+    data = datas.hoje().strftime("%d/%m/%Y")
     pdf.ln(8)
     pdf.set_fill_color(27, 77, 79)
     pdf.set_text_color(253, 248, 234)
