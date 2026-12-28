@@ -6957,6 +6957,8 @@
 
     // Calcular nunca salva. Quem salva é o botão "Salvar projeto", que recalcula
     // com o que está no formulário e guarda o mesmo resultado que mostra.
+    // Resposta atrasada de um cálculo antigo não pode cobrir a do mais novo.
+    let _vezCalculo = 0;
     async function evaluateProject({ persist = false, atualizar = null } = {}) {
       if (_recusaNumeroIlegivel()) return;
       const btn = document.getElementById('btnSubmit');
@@ -6971,6 +6973,7 @@
 
       graphDataCache = null; // invalida o grafo cacheado — inputs mudaram
       const payload = { inputs: getSimulatorInputs() };
+      const vez = ++_vezCalculo;
 
       try {
         const calcular = (salva) => fetchJsonWithRetry(salva && atualizar ? '/projects/' + atualizar.id
@@ -6996,6 +6999,7 @@
           }
         }
         if (!data) data = await calcular(false);
+        if (vez !== _vezCalculo && !data.project_id) return;
         lastEvaluatedResult = data;
         // O projeto salvo só vale enquanto os números forem os mesmos.
         const inputsAgora = JSON.stringify(payload.inputs);
@@ -7074,6 +7078,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
+          if (vez !== _vezCalculo) return;
           const score = polData.score_tocantins_2045 || {};
           const fno = polData.diretrizes_fno_basa || {};
           const est = polData.incentivos_estaduais_to || {};

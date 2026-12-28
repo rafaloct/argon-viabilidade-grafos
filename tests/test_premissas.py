@@ -171,3 +171,20 @@ def test_valores_apos_a_correcao_do_imposto():
         return _roda(**k)[0]["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
     assert vpl() == 417339.34
     assert vpl(preco_venda_principal_kg=1.8) == -953274.33
+
+
+def test_giro_acima_do_teto_regional_e_dito():
+    from src import regional_policies
+    def texto(**k):
+        r, inp = _roda(**k)
+        return regional_policies.evaluate_regional_policy_benefits(inp, r)["parecer_socioeconomico_formal"]
+    assert "usa 30% de giro, acima desse teto" in texto(municipio="Palmas")
+    assert "acima desse teto" not in texto(municipio="Palmas", pct_capital_giro_associado=0.25)
+
+
+def test_garantia_padrao_nao_passa_por_informada():
+    _, inp = _roda()
+    nomes = [p["nome"] for p in premissas.premissas_do_modelo(inp, {})]
+    assert "Garantias citadas nos documentos" in nomes
+    assert "Garantias citadas nos documentos" not in [
+        p["nome"] for p in premissas.premissas_do_modelo(inp, {"garantias_oferecidas": ["Hipoteca"]})]
