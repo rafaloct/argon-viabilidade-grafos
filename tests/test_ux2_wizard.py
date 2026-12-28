@@ -183,7 +183,7 @@ def test_wizard_inicializa_no_load_e_no_modo_tecnico(html):
 
 
 def test_condicionais_reativas_ao_formulario(html):
-    assert re.search(r"addEventListener\('change',\s*\(\)\s*=>\s*wizApplyConditionals\(\)\)", html)
+    assert re.search(r"addEventListener\('change',\s*\(\)\s*=>\s*\{\s*wizApplyConditionals\(\);", html)
 
 
 def test_sync_trilha_atualiza_condicionais(html):

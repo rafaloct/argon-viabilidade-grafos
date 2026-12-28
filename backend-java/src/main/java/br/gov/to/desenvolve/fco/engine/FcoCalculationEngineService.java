@@ -1465,11 +1465,22 @@ public class FcoCalculationEngineService {
             }
         }
         boolean aprovado = !dscrObs.isEmpty() && dscrMinimoObs.compareTo(in.dscrMinimoPolitica()) >= 0;
-        String parecer = mediaIcsd.compareTo(in.dscrMinimoPolitica()) >= 0
-                ? String.format(java.util.Locale.US,
+        // A média esconde o ano ruim: só há elogio quando todos os anos passam do piso.
+        String parecer;
+        if (mediaIcsd.compareTo(in.dscrMinimoPolitica()) < 0) {
+            parecer = "Em Análise de Risco pelo Comitê";
+        } else if (aprovado) {
+            parecer = String.format(java.util.Locale.US,
                     "Alta Solvência (ICSD > %.2f) — sinal positivo para a análise de crédito",
-                    in.dscrMinimoPolitica().doubleValue())
-                : "Em Análise de Risco pelo Comitê";
+                    in.dscrMinimoPolitica().doubleValue());
+        } else {
+            parecer = String.format(java.util.Locale.US,
+                    "%s (índice %.2f; mínimo %.2f). A média dos anos, de %.2f, não muda isso",
+                    dscrMinimoObs.compareTo(BigDecimal.ONE) < 0
+                            ? "No pior ano, o caixa não paga a dívida"
+                            : "No pior ano, o caixa paga a dívida, mas sem a folga exigida",
+                    dscrMinimoObs, in.dscrMinimoPolitica(), mediaIcsd);
+        }
 
         // Margens médias sobre a ROB (anos sem receita excluídos da média)
         List<BigDecimal> margensEbitda = new ArrayList<>();

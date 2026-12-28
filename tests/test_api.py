@@ -51,6 +51,8 @@ def test_evaluate_defaults_match_engine(client):
     missing = body.pop("missing_human_nodes")
     # Também aditivo: descreve premissas e método, sem mexer em valor.
     assert set(body.pop("transparencia")) == {"premissas", "metodo"}
+    # Sem regime no pedido, o cálculo diz que ninguém escolheu.
+    assert body.pop("regime_tributario")["escolhido"] is False
     assert body == expected
     assert {m["node_id"] for m in missing} == {
         "cnpj_ou_cpf", "produto_principal", "capacidade_instalada_anual_kg",
@@ -98,7 +100,7 @@ def test_evaluate_persist_with_fake_client(client, auth_ok, monkeypatch):
             return [{"id": "00000000-0000-0000-0000-000000000001"}]
 
     monkeypatch.setattr("src.db.get_client", lambda: _FakeClient())
-    res = client.post("/projects/evaluate?persist=true", json={"inputs": {"uf": "GO"}})
+    res = client.post("/projects/evaluate?persist=true", json={"inputs": {"uf": "GO", "regime_tributario": "legado"}})
     assert res.status_code == 200
     assert res.json()["project_id"] == "00000000-0000-0000-0000-000000000001"
     assert recorded["table"] == "projects"

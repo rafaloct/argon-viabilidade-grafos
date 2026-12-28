@@ -2063,11 +2063,6 @@ class FinancialViabilityDAG:
 
         icsd_validos = [x for x in icsd_list if x is not None]
         media_icsd = mq(sum(icsd_validos) / len(icsd_validos), 2) if icsd_validos else 0.0
-        status_aprovacao = (
-            f"Alta Solvência (ICSD > {inp.dscr_minimo_politica:.2f}) — sinal positivo para a análise de crédito"
-            if media_icsd >= inp.dscr_minimo_politica
-            else "Em Análise de Risco pelo Comitê"
-        )
 
         # --- Aprimoramentos científicos (M27, aditivos): CFADS, TIR FCFF/FCFE ---
         # CFADS (Cash Flow Available for Debt Service): padrão-ouro de DSCR em project
@@ -2115,6 +2110,20 @@ class FinancialViabilityDAG:
             "anos_abaixo_do_piso": anos_abaixo_do_piso,
             "aprovado": bool(obs_dscr) and dscr_minimo_observado >= inp.dscr_minimo_politica,
         }
+        # A média esconde o ano ruim: só há elogio quando todos os anos passam do piso.
+        if media_icsd < inp.dscr_minimo_politica:
+            status_aprovacao = "Em Análise de Risco pelo Comitê"
+        elif politica_dscr["aprovado"]:
+            status_aprovacao = (
+                f"Alta Solvência (ICSD > {inp.dscr_minimo_politica:.2f}) — sinal positivo para a análise de crédito"
+            )
+        else:
+            status_aprovacao = (
+                ("No pior ano, o caixa não paga a dívida" if dscr_minimo_observado < 1.0
+                 else "No pior ano, o caixa paga a dívida, mas sem a folga exigida")
+                + f" (índice {dscr_minimo_observado:.2f}; mínimo {inp.dscr_minimo_politica:.2f}). "
+                f"A média dos anos, de {media_icsd:.2f}, não muda isso"
+            )
 
         # TIR do Projeto (FCFF, desalavancada) e TIR do Acionista (FCFE, alavancada) —
         # separação recomendada pela metodologia UNIDO COMFAR e pela prática de

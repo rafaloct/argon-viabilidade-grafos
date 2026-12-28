@@ -16,7 +16,7 @@ import openpyxl
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities, premissas, xlsx_recalc
+from src import checklist_documental, checkup_basa, despacho_agencia, endividamento_scr, guia_banco, opportunities, premissas, regimes, xlsx_recalc
 
 # Cores institucionais bancárias
 COLOR_HEADER_BG = "0D3B2E"  # Verde Petróleo escuro (FNO / Gov TO)
@@ -714,6 +714,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         ("Vetor Estratégico Tocantins 2045:", vetor),
         ("Fundo Constitucional Aplicável:", enquadramento.get("fundo_constitucional_competente", "FNO (Banco da Amazônia)")),
         ("Enquadramento de Porte Bancário:", enquadramento.get("enquadramento_societario_tributario", "EPP")),
+        ("Regime Tributário:", regimes.declaracao(result, inputs)),
     ]
 
     for label, val in info_cadastrais:

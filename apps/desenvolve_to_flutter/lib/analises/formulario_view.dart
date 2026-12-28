@@ -105,6 +105,59 @@ class FormularioViewState extends State<FormularioView> {
     },
   );
 
+  /// Sem nada marcado e sem recomendação: uma linha por regime dizendo para
+  /// quem ele costuma servir.
+  Widget _regimes() {
+    final aviso = avisoDoRegime(_f['setor'], _f['regimeTributario']);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'O imposto muda muito de um para outro. Na dúvida, confirme com o '
+          'contador.',
+          style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
+        ),
+        const SizedBox(height: 6),
+        RadioGroup<String>(
+          groupValue: _f['regimeTributario'],
+          onChanged: (v) {
+            setState(() => _f['regimeTributario'] = v ?? '');
+            widget.aoMudar();
+          },
+          child: Column(
+            children: [
+              for (final MapEntry(key: codigo, value: nome)
+                  in opcoesCampo['regimeTributario']!.entries)
+                Material(
+                  type: MaterialType.transparency,
+                  child: RadioListTile<String>(
+                    value: codigo,
+                    contentPadding: EdgeInsets.zero,
+                    activeColor: Cerrado.vereda,
+                    title: Text(
+                      nome,
+                      style: sans(
+                        15,
+                        cor: Cerrado.texto,
+                        peso: FontWeight.w700,
+                        altura: 1.4,
+                      ),
+                    ),
+                    subtitle: Text(
+                      regimeParaQuem[codigo]!,
+                      style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (aviso.isNotEmpty)
+          Text(aviso, style: sans(14, cor: Cerrado.alerta, altura: 1.5)),
+      ],
+    );
+  }
+
   Widget _marcar(String id, String rotulo) => MergeSemantics(
     child: Row(
       children: [
@@ -279,6 +332,8 @@ class FormularioViewState extends State<FormularioView> {
               porque: 'define o valor das parcelas.',
             ),
           ]),
+          _secao('Qual é o regime tributário da empresa?'),
+          _regimes(),
           const SizedBox(height: 18),
           Align(
             alignment: Alignment.centerLeft,
@@ -326,7 +381,6 @@ class FormularioViewState extends State<FormularioView> {
     grade([
       _texto('aliquotaICMS', 'ICMS sobre vendas (%)'),
       _texto('aliquotaPIS', 'PIS/COFINS sobre vendas (%)'),
-      _escolha('regimeTributario', 'Regime tributário (IRPJ/CSLL)'),
       _escolha('regimeConsumo', 'Tributação do consumo'),
       _escolha('produtoCestaBasica', 'Cesta Básica Nacional'),
       _escolha('metodoTma', 'Custo de capital (TMA)'),

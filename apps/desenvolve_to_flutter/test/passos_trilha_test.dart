@@ -54,6 +54,11 @@ Finder _campo(String rotulo) => find.descendant(
   matching: find.byType(TextField),
 );
 
+Future<void> _calcular(WidgetTester t) async {
+  await _tocar(t, find.text('Convenção da planilha de origem').first);
+  await _tocar(t, find.text('Calcular viabilidade →'));
+}
+
 void main() {
   testWidgets(
     'trilho de passos passa por Análises após calcular e permite ir ao Memorial e voltar a Dados',
@@ -82,7 +87,7 @@ void main() {
       );
 
       // Após calcular: passo 1 feito, passo 2 (Análises) ATUAL, passo 3 a seguir.
-      await _tocar(t, find.text('Calcular viabilidade →'));
+      await _calcular(t);
       expect(
         find.bySemanticsLabel('Passo 1 de 3: Dados do projeto, feito'),
         findsOneWidget,
@@ -144,7 +149,7 @@ void main() {
         expect(t.getSize(alvo.first).height, greaterThanOrEqualTo(48));
       }
 
-      await _tocar(t, find.text('Calcular viabilidade →'));
+      await _calcular(t);
       t.semantics.tap(
         find.semantics.byLabel('Passo 3 de 3: Memorial com hash, a seguir'),
       );
@@ -182,7 +187,7 @@ void main() {
       await rolar(t, 900);
       expect(t.getTopLeft(trilho).dy, lessThan(40));
 
-      await _tocar(t, find.text('Calcular viabilidade →'));
+      await _calcular(t);
       expect(
         find.bySemanticsLabel('Passo 2 de 3: Análises, atual'),
         findsOneWidget,
