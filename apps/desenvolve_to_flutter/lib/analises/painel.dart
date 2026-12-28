@@ -219,6 +219,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
           // O enquadramento não espera nem depende da política regional.
           enquanto: BlocosView(enquadramento(r)),
         ),
+        BlocosView(transparencia(r)),
         BlocosView(retornoAvancado(r)),
         _analise(
           '/coach/insights',
