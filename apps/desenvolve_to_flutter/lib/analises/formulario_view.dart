@@ -202,7 +202,9 @@ class FormularioViewState extends State<FormularioView> {
             _texto(
               'capacidade',
               'Quanto consegue vender por ano? (kg ou unidades)',
-              porque: 'define o seu faturamento anual.',
+              porque:
+                  'é a quantidade cheia. A conta começa vendendo 50% dela no '
+                  '1º ano e chega a 90% no 5º.',
             ),
             _texto(
               'precoVenda',

@@ -204,9 +204,19 @@ class _PainelAnalisesState extends State<PainelAnalises> {
   Widget _resultado() {
     final r = _c.resultado;
     final v = veredito(r);
+    final doExemplo = iguaisAoExemplo(_c.insumos);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (doExemplo.isNotEmpty)
+          BlocosView([
+            Paragrafo(
+              'Vieram do exemplo sintético: ${doExemplo.join(', ')}. Troque '
+              'pelos números do seu projeto antes de usar este resultado.',
+              titulo: 'Este resultado ainda usa números do exemplo',
+              tom: Tom.atencao,
+            ),
+          ]),
         BlocosView([
           Paragrafo(v.texto, titulo: v.titulo, tom: v.tom),
           indicadores(r),
