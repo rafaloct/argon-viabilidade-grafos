@@ -146,7 +146,7 @@ SHEET_SECTIONS: List[SheetSection] = [
         numero=8,
         titulo="Demonstrativo de Resultado do Exercício (DRE Projetada)",
         nome_aba_virtual="08. DRE Projetada (6 Anos)",
-        descricao="Cálculo escalonado: Receita Bruta - Impostos - CPV = Lucro Bruto - Despesas Operacionais = EBITDA - Depreciação - Juros = Lucro Líquido.",
+        descricao="Cálculo escalonado: Receita Bruta - Impostos - CPV = Lucro Bruto - Despesas Operacionais e Financeiras = Lucro Operacional Líquido - CSLL - IRPJ = Lucro Líquido. A depreciação está no CPV e os juros, nas despesas.",
         celulas_ancora=["B142:H175"],
         inputs_humanos_mvps=["aliquota_icms", "aliquota_pis_cofins", "aliquota_irpj_csll"],
         kpis_produzidos=["ebitda_ano1_rs", "ebitda_estabilizado_rs", "lucro_liquido_ano1_rs", "lucro_liquido_estabilizado_rs"],

@@ -238,11 +238,11 @@ def test_render_carta_consulta_tem_narrativa_nas_secoes_compartilhadas():
 
 
 def test_render_projeto_definitivo_dre_detalhada():
-    """DRE gerencial de 12 linhas renderiza valores reais do motor."""
+    """DRE gerencial renderiza valores reais do motor."""
     result, inp = _result_and_inputs()
     html = documents.render_projeto_definitivo(result, inp)
     assert "DRE — Demonstrativo do Resultado do Exercício" in html
-    assert "EBITDA / LAJIDA" in html
+    assert "EBITDA / LAJIDA (EBIT + depreciação)" in html
     dre = result["dre_detalhada"]
     assert _brl_fmt(dre["receita_bruta_rs"][0]) in html
     assert _brl_fmt(dre["lucro_bruto_rs"][1]) in html
