@@ -8,6 +8,7 @@ fontes avaliadas: ``docs/MATRIZ_APIS_PUBLICAS.md``.
 from __future__ import annotations
 
 import re
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
@@ -20,7 +21,9 @@ BASE_URL = "https://pncp.gov.br/api/consulta"
 DOCUMENTACAO_URL = "https://pncp.gov.br/api/consulta/swagger-ui/index.html"
 VALIDADE_S = 6 * 3600
 DESCARTE_S = 72 * 3600        # prazo e situação mudam: cópia mais velha não é mostrada
-ESPERA_APOS_FALHA_S = 3600
+ESPERA_APOS_FALHA_S = 600     # instabilidade do PNCP costuma passar em minutos
+ESPERAS_S = (2.0, 6.0, 15.0)  # antes de pedir de novo a mesma página
+TEMPORARIOS = {408, 425, 429, 500, 502, 503, 504}
 TIMEOUT_S = 60.0
 PAGINA = 50                   # 500 devolve erro 400
 MAX_PAGINAS = 60
@@ -78,6 +81,25 @@ def montar_compra(c: dict, por_codigo: dict[str, str]) -> Optional[dict]:
     }
 
 
+def _ler_pagina(cliente: httpx.Client, params: dict[str, Any]) -> httpx.Response:
+    """Uma página da lista. Erro passageiro é pedido de novo: sem isso, uma página
+    que falha descarta a coleta inteira. Recusa definitiva (400, 403…) sobe na hora."""
+    url = f"{BASE_URL}/v1/contratacoes/proposta"
+    for espera in ESPERAS_S:
+        try:
+            r = cliente.get(url, params=params)
+        except httpx.TransportError:   # rede ou tempo esgotado
+            r = None
+        if r is not None and r.status_code not in TEMPORARIOS:
+            break
+        pedida = r.headers.get("retry-after", "") if r is not None else ""
+        time.sleep(min(float(pedida), 60.0) if pedida.isdigit() else espera)
+    else:
+        r = cliente.get(url, params=params)
+    r.raise_for_status()
+    return r
+
+
 def coletar() -> dict:
     por_codigo = {str(m["codigo_ibge"]): m["nome"] for m in territorial.load_to_centroides()["municipios"]}
     limite = _agora().replace(month=12, day=31, year=_agora().year + ANOS_A_FRENTE)
@@ -86,9 +108,8 @@ def coletar() -> dict:
         pagina = total = 1
         registros = 0
         while pagina <= total:
-            r = cliente.get(f"{BASE_URL}/v1/contratacoes/proposta", params={
+            r = _ler_pagina(cliente, {
                 "uf": "TO", "dataFinal": limite.strftime("%Y%m%d"), "pagina": pagina, "tamanhoPagina": PAGINA})
-            r.raise_for_status()
             if r.status_code == 204:      # sem conteúdo: vazio de verdade só na primeira página
                 if pagina > 1:
                     raise ValueError("PNCP: página do meio veio vazia")

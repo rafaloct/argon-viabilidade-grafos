@@ -185,7 +185,7 @@ void main() {
     await t.tap(find.text('PNDR'));
     await t.pumpAndSettle();
     expect(camadasBarra[ativa].$2, 'pndr');
-    await t.tap(find.text('Autores das emendas'));
+    await t.tap(find.text('Números no mapa'));
     expect(autores, isFalse);
     await t.drag(find.byType(Slider), const Offset(-120, 0));
     await t.pumpAndSettle();

@@ -78,6 +78,47 @@ def _auto_fit_columns(ws, max_cols: int = 15):
         ws.column_dimensions[col_letter].width = max(max_len + 3, 14)
 
 
+def _texto_do_numero(valor: float, formato: str) -> str:
+    """Como o número aparece na célula; só o comprimento importa."""
+    if "%" in formato:
+        return f"{valor * 100:,.2f}%"
+    if formato == "General":
+        return f"{valor:.10g}"
+    casas = 2 if "0.00" in formato else 1 if "0.0" in formato else 0
+    unidade = " anos" if "anos" in formato else "x" if '"x"' in formato else ""
+    return ("R$ " if "R$" in formato else "") + f"{valor:,.{casas}f}" + unidade
+
+
+def _alargar_para_numeros(wb) -> None:
+    """Número que não cabe aparece como ``###``. Alarga a coluna; nunca estreita.
+
+    O valor de uma fórmula só existe depois do recálculo: as fórmulas em reais
+    reservam o espaço do maior número da pasta.
+    """
+    precisa: Dict[Any, float] = {}
+    formulas = set()
+    for ws in wb.worksheets:
+        juntas = {c for faixa in ws.merged_cells.ranges for linha in faixa.rows for c in linha}
+        for linha in ws.iter_rows():
+            for cell in linha:
+                chave = (ws.title, cell.column)
+                if (cell.row, cell.column) in juntas:
+                    continue
+                if isinstance(cell.value, str) and cell.value.startswith("="):
+                    if "R$" in cell.number_format:
+                        formulas.add(chave)
+                elif isinstance(cell.value, (int, float)) and not isinstance(cell.value, bool):
+                    fonte = cell.font
+                    largura = len(_texto_do_numero(cell.value, cell.number_format)) * (fonte.sz or 11) / 11
+                    largura = largura * (1.12 if fonte.b else 1) + 2
+                    precisa[chave] = max(precisa.get(chave, 0), largura)
+    maior = max(precisa.values(), default=0)
+    for aba, coluna in set(precisa) | formulas:
+        dimensao = wb[aba].column_dimensions[get_column_letter(coluna)]
+        dimensao.width = max(dimensao.width, precisa.get((aba, coluna), 0),
+                             maior if (aba, coluna) in formulas else 0)
+
+
 def _apply_number_cell(cell, value: float, number_format: str = "#,##0.00", bold: bool = False):
     """Célula numérica genérica (mantém o valor como número, não string formatada)."""
     cell.value = float(value or 0.0)
@@ -152,7 +193,7 @@ _R_PISO = 13      # Piso DSCR/ICSD da política interna (x)
 _R_TERC = 14      # Recursos de terceiros — capital de giro (R$)
 _R_HDR_ANOS = 16  # Cabeçalho "Série / Ano" → colunas B..: 1..N
 _R_SALDO = 17     # Saldo de caixa líquido anual
-_R_EBITDA = 18    # EBITDA / LAJIDA
+_R_EBITDA = 18    # EBIT / LAJIR (chave legada ebitda_lajida_rs)
 _R_IR = 19        # IR pago
 _R_SERV = 20      # Serviço total da dívida
 _R_VPL_REF = 23   # Referência motor: VPL
@@ -234,7 +275,7 @@ def _write_fast_sheets(wb, result: Dict[str, Any], inputs: Any) -> None:
         ws_in.cell(row=_R_HDR_ANOS, column=2 + i).value = i + 1
     for row, label, serie in [
         (_R_SALDO, "Saldo de caixa líquido anual (R$)", saldo),
-        (_R_EBITDA, "EBITDA / LAJIDA (R$)", ebitda),
+        (_R_EBITDA, "EBIT / LAJIR (R$)", ebitda),
         (_R_IR, "IR pago no exercício (R$)", ir_pago),
         (_R_SERV, "Serviço total da dívida (R$)", servico),
     ]:
@@ -305,7 +346,7 @@ def _write_fast_sheets(wb, result: Dict[str, Any], inputs: Any) -> None:
         # engine.py::fluxo_descontado.
         _w(4, 2 + i, f"={_IN}{col}{_R_SALDO}/(1+{_IN}$B${_R_TMA})^{col}$3")
         _w(5, 2 + i, f"={col}4" if i == 0 else f"={get_column_letter(1 + i)}5+{col}4")
-        # ICSD: (EBITDA − IR pago) / serviço da dívida, guardado por denominador
+        # ICSD: (EBIT − IR pago) / serviço da dívida, guardado por denominador
         # mínimo — espelha engine.py::icsd (None → texto vazio).
         _w(7, 2 + i,
            f"=IF({_IN}{col}{_R_SERV}>{_IN}$B${_R_SERV_MIN},"
@@ -859,16 +900,31 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _apply_header_style(ws_dre.cell(row=3, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
     ws_dre.row_dimensions[3].height = 20
 
+    # BL-04: DRE fechada verticalmente (ROL - CPV = Lucro Bruto; Lucro Bruto -
+    # Desp. Operacionais [incl. juros] = Lucro Operacional Líquido; - CSLL - IRPJ = LL).
+    # Depreciação (já no CPV), Juros (já em Desp. Op.), EBIT e EBITDA real saem no
+    # bloco de conciliação abaixo, evitando subtração duplicada na coluna.
+    lol_serie = dre.get("lucro_operacional_liquido_rs") or [
+        round(float(lb or 0) - float(do or 0), 2)
+        for lb, do in zip(
+            dre.get("lucro_bruto_rs", []),
+            dre.get("despesas_operacionais_rs", []),
+        )
+    ]
+    ebit_serie = dre.get("ebit_lajir_rs") or dre.get("ebitda_lajida_rs", [])
+    ebitda_real_serie = dre.get("ebitda_lajida_real_rs") or [
+        round(float(eb or 0) + float(dp or 0), 2)
+        for eb, dp in zip(ebit_serie, dre.get("depreciacao_fiscal_rs", []))
+    ]
+
     dre_mapping = [
         ("Receita Operacional Bruta (ROB)", dre.get("receita_bruta_rs", []), False),
         ("(-) Deduções Tributárias sobre Vendas", dre.get("deducoes_tributarias_rs", []), False),
         ("(=) Receita Operacional Líquida (ROL)", dre.get("receita_liquida_rs", []), True),
-        ("(-) Custo dos Produtos Vendidos (CPV)", dre.get("custo_produtos_vendidos_rs", []), False),
+        ("(-) Custo dos Produtos Vendidos (CPV, incl. Depreciação)", dre.get("custo_produtos_vendidos_rs", []), False),
         ("(=) Lucro Bruto", dre.get("lucro_bruto_rs", []), True),
-        ("(-) Despesas Operacionais e Fixas", dre.get("despesas_operacionais_rs", []), False),
-        ("(=) EBITDA / LAJIDA (Geração Operacional)", dre.get("ebitda_lajida_rs", []), True),
-        ("(-) Depreciação Fiscal", dre.get("depreciacao_fiscal_rs", []), False),
-        ("(-) Juros do Financiamento FNO", dre.get("juros_financiamento_fno_rs", []), False),
+        ("(-) Despesas Operacionais e Financeiras (incl. Juros FNO)", dre.get("despesas_operacionais_rs", []), False),
+        ("(=) Lucro Operacional Líquido (LAIR antes da CSLL)", lol_serie, True),
         ("(-) CSLL", dre.get("csll_rs", []), False),
         ("(-) IRPJ", dre.get("irpj_rs", []), False),
         ("(=) LUCRO LÍQUIDO DO EXERCÍCIO", dre.get("lucro_liquido_rs", []), True),
@@ -882,6 +938,30 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         curr_row += 1
 
     _add_thin_borders(ws_dre, 3, curr_row - 1, 1, 1 + len(anos))
+
+    curr_row += 1
+    ws_dre.merge_cells(start_row=curr_row, start_column=1, end_row=curr_row, end_column=1 + len(anos))
+    _apply_header_style(
+        ws_dre.cell(row=curr_row, column=1),
+        "CONCILIAÇÃO OPERACIONAL — ITENS JÁ INCLUSOS NA DRE ACIMA (MEMO)",
+        bg_color=COLOR_SUBHEADER_BG,
+        font_size=10,
+    )
+    curr_row += 1
+    memo_start = curr_row
+    memo_mapping = [
+        ("(Memo) Depreciação Fiscal (inclusa no CPV)", dre.get("depreciacao_fiscal_rs", []), False),
+        ("(Memo) Juros do Financiamento FNO (inclusos nas Desp. Operacionais)", dre.get("juros_financiamento_fno_rs", []), False),
+        ("(Memo) EBIT / LAJIR (Lucro Bruto − Desp. Comerciais e Adm.)", ebit_serie, True),
+        ("(Memo) EBITDA / LAJIDA Real (EBIT + Depreciação)", ebitda_real_serie, True),
+    ]
+    for label, serie, is_bold in memo_mapping:
+        _apply_text_cell(ws_dre.cell(row=curr_row, column=1), label, bold=is_bold)
+        for col_idx, val in enumerate(serie, start=2):
+            _apply_currency_cell(ws_dre.cell(row=curr_row, column=col_idx), val, bold=is_bold)
+        curr_row += 1
+
+    _add_thin_borders(ws_dre, memo_start - 1, curr_row - 1, 1, 1 + len(anos))
     _auto_fit_columns(ws_dre)
 
     # 4. ABA FLUXO DE CAIXA LIVRE
@@ -898,16 +978,22 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _apply_header_style(ws_fc.cell(row=3, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
     ws_fc.row_dimensions[3].height = 20
 
+    from src.documents import csll_provisionada
+
+    csll_prov = csll_provisionada(fc)
     fc_mapping = [
         ("A1. Lucro Líquido", fc.get("lucro_liquido_fc_rs", []), False),
         ("A2. (+) Depreciação", fc.get("depreciacao_fc_rs", []), False),
         ("A3. (+) IRPJ Provisionado", fc.get("irpj_provisionado_fc_rs", []), False),
-        ("Geração Operacional de Caixa (A1+A2+A3)", fc.get("geracao_operacional_caixa_rs", []), True),
+        *([("A3b. (+) CSLL Provisionada", csll_prov, False)] if csll_prov else []),
+        (f"Geração Operacional de Caixa (A1+A2+A3{'+A3b' if csll_prov else ''})",
+         fc.get("geracao_operacional_caixa_rs", []), True),
         ("A4. (+) Financiamento do Ativo Fixo", fc.get("financiamento_fixo_fc_rs", []), False),
         ("A5. (+) Liberação de Capital de Giro", fc.get("var_cap_giro_liberacao_fc_rs", []), False),
         ("A6. (+) Aporte de Capital Próprio", fc.get("aporte_proprio_fc_rs", []), False),
         ("Recebimentos Totais do Período", fc.get("recebimentos_totais_fc_rs", []), True),
         ("B1. (-) Aquisição de Ativo Fixo (incl. projeto)", fc.get("aquisicao_ativo_fixo_fc_rs", []), False),
+        *([("B1b. (-) Tarifas do BASA", fc["tarifas_basa_fc_rs"], False)] if any(fc.get("tarifas_basa_fc_rs") or []) else []),
         ("B2. (-) Amortização do Financiamento", fc.get("amortizacao_fc_rs", []), False),
         ("B3. (-) IRPJ Pago", fc.get("ir_pago_rs", []), False),
         ("B3b. (-) CSLL Paga", fc.get("csll_pago_rs", []), False),
@@ -983,7 +1069,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     _apply_header_style(ws_solv["A1"], "ANÁLISE DE SOLVÊNCIA BANCÁRIA E COBERTURA DO SERVIÇO DA DÍVIDA", bg_color=COLOR_HEADER_BG, font_size=12)
     ws_solv.row_dimensions[1].height = 24
 
-    solv_headers = ["Ano", "Índice ICSD (x)", "Mínimo Exigido", "Margem EBITDA (%)", "Parecer do Comitê de Risco"]
+    solv_headers = ["Ano", "Índice ICSD (x)", "Mínimo Exigido", "Margem EBIT (%)", "Parecer do Comitê de Risco"]
     for col_i, h in enumerate(solv_headers, start=1):
         _apply_header_style(ws_solv.cell(row=3, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
     ws_solv.row_dimensions[3].height = 20
@@ -1724,7 +1810,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
 
         # Resumo anual da projeção mensal.
         pm_res = pm.get("resumo_anual") or []
-        res_headers = ["Ano", "ROB (R$)", "Deduções (R$)", "CPV (R$)", "EBITDA (R$)", "Juros pagos (R$)", "Amortização (R$)", "Fluxo de caixa (R$)"]
+        res_headers = ["Ano", "ROB (R$)", "Deduções (R$)", "CPV (R$)", "EBIT (R$)", "Juros pagos (R$)", "Amortização (R$)", "Fluxo de caixa (R$)"]
         for col_i, h in enumerate(res_headers, start=1):
             _apply_header_style(ws_pm.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
         start_res = curr_row
@@ -1743,7 +1829,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         curr_row += 1
 
         # Série mensal completa (t=1..N).
-        pm_headers = ["Mês", "Ano", "Fase dívida", "Ocupação (%)", "ROB (R$)", "EBITDA (R$)", "Juros pagos (R$)", "Amortização (R$)", "Saldo devedor (R$)", "Fluxo de caixa (R$)"]
+        pm_headers = ["Mês", "Ano", "Fase dívida", "Ocupação (%)", "ROB (R$)", "EBIT (R$)", "Juros pagos (R$)", "Amortização (R$)", "Saldo devedor (R$)", "Fluxo de caixa (R$)"]
         for col_i, h in enumerate(pm_headers, start=1):
             _apply_header_style(ws_pm.cell(row=curr_row, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
         ws_pm.row_dimensions[curr_row].height = 20
@@ -2227,6 +2313,8 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         ws_da.column_dimensions["F"].width = 45
     except Exception:
         pass
+
+    _alargar_para_numeros(wb)
 
     # Grava no buffer BytesIO. fullCalcOnLoad pede recálculo integral na
     # abertura (Excel/LibreOffice), e a etapa FILA-XLSX-01 materializa o cache

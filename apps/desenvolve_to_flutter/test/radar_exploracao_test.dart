@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:desenvolve_to_triovia/analises/busca.dart';
 import 'package:desenvolve_to_triovia/analises/investimento.dart';
+import 'package:desenvolve_to_triovia/analises/mapa_to.dart';
 import 'package:desenvolve_to_triovia/analises/navegador.dart';
 import 'package:desenvolve_to_triovia/analises/parlamentares.dart';
 import 'package:desenvolve_to_triovia/analises/radar.dart';
@@ -431,6 +432,10 @@ void main() {
     // A ficha é a da busca, e o texto digitado não fica como filtro.
     expect(n.consulta, {'aba': 'municipios', 'municipio': 'Peixe'});
     expect(find.textContaining('1 impedida, fora da conta'), findsOneWidget);
+    // O que está parado vem no topo e marcado na lista, não só na conta.
+    expect(find.textContaining('1 emenda impedida: '), findsOneWidget);
+    expect(find.text('Ver o que falta'), findsOneWidget);
+    expect(find.textContaining(RegExp('^Impedida')), findsWidgets);
     await t.tap(find.text('Salvar').first);
     await t.pumpAndSettle();
     expect(n.local[Favoritos.chave], '["m:Peixe"]');
@@ -453,6 +458,7 @@ void main() {
 
   testWidgets('mapa: definição, limites, legenda e troca de medida', (t) async {
     final n = _NavegadorFalso();
+    n.consulta = {'lista': 'municipios'};
     await _abrir(t, _tela(n));
     await _tocar(t, 'Camadas do mapa');
     await _tocar(t, 'Entenda os números');
@@ -478,6 +484,41 @@ void main() {
     expect(find.text('2 emendas: 1 município'), findsOneWidget);
   });
 
+  testWidgets('valor numa lista sem emenda conta as emendas da base', (
+    t,
+  ) async {
+    const nota = 'Emendas de toda a base';
+    for (final lista in ['procurar', 'diario']) {
+      for (final (medida, faixa) in [
+        ('valor', 'Mais de R\$\u00a05 milhões: 1 município'),
+        ('quantidade', '2 emendas: 1 município'),
+      ]) {
+        final n = _NavegadorFalso({
+          'lista': lista,
+          'mapa': 'investimento',
+          'medida': medida,
+        });
+        await _abrir(t, _tela(n));
+        await _tocar(t, 'Camadas do mapa');
+        expect(find.text(faixa), findsOneWidget, reason: '$lista $medida');
+        expect(find.textContaining('esta lista não tem emendas'), findsOne);
+        await t.pumpWidget(const SizedBox());
+      }
+    }
+    // Na lista de emendas, continua contando só a lista.
+    const v = VisaoRadar(lista: 'emendas', camada: 'investimento');
+    expect(v.emendasDaBase, isFalse);
+    expect(const VisaoRadar(lista: 'procurar').emendasDaBase, isFalse);
+    await _abrir(
+      t,
+      const ReguaLuz([
+        ('A', Luz.semRegistro),
+        ('B', Luz.semRegistro),
+      ], nota: nota),
+    );
+    expect(find.text(nota), findsOneWidget);
+  });
+
   testWidgets('copiar link leva a tela atual', (t) async {
     String? copiado;
     t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -491,8 +532,11 @@ void main() {
     );
     final n = _NavegadorFalso({'regiao': 'Jalapão'});
     await _abrir(t, _tela(n));
-    await _tocar(t, 'Copiar link');
-    expect(Uri.parse(copiado!).queryParameters['regiao'], 'Jalapão');
+    await _tocar(t, 'Compartilhar');
+    final linhas = copiado!.split('\n');
+    expect(linhas.first, contains('na região Jalapão'));
+    expect(linhas[1], contains('8 registros da base, lidos em 26/12/2026'));
+    expect(Uri.parse(linhas.last).queryParameters['regiao'], 'Jalapão');
     await t.pumpAndSettle(const Duration(seconds: 4));
   });
 
@@ -617,7 +661,7 @@ void main() {
     final n = _NavegadorFalso({'ver': 'fontes'});
     await _abrir(t, _tela(n));
     expect(find.text('De onde vêm os dados'), findsWidgets);
-    expect(find.text('Não ligada'), findsNWidgets(7));
+    expect(find.text('Não ligada'), findsNWidgets(13));
     await _tocar(t, 'Voltar para a lista');
     expect(n.consulta['ver'], isNull);
   });

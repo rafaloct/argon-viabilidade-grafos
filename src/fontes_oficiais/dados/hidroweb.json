@@ -1,0 +1,2372 @@
+{
+ "base": "Cadastro lido em 28/12/2026",
+ "definicao": "Estações que o cadastro da ANA dá como em operação no município. Medem a chuva ou o nível e a vazão do rio.",
+ "id": "hidroweb",
+ "intermediario": "",
+ "licenca": "não informada pelo serviço; crédito ANA",
+ "lido_em": "2026-12-28T14:53:47+00:00",
+ "limite": "É o cadastro, não a medição: estação em operação pode estar sem enviar dado. Não diz se há água disponível nem substitui a outorga.",
+ "motivo": "",
+ "municipios": {
+  "1700251": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1700301": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1700350": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1700400": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1700707": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1701002": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1701101": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1701309": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1701903": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 8
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 5
+   }
+  ],
+  "1702000": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1702109": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 10
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 9
+   }
+  ],
+  "1702158": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 3
+   }
+  ],
+  "1702208": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1702307": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1702406": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1702703": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1703008": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1703073": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1703107": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1703206": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1703305": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1703701": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1703842": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1703883": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1703909": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 3
+   }
+  ],
+  "1704105": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1705102": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 3
+   }
+  ],
+  "1705508": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1705557": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1705607": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 3
+   }
+  ],
+  "1706001": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1706100": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1707009": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 45
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 15
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 30
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 39
+   }
+  ],
+  "1707108": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1707207": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1707306": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 11
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 7
+   }
+  ],
+  "1707405": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1707553": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1707652": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1707702": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1708205": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 14
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 9
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 10
+   }
+  ],
+  "1708304": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1709005": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1709302": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1709500": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1709807": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1710508": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1710706": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1710904": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1711100": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1711902": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 24
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 13
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 11
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 21
+   }
+  ],
+  "1712009": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 5
+   }
+  ],
+  "1712157": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1712405": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1712504": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1712702": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 8
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1712801": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1713205": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 10
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 6
+   }
+  ],
+  "1713304": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1713601": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1713957": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1714203": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1714880": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1715101": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 11
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 6
+   }
+  ],
+  "1715150": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1715259": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1715705": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1715754": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 5
+   }
+  ],
+  "1716109": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1716208": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 25
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 19
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 12
+   }
+  ],
+  "1716307": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1716505": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 6
+   }
+  ],
+  "1716604": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 17
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 11
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 12
+   }
+  ],
+  "1716703": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1717008": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 3
+   }
+  ],
+  "1717206": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 3
+   }
+  ],
+  "1717503": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 12
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 8
+   }
+  ],
+  "1717800": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 17
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 8
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 9
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 13
+   }
+  ],
+  "1717909": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 12
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 10
+   }
+  ],
+  "1718006": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1718204": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 11
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 5
+   }
+  ],
+  "1718303": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1718501": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1718550": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1718659": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1718758": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1718840": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 16
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 7
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 9
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 10
+   }
+  ],
+  "1718865": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1718899": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1718907": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1719004": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1720101": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1720150": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1720200": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1720259": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1720309": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 3
+   }
+  ],
+  "1720499": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 5
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1720655": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1720903": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 10
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 7
+   }
+  ],
+  "1720937": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1721000": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 13
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 9
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 7
+   }
+  ],
+  "1721109": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 1
+   }
+  ],
+  "1721208": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 3
+   }
+  ],
+  "1721257": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 0
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 0
+   }
+  ],
+  "1721307": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 4
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 4
+   }
+  ],
+  "1722081": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 3
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 1
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 2
+   }
+  ],
+  "1722107": [
+   {
+    "rotulo": "Estações em operação",
+    "unidade": "n",
+    "valor": 8
+   },
+   {
+    "rotulo": "Medem chuva",
+    "unidade": "n",
+    "valor": 2
+   },
+   {
+    "rotulo": "Medem rio",
+    "unidade": "n",
+    "valor": 6
+   },
+   {
+    "rotulo": "Enviam dado à distância",
+    "unidade": "n",
+    "valor": 5
+   }
+  ]
+ },
+ "nome": "ANA",
+ "pagina": "https://www.snirh.gov.br/hidroweb/",
+ "situacao": "lida",
+ "titulo": "Estações de chuva e de rio",
+ "validade_dias": 180,
+ "vazio": "Sem estação em operação neste município no cadastro da ANA."
+}

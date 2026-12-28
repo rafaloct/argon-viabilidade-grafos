@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'analises/blocos_view.dart';
+import 'analises/cadeias.dart';
 import 'analises/formato.dart';
 import 'analises/formulario_view.dart';
 import 'analises/insumos.dart';
@@ -124,7 +125,9 @@ class _TrilhaPageState extends State<TrilhaPage> {
   Motor get _motor => widget.motor;
   final _formulario = Formulario();
   final _formularioKey = GlobalKey<FormularioViewState>();
+  final _premissasKey = GlobalKey();
   final _resultadoKey = GlobalKey();
+  final _memorialKey = GlobalKey();
 
   List<Map<String, dynamic>> _modelos = const [];
   var _temConab = false;
@@ -132,6 +135,12 @@ class _TrilhaPageState extends State<TrilhaPage> {
   Map<String, dynamic>? _previa;
   String? _erro;
   bool _calculando = false;
+
+  /// Passo ativo do trilho (0 = Dados, 1 = Análises, 2 = Memorial com hash).
+  int _passoAtivo = 0;
+
+  /// A página está indo para um passo tocado; a rolagem não muda o destaque.
+  bool _rolandoSozinho = false;
 
   /// As premissas mudaram depois do último cálculo.
   bool _desatualizado = false;
@@ -175,6 +184,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
     setState(() {
       _erro = null;
       _desatualizado = _calculo != null;
+      _passoAtivo = 0;
     });
     _espera?.cancel();
     _espera = Timer(const Duration(milliseconds: 700), _atualizarPrevia);
@@ -213,13 +223,15 @@ class _TrilhaPageState extends State<TrilhaPage> {
       final r = await _motor.calcular('/projects/evaluate', insumos);
       if (!mounted || n != _pedidoCalculo) return;
       _pedidoPrevia++;
+      final mudouEnquantoCalculava =
+          jsonEncode(insumos) != jsonEncode(_formulario.insumos());
       setState(() {
         _calculo = Calculo(insumos, r);
         _previa = r;
         _calculando = false;
         // Campo alterado enquanto o servidor calculava.
-        _desatualizado =
-            jsonEncode(insumos) != jsonEncode(_formulario.insumos());
+        _desatualizado = mudouEnquantoCalculava;
+        _passoAtivo = mudouEnquantoCalculava ? 0 : 1;
       });
       if (rolar) _mostrarResultado();
     } on Object catch (e) {
@@ -232,15 +244,54 @@ class _TrilhaPageState extends State<TrilhaPage> {
     }
   }
 
-  void _mostrarResultado() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    final alvo = _resultadoKey.currentContext;
-    if (alvo != null) {
-      Scrollable.ensureVisible(
-        alvo,
-        duration: const Duration(milliseconds: 250),
-      );
+  void _rolarPara(GlobalKey chave) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final alvo = chave.currentContext;
+        if (alvo == null) return;
+        _rolandoSozinho = true;
+        await Scrollable.ensureVisible(
+          alvo,
+          duration: const Duration(milliseconds: 250),
+        );
+        _rolandoSozinho = false;
+      });
+
+  /// O destaque do trilho acompanha a seção que a pessoa está lendo.
+  bool _aoRolar(ScrollUpdateNotification n) {
+    // Premissa mudada: o passo é "Dados" até calcular de novo.
+    if (n.depth != 0 || _rolandoSozinho || _calculo == null || _desatualizado) {
+      return false;
     }
-  });
+    // Linha de leitura: um pouco abaixo do trilho fixo.
+    final linha = n.metrics.viewportDimension * .35;
+    var passo = 0;
+    for (final (i, chave) in [_resultadoKey, _memorialKey].indexed) {
+      final caixa = chave.currentContext?.findRenderObject();
+      if (caixa is RenderBox &&
+          caixa.attached &&
+          caixa.localToGlobal(Offset.zero).dy <= linha) {
+        passo = i + 1;
+      }
+    }
+    if (n.metrics.extentAfter < 1 && n.metrics.extentBefore > 0) passo = 2;
+    if (passo != _passoAtivo) setState(() => _passoAtivo = passo);
+    return false;
+  }
+
+  void _mostrarResultado() => _rolarPara(_resultadoKey);
+
+  void _irParaPasso(int passo) {
+    if (passo > 0 && _calculo == null) return;
+    setState(() => _passoAtivo = passo);
+    switch (passo) {
+      case 0:
+        _rolarPara(_premissasKey);
+      case 1:
+        _rolarPara(_resultadoKey);
+      case 2:
+        _rolarPara(_memorialKey);
+    }
+  }
 
   Future<void> _aplicarCenario(Cenario c) async {
     _formulario.aplicarCenario(
@@ -257,57 +308,58 @@ class _TrilhaPageState extends State<TrilhaPage> {
   @override
   Widget build(BuildContext context) {
     // Mesmo ponto de quebra da interface anterior (560 px).
-    final largura = MediaQuery.sizeOf(context).width;
+    final Size(width: largura, height: altura) = MediaQuery.sizeOf(context);
     final estreito = largura <= 560;
+    final margem = estreito ? 8.0 : 20.0;
+    // Largura toda para o fundo; conteúdo de até 1200 px no centro.
+    Widget centro(Widget filho) => Align(
+      alignment: Alignment.topCenter,
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: filho,
+      ),
+    );
+    final trilho = ColoredBox(
+      color: Cerrado.ceu,
+      child: centro(
+        Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: estreito ? 16 : 20,
+            vertical: 8,
+          ),
+          child: _passos(),
+        ),
+      ),
+    );
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              _abertura(estreito: estreito, emLinha: largura >= 860),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1200),
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    estreito ? 8 : 20,
-                    estreito ? 24 : 40,
-                    estreito ? 8 : 20,
-                    64,
+        child: NotificationListener<ScrollUpdateNotification>(
+          onNotification: _aoRolar,
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: centro(
+                  Padding(
+                    padding: EdgeInsets.only(bottom: estreito ? 16 : 32),
+                    child: _abertura(
+                      estreito: estreito,
+                      emLinha: largura >= 860,
+                    ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: estreito ? 8 : 0,
-                        ),
-                        child: _passos(),
-                      ),
-                      const SizedBox(height: 28),
-                      _premissas(estreito),
-                      if (_desatualizado && _calculo != null)
-                        const BlocosView([
-                          Paragrafo(
-                            'As análises abaixo ainda são do último cálculo. '
-                            'Toque em “Calcular viabilidade” para atualizar.',
-                            titulo: 'Você mudou as premissas',
-                            tom: Tom.atencao,
-                          ),
-                        ]),
-                      KeyedSubtree(
-                        key: _resultadoKey,
-                        child: PainelAnalises(
-                          motor: _motor,
-                          aoRadar: widget.aoRadar,
-                          calculo: _calculo,
-                          aoCalcular: () => _calcular(rolar: false),
-                          aoAplicar: _aplicarCenario,
-                          estreito: estreito,
-                        ),
-                      ),
-                      if (_calculo case final c?) _memorial(c, estreito),
-                      _rodape(),
-                    ],
+                ),
+              ),
+              // Em tela baixa (celular deitado) o trilho rola com a página,
+              // para não tirar espaço do formulário.
+              if (altura >= 480)
+                PinnedHeaderSliver(child: trilho)
+              else
+                SliverToBoxAdapter(child: trilho),
+              SliverToBoxAdapter(
+                child: centro(
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(margem, 20, margem, 64),
+                    child: _conteudo(estreito),
                   ),
                 ),
               ),
@@ -317,6 +369,36 @@ class _TrilhaPageState extends State<TrilhaPage> {
       ),
     );
   }
+
+  Widget _conteudo(bool estreito) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      KeyedSubtree(key: _premissasKey, child: _premissas(estreito)),
+      if (_desatualizado && _calculo != null)
+        const BlocosView([
+          Paragrafo(
+            'As análises abaixo ainda são do último cálculo. '
+            'Toque em “Calcular viabilidade” para atualizar.',
+            titulo: 'Você mudou as premissas',
+            tom: Tom.atencao,
+          ),
+        ]),
+      KeyedSubtree(
+        key: _resultadoKey,
+        child: PainelAnalises(
+          motor: _motor,
+          aoRadar: widget.aoRadar,
+          calculo: _calculo,
+          aoCalcular: () => _calcular(rolar: false),
+          aoAplicar: _aplicarCenario,
+          estreito: estreito,
+        ),
+      ),
+      if (_calculo case final c?)
+        KeyedSubtree(key: _memorialKey, child: _memorial(c, estreito)),
+      _rodape(),
+    ],
+  );
 
   /// Marca, caminho para o Radar e a equipe, chamada e prévia do motor.
   Widget _abertura({required bool estreito, required bool emLinha}) {
@@ -396,50 +478,68 @@ class _TrilhaPageState extends State<TrilhaPage> {
     );
   }
 
-  /// Trilho de progresso: antes do cálculo o passo 1 está ativo; depois, os
-  /// dois primeiros ficam concluídos e o memorial é o passo ativo.
+  /// Trilho de progresso: acompanha o passo ativo da jornada (Dados do projeto
+  /// → Análises → Memorial com hash). Após o cálculo, Análises (passo 2) fica
+  /// ativo e os três passos tornam-se navegáveis.
   Widget _passos() {
     const rotulos = ['Dados do projeto', 'Análises', 'Memorial com hash'];
-    final ativo = _calculo == null ? 0 : 2;
+    final ativo = _calculo == null
+        ? 0
+        : _passoAtivo.clamp(0, rotulos.length - 1);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (i, rotulo) in rotulos.indexed) ...[
           if (i > 0) const SizedBox(width: 10),
           Expanded(
-            child: Semantics(
-              label:
-                  'Passo ${i + 1} de ${rotulos.length}: $rotulo, '
-                  '${i < ativo
-                      ? 'feito'
-                      : i == ativo
-                      ? 'atual'
-                      : 'a seguir'}',
-              excludeSemantics: true,
-              child: Container(
-                padding: const EdgeInsets.only(top: 8),
-                decoration: BoxDecoration(
-                  border: Border(
-                    top: BorderSide(
-                      color: i < ativo
-                          ? Cerrado.floresta
-                          : i == ativo
-                          ? Cerrado.vereda
-                          : Cerrado.contorno,
-                      width: 4,
+            child: Builder(
+              builder: (_) {
+                final habilitado = i == 0 || _calculo != null;
+                final estado = i < ativo
+                    ? 'feito'
+                    : i == ativo
+                    ? 'atual'
+                    : 'a seguir';
+                return Semantics(
+                  button: habilitado,
+                  selected: i == ativo,
+                  onTap: habilitado ? () => _irParaPasso(i) : null,
+                  label:
+                      'Passo ${i + 1} de ${rotulos.length}: $rotulo, $estado',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: habilitado ? () => _irParaPasso(i) : null,
+                    borderRadius: Raio.m,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      padding: const EdgeInsets.only(top: 8, bottom: 4),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          top: BorderSide(
+                            color: i < ativo
+                                ? Cerrado.floresta
+                                : i == ativo
+                                ? Cerrado.vereda
+                                : Cerrado.contorno,
+                            width: 4,
+                          ),
+                        ),
+                      ),
+                      child: Text(
+                        '${i + 1}. $rotulo',
+                        style: sans(
+                          13,
+                          altura: 1.35,
+                          peso: i == ativo ? FontWeight.w700 : FontWeight.w600,
+                          cor: i == ativo
+                              ? Cerrado.vereda
+                              : Cerrado.textoApagado,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                child: Text(
-                  '${i + 1}. $rotulo',
-                  style: sans(
-                    13,
-                    altura: 1.35,
-                    peso: i == ativo ? FontWeight.w700 : FontWeight.w600,
-                    cor: i == ativo ? Cerrado.vereda : Cerrado.textoApagado,
-                  ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ],
@@ -567,12 +667,53 @@ class _TrilhaPageState extends State<TrilhaPage> {
 
   Widget _memorial(Calculo c, bool estreito) {
     final m = memorialDoCalculo(c.insumos, c.resultado);
+    final produto = texto(c.insumos['produto_principal']);
+    final vpl = mapa(
+      c.resultado['indicadores_viabilidade'],
+    )['vpl_liquido_12aa_rs'];
     return CartaoTrilha(
       titulo: 'Memorial com hash',
       apoio:
           'As mesmas premissas geram sempre o mesmo memorial e o mesmo hash.',
       estreito: estreito,
       children: [
+        // Identifica o projeto; o memorial e o hash continuam só em texto.
+        if (cadeiaDoProduto(produto) case final cadeia?) ...[
+          MergeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconeCadeia(cadeia, tamanho: 48),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        produto,
+                        style: sans(
+                          16,
+                          cor: Cerrado.texto,
+                          peso: FontWeight.w700,
+                          altura: 1.35,
+                        ),
+                      ),
+                      Text(
+                        'Cadeia do projeto: ${cadeia.nome}',
+                        style: sans(13, cor: Cerrado.textoSuave, altura: 1.4),
+                      ),
+                      Text(
+                        numero(vpl) == null ? 'VPL —' : 'VPL ${brl(vpl)}',
+                        style: cifra(14),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

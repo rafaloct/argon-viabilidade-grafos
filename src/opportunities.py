@@ -156,7 +156,7 @@ OPPORTUNITIES_DATABASE: list[dict] = [
         "categoria": "Linha Constitucional FNO (BASA)",
         "fonte": "Programação Financeira FNO 2026 / Banco da Amazônia / Resolução CONDEL/SUDAM",
         "orgao_concessor": "Banco da Amazônia S.A. (BASA)",
-        "titulo": "Linha FNO Agroindústria e Amazônia Sustentável (Dotação Tocantins 2026)",
+        "titulo": "Linha FNO Agroindústria e Amazônia Sustentável",
         "descricao": "Financiamento de até 100% dos investimentos fixos e semifixos para MPEs em municípios de Baixa Renda e Média Renda PNDR, com prazo de até 12 anos e carência de até 4 anos.",
         "municipios_elegiveis": ["Todos os 139 municípios (prioridade 100% para Baixa e Média Renda PNDR)"],
         "regioes": ["Central", "Vale do Araguaia", "Norte", "Meio Norte", "Bico do Papagaio", "Sul", "Sudeste", "Jalapão"],
@@ -233,9 +233,39 @@ def _enrich_vocacao_tags(opp: dict) -> dict:
     return out
 
 
+def alcance_do_valor(opp: dict) -> Optional[dict]:
+    """De onde é o valor escrito à mão, e se alguma fonte o confirma.
+
+    ``None`` para leitura automática ou item sem valor. O número do FNO e do Plano Safra é da
+    região ou do país: sem isto, a tela o faz parecer do Tocantins.
+    """
+    if opp.get("cobertura") == "live" or not opp.get("valor_global"):
+        return None
+    confirmado = (opp.get("detalhes") or {}).get("condicoes_confirmadas") or {}
+    if any(k.startswith("dotacao_norte") for k in confirmado):
+        return {"confirmado": True, "abrangencia": "Região Norte",
+                "aviso": "A parte do Tocantins não foi publicada."}
+    if any(k.startswith(("dotacao_nacional", "plano_safra")) for k in confirmado):
+        return {"confirmado": True, "abrangencia": "Brasil",
+                "aviso": "É o total do país. Não há parte reservada ao Tocantins na fonte."}
+    if opp.get("pendencias_verificacao"):
+        return {"confirmado": False, "abrangencia": None,
+                "aviso": "O valor do cadastro não foi confirmado na fonte, nem a parte do Tocantins."}
+    return {"confirmado": False, "abrangencia": None,
+            "aviso": "Valor escrito à mão no cadastro, sem data de conferência."}
+
+
+def _com_alcance(opp: dict) -> dict:
+    a = alcance_do_valor(opp)
+    return opp if a is None else {**opp, "valor_alcance": a}
+
+
 def _base_efetiva() -> list[dict]:
     """Base efetiva: snapshot estático + itens live (M85), com fallback garantido."""
-    return [_enrich_vocacao_tags(o) for o in opportunities_feed.get_opportunities(OPPORTUNITIES_DATABASE)]
+    return [
+        _com_alcance(_enrich_vocacao_tags(o))
+        for o in opportunities_feed.get_opportunities(OPPORTUNITIES_DATABASE)
+    ]
 
 
 def _norm(texto) -> str:

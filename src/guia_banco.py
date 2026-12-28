@@ -55,6 +55,9 @@ def _instituicao(result: Dict[str, Any], inp: Any) -> str:
     return gestora or "Instituição Financeira"
 
 
+_MASCULINOS = ("Projeto Definitivo", "documento")
+
+
 def build_guia_banco(
     result: Dict[str, Any], inp: Any, doc_kind: str = "documento"
 ) -> Dict[str, Any]:
@@ -110,7 +113,7 @@ def build_guia_banco(
     passos: List[Tuple[str, str]] = [
         (
             "O que é este documento",
-            f"É a {doc_kind} do seu projeto: a engenharia financeira completa "
+            f"É {'o' if doc_kind in _MASCULINOS else 'a'} {doc_kind} do seu projeto: a engenharia financeira completa "
             "que o banco usa para avaliar se o empreendimento se paga e se a "
             "parcela cabe no caixa. Todos os valores são calculados de forma "
             "auditável a partir dos dados declarados.",
@@ -164,7 +167,7 @@ def guia_banco_linhas(guia: Dict[str, Any]) -> List[str]:
         linhas.append(f"{titulo}:")
         linhas.append(texto)
         linhas.append("")
-    linhas.append("Conheca seus numeros (o que o gestor vai perguntar):")
+    linhas.append("Conheça seus números (o que o gestor vai perguntar):")
     for rotulo, valor in guia.get("numeros") or []:
         linhas.append(f"  {rotulo}: {valor}")
     linhas.append("")

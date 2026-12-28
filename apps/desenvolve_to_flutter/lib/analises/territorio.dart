@@ -239,10 +239,18 @@ List<String> detalhesOportunidade(Map<String, dynamic> o) => [
   ...fichaOportunidade(o),
 ];
 
-String valorOportunidade(Map<String, dynamic> o) =>
-    (numero(o['valor_global']) ?? 0) > 0
-    ? brl(o['valor_global'])
-    : 'Valor não informado na fonte';
+String valorOportunidade(Map<String, dynamic> o) {
+  if ((numero(o['valor_global']) ?? 0) <= 0) {
+    return 'Valor não informado na fonte';
+  }
+  final a = mapa(o['valor_alcance']);
+  final v = brl(o['valor_global']);
+  return a['confirmado'] == false
+      ? 'Valor a confirmar. ${texto(a['aviso'])}'
+      : texto(a['abrangencia']).isEmpty
+      ? v
+      : '$v, ${texto(a['abrangencia'])}';
+}
 
 const rotulosFicha = {
   'codigo_plano_acao': 'Plano de ação',
@@ -304,7 +312,10 @@ String faixaFontes(Map<String, dynamic> fontes) {
       () {
         final d = mapa(f.value);
         final nome = nomes[f.key] ?? f.key.replaceAll('_', ' ');
-        final data = DateTime.tryParse(texto(d['atualizado_em']));
+        // O servidor grava em UTC; aqui vale a hora de Brasília, como no topo.
+        final data = DateTime.tryParse(texto(d['atualizado_em']))
+            ?.toUtc()
+            .subtract(const Duration(hours: 3));
         final itens = numero(d['itens'])?.toInt() ?? 0;
         return d['status'] == 'ok'
             ? '$nome: ${[itens > 0 ? '$itens itens' : 'sem item', if (data != null) dataHora(data)].join(', ')}'

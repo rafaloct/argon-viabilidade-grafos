@@ -36,7 +36,7 @@ def test_csll_zero_divulgada_e_seed_e_metadados():
     assert "subproduto_nome" in linhas
     assert "Run ID: run-" in linhas
     assert "SHA-256 (entradas + KPIs):" in linhas
-    assert "Usos a realizar (total do empreendimento): R$ 428,342.65" in linhas
+    assert "Usos a realizar (total do empreendimento): R$ 428.342,65" in linhas
     assert "Carta Consulta (total a realizar)" not in linhas
 
 
@@ -45,6 +45,6 @@ def test_dre_colunas_sem_deslocamento_e_sem_truncar_rotulo():
     linhas = documents._pdf_lines(res, inp, definitivo=True)
     dre = [l for l in linhas if l.startswith("Receita Operacional Bruta")]
     assert dre and dre[0].count("|") == 6
-    assert "2,227,000.00" in dre[0].split("|")[1]
+    assert "2.227.000,00" in dre[0].split("|")[1]
     pdf = documents.render_pdf(res, inp, definitivo=True)
     assert pdf[:4] == b"%PDF" and len(pdf) > 10000

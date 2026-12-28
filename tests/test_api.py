@@ -21,7 +21,7 @@ def client():
 def test_index(client):
     res = client.get("/")
     assert res.status_code == 200
-    assert "Desenvolve TO — Argon Viabilidade" in res.text
+    assert "— Argon Viabilidade</span></h1>" in res.text
 
 
 def test_health(client):
@@ -86,7 +86,7 @@ def test_evaluate_persist_without_key_503(client):
     assert res.status_code == 503
 
 
-def test_evaluate_persist_with_fake_client(client, monkeypatch):
+def test_evaluate_persist_with_fake_client(client, auth_ok, monkeypatch):
     recorded = {}
 
     class _FakeClient:

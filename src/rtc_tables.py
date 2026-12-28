@@ -32,6 +32,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from src import datas
+
 RTC_DATA_DIR = Path(__file__).resolve().parent / "rtc_data"
 
 # IDs do tributo na tabela TRIBUTO do snapshot (V0059).
@@ -237,7 +239,7 @@ def revalidacao_referencia_iva(
     ``hoje`` aceita ``date``/``datetime``/ISO ``YYYY-MM-DD`` (testes).
     """
     if hoje is None:
-        hoje_d = date.today()
+        hoje_d = datas.hoje()
     elif isinstance(hoje, datetime):
         hoje_d = hoje.date()
     elif isinstance(hoje, date):

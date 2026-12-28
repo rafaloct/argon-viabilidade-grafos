@@ -8,6 +8,7 @@ Implementa os endpoints especificados para o Sistema Dinâmico de Viabilidade:
 
 from __future__ import annotations
 from datetime import datetime, timezone
+import os
 import uuid
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -33,9 +34,41 @@ from src.domain_fco import (
 from src.engine import FinancialViabilityDAG
 from src import auth, documents
 
-router = APIRouter(prefix="/api/v1", tags=["FCO Ponta a Ponta (API v1)"])
+router = APIRouter(prefix="/api/v1", tags=["FCO Ponta a Ponta (API v1 — Contenção Sandbox)"])
 
-# Armazenamento em memória para projetos em sessão (sincronizável com PostgreSQL/Supabase)
+# BL-07: A API v1 FCO armazena estado apenas em memória (sem persistência nas
+# tabelas relacionais 003/012/013). Permanece contida em fail-closed (HTTP 410)
+# por padrão até decisão de produto (persistir no Supabase ou aposentar de vez).
+ENV_FCO_API_V1_ENABLED = "FCO_API_V1_ENABLED"
+
+
+def is_fco_v1_enabled() -> bool:
+    return os.environ.get(ENV_FCO_API_V1_ENABLED, "0").strip().lower() in (
+        "1", "true", "yes", "on",
+    )
+
+
+def _require_fco_v1_enabled() -> None:
+    if not is_fco_v1_enabled():
+        raise HTTPException(
+            status_code=410,
+            detail={
+                "erro": "FCO_API_V1_CONTIDA_EM_MEMORIA",
+                "mensagem": (
+                    "A API /api/v1/projects/* está desativada por padrão (BL-07): "
+                    "mantém estado apenas em memória volátil e não persiste no Supabase."
+                ),
+                "rotas_canonicas_persistidas": [
+                    "POST /projects/evaluate",
+                    "POST /intake",
+                    "POST /processos",
+                ],
+                "flag_sandbox": f"{ENV_FCO_API_V1_ENABLED}=1",
+            },
+        )
+
+
+# Armazenamento em memória para projetos em sessão sandbox (volátil)
 _PROJECTS_STORE: Dict[str, Dict[str, Any]] = {}
 _SUBMISSIONS_STORE: Dict[str, List[ProjectSubmissionModel]] = {}
 
@@ -84,9 +117,12 @@ class SubmitProjectRequest(BaseModel):
     bank_name: str = "Banco da Amazônia (BASA) / FNO ou Banco do Brasil (FCO)"
 
 
-@router.post("/projects", dependencies=[Depends(auth.require_role("operador"))])
+@router.post(
+    "/projects",
+    dependencies=[Depends(auth.require_role("operador")), Depends(_require_fco_v1_enabled)],
+)
 def create_project(body: CreateProjectRequest) -> Dict[str, Any]:
-    """Cria um novo projeto empresarial ou clona um template setorial calibrado."""
+    """Cria um novo projeto empresarial ou clona um template setorial calibrado (somente sandbox)."""
     pid = str(uuid.uuid4())
     
     if body.clone_template == "duty_charque":
@@ -121,12 +157,17 @@ def create_project(body: CreateProjectRequest) -> Dict[str, Any]:
     return {
         "project_id": pid,
         "status": entities["project"].status,
-        "message": "Projeto inicializado com sucesso.",
+        "persistido_em_banco": False,
+        "modo_volatil_sandbox": True,
+        "message": "Projeto inicializado em memória (modo sandbox — dados não persistidos).",
         "project": entities["project"],
     }
 
 
-@router.get("/projects/{project_id}", dependencies=[Depends(auth.require_role("leitor"))])
+@router.get(
+    "/projects/{project_id}",
+    dependencies=[Depends(auth.require_role("leitor")), Depends(_require_fco_v1_enabled)],
+)
 def get_project(project_id: str) -> Dict[str, Any]:
     """Retorna os dados completos do projeto e suas entidades relacionais."""
     entities = _PROJECTS_STORE.get(project_id)
@@ -151,7 +192,10 @@ def get_project(project_id: str) -> Dict[str, Any]:
     }
 
 
-@router.put("/projects/{project_id}/participants", dependencies=[Depends(auth.require_role("operador"))])
+@router.put(
+    "/projects/{project_id}/participants",
+    dependencies=[Depends(auth.require_role("operador")), Depends(_require_fco_v1_enabled)],
+)
 def update_participants_and_group(project_id: str, body: UpdateParticipantsRequest) -> Dict[str, Any]:
     """Atualiza multi-participantes, árvore do grupo econômico e capital social (GAP-06)."""
     entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
@@ -179,7 +223,10 @@ def update_participants_and_group(project_id: str, body: UpdateParticipantsReque
     }
 
 
-@router.put("/projects/{project_id}/capex-items", dependencies=[Depends(auth.require_role("operador"))])
+@router.put(
+    "/projects/{project_id}/capex-items",
+    dependencies=[Depends(auth.require_role("operador")), Depends(_require_fco_v1_enabled)],
+)
 def update_capex_items(project_id: str, body: UpdateCapexRequest) -> Dict[str, Any]:
     """CRUD em lote de itens de CAPEX (Obras, Máquinas, Móveis e Terreno)."""
     entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
@@ -189,7 +236,10 @@ def update_capex_items(project_id: str, body: UpdateCapexRequest) -> Dict[str, A
     return {"project_id": project_id, "total_items": len(body.items), "status": "updated"}
 
 
-@router.put("/projects/{project_id}/bom-and-ramp", dependencies=[Depends(auth.require_role("operador"))])
+@router.put(
+    "/projects/{project_id}/bom-and-ramp",
+    dependencies=[Depends(auth.require_role("operador")), Depends(_require_fco_v1_enabled)],
+)
 def update_bom_and_ramp(project_id: str, body: UpdateBOMAndRampRequest) -> Dict[str, Any]:
     """Atualiza produtos, ficha técnica (BOM), curva de rampa e embalagens."""
     entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
@@ -202,7 +252,10 @@ def update_bom_and_ramp(project_id: str, body: UpdateBOMAndRampRequest) -> Dict[
     return {"project_id": project_id, "status": "updated"}
 
 
-@router.put("/projects/{project_id}/labor-and-taxes", dependencies=[Depends(auth.require_role("operador"))])
+@router.put(
+    "/projects/{project_id}/labor-and-taxes",
+    dependencies=[Depends(auth.require_role("operador")), Depends(_require_fco_v1_enabled)],
+)
 def update_labor_and_taxes(project_id: str, body: UpdateLaborAndTaxesRequest) -> Dict[str, Any]:
     """Atualiza quadro de pessoal (MOD/MOI/Pró-labore) e alíquotas tributárias."""
     entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
@@ -213,7 +266,10 @@ def update_labor_and_taxes(project_id: str, body: UpdateLaborAndTaxesRequest) ->
     return {"project_id": project_id, "status": "updated"}
 
 
-@router.put("/projects/{project_id}/working-capital", dependencies=[Depends(auth.require_role("operador"))])
+@router.put(
+    "/projects/{project_id}/working-capital",
+    dependencies=[Depends(auth.require_role("operador")), Depends(_require_fco_v1_enabled)],
+)
 def update_working_capital(project_id: str, body: UpdateWorkingCapitalRequest) -> Dict[str, Any]:
     """Atualiza prazos médios operacionais e parâmetros de capital de giro."""
     entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
@@ -223,7 +279,10 @@ def update_working_capital(project_id: str, body: UpdateWorkingCapitalRequest) -
     return {"project_id": project_id, "status": "updated"}
 
 
-@router.post("/projects/{project_id}/calculate", dependencies=[Depends(auth.require_role("operador"))])
+@router.post(
+    "/projects/{project_id}/calculate",
+    dependencies=[Depends(auth.require_role("operador")), Depends(_require_fco_v1_enabled)],
+)
 def calculate_project_dag(
     project_id: str,
     legacy_mode: bool = Query(False, description="Se True, reproduz as 7 distorções da planilha legada"),
@@ -267,49 +326,74 @@ def calculate_project_dag(
     }
 
 
-@router.post("/projects/{project_id}/submit", dependencies=[Depends(auth.require_role("operador"))])
+@router.post(
+    "/projects/{project_id}/submit",
+    dependencies=[Depends(auth.require_role("operador")), Depends(_require_fco_v1_enabled)],
+)
 def submit_project(project_id: str, body: SubmitProjectRequest) -> Dict[str, Any]:
     """
-    Transiciona a máquina de estados (DRAFT -> VALIDATED -> CARTA_CONSULTA_READY -> SUBMITTED),
-    congelando um snapshot imutável em JSONB e gerando o protocolo bancário oficial.
+    Congela um snapshot em memória (modo sandbox) após validação prévia obrigatória.
+
+    BL-07: não emite protocolo bancário fictício nem links 404 para rotas persistidas
+    no Supabase; exige que o projeto exista e esteja em status ``VALIDATED``.
     """
-    entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
-    _PROJECTS_STORE[project_id] = entities
+    entities = _PROJECTS_STORE.get(project_id)
+    if not entities:
+        raise HTTPException(
+            status_code=404,
+            detail="Projeto não encontrado no armazenamento sandbox em memória.",
+        )
+    if entities["project"].status != ProjectStatus.VALIDATED:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Transição inválida: execute POST /api/v1/projects/{id}/calculate "
+                "sem travas violadas antes de congelar o snapshot (status atual: "
+                f"{entities['project'].status})."
+            ),
+        )
 
     dag_inputs = compile_entities_to_dag_inputs(entities, legacy_mode=False)
     dag = FinancialViabilityDAG(dag_inputs)
     results = dag.evaluate()
 
-    # Protocolo bancário
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
-    protocol = f"PROTO-FCO-{project_id[:8].upper()}-{timestamp}"
+    sandbox_ref = f"SANDBOX-FCO-{project_id[:8].upper()}-{timestamp}"
 
-    # Snapshot imutável
+    # Snapshot volátil em memória — nunca simula protocolo bancário oficial
     submission = ProjectSubmissionModel(
         project_id=project_id,
         version_tag=body.version_tag,
         calculated_snapshot_jsonb=results,
-        bank_protocol=protocol,
-        carta_consulta_pdf_url=f"/projects/{project_id}/documents?kind=carta_consulta&format=pdf",
-        xlsx_export_url=f"/projects/{project_id}/export/xlsx",
+        bank_protocol=None,
+        carta_consulta_pdf_url=None,
+        xlsx_export_url=None,
     )
 
     if project_id not in _SUBMISSIONS_STORE:
         _SUBMISSIONS_STORE[project_id] = []
     _SUBMISSIONS_STORE[project_id].append(submission)
 
-    entities["project"].status = ProjectStatus.SUBMITTED
+    entities["project"].status = ProjectStatus.CARTA_CONSULTA_READY
 
     return {
         "submission_id": submission.id,
         "project_id": project_id,
-        "protocolo_bancario": protocol,
+        "protocolo_bancario": None,
+        "protocolo_sandbox_ref": sandbox_ref,
+        "persistido_em_banco": False,
+        "modo_volatil_sandbox": True,
+        "aviso_volatilidade": (
+            "Snapshot congelado apenas em memória (sandbox). Nenhum protocolo bancário "
+            "oficial foi emitido; para tramitação persistida use POST /projects/evaluate "
+            "com persist=true e POST /processos."
+        ),
         "banco_destinatario": body.bank_name,
-        "status_final": ProjectStatus.SUBMITTED,
+        "status_final": ProjectStatus.CARTA_CONSULTA_READY,
         "version_tag": body.version_tag,
         "snapshot_congelado": True,
         "documentos_disponiveis": {
-            "carta_consulta_pdf": submission.carta_consulta_pdf_url,
-            "export_efno_digital": f"/projects/export/e-fno",
+            "avaliacao_persistida": "/projects/evaluate",
+            "export_efno_digital": "/projects/export/e-fno",
         },
     }
