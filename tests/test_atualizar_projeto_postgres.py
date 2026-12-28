@@ -1,4 +1,4 @@
-"""Migration 024 num Postgres de verdade: nada se perde ao atualizar um projeto.
+"""Migrations 024 e 025 num Postgres de verdade: nada se perde ao atualizar um projeto.
 
 Usa o mesmo banco descartável de ``test_rls_postgres_real`` (``RLS_TEST_DSN``).
 """
@@ -18,8 +18,8 @@ TABELAS = ("projects", "graph_nodes", "graph_edges", "processos", "processo_movi
 
 @pytest.fixture(scope="module")
 def banco():
-    # Reaplicar a 024 não pode falhar nem mudar nada.
-    for conn, _ in _banco(["019", "020", "021", "022", "024", "024"]):
+    # Reaplicar não pode falhar nem mudar nada.
+    for conn, _ in _banco(["019", "020", "021", "022", "024", "024", "025", "025"]):
         conn.execute(f"GRANT USAGE ON SCHEMA {G} TO service_role")
         conn.execute(f"GRANT ALL ON {', '.join(G + '.' + t for t in TABELAS)}, {G}.strategic_vectors TO service_role")
         yield conn
@@ -219,16 +219,95 @@ def test_numeros_quebrados_nao_parecem_mudanca_de_outra_pessoa(app, salvo):
 @pytest.mark.parametrize("preparo", [
     f"INSERT INTO {G}.processos (project_id, status) VALUES (%s, 'despachado')",
     f"INSERT INTO {G}.processos (project_id, status, despachado_em) VALUES (%s, 'em_montagem', now())",
+    f"INSERT INTO {G}.processos (project_id, status, despachado_em) VALUES (%s, 'concluido', now())",
+    # Devolvido uma vez e despachado de novo: a devolução antiga não vale.
+    f"""WITH p AS (INSERT INTO {G}.processos (project_id, status, despachado_em) VALUES (%s, 'em_montagem', now()) RETURNING id)
+        INSERT INTO {G}.processo_movimentacoes (processo_id, tipo, para_status, created_at)
+        SELECT id, 'status', 'devolvido', now() - interval '1 day' FROM p""",
     f"""UPDATE {G}.projects SET calculated_kpis = calculated_kpis || '{{"pagamento_taxa_elaboracao": {{}}}}' WHERE id = %s""",
     f"UPDATE {G}.projects SET status = 'TAXA_ELABORACAO_PAGA' WHERE id = %s",
     f"""UPDATE {G}.projects SET mvps_inputs = mvps_inputs || '{{"municipio": "Dianópolis"}}' WHERE id = %s""",
-], ids=["despachado", "ja-despachado-antes", "taxa-criada", "taxa-paga", "mudou"])
+], ids=["despachado", "ja-despachado-sem-devolucao", "concluido", "devolucao-antiga", "taxa-criada", "taxa-paga", "mudou"])
 def test_recusa_nao_muda_uma_linha(banco, app, salvo, preparo):
     pid = salvo["project_id"]
     banco.execute(preparo, (pid,))
     antes = _foto(banco, pid)
     assert _atualiza(app, salvo, {"municipio": "Gurupi"}).status_code == 409
     assert _foto(banco, pid) == antes and _versoes(banco, pid) == []
+
+
+def _despacha_e_devolve(banco, pid):
+    """Pelas mesmas funções da API: despacho e devolução com o registro que elas deixam."""
+    processos = api.processos
+    (proc_id,), = banco.execute(f"INSERT INTO {G}.processos (project_id, status) VALUES (%s, 'pronto_despacho') RETURNING id", (pid,)).fetchall()
+    rest = _RestProcessos(banco)
+    processos.despachar(rest, str(proc_id), "Banco", "e-mail", autor="Ana")
+    return rest, str(proc_id), lambda status: processos.mudar_status(rest, str(proc_id), status, autor="Ana")
+
+
+class _RestProcessos(_Rest):
+    def select(self, tabela, params=None):
+        assert tabela == "processos"
+        return [r[0] for r in self._roda(f"SELECT to_jsonb(p) FROM {G}.processos p WHERE id = %s", (params["id"][3:],))]
+
+    def update(self, tabela, filtro, patch):
+        cols = ", ".join(f"{c} = %s" for c in patch)
+        return [r[0] for r in self._roda(f"UPDATE {G}.{tabela} t SET {cols} WHERE id = %s RETURNING to_jsonb(t)",
+                                         (*patch.values(), filtro["id"][3:]))]
+
+
+@pytest.mark.parametrize("etapas", [["devolvido"], ["devolvido", "em_montagem"],
+                                    ["devolvido", "aguardando_documentos", "em_montagem", "pronto_despacho"]])
+def test_devolvido_aceita_correcao_e_guarda_a_versao_despachada(banco, app, salvo, etapas):
+    pid = salvo["project_id"]
+    _, proc_id, muda = _despacha_e_devolve(banco, pid)
+    assert _atualiza(app, salvo, {"municipio": "Gurupi"}).status_code == 409  # com o gestor
+    despachada = _foto(banco, pid)["projeto"][0][0]
+    for etapa in etapas:
+        muda(etapa)
+    r = _atualiza(app, salvo, {"municipio": "Gurupi"})
+    assert r.status_code == 200, r.text
+    ((versao, projeto, _, _),) = _versoes(banco, pid)
+    assert versao == 1 and projeto == despachada
+    # O processo não muda: despacho anterior e etapa continuam registrados.
+    (status, despachado_em), = banco.execute(f"SELECT status, despachado_em FROM {G}.processos WHERE id = %s", (proc_id,)).fetchall()
+    assert status == etapas[-1] and despachado_em is not None
+    assert _restaura(app, pid, 1, base=r.json()["atualizacao"]["base"]).status_code == 200
+
+
+def test_despachado_de_novo_volta_a_recusar(banco, app, salvo):
+    pid = salvo["project_id"]
+    rest, proc_id, muda = _despacha_e_devolve(banco, pid)
+    for etapa in ("devolvido", "em_montagem", "pronto_despacho"):
+        muda(etapa)
+    atual = _atualiza(app, salvo, {"municipio": "Gurupi"}).json()
+    api.processos.despachar(rest, proc_id, "Banco", "e-mail", autor="Ana")
+    antes = _foto(banco, pid)
+    r = _atualiza(app, atual, {"municipio": "Palmas"})
+    assert r.status_code == 409 and "já foi despachado" in r.json()["detail"]
+    assert _foto(banco, pid) == antes and len(_versoes(banco, pid)) == 1
+
+
+def test_taxa_cobrada_continua_recusando_mesmo_devolvido(banco, app, salvo):
+    pid = salvo["project_id"]
+    _despacha_e_devolve(banco, pid)[2]("devolvido")
+    banco.execute(f"UPDATE {G}.projects SET status = 'TAXA_ELABORACAO_PAGA' WHERE id = %s", (pid,))
+    r = _atualiza(app, salvo, {"municipio": "Gurupi"})
+    assert r.status_code == 409 and "taxa" in r.json()["detail"] and _versoes(banco, pid) == []
+
+
+def test_reverter_a_025_volta_a_recusar_e_mantem_o_historico(banco, app, salvo):
+    pid = salvo["project_id"]
+    _despacha_e_devolve(banco, pid)[2]("devolvido")
+    atual = _atualiza(app, salvo, {"municipio": "Gurupi"}).json()
+    raiz = MIGRATIONS.parent
+    try:
+        banco.execute((raiz / "rollback" / "025_reverter.sql").read_text(encoding="utf-8"))
+        assert _atualiza(app, atual, {"municipio": "Palmas"}).status_code == 409
+        assert len(_versoes(banco, pid)) == 1
+    finally:
+        banco.execute((MIGRATIONS / "025_atualizar_devolvido.sql").read_text(encoding="utf-8"))
+    assert _atualiza(app, atual, {"municipio": "Palmas"}).status_code == 200
 
 
 def test_mudanca_entre_a_leitura_e_a_gravacao_e_recusada(banco, app, salvo, monkeypatch):
