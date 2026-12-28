@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Tela da equipe: calcular não salva mais. O botão "Salvar projeto", junto do resultado, guarda os números quando a pessoa decide; antes, cada cálculo criava um projeto novo.
 - Documentos, validades e prazos usam a data de Brasília. Antes, o que era gerado depois das 21h saía com a data do dia seguinte.
 - PDF da Carta Consulta e do Projeto Definitivo: números no padrão brasileiro (2.227.000,00) e textos com acento. Nenhum valor mudou.
 - DRE da tela, da tela da equipe e dos documentos: as linhas agora somam até o lucro líquido. Depreciação e juros, que já estavam no custo e nas despesas, saíram da conta e foram para um quadro de conferência. O que era chamado de EBITDA era EBIT e passou a ter o nome certo; o EBITDA aparece à parte. Nenhum valor nem o ICSD mudou.
