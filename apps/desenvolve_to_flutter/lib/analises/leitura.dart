@@ -123,7 +123,7 @@ class Secao extends Bloco {
 // ---------------------------------------------------------------------------
 
 /// TMA do payload em % a.a. (fração 0,12 ou percentual 12); ausente = null.
-double? _tmaPct(Map<String, dynamic> r) {
+double? tmaPct(Map<String, dynamic> r) {
   final tma = numero(mapa(r['auditoria_grafo'])['tma_efetiva_aa']);
   if (tma == null || tma <= 0) return null;
   return tma <= 1 ? tma * 100 : tma;
@@ -141,7 +141,7 @@ double? _tmaPct(Map<String, dynamic> r) {
       numero(solv['icsd_minimo']) ??
       numero(solv['media_icsd']);
   final piso = pisoIcsd(solv);
-  final tma = _tmaPct(r);
+  final tma = tmaPct(r);
   final parecer = texto(solv['parecer_solvencia_comite']);
   if (vpl != null &&
       vpl > 0 &&
@@ -220,9 +220,9 @@ Cartoes indicadores(Map<String, dynamic> r) {
     Cartao(
       'Dinheiro que sobra (VPL)',
       brl(ind['vpl_liquido_12aa_rs']),
-      _tmaPct(r) == null
+      tmaPct(r) == null
           ? 'lucro em valor de hoje (TMA não informada no cálculo)'
-          : 'lucro em valor de hoje, a ${dec(_tmaPct(r), 0)}% a.a. (TMA do cálculo)',
+          : 'lucro em valor de hoje, a ${dec(tmaPct(r), 0)}% a.a. (TMA do cálculo)',
       _sinal(ind['vpl_liquido_12aa_rs']),
     ),
     Cartao(
@@ -231,8 +231,8 @@ Cartoes indicadores(Map<String, dynamic> r) {
       payback == null
           ? 'não recupera o investimento'
           : 'payback em ${dec(payback, 1)} anos',
-      _tmaPct(r) != null &&
-              (numero(ind['tir_interna_6_anos_pct']) ?? -1) >= _tmaPct(r)!
+      tmaPct(r) != null &&
+              (numero(ind['tir_interna_6_anos_pct']) ?? -1) >= tmaPct(r)!
           ? Tom.bom
           : Tom.atencao,
     ),
@@ -420,10 +420,13 @@ List<Bloco> dre(Map<String, dynamic> r) => [
 
 List<Bloco> fluxoDeCaixa(Map<String, dynamic> r) => [
   _anual(
-    'Fluxo de Caixa Livre Operacional',
+    'Fluxo de caixa, depois de pagar o banco',
     mapa(r['fluxo_caixa_detalhado']),
     const [
-      ('geracao_operacional_caixa_rs', '(+) Geração Operacional de Caixa'),
+      (
+        'geracao_operacional_caixa_rs',
+        'Geração Operacional de Caixa (já dentro dos recebimentos)',
+      ),
       ('recebimentos_totais_fc_rs', '(+) Recebimentos Totais do FC'),
       ('pagamentos_totais_fc_rs', '(-) Pagamentos Totais do FC'),
       ('saldo_caixa_liquido_anual_rs', '(=) Saldo de Caixa Líquido Anual'),
@@ -432,6 +435,20 @@ List<Bloco> fluxoDeCaixa(Map<String, dynamic> r) => [
     fortes: const {'saldo_caixa_liquido_anual_rs', 'saldo_caixa_acumulado_rs'},
   ),
 ];
+
+/// A tabela anual e a mensal somam juros diferentes por método; o motor declara
+/// a diferença em `projecao_mensal.reconciliacao` só no total arredondado.
+String _doisTotaisDeJuros(Map<String, dynamic> r, double mensal) {
+  final anual = lista(r['cronograma_divida'])
+      .fold(0.0, (t, d) => t + (numero(mapa(d)['juros_fno_rs']) ?? 0));
+  if ((anual - mensal).abs() < 1) return '';
+  final comBonus =
+      mapa(mapa(r['fno_2026'])['bonus_adimplencia'])['aplicado'] == true;
+  return '\nJuros: ${brl(anual)} na tabela por ano e ${brl(mensal)} nesta. A '
+      'anual cobra sobre o saldo do começo do ano; a mensal acompanha cada '
+      'parcela paga. O VPL usa a anual.${comBonus ? '' : ' Nenhum bônus de '
+                'adimplência foi descontado.'}';
+}
 
 List<Bloco> divida(Map<String, dynamic> r) {
   const rotulos = {
@@ -503,7 +520,8 @@ List<Bloco> divida(Map<String, dynamic> r) {
         ],
         nota:
             'Saldo devedor ao fim do mês ${meses.length}: '
-            '${brl(meses.last['saldo_devedor_rs'])}',
+            '${brl(meses.last['saldo_devedor_rs'])}'
+            '${_doisTotaisDeJuros(r, soma(meses, 'juros_rs'))}',
       ),
   ];
 }

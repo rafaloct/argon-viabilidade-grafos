@@ -7302,7 +7302,9 @@
       // ---- Seção 2: Empreendimento ----
       const s2 = [
         docRow('gerado', 'Carta Consulta ao agente financeiro (FNO/BASA)',
-          'Gerada pela plataforma — valor total: ' + fmtBRL((r.resumo_investimento || {}).carta_consulta_total_rs || 0) + '.'),
+          'Gerada pela plataforma. Itens a realizar que vão na carta: ' + fmtBRL((r.resumo_investimento || {}).carta_consulta_total_rs || 0)
+          + '. Investimento total do projeto: ' + fmtBRL((r.usos_e_fontes || {}).usos_total_rs || 0)
+          + '. Crédito pedido: ' + fmtBRL((r.usos_e_fontes || {}).financiamento_fomento_rs || 0) + '.'),
         docRow('gerado', 'Projeto Definitivo — 22 seções técnicas (DRE, fluxo de caixa, NCG, ICSD)',
           'Documento bancário completo disponível para exportação (aba Simulador & Docs).'),
         docRow('gerado', 'Orçamento discriminado de investimento (CAPEX) e cronograma físico-financeiro',

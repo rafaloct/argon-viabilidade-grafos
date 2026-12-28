@@ -10,7 +10,7 @@ import 'analises/cadeias.dart';
 import 'analises/formato.dart';
 import 'analises/formulario_view.dart';
 import 'analises/insumos.dart';
-import 'analises/leitura.dart' show Paragrafo, Tom;
+import 'analises/leitura.dart' show Paragrafo, Tom, tirTexto, tmaPct;
 import 'analises/memorial.dart';
 import 'analises/motor.dart';
 import 'analises/navegador.dart';
@@ -641,7 +641,12 @@ class _TrilhaPageState extends State<TrilhaPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Prévia do VPL a 12% ao ano', style: rotulo()),
+          Text(
+            tmaPct(r) == null
+                ? 'Prévia do VPL'
+                : 'Prévia do VPL a ${dec(tmaPct(r), 0)}% ao ano',
+            style: rotulo(),
+          ),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -656,7 +661,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
             runSpacing: 8,
             children: [
               dado('Crédito', brl(uf['financiamento_fomento_rs'])),
-              dado('TIR', pct(ind['tir_interna_6_anos_pct'] ?? 0, 1)),
+              dado('TIR', tirTexto(ind)),
               dado('ICSD', icsd == 0 ? '—' : '${dec(icsd)}x'),
             ],
           ),
