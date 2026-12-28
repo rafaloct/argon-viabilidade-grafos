@@ -1267,6 +1267,13 @@ _FLUXO_ROWS = [
 ]
 
 
+def csll_provisionada(fc: Dict[str, Any]) -> List[float]:
+    """CSLL somada à autogeração quando é paga no ano seguinte; ``[]`` quando não há."""
+    partes = [fc.get(k) or [] for k in ("lucro_liquido_fc_rs", "depreciacao_fc_rs", "irpj_provisionado_fc_rs")]
+    csll = [round(total - sum(ano), 2) for total, *ano in zip(fc.get("geracao_operacional_caixa_rs") or [], *partes)]
+    return csll if any(v > 0.05 for v in csll) else []  # abaixo disso é arredondamento
+
+
 def _linhas_do_fluxo(fc: Dict[str, Any]) -> List[Tuple[str, List[float]]]:
     """Linhas do fluxo de caixa. Tarifas do BASA e CSLL provisionada (que entra na
     autogeração quando a CSLL é paga no ano seguinte) só aparecem quando existem."""
@@ -1274,9 +1281,8 @@ def _linhas_do_fluxo(fc: Dict[str, Any]) -> List[Tuple[str, List[float]]]:
     for key, label in _FLUXO_ROWS:
         valores = fc.get(key) or []
         if key == "geracao_operacional_caixa_rs":
-            partes = [fc.get(k) or [] for k in ("lucro_liquido_fc_rs", "depreciacao_fc_rs", "irpj_provisionado_fc_rs")]
-            csll = [round(total - sum(ano), 2) for total, *ano in zip(valores, *partes)]
-            if any(v > 0.05 for v in csll):  # abaixo disso é arredondamento
+            csll = csll_provisionada(fc)
+            if csll:
                 linhas.append(("A3b. (+) CSLL provisionada", csll))
                 label = "Autogeração de caixa (A1+A2+A3+A3b)"
         if key != "tarifas_basa_fc_rs" or any(valores):
