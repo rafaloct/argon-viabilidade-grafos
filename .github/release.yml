@@ -1,0 +1,19 @@
+# Categorias das notas automáticas de release (gh release create --generate-notes)
+changelog:
+  exclude:
+    labels:
+      - duplicate
+      - invalid
+      - wontfix
+      - epico
+  categories:
+    - title: "Segurança"
+      labels: [seguranca]
+    - title: "Funcionalidades"
+      labels: [enhancement, retencao, monetizacao, maturacao]
+    - title: "Correções"
+      labels: [bug]
+    - title: "Documentação"
+      labels: [documentation]
+    - title: "Outras mudanças"
+      labels: ["*"]
