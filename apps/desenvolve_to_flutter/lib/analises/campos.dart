@@ -4,6 +4,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../cerrado.dart';
+import 'formato.dart';
 
 class _Moldura extends StatelessWidget {
   const _Moldura(this.rotulo, this.porque, this.child);
@@ -71,17 +72,26 @@ class CampoTexto extends StatelessWidget {
   Widget build(BuildContext context) => _Moldura(
     rotulo,
     porque,
-    TextField(
-      controller: controle,
-      onChanged: aoMudar,
-      keyboardType: numerico
-          ? const TextInputType.numberWithOptions(decimal: true)
-          : null,
-      style: sans(15, cor: Cerrado.texto, altura: 1.25),
-      decoration: InputDecoration(
-        hintText: dica.isEmpty ? null : dica,
-        hintStyle: sans(14, cor: Cerrado.textoSuave, altura: 1.25),
-      ),
+    ValueListenableBuilder(
+      valueListenable: controle,
+      builder: (_, valor, _) {
+        // Ponto pode ser milhar ou decimal: a pessoa vê como o número foi lido.
+        final lido = numerico ? lidoComo(valor.text) : null;
+        return TextField(
+          controller: controle,
+          onChanged: aoMudar,
+          keyboardType: numerico
+              ? const TextInputType.numberWithOptions(decimal: true)
+              : null,
+          style: sans(15, cor: Cerrado.texto, altura: 1.25),
+          decoration: InputDecoration(
+            hintText: dica.isEmpty ? null : dica,
+            hintStyle: sans(14, cor: Cerrado.textoSuave, altura: 1.25),
+            helperText: lido == null ? null : 'Lido como $lido',
+            helperStyle: sans(13, cor: Cerrado.vereda, peso: FontWeight.w600),
+          ),
+        );
+      },
     ),
   );
 }
