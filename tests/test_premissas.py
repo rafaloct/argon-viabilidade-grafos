@@ -37,13 +37,41 @@ def test_quadro_de_pessoal_tira_a_folha_do_modelo():
 
 def test_notas_so_aparecem_quando_valem():
     base = " ".join(premissas.notas_do_metodo(*_roda()))
-    assert "IRPJ de R$ 124.408,58" in base and "CSLL" not in base
+    assert "IRPJ de R$ 124.408,58" in base and "e CSLL de R$" not in base
     assert "0,643%" not in base and "prejuízo" not in base and "ainda por pagar" not in base
     assert "CSLL de R$ 41.464,97" in " ".join(premissas.notas_do_metodo(*_roda(csll_em_caixa=True)))
     assert "A taxa informada, de 10% ao ano" in " ".join(premissas.notas_do_metodo(*_roda(taxa_juros_anual_pos_carencia=0.10)))
     assert "imposto negativo" in " ".join(premissas.notas_do_metodo(*_roda(**PREJUIZO)))
     curto = " ".join(premissas.notas_do_metodo(*_roda(curva_ocupacao_capacidade=[0.5, 0.6, 0.7, 0.8])))
     assert "ainda por pagar ao banco" in curto
+
+
+def test_diz_por_que_o_credito_nao_e_80_por_cento():
+    r, inp = _roda()
+    nota = premissas.notas_do_metodo(r, inp)[0]
+    assert "R$ 224.900,92" in nota and "50,4%" in nota and "Os 80% informados" in nota
+    # A conta que a frase descreve é a do motor.
+    base = (inp.obras_civis_total_rs + inp.maquinas_equipamentos_total_rs) * 0.8 * 1.3
+    assert base * (1 + 0.02 * 0.8) == pytest.approx(224900.92, abs=0.01)
+
+
+def test_declara_o_imposto_aplicado():
+    legado = " ".join(premissas.notas_do_metodo(*_roda()))
+    assert "não é um regime da lei" in legado and "cobra 17% de ICMS" in legado and "ISS" not in legado
+    assert "Lucro Real" in " ".join(premissas.notas_do_metodo(*_roda(regime_tributario="lucro_real")))
+    servico = " ".join(premissas.notas_do_metodo(*_roda(setor="SERVICOS")))
+    assert "Serviço paga ISS, que este cálculo não tem" in servico
+
+
+def test_csll_ja_sai_do_caixa_no_padrao():
+    """A opção "CSLL no caixa" só adia o pagamento para o ano seguinte; sem ela, a CSLL sai no próprio ano."""
+    dag = FinancialViabilityDAG(Insumos())
+    dag.evaluate()
+    v = dag.nodes
+    assert sum(v["csll"]) > 0
+    for t, geracao in enumerate(v["auto_geracao_caixa"]):
+        assert geracao == pytest.approx(
+            v["lucro_op_liquido"][t] - v["csll"][t] + v["depreciacao"][t], abs=0.01)
 
 
 @pytest.mark.parametrize("k", [{}, {"taxa_juros_anual_pos_carencia": 0.1, "pct_financiamento_fomento": 0.5}])
