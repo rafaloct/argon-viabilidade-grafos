@@ -468,7 +468,7 @@ def test_pdf_lines_reverts_and_marks_polished_render_with_unbound_digit(monkeypa
     )
     result, inp = _result_and_inputs()
     corpo = "\n".join(documents._pdf_lines(result, inp, definitivo=True))
-    assert "MEMORIAL TECNICO (IA)" in corpo
+    assert "MEMORIAL TÉCNICO (IA)" in corpo
     assert "prosa polida" not in corpo
     assert "999.999" not in corpo
     assert "polimento revertido" in corpo
@@ -503,14 +503,14 @@ def test_pdf_lines_memorial_polished_and_fallback(monkeypatch):
     result, inp = _result_and_inputs()
     # Sem chave → memorial determinístico presente
     corpo = "\n".join(documents._pdf_lines(result, inp, definitivo=True))
-    assert "MEMORIAL TECNICO (IA)" in corpo
+    assert "MEMORIAL TÉCNICO (IA)" in corpo
     assert "prosa polida" not in corpo
     # Com chave + mock → rodapé indica polimento
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test")
     monkeypatch.setattr("httpx.post", _polish_ok)
     corpo = "\n".join(documents._pdf_lines(result, inp, definitivo=True))
-    assert "MEMORIAL TECNICO (IA)" in corpo
-    assert "prosa polida pelo assistente de analise" in corpo
+    assert "MEMORIAL TÉCNICO (IA)" in corpo
+    assert "prosa polida pelo assistente de análise" in corpo
     assert "openrouter" not in corpo
 
 

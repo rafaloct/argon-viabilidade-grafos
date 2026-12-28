@@ -2811,10 +2811,28 @@ def _latin1(text: Any) -> str:
 
 
 def _num(value: Any) -> str:
+    """Número no padrão brasileiro (``2.227.000,00``); ausente vira hífen."""
     try:
-        return f"{float(value):,.2f}"
+        return f"{float(value):,.2f}".translate(str.maketrans(",.", ".,"))
     except (TypeError, ValueError):
         return "-"
+
+
+def _decimais_br(texto: Any) -> str:
+    """``1.30`` vira ``1,30`` nos textos que chegam prontos do motor e do Check_up.
+    Não toca em versão (``1.6.1``) nem em milhar."""
+    return re.sub(r"(?<![\d.])(\d+)\.(\d{1,2})(?![\d.])", r"\1,\2", str(texto))
+
+
+def _inteiro(value: Any) -> str:
+    return "-" if _num(value) == "-" else _milhar(value)
+
+
+_SETOR_LABEL = {
+    "INDUSTRIA": "Indústria", "AGROPECUARIA": "Agropecuária", "COMERCIO": "Comércio",
+    "SERVICOS": "Serviços", "INOVACAO_CTI": "Inovação (CT&I)",
+}
+_FASE_LABEL = {"contratacao": "contratação"}
 
 
 def _oportunidades_linhas_texto(inp: Any) -> List[str]:
@@ -2834,18 +2852,18 @@ def _oportunidades_linhas_texto(inp: Any) -> List[str]:
     opps = match.get("oportunidades") or []
     if not opps:
         lines.append(
-            "Radar de oportunidades indisponivel no momento da emissao; "
-            "consulte o Observatorio Territorial da plataforma."
+            "Radar de oportunidades indisponível no momento da emissão; "
+            "consulte o Observatório Territorial da plataforma."
             if match.get("indisponivel")
             else f"Nenhuma oportunidade adicional mapeada para "
-                 f"{match.get('municipio') or 'o municipio'}."
+                 f"{match.get('municipio') or 'o município'}."
         )
         lines.append("")
         return lines
     lines.append(
         f"Radar mapeou {match.get('total_municipio', 0)} oportunidade(s) "
-        f"elegivel(eis) em {match.get('municipio')} — confirmar situacao e "
-        "exigencias na fonte oficial antes do protocolo."
+        f"elegível(is) em {match.get('municipio')} — confirmar situação e "
+        "exigências na fonte oficial antes do protocolo."
     )
     for o in opps:
         valor = f"R$ {_num(o.get('valor_global'))}" if o.get("valor_global") else "—"
@@ -2870,16 +2888,16 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         )
     )
     lines.append("")
-    lines.append("== IDENTIFICACAO ==")
-    lines.append(f"Razao social: {inp.razao_social}")
-    lines.append(f"Municipio/UF: {inp.municipio}/{inp.uf} | Setor: {inp.setor}")
+    lines.append("== IDENTIFICAÇÃO ==")
+    lines.append(f"Razão social: {inp.razao_social}")
+    lines.append(f"Município/UF: {inp.municipio}/{inp.uf} | Setor: {_SETOR_LABEL.get(inp.setor, inp.setor)}")
     lines.append(f"Produto: {inp.produto_principal} | Subproduto: {inp.subproduto_nome}")
     lines.append(f"CNPJ/CPF: {inp.cnpj_ou_cpf or '-'}")
-    lines.append(f"Vetor estrategico: {inp.vetor_tocantins_2045_code}")
+    lines.append(f"Vetor estratégico: {inp.vetor_tocantins_2045_code}")
     _meta = _metadados_documento(result, inp, "definitivo" if definitivo else "carta_consulta")
     lines.append(f"Run ID: {_meta['run_id']}")
     lines.append(f"SHA-256 (entradas + KPIs): {_meta['sha256']}")
-    lines.append(f"Versao do motor: {_meta['engine_version']}")
+    lines.append(f"Versão do motor: {_meta['engine_version']}")
     _seed = _alerta_seed_template(inp, result)
     if _seed:
         lines.append(_seed)
@@ -2890,7 +2908,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         cap_soc = est_soc.get("capital_social") or {}
         grp = est_soc.get("grupo_economico") or {}
         lines.append("")
-        lines.append("== CAPITAL SOCIAL, PARTICIPANTES E GRUPO ECONOMICO ==")
+        lines.append("== CAPITAL SOCIAL, PARTICIPANTES E GRUPO ECONÔMICO ==")
         if cap_soc.get("informado"):
             lines.append(
                 f"Capital Social — Autorizado: R$ {_num(cap_soc.get('autorizado_rs'))} | "
@@ -2906,12 +2924,12 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             )
         for eg in (grp.get("empresas") or []):
             lines.append(
-                f"- [Grupo >=10%/Ingerencia] {eg.get('razao_social')} ({eg.get('cnpj') or '-'}) | "
-                f"Part: {eg.get('pct_participacao')}% | Ingerencia: {eg.get('ingerencia')} | "
+                f"- [Grupo >=10%/Ingerência] {eg.get('razao_social')} ({eg.get('cnpj') or '-'}) | "
+                f"Part: {eg.get('pct_participacao')}% | Ingerência: {eg.get('ingerencia')} | "
                 f"ROB: R$ {_num(eg.get('rob_anual_rs'))}"
             )
         for bloq in (est_soc.get("bloqueios") or []):
-            lines.append(f"  [BLOQUEIO SOCIETARIO] {bloq}")
+            lines.append(f"  [BLOQUEIO SOCIETÁRIO] {bloq}")
     lines.append("")
     lines.append("== USOS E FONTES ==")
     uf = result.get("usos_e_fontes", {})
@@ -2919,7 +2937,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         ("Usos totais", "usos_total_rs"),
         ("Financiamento de fomento", "financiamento_fomento_rs"),
         ("Recursos de terceiros (giro)", "recursos_terceiros_giro_rs"),
-        ("Recursos proprios (aporte)", "recursos_proprios_rs"),
+        ("Recursos próprios (aporte)", "recursos_proprios_rs"),
         ("Fontes totais", "fontes_total_rs"),
     ]:
         lines.append(f"{label}: R$ {_num(uf.get(key))}")
@@ -2940,16 +2958,16 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         ("Investimento fixo total", "inv_fixo_total_rs"),
         ("Investimento total do empreendimento", "inv_total_empreendimento_rs"),
         ("Financiamento de fomento", "financiamento_fomento_rs"),
-        ("Itens financiaveis a realizar (fixo a realizar + projeto + giro associado)", "carta_consulta_total_rs"),
+        ("Itens financiáveis a realizar (fixo a realizar + projeto + giro associado)", "carta_consulta_total_rs"),
     ]:
         lines.append(f"{label}: R$ {_num(resumo.get(key))}")
     if split:
         lines.append(f"Usos a realizar (total do empreendimento): R$ {_num(split.get('usos_a_realizar_rs'))}")
     lines.append(
-        f"Fomento financia {inp.pct_financiamento_fomento * 100:.0f}% dos itens financiaveis; "
-        f"participacao propria de {100.0 - inp.pct_financiamento_fomento * 100:.0f}%. "
-        f"No 1o ano nao ha necessidade de inversoes proprias em giro na empresa "
-        f"(giro associado ate {inp.pct_capital_giro_associado * 100:.0f}% dos itens fixos financiados)."
+        f"Fomento financia {inp.pct_financiamento_fomento * 100:.0f}% dos itens financiáveis; "
+        f"participação própria de {100.0 - inp.pct_financiamento_fomento * 100:.0f}%. "
+        f"No 1º ano não há necessidade de inversões próprias em giro na empresa "
+        f"(giro associado até {inp.pct_capital_giro_associado * 100:.0f}% dos itens fixos financiados)."
     )
     lines.append("")
     lines.append("== ENQUADRAMENTO E LINHAS DE FOMENTO ==")
@@ -2960,8 +2978,8 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     )
     lines.append(f"Porte: {enq.get('enquadramento_societario_tributario')}")
     lines.append(f"Fundo constitucional: {enq.get('fundo_constitucional_competente')}")
-    lines.append(f"Instituicao gestora: {enq.get('instituicao_gestora_regional')}")
-    lines.append(f"Classificacao BNDES: {enq.get('classificacao_bndes')}")
+    lines.append(f"Instituição gestora: {enq.get('instituicao_gestora_regional')}")
+    lines.append(f"Classificação BNDES: {enq.get('classificacao_bndes')}")
     for linha in enq.get("linhas_elegiveis", []) or []:
         lines.append(
             f"- {linha.get('linha')} | teto {_num(linha.get('teto_financiavel_pct'))}% | "
@@ -2972,7 +2990,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     lines.append("")
     lines += _oportunidades_linhas_texto(inp)
     lines.append("== INDICADORES DE VIABILIDADE (KPIs) ==")
-    lines.append(f"VPL Liquido (12% a.a.): R$ {_num(ind.get('vpl_liquido_12aa_rs'))}")
+    lines.append(f"VPL Líquido (12% a.a.): R$ {_num(ind.get('vpl_liquido_12aa_rs'))}")
     tir_txt = (
         f"{_num(ind.get('tir_interna_6_anos_pct'))}%"
         if isinstance(ind.get("tir_interna_6_anos_pct"), (int, float))
@@ -2987,7 +3005,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     payback_txt = (
         f"{_num(ind.get('payback_descontado_anos'))} anos"
         if isinstance(ind.get("payback_descontado_anos"), (int, float))
-        else "nao alcancado no horizonte"
+        else "não alcançado no horizonte"
     )
     lines.append(f"Payback descontado: {payback_txt}")
     for alerta in ind.get("alertas_viabilidade") or []:
@@ -2995,7 +3013,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     lines.append(f"VP dos fluxos descontados: R$ {_num(ind.get('vp_fluxos_descontados_rs'))}")
     lines.append(
         f"O valor atual do fluxo de caixa descontado, a {inp.tma_desconto_anual * 100:.0f}% a.a., "
-        f"apresenta diferenca de R$ {_num(ind.get('vpl_liquido_12aa_rs'))} para os investimentos do projeto."
+        f"apresenta diferença de R$ {_num(ind.get('vpl_liquido_12aa_rs'))} para os investimentos do projeto."
     )
     if definitivo:
         chk = checklist_documental.aplicar_checklist(
@@ -3004,7 +3022,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         )
         if chk.get("checklist"):
             lines.append("")
-            lines.append("== DOCUMENTACAO OBRIGATORIA PARA PROTOCOLO ==")
+            lines.append("== DOCUMENTAÇÃO OBRIGATÓRIA PARA PROTOCOLO ==")
             lines.append(
                 f"Fases que bloqueiam o protocolo: "
                 f"{', '.join(chk['fases_que_bloqueiam_protocolo'])} | "
@@ -3016,12 +3034,12 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 for d in bloco["documentos"]:
                     marca = " (BLOQUEIA PROTOCOLO)" if d.get("bloqueia_protocolo") else ""
                     lines.append(
-                        f"- [{d['fase']}] {d['doc']} | obrigatorio: "
+                        f"- [{_FASE_LABEL.get(d['fase'], d['fase'])}] {d['doc']} | obrigatório: "
                         f"{'Sim' if d['obrigatorio'] else 'Condicional'}{marca} | "
                         f"{d['orgao_emissor']} | {d['base_legal']}"
                     )
         lines.append("")
-        lines.append("== PROJECAO ANUAL ==")
+        lines.append("== PROJEÇÃO ANUAL ==")
         proj = result.get("projecao_anual", {})
         n_years = max((len(v) for v in proj.values() if isinstance(v, list)), default=0)
         lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
@@ -3033,13 +3051,13 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         emb = result.get("embalagem_detalhada") or {}
         if any(emb.get(k) for k in ("saco_vacuo_30kg_rs", "saco_1kg_rs", "caixa_papelao_rs", "custo_total_rs")):
             lines.append("")
-            lines.append("== MEMORIA DE EMBALAGEM ==")
+            lines.append("== MEMÓRIA DE EMBALAGEM ==")
             lines.append("Custo anual dos materiais de acondicionamento (componente do CPV).")
             lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
             for key, label in [
-                ("saco_vacuo_30kg_rs", "Saco vacuo 30kg"),
+                ("saco_vacuo_30kg_rs", "Saco vácuo 30kg"),
                 ("saco_1kg_rs", "Saco 1kg"),
-                ("caixa_papelao_rs", "Caixa papelao"),
+                ("caixa_papelao_rs", "Caixa papelão"),
                 ("custo_total_rs", "Custo total emb."),
             ]:
                 if emb.get(key):
@@ -3068,7 +3086,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 ("pagamentos_totais_fc_rs", "Pagamentos"),
                 ("ir_pago_rs", "(-) IRPJ pago"),
                 ("csll_pago_rs", "(-) CSLL pago"),
-                ("saldo_caixa_liquido_anual_rs", "Saldo liquido"),
+                ("saldo_caixa_liquido_anual_rs", "Saldo líquido"),
                 ("saldo_caixa_acumulado_rs", "Saldo acumulado"),
             ]:
                 lines.append(
@@ -3080,38 +3098,38 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         ncg = result.get("capital_giro_detalhado", {})
         if ncg:
             lines.append("")
-            lines.append("== CAPITAL DE GIRO - COMPOSICAO (NCG/FLEURIET) ==")
+            lines.append("== CAPITAL DE GIRO - COMPOSIÇÃO (NCG/FLEURIET) ==")
             lines.append(
-                f"Memoria (Fleuriet): caixa minimo {inp.prazo_caixa_minimo_dias:.0f} dias; "
+                f"Memória (Fleuriet): caixa mínimo {inp.prazo_caixa_minimo_dias:.0f} dias; "
                 f"vendas a prazo {inp.pct_vendas_a_prazo * 100:.0f}% x PM {inp.prazo_medio_vendas_dias:.0f} dias; "
                 f"estoques MP {inp.prazo_estoque_mp_dias:.0f}d, MS {inp.prazo_estoque_ms_dias:.0f}d, "
                 f"PA {inp.prazo_estoque_pa_dias:.0f}d; fornecedores {inp.prazo_fornecedores_dias:.0f}d."
             )
             for key, label in [
-                ("caixa_minimo_rs", "Caixa minimo"),
+                ("caixa_minimo_rs", "Caixa mínimo"),
                 ("financiamento_vendas_rs", "Financ. vendas"),
                 ("estoque_materia_prima_rs", "Estoque MP"),
                 ("estoque_produto_acabado_rs", "Estoque PA"),
                 ("credito_fornecedores_rs", "(-) Fornecedores"),
-                ("capital_giro_proprio_rs", "Giro proprio"),
+                ("capital_giro_proprio_rs", "Giro próprio"),
             ]:
                 lines.append(f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (ncg.get(key) or [])))
         crono = result.get("cronograma_divida") or []
         if crono:
             lines.append("")
-            lines.append("== CRONOGRAMA ANUAL DA DIVIDA ==")
+            lines.append("== CRONOGRAMA ANUAL DA DÍVIDA ==")
             for x in crono:
                 lines.append(
                     f"Ano {x.get('ano')}: saldo inicial R$ {_num(x.get('saldo_devedor_inicial_rs'))} | "
-                    f"amortizacao R$ {_num(x.get('amortizacao_principal_rs'))} | "
+                    f"amortização R$ {_num(x.get('amortizacao_principal_rs'))} | "
                     f"juros R$ {_num(x.get('juros_fno_rs'))} | "
-                    f"servico R$ {_num(x.get('servico_total_divida_rs'))} | "
+                    f"serviço R$ {_num(x.get('servico_total_divida_rs'))} | "
                     f"saldo final R$ {_num(x.get('saldo_devedor_final_rs'))}"
                 )
         cm = result.get("cronograma_mensal_divida") or []
         if cm:
             lines.append("")
-            lines.append("== DEMONSTRATIVO MENSAL DA DIVIDA (FASES) ==")
+            lines.append("== DEMONSTRATIVO MENSAL DA DÍVIDA (FASES) ==")
             fases: Dict[str, Dict[str, float]] = {}
             for x in cm:
                 f = fases.setdefault(x["fase"], {"desembolso": 0.0, "juros": 0.0, "amortizacao": 0.0, "ini": x["mes"], "fim": x["mes"]})
@@ -3119,25 +3137,25 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 f["juros"] += x["juros_rs"]
                 f["amortizacao"] += x["amortizacao_rs"]
                 f["fim"] = x["mes"]
-            rotulo = {"implantacao": "Implantacao (3 desembolsos)", "carencia": "Carencia",
-                      "amortizacao_giro": "Amortizacao do giro (12m)", "amortizacao_fixo": "Amortizacao do fixo (48m)"}
+            rotulo = {"implantacao": "Implantação (3 desembolsos)", "carencia": "Carência",
+                      "amortizacao_giro": "Amortização do giro (12m)", "amortizacao_fixo": "Amortização do fixo (48m)"}
             for k, v in fases.items():
                 lines.append(
                     f"{rotulo.get(k, k)}: m{v['ini']}-m{v['fim']} | "
                     f"desembolsos R$ {_num(v['desembolso'])} | juros R$ {_num(v['juros'])} | "
-                    f"amortizacoes R$ {_num(v['amortizacao'])}"
+                    f"amortizações R$ {_num(v['amortizacao'])}"
                 )
         sol = result.get("solvencia_bancaria") or {}
         if sol:
             lines.append("")
-            lines.append("== SOLVENCIA BANCARIA (ICSD/DSCR) ==")
+            lines.append("== SOLVÊNCIA BANCÁRIA (ICSD/DSCR) ==")
             lines.append(
                 "ICSD ano a ano: " + " | ".join(
                     f"A{t + 1} {_num(v)}" if isinstance(v, (int, float)) else f"A{t + 1} -"
                     for t, v in enumerate(sol.get("icsd_ano_a_ano") or [])
                 )
             )
-            lines.append(f"Media ICSD: {_num(sol.get('media_icsd'))}")
+            lines.append(f"Média ICSD: {_num(sol.get('media_icsd'))}")
             lines.append(
                 "CFADS (R$): " + " | ".join(f"A{t + 1} {_num(v)}" for t, v in enumerate(sol.get("cfads_rs") or []))
             )
@@ -3147,22 +3165,22 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                     for t, v in enumerate(sol.get("icsd_cfads_ano_a_ano") or [])
                 )
             )
-            lines.append(f"Media ICSD-CFADS (DSCR): {_num(sol.get('media_icsd_cfads'))}")
+            lines.append(f"Média ICSD-CFADS (DSCR): {_num(sol.get('media_icsd_cfads'))}")
             pol = sol.get("politica") or {}
             if pol:
                 anos_abaixo = pol.get("anos_abaixo_do_piso") or []
                 ver_pol = pol.get("aprovado_politica_interna", pol.get("aprovado"))
                 lines.append(
-                    f"Politica de credito interna: piso DSCR {_num(pol.get('piso_dscr'))} | "
-                    f"minimo observado {_num(pol.get('dscr_minimo_observado'))} | "
+                    f"Política de crédito interna: piso DSCR {_num(pol.get('piso_dscr'))} | "
+                    f"mínimo observado {_num(pol.get('dscr_minimo_observado'))} | "
                     f"anos abaixo do piso: {', '.join(str(a) for a in anos_abaixo) if anos_abaixo else 'nenhum'} | "
-                    f"{'aprovado' if ver_pol else 'em analise'} na politica interna"
+                    f"{'aprovado' if ver_pol else 'em análise'} na política interna"
                 )
-            lines.append(f"Margem EBIT media: {_num(sol.get('margem_ebitda_media_pct'))}% | "
-                         f"Margem liquida media: {_num(sol.get('margem_liquida_media_pct'))}%")
-            lines.append(f"Residuo Usos = Fontes: R$ {_num(sol.get('invariante_usos_fontes_residuo_rs'))}")
+            lines.append(f"Margem EBIT média: {_num(sol.get('margem_ebitda_media_pct'))}% | "
+                         f"Margem líquida média: {_num(sol.get('margem_liquida_media_pct'))}%")
+            lines.append(f"Resíduo Usos = Fontes: R$ {_num(sol.get('invariante_usos_fontes_residuo_rs'))}")
             if sol.get("parecer_solvencia_comite"):
-                lines.append(f"Parecer do comite: {sol.get('parecer_solvencia_comite')}")
+                lines.append(f"Parecer do comitê: {_decimais_br(sol.get('parecer_solvencia_comite'))}")
             if isinstance(sol.get("comprometimento_disponibilidade_bruta_pct"), (int, float)):
                 lines.append(
                     f"Comprometimento BASA: {_num(sol.get('comprometimento_disponibilidade_bruta_pct'))}% "
@@ -3172,50 +3190,50 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 )
                 if "aprovado" in pol and "aprovado_checkup_basa" in pol:
                     lines.append(
-                        f"Veredito consolidado (politica interna + Check_up BASA): "
+                        f"Veredito consolidado (política interna + Check_up BASA): "
                         f"{_veredito_consolidado(result, pol)}"
                     )
         lines.append("")
-        lines.append("== PONTOS DE EQUILIBRIO E RETORNO ==")
-        lines.append("PEO = custos fixos / margem de contribuicao; PEF acresce a amortizacao da divida.")
+        lines.append("== PONTOS DE EQUILÍBRIO E RETORNO ==")
+        lines.append("PEO = custos fixos / margem de contribuição; PEF acresce a amortização da dívida.")
         lines.append("TIR mensura o retorno sem custo de oportunidade (VPL = 0); TIR descontada usa a TMA.")
-        lines.append(f"PEO kg/mes (ult. ano): {_num((ind.get('peo_equivalente_kg_mes') or [None])[-1] if ind.get('peo_equivalente_kg_mes') else None)}")
-        lines.append(f"PEF kg/mes (ult. ano): {_num((ind.get('pef_equivalente_kg_mes') or [None])[-1] if ind.get('pef_equivalente_kg_mes') else None)}")
+        lines.append(f"PEO kg/mês (últ. ano): {_num((ind.get('peo_equivalente_kg_mes') or [None])[-1] if ind.get('peo_equivalente_kg_mes') else None)}")
+        lines.append(f"PEF kg/mês (últ. ano): {_num((ind.get('pef_equivalente_kg_mes') or [None])[-1] if ind.get('pef_equivalente_kg_mes') else None)}")
         lines.append(f"TIR do projeto (FCFF, desalavancada): {_num(ind.get('tir_projeto_fcff_pct'))}%")
         lines.append(f"TIR do acionista (FCFE, alavancada): {_num(ind.get('tir_acionista_fcfe_pct'))}%")
         for t in ind.get("tir_por_horizonte", []) or []:
             lines.append(
-                f"TIR {t['horizonte_anos']} anos: periodo {_num(t.get('tir_periodo_pct'))}% | "
+                f"TIR {t['horizonte_anos']} anos: período {_num(t.get('tir_periodo_pct'))}% | "
                 f"anual {_num(t.get('tir_anual_pct'))}% | mensal {_num(t.get('tir_mensal_pct'))}% | "
-                f"descontada periodo {_num(t.get('tir_descontada_periodo_pct'))}% | "
+                f"descontada período {_num(t.get('tir_descontada_periodo_pct'))}% | "
                 f"descontada anual {_num(t.get('tir_descontada_anual_pct'))}% | "
                 f"descontada mensal {_num(t.get('tir_descontada_mensal_pct'))}%"
             )
         art = result.get("analise_regime_tributario") or {}
         if art:
             lines.append("")
-            lines.append("== ANALISE DE REGIMES TRIBUTARIOS (CONSULTIVO) ==")
+            lines.append("== ANÁLISE DE REGIMES TRIBUTÁRIOS (CONSULTIVO) ==")
             lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
             for key, label in [
                 ("irpj_csll_efetivo_rs", "IRPJ+CSLL efetivo"),
                 ("carga_ir_csll_referencia_legado_rs", "Ref. planilha legada"),
                 ("irpj_csll_lucro_real_rs", "Lucro Real"),
                 ("irpj_csll_lucro_presumido_rs", "Lucro Presumido"),
-                ("das_simples_anexo_ii_rs", "DAS Simples AnexoII"),
+                ("das_simples_anexo_ii_rs", "DAS Simples Anexo II"),
             ]:
                 lines.append(
                     f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (art.get(key) or []))
                 )
             lines.append(
-                f"Aliquota Simples % | " + " | ".join(
+                f"Alíquota Simples % | " + " | ".join(
                     f"{_num(v):>12}" for v in (art.get("simples_anexo_ii_aliquota_efetiva_pct") or [])
                 )
             )
             icms = art.get("icms_detalhado") or {}
             if icms:
-                lines.append(f"Apuracao ICMS (convencao {icms.get('convencao')}):")
+                lines.append(f"Apuração ICMS (convenção {icms.get('convencao')}):")
                 for key, label in [
-                    ("debito_vendas_rs", "Debito vendas"),
+                    ("debito_vendas_rs", "Débito vendas"),
                     ("credito_entradas_rs", "(-) Cred. entradas"),
                     ("credito_ciap_rs", "(-) Cred. CIAP"),
                     ("recolher_rs", "ICMS a recolher"),
@@ -3226,7 +3244,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                     )
             st = result.get("icms_st") or {}
             if st:
-                lines.append("ICMS Substituicao Tributaria (consultivo):")
+                lines.append("ICMS Substituição Tributária (consultivo):")
                 lines.append(
                     f"  Vendas interestaduais {_num((st.get('pct_vendas_interestaduais') or 0.0) * 100)}% da ROB | "
                     f"MVA {_num((st.get('mva_utilizada') or 0.0) * 100)}% | "
@@ -3236,7 +3254,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 for key, label in [
                     ("rob_interestadual_rs", "ROB interestadual"),
                     ("base_st_rs", "Base ST (PVPA)"),
-                    ("icms_proprio_interestadual_rs", "(-) ICMS proprio"),
+                    ("icms_proprio_interestadual_rs", "(-) ICMS próprio"),
                     ("icms_st_devido_rs", "ICMS-ST devido"),
                     ("icms_st_a_recolher_rs", "(=) ST a recolher"),
                 ]:
@@ -3248,21 +3266,21 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         rt = result.get("reforma_tributaria_consumo") or {}
         if rt:
             lines.append("")
-            lines.append("== REFORMA TRIBUTARIA DO CONSUMO (IVA DUAL) ==")
+            lines.append("== REFORMA TRIBUTÁRIA DO CONSUMO (IVA DUAL) ==")
             if rt.get("base_legal"):
                 lines.append(f"Base legal: {rt.get('base_legal')}")
             lines.append(
-                f"Cesta Basica Nacional: {'Sim' if rt.get('produto_cesta_basica_nacional') else 'Nao'} | "
+                f"Cesta Básica Nacional: {'Sim' if rt.get('produto_cesta_basica_nacional') else 'Não'} | "
                 f"{rt.get('regra_cesta_basica')}"
             )
             lines.append(
                 f"Carga consumo atual: {_num(rt.get('carga_consumo_atual_pct_rob'))}% da ROB | "
                 f"IVA dual estimado: {_num(rt.get('carga_iva_dual_estimada_pct'))}% | "
-                f"impacto na deducao: {_num(rt.get('impacto_estimado_na_deducao_pct'))} p.p."
+                f"impacto na dedução: {_num(rt.get('impacto_estimado_na_deducao_pct'))} p.p."
             )
             status = rt.get("aliquota_referencia_status") or {}
             lines.append(
-                f"Aliquota de referencia: trava legal {_num(status.get('trava_legal_pct'))}% | "
+                f"Alíquota de referência: trava legal {_num(status.get('trava_legal_pct'))}% | "
                 f"{status.get('estimativas_recentes_pct')}"
             )
             for c in rt.get("cronograma_transicao") or []:
@@ -3294,11 +3312,11 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         est = result.get("analise_estresse") or {}
         if est:
             lines.append("")
-            lines.append("== ANALISE DE ESTRESSE (CENARIOS ADVERSOS) ==")
+            lines.append("== ANÁLISE DE ESTRESSE (CENÁRIOS ADVERSOS) ==")
             rotulo_est = {
                 "receita_-10pct": "Receita -10%",
                 "capex_+15pct": "CAPEX +15%",
-                "mp_+10pct": "Materia-prima +10%",
+                "mp_+10pct": "Matéria-prima +10%",
                 "rampup_atrasado": "Ramp-up atrasado (1 ano)",
             }
             for k, v in est.items():
@@ -3309,7 +3327,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                         f"{'viavel' if v.get('viavel') else 'inviavel'}"
                     )
                 else:
-                    lines.append(f"- {rotulo_est.get(k, k)}: erro na simulacao")
+                    lines.append(f"- {rotulo_est.get(k, k)}: erro na simulação")
         capa = result.get("capa_documento", {})
         gar_est_pdf = despacho_agencia.avaliar_cobertura_garantias_bancarias(inp, result)
         fases_pdf = gar_est_pdf.get("garantias_por_fase") or {}
@@ -3326,11 +3344,11 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             lines.append(
                 f"Piso normativo ({piso_pdf.get('modalidade_linha', 'FNO')}): "
                 f"{_num(cob_fin_pdf.get('piso_pct', 130.0))}% | "
-                f"Deducao 1,3x em ser BASA: R$ {_num(em_ser_pdf.get('garantias_comprometidas_130pct_rs', 0.0))}"
+                f"Dedução 1,3x em ser BASA: R$ {_num(em_ser_pdf.get('garantias_comprometidas_130pct_rs', 0.0))}"
             )
             lines.append(
                 f"Fases: Preexistentes R$ {_num(fases_pdf.get('preexistentes_brutas_rs', 0.0))} "
-                f"(liquidas R$ {_num(fases_pdf.get('preexistentes_liquidas_rs', 0.0))}) | "
+                f"(líquidas R$ {_num(fases_pdf.get('preexistentes_liquidas_rs', 0.0))}) | "
                 f"A adquirir R$ {_num(fases_pdf.get('a_adquirir_rs', 0.0))} | "
                 f"Progressivas R$ {_num(fases_pdf.get('progressivas_rs', 0.0))}"
             )
@@ -3343,14 +3361,14 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 f"({_num(cob_fin_pdf.get('indice_pct', 0.0))}%) -> {cob_fin_pdf.get('veredito_checkup', '-')}"
             )
             lines.append(
-                f"Escada Avaliacao Imoveis: {escada_pdf.get('exigencia_maxima', 'NAO_APLICAVEL')} "
-                f"(maior imovel R$ {_num(escada_pdf.get('maior_valor_imovel_rs', 0.0))} | "
-                "ROV <= 500k rural | Laudo NBR 14653 > 500k | Validacao BASA > 1M)"
+                f"Escada Avaliação Imóveis: {escada_pdf.get('exigencia_maxima', 'NAO_APLICAVEL')} "
+                f"(maior imóvel R$ {_num(escada_pdf.get('maior_valor_imovel_rs', 0.0))} | "
+                "ROV <= 500k rural | Laudo NBR 14653 > 500k | Validação BASA > 1M)"
             )
         det_capex = result.get("detalhamento_capex", {})
         if det_capex.get("itens"):
             lines.append("")
-            lines.append("== ORCAMENTO DISCRIMINADO DE INVESTIMENTOS ==")
+            lines.append("== ORÇAMENTO DISCRIMINADO DE INVESTIMENTOS ==")
             for it in det_capex["itens"]:
                 tot = float(it.get("quantidade", 0) or 0) * float(it.get("valor_unitario", 0) or 0)
                 lines.append(
@@ -3360,12 +3378,12 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         lines.append("")
         lines.append("== AUDITORIA DO GRAFO ==")
         aud = result.get("auditoria_grafo", {})
-        lines.append(f"Modo corrigido: {'Sim' if aud.get('modo_corrigido') else 'Nao'}")
-        lines.append(f"Regime tributario efetivo: {aud.get('regime_tributario_efetivo')}")
+        lines.append(f"Modo corrigido: {'Sim' if aud.get('modo_corrigido') else 'Não'}")
+        lines.append(f"Regime tributário efetivo: {aud.get('regime_tributario_efetivo')}")
         lines.append(f"Regime de consumo efetivo: {aud.get('regime_consumo_efetivo')}")
         lines.append(f"TMA efetiva (a.a.): {_num(aud.get('tma_efetiva_aa'))}")
-        lines.append(f"Nos calculados: {_num(aud.get('nos_calculados'))}")
-        lines.append(f"Arestas ativas: {_num(aud.get('arestas_ativas'))}")
+        lines.append(f"Nós calculados: {_inteiro(aud.get('nos_calculados'))}")
+        lines.append(f"Arestas ativas: {_inteiro(aud.get('arestas_ativas'))}")
         trilha = result.get("trilha_auditoria") or []
         if trilha:
             lines.append("")
@@ -3383,7 +3401,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             for tr in ck["travas"]:
                 lines.append(
                     f"{tr.get('numero'):02d}. {tr.get('indicador')}: {tr.get('valor_formatado')} "
-                    f"[{tr.get('criterio_oficial')}] -> {tr.get('veredito')}"
+                    f"[{_decimais_br(tr.get('criterio_oficial'))}] -> {tr.get('veredito')}"
                 )
         scr = result.get("endividamento_scr")
         if not isinstance(scr, dict):
@@ -3403,21 +3421,21 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             f"Data-base SCR: {scr.get('scr_data_base') or '-'} | "
             f"Contratos: {scr_res.get('qtd_contratos', 0)} (BASA: {scr_res.get('qtd_contratos_basa', 0)}) | "
             f"Saldo Devedor Total: R$ {_num(scr_res.get('saldo_devedor_total_rs'))} | "
-            f"Vencido+Prejuizo: R$ {_num(scr_res.get('soma_vencido_prejuizo_rs'))} | "
-            f"Deducao CFADS: {'ATIVA' if scr.get('deduzir_divida_previa_cfads') else 'INATIVA'}"
+            f"Vencido+Prejuízo: R$ {_num(scr_res.get('soma_vencido_prejuizo_rs'))} | "
+            f"Dedução CFADS: {'ATIVA' if scr.get('deduzir_divida_previa_cfads') else 'INATIVA'}"
         )
         for d in (scr.get("dividas") or []):
             lines.append(
                 f"  - {d.get('banco') or '-'} | Contrato {d.get('num_contrato') or '-'} | "
                 f"Valor R$ {_num(d.get('valor_contratado_rs'))} | Taxa {_num(d.get('taxa_juros'))}% | "
                 f"Fin: {d.get('finalidade') or '-'} | Parc: {d.get('num_parcelas', 0)}x R$ {_num(d.get('valor_parcela_rs'))} | "
-                f"Saldo R$ {_num(d.get('saldo_devedor_rs'))} | BASA: {'Sim' if d.get('basa_sn') else 'Nao'} | "
+                f"Saldo R$ {_num(d.get('saldo_devedor_rs'))} | BASA: {'Sim' if d.get('basa_sn') else 'Não'} | "
                 f"Venc: R$ {_num(d.get('vencido_rs'))} | Prej: R$ {_num(d.get('prejuizo_rs'))}"
             )
         lines.append(
             f"Restritivos (consulta {scr_rest.get('data_consulta') or '-'} vs protocolo {scr_rest.get('data_protocolo') or '-'}): "
             f"Rating BASA={scr_rest.get('rating_risco_basa') or '-'} | "
-            f"SCR_SN={scr_rest.get('scr_sn', 'Nao')} | "
+            f"SCR_SN={scr_rest.get('scr_sn', 'Não')} | "
             f"Status={'BLOQUEADO' if scr_rest.get('bloqueado_protocolo') else 'APTO'}"
         )
         for mot in (scr_rest.get("motivos_bloqueio") or []):
@@ -3432,30 +3450,30 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         geo_2026 = conf_2026.get("geodesia_sirgas2000") or {}
         asg_2026 = conf_2026.get("formulario_asg") or {}
         lines.append("")
-        lines.append("== CONFORMIDADE BASA AMBIENTAL, GEODESIA SIRGAS2000 E ASG ==")
+        lines.append("== CONFORMIDADE BASA AMBIENTAL, GEODÉSIA SIRGAS2000 E ASG ==")
         lines.append(
             f"Portal BASA Ambiental: {socioambiental.PORTAL_BASA_AMBIENTAL_URL} | "
-            f"Validade: 90d | Limite PDF: <= 3 MB | Vegetacao densa: <= 0,5 ha"
+            f"Validade: 90d | Limite PDF: <= 3 MB | Vegetação densa: <= 0,5 há"
         )
         if proto_2026.get("informado"):
             lines.append(
-                f"Protocolo: {proto_2026.get('numero') or '-'} | Emissao: {proto_2026.get('data_emissao') or '-'} | "
-                f"Vencido: {'SIM' if proto_2026.get('vencido') else 'NAO'} | "
+                f"Protocolo: {proto_2026.get('numero') or '-'} | Emissão: {proto_2026.get('data_emissao') or '-'} | "
+                f"Vencido: {'SIM' if proto_2026.get('vencido') else 'NÃO'} | "
                 f"Dias restantes: {proto_2026.get('dias_restantes') if proto_2026.get('dias_restantes') is not None else '-'}"
             )
         lines.append(
-            f"Vegetacao densa > 0,5 ha: {'SIM (BLOQUEIO/CONTESTACAO)' if veg_2026.get('acima_limite_05ha') else 'Nao'} | "
+            f"Vegetação densa > 0,5 há: {'SIM (BLOQUEIO/CONTESTAÇÃO)' if veg_2026.get('acima_limite_05ha') else 'Não'} | "
             f"CAR dispensa/coletivo: {car_2026.get('dispensa_car_tipo') or car_2026.get('car_coletivo_tipo') or 'Regra geral'} | "
             f"LGPD 4 assinaturas: {lgpd_2026.get('assinantes_ok_qtd', 0)}/4"
         )
         if geo_2026.get("informado"):
             lines.append(
-                f"Geodesia SIRGAS2000 (NP 440): {'CONFORME' if geo_2026.get('valido') else 'INVALIDO'} | "
-                f"Glebas: {geo_2026.get('total_glebas', 0)} | Vertices: {geo_2026.get('total_vertices', 0)}"
+                f"Geodésia SIRGAS2000 (NP 440): {'CONFORME' if geo_2026.get('valido') else 'INVÁLIDO'} | "
+                f"Glebas: {geo_2026.get('total_glebas', 0)} | Vértices: {geo_2026.get('total_vertices', 0)}"
             )
         if asg_2026.get("ativo"):
             lines.append(
-                f"Formulario ASG (NP 415 - 7 pilares): Ativo | Aderencia: {asg_2026.get('score_aderencia_pct', 0.0):.1f}%"
+                f"Formulário ASG (NP 415 - 7 pilares): Ativo | Aderência: {_dec(asg_2026.get('score_aderencia_pct', 0.0), 1)}%"
             )
         for bl in (conf_2026.get("bloqueios") or []):
             lines.append(f"  [BLOQUEIO] {bl}")
@@ -3481,10 +3499,10 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         secoes = rendered.get("secoes_renderizadas") or []
         if secoes:
             lines.append("")
-            lines.append("== MEMORIAL TECNICO (IA) ==")
+            lines.append("== MEMORIAL TÉCNICO (IA) ==")
             lines.append(
-                "Texto de leitura bancaria gerado pela camada de IA; cada cifra "
-                "vinculada ao no do grafo de calculo de onde foi lida."
+                "Texto de leitura bancária gerado pela camada de IA; cada cifra "
+                "vinculada ao nó do grafo de cálculo de onde foi lida."
             )
             for s in secoes:
                 lines.append("")
@@ -3493,17 +3511,17 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
             bindings = rendered.get("bindings") or []
             leaks = getattr(used, "leaks", []) or []
             unres = rendered.get("unresolved") or []
-            rodape = f"Auditoria: {len(bindings)} cifras ligadas ao calculo real"
+            rodape = f"Auditoria: {len(bindings)} cifras ligadas ao cálculo real"
             if polished is not None:
                 # UXF-10: mesmo rótulo neutro do HTML — sem ID interno do modelo
-                rodape = "prosa polida pelo assistente de analise | " + rodape
+                rodape = "prosa polida pelo assistente de análise | " + rodape
             if leaks:
                 rodape += f" | {len(leaks)} cifra(s) fora do grafo"
             if unbound_markers:
                 rodape += (f" | polimento revertido — {len(unbound_markers)} "
                            "cifra(s) fora do grafo bloqueada(s)")
             if unres:
-                rodape += f" | tokens nao resolvidos: {', '.join(unres)}"
+                rodape += f" | tokens não resolvidos: {', '.join(unres)}"
             lines.append("")
             lines.append(rodape)
     except Exception:
@@ -3539,7 +3557,7 @@ class _DocPDF(FPDF):
         self.line(15, self.get_y(), 195, self.get_y())
         self.set_font("helvetica", "", 8)
         self.set_text_color(111, 102, 84)        # muted #6f6654
-        self.cell(0, 8, _latin1(f"Plataforma Desenvolve TO — Pagina {self.page_no()}"), align="C")
+        self.cell(0, 8, _latin1(f"Plataforma Desenvolve TO — Página {self.page_no()}"), align="C")
         self.set_text_color(35, 27, 21)
 
 
@@ -3550,7 +3568,7 @@ def _pdf_capa(pdf: FPDF, result: Dict[str, Any], inp: Any) -> None:
     programa = _programa_fomento_label(capa)
     instituicao = _instituicao_destinataria(result, capa)
     if instituicao == "Instituição Financeira":
-        destino = "Projeto apresentado a Instituicao Financeira"
+        destino = "Projeto apresentado a Instituição Financeira"
     else:
         destino = f"Projeto apresentado ao {instituicao}"
     local = capa.get("local_documento") or f"{inp.municipio}/{inp.uf}"
@@ -3609,7 +3627,7 @@ def _pdf_sumario(pdf: FPDF, lines: List[str]) -> None:
     ]
     pdf.set_font("times", "B", 14)
     pdf.set_text_color(44, 29, 20)
-    pdf.multi_cell(0, 8, _latin1("SUMARIO"), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(0, 8, _latin1("SUMÁRIO"), align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_draw_color(212, 155, 42)
     pdf.set_line_width(0.6)
     pdf.line(87, pdf.get_y() + 1, 123, pdf.get_y() + 1)
@@ -3631,7 +3649,7 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
     pdf = _DocPDF()
     pdf.set_auto_page_break(True, margin=16)
     title = (
-        "Projeto Definitivo - Analise de Viabilidade" if definitivo else "Carta Consulta - Projeto de Investimento"
+        "Projeto Definitivo - Análise de Viabilidade" if definitivo else "Carta Consulta - Projeto de Investimento"
     )
     lines = _pdf_lines(result, inp, definitivo)
     if definitivo:
@@ -3664,7 +3682,7 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
     pdf.set_text_color(92, 78, 66)
     pdf.multi_cell(
         0, 5,
-        _latin1(f"{inp.municipio}/{inp.uf} - {inp.setor} - Vetor {inp.vetor_tocantins_2045_code}"),
+        _latin1(f"{inp.municipio}/{inp.uf} - {_SETOR_LABEL.get(inp.setor, inp.setor)} - Vetor {inp.vetor_tocantins_2045_code}"),
         new_x="LMARGIN", new_y="NEXT",
     )
     pdf.set_text_color(35, 27, 21)
@@ -3772,6 +3790,8 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
             continue
         flush_table()
         if line.startswith("=="):
+            if pdf.will_page_break(24):  # título não fica sozinho no fim da página
+                pdf.add_page()
             pdf.ln(2)
             pdf.set_fill_color(27, 77, 79)
             pdf.set_text_color(253, 248, 234)
@@ -3809,7 +3829,7 @@ def _pdf_assinaturas(pdf: FPDF, inp: Any) -> None:
     pdf.set_fill_color(27, 77, 79)
     pdf.set_text_color(253, 248, 234)
     pdf.set_font("helvetica", "B", 10.5)
-    pdf.multi_cell(0, 7, _latin1(" DECLARACAO E ASSINATURAS"), fill=True, new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(0, 7, _latin1(" DECLARAÇÃO E ASSINATURAS"), fill=True, new_x="LMARGIN", new_y="NEXT")
     pdf.set_fill_color(212, 155, 42)
     pdf.rect(pdf.l_margin, pdf.get_y(), 180, 0.8, "F")
     pdf.set_text_color(35, 27, 21)
@@ -3818,8 +3838,8 @@ def _pdf_assinaturas(pdf: FPDF, inp: Any) -> None:
     pdf.multi_cell(
         0, 5,
         _latin1(
-            f"{inp.municipio}/{inp.uf}, {data} — Declaro(amos) que as informacoes prestadas "
-            "neste projeto sao verdadeiras e assumo(amos) o compromisso de utiliza-lo "
+            f"{inp.municipio}/{inp.uf}, {data} — Declaro(amos) que as informações prestadas "
+            "neste projeto são verdadeiras e assumo(amos) o compromisso de utilizá-lo "
             "para os fins a que se destina."
         ),
         new_x="LMARGIN", new_y="NEXT",
@@ -3834,7 +3854,7 @@ def _pdf_assinaturas(pdf: FPDF, inp: Any) -> None:
     pdf.set_xy(30, y0 + 1)
     pdf.cell(65, 5, _latin1(inp.razao_social), align="C")
     pdf.set_xy(115, y0 + 1)
-    pdf.cell(65, 5, _latin1("Responsavel Tecnico"), align="C")
+    pdf.cell(65, 5, _latin1("Responsável Técnico"), align="C")
     pdf.set_y(y0 + 6)
     pdf.set_font("helvetica", "", 8)
     pdf.set_text_color(111, 102, 84)
@@ -3850,9 +3870,9 @@ def _pdf_assinaturas(pdf: FPDF, inp: Any) -> None:
         0, 4,
         _latin1(
             "Documento gerado eletronicamente pela Plataforma Desenvolve TO (Tocantins 2045). "
-            "Os valores decorrem de calculo auditavel a partir dos dados declarados pelo "
-            "proponente e de fontes oficiais. Instrumento de apresentacao e analise "
-            "preliminar — nao constitui aprovacao de credito nem garantia de contratacao."
+            "Os valores decorrem de cálculo auditável a partir dos dados declarados pelo "
+            "proponente e de fontes oficiais. Instrumento de apresentação e análise "
+            "preliminar — não constitui aprovação de crédito nem garantia de contratação."
         ),
         new_x="LMARGIN", new_y="NEXT",
     )
