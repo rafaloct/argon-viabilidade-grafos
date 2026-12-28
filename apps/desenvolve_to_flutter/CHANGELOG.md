@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Planilha Excel: as colunas têm a largura dos números. Antes, valores como a receita bruta da DRE apareciam como `###`.
 - Tela da equipe: preparado o botão "Atualizar este projeto", que troca os números de um projeto salvo e guarda a versão anterior. Fica desligado até a tabela de versões existir no banco.
 - Tela da equipe: calcular não salva mais. O botão "Salvar projeto", junto do resultado, guarda os números quando a pessoa decide; antes, cada cálculo criava um projeto novo.
 - Documentos, validades e prazos usam a data de Brasília. Antes, o que era gerado depois das 21h saía com a data do dia seguinte.
