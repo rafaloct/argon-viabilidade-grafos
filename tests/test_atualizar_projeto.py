@@ -26,7 +26,7 @@ class _Banco:
 
 @pytest.fixture
 def ligado(monkeypatch):
-    monkeypatch.setenv("ATUALIZAR_PROJETO_ENABLED", "1")
+    monkeypatch.delenv("ATUALIZAR_PROJETO_ENABLED", raising=False)  # o padrão é ligado
     ctx = auth.AuthCtx(user={}, operador={"id": "op-1", "nome": "Ana", "papel": "operador"}, token="t", client=None)
     monkeypatch.setitem(api.app.dependency_overrides, auth.require_project("operador"), lambda: ctx)
 
@@ -51,7 +51,7 @@ def test_exige_login():
 
 
 def test_desligado_nao_toca_no_banco(ligado, monkeypatch):
-    monkeypatch.delenv("ATUALIZAR_PROJETO_ENABLED")
+    monkeypatch.setenv("ATUALIZAR_PROJETO_ENABLED", "0")
     banco = ligado(_Banco(_salvo()))
     assert _put(banco).status_code == 503 and banco.chamadas == []
 
@@ -110,10 +110,36 @@ def test_salvar_so_devolve_a_base_quando_ligado(monkeypatch):
     monkeypatch.setattr(db, "get_client", lambda: _Insere())
     monkeypatch.setattr(api.processos, "registrar_posse_do_criador", lambda *a: True)
     url = "/projects/evaluate?persist=true&persist_graph=true"
-    monkeypatch.delenv("ATUALIZAR_PROJETO_ENABLED", raising=False)
+    monkeypatch.setenv("ATUALIZAR_PROJETO_ENABLED", "0")
     assert "atualizacao" not in cliente.post(url, json={"inputs": {}}).json()
-    monkeypatch.setenv("ATUALIZAR_PROJETO_ENABLED", "1")
+    monkeypatch.delenv("ATUALIZAR_PROJETO_ENABLED")
     assert len(cliente.post(url, json={"inputs": {}}).json()["atualizacao"]["base"]) == 64
+
+
+def test_versoes_exige_login():
+    assert cliente.get(f"/projects/{PID}/versoes").status_code in (401, 503)
+
+
+def test_restaurar_exige_login():
+    r = cliente.post(f"/projects/{PID}/versoes/1/restaurar", json={"base": "0" * 64, "confirmar": True})
+    assert r.status_code in (401, 503)
+
+
+@pytest.mark.parametrize("papel, pode", [("leitor", False), ("operador", True)])
+def test_so_operador_ve_o_botao_de_restaurar(monkeypatch, papel, pode):
+    class _Lista(_Banco):
+        def select(self, tabela, params=None):
+            return [self.projeto] if tabela == "projects" else []
+    ctx = auth.AuthCtx(user={}, operador={"papel": papel}, token="t", client=None)
+    monkeypatch.setitem(api.app.dependency_overrides, auth.require_project("leitor"), lambda: ctx)
+    monkeypatch.setattr(db, "get_service_role_client", lambda *a, **k: _Lista(_salvo()))
+    assert cliente.get(f"/projects/{PID}/versoes").json()["pode_restaurar"] is pode
+
+
+def test_lista_e_bloco_so_dizem_que_mudaram():
+    antes, depois = {"uf": "TO", "itens_investimento": [1]}, {"uf": "TO", "itens_investimento": [2]}
+    assert api._mudancas(antes, depois) == [
+        {"campo": "itens investimento", "antes": None, "depois": None, "detalhado": False}]
 
 
 def test_projeto_com_historico_nao_e_apagado(monkeypatch):

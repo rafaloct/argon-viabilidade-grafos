@@ -989,6 +989,28 @@ def _quadro_pessoal_html(result: Dict[str, Any], inp: Any) -> str:
     return html
 
 
+# As parcelas somam até o capital de giro próprio, nos dois formatos.
+_GIRO_ROWS = [
+    ("caixa_minimo_rs", "Caixa mínimo"),
+    ("financiamento_vendas_rs", "Financiamento de vendas (clientes)"),
+    ("estoque_materia_prima_rs", "Estoque de matéria-prima"),
+    ("estoque_material_secundario_rs", "Estoque de material secundário"),
+    ("estoque_produto_acabado_rs", "Estoque de produtos acabados"),
+    ("credito_fornecedores_rs", "(-) Crédito de fornecedores"),
+    ("desconto_duplicatas_rs", "(-) Desconto de duplicatas"),
+    ("impostos_a_recolher_rs", "(-) Impostos a recolher"),
+    ("iva_credito_apropriar_rs", "Créditos de IVA a apropriar"),
+    ("fco_capital_giro_associado_rs", "(-) Recurso de giro FNO/FCO"),
+    ("capital_giro_proprio_rs", "Capital de giro próprio"),
+]
+
+
+def _linhas_do_giro(ncg: Dict[str, Any]) -> List[Tuple[str, List[float]]]:
+    """Linhas da composição. Créditos de IVA só aparecem quando existem."""
+    return [(label, ncg.get(key) or []) for key, label in _GIRO_ROWS
+            if key != "iva_credito_apropriar_rs" or any(ncg.get(key) or [])]
+
+
 def _ncg_html(result: Dict[str, Any], inp: Any) -> str:
     ncg = result.get("capital_giro_detalhado", {})
     if not ncg:
@@ -1005,21 +1027,9 @@ def _ncg_html(result: Dict[str, Any], inp: Any) -> str:
         f"a recolher). O saldo é o capital de giro próprio exigido, complementado pelo giro "
         f"associado do fundo constitucional."
     )
-    chaves = [
-        ("caixa_minimo_rs", "Caixa mínimo"),
-        ("financiamento_vendas_rs", "Financiamento de vendas (clientes)"),
-        ("estoque_materia_prima_rs", "Estoque de matéria-prima"),
-        ("estoque_material_secundario_rs", "Estoque de material secundário"),
-        ("estoque_produto_acabado_rs", "Estoque de produtos acabados"),
-        ("credito_fornecedores_rs", "(-) Crédito de fornecedores"),
-        ("desconto_duplicatas_rs", "(-) Desconto de duplicatas"),
-        ("impostos_a_recolher_rs", "(-) Impostos a recolher"),
-        ("fco_capital_giro_associado_rs", "Recurso de giro FNO/FCO"),
-        ("capital_giro_proprio_rs", "Capital de giro próprio"),
-    ]
     n = max((len(v) for v in ncg.values() if isinstance(v, list)), default=0)
     headers = ["Componente"] + [f"Ano {t + 1}" for t in range(n)]
-    rows = [[label] + [_brl(v) for v in (ncg.get(key) or [])] for key, label in chaves]
+    rows = [[label] + [_brl(v) for v in valores] for label, valores in _linhas_do_giro(ncg)]
     return intro + _table(headers, rows, numeric_cols=set(range(1, n + 1))) + _fleuriet_html(result)
 
 
@@ -3117,15 +3127,9 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 f"estoques MP {inp.prazo_estoque_mp_dias:.0f}d, MS {inp.prazo_estoque_ms_dias:.0f}d, "
                 f"PA {inp.prazo_estoque_pa_dias:.0f}d; fornecedores {inp.prazo_fornecedores_dias:.0f}d."
             )
-            for key, label in [
-                ("caixa_minimo_rs", "Caixa mínimo"),
-                ("financiamento_vendas_rs", "Financ. vendas"),
-                ("estoque_materia_prima_rs", "Estoque MP"),
-                ("estoque_produto_acabado_rs", "Estoque PA"),
-                ("credito_fornecedores_rs", "(-) Fornecedores"),
-                ("capital_giro_proprio_rs", "Giro próprio"),
-            ]:
-                lines.append(f"{label} | " + " | ".join(f"{_num(v):>12}" for v in (ncg.get(key) or [])))
+            lines.append("Ano | " + " | ".join(str(t + 1) for t in range(n_years)))
+            for label, valores in _linhas_do_giro(ncg):
+                lines.append(f"{label} | " + " | ".join(f"{_num(v):>12}" for v in valores))
         crono = result.get("cronograma_divida") or []
         if crono:
             lines.append("")

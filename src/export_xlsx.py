@@ -78,6 +78,47 @@ def _auto_fit_columns(ws, max_cols: int = 15):
         ws.column_dimensions[col_letter].width = max(max_len + 3, 14)
 
 
+def _texto_do_numero(valor: float, formato: str) -> str:
+    """Como o número aparece na célula; só o comprimento importa."""
+    if "%" in formato:
+        return f"{valor * 100:,.2f}%"
+    if formato == "General":
+        return f"{valor:.10g}"
+    casas = 2 if "0.00" in formato else 1 if "0.0" in formato else 0
+    unidade = " anos" if "anos" in formato else "x" if '"x"' in formato else ""
+    return ("R$ " if "R$" in formato else "") + f"{valor:,.{casas}f}" + unidade
+
+
+def _alargar_para_numeros(wb) -> None:
+    """Número que não cabe aparece como ``###``. Alarga a coluna; nunca estreita.
+
+    O valor de uma fórmula só existe depois do recálculo: as fórmulas em reais
+    reservam o espaço do maior número da pasta.
+    """
+    precisa: Dict[Any, float] = {}
+    formulas = set()
+    for ws in wb.worksheets:
+        juntas = {c for faixa in ws.merged_cells.ranges for linha in faixa.rows for c in linha}
+        for linha in ws.iter_rows():
+            for cell in linha:
+                chave = (ws.title, cell.column)
+                if (cell.row, cell.column) in juntas:
+                    continue
+                if isinstance(cell.value, str) and cell.value.startswith("="):
+                    if "R$" in cell.number_format:
+                        formulas.add(chave)
+                elif isinstance(cell.value, (int, float)) and not isinstance(cell.value, bool):
+                    fonte = cell.font
+                    largura = len(_texto_do_numero(cell.value, cell.number_format)) * (fonte.sz or 11) / 11
+                    largura = largura * (1.12 if fonte.b else 1) + 2
+                    precisa[chave] = max(precisa.get(chave, 0), largura)
+    maior = max(precisa.values(), default=0)
+    for aba, coluna in set(precisa) | formulas:
+        dimensao = wb[aba].column_dimensions[get_column_letter(coluna)]
+        dimensao.width = max(dimensao.width, precisa.get((aba, coluna), 0),
+                             maior if (aba, coluna) in formulas else 0)
+
+
 def _apply_number_cell(cell, value: float, number_format: str = "#,##0.00", bold: bool = False):
     """Célula numérica genérica (mantém o valor como número, não string formatada)."""
     cell.value = float(value or 0.0)
@@ -2267,6 +2308,8 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         ws_da.column_dimensions["F"].width = 45
     except Exception:
         pass
+
+    _alargar_para_numeros(wb)
 
     # Grava no buffer BytesIO. fullCalcOnLoad pede recálculo integral na
     # abertura (Excel/LibreOffice), e a etapa FILA-XLSX-01 materializa o cache
