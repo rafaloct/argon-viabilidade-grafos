@@ -26,6 +26,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
 
 from src import (
+    datas,
     __version__,
     ai_flows,
     anexo_analise,
@@ -3553,7 +3554,7 @@ def _gdoc_html_and_titulo(kpis: Dict[str, Any], inp: Any, kind: str,
     titulo = f"{label} — {inp.razao_social} ({inp.municipio}/{inp.uf})"
     if projeto_ref:
         titulo += f" — {projeto_ref[:8]}"
-    titulo += f" — {datetime.now().strftime('%d/%m/%Y')}"
+    titulo += f" — {datas.agora().strftime('%d/%m/%Y')}"
     return html, titulo
 
 

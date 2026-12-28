@@ -32,7 +32,7 @@ Componentes nativos:
 Reconciliação (aceite do item): a saída anual do motor reconcilia com a
 soma/derivação do mensal dentro da tolerância contábil —
 
-- linhas estruturais (ROB, deduções, CPV, EBITDA, amortização, ΔNCG)
+- linhas estruturais (ROB, deduções, CPV, EBIT, amortização, ΔNCG)
   somam exatamente o valor anual (|diff| ≤ R$ 0,05);
 - os juros mensais são **estritamente mais finos** que a convenção anual
   certificada (que cobra i a.a. sobre o saldo de abertura do ano): a
@@ -699,7 +699,7 @@ def build_projecao_mensal(
         "reconciliado": reconciliado,
         "divergencias": divergencias,
         "metodologia": (
-            "Linhas 'soma_exata' fecham a centavos (ROB, deduções, CPV, EBITDA, "
+            "Linhas 'soma_exata' fecham a centavos (ROB, deduções, CPV, EBIT, "
             "ΔNCG e — fora de CAPITALIZE — amortização). Os juros mensais "
             "incidem sobre o saldo intra-anual decrescente — estritamente mais "
             "finos que a convenção anual certificada (i a.a. sobre o saldo de "

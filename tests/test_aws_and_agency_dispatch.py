@@ -255,10 +255,10 @@ def test_bodmer_dscr_cushion_and_batch_anexos_analysis(monkeypatch):
 
 
 def test_expiry_window_guard_15_days_non_blocking():
-    from datetime import date, timedelta
-    from src import anexo_analise
+    from datetime import timedelta
+    from src import anexo_analise, datas
 
-    vence_em_7d = (date.today() + timedelta(days=7)).isoformat()
+    vence_em_7d = (datas.hoje() + timedelta(days=7)).isoformat()
     analise = {
         "campos": {"cnpj": "12345678000199", "data_validade": vence_em_7d},
         "inconsistencias": [],

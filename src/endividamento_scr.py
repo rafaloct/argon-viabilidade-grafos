@@ -22,7 +22,7 @@ import unicodedata
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Tuple
 
-from src import numparse
+from src import datas, numparse
 
 # 12 colunas oficiais do Quadro de Endividamento — SCR (Quadro_de_endividamento_SCR.xlsx)
 COLUNAS_QUADRO_SCR_OFICIAIS: Tuple[str, ...] = (
@@ -426,7 +426,7 @@ def avaliar_restritivos_protocolo(
     dt_protocolo = (
         _parse_date(r.get("data_protocolo"))
         or _parse_date(data_protocolo_ref)
-        or date.today()
+        or datas.hoje()
     )
     data_protocolo_iso = dt_protocolo.isoformat()
 
