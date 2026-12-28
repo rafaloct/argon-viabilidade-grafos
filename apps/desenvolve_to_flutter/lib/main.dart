@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'analises/blocos_view.dart';
+import 'analises/cadeias.dart';
 import 'analises/formato.dart';
 import 'analises/formulario_view.dart';
 import 'analises/insumos.dart';
@@ -666,12 +667,53 @@ class _TrilhaPageState extends State<TrilhaPage> {
 
   Widget _memorial(Calculo c, bool estreito) {
     final m = memorialDoCalculo(c.insumos, c.resultado);
+    final produto = texto(c.insumos['produto_principal']);
+    final vpl = mapa(
+      c.resultado['indicadores_viabilidade'],
+    )['vpl_liquido_12aa_rs'];
     return CartaoTrilha(
       titulo: 'Memorial com hash',
       apoio:
           'As mesmas premissas geram sempre o mesmo memorial e o mesmo hash.',
       estreito: estreito,
       children: [
+        // Identifica o projeto; o memorial e o hash continuam só em texto.
+        if (cadeiaDoProduto(produto) case final cadeia?) ...[
+          MergeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconeCadeia(cadeia, tamanho: 48),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        produto,
+                        style: sans(
+                          16,
+                          cor: Cerrado.texto,
+                          peso: FontWeight.w700,
+                          altura: 1.35,
+                        ),
+                      ),
+                      Text(
+                        'Cadeia do projeto: ${cadeia.nome}',
+                        style: sans(13, cor: Cerrado.textoSuave, altura: 1.4),
+                      ),
+                      Text(
+                        numero(vpl) == null ? 'VPL —' : 'VPL ${brl(vpl)}',
+                        style: cifra(14),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(

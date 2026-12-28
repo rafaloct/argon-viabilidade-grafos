@@ -1,7 +1,8 @@
 /// Ícones das 12 cadeias produtivas (`assets/cadeias/`).
 ///
 /// Origem: prancha gerada por IA no Gemini e traçada em SVG com VTracer 1.1.0.
-/// Quem gerou, a data e os termos de uso ainda precisam ser confirmados.
+/// No repositório desde 27/12/2026. Autoria, data da geração e termos de uso:
+/// [confirmar]. Detalhe em `docs/PROCEDENCIA_DESENHOS.md`.
 ///
 /// Regras de aplicação e transparência:
 /// - Sempre acompanhado de rótulo e valor (nunca substitui o número).
@@ -80,6 +81,13 @@ List<Cadeia> cadeiasDoTexto(String texto) => texto.trim().isEmpty
         for (final c in cadeias)
           if (c.aparece(texto)) c,
       ];
+
+/// Cadeia do produto do projeto. `null` quando o texto não cita nenhuma ou cita
+/// mais de uma (farinha de milho): o desenho não adivinha.
+Cadeia? cadeiaDoProduto(String produto) {
+  final citadas = cadeiasDoTexto(produto);
+  return citadas.length == 1 ? citadas.single : null;
+}
 
 /// Cadeia de um grupo da CONAB (`soja`, `leite`, `boi`…), quando houver ícone.
 Cadeia? cadeiaDoGrupo(String grupo) =>
