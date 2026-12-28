@@ -64,7 +64,9 @@ class CopiaLocal:
             return True
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError) as exc:
             self.falhou_em = time.time()
-            logger.warning("%s: coleta falhou (%s)", self.nome, type(exc).__name__)
+            motivo = (f"HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError)
+                      else type(exc).__name__)
+            logger.warning("%s: coleta falhou (%s)", self.nome, motivo)
             return False
         finally:
             self.coletando = False

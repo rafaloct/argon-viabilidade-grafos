@@ -86,7 +86,7 @@ def test_evaluate_persist_without_key_503(client):
     assert res.status_code == 503
 
 
-def test_evaluate_persist_with_fake_client(client, monkeypatch):
+def test_evaluate_persist_with_fake_client(client, auth_ok, monkeypatch):
     recorded = {}
 
     class _FakeClient:
