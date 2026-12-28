@@ -30,6 +30,7 @@ def _pedido(inputs, depois=""):
     campos = {**{i: inputs.get(k) if inputs.get(k) is not None else "" for i, k in _CAMPOS.items()}, **_FIXOS}
     return _roda_js(
         "let _doModelo = {}; const socioDeclarado = () => ({});\n" + re.search(r"const _MILHARES = .*?;", HTML)[0] + _funcao("lerNumero") + _funcao("numeroNoCampo") + _funcao("_pctCampo")
+        + "const _escolheRegime = v => { els.regimeTributario.value = v; };\n"
         + _funcao("_usaDadosDoModelo") + _funcao("getSimulatorInputs")
         + f"const bruto = {json.dumps(campos)}, els = {{}};\n"
         "for (const k in bruto) els[k] = {value: k in %s ? bruto[k] : numeroNoCampo(bruto[k])};\n" % json.dumps(_FIXOS)
@@ -46,7 +47,10 @@ def _vpl(i):
 
 @pytest.mark.parametrize("modelo", PRESETS_TO, ids=lambda m: m["id"])
 def test_modelo_da_o_mesmo_vpl_na_tela_e_no_motor(modelo):
-    pedido = _pedido(modelo["inputs"])
+    # O regime do modelo não passa: a tela espera a escolha da pessoa.
+    assert "regime_tributario" not in _pedido(modelo["inputs"])
+    regime = modelo["inputs"].get("regime_tributario", "legado")
+    pedido = _pedido(modelo["inputs"], f"els.regimeTributario.value = '{regime}';")
     assert _vpl(pedido) == _vpl(modelo["inputs"])
 
 

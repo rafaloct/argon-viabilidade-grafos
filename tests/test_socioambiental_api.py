@@ -270,7 +270,7 @@ def test_evaluate_persist_reanexa_socioambiental(client, monkeypatch):
     bloco = {"tipo_imovel": "rural", "possui_car": True}
     res = client.post(
         "/projects/evaluate?persist=true",
-        json={"inputs": {"socioambiental": bloco}},
+        json={"inputs": {"socioambiental": bloco, "regime_tributario": "legado"}},
     )
     assert res.status_code == 200
     linhas = [r for t, r in fake.inseridos if t == "projects"]
@@ -280,7 +280,7 @@ def test_evaluate_persist_reanexa_socioambiental(client, monkeypatch):
 def test_evaluate_sem_bloco_nao_reanexa(client, monkeypatch):
     fake = _FakeClientCaptura()
     monkeypatch.setattr("src.db.get_client", lambda: fake)
-    res = client.post("/projects/evaluate?persist=true", json={"inputs": {}})
+    res = client.post("/projects/evaluate?persist=true", json={"inputs": {"regime_tributario": "legado"}})
     assert res.status_code == 200
     linhas = [r for t, r in fake.inseridos if t == "projects"]
     assert "socioambiental" not in linhas[0]["mvps_inputs"]

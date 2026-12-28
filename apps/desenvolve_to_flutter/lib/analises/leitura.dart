@@ -9,6 +9,7 @@ library;
 import 'dart:math' as math;
 
 import 'formato.dart';
+import 'opcoes.dart';
 
 enum Tom { neutro, bom, atencao, ruim, info }
 
@@ -186,6 +187,17 @@ double _basaIcsd(Map<String, dynamic> solv) {
   return v == 0 ? 1.43 : v;
 }
 
+/// O regime que o motor usou, pelo nome, e se ninguém o escolheu.
+String nomeDoRegime(Map<String, dynamic> r) {
+  final reg = mapa(r['regime_tributario']);
+  final codigo = texto(
+    reg['codigo'] ?? mapa(r['auditoria_grafo'])['regime_tributario_efetivo'],
+    'legado',
+  );
+  final nome = opcoesCampo['regimeTributario']![codigo] ?? codigo;
+  return reg['escolhido'] == false ? '$nome (não foi escolhido)' : nome;
+}
+
 String tirTexto(Map<String, dynamic> ind) {
   final tir = numero(ind['tir_interna_6_anos_pct']);
   if (tir != null) return '${dec(tir, 1)}% a.a.';
@@ -274,6 +286,7 @@ List<Bloco> enquadramento(
       .where((s) => s.isNotEmpty)
       .join('; ');
   final partes = [
+    'Regime tributário: ${nomeDoRegime(r)}',
     'Fundo: ${texto(enq['fundo_constitucional_competente'], 'FNO')}',
     'Porte: ${texto(enq['enquadramento_societario_tributario'], 'EPP')}',
     if (texto(capa['programa_fomento']).isNotEmpty)
@@ -917,7 +930,7 @@ List<Bloco> tributos(Map<String, dynamic> r) {
   final st = mapa(r['icms_st']);
   final selecionado = texto(reg['regime_efetivo_selecionado'], 'legado');
   const rotuloRegime = {
-    'legado': 'Legado (convenção planilha)',
+    'legado': 'Convenção da planilha (não é regime da lei)',
     'lucro_real': 'Lucro Real',
     'lucro_presumido': 'Lucro Presumido',
     'simples_anexo_ii': 'Simples Nacional — Anexo II',

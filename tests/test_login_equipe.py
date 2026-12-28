@@ -67,11 +67,16 @@ const fetchJsonWithRetry = async (u, o) => {
 _AVISO = "let _vezCalculo = 0, _inputsSalvos = null, _inputsCalculados = null, _projetoSalvo = null, campos = {preco: 1};\n"
 
 
+# A trava é a real; o regime já escolhido, para testar o que vem depois dela.
+_REGIME = "let regime = 'lucro_real'; const PEDE_REGIME = 'pede', _regime = () => regime;\n" + _funcao("_recusaSemRegime") + (
+    "const _escolheRegime = v => { log.regime = v; };\n")
+
+
 def _abre_pagina(hash_="", depois="", sessao=None, recusa=None):
     pagina = _PAGINA.replace("HASH", json.dumps(hash_)).replace(
         "SESSAO", json.dumps(sessao)).replace("RECUSA", json.dumps(recusa))
     return _roda_js(
-        pagina + _AVISO + _funcao("_estadoSalvar") + _funcao("salvarProjeto") + _funcao("atualizarProjeto") + _funcao("_recusaNumeroIlegivel") + _funcao("evaluateProject") + _funcao("abrirGestao")
+        pagina + _AVISO + _funcao("_estadoSalvar") + _funcao("salvarProjeto") + _funcao("atualizarProjeto") + _funcao("_recusaNumeroIlegivel") + _REGIME + _funcao("evaluateProject") + _funcao("abrirGestao")
         + f"(async () => {{ {_abertura()}\n await new Promise(r => setTimeout(r, 0)); {depois} "
         "console.log(JSON.stringify({...log, projeto: activeProjectId, "
         "estado: el('salvarEstado').textContent, mostra: el('salvarBtn').style.display, botao: el('salvarBtn').textContent, travado: el('salvarBtn').disabled, "
@@ -88,18 +93,18 @@ EQUIPE = {"access_token": "t"}
 def test_calcular_nunca_salva():
     for sessao in (None, EQUIPE):
         r = _abre_pagina(depois=CLIQUE + CLIQUE, sessao=sessao)
-        assert r["urls"] == [CALCULA] * 3 and r["tokens"] == [None] * 3
+        assert r["urls"] == [CALCULA] * 2 and r["tokens"] == [None] * 2  # abrir a página não calcula
         assert r["projeto"] is None and r["travado"] is False
-    # formulário, modelo pronto, "Ver meu resultado", "Aplicar cenário" e a conta antes de
+    # formulário, "Ver meu resultado", "Aplicar cenário" e a conta antes de
     # atualizar só calculam; quem salva é o botão.
-    assert len(re.findall(r"evaluateProject\(\);", HTML)) == 5
+    assert len(re.findall(r"evaluateProject\(\);", HTML)) == 4
     assert HTML.count("evaluateProject({ persist: true })") == 1
     assert HTML.count('onclick="salvarProjeto()"') == 2
 
 
 def test_salvar_com_login_guarda_uma_vez():
     r = _abre_pagina(depois=CLIQUE + SALVAR, sessao=EQUIPE)
-    assert r["urls"][1:] == [CALCULA, SALVA] and r["tokens"][-1] == "Bearer t"
+    assert r["urls"] == [CALCULA, SALVA] and r["tokens"][-1] == "Bearer t"
     assert r["projeto"] == "novo"
     assert (r["estado"], r["mostra"], r["travado"]) == ("Projeto salvo com estes números.", "none", True)
     assert r["trilha"] == "flex"
@@ -118,7 +123,7 @@ def test_recalcular_igual_mantem_salvo_e_mudar_numero_pede_novo_salvamento():
 
 def test_salvar_sem_login_leva_ao_login_e_nao_perde_os_numeros():
     r = _abre_pagina(depois=CLIQUE + SALVAR)
-    assert r["urls"] == [CALCULA] * 2
+    assert r["urls"] == [CALCULA]
     assert r["abas"] == ["processos"] and r["foco"] == "loginEmail"
     assert r["botao"] == "Entrar para salvar" and "Só a equipe salva" in r["estado"]
     assert r["trilha"] == "none"  # o produtor não vê a caixa
@@ -128,7 +133,7 @@ def test_salvar_sem_login_leva_ao_login_e_nao_perde_os_numeros():
     (401, True, "sessão venceu", "Entrar para salvar"), (403, False, "não permite salvar", "Salvar projeto")])
 def test_recusa_ao_salvar_nao_perde_o_calculo(recusa, saiu, trecho, botao):
     r = _abre_pagina(depois=SALVAR, sessao=EQUIPE, recusa=recusa)
-    assert r["urls"][1:] == [SALVA, CALCULA]
+    assert r["urls"] == [SALVA, CALCULA]
     assert r["saiu"] is saiu and r["projeto"] is None
     assert trecho in r["estado"] and r["botao"] == botao and r["travado"] is False
     assert r["trilha"] == "flex"  # quem tinha entrado vê o aviso também na Trilha
@@ -136,7 +141,7 @@ def test_recusa_ao_salvar_nao_perde_o_calculo(recusa, saiu, trecho, botao):
 
 def test_outro_erro_ao_salvar_aparece_e_libera_o_botao():
     r = _abre_pagina(depois=SALVAR, sessao=EQUIPE, recusa=502)
-    assert r["urls"][1:] == [SALVA] and "Erro ao salvar projeto: recusado" in r["alertas"]
+    assert r["urls"] == [SALVA] and "Erro ao salvar projeto: recusado" in r["alertas"]
     assert r["projeto"] is None and r["travado"] is False
 
 
@@ -167,11 +172,11 @@ def test_atualizar_pergunta_antes_e_nao_grava_sem_confirmacao():
 def test_atualizar_confirmado_usa_o_mesmo_projeto_e_a_base_do_salvamento():
     r = _abre_pagina(depois=LIGA + SALVAR + MUDA + ATUALIZAR, sessao=EQUIPE)
     assert r["urls"][-1] == "/projects/novo" and r["tokens"][-1] == "Bearer t"
-    assert r["puts"] == [{"base": "b2", "confirmar": True, "inputs": {"preco": 2}}]
+    assert r["puts"] == [{"base": "b1", "confirmar": True, "inputs": {"preco": 2}}]
     assert r["projeto"] == "novo" and r["mostra"] == "none" and r["atualiza"] == "none"
     # A segunda atualização usa a base nova.
     outra = _abre_pagina(depois=LIGA + SALVAR + MUDA + ATUALIZAR + "campos.preco = 3;" + CLIQUE + ATUALIZAR, sessao=EQUIPE)
-    assert [p["base"] for p in outra["puts"]] == ["b2", "b4"]
+    assert [p["base"] for p in outra["puts"]] == ["b1", "b3"]
 
 
 def test_formulario_mexido_sem_calcular_recalcula_antes_de_perguntar():
@@ -246,7 +251,7 @@ def test_resposta_atrasada_nao_cobre_a_do_calculo_novo():
     r = _roda_js(
         _PAGINA.replace("HASH", '""').replace("SESSAO", "null").replace("RECUSA", "null").replace(
             "const fetchJsonWithRetry = async", "const naoUsado = async")
-        + _AVISO + _funcao("_estadoSalvar") + _funcao("_recusaNumeroIlegivel") + """
+        + _AVISO + _funcao("_estadoSalvar") + _funcao("_recusaNumeroIlegivel") + _REGIME + """
         const solta = [];
         const fetchJsonWithRetry = (u, o) => new Promise(r => solta.push(() => r({pedido: JSON.parse(o.body).inputs.preco})));
         """ + _funcao("evaluateProject") + """

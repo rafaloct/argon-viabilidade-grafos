@@ -54,6 +54,24 @@ List<String> iguaisAoExemplo(Map<String, dynamic> insumos) {
   ];
 }
 
+const pedeRegime = 'Escolha o regime tributário para calcular.';
+
+/// O motor só tem o Anexo II do Simples e não tem ISS: quem não é indústria
+/// precisa saber antes de calcular.
+String avisoDoRegime(String setor, String regime) => switch ((setor, regime)) {
+  ('SERVICOS', 'simples_anexo_ii') =>
+    'Serviços: o cálculo não tem ISS nem os Anexos III, IV e V do Simples, '
+        'usados por serviço.',
+  ('SERVICOS', 'lucro_presumido') =>
+    'Serviços: o cálculo não tem ISS e usa no Presumido as bases de comércio '
+        'e indústria (8% e 12%). Serviço, em geral, usa 32%.',
+  ('SERVICOS', _) => 'Serviços: o cálculo não tem ISS.',
+  ('COMERCIO', 'simples_anexo_ii') =>
+    'Comércio: o cálculo só tem o Anexo II do Simples, o da indústria. '
+        'Comércio usa o Anexo I.',
+  _ => '',
+};
+
 /// Valores digitados, com as mesmas chaves (ids) do formulário anterior.
 class Formulario {
   Formulario() : campos = {...exemplo};
@@ -70,7 +88,8 @@ class Formulario {
     'setor': 'INDUSTRIA',
     'vetor2045': 'TO2045_DIVERSIFICACAO_SOFISTICACAO',
     'programaFomento': 'FNO',
-    'regimeTributario': 'legado',
+    // Vazio: ninguém escolheu. Nem o exemplo calcula sem a escolha.
+    'regimeTributario': '',
     'regimeConsumo': 'legado',
     'produtoCestaBasica': 'auto',
     'metodoTma': 'fixo',
@@ -185,7 +204,10 @@ class Formulario {
       if (this[id] != padrao) i[chave] = this[id];
     }
 
-    seDiferente('regimeTributario', 'legado', 'regime_tributario');
+    // Sempre vai no pedido, e fica guardado com o projeto salvo.
+    if (this['regimeTributario'].isNotEmpty) {
+      i['regime_tributario'] = this['regimeTributario'];
+    }
     seDiferente('regimeConsumo', 'legado', 'regime_consumo');
     if (this['produtoCestaBasica'] != 'auto') {
       i['produto_cesta_basica'] = this['produtoCestaBasica'] == 'sim';
@@ -267,6 +289,7 @@ class Formulario {
   /// Mensagem do primeiro dado que impede o cálculo; `null` se está tudo certo.
   /// As mesmas exigências dos passos 2 e 3 da trilha anterior.
   String? pendencia() {
+    if (this['regimeTributario'].isEmpty) return pedeRegime;
     if (this['razaoSocial'].trim().isEmpty) {
       return 'Informe o nome do projeto ou da empresa.';
     }
@@ -345,14 +368,10 @@ class Formulario {
     doModelo
       ..clear()
       ..addAll(i);
-    // Estes têm campo na tela: quem manda é o campo.
-    for (final (id, chave) in const [
-      ('regimeTributario', 'regime_tributario'),
-      ('regimeConsumo', 'regime_consumo'),
-    ]) {
-      final x = texto(doModelo.remove(chave));
-      if (x.isNotEmpty) this[id] = x;
-    }
+    // O regime tributário do modelo não passa: a escolha é da pessoa.
+    doModelo.remove('regime_tributario');
+    final consumo = texto(doModelo.remove('regime_consumo'));
+    if (consumo.isNotEmpty) this['regimeConsumo'] = consumo;
     void taxa(String id, String chave) {
       final n = numero(i[chave]);
       if (n != null) this[id] = cru(double.parse((n * 100).toStringAsFixed(4)));

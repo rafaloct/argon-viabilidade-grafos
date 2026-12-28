@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, checkup_basa, datas, despacho_agencia, documento_fiscal, endividamento_scr, guia_banco, opportunities, participantes_societario, premissas, regional_policies, socioambiental
+from src import checklist_documental, checkup_basa, datas, despacho_agencia, documento_fiscal, endividamento_scr, guia_banco, opportunities, participantes_societario, premissas, regimes, regional_policies, socioambiental
 
 
 
@@ -431,6 +431,7 @@ def _identificacao_html(inp: Any, result: Optional[Dict[str, Any]] = None) -> st
         ("Subproduto", inp.subproduto_nome),
         ("CNPJ/CPF", inp.cnpj_ou_cpf or "—"),
         ("Vetor Estratégico TO-2045", inp.vetor_tocantins_2045_code),
+        ("Regime Tributário", regimes.declaracao(result or {}, inp)),
     ]
     if id_comp.get("data_constituicao"):
         ficha_pairs.append(("Data de Constituição", id_comp["data_constituicao"]))
@@ -1956,14 +1957,14 @@ def _memorial_ia_html(result: Dict[str, Any], inp: Any, kind: str = "carta_consu
         bundle = ai_flows.compose_narrative_tokens(kind=kind)
         polished = ai_flows.polish_narrative_llm(bundle)
         used = polished or bundle
-        rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
+        rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp), regime=regimes.declaracao(result, inp))
         if polished is not None:
             unbound_markers = verify_rendered_number_lineage(rendered)
             if unbound_markers:
                 # Cifra sem binding no texto polido → reverte tudo p/ determinístico
                 used = bundle
                 polished = None
-                rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
+                rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp), regime=regimes.declaracao(result, inp))
     except Exception as exc:  # narrativa nunca quebra o documento
         return f'<div class="alert">Memorial técnico indisponível nesta avaliação ({_esc(exc)}).</div>'
     secoes = rendered.get("secoes_renderizadas") or []
@@ -3000,6 +3001,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
     lines.append(f"Produto: {inp.produto_principal} | Subproduto: {inp.subproduto_nome}")
     lines.append(f"CNPJ/CPF: {inp.cnpj_ou_cpf or '-'}")
     lines.append(f"Vetor estratégico: {inp.vetor_tocantins_2045_code}")
+    lines.append(f"Regime tributário: {regimes.declaracao(result, inp)}")
     _meta = _metadados_documento(result, inp, "definitivo" if definitivo else "carta_consulta")
     lines.append(f"Run ID: {_meta['run_id']}")
     lines.append(f"SHA-256 (entradas + KPIs): {_meta['sha256']}")
@@ -3576,7 +3578,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
         )
         polished = ai_flows.polish_narrative_llm(bundle)
         used = polished or bundle
-        rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
+        rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp), regime=regimes.declaracao(result, inp))
         unbound_markers: List[Dict[str, Any]] = []
         if polished is not None:
             unbound_markers = verify_rendered_number_lineage(rendered)
@@ -3584,7 +3586,7 @@ def _pdf_lines(result: Dict[str, Any], inp: Any, definitivo: bool) -> List[str]:
                 # segunda barreira: cifra sem linhagem → bundle determinístico
                 used = bundle
                 polished = None
-                rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp))
+                rendered = ai_flows.render_narrative(used, result, dataclasses.asdict(inp), regime=regimes.declaracao(result, inp))
         secoes = rendered.get("secoes_renderizadas") or []
         if secoes:
             lines.append("")

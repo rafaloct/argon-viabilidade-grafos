@@ -982,6 +982,12 @@
     .trilha-hint b { color: var(--primary); }
 
     /* "Por que perguntamos isso" — linha de contexto em linguagem simples */
+    .regime-lista { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 0.9rem 1rem; margin: 1rem 0; }
+    .trilha-why[hidden] { display: none; }
+    .regime-lista legend { font-weight: 700; padding: 0 0.35rem; }
+    .regime-lista label { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0; cursor: pointer; }
+    .regime-lista input { margin-top: 0.25rem; flex: none; width: auto; }
+    .regime-lista small { display: block; color: var(--text-muted); font-size: var(--text-sm); line-height: 1.45; }
     .trilha-why {
       display: block;
       font-size: var(--text-xs);
@@ -2636,10 +2642,25 @@
             </div>
           </details>
 
+          <fieldset class="regime-lista">
+            <legend>Qual é o regime tributário da empresa? *</legend>
+            <p class="trilha-why">O imposto muda muito de um para outro. Na dúvida, confirme com o contador.</p>
+            <label><input type="radio" name="trilhaRegime" value="simples_anexo_ii" onchange="_escolheRegime(this.value)">
+              <span><b>Simples Nacional, Anexo II (indústria)</b><small>Costuma servir à empresa que vende até R$ 4,8 milhões por ano. É um imposto só, sobre a venda.</small></span></label>
+            <label><input type="radio" name="trilhaRegime" value="lucro_presumido" onchange="_escolheRegime(this.value)">
+              <span><b>Lucro Presumido</b><small>Costuma servir à empresa que vende até R$ 78 milhões por ano e tem margem alta. O imposto é sobre a venda, mesmo no prejuízo.</small></span></label>
+            <label><input type="radio" name="trilhaRegime" value="lucro_real" onchange="_escolheRegime(this.value)">
+              <span><b>Lucro Real</b><small>Costuma servir a quem tem margem baixa ou anos de prejuízo. O imposto é sobre o lucro. Acima de R$ 78 milhões por ano, é obrigatório.</small></span></label>
+            <label><input type="radio" name="trilhaRegime" value="legado" onchange="_escolheRegime(this.value)">
+              <span><b>Convenção da planilha de origem</b><small>Não é um regime da lei. Serve só para conferir com a planilha antiga.</small></span></label>
+            <p class="trilha-why" id="regimeAvisoTrilha" hidden></p>
+          </fieldset>
+
           <div class="mun-info-card" id="trilhaFinInfo"></div>
+          <p class="trilha-why" id="pedeRegimeTrilha">Escolha o regime tributário para calcular.</p>
           <div class="trilha-nav">
             <button type="button" class="btn btn-secondary btn-voltar" onclick="trilhaGoTo(2)">Voltar para o passo 2</button>
-            <button class="btn btn-primary" id="btnTrilhaFinish" onclick="trilhaFinish()">Ver meu resultado →</button>
+            <button class="btn btn-primary" id="btnTrilhaFinish" onclick="trilhaFinish()" disabled>Ver meu resultado →</button>
           </div>
         </div>
       </div>
@@ -3042,7 +3063,7 @@
 
             <div class="wiz-exercise">
               <svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg>
-              <span><b>Pense com calma:</b> Pergunte ao seu contador: qual regime de imposto a empresa usa hoje? Se não tiver contador, deixe o padrão — você confere tudo na Revisão.</span>
+              <span><b>Pense com calma:</b> Pergunte ao seu contador: qual regime de imposto a empresa usa hoje? A tela não escolhe por você, e sem o regime não há cálculo.</span>
             </div>
 
             <div class="wiz-porte-box" id="wizPorteBox" title="Estimativa ao vivo — o porte oficial é calculado pelo motor na Revisão">
@@ -3063,12 +3084,15 @@
               </div>
               <div class="form-group">
                 <label>Regime Tributário (IRPJ/CSLL)</label>
-                <select id="regimeTributario" title="Modo efetivo de cálculo do imposto de renda e contribuição social">
-                  <option value="legado" selected>Legado (convenção planilha)</option>
-                  <option value="lucro_real">Lucro Real</option>
+                <select id="regimeTributario" onchange="_escolheRegime(this.value)" aria-describedby="regimeExplica" title="Como o imposto da empresa é calculado">
+                  <option value="" selected>Escolha o regime…</option>
+                  <option value="simples_anexo_ii">Simples Nacional, Anexo II (indústria)</option>
                   <option value="lucro_presumido">Lucro Presumido</option>
-                  <option value="simples_anexo_ii">Simples Nacional — Anexo II</option>
+                  <option value="lucro_real">Lucro Real</option>
+                  <option value="legado">Convenção da planilha de origem</option>
                 </select>
+                <span class="trilha-why" id="regimeExplica">Escolha o regime tributário para calcular.</span>
+                <span class="trilha-why" id="regimeAvisoTecnico" hidden></span>
               </div>
               <div class="form-group">
                 <label>Regime de Consumo</label>
@@ -5105,7 +5129,7 @@
       const form = wizEl('viabilityForm');
       if (form && !form.dataset.wizBound) {
         form.dataset.wizBound = '1';
-        form.addEventListener('change', () => wizApplyConditionals());
+        form.addEventListener('change', () => { wizApplyConditionals(); _avisaRegimeDoSetor(); });
         form.addEventListener('input', () => { wizUpdatePorte(); });
         // UX-4: o coach reage às mesmas mudanças, em listeners próprios —
         // preserva o contrato dos listeners UX-2 e o debounce evita rajada.
@@ -6180,7 +6204,7 @@
         let hR = '';
         if (reg && typeof reg === 'object') {
           const rotuloRegime = {
-            legado: 'Legado (convenção planilha)',
+            legado: 'Convenção da planilha (não é regime da lei)',
             lucro_real: 'Lucro Real',
             lucro_presumido: 'Lucro Presumido',
             simples_anexo_ii: 'Simples Nacional — Anexo II'
@@ -6349,7 +6373,8 @@
       if (p.icms !== undefined && document.getElementById('aliquotaICMS')) document.getElementById('aliquotaICMS').value = numeroNoCampo(p.icms);
       if (p.pis !== undefined && document.getElementById('aliquotaPIS')) document.getElementById('aliquotaPIS').value = numeroNoCampo(p.pis);
       wizApplyConditionals();
-      evaluateProject();
+      _escolheRegime('');
+      _recusaSemRegime();
     }
 
     // Número digitado como se escreve no Brasil: 18.000 é dezoito mil, 1,54 e 2.20
@@ -6393,6 +6418,60 @@
     });
 
     // Texto que não é número não pode virar o valor padrão em silêncio.
+    // A pessoa escolhe o regime; a tela só diz para quem cada um costuma servir.
+    // Mesmas frases de src/regimes.py e do aplicativo.
+    const REGIMES = {
+      simples_anexo_ii: ["Simples Nacional, Anexo II (indústria)",
+        "Costuma servir à empresa que vende até R$ 4,8 milhões por ano. É um imposto só, sobre a venda."],
+      lucro_presumido: ["Lucro Presumido",
+        "Costuma servir à empresa que vende até R$ 78 milhões por ano e tem margem alta. O imposto é sobre a venda, mesmo no prejuízo."],
+      lucro_real: ["Lucro Real",
+        "Costuma servir a quem tem margem baixa ou anos de prejuízo. O imposto é sobre o lucro. Acima de R$ 78 milhões por ano, é obrigatório."],
+      legado: ["Convenção da planilha de origem",
+        "Não é um regime da lei. Serve só para conferir com a planilha antiga."],
+    };
+    const PEDE_REGIME = 'Escolha o regime tributário para calcular.';
+
+    function _regime() { return (document.getElementById('regimeTributario') || {}).value || ''; }
+
+    // Um lugar só muda o regime: os dois formulários e os botões acompanham.
+    function _escolheRegime(v) {
+      const sel = document.getElementById('regimeTributario');
+      if (sel) sel.value = v || '';
+      document.querySelectorAll('input[name="trilhaRegime"]').forEach(r => { r.checked = r.value === _regime(); });
+      const linha = document.getElementById('regimeExplica');
+      if (linha) linha.textContent = v ? REGIMES[v][1] : PEDE_REGIME;
+      for (const id of ['btnTrilhaFinish', 'btnSubmit']) {
+        const b = document.getElementById(id);
+        if (b) b.disabled = !v;
+      }
+      for (const id of ['pedeRegimeTrilha', 'pedeRegimeTecnico']) {
+        const p = document.getElementById(id);
+        if (p) p.hidden = !!v;
+      }
+      _avisaRegimeDoSetor();
+    }
+
+    // O motor só tem o Anexo II e não tem ISS: quem não é indústria precisa saber antes.
+    function _avisaRegimeDoSetor() {
+      const setor = document.getElementById(document.getElementById('trilhaStep3')?.classList.contains('active') ? 'trilhaSetor' : 'setor');
+      const s = (setor || {}).value, r = _regime();
+      const texto = s === 'SERVICOS'
+        ? 'Serviços: o cálculo não tem ISS' + (r === 'simples_anexo_ii' ? ' nem os Anexos III, IV e V do Simples, usados por serviço.'
+          : r === 'lucro_presumido' ? ' e usa no Presumido as bases de comércio e indústria (8% e 12%). Serviço, em geral, usa 32%.' : '.')
+        : s === 'COMERCIO' && r === 'simples_anexo_ii' ? 'Comércio: o cálculo só tem o Anexo II do Simples, o da indústria. Comércio usa o Anexo I.' : '';
+      for (const id of ['regimeAvisoTrilha', 'regimeAvisoTecnico']) {
+        const p = document.getElementById(id);
+        if (p) { p.textContent = texto; p.hidden = !texto; }
+      }
+    }
+
+    function _recusaSemRegime() {
+      if (_regime()) return false;
+      alert(PEDE_REGIME);
+      return true;
+    }
+
     function _recusaNumeroIlegivel() {
       const el = Array.from(document.querySelectorAll('[data-numero]')).find(x => x.value.trim() && isNaN(lerNumero(x.value)));
       if (!el) return false;
@@ -6795,7 +6874,7 @@
       if (pisEl) inputs.aliquota_pis_cofins_vendas = _pctCampo(pisEl, 2.65, 'aliquota_pis_cofins_vendas');
 
       const regimeEl = document.getElementById('regimeTributario');
-      if (regimeEl && regimeEl.value !== 'legado') inputs.regime_tributario = regimeEl.value;
+      if (regimeEl && regimeEl.value) inputs.regime_tributario = regimeEl.value;
 
       const consumoEl = document.getElementById('regimeConsumo');
       if (consumoEl && consumoEl.value !== 'legado') inputs.regime_consumo = consumoEl.value;
@@ -6973,7 +7052,7 @@
     // Resposta atrasada de um cálculo antigo não pode cobrir a do mais novo.
     let _vezCalculo = 0;
     async function evaluateProject({ persist = false, atualizar = null } = {}) {
-      if (_recusaNumeroIlegivel()) return;
+      if (_recusaNumeroIlegivel() || _recusaSemRegime()) return;
       const btn = document.getElementById('btnSubmit');
       btn.disabled = true;
       const sessao = persist ? _auth() : null;
@@ -7175,6 +7254,7 @@
     // escolhido explicitamente no seletor #googleDocShare (AUD-CONF-04 —
     // 'anyone_writer' jamais é o padrão; o backend defaulta a 'restricted').
     async function exportGoogleDoc(kind) {
+      if (_recusaSemRegime()) return;
       const status = document.getElementById('googleDocStatus');
       const btn = document.getElementById('btnGoogleDoc');
       const shareSel = document.getElementById('googleDocShare');
@@ -8442,6 +8522,7 @@
     }
 
     async function requestAgencyDispatch() {
+      if (_recusaSemRegime()) return;
       const box = document.getElementById('agencyDispatchResult');
       if (!box) return;
       box.innerHTML = '<div class="proc-kv">' + dtoIco('building') + ' Calculando revisão trabalhista, cofre de arquivos e roteiro de agências…</div>';
@@ -8464,6 +8545,7 @@
     }
 
     async function runFullE2ECycle() {
+      if (_recusaSemRegime()) return;
       const box = document.getElementById('agencyDispatchResult');
       if (!box) return;
       box.innerHTML = '<div class="proc-kv">' + dtoIco('bolt') + ' Executando ciclo completo ponta a ponta em paralelo (IA de auditoria + motor de viabilidade + 4 despachos + cofre S3 sa-east-1)…</div>';
@@ -8495,6 +8577,7 @@
     }
 
     async function downloadAgencyDispatchMd() {
+      if (_recusaSemRegime()) return;
       try {
         const inputs = typeof collectTrilhaInputs === 'function' ? collectTrilhaInputs() : {};
         const r = await fetch('/projects/agency-dispatch?formato=md', {
@@ -8517,6 +8600,7 @@
     }
 
     async function copyAgencyDispatchWhatsApp() {
+      if (_recusaSemRegime()) return;
       const btn = document.getElementById('btnCopyWhatsAppDispatch');
       try {
         const inputs = typeof collectTrilhaInputs === 'function' ? collectTrilhaInputs() : {};
@@ -8732,6 +8816,7 @@
 
     async function ensureGraphData() {
       if (graphDataCache) return graphDataCache;
+      if (!_regime()) throw new Error(PEDE_REGIME);
       const payload = { inputs: getSimulatorInputs() };
       const resp = await fetch('/projects/graph', {
         method: 'POST',
@@ -9163,6 +9248,7 @@
     // ANÁLISE DE SENSIBILIDADE & TORNADO (Milestone M13)
     // ==========================================
     async function runSensitivityAnalysis() {
+      if (_recusaSemRegime()) return;
       const payload = { inputs: getSimulatorInputs() };
       try {
         const resp = await fetch('/projects/sensitivity', {
@@ -9213,6 +9299,7 @@
     // MONTE CARLO (Milestone M15)
     // ==========================================
     async function runMonteCarlo() {
+      if (_recusaSemRegime()) return;
       const iters = parseInt(document.getElementById('mcIterations').value) || 2048;
       const payload = { inputs: getSimulatorInputs(), iterations: iters, seed: 42 };
 
@@ -9306,6 +9393,7 @@
     // local exige confirmação expressa antes do POST; 422 EFNO_CNPJ_PENDENTE
     // do servidor pede a mesma confirmação. Retorna o JSON ou null (recusou).
     async function _efnoFetchComGate(url) {
+      if (!_regime()) throw new Error(PEDE_REGIME);
       const digits = normalizaDocumento(getSimulatorInputs().cnpj_ou_cpf);
       const pendencias = _efnoPendenciasLocais(digits);
       if (pendencias.length && !_efnoConfirmarPendencias(pendencias)) return null;
@@ -9348,6 +9436,7 @@
     }
 
     async function exportXLSXFromSimulator() {
+      if (_recusaSemRegime()) return;
       const inputs = getSimulatorInputs();
       const btn = event && event.target ? event.target : null;
       const originalText = btn ? btn.innerHTML : '';
@@ -12366,7 +12455,7 @@
         if (l.id === 'trilhaMunicipio') onTrilhaMunicipioChange();
       });
       const total = marcadas.length + (novoRegime !== reg.value ? 1 : 0);
-      reg.value = novoRegime;
+      _escolheRegime(novoRegime);
       fecharConferenciaCnpj(origem);
       fieldStatus(o.doc, total === 0 ? 'Nada foi alterado: ficou o que estava no formulário.'
         : total === 1 ? '1 campo atualizado.' : `${total} campos atualizados.`);
@@ -12409,6 +12498,7 @@
       updateTrilhaLiveVisibility();
       if (n === 2) renderTrilhaCadeiaSugestao();
       if (n === 2 || n === 3) scheduleTrilhaLive();
+      _avisaRegimeDoSetor();
     }
 
     function trilhaNext(from) {
@@ -12672,7 +12762,7 @@
       pct('aliquotaICMS', 'aliquota_icms_vendas', 0.17);
       pct('aliquotaPIS', 'aliquota_pis_cofins_vendas', 0.0265);
       // Estes têm campo na tela: quem manda é o campo.
-      campo('regimeTributario', (i && i.regime_tributario) || 'legado');
+      _escolheRegime(''); // projeto novo: a escolha é da pessoa, até no modelo de exemplo
       campo('regimeConsumo', (i && i.regime_consumo) || 'legado');
       delete _doModelo.regime_tributario;
       delete _doModelo.regime_consumo;
@@ -12966,7 +13056,7 @@
     }
 
     async function trilhaFinish() {
-      if (_recusaNumeroIlegivel()) return;
+      if (_recusaNumeroIlegivel() || _recusaSemRegime()) return;
       const capex = (lerNumero(document.getElementById('trilhaObras').value) || 0)
         + (lerNumero(document.getElementById('trilhaMaquinas').value) || 0)
         + (lerNumero(document.getElementById('trilhaMoveis').value) || 0);
@@ -13354,6 +13444,12 @@
       const inputs = getSimulatorInputs();
       if (!(inputs.capacidade_instalada_anual_kg > 0) || !(inputs.preco_venda_principal_kg > 0)) {
         bar.classList.remove('open');
+        return;
+      }
+      if (!inputs.regime_tributario) {
+        _trilhaLiveSeq++;
+        bar.innerHTML = '<div class="live-title">A prévia aparece quando você escolher o regime tributário, no passo 3.</div>';
+        bar.classList.add('open');
         return;
       }
       const seq = ++_trilhaLiveSeq;
@@ -14203,13 +14299,13 @@
       if (document.fonts) document.fonts.ready.then(todos);
     });
 
-    // Inicialização automática: avalia o projeto pré-calibrado, sem salvar, para que todos os 9 módulos apareçam preenchidos
+    // A abertura não calcula: o exemplo também espera a escolha do regime tributário.
     window.addEventListener('DOMContentLoaded', () => {
       initTrilhaMunicipios();
       initTrilhaPresets();
       aiMicInit();
       wizInit();
-      evaluateProject({ persist: false });
+      _escolheRegime('');
       if (['#tecnico', '#expert', '#simulador'].includes(location.hash)) toggleExpertMode(true);
       if (location.hash === '#gestao') abrirGestao();
       if (location.hash === '#radar') abrirRadarImpressao();

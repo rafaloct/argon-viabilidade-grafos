@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import 'formato.dart';
+import 'leitura.dart' show nomeDoRegime;
 
 ({String memorial, String hash}) memorialDoCalculo(
   Map<String, dynamic> insumos,
@@ -21,6 +22,7 @@ import 'formato.dart';
   final memorial = [
     'DESENVOLVE TO — MEMORIAL DE VIABILIDADE',
     'Premissas: ${chaves.where((k) => texto(insumos[k]).isNotEmpty).map((k) => '$k=${jsonEncode(insumos[k])}').join(' · ')}',
+    'Regime tributário: ${nomeDoRegime(r)}',
     'Investimento total: ${brl(uf['usos_total_rs'])} · Financiamento: '
         '${brl(uf['financiamento_fomento_rs'])}',
     'VPL (${cru(double.parse(tma.toStringAsFixed(2)))}% a.a.): ${brl(ind['vpl_liquido_12aa_rs'])} · TIR: '
