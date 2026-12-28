@@ -246,6 +246,17 @@ void main() {
     expect(find.textContaining('% do crédito'), findsNothing);
   });
 
+  test('cadeia do produto não adivinha', () {
+    String? id(String t) => cadeiaDoProduto(t)?.id;
+    expect(id('Queijo coalho (kg)'), 'leite');
+    expect(id('Charque (kg)'), 'boi');
+    expect(id('Soja em grão'), 'soja');
+    // Nenhuma cadeia conhecida, ou mais de uma.
+    expect(id('Camisetas'), isNull);
+    expect(id('Farinha de milho'), isNull);
+    expect(id(''), isNull);
+  });
+
   test('memorialDoCalculo mantém o mesmo hash SHA-256 determinístico', () {
     final a = memorialDoCalculo(
       const {'produto_principal': 'Charque Bovino'},
