@@ -1,8 +1,8 @@
 """Área irrigada por município, do Atlas Irrigação 2021 da ANA.
 
-Serviço aberto da ANA, camada ``AtlasIrrigacao2021_DAShape``. Em 27/12/2026 ela descreveu os campos,
-mas não respondeu a nenhuma consulta de dado, nem pelo download do portal. Por isso o arquivo
-gravado diz "sem leitura". Quando voltar a responder, este script troca o arquivo pelos números.
+Serviço aberto da ANA, camada ``AtlasIrrigacao2021_DAShape``. Em 27/12/2026 ela não respondeu a
+nenhuma consulta de dado; em 28/12/2026 respondeu, com os 139 municípios. Se cair de novo, o arquivo
+já lido fica.
 
 Rodar: ``python -m scripts.fontes.ana``
 """
