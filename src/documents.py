@@ -230,8 +230,15 @@ def _pct(value: Any) -> str:
 
 
 _STMT_TOTAL_RE = re.compile(
-    r"total|l[ií]quido|resultado|saldo|margem|lucro|fontes|usos", re.IGNORECASE
+    r"tota(l|is)\b|l[ií]quid[oa]\b|resultado|saldo|margem|lucro|fontes|usos"
+    r"|autogera[cç][aã]o|giro pr[oó]prio$|icms a recolher", re.IGNORECASE
 )
+# Parcela ("A1.", "B3b.", "(-)"), documento ("[contratação]") e regime não são total, mesmo com essas palavras.
+_STMT_PARCELA_RE = re.compile(r"^\W*(\(-\)|\[|[AB]\d+b?\.|lucro (real|presumido)\b)", re.IGNORECASE)
+
+
+def _e_total(label: str) -> bool:
+    return bool(_STMT_TOTAL_RE.search(label)) and not _STMT_PARCELA_RE.match(label)
 
 
 def _is_neg(cell: Any) -> bool:
@@ -252,7 +259,7 @@ def _table(headers: List[str], rows: List[List[Any]], numeric_cols: set | None =
     body_rows = []
     for row in rows:
         label = str(row[0] or "") if row else ""
-        cls = ' class="st-tot"' if _STMT_TOTAL_RE.search(label) else ""
+        cls = ' class="st-tot"' if _e_total(label) else ""
         cells = "".join(
             f'<td class="{"num" if i in numeric_cols else ""}{" neg" if _is_neg(cell) else ""}">'
             f'{cell if isinstance(cell, str) and cell.startswith("<") else _esc(cell)}</td>'
@@ -3719,16 +3726,19 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
         lab_w = 52.0
         col_w = (180.0 - lab_w) / max(ncols - 1, 1)
         fs = 6.8 if ncols > 5 else 8.0
-        for ri, (label, vals, is_hdr) in enumerate(tbl_buf):
-            if is_hdr:
-                pdf.set_fill_color(44, 29, 20)
-                pdf.set_text_color(246, 241, 226)
-                pdf.set_font("helvetica", "B", fs)
-            else:
-                total = bool(_STMT_TOTAL_RE.search(label))
-                pdf.set_font("helvetica", "B" if total else "", fs)
-                pdf.set_fill_color(*(250, 247, 238) if ri % 2 else (255, 255, 255))
-                pdf.set_text_color(35, 27, 21)
+
+        def linha(ri: int, label: str, vals: List[str], is_hdr: bool) -> None:
+            def fonte() -> None:
+                if is_hdr:
+                    pdf.set_fill_color(44, 29, 20)
+                    pdf.set_text_color(246, 241, 226)
+                    pdf.set_font("helvetica", "B", fs)
+                else:
+                    pdf.set_font("helvetica", "B" if _e_total(label) else "", fs)
+                    pdf.set_fill_color(*(250, 247, 238) if ri % 2 else (255, 255, 255))
+                    pdf.set_text_color(35, 27, 21)
+
+            fonte()
             cells = [_wrap_lines(label, lab_w)] + [
                 _wrap_lines(vals[ci] if ci < len(vals) else "", col_w)
                 for ci in range(ncols - 1)
@@ -3736,6 +3746,9 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
             row_h = max(len(c) for c in cells) * 3.6 + 1.2
             if pdf.will_page_break(row_h):
                 pdf.add_page()
+                if tbl_buf[0][2] and ri:  # a tabela continua: repete o cabeçalho
+                    linha(0, *tbl_buf[0])
+                fonte()
             y = pdf.get_y()
             pdf.rect(pdf.l_margin, y, 180, row_h, "F")
             x = pdf.l_margin
@@ -3752,6 +3765,9 @@ def render_pdf(result: Dict[str, Any], inp: Any, definitivo: bool = False) -> by
                     pdf.set_text_color(35, 27, 21)
                 x += w
             pdf.set_y(y + row_h)
+
+        for ri, (label, vals, is_hdr) in enumerate(tbl_buf):
+            linha(ri, label, vals, is_hdr)
         pdf.ln(1.5)
         tbl_buf.clear()
         zebra = 0
