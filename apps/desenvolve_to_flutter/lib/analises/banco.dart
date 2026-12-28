@@ -231,6 +231,16 @@ List<Bloco> roteiroAgencias(Map<String, dynamic> d) {
   ]);
 }
 
+/// A Carta Consulta declara só a parte a realizar; o investimento total soma o
+/// terreno que já é do projeto e o giro do dia a dia. Os dois números saem
+/// juntos, para um não parecer erro do outro.
+String partesDaCarta(Map<String, dynamic> r) =>
+    'Itens a realizar que vão na carta: '
+    '${brl(mapa(r['resumo_investimento'])['carta_consulta_total_rs'])}. '
+    'Investimento total do projeto: '
+    '${brl(mapa(r['usos_e_fontes'])['usos_total_rs'])}. Crédito pedido: '
+    '${brl(mapa(r['usos_e_fontes'])['financiamento_fomento_rs'])}.';
+
 List<Bloco> memorial(Map<String, dynamic> d) {
   final fora = lista(d['leaks']).length;
   final soltos = lista(d['unresolved']);
@@ -350,8 +360,8 @@ List<Bloco> liberacao(Map<String, dynamic> r, Map<String, dynamic> insumos) {
     _doc(
       'gerado',
       'Carta Consulta ao agente financeiro (FNO/BASA)',
-      'Minuta gerada pela plataforma para conferência — valor total: '
-          '${brl(mapa(r['resumo_investimento'])['carta_consulta_total_rs'])}.',
+      'Minuta gerada pela plataforma para conferência. '
+          '${partesDaCarta(r)}',
     ),
     _doc(
       'gerado',
