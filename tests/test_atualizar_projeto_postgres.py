@@ -1,0 +1,206 @@
+"""Migration 024 num Postgres de verdade: nada se perde ao atualizar um projeto.
+
+Usa o mesmo banco descartável de ``test_rls_postgres_real`` (``RLS_TEST_DSN``).
+"""
+import json
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+
+from src import api, auth, db
+from test_rls_postgres_real import DSN, G, MIGRATIONS, _banco
+
+pytestmark = pytest.mark.skipif(not DSN, reason="RLS_TEST_DSN ausente — sem Postgres descartável")
+FN = f"SELECT {G}.atualizar_projeto(" + ", ".join(["%s"] * 9) + ")"
+TABELAS = ("projects", "graph_nodes", "graph_edges", "processos", "processo_movimentacoes")
+
+
+@pytest.fixture(scope="module")
+def banco():
+    # Reaplicar a 024 não pode falhar nem mudar nada.
+    for conn, _ in _banco(["019", "020", "021", "022", "024", "024"]):
+        conn.execute(f"GRANT USAGE ON SCHEMA {G} TO service_role")
+        conn.execute(f"GRANT ALL ON {', '.join(G + '.' + t for t in TABELAS)}, {G}.strategic_vectors TO service_role")
+        yield conn
+
+
+class _Rest:
+    """O que o PostgREST faz, como ``service_role``."""
+    def __init__(self, conn):
+        self.conn = conn
+
+    def _roda(self, sql, params=()):
+        with self.conn.transaction():
+            self.conn.execute("SET LOCAL ROLE service_role")
+            return self.conn.execute(sql, params).fetchall()
+
+    def select(self, tabela, params=None):
+        assert tabela == "projects"
+        return [r[0] for r in self._roda(f"SELECT to_jsonb(p) FROM {G}.projects p WHERE id = %s", (params["id"][3:],))]
+
+    def insert(self, tabela, linhas):
+        saida = []
+        for linha in linhas if isinstance(linhas, list) else [linhas]:
+            cols = ", ".join(linha)
+            saida += self._roda(
+                f"INSERT INTO {G}.{tabela} AS t ({cols}) SELECT {cols} FROM jsonb_populate_record(NULL::{G}.{tabela}, %s) "
+                "RETURNING to_jsonb(t)", (json.dumps(linha),))
+        return [r[0] for r in saida]
+
+    def rpc(self, fn, p):
+        assert fn == "atualizar_projeto"
+        ordem = ("p_project_id", "p_inputs_vistos", "p_novo", "p_nos", "p_arestas", "p_autor_id",
+                 "p_autor_nome", "p_descricao", "p_metadados")
+        return self._roda(FN, [json.dumps(p[k]) if isinstance(p[k], (dict, list)) else p[k] for k in ordem])[0][0]
+
+
+def _foto(conn, pid):
+    """Tudo que o projeto tem no banco, exceto o histórico."""
+    um = lambda sql: conn.execute(sql, (pid,)).fetchall()  # noqa: E731
+    return {
+        "projeto": um(f"SELECT to_jsonb(p) FROM {G}.projects p WHERE id = %s"),
+        "nos": um(f"SELECT to_jsonb(n) FROM {G}.graph_nodes n WHERE project_id = %s ORDER BY node_key"),
+        "arestas": um(f"SELECT to_jsonb(a) FROM {G}.graph_edges a WHERE project_id = %s "
+                      "ORDER BY source_node_key, target_node_key"),
+        "mov": um(f"SELECT to_jsonb(m) FROM {G}.processo_movimentacoes m JOIN {G}.processos p ON p.id = m.processo_id "
+                  "WHERE p.project_id = %s ORDER BY m.id"),
+    }
+
+
+@pytest.fixture
+def app(banco, monkeypatch):
+    rest = _Rest(banco)
+    monkeypatch.setenv("ATUALIZAR_PROJETO_ENABLED", "1")
+    monkeypatch.setattr(db, "get_client", lambda: rest)
+    monkeypatch.setattr(db, "get_service_role_client", lambda *a, **k: rest)
+    monkeypatch.setattr(api.processos, "registrar_posse_do_criador", lambda *a: True)
+    ctx = auth.AuthCtx(user={}, operador={"id": str(uuid.uuid4()), "nome": "Ana"}, token="t", client=rest)
+    monkeypatch.setitem(api.app.dependency_overrides, auth.require_project("operador"), lambda: ctx)
+    monkeypatch.setitem(api.app.dependency_overrides, api._operador_se_salva, lambda: ctx)
+    return TestClient(api.app)
+
+
+@pytest.fixture
+def salvo(app):
+    r = app.post("/projects/evaluate?persist=true&persist_graph=true", json={"inputs": {"municipio": "Palmas"}})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _atualiza(app, salvo, inputs, base=None):
+    return app.put(f"/projects/{salvo['project_id']}", json={
+        "inputs": inputs, "base": base or salvo["atualizacao"]["base"], "confirmar": True})
+
+
+def _versoes(conn, pid):
+    return conn.execute(f"SELECT versao, projeto, grafo, substituida_por_nome FROM {G}.projects_versoes "
+                        "WHERE project_id = %s ORDER BY versao", (pid,)).fetchall()
+
+
+def test_versao_anterior_fica_inteira_e_o_projeto_muda(banco, app, salvo):
+    pid = salvo["project_id"]
+    banco.execute(f"INSERT INTO {G}.processos (project_id, status) VALUES (%s, 'em_montagem')", (pid,))
+    banco.execute(f"""UPDATE {G}.projects SET documentacao_status = '{{"rg": {{"status": "pronto"}}}}' WHERE id = %s""", (pid,))
+    antes = _foto(banco, pid)
+    r = _atualiza(app, salvo, {"municipio": "Gurupi"})
+    assert r.status_code == 200, r.text
+    ((versao, projeto, grafo, autor),) = _versoes(banco, pid)
+    assert (versao, autor) == (1, "Ana") and projeto == antes["projeto"][0][0]
+    assert sorted(grafo["nos"], key=lambda n: n["node_key"]) == sorted((n[0] for n in antes["nos"]), key=lambda n: n["node_key"])
+    assert len(grafo["arestas"]) == len(antes["arestas"]) > 0
+    depois = _foto(banco, pid)
+    atual = depois["projeto"][0][0]
+    assert atual["municipio"] == "Gurupi" and atual["mvps_inputs"]["municipio"] == "Gurupi"
+    for mantido in ("id", "created_at", "documentacao_status"):
+        assert atual[mantido] == projeto[mantido]
+    # As mesmas linhas do grafo, sem apagar nem duplicar.
+    assert [n[0]["id"] for n in depois["nos"]] == [n[0]["id"] for n in antes["nos"]]
+    (mov,) = [m[0] for m in depois["mov"]]
+    assert mov["autor"] == "Ana" and mov["metadata"] == {"campos": ["municipio"], "versao_guardada": 1}
+
+
+def test_atualizacoes_seguidas_guardam_todas_as_versoes(banco, app, salvo):
+    atual = salvo
+    for cidade in ("Gurupi", "Araguaína", "Palmas"):
+        r = _atualiza(app, atual, {"municipio": cidade})
+        assert r.status_code == 200, r.text
+        atual = r.json()
+    assert [(v[0], v[1]["municipio"]) for v in _versoes(banco, salvo["project_id"])] == [
+        (1, "Palmas"), (2, "Gurupi"), (3, "Araguaína")]
+
+
+def test_numeros_quebrados_nao_parecem_mudanca_de_outra_pessoa(app, salvo):
+    r1 = _atualiza(app, salvo, {"preco_venda_principal_kg": 0.1 + 0.2})
+    assert r1.status_code == 200, r1.text
+    assert _atualiza(app, r1.json(), {"preco_venda_principal_kg": 1e-7}).status_code == 200
+
+
+@pytest.mark.parametrize("preparo", [
+    f"INSERT INTO {G}.processos (project_id, status) VALUES (%s, 'despachado')",
+    f"INSERT INTO {G}.processos (project_id, status, despachado_em) VALUES (%s, 'em_montagem', now())",
+    f"""UPDATE {G}.projects SET calculated_kpis = calculated_kpis || '{{"pagamento_taxa_elaboracao": {{}}}}' WHERE id = %s""",
+    f"UPDATE {G}.projects SET status = 'TAXA_ELABORACAO_PAGA' WHERE id = %s",
+    f"""UPDATE {G}.projects SET mvps_inputs = mvps_inputs || '{{"municipio": "Dianópolis"}}' WHERE id = %s""",
+], ids=["despachado", "ja-despachado-antes", "taxa-criada", "taxa-paga", "mudou"])
+def test_recusa_nao_muda_uma_linha(banco, app, salvo, preparo):
+    pid = salvo["project_id"]
+    banco.execute(preparo, (pid,))
+    antes = _foto(banco, pid)
+    assert _atualiza(app, salvo, {"municipio": "Gurupi"}).status_code == 409
+    assert _foto(banco, pid) == antes and _versoes(banco, pid) == []
+
+
+def test_mudanca_entre_a_leitura_e_a_gravacao_e_recusada(banco, app, salvo, monkeypatch):
+    pid, rpc = salvo["project_id"], _Rest.rpc
+
+    def atrasado(self, fn, p):
+        banco.execute(f"""UPDATE {G}.projects SET mvps_inputs = mvps_inputs || '{{"uf": "PA"}}' WHERE id = %s""", (pid,))
+        return rpc(self, fn, p)
+    monkeypatch.setattr(_Rest, "rpc", atrasado)
+    assert _atualiza(app, salvo, {"municipio": "Gurupi"}).status_code == 409
+    assert _foto(banco, pid)["projeto"][0][0]["mvps_inputs"]["uf"] == "PA" and _versoes(banco, pid) == []
+
+
+def test_falha_no_meio_desfaz_tudo(banco, salvo):
+    import psycopg
+    pid = salvo["project_id"]
+    antes = _foto(banco, pid)
+    linha = antes["projeto"][0][0]
+    no_invalido = json.dumps([{"node_key": "x", "node_type": "TIPO_INVALIDO", "node_value": 1}])
+    with pytest.raises(psycopg.errors.CheckViolation):
+        _Rest(banco)._roda(FN, (pid, json.dumps(linha["mvps_inputs"]), json.dumps({**linha, "municipio": "Gurupi"}),
+                               no_invalido, "[]", None, "Ana", "x", "{}"))
+    assert _foto(banco, pid) == antes and _versoes(banco, pid) == []
+
+
+def test_historico_nao_se_altera_nem_apaga(banco, app, salvo):
+    import psycopg
+    pid = salvo["project_id"]
+    assert _atualiza(app, salvo, {"municipio": "Gurupi"}).status_code == 200
+    for papel, comandos in {
+        "service_role": ("UPDATE {} SET versao = 9", "DELETE FROM {}", "TRUNCATE {}"),
+        "authenticated": ("SELECT * FROM {}", "INSERT INTO {} DEFAULT VALUES"), "anon": ("SELECT * FROM {}",),
+    }.items():
+        for comando in comandos:
+            with pytest.raises(psycopg.errors.InsufficientPrivilege), banco.transaction():
+                banco.execute(f"SET LOCAL ROLE {papel}")
+                banco.execute(comando.format(f"{G}.projects_versoes"))
+    with pytest.raises(psycopg.errors.ForeignKeyViolation, match="projects_versoes"):
+        banco.execute(f"DELETE FROM {G}.projects WHERE id = %s", (pid,))
+    assert len(_versoes(banco, pid)) == 1
+
+
+@pytest.mark.parametrize("papel", ["anon", "authenticated"])
+def test_so_o_servidor_chama_a_funcao(banco, papel):
+    import psycopg
+    with pytest.raises(psycopg.errors.InsufficientPrivilege), banco.transaction():
+        banco.execute(f"GRANT USAGE ON SCHEMA {G} TO {papel}")
+        banco.execute(f"SET LOCAL ROLE {papel}")
+        banco.execute(FN, (str(uuid.uuid4()), "{}", "{}", "[]", "[]", None, "", "", "{}"))
+
+
+def test_aplicar_a_migration_nao_muda_dados(banco, salvo):
+    antes = _foto(banco, salvo["project_id"])
+    banco.execute(next(MIGRATIONS.glob("024_*.sql")).read_text(encoding="utf-8"))
+    assert _foto(banco, salvo["project_id"]) == antes
