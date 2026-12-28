@@ -6,6 +6,9 @@
 - Planilha Excel: as colunas têm a largura dos números. Antes, valores como a receita bruta da DRE apareciam como `###`.
 - PDF do Projeto Definitivo: a tabela de capital de giro mostra os anos e todas as parcelas, que agora somam até o total.
 - PDF do Projeto Definitivo: o fluxo de caixa mostra todas as linhas, e o imposto pago aparece antes do total. Antes, vinha depois e parecia descontado duas vezes. Na versão em tela, os anos vão de 1 a 6, como no resto do documento.
+- PDF do Projeto Definitivo: dívida, solvência e TIR por horizonte em tabelas com cabeçalho. Antes, o "R$" ficava numa linha e o valor na de baixo.
+- Tela da equipe: "Versões anteriores do projeto", no atendimento, mostra o VPL de cada versão, quem trocou, quando e o que mudou. O botão "Restaurar" volta aos números guardados e guarda antes os que estavam valendo.
+- Tela da equipe: botão "Atualizar este projeto", que troca os números de um projeto salvo e guarda a versão anterior.
 - Tela da equipe: calcular não salva mais. O botão "Salvar projeto", junto do resultado, guarda os números quando a pessoa decide; antes, cada cálculo criava um projeto novo.
 - Documentos, validades e prazos usam a data de Brasília. Antes, o que era gerado depois das 21h saía com a data do dia seguinte.
 - PDF da Carta Consulta e do Projeto Definitivo: números no padrão brasileiro (2.227.000,00) e textos com acento. Nenhum valor mudou.
