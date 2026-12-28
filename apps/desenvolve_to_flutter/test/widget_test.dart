@@ -247,6 +247,21 @@ void main() {
     expect(s.rotas, isNot(contains('/projects/evaluate')));
   });
 
+  testWidgets('a página fica no centro em qualquer largura', (t) async {
+    for (final largura in [390.0, 1280.0, 1440.0, 1920.0]) {
+      await _abrir(t, largura);
+      final passos = t.getRect(find.text('1. Dados do projeto'));
+      final botao = t.getRect(find.text('Equipe'));
+      final esquerda = t.getRect(find.byType(Scaffold)).left + passos.left;
+      if (largura > 1200) {
+        // Conteúdo de 1200 px com 20 px de respiro de cada lado.
+        expect(esquerda, closeTo((largura - 1200) / 2 + 20, 1));
+        expect(largura - botao.right, closeTo((largura - 1200) / 2 + 30, 2));
+      }
+      expect(t.takeException(), isNull);
+    }
+  });
+
   testWidgets('mantém a identidade da interface anterior sem estourar a tela', (
     t,
   ) async {
