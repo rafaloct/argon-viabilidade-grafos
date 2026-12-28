@@ -36,6 +36,24 @@ class ItemPessoal {
   String salario;
 }
 
+/// Números que continuam iguais aos do exemplo. A tela abre preenchida, então
+/// um clique já dá resultado: quem lê precisa saber de quem são os números.
+List<String> iguaisAoExemplo(Map<String, dynamic> insumos) {
+  final exemplo = Formulario().insumos();
+  return [
+    for (final (chave, nome) in const [
+      ('capacidade_instalada_anual_kg', 'quantidade por ano'),
+      ('preco_venda_principal_kg', 'preço de venda'),
+      ('preco_materia_prima_kg', 'custo da matéria-prima'),
+      ('obras_civis_total_rs', 'obras'),
+      ('maquinas_equipamentos_total_rs', 'máquinas'),
+      ('moveis_utensilios_total_rs', 'móveis'),
+      ('terreno_realizado_rs', 'terreno'),
+    ])
+      if (insumos[chave] == exemplo[chave]) nome,
+  ];
+}
+
 /// Valores digitados, com as mesmas chaves (ids) do formulário anterior.
 class Formulario {
   Formulario() : campos = {...exemplo};
@@ -91,6 +109,10 @@ class Formulario {
   final List<ItemInvestimento> itens = [];
   final List<ItemPessoal> pessoal = [];
 
+  /// O que o modelo informa e o formulário não mostra: folha, energia, prazos,
+  /// imposto. Sem isto, valiam os números do charque para qualquer produto.
+  final Map<String, dynamic> doModelo = {};
+
   String operator [](String id) => campos[id] ?? '';
   void operator []=(String id, String valor) => campos[id] = valor;
 
@@ -102,8 +124,22 @@ class Formulario {
     return v == null || v == 0 ? padrao : v;
   }
 
+  /// Percentual do campo. Se ele ainda é o do modelo, vale o do modelo, até
+  /// quando é zero: tilápia e gado não pagam ICMS, e zero virava 17%.
+  double _pct(String id, double padrao, String chave) {
+    final digitado = lerNumero(this[id]);
+    final modelo = numero(doModelo[chave]);
+    if (digitado != null &&
+        modelo != null &&
+        (digitado / 100 - modelo).abs() < 1e-9) {
+      return modelo;
+    }
+    return _n(id, padrao) / 100;
+  }
+
   Map<String, dynamic> insumos() {
     final i = <String, dynamic>{
+      ...doModelo,
       'razao_social': this['razaoSocial'],
       'cnpj_ou_cpf': this['cnpjCpf'],
       'produto_principal': this['produtoPrincipal'],
@@ -120,12 +156,28 @@ class Formulario {
       'capacidade_instalada_anual_kg': _n('capacidade'),
       'preco_venda_principal_kg': _n('precoVenda'),
       'preco_materia_prima_kg': _n('precoMP'),
-      'pct_financiamento_fomento': _n('pctFinanciamento', 80) / 100,
-      'taxa_juros_anual_pos_carencia': _n('taxaJuros', 8) / 100,
-      'pct_capital_giro_associado': _n('pctGiroAssociado', 30) / 100,
+      'pct_financiamento_fomento': _pct(
+        'pctFinanciamento',
+        80,
+        'pct_financiamento_fomento',
+      ),
+      'taxa_juros_anual_pos_carencia': _pct(
+        'taxaJuros',
+        8,
+        'taxa_juros_anual_pos_carencia',
+      ),
+      'pct_capital_giro_associado': _pct(
+        'pctGiroAssociado',
+        30,
+        'pct_capital_giro_associado',
+      ),
       'coef_materia_prima_por_kg': _n('coefMP', 1.54),
-      'aliquota_icms_vendas': _n('aliquotaICMS', 17) / 100,
-      'aliquota_pis_cofins_vendas': _n('aliquotaPIS', 2.65) / 100,
+      'aliquota_icms_vendas': _pct('aliquotaICMS', 17, 'aliquota_icms_vendas'),
+      'aliquota_pis_cofins_vendas': _pct(
+        'aliquotaPIS',
+        2.65,
+        'aliquota_pis_cofins_vendas',
+      ),
     };
 
     // Opcionais: só viajam quando diferem do padrão do motor.
@@ -269,7 +321,10 @@ class Formulario {
       ('aliquotaICMS', 'ICMS', '17%'),
       ('aliquotaPIS', 'PIS/COFINS', '2,65%'),
     ])
-      if (lerNumero(this[id]) == 0) '$nome ($padrao)',
+      if (lerNumero(this[id]) == 0 &&
+          !(id == 'aliquotaICMS' &&
+              numero(doModelo['aliquota_icms_vendas']) == 0))
+        '$nome ($padrao)',
   ];
 
   /// Preenche o formulário com um modelo de `/presets/to`, como a trilha
@@ -287,6 +342,27 @@ class Formulario {
       ..addAll(exemplo);
     itens.clear();
     pessoal.clear();
+    doModelo
+      ..clear()
+      ..addAll(i);
+    // Estes têm campo na tela: quem manda é o campo.
+    for (final (id, chave) in const [
+      ('regimeTributario', 'regime_tributario'),
+      ('regimeConsumo', 'regime_consumo'),
+    ]) {
+      final x = texto(doModelo.remove(chave));
+      if (x.isNotEmpty) this[id] = x;
+    }
+    void taxa(String id, String chave) {
+      final n = numero(i[chave]);
+      if (n != null) this[id] = cru(double.parse((n * 100).toStringAsFixed(4)));
+    }
+
+    taxa('taxaJuros', 'taxa_juros_anual_pos_carencia');
+    taxa('pctFinanciamento', 'pct_financiamento_fomento');
+    taxa('pctGiroAssociado', 'pct_capital_giro_associado');
+    taxa('aliquotaICMS', 'aliquota_icms_vendas');
+    taxa('aliquotaPIS', 'aliquota_pis_cofins_vendas');
 
     // O que o modelo não informa vira zero (ou 1, no coeficiente): nada do
     // projeto anterior sobra sem a pessoa ver.

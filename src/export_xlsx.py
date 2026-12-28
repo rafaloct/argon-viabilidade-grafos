@@ -2332,23 +2332,23 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
     transparencia = premissas.bloco(result, inputs)
     ws_pm = wb.create_sheet("Premissas do Modelo")
     ws_pm.views.sheetView[0].showGridLines = False
-    for col_i, h in enumerate(["Premissa não informada ou igual ao modelo", "Valor usado", "Onde se muda"], start=1):
+    for col_i, h in enumerate(["Premissa", "Valor usado", "De onde veio", "Onde se muda"], start=1):
         _apply_header_style(ws_pm.cell(row=1, column=col_i), h)
     linha = 2
     for p in transparencia["premissas"]:
-        for col_i, k in enumerate(("nome", "valor", "onde_mudar"), start=1):
+        for col_i, k in enumerate(("nome", "valor", "origem", "onde_mudar"), start=1):
             _apply_text_cell(ws_pm.cell(row=linha, column=col_i), p[k])
         linha += 1
-    _add_thin_borders(ws_pm, 1, linha - 1, 1, 3)
+    _add_thin_borders(ws_pm, 1, linha - 1, 1, 4)
     linha += 1
     _apply_text_cell(ws_pm.cell(row=linha, column=1), "Como o VPL é calculado", bold=True)
     for nota in transparencia["metodo"]:
         linha += 1
-        ws_pm.merge_cells(start_row=linha, start_column=1, end_row=linha, end_column=3)
+        ws_pm.merge_cells(start_row=linha, start_column=1, end_row=linha, end_column=4)
         _apply_text_cell(ws_pm.cell(row=linha, column=1), nota)
         ws_pm.cell(row=linha, column=1).alignment = Alignment(wrap_text=True, vertical="top")
         ws_pm.row_dimensions[linha].height = 48
-    for letra, largura in (("A", 46), ("B", 74), ("C", 40)):
+    for letra, largura in (("A", 46), ("B", 74), ("C", 46), ("D", 40)):
         ws_pm.column_dimensions[letra].width = largura
 
     _alargar_para_numeros(wb)

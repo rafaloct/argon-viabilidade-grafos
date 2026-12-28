@@ -315,19 +315,22 @@ List<Bloco> transparencia(Map<String, dynamic> r) {
       ]),
     if (premissas.isNotEmpty)
       Tabela(
-        'O que entrou na conta sem você informar',
-        const ['Premissa', 'Valor usado', 'Onde se muda'],
+        'O que entrou na conta sem campo na tela',
+        const ['Premissa', 'Valor usado', 'De onde veio e onde se muda'],
         [
           for (final p in premissas)
             Linha([
               texto(p['nome']),
               texto(p['valor']),
-              texto(p['onde_mudar']),
+              [
+                texto(p['origem']),
+                texto(p['onde_mudar']),
+              ].where((s) => s.isNotEmpty).join('; '),
             ]),
         ],
         nota:
-            'Os valores são os do modelo de referência (charque). Confira cada '
-            'um antes do protocolo.',
+            'O padrão do sistema é o do charque. Confira cada um antes do '
+            'protocolo.',
       ),
   ];
 }
@@ -499,6 +502,14 @@ List<Bloco> divida(Map<String, dynamic> r) {
   }
   double soma(Iterable<Map<String, dynamic>> l, String k) =>
       l.fold(0, (t, m) => t + (numero(m[k]) ?? 0));
+  // Os números são os do motor, já arredondados parcela a parcela: a sobra de
+  // centavos é dita na nota, em vez de parecer erro de conta.
+  final sobra = soma(meses, 'amortizacao_rs') - soma(meses, 'desembolso_rs');
+  final centavos = sobra.abs() >= 0.005 && sobra.abs() < 1
+      ? '\nA amortização soma ${brl(sobra.abs())} a '
+            '${sobra > 0 ? 'mais' : 'menos'} que o valor emprestado, pelo '
+            'arredondamento de cada parcela.'
+      : '';
   List<String> somas(Iterable<Map<String, dynamic>> l) => [
     for (final k in const ['desembolso_rs', 'juros_rs', 'amortizacao_rs'])
       brl(soma(l, k)),
@@ -556,7 +567,7 @@ List<Bloco> divida(Map<String, dynamic> r) {
         nota:
             'Saldo devedor ao fim do mês ${meses.length}: '
             '${brl(meses.last['saldo_devedor_rs'])}'
-            '${_doisTotaisDeJuros(r, soma(meses, 'juros_rs'))}',
+            '${_doisTotaisDeJuros(r, soma(meses, 'juros_rs'))}$centavos',
       ),
   ];
 }
@@ -716,7 +727,12 @@ List<Bloco> orcamentoEPessoal(Map<String, dynamic> r) {
               brl(total(p, 'salario_mensal') * 13),
             ]),
         ],
-        nota: 'MOD ${brl(mod)} · MOI ${brl(moi)}',
+        nota: [
+          'MOD ${brl(mod)}',
+          'MOI ${brl(moi)}',
+          if (quadro.isNotEmpty)
+            '${quadro.length} ${quadro.length == 1 ? 'função' : 'funções'}',
+        ].join(' · '),
       ),
   ];
 }
@@ -1078,6 +1094,9 @@ List<Bloco> _reforma(Map<String, dynamic> ref) {
     Paragrafo(
       [
         'Cesta básica: ${texto(ref['regra_cesta_basica'])}',
+        if (texto(mapa(ref['rtc_fonte'])['ncm_produto']) case final ncm
+            when ncm.isNotEmpty)
+          'NCM do produto: $ncm. Confira a classificação na tabela do Fisco.',
         'Alíquota de referência: estimativas '
             '${texto(ali['estimativas_recentes_pct'], '—')} · cenário alto '
             'sugerido ${pct(ali['cenario_alto_sugerido_pct'], 1)} · '

@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Modelo de referência vai inteiro para o cálculo: folha, energia, prazos, imposto e juros do próprio modelo. Antes, valiam os do charque, e nove dos dez saíam de 1,5 a 5,4 vezes melhores do que são. Juros do 1º ano seguem a taxa do contrato, e ano de prejuízo não gera imposto a favor.
 - Carta Consulta, investimento total e crédito pedido aparecem juntos, com o nome de cada um. A tabela da dívida explica por que os juros por ano e mês a mês somam valores diferentes. A prévia mostra a TMA usada e "indefinida" quando não há TIR. O campo com "1.540" diz que leu 1540 e como escrever o decimal. Nenhum cálculo mudou.
 - Memorial com hash: o cabeçalho mostra o desenho da cadeia do projeto, com o produto e o VPL. O texto do memorial e o hash não mudaram.
 - Número com ponto de milhar e sem centavos (18.000) é lido como dezoito mil. Antes, virava 18. Quando o número tem ponto e não tem vírgula, o campo mostra como ele foi lido ("Lido como 18.000.").
@@ -8,6 +9,7 @@
 - Memorial: botão que baixa a memória de cálculo em CSV, sem login, com dados, premissas, método e as séries ano a ano.
 - Os passos (Dados, Análises, Memorial) ficam no topo da tela ao rolar, e o destaque acompanha a seção que está sendo lida.
 - Abertura: aviso de carregamento no lugar da tela em branco, e o motor gráfico (2 MB) não é baixado de novo a cada publicação.
+- Demonstrativos: em tela de 1280 px, a coluna do Ano 6 aparece inteira. Na ficha, os valores das emendas têm duas casas e somam o total; no contrato mês a mês, a sobra de centavos da amortização é explicada. O formulário e o resultado dizem quais números ainda são do exemplo, e a pergunta da quantidade avisa que a conta começa com 50% dela.
 - Planilha Excel: com a opção "CSLL no caixa", o fluxo de caixa mostra a CSLL provisionada, e as linhas somam até o total.
 - Radar e PDF não esperam mais a coleta diária das oportunidades: a lista anterior aparece na hora, e a nova entra quando fica pronta. Antes, a primeira visita depois do vencimento esperava mais de um minuto.
 - PDF do Projeto Definitivo: nota explicando por que os juros do cronograma anual e do demonstrativo mensal somam valores diferentes. O cálculo não mudou.

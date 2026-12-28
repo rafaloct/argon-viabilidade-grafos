@@ -1671,7 +1671,8 @@ def processo_memorial(processo_id: str, kind: str = "carta_consulta",
     inputs = proj.get("mvps_inputs") or {}
     try:
         inp = _parse_inputs(inputs, armazenado=True)
-        result = FinancialViabilityDAG(inp).evaluate()
+        # O resultado salvo, como no PDF e na planilha do mesmo processo; só recalcula se não houver.
+        result = proj.get("calculated_kpis") or FinancialViabilityDAG(inp).evaluate()
     except ZeroDivisionError as exc:
         raise HTTPException(
             status_code=422,

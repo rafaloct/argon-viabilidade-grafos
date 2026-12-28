@@ -32,6 +32,9 @@ def _dias(v: float) -> str:
 _PESSOAL = "Ajustes técnicos, quadro de pessoal"
 _FIXA = "fixa no cálculo"
 _SEM_CAMPO = "ainda sem campo na tela"
+_PADRAO = "padrão do sistema"
+_ENVIADO = "enviado com o projeto ou pelo modelo escolhido"
+_FORMULA = "fórmula do cálculo"
 
 # (campos do motor, nome, texto do valor, onde se muda)
 _PREMISSAS = (
@@ -57,6 +60,8 @@ _PREMISSAS = (
     (("pct_rob_desconto_duplicatas", "prazo_desconto_duplicatas_dias"), "Desconto de duplicatas",
      lambda i: f"{_pct(i.pct_rob_desconto_duplicatas)} da receita, por {_dias(i.prazo_desconto_duplicatas_dias)}",
      _SEM_CAMPO),
+    (("garantias_oferecidas",), "Garantias citadas nos documentos",
+     lambda i: "; ".join(str(g) for g in i.garantias_oferecidas), "Ajustes técnicos, garantias oferecidas"),
     (("taxa_elaboracao_projeto_pct_fin",), "Custo de elaborar o projeto",
      lambda i: f"{_pct(i.taxa_elaboracao_projeto_pct_fin)} do financiamento", _SEM_CAMPO),
 )
@@ -84,14 +89,20 @@ def _do_modelo(campo: str, inputs: Optional[Dict[str, Any]], inp: Any) -> bool:
 
 
 def premissas_do_modelo(inp: Any, inputs: Optional[Dict[str, Any]] = None) -> List[Dict[str, str]]:
-    pessoal = bool(getattr(inp, "quadro_pessoal", None))
+    quadro = getattr(inp, "quadro_pessoal", None) or []
     saida = []
     for campos, nome, valor, onde in _PREMISSAS:
-        if onde == _PESSOAL and pessoal:
+        if onde == _PESSOAL and quadro:
+            mes = sum(float(q.get("quantidade") or 0) * float(q.get("salario_mensal") or 0) for q in quadro)
+            gente = sum(float(q.get("quantidade") or 0) for q in quadro)
+            saida.append({"nome": "Equipe, sem encargos", "valor": f"{_n(gente, 0)} {'pessoa' if gente == 1 else 'pessoas'}, {_rs(mes)} por mês",
+                          "origem": _ENVIADO, "onde_mudar": onde})
             continue
-        if any(_do_modelo(c, inputs, inp) for c in campos):
-            saida.append({"nome": nome, "valor": valor(inp), "onde_mudar": onde})
-    return saida + [{"nome": n, "valor": v, "onde_mudar": _FIXA} for n, v in _FIXAS]
+        padrao = any(_do_modelo(c, inputs, inp) for c in campos)
+        # Veio com o projeto (do modelo escolhido, por exemplo) mas a tela não mostra: também é dito.
+        if padrao or onde == _SEM_CAMPO:
+            saida.append({"nome": nome, "valor": valor(inp), "origem": _PADRAO if padrao else _ENVIADO, "onde_mudar": onde})
+    return saida + [{"nome": n, "valor": v, "origem": _FORMULA, "onde_mudar": _FIXA} for n, v in _FIXAS]
 
 
 _REGIME = {
@@ -152,15 +163,6 @@ def notas_do_metodo(result: Dict[str, Any], inp: Any) -> List[str]:
             "O imposto de um ano é pago no ano seguinte. O do último ano ("
             + " e ".join(f"{n} de {_rs(v)}" for n, v in fora)
             + ") seria pago depois do prazo analisado e não foi descontado do VPL.")
-    if any(float(v or 0) < -0.005 for k in ("irpj_rs", "csll_rs") for v in dre.get(k) or []):
-        notas.append(
-            "Nos anos de prejuízo, este regime calcula imposto negativo, que entra como dinheiro a favor. A lei não "
-            "devolve imposto por prejuízo: leia o resultado como otimista.")
-    taxa = float(getattr(inp, "taxa_juros_anual_pos_carencia", 0.08) or 0)
-    if abs(taxa - 0.08) > 1e-9:
-        notas.append(
-            f"No 1º ano, os juros usam 0,643% ao mês (8% ao ano). A taxa informada, de {_pct(taxa)} ao ano, "
-            "vale a partir do 2º ano.")
     divida = result.get("cronograma_divida") or []
     resto = float((divida[-1].get("saldo_devedor_final_rs") if divida else 0) or 0)
     if resto > 1:

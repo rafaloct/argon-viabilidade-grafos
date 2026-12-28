@@ -127,6 +127,20 @@ def test_bl02_memorial_e_despacho_processo_com_respostas_coletadas_nao_quebram_4
     assert resp_desp.status_code == 200, resp_desp.text
 
 
+def test_memorial_do_processo_usa_o_resultado_salvo(auth_ok, monkeypatch):
+    """PDF e planilha usam o resultado salvo; o memorial do mesmo processo não pode trazer outro número."""
+    row = _sample_project_row()
+    row["calculated_kpis"]["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] = 123456.78
+    proc = {"id": "22222222-2222-2222-2222-222222222222", "numero": "DTO-2026-TEST02", "status": "em_analise",
+            "responsavel": "Teste", "project_id": row["id"], "projeto": row, "anexos": [], "movimentacoes": []}
+    monkeypatch.setattr(api, "_detalhar_processo_visivel", lambda pid, ctx: proc)
+    rota = f"/processos/{proc['id']}/memorial?kind=definitivo"
+    assert "123.456,78" in TestClient(api.app).get(rota).text
+    row["calculated_kpis"] = None
+    resp = TestClient(api.app).get(rota)
+    assert resp.status_code == 200 and "123.456,78" not in resp.text
+
+
 def test_bl03_credit_review_persistido_preserva_bloqueio_socioambiental(
     auth_ok, monkeypatch
 ):

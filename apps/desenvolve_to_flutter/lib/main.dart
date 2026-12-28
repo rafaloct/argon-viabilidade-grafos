@@ -552,6 +552,7 @@ class _TrilhaPageState extends State<TrilhaPage> {
 
   Widget _premissas(bool estreito) {
     final padroes = _formulario.zerosTrocadosPeloPadrao();
+    final doExemplo = iguaisAoExemplo(_formulario.insumos());
     return CartaoTrilha(
       titulo: 'Quais são os números do projeto?',
       apoio:
@@ -572,7 +573,10 @@ class _TrilhaPageState extends State<TrilhaPage> {
             TextSpan(
               children: [
                 TextSpan(
-                  text: 'Exemplo SINTÉTICO. ',
+                  text: doExemplo.isEmpty
+                      ? 'Modelo da lista é exemplo SINTÉTICO. '
+                      : 'Exemplo SINTÉTICO. Ainda são do exemplo, e não do '
+                            'seu projeto: ${doExemplo.join(', ')}. ',
                   style: sans(
                     14,
                     cor: Cerrado.textoSuave,
