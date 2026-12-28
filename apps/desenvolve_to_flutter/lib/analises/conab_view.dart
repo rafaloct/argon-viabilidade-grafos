@@ -308,35 +308,34 @@ class _ReferenciaConabState extends State<ReferenciaConab> {
         ),
         if (p != null) ...[
           const SizedBox(height: 8),
-          if (cadeiaDoGrupo(texto(p['grupo'])) case final cadeia?)
+          // Só quando o produto do formulário vem deste insumo; senão a seta
+          // ligaria, por exemplo, soja a charque.
+          if (cadeiaDoGrupo(texto(p['grupo'])) case final cadeia?
+              when cadeia.aparece(widget.valorAtual('produtoPrincipal')))
             InsumoProduto(
               cadeia: cadeia,
               insumo: texto(p['produto']),
               valorInsumo: '${reais(p['por_kg'])} por quilo',
               fonteDataTipoInsumo:
-                  'Tipo: dado oficial · Conab (${texto(p['praca'])}, ${mesAno(p['data'])})',
+                  'Tipo: dado oficial · Conab (${origemSugestao(p)})',
               custoFormulario: widget.valorAtual('precoMP').trim().isEmpty
                   ? 'No formulário: custo ainda vazio'
                   : 'No formulário: R\$\u00a0${widget.valorAtual('precoMP')} por quilo (informado)',
-              produto: widget.valorAtual('produtoPrincipal').trim().isEmpty
-                  ? 'Produto final no formulário'
-                  : widget.valorAtual('produtoPrincipal').trim(),
+              produto: widget.valorAtual('produtoPrincipal').trim(),
               valorVenda: widget.valorAtual('precoVenda').trim().isEmpty
                   ? 'a preencher'
-                  : 'R\$\u00a0${widget.valorAtual('precoVenda')} por quilo',
-              cadeiaProduto: cadeiasDoTexto(
-                widget.valorAtual('produtoPrincipal'),
-              ).firstOrNull,
+                  : 'R\$\u00a0${widget.valorAtual('precoVenda')} por quilo ou unidade',
+            )
+          else
+            _LinhaView(
+              LinhaConab(
+                'Preço pago ao produtor',
+                origemSugestao(p),
+                reais(p['por_kg']),
+                'por quilo',
+                grupo: texto(p['grupo']),
+              ),
             ),
-          _LinhaView(
-            LinhaConab(
-              'Preço pago ao produtor',
-              origemSugestao(p),
-              reais(p['por_kg']),
-              'por quilo',
-              grupo: texto(p['grupo']),
-            ),
-          ),
           if (custo != null)
             _LinhaView(
               LinhaConab(

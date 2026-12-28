@@ -2648,6 +2648,7 @@
         <div class="trilha-card">
           <h3>Seu projeto, em linguagem simples</h3>
           <p class="trilha-sub" id="trilhaResultSub">Resumo executivo recalculado pelo motor de viabilidade — minuta para conferência, sem valor oficial.</p>
+          <div class="info-box" id="avisoNaoSalvoTrilha" role="status" style="display: none; margin: 0.75rem 0;"></div>
           <div id="trilhaVerdict"></div>
           <div class="kpi-grid" id="trilhaKpis" style="margin: 0.5rem 0 1rem 0;"></div>
 
@@ -3510,6 +3511,7 @@
 
         <!-- RESULTADOS DO SIMULADOR (MÓDULOS 6 A 9 INTEGRADOS) -->
         <div id="resultsPanel" style="margin-top: 1.5rem;">
+          <div class="info-box" id="avisoNaoSalvo" role="status" style="display: none; margin-bottom: 1.25rem;"></div>
           <div class="info-box" id="contaminationAlert" style="display: none; margin-bottom: 1.25rem; background: #F7F5F0; border: 1px dashed var(--ocre); color: var(--ocre-darkest);"></div>
 
           <div class="info-box" id="enquadramentoAlert" style="margin-bottom: 1.25rem;">
@@ -6356,7 +6358,7 @@
       }
       if (!resp.ok) {
         const det = typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail || data);
-        throw new Error(det || `Erro HTTP ${resp.status}`);
+        throw Object.assign(new Error(det || `Erro HTTP ${resp.status}`), { status: resp.status });
       }
       return data;
     }
@@ -6835,26 +6837,52 @@
       return inputs;
     }
 
-    // Salva o projeto por padrão, porque todo clique de calcular é ação do
-    // usuário. A prévia da abertura passa persist: false e não grava nada.
+    const _AVISO_SALVAR = 'O projeto ainda não está salvo. Entre com o login da equipe em Gestão de Atendimento e calcule de novo.';
+
+    // Na Trilha, aberta ao produtor, só quem tinha entrado precisa do aviso.
+    function _avisoNaoSalvo(msg, tinhaSessao) {
+      for (const [id, texto] of [['avisoNaoSalvo', msg], ['avisoNaoSalvoTrilha', tinhaSessao ? msg : '']]) {
+        const el = document.getElementById(id);
+        if (el) { el.textContent = texto; el.style.display = texto ? 'block' : 'none'; }
+      }
+    }
+
+    // Todo clique de calcular é ação do usuário e, com login da equipe, salva o
+    // projeto. Sem login só calcula. A prévia da abertura passa persist: false.
     async function evaluateProject({ persist = true } = {}) {
       const btn = document.getElementById('btnSubmit');
       btn.disabled = true;
-      btn.innerText = persist ? 'Calculando e Persistindo...' : 'Calculando...';
+      const sessao = persist ? _auth() : null;
+      btn.innerText = sessao ? 'Calculando e salvando...' : 'Calculando...';
 
       graphDataCache = null; // invalida o grafo cacheado — inputs mudaram
       const payload = { inputs: getSimulatorInputs() };
 
       try {
-        const data = await fetchJsonWithRetry('/projects/evaluate' + (persist ? '?persist=true&persist_graph=true' : ''), {
+        const calcular = (salva) => fetchJsonWithRetry('/projects/evaluate' + (salva ? '?persist=true&persist_graph=true' : ''), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: Object.assign({ 'Content-Type': 'application/json' }, salva ? { 'Authorization': 'Bearer ' + sessao.access_token } : {}),
           body: JSON.stringify(payload)
         });
-        lastEvaluatedResult = data;
-        if (data.project_id) {
-          activeProjectId = data.project_id;
+        let data = null;
+        let aviso = persist && !sessao ? 'Cálculo pronto. ' + _AVISO_SALVAR : '';
+        if (sessao) {
+          try {
+            data = await calcular(true);
+          } catch (e) {
+            // Sessão vencida ou papel sem permissão: o cálculo não pode se perder.
+            if (e.status !== 401 && e.status !== 403) throw e;
+            if (e.status === 401) _authClear();
+            aviso = e.status === 401
+              ? 'Cálculo pronto, mas não salvo: sua sessão venceu. Entre de novo em Gestão de Atendimento e calcule outra vez.'
+              : 'Cálculo pronto, mas não salvo: seu acesso não permite salvar projeto.';
+          }
         }
+        if (!data) data = await calcular(false);
+        lastEvaluatedResult = data;
+        // Sem salvar, o projeto anterior não vale para estes números.
+        activeProjectId = data.project_id || null;
+        _avisoNaoSalvo(aviso, !!sessao);
 
         // M91 — revisão pré-protocolo ("leitura interna pré-protocolo"): dispara em
         // paralelo, sem bloquear o fluxo; falha deixa o painel oculto.
@@ -6956,7 +6984,7 @@
 
     function openDoc(kind, format) {
       if (!activeProjectId) {
-        alert('Por favor, avalie o projeto primeiro para obter o ID de persistência.');
+        alert(_AVISO_SALVAR);
         return;
       }
       // AUD-CONF-02: a rota exige Bearer token — navegação por <a href> não envia
@@ -6994,7 +7022,7 @@
 
     function exportPacote() {
       if (!activeProjectId) {
-        alert('Por favor, avalie o projeto primeiro para obter o ID de persistência.');
+        alert(_AVISO_SALVAR);
         return;
       }
       _dtoFetchAuthed(`/projects/${activeProjectId}/export/pacote`);
@@ -7044,13 +7072,16 @@
         alert('Avalie o projeto primeiro — a taxa é calculada a partir dos seus dados.');
         return;
       }
+      // Pagamento sem projeto salvo não teria a que ser ligado depois.
+      if (!activeProjectId) {
+        status.innerText = _AVISO_SALVAR;
+        return;
+      }
       const btn = document.getElementById('btnCheckoutTaxa');
       btn.disabled = true;
       status.innerText = 'gerando link de pagamento…';
       try {
-        const payload = activeProjectId
-          ? { project_id: activeProjectId }
-          : { inputs: getSimulatorInputs() };
+        const payload = { project_id: activeProjectId };
         const resp = await fetch('/pagamentos/taxa-elaboracao/preferencia', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -7729,7 +7760,8 @@
 
     async function loadProcessosPanel() {
       const host = document.getElementById('processosPanel');
-      if (!host || !activeProjectId) return;
+      if (!host) return;
+      if (!activeProjectId) { host.innerHTML = ''; return; }
       if (!_auth()) {
         host.innerHTML = html`<div class="proc-panel">
           <div class="doc-section-title">Atendimento do dossiê</div>

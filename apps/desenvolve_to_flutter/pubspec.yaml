@@ -27,7 +27,7 @@ flutter:
   assets:
     # Fonte, termos e data de cada foto em lib/analises/parlamentares.dart.
     - assets/parlamentares/
-    # 12 SVGs reais das cadeias produtivas do Tocantins (prancha Gemini).
+    # Origem dos desenhos das cadeias em lib/analises/cadeias.dart.
     - assets/cadeias/
   # Letras da identidade TrioVia (licença OFL em fonts/OFL-*.txt).
   fonts:

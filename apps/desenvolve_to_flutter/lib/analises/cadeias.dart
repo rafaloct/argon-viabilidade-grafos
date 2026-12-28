@@ -1,4 +1,7 @@
-/// Ícones das 12 cadeias produtivas (prancha do Gemini, `assets/cadeias/`).
+/// Ícones das 12 cadeias produtivas (`assets/cadeias/`).
+///
+/// Origem: prancha gerada por IA no Gemini e traçada em SVG com VTracer 1.1.0.
+/// Quem gerou, a data e os termos de uso ainda precisam ser confirmados.
 ///
 /// Regras de aplicação e transparência:
 /// - Sempre acompanhado de rótulo e valor (nunca substitui o número).
@@ -23,6 +26,10 @@ class Cadeia {
   String get asset => 'assets/cadeias/$arquivo';
 
   bool aparece(String texto) => _termos.hasMatch(texto);
+
+  /// Produto do SICOR desta cadeia. O nome começa pelo produto: assim uma
+  /// "aquisição de sistemas para rastreabilidade de bovinos" não vira criação.
+  bool ehProduto(String produto) => _termos.matchAsPrefix(produto) != null;
 }
 
 RegExp _r(String p) => RegExp(p, caseSensitive: false, unicode: true);
@@ -52,7 +59,12 @@ final cadeias = <Cadeia>[
     _r(r'piscicult|peixe|pescad|aquicult|til[aá]pia|tambaqui'),
   ),
   Cadeia('mel', 'Mel', '10-mel.svg', _r(r'apicult|meliponi|\bmel\b')),
-  Cadeia('olaria', 'Olaria', '11-olaria.svg', _r(r'olaria|oleir|cer[aâ]mica')),
+  Cadeia(
+    'olaria',
+    'Olaria',
+    '11-olaria.svg',
+    _r(r'\bolaria|\boleir|cer[aâ]mica'),
+  ),
   Cadeia(
     'capim_dourado',
     'Capim dourado',
@@ -64,7 +76,10 @@ final cadeias = <Cadeia>[
 /// Cadeias citadas num texto livre (vocação do município, produto do projeto).
 List<Cadeia> cadeiasDoTexto(String texto) => texto.trim().isEmpty
     ? const []
-    : [for (final c in cadeias) if (c.aparece(texto)) c];
+    : [
+        for (final c in cadeias)
+          if (c.aparece(texto)) c,
+      ];
 
 /// Cadeia de um grupo da CONAB (`soja`, `leite`, `boi`…), quando houver ícone.
 Cadeia? cadeiaDoGrupo(String grupo) =>
@@ -88,9 +103,39 @@ class IconeCadeia extends StatelessWidget {
   );
 }
 
+/// Crédito rural das cadeias da vocação, com o que o SICOR realmente separa.
+///
+/// A fonte publica "BOVINOS" sem dizer se é corte ou leite; por isso as duas
+/// cadeias viram uma linha só. [semRegistro] traz as que não estão na lista de
+/// principais produtos, que é curta: ausência nela não é ausência de crédito.
+({List<(Cadeia, String, double)> comValor, List<String> semRegistro})
+creditoDasCadeias(String vocacao, Iterable<(String, double)> produtos) {
+  final comValor = <(Cadeia, String, double)>[];
+  final semRegistro = <String>[];
+  final citadas = cadeiasDoTexto(vocacao);
+  bool gado(Cadeia c) => c.id == 'boi' || c.id == 'leite';
+  final bovinos = cadeias.where(gado).toList();
+  for (final c in citadas) {
+    if (gado(c) && c != citadas.firstWhere(gado)) continue;
+    final grupo = gado(c) ? bovinos : [c];
+    final nome = gado(c) ? 'Bovinos (corte e leite)' : c.nome;
+    var valor = 0.0;
+    for (final (produto, v) in produtos) {
+      if (grupo.any((g) => g.ehProduto(produto))) valor += v;
+    }
+    if (valor > 0) {
+      comValor.add((gado(c) ? cadeiaDoGrupo('boi')! : c, nome, valor));
+    } else {
+      semRegistro.add(nome);
+    }
+  }
+  return (comValor: comValor, semRegistro: semRegistro);
+}
+
 /// Linha com ícone (24 px) + rótulo + valor e, quando houver participação
 /// numérica na fonte oficial, mini-barra proporcional em cor neutra única
-/// (`Cerrado.vereda`), sem semáforo e sem estigmatizar por cor.
+/// (`Cerrado.vereda`), sem semáforo e sem estigmatizar por cor. Quem usa a
+/// barra diz em [detalhe] o que ela mede.
 class SeloCadeia extends StatelessWidget {
   const SeloCadeia(
     this.cadeia, {
@@ -141,13 +186,7 @@ class SeloCadeia extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Flexible(
-                child: Text(
-                  valor,
-                  textAlign: TextAlign.right,
-                  style: cifra(14),
-                ),
-              ),
+              Text(valor, style: cifra(14)),
             ],
           ),
           if (fracao case final f? when f > 0) ...[
@@ -160,7 +199,7 @@ class SeloCadeia extends StatelessWidget {
               ),
               alignment: Alignment.centerLeft,
               child: FractionallySizedBox(
-                widthFactor: f.clamp(0.02, 1.0),
+                widthFactor: f.clamp(0.0, 1.0),
                 child: Container(
                   decoration: const BoxDecoration(
                     color: Cerrado.vereda,
@@ -178,7 +217,8 @@ class SeloCadeia extends StatelessWidget {
 
 /// Microdiagrama Insumo → Produto do bloco CONAB: separa o custo do insumo
 /// (dado oficial publicado pela Conab com praça e mês) do preço de venda do
-/// produto acabado (valor informado pela pessoa no formulário).
+/// produto acabado (valor informado pela pessoa no formulário). Só cabe quando
+/// os dois são da mesma cadeia: a seta afirma que um vira o outro.
 class InsumoProduto extends StatelessWidget {
   const InsumoProduto({
     super.key,
@@ -189,7 +229,6 @@ class InsumoProduto extends StatelessWidget {
     required this.custoFormulario,
     required this.produto,
     required this.valorVenda,
-    this.cadeiaProduto,
   });
 
   final Cadeia cadeia;
@@ -199,7 +238,6 @@ class InsumoProduto extends StatelessWidget {
   final String custoFormulario;
   final String produto;
   final String valorVenda;
-  final Cadeia? cadeiaProduto;
 
   Widget _caixa({
     required String papel,
@@ -207,9 +245,7 @@ class InsumoProduto extends StatelessWidget {
     required String valor,
     required String metadado,
     String complemento = '',
-    Cadeia? icone,
   }) => Container(
-    constraints: const BoxConstraints(minWidth: 210, maxWidth: 310),
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
       color: Cerrado.papel,
@@ -219,13 +255,11 @@ class InsumoProduto extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (icone != null) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: IconeCadeia(icone),
-          ),
-          const SizedBox(width: 10),
-        ],
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: IconeCadeia(cadeia),
+        ),
+        const SizedBox(width: 10),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,52 +302,68 @@ class InsumoProduto extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 10,
-          runSpacing: 8,
-          children: [
-            _caixa(
-              papel: '1. Insumo · custo da matéria-prima',
-              nome: insumo,
-              valor: valorInsumo,
-              complemento: custoFormulario,
-              metadado: fonteDataTipoInsumo,
-              icone: cadeia,
-            ),
-            ExcludeSemantics(
-              child: Text(
-                '→',
-                style: sans(
-                  19,
-                  cor: Cerrado.textoSuave,
-                  peso: FontWeight.w700,
-                ),
-              ),
-            ),
-            _caixa(
-              papel: '2. Produto · preço de venda',
-              nome: produto,
-              valor: valorVenda,
-              metadado: 'Tipo: valor informado por você no formulário',
-              icone: cadeiaProduto ?? cadeia,
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'A Conab pesquisa o preço pago ao produtor rural pelo insumo bruto. '
-          'Quem transforma esse insumo em produto final (por exemplo, leite em '
-          'queijo) usa a cotação acima como referência de custo da '
-          'matéria-prima e mantém o preço de venda do produto acabado à parte.',
-          style: sans(12, cor: Cerrado.textoSuave, altura: 1.45),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final de = _caixa(
+      papel: '1. Insumo · custo da matéria-prima',
+      nome: insumo,
+      valor: valorInsumo,
+      complemento: custoFormulario,
+      metadado: fonteDataTipoInsumo,
+    );
+    final para = _caixa(
+      papel: '2. Produto · preço de venda',
+      nome: produto,
+      valor: valorVenda,
+      metadado: 'Tipo: valor informado por você no formulário',
+    );
+    final seta = ExcludeSemantics(
+      child: Text(
+        '→',
+        style: sans(19, cor: Cerrado.textoSuave, peso: FontWeight.w700),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LayoutBuilder(
+            builder: (_, c) => c.maxWidth < 560
+                // Empilhado, a seta aponta para baixo, onde o produto está.
+                ? Column(
+                    children: [
+                      de,
+                      RotatedBox(quarterTurns: 1, child: seta),
+                      para,
+                    ],
+                  )
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 700),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: de),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Center(child: seta),
+                          ),
+                          Expanded(child: para),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'A Conab pesquisa o preço pago ao produtor rural pelo insumo bruto. '
+            'Quem transforma esse insumo usa a cotação como referência de custo '
+            'da matéria-prima e mantém à parte o preço de venda do produto '
+            'acabado.',
+            style: sans(12, cor: Cerrado.textoSuave, altura: 1.45),
+          ),
+        ],
+      ),
+    );
+  }
 }

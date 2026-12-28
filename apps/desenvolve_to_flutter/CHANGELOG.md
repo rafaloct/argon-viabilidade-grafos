@@ -1,6 +1,9 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Ficha do município e preços da CONAB: desenho da cadeia ao lado do nome. O crédito rural mostra quanto cada cadeia da vocação representa do total; bovinos aparecem em uma linha só, porque o Banco Central não separa corte e leite. No simulador, a CONAB mostra insumo e produto lado a lado quando os dois são da mesma cadeia.
+- Tela da equipe: a busca das compras do PNCP insiste quando uma página falha e, se desistir, tenta de novo em 10 minutos. Antes, uma página com erro deixava a lista vazia por uma hora.
+- Tela da equipe: calcular continua aberto, mas só salva o projeto com o login da equipe. Sem login ou com a sessão vencida, o resultado aparece e um aviso diz que não foi salvo. Quem salva passa a ter acesso ao projeto.
 - "Seu projeto fica de pé?": os três passos do alto viraram botões e levam à parte certa da tela. Depois de calcular, o passo atual é "Análises"; antes pulava direto para o memorial.
 - Mapa: escolher "Valor" ou "Quantidade" em Procurar ou Diário pinta com todas as emendas da base, e a legenda diz isso. Antes o mapa ficava todo cinza.
 - "De onde vêm os dados" agora agrupa as fontes pela pergunta que ajudam a responder e mostra também as que estão prontas e desligadas. Buscar o nome de uma fonte explica por que a lista está vazia.

@@ -133,18 +133,12 @@ Text _apoio(String s) =>
 
 /// Crédito rural do Banco Central. Parte que não veio nunca vira zero.
 class CreditoRuralView extends StatelessWidget {
-  const CreditoRuralView(
-    this.d, {
-    super.key,
-    this.vocacao = '',
-    this.municipio = '',
-  });
+  const CreditoRuralView(this.d, {super.key, this.vocacao = ''});
 
   final Map<String, dynamic> d;
 
   /// Vocação do cadastro; só as cadeias citadas nela ganham ícone.
   final String vocacao;
-  final String municipio;
 
   @override
   Widget build(BuildContext context) {
@@ -200,18 +194,14 @@ class CreditoRuralView extends StatelessWidget {
         '${frase(texto(p['produto']))} (${brl(p['valor_rs'])})',
     ];
     final area = numero(d['area_financiada_ha']) ?? 0;
-    final total = numero(d['total_credito_rural_rs']) ?? 0;
-    final todos = lista(d['principais_produtos']).map(mapa).toList();
-    final daVocacao = [
-      for (final c in cadeiasDoTexto(vocacao))
-        (
-          c,
-          todos
-              .where((p) => c.aparece(texto(p['produto'])))
-              .map((p) => numero(p['valor_rs']) ?? 0)
-              .fold<double>(0, (a, b) => a + b),
-        ),
-    ];
+    // Com uma parte da fonte fora, o total é menor e a fração sairia errada.
+    final total = custeio == null || investimento == null
+        ? 0
+        : numero(d['total_credito_rural_rs']) ?? 0;
+    final daVocacao = creditoDasCadeias(vocacao, [
+      for (final p in lista(d['principais_produtos']).map(mapa))
+        (texto(p['produto']), numero(p['valor_rs']) ?? 0),
+    ]);
     return SecaoDados(
       'Crédito rural',
       children: [
@@ -229,14 +219,12 @@ class CreditoRuralView extends StatelessWidget {
           if (produtos.isNotEmpty) 'Mais crédito: ${produtos.join('; ')}',
         ])
           _apoio(s),
-        if (daVocacao.isNotEmpty) ...[
+        if (daVocacao.comValor.isNotEmpty) ...[
           const SizedBox(height: 10),
           Semantics(
             header: true,
             child: Text(
-              municipio.isEmpty
-                  ? 'Cadeias da vocação cadastrada'
-                  : 'Cadeias da vocação de $municipio no SICOR',
+              'Cadeias da vocação do município com crédito',
               style: sans(
                 13,
                 cor: Cerrado.textoSuave,
@@ -245,19 +233,23 @@ class CreditoRuralView extends StatelessWidget {
               ),
             ),
           ),
-          for (final (c, valor) in daVocacao)
+          for (final (c, nome, valor) in daVocacao.comValor)
             SeloCadeia(
               c,
-              rotulo: c.nome,
-              detalhe: valor > 0
-                  ? 'Dado oficial · Banco Central (SICOR $ano)'
-                  : 'Vocação cadastrada (Desenvolve TO)',
-              valor: valor > 0
-                  ? brl(valor)
-                  : 'sem contrato listado nos principais produtos ($ano)',
-              fracao: total > 0 && valor > 0 ? valor / total : null,
+              rotulo: nome,
+              detalhe: total > 0
+                  ? '${valor / total < 0.01 ? 'menos de 1%' : pct(valor / total * 100, 0)} do crédito rural de $ano'
+                  : '',
+              valor: brl(valor),
+              fracao: total > 0 ? valor / total : null,
             ),
         ],
+        if (daVocacao.semRegistro.isNotEmpty)
+          _apoio(
+            'Da vocação, fora da lista de principais produtos: '
+            '${daVocacao.semRegistro.join(', ').toLowerCase()}. '
+            'Isso não quer dizer que não houve crédito.',
+          ),
         selo,
       ],
     );

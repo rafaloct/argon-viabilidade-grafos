@@ -88,7 +88,7 @@ def test_bl02_respostas_coletadas_so_vale_para_dado_do_banco():
     "/projects/export/xlsx",
     "/projects/sensitivity",
 ])
-def test_bl02_rotas_que_recebem_inputs_recusam_a_chave_da_coleta(rota, monkeypatch):
+def test_bl02_rotas_que_recebem_inputs_recusam_a_chave_da_coleta(rota, auth_ok, monkeypatch):
     gravados = []
 
     class _Grava(_FakeDbClient):

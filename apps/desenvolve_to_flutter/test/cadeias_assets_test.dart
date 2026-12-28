@@ -42,30 +42,68 @@ void main() {
     }
   });
 
+  test('sucroalcooleiro não é olaria (vocação de Pedro Afonso)', () {
+    const pedroAfonso =
+        'Polo Sucroalcooleiro (Etanol de Cana), Bunge Alimentos, Grãos e '
+        'Pecuária';
+    expect(cadeiasDoTexto(pedroAfonso).map((c) => c.id), ['boi']);
+    for (final t in ['Olarias', 'Polo oleiro', 'Cerâmica Vermelha']) {
+      expect(cadeiasDoTexto(t).map((c) => c.id), ['olaria'], reason: t);
+    }
+  });
+
+  test('bovinos do SICOR saem em uma linha só, sem dizer corte nem leite', () {
+    const produtos = [
+      ('BOVINOS', 21473811.57),
+      (
+        'AQUISIÇÃO DE SISTEMAS PARA RASTREABILIDADE DE BOVINOS E BUBALINOS',
+        9.0,
+      ),
+      ('SOJA', 5.0),
+    ];
+    for (final vocacao in [
+      'Pecuária Leiteira',
+      'Pecuária de Corte',
+      'Pecuária Bovina (Corte e Leite)',
+    ]) {
+      final r = creditoDasCadeias(vocacao, produtos);
+      expect(r.comValor.map((l) => (l.$2, l.$3)), [
+        ('Bovinos (corte e leite)', 21473811.57),
+      ], reason: vocacao);
+      expect(r.semRegistro, isEmpty, reason: vocacao);
+    }
+    final r = creditoDasCadeias('Piscicultura e Soja', produtos);
+    expect(r.comValor.single.$2, 'Soja');
+    expect(r.semRegistro, ['Peixe']);
+  });
+
   test('mapeamento de vocação separa leite puro de corte e leite', () {
     expect(
       cadeiasDoTexto('Pecuária de Leite, Agroindústria de Queijos')
           .map((c) => c.id),
       ['leite'],
     );
-    expect(
-      cadeiasDoTexto('Pecuária Bovina (Corte e Leite)').map((c) => c.id),
-      ['leite', 'boi'],
-    );
+    expect(cadeiasDoTexto('Pecuária Bovina (Corte e Leite)').map((c) => c.id), [
+      'leite',
+      'boi',
+    ]);
     expect(
       cadeiasDoTexto('Soja, Milho e Sorgo e Pecuária de Corte')
           .map((c) => c.id),
       ['boi', 'milho', 'soja'],
     );
-    expect(
-      cadeiasDoTexto('Artesanato de Capim Dourado').map((c) => c.id),
-      ['capim_dourado'],
-    );
+    expect(cadeiasDoTexto('Artesanato de Capim Dourado').map((c) => c.id), [
+      'capim_dourado',
+    ]);
   });
 
-  testWidgets(
-    'bloco CONAB exibe 02-leite.svg com microdiagrama Insumo → Produto e fonte+data+tipo',
-    (t) async {
+  for (final (produto, largura, comSeta) in [
+    ('Queijo Minas Artesanal', 1000.0, true),
+    ('Queijo Minas Artesanal', 360.0, true),
+    ('Charque (kg)', 1000.0, false),
+    ('Doce de buriti', 360.0, false),
+  ]) {
+    testWidgets('CONAB leite → $produto em ${largura.toInt()} px', (t) async {
       const leite = {
         'id': '6542',
         'grupo': 'leite',
@@ -80,7 +118,7 @@ void main() {
       final valores = {
         'precoMP': '2,10',
         'precoVenda': '32,00',
-        'produtoPrincipal': 'Queijo Minas Artesanal',
+        'produtoPrincipal': produto,
       };
       await _abrir(
         t,
@@ -105,8 +143,8 @@ void main() {
           valorAtual: (c) => valores[c] ?? '',
           aoAceitar: (c, v) => valores[c] = v,
         ),
+        largura,
       );
-
       await t.tap(find.text('Ver preços de referência da CONAB (opcional)'));
       await t.pumpAndSettle();
       await t.tap(find.text('Escolha o produto…'));
@@ -115,67 +153,98 @@ void main() {
       await t.pumpAndSettle();
 
       expect(t.takeException(), isNull);
-      expect(find.byType(SvgPicture), findsWidgets);
-      expect(find.text('1. Insumo · custo da matéria-prima'), findsOneWidget);
-      expect(find.text('2. Produto · preço de venda'), findsOneWidget);
-      expect(find.text('Queijo Minas Artesanal'), findsOneWidget);
-      expect(find.text('R\$\u00a032,00 por quilo'), findsOneWidget);
+      final quando = comSeta ? findsOneWidget : findsNothing;
+      expect(find.text('1. Insumo · custo da matéria-prima'), quando);
+      expect(find.text('2. Produto · preço de venda'), quando);
+      expect(find.text('→'), quando);
+      expect(find.text(produto), quando);
+      expect(find.text('R\$\u00a032,00 por quilo ou unidade'), quando);
+      // O preço da CONAB aparece uma vez, com praça, mês e unidade.
       expect(
-        find.textContaining('Tipo: dado oficial · Conab'),
-        findsOneWidget,
+        find.text('Preço pago ao produtor'),
+        comSeta ? findsNothing : findsOneWidget,
       );
-      expect(
-        find.text('Tipo: valor informado por você no formulário'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Aprovado'), findsNothing);
-      expect(find.textContaining('Verificado'), findsNothing);
-    },
-  );
+      expect(find.textContaining('Média do Tocantins, nov.'), findsOneWidget);
+      if (comSeta) {
+        final de = t.getRect(find.text('1. Insumo · custo da matéria-prima'));
+        final para = t.getRect(find.text('2. Produto · preço de venda'));
+        final deitada = find.ancestor(
+          of: find.text('→'),
+          matching: find.byType(RotatedBox),
+        );
+        expect(deitada, largura < 560 ? findsOneWidget : findsNothing);
+        expect(para.top > de.bottom, largura < 560);
+      }
+    });
+  }
 
   testWidgets(
-    'ficha do município mostra só as cadeias da vocação com valores SICOR, nunca catálogo dos 12',
+    'ficha mostra só as cadeias da vocação, com valor e parte do total',
     (t) async {
       await _abrir(
         t,
-        CreditoRuralView(
-          const {
-            'ano_referencia': '2026',
-            'disponivel': true,
-            'dataset_url': 'https://dadosabertos.bcb.gov.br/sicor',
-            'total_custeio_rs': 78000000.0,
-            'total_investimento_rs': 18000000.0,
-            'total_credito_rural_rs': 96000000.0,
-            'area_financiada_ha': 13000.0,
-            'qtd_registros_custeio': 40,
-            'qtd_registros_investimento': 70,
-            'principais_produtos': [
-              {'produto': 'BOVINOS', 'valor_rs': 43000000.0},
-              {'produto': 'SOJA', 'valor_rs': 33000000.0},
-              {'produto': 'MILHO', 'valor_rs': 4000000.0},
-            ],
-            'atualizado_em': '2026-12-27T12:00:00+00:00',
-            'stale_cache': false,
-          },
-          vocacao: 'Soja, Milho e Pecuária de Corte',
-          municipio: 'Campos Lindos',
-        ),
+        CreditoRuralView(const {
+          'ano_referencia': '2026',
+          'disponivel': true,
+          'dataset_url': 'https://dadosabertos.bcb.gov.br/sicor',
+          'total_custeio_rs': 78000000.0,
+          'total_investimento_rs': 18000000.0,
+          'total_credito_rural_rs': 96000000.0,
+          'area_financiada_ha': 13000.0,
+          'qtd_registros_custeio': 40,
+          'qtd_registros_investimento': 70,
+          'principais_produtos': [
+            {'produto': 'BOVINOS', 'valor_rs': 43000000.0},
+            {'produto': 'SOJA', 'valor_rs': 33000000.0},
+            {'produto': 'MILHO', 'valor_rs': 4000000.0},
+          ],
+          'atualizado_em': '2026-12-27T12:00:00+00:00',
+          'stale_cache': false,
+        }, vocacao: 'Soja, Milho, Piscicultura e Pecuária de Corte'),
       );
 
       expect(t.takeException(), isNull);
       expect(
-        find.text('Cadeias da vocação de Campos Lindos no SICOR'),
+        find.text('Cadeias da vocação do município com crédito'),
         findsOneWidget,
       );
       // Apenas os 3 SVGs da vocação do município — nunca os 12.
       expect(find.byType(SvgPicture), findsNWidgets(3));
-      expect(find.text('Boi de corte'), findsOneWidget);
+      expect(find.text('Boi de corte'), findsNothing);
+      expect(find.text('Bovinos (corte e leite)'), findsOneWidget);
+      expect(find.text('45% do crédito rural de 2026'), findsOneWidget);
+      expect(
+        find.textContaining('fora da lista de principais produtos: peixe.'),
+        findsOneWidget,
+      );
       expect(find.text('Milho'), findsOneWidget);
       expect(find.text('Soja'), findsOneWidget);
       expect(find.text('Capim dourado'), findsNothing);
       expect(find.text('R\$ 43.000.000,00'), findsOneWidget);
     },
   );
+
+  testWidgets('sem o total completo, a parte do crédito não é calculada', (
+    t,
+  ) async {
+    await _abrir(
+      t,
+      CreditoRuralView(const {
+        'ano_referencia': '2026',
+        'disponivel': true,
+        'total_custeio_rs': 100.0,
+        'total_investimento_rs': null,
+        'total_credito_rural_rs': 100.0,
+        'qtd_registros_custeio': 1,
+        'principais_produtos': [
+          {'produto': 'SOJA', 'valor_rs': 80.0},
+        ],
+        'atualizado_em': '2026-12-27T12:00:00+00:00',
+      }, vocacao: 'Soja'),
+    );
+    expect(find.text('Soja'), findsOneWidget);
+    expect(find.textContaining('% do crédito'), findsNothing);
+  });
 
   test('memorialDoCalculo mantém o mesmo hash SHA-256 determinístico', () {
     final a = memorialDoCalculo(

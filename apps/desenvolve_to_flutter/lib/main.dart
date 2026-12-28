@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'analises/blocos_view.dart';
-import 'analises/cadeias.dart';
 import 'analises/formato.dart';
 import 'analises/formulario_view.dart';
 import 'analises/insumos.dart';
@@ -617,25 +616,12 @@ class _TrilhaPageState extends State<TrilhaPage> {
 
   Widget _memorial(Calculo c, bool estreito) {
     final m = memorialDoCalculo(c.insumos, c.resultado);
-    final produto = texto(c.insumos['produto_principal']);
-    final cadeia = cadeiasDoTexto(
-      '$produto ${texto(c.insumos['subproduto'])}',
-    ).firstOrNull;
-    final uf = mapa(c.resultado['usos_e_fontes']);
     return CartaoTrilha(
       titulo: 'Memorial com hash',
       apoio:
           'As mesmas premissas geram sempre o mesmo memorial e o mesmo hash.',
       estreito: estreito,
       children: [
-        if (cadeia != null)
-          SeloCadeia(
-            cadeia,
-            rotulo: produto.isEmpty ? cadeia.nome : '${cadeia.nome} · $produto',
-            detalhe:
-                'Tipo: investimento estimado a partir dos dados informados (apoio à análise, sem promessa de aprovação)',
-            valor: brl(uf['usos_total_rs']),
-          ),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
