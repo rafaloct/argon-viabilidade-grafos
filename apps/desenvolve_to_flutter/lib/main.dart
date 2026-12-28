@@ -288,6 +288,9 @@ class _TrilhaPageState extends State<TrilhaPage> {
         child: SingleChildScrollView(
           child: Column(
             children: [
+              // Ocupa a largura toda: sem isto, em tela maior que 1200 px a
+              // página fica encostada à esquerda.
+              const SizedBox(width: double.infinity),
               _abertura(estreito: estreito, emLinha: largura >= 860),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1200),
