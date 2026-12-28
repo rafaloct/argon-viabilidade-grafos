@@ -978,11 +978,16 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         _apply_header_style(ws_fc.cell(row=3, column=col_i), h, bg_color=COLOR_SUBHEADER_BG, font_size=10)
     ws_fc.row_dimensions[3].height = 20
 
+    from src.documents import csll_provisionada
+
+    csll_prov = csll_provisionada(fc)
     fc_mapping = [
         ("A1. Lucro Líquido", fc.get("lucro_liquido_fc_rs", []), False),
         ("A2. (+) Depreciação", fc.get("depreciacao_fc_rs", []), False),
         ("A3. (+) IRPJ Provisionado", fc.get("irpj_provisionado_fc_rs", []), False),
-        ("Geração Operacional de Caixa (A1+A2+A3)", fc.get("geracao_operacional_caixa_rs", []), True),
+        *([("A3b. (+) CSLL Provisionada", csll_prov, False)] if csll_prov else []),
+        (f"Geração Operacional de Caixa (A1+A2+A3{'+A3b' if csll_prov else ''})",
+         fc.get("geracao_operacional_caixa_rs", []), True),
         ("A4. (+) Financiamento do Ativo Fixo", fc.get("financiamento_fixo_fc_rs", []), False),
         ("A5. (+) Liberação de Capital de Giro", fc.get("var_cap_giro_liberacao_fc_rs", []), False),
         ("A6. (+) Aporte de Capital Próprio", fc.get("aporte_proprio_fc_rs", []), False),
