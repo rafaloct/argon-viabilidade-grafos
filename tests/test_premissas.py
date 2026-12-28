@@ -25,14 +25,17 @@ def test_api_lista_o_que_nao_veio_no_pedido():
     nomes = {p["nome"]: p for p in r["transparencia"]["premissas"]}
     assert nomes["Quanto da quantidade anual é vendido em cada ano"]["valor"] == "50%, 60%, 70%, 80%, 90%, 90%"
     assert "Embalagem" in nomes and nomes["Transporte"]["onde_mudar"] == "fixa no cálculo"
-    # Informado, mesmo igual ao modelo, é da pessoa.
-    assert "Retirada mensal dos sócios" not in nomes
+    # Informado, mesmo igual ao padrão, não é do sistema; sem campo na tela, continua à vista.
+    assert nomes["Retirada mensal dos sócios"]["origem"].startswith("enviado")
+    assert nomes["Energia elétrica"]["origem"] == "padrão do sistema"
     assert r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 417339.34
 
 
 def test_quadro_de_pessoal_tira_a_folha_do_modelo():
     _, inp = _roda(quadro_pessoal=[{"funcao": "x", "quantidade": 1, "salario_mensal": 2000, "tipo": "MOD"}])
-    assert not [p for p in premissas.premissas_do_modelo(inp) if p["nome"].startswith("Folha")]
+    nomes = {p["nome"]: p["valor"] for p in premissas.premissas_do_modelo(inp)}
+    assert not [n for n in nomes if n.startswith("Folha")]
+    assert nomes["Equipe, sem encargos"] == "1 pessoa, R$ 2.000,00 por mês"
 
 
 def test_notas_so_aparecem_quando_valem():

@@ -1,0 +1,68 @@
+"""O modelo de referência escolhido na tela da equipe vai inteiro para o cálculo.
+
+Antes, só 15 dos 42 dados chegavam; no lugar dos outros valiam os do charque, e nove dos
+dez modelos saíam de 1,5 a 5,4 vezes melhores do que são.
+"""
+
+import json
+import re
+
+import pytest
+
+from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
+from src.presets_to import PRESETS_TO
+from test_login_equipe import HTML, _funcao, _roda_js
+
+# O que a tela mostra e a pessoa pode mudar: preenchido como `applyTrilhaPreset` faz.
+_CAMPOS = {
+    "razaoSocial": "razao_social", "municipio": "municipio", "setor": "setor", "produtoPrincipal": "produto_principal",
+    "subprodutoNome": "subproduto_nome", "precoVendaSubproduto": "preco_venda_subproduto_kg",
+    "vetor2045": "vetor_tocantins_2045_code", "maquinas": "maquinas_equipamentos_total_rs",
+    "obras": "obras_civis_total_rs", "moveis": "moveis_utensilios_total_rs", "terrenoRealizado": "terreno_realizado_rs",
+    "capacidade": "capacidade_instalada_anual_kg", "precoVenda": "preco_venda_principal_kg",
+    "precoMP": "preco_materia_prima_kg", "coefMP": "coef_materia_prima_por_kg",
+}
+_FIXOS = {"cnpjCpf": "", "pctFinanciamento": "80", "taxaJuros": "8", "pctGiroAssociado": "30", "aliquotaICMS": "17",
+          "aliquotaPIS": "2,65", "regimeTributario": "legado", "regimeConsumo": "legado", "metodoTma": "fixo"}
+
+
+def _pedido(inputs, depois=""):
+    campos = {**{i: inputs.get(k) if inputs.get(k) is not None else "" for i, k in _CAMPOS.items()}, **_FIXOS}
+    return _roda_js(
+        "let _doModelo = {}; const socioDeclarado = () => ({});\n" + re.search(r"const _MILHARES = .*?;", HTML)[0] + _funcao("lerNumero") + _funcao("numeroNoCampo") + _funcao("_pctCampo")
+        + _funcao("_usaDadosDoModelo") + _funcao("getSimulatorInputs")
+        + f"const bruto = {json.dumps(campos)}, els = {{}};\n"
+        "for (const k in bruto) els[k] = {value: k in %s ? bruto[k] : numeroNoCampo(bruto[k])};\n" % json.dumps(_FIXOS)
+        + "const document = {getElementById: i => els[i] || null, querySelectorAll: () => []};\n"
+        f"_usaDadosDoModelo({json.dumps(inputs)}); {depois} console.log(JSON.stringify(getSimulatorInputs()));")
+
+
+def _vpl(i):
+    campos = MinimumViableProjectInputs.__dataclass_fields__
+    r = FinancialViabilityDAG(MinimumViableProjectInputs(**{k: v for k, v in i.items() if k in campos})).evaluate(
+        include_stress=False)
+    return r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
+
+
+@pytest.mark.parametrize("modelo", PRESETS_TO, ids=lambda m: m["id"])
+def test_modelo_da_o_mesmo_vpl_na_tela_e_no_motor(modelo):
+    pedido = _pedido(modelo["inputs"])
+    assert _vpl(pedido) == _vpl(modelo["inputs"])
+
+
+def test_o_que_a_pessoa_muda_vale_mais_que_o_modelo():
+    tilapia = next(m["inputs"] for m in PRESETS_TO if m["id"] == "piscicultura_tilapia")
+    assert _pedido(tilapia)["aliquota_icms_vendas"] == 0
+    assert _pedido(tilapia, "els.aliquotaICMS.value = '12';")["aliquota_icms_vendas"] == 0.12
+    solto = _pedido(tilapia, "_usaDadosDoModelo(null);")
+    assert "quadro_pessoal" not in solto and solto["aliquota_icms_vendas"] == 0.17
+
+
+def test_subproduto_sem_valor_no_modelo_continua_zero():
+    """Na tilápia, zero virava R$ 0,05 no passo a passo e o VPL subia R$ 13.505."""
+    precos = _roda_js(
+        re.search(r"const _MILHARES = .*?;", HTML)[0] + _funcao("lerNumero") + _funcao("numeroNoCampo")
+        + _funcao("_precoSubproduto")
+        + "console.log(JSON.stringify(['0', numeroNoCampo(0), '0,15', '', undefined].map(_precoSubproduto)));")
+    assert precos == [0, 0, 0.15, 0.05, 0.05]
+    assert "_precoSubproduto((precoSubEl || {}).value)" in _funcao("trilhaSyncToEngine")

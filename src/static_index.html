@@ -5963,7 +5963,7 @@
               <summary>
                 <svg class="ico disc-caret" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
                 <span>Quadro de Pessoal &mdash; folha anual</span>
-                <span class="disc-hint">MOD ${fmtBRL(modAnual)} &bull; MOI ${fmtBRL(moiAnual)}${itensPes.length ? ` &bull; ${itensPes.length} ${itensPes.length === 1 ? 'função' : 'funções'}` : ''}</span>
+                <span class="disc-hint">MOD ${fmtBRL(modAnual)} &bull; MOI ${fmtBRL(moiAnual)}${itensPes.length ? ` • ${itensPes.length} ${itensPes.length === 1 ? 'função' : 'funções'}` : ''}</span>
               </summary>
               <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 0.75rem;">
                 <div class="kpi-card">
@@ -6331,6 +6331,7 @@
     function applyPreset() {
       const p = PRESETS[document.getElementById('presetSelect').value];
       if (!p) return;
+      _usaDadosDoModelo(null);
       document.getElementById('razaoSocial').value = p.razao;
       document.getElementById('municipio').value = p.municipio;
       document.getElementById('setor').value = p.setor;
@@ -6743,8 +6744,20 @@
       if (tr) tr.remove();
     }
 
+    // O que o modelo informa e a tela não mostra: folha, energia, prazos, retirada.
+    // Sem isto, valiam os números do charque para qualquer produto.
+    let _doModelo = {};
+    // Percentual do campo. Se ainda é o do modelo, vale o do modelo, até quando é zero:
+    // tilápia e gado não pagam ICMS, e zero virava 17%.
+    function _pctCampo(el, padrao, chave) {
+      const v = lerNumero(el.value), m = _doModelo[chave];
+      if (typeof m === 'number' && Math.abs(v / 100 - m) < 1e-9) return m;
+      return (v || padrao) / 100.0;
+    }
+
     function getSimulatorInputs() {
       const inputs = {
+        ..._doModelo,
         razao_social: document.getElementById('razaoSocial').value,
         cnpj_ou_cpf: document.getElementById('cnpjCpf').value,
         produto_principal: document.getElementById('produtoPrincipal').value,
@@ -6764,22 +6777,22 @@
       };
 
       const pctFinEl = document.getElementById('pctFinanciamento');
-      if (pctFinEl) inputs.pct_financiamento_fomento = (lerNumero(pctFinEl.value) || 80) / 100.0;
+      if (pctFinEl) inputs.pct_financiamento_fomento = _pctCampo(pctFinEl, 80, 'pct_financiamento_fomento');
 
       const taxaJurosEl = document.getElementById('taxaJuros');
-      if (taxaJurosEl) inputs.taxa_juros_anual_pos_carencia = (lerNumero(taxaJurosEl.value) || 8.0) / 100.0;
+      if (taxaJurosEl) inputs.taxa_juros_anual_pos_carencia = _pctCampo(taxaJurosEl, 8.0, 'taxa_juros_anual_pos_carencia');
 
       const pctGiroEl = document.getElementById('pctGiroAssociado');
-      if (pctGiroEl) inputs.pct_capital_giro_associado = (lerNumero(pctGiroEl.value) || 30) / 100.0;
+      if (pctGiroEl) inputs.pct_capital_giro_associado = _pctCampo(pctGiroEl, 30, 'pct_capital_giro_associado');
 
       const coefMPEl = document.getElementById('coefMP');
       if (coefMPEl) inputs.coef_materia_prima_por_kg = lerNumero(coefMPEl.value) || 1.54;
 
       const icmsEl = document.getElementById('aliquotaICMS');
-      if (icmsEl) inputs.aliquota_icms_vendas = (lerNumero(icmsEl.value) || 17.0) / 100.0;
+      if (icmsEl) inputs.aliquota_icms_vendas = _pctCampo(icmsEl, 17.0, 'aliquota_icms_vendas');
 
       const pisEl = document.getElementById('aliquotaPIS');
-      if (pisEl) inputs.aliquota_pis_cofins_vendas = (lerNumero(pisEl.value) || 2.65) / 100.0;
+      if (pisEl) inputs.aliquota_pis_cofins_vendas = _pctCampo(pisEl, 2.65, 'aliquota_pis_cofins_vendas');
 
       const regimeEl = document.getElementById('regimeTributario');
       if (regimeEl && regimeEl.value !== 'legado') inputs.regime_tributario = regimeEl.value;
@@ -12471,8 +12484,9 @@
         box.classList.add('open');
         // teto FNO por tipologia PNDR já refletido no módulo técnico
         const pctEl = document.getElementById('pctFinanciamento');
-        // Na abertura, a lista pode chegar depois de a pessoa digitar: o valor dela fica.
-        if (pctEl && !(abertura && pctEl.value !== pctEl.defaultValue)) pctEl.value = m.prioritario_fno ? 100 : 80;
+        // Na abertura, a lista pode chegar depois de a pessoa digitar: o valor dela fica. Ao
+        // escolher um modelo, fica o percentual do modelo.
+        if (pctEl && !(abertura && (Object.keys(_doModelo).length || pctEl.value !== pctEl.defaultValue))) pctEl.value = m.prioritario_fno ? 100 : 80;
         const finBox = document.getElementById('trilhaFinInfo');
         finBox.innerHTML = html`Pelo perfil do seu município, o Banco da Amazônia pode financiar ${rawHtml(teto)}. O restante é contrapartida sua (pode ser terreno, obra já feita ou dinheiro).`;
         finBox.classList.add('open');
@@ -12559,7 +12573,8 @@
         subproduto: str('subproduto_nome', 'subproduto'),
         precoSubproduto: num('preco_venda_subproduto_kg', 'precoSubproduto', 'preco_subproduto', 'preco_subproduto_rs'),
         terreno: num('terreno_realizado_rs', 'terreno', 'terreno_rs', 'terreno_realizado'),
-        fontes: Array.isArray(raw.fontes) ? raw.fontes : []
+        fontes: Array.isArray(raw.fontes) ? raw.fontes : [],
+        inputs: raw.inputs || null
       };
     }
 
@@ -12645,10 +12660,29 @@
       if (box) { box.style.display = 'none'; box.innerHTML = ''; }
     }
 
+    function _usaDadosDoModelo(i) {
+      const tinha = Object.keys(_doModelo).length > 0;
+      _doModelo = Object.assign({}, i || {});
+      if (!i && !tinha) return;
+      const campo = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
+      const pct = (id, chave, padrao) => campo(id, numeroNoCampo(Number(((i && i[chave] !== undefined ? i[chave] : padrao) * 100).toFixed(4))));
+      pct('pctFinanciamento', 'pct_financiamento_fomento', 0.8);
+      pct('taxaJuros', 'taxa_juros_anual_pos_carencia', 0.08);
+      pct('pctGiroAssociado', 'pct_capital_giro_associado', 0.3);
+      pct('aliquotaICMS', 'aliquota_icms_vendas', 0.17);
+      pct('aliquotaPIS', 'aliquota_pis_cofins_vendas', 0.0265);
+      // Estes têm campo na tela: quem manda é o campo.
+      campo('regimeTributario', (i && i.regime_tributario) || 'legado');
+      campo('regimeConsumo', (i && i.regime_consumo) || 'legado');
+      delete _doModelo.regime_tributario;
+      delete _doModelo.regime_consumo;
+    }
+
     function applyTrilhaPreset() {
       const sel = document.getElementById('trilhaPreset');
       const box = document.getElementById('trilhaPresetFontes');
       const p = trilhaPresets.find(x => String(x.id) === sel.value);
+      _usaDadosDoModelo(p ? p.inputs : null);
       if (!p) {
         trilhaPresetSel = null;
         if (box) box.classList.remove('open');
@@ -12698,7 +12732,7 @@
         }
         vetorEl.value = p.vetor;
       }
-      onTrilhaMunicipioChange();
+      onTrilhaMunicipioChange(!!p.inputs);
       if (box) {
         const src = (p.fontes || [])
           .map(f => {
@@ -12867,6 +12901,7 @@
       }
       if (trilhaPresetSel && !trilhaSameChain(trilhaChainOfPreset(trilhaPresetSel), produto)) {
         trilhaPresetSel = null;
+        _usaDadosDoModelo(null);
         const sel = document.getElementById('trilhaPreset');
         if (sel) sel.value = '';
         const fontes = document.getElementById('trilhaPresetFontes');
@@ -12884,6 +12919,12 @@
         }
         scheduleTrilhaLive();
       }
+    }
+
+    // Sem preço, vale o de referência; zero digitado ou do modelo é zero.
+    function _precoSubproduto(texto) {
+      const v = lerNumero(texto);
+      return Number.isFinite(v) ? v : 0.05;
     }
 
     function trilhaSyncToEngine() {
@@ -12910,7 +12951,7 @@
       document.getElementById('subprodutoNome').value = subNome;
       const precoSubEl = document.getElementById('trilhaPrecoSubproduto');
       document.getElementById('precoVendaSubproduto').value =
-        numeroNoCampo(subNome ? (lerNumero((precoSubEl || {}).value) || 0.05) : 0);
+        numeroNoCampo(subNome ? _precoSubproduto((precoSubEl || {}).value) : 0);
       const terrEl = document.getElementById('trilhaTerreno');
       document.getElementById('terrenoRealizado').value =
         numeroNoCampo(terrEl ? (lerNumero(terrEl.value) || 0) : 0);
