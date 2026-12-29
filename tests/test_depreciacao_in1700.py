@@ -2,7 +2,7 @@
 
 Invariante: metodo_depreciacao="agregado_legado" (default) não altera
 nenhum valor do resultado — o bloco "depreciacao_in1700" nem é emitido e
-o Golden Master certificado (VPL R$ 417.339,34 / TIR 42,42% / payback
+o Golden Master certificado (VPL R$ 354.310,08 / TIR 40,25% / payback
 2,92) permanece intacto.
 
 Aceite da fila: a depreciação mensal confere com o cálculo manual
@@ -18,7 +18,7 @@ from src.engine import (
     MinimumViableProjectInputs,
 )
 
-GOLDEN = {"vpl": 417339.34, "tir": 42.42, "payback": 2.92}
+GOLDEN = {"vpl": 354310.08, "tir": 40.25, "payback": 2.92}
 
 
 def _evaluate(**kwargs):

@@ -193,8 +193,8 @@ Os números certificados (modo corrigido, TMA de 12% a.a.):
 | :--- | :--- | :--- |
 | Investimento total | **R$ 351.712,47** | Tudo que o empreendimento precisa: obras, máquinas, móveis, giro e custo do projeto |
 | Financiamento FNO | **R$ 224.900,92** | O banco entra com 80% dos itens financiáveis + giro associado |
-| VPL | **R$ 417.339,34** | Mesmo cobrando 12% a.a. de exigência, o projeto cria quase R$ 417 mil de riqueza líquida |
-| TIR | **42,42% a.a.** | O negócio rende mais de 5 vezes o custo do financiamento — alavancagem a favor do empreendedor |
+| VPL | **R$ 354.310,08** | Mesmo cobrando 12% a.a. de exigência, o projeto cria quase R$ 354 mil de riqueza líquida |
+| TIR | **40,25% a.a.** | O negócio rende mais de 5 vezes o custo do financiamento — alavancagem a favor do empreendedor |
 | Payback descontado | **2,92 anos** | Antes de completar 3 anos, o caixa gerado já pagou todo o investimento |
 
 Leitura honesta: esses números saem de uma ficha técnica coerente e de preços reais de mercado à época. **Não são promessa** — são o que a matemática devolve quando os dados de entrada são bons. O modo legado da planilha original marcava VPL de R$ 457.413,06 com os 7 erros; a diferença é o preço de contar certo.

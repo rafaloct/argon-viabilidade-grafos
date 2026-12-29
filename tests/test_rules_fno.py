@@ -10,7 +10,7 @@ Escopo (spec docs/AGENDA-PESQUISA-2026-11-26.md §FILA-RULES-01):
   fallback ao baseline ``legal.py``; ``auditoria_grafo`` reporta o status.
 
 Invariante: parâmetros vigentes == baseline ``legal.py`` → Golden Master
-intacto (VPL R$ 417.339,34 / TIR 42,42%).
+intacto (VPL R$ 354.310,08 / TIR 40,25%).
 """
 
 import hashlib
@@ -27,7 +27,7 @@ from src import rules_fno
 from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
 
 RULES_DIR = rules_fno.RULES_DIR_DEFAULT
-GOLDEN = {"vpl": 417339.34, "tir": 42.42}
+GOLDEN = {"vpl": 354310.08, "tir": 40.25}
 
 
 @pytest.fixture(autouse=True)

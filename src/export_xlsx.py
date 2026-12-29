@@ -1006,6 +1006,7 @@ def generate_viability_xlsx(result: Dict[str, Any], inputs: Any) -> BytesIO:
         ("B2. (-) Amortização do Financiamento", fc.get("amortizacao_fc_rs", []), False),
         ("B3. (-) IRPJ Pago", fc.get("ir_pago_rs", []), False),
         ("B3b. (-) CSLL Paga", fc.get("csll_pago_rs", []), False),
+        ("B3c. (-) Imposto do Último Ano, a Vencer", fc.get("imposto_a_vencer_rs", []), False),
         ("B4. (-) Variação Positiva do Capital de Giro", fc.get("var_cap_giro_aplicacao_fc_rs", []), False),
         ("(-) Pagamentos Totais do Período", fc.get("pagamentos_totais_fc_rs", []), True),
         ("(=) Saldo de Caixa Líquido Anual", fc.get("saldo_caixa_liquido_anual_rs", []), True),

@@ -10,7 +10,7 @@ Escopo (spec docs/AGENDA-PESQUISA-2026-11-26.md §FILA-FNO26-01):
   teto de R$ 50 mil — refletidas no demonstrativo de usos e fontes.
 
 Invariante: defaults opt-out preservam integralmente o Golden Master
-certificado (VPL R$ 417.339,34 / TIR 42,42% / payback 2,92 / financiamento
+certificado (VPL R$ 354.310,08 / TIR 40,25% / payback 2,92 / financiamento
 R$ 224.900,92); Usos == Fontes com resíduo < R$ 0,01 em todo cenário.
 """
 
@@ -23,7 +23,7 @@ from src.engine import (
     MinimumViableProjectInputs,
 )
 
-GOLDEN = {"vpl": 417339.34, "tir": 42.42, "payback": 2.92, "fin": 224900.92}
+GOLDEN = {"vpl": 354310.08, "tir": 40.25, "payback": 2.92, "fin": 224900.92}
 
 
 def _evaluate(**kwargs):

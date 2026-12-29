@@ -7,7 +7,7 @@ Aceite da fila:
   (ST < 0 com ΔNCG > ΔCDG);
 - ΔNCG reconcilia com a série var_cap_giro que alimenta o CFADS;
 - Golden Master intacto (baseline não dispara o alerta e mantém
-  VPL R$ 417.339,34 / TIR 42,42%).
+  VPL R$ 354.310,08 / TIR 40,25%).
 """
 
 import openpyxl
@@ -17,7 +17,7 @@ from src import documents, fleuriet
 from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
 from src.export_xlsx import generate_viability_xlsx
 
-GOLDEN = {"vpl": 417339.34, "tir": 42.42}
+GOLDEN = {"vpl": 354310.08, "tir": 40.25}
 
 
 def _evaluate(**kwargs):

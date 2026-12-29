@@ -149,18 +149,18 @@ def test_resultado_multi_raiz_emite_warning_e_tirm():
 
 
 def test_evaluate_fluxo_simples_inalterado_sem_warning():
-    """Golden: fluxo convencional → tir_status ok, TIR 42,42% e nenhum
+    """Golden: fluxo convencional → tir_status ok, TIR 40,25% e nenhum
     warning — saída bit-a-bit nos campos pré-existentes."""
     res = FinancialViabilityDAG(
         MinimumViableProjectInputs(corrigir_bugs_planilha_legada=True)
     ).evaluate()
     ind = res["indicadores_viabilidade"]
     assert ind["tir_status"] == "ok"
-    assert ind["tir_interna_6_anos_pct"] == pytest.approx(42.42, abs=0.01)
+    assert ind["tir_interna_6_anos_pct"] == pytest.approx(40.25, abs=0.01)
     assert ind["irr_warnings"] == []
     assert "MULTIPLE_IRR_WARNING" not in " ".join(ind["alertas_viabilidade"])
     # TIRM sempre publicada (métrica canônica aditiva)
-    assert ind["tir_modificada_6_anos_pct"] == pytest.approx(26.79, abs=0.01)
+    assert ind["tir_modificada_6_anos_pct"] == pytest.approx(25.06, abs=0.01)
 
 
 def test_evaluate_legado_tir_e_tirm_preservados():

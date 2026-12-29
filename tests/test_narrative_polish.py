@@ -496,7 +496,7 @@ def test_memorial_html_marks_polished_prose(monkeypatch):
     assert "vendor/polish" not in html
     assert "cifras ligadas ao cálculo real" in html
     # cifras continuam vindo do DAG (golden master VPL)
-    assert "417.339,34" in html
+    assert "354.310,08" in html
 
 
 def test_pdf_lines_memorial_polished_and_fallback(monkeypatch):

@@ -32,7 +32,7 @@ import java.util.function.DoubleUnaryOperator;
  *       reproduz a planilha original — VPL R$ 457.413,06, investimento total R$ 351.712,47,
  *       NCG Ano 1 R$ 177.024,44.</li>
  *   <li>{@code legacyExcelMode = false} (modo corrigido, default da plataforma):
- *       aplica as correções das 7 anomalias auditadas — VPL R$ 417.339,34,
+ *       aplica as correções das 7 anomalias auditadas — VPL R$ 354.310,08,
  *       investimento total R$ 377.694,14, NCG Ano 1 R$ 203.006,11.</li>
  * </ul>
  *
@@ -773,6 +773,9 @@ public class FcoCalculationEngineService {
 
         // --- M68: modos de cálculo efetivos (M28) — pré-cálculo das alíquotas ---
         String regimeTributario = in.regimeTributario();
+        boolean setorServico = "SERVICOS".equalsIgnoreCase(in.setor().trim());
+        BigDecimal basePresumidaIrpj = new BigDecimal(setorServico ? "0.32" : "0.08");
+        BigDecimal basePresumidaCsll = new BigDecimal(setorServico ? "0.32" : "0.12");
         String regimeConsumo = in.regimeConsumo();
         boolean cestaBasica = resolveCestaBasica(in);
         BigDecimal aliqIvaDual = cestaBasica ? BigDecimal.ZERO : in.aliquotaReferenciaIva();
@@ -940,8 +943,8 @@ public class FcoCalculationEngineService {
             // IRPJ/CSLL conforme o regime efetivo (M28):
             // - lucro_real: CSLL 9% sobre LOL positivo; IRPJ 15% + adicional
             //   10% sobre excedente de R$ 240 mil/ano
-            // - lucro_presumido: presunção industrial — base CSLL 12% e base
-            //   IRPJ 8% da ROB (adicional 10% sobre base presumida > R$ 240 mil)
+            // - lucro_presumido: base IRPJ 8% e CSLL 12% da ROB; 32% em serviços
+            //   (Lei nº 9.249/1995, arts. 15 e 20; adicional 10% sobre base presumida > R$ 240 mil)
             // - simples_anexo_ii: DAS unificado já recolhe IRPJ/CSLL
             // - legado: convenção da planilha auditada (CSLL 9,09%; IRPJ 25%/30%)
             BigDecimal csllAno;
@@ -956,10 +959,10 @@ public class FcoCalculationEngineService {
                                     .multiply(new BigDecimal("0.10"), MC), MC);
                 }
                 case "lucro_presumido" -> {
-                    csllAno = robAno.multiply(new BigDecimal("0.12"), MC)
+                    csllAno = robAno.multiply(basePresumidaCsll, MC)
                             .multiply(new BigDecimal("0.09"), MC);
                     lairAno = lolAno.subtract(csllAno, MC);
-                    BigDecimal basePresumida = robAno.multiply(new BigDecimal("0.08"), MC);
+                    BigDecimal basePresumida = robAno.multiply(basePresumidaIrpj, MC);
                     irpjAno = basePresumida.multiply(new BigDecimal("0.15"), MC)
                             .add(basePresumida.subtract(BD_240K, MC).max(BigDecimal.ZERO)
                                     .multiply(new BigDecimal("0.10"), MC), MC);
@@ -1087,6 +1090,7 @@ public class FcoCalculationEngineService {
         List<BigDecimal> autogeracaoList = new ArrayList<>();
         List<BigDecimal> irPagoList = new ArrayList<>();
         List<BigDecimal> csllPagoList = new ArrayList<>();
+        List<BigDecimal> impostoAVencerList = new ArrayList<>();
         List<BigDecimal> recebimentosFcList = new ArrayList<>();
         List<BigDecimal> pagamentosFcList = new ArrayList<>();
         List<BigDecimal> saldoLiqList = new ArrayList<>();
@@ -1107,6 +1111,12 @@ public class FcoCalculationEngineService {
             // L2 opt-in: CSLL estornada na autogeração e paga em caixa com +1 ano (idêntico ao IRPJ)
             BigDecimal csllPago = (in.csllEmCaixa() && i > 0) ? csllList.get(i - 1) : BigDecimal.ZERO;
             csllPagoList.add(csllPago);
+            // O imposto do último ano vence depois do prazo, mas é dívida do projeto: sai no
+            // fechamento, no valor cheio. Fora do serviço da dívida: não entra no ICSD.
+            BigDecimal impostoAVencer = (i == nYears - 1 && !legacy)
+                    ? ir.add(in.csllEmCaixa() ? csllList.get(i) : BigDecimal.ZERO, MC)
+                    : BigDecimal.ZERO;
+            impostoAVencerList.add(impostoAVencer);
 
             BigDecimal varPosNcg = varNcgList.get(i).signum() > 0 ? varNcgList.get(i) : BigDecimal.ZERO;
 
@@ -1116,7 +1126,7 @@ public class FcoCalculationEngineService {
             }
             recebimentosFcList.add(totRec);
 
-            BigDecimal totPag = amortizacaoFco.get(i).add(irPago, MC).add(csllPago, MC).add(varPosNcg, MC);
+            BigDecimal totPag = amortizacaoFco.get(i).add(irPago, MC).add(csllPago, MC).add(impostoAVencer, MC).add(varPosNcg, MC);
             if (i == 0) {
                 totPag = totPag.add(totalInvestimentosFixos, MC).add(projetoTotal, MC);
             }
@@ -1753,11 +1763,11 @@ public class FcoCalculationEngineService {
                             .multiply(new BigDecimal("0.10"), MC), MC)
                     .add(lolPos.multiply(new BigDecimal("0.09"), MC), MC));
             BigDecimal r = rob.get(i);
-            BigDecimal basePresumida = r.multiply(new BigDecimal("0.08"), MC);
+            BigDecimal basePresumida = r.multiply(basePresumidaIrpj, MC);
             irLucroPresumido.add(basePresumida.multiply(new BigDecimal("0.15"), MC)
                     .add(basePresumida.subtract(BD_240K, MC).max(BigDecimal.ZERO)
                             .multiply(new BigDecimal("0.10"), MC), MC)
-                    .add(r.multiply(new BigDecimal("0.12"), MC)
+                    .add(r.multiply(basePresumidaCsll, MC)
                             .multiply(new BigDecimal("0.09"), MC), MC));
             irCsllEfetivo.add(csllList.get(i).add(irpjList.get(i), MC));
             simplesEfetivaPct.add(simplesEfetivaList.get(i).multiply(BigDecimal.valueOf(100), MC));
@@ -1932,7 +1942,7 @@ public class FcoCalculationEngineService {
             round2(irpjList), round2(autogeracaoList), round2(finFixoFc),
             round2(varLiberacao), round2(aporteFc), round2(recebimentosFcList),
             round2(aquisicaoAtivoFc), round2(amortizacaoFco), round2(varAplicacao),
-            round2(pagamentosFcList), round2(irPagoList), round2(csllPagoList),
+            round2(pagamentosFcList), round2(irPagoList), round2(csllPagoList), round2(impostoAVencerList),
             round2(saldoLiqList), round2(saldoAcumList));
 
         // Fleuriet: NCG operacional (sem giro associado FNO) / ST = caixa acumulado / CDG = NCG + ST

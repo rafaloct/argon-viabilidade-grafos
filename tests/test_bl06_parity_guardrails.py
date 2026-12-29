@@ -28,8 +28,8 @@ def test_bl06_amortizacao_limitada_ao_saldo_devedor_em_horizontes_longos(n_anos)
 def test_bl06_golden_master_6_anos_inalterado():
     inp = MinimumViableProjectInputs()
     res = FinancialViabilityDAG(inp).evaluate(include_stress=False)
-    assert res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == pytest.approx(417339.34, abs=0.01)
-    assert res["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == pytest.approx(42.42, abs=0.01)
+    assert res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == pytest.approx(354310.08, abs=0.01)
+    assert res["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == pytest.approx(40.25, abs=0.01)
     assert res["cronograma_divida"][-1]["saldo_devedor_final_rs"] == 0.0
 
 

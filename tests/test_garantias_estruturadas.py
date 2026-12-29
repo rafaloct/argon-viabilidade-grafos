@@ -481,5 +481,5 @@ def test_golden_master_intacto_apos_gap03():
         MinimumViableProjectInputs(corrigir_bugs_planilha_legada=True)
     ).evaluate(include_stress=False)
     assert abs(res_cor["usos_e_fontes"]["usos_total_rs"] - res_cor["usos_e_fontes"]["fontes_total_rs"]) < 0.01
-    assert res_cor["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 417_339.34
-    assert res_cor["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == 42.42
+    assert res_cor["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 354_310.08
+    assert res_cor["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == 40.25

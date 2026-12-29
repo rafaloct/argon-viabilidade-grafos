@@ -304565,6 +304565,12 @@
     "expected": "INDEFINIDO",
     "gate": "general"
    },
+   "indicadores_viabilidade.tir_interna_6_anos_pct": {
+    "actual": "-38.68",
+    "class": "tie_drift",
+    "expected": "-38.67",
+    "gate": "general"
+   },
    "indicadores_viabilidade.tir_projeto_fcff_pct": {
     "actual": "15.70",
     "class": "tie_drift",

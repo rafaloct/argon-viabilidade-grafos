@@ -15,7 +15,7 @@ from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs as Insu
 
 APP = (Path(__file__).resolve().parents[1] / "apps/desenvolve_to_flutter/lib/analises/opcoes.dart").read_text(encoding="utf-8")
 cliente = TestClient(api.app)
-VPL = {"legado": 417339.34, "lucro_real": 527800.83, "lucro_presumido": 538300.24, "simples_anexo_ii": 326792.65}
+VPL = {"legado": 354310.08, "lucro_real": 487383.6, "lucro_presumido": 509841.75, "simples_anexo_ii": 326792.65}
 
 
 def _calcula(**inputs):
@@ -53,7 +53,7 @@ def test_projeto_antigo_declara_o_padrao_e_mantem_o_resultado():
     inp = Insumos()
     antigo = FinancialViabilityDAG(inp).evaluate()
     pdf = "\n".join(documents._pdf_lines(antigo, api._hydrate_stored_inputs({"regime_tributario": "legado"}), False))
-    assert "o regime não foi escolhido" in pdf and "417.339,34" in pdf
+    assert "o regime não foi escolhido" in pdf and "354.310,08" in pdf
 
 
 @pytest.mark.parametrize("inputs", [{}, {"regime_tributario": ""}, {"regime_tributario": "outro"}])
@@ -78,7 +78,7 @@ def test_salvo_guarda_o_regime():
     ({"regime_tributario": "simples_anexo_ii", "setor": "SERVICOS"}, "Serviço usa o Anexo III, IV ou V"),
     ({"regime_tributario": "simples_anexo_ii", "setor": "COMERCIO"}, "Comércio usa o Anexo I"),
     ({"regime_tributario": "simples_anexo_ii", "preco_venda_principal_kg": 4}, "acima do limite de R$ 4,8 milhões"),
-    ({"regime_tributario": "lucro_presumido", "setor": "SERVICOS"}, "Serviço, em geral, usa 32%"),
+    ({"regime_tributario": "lucro_presumido", "setor": "SERVICOS"}, "sobre 32% da receita, a base dos serviços em geral"),
     ({"regime_tributario": "lucro_presumido", "preco_venda_principal_kg": 4}, "a base do Presumido sobe 10%"),
     ({"regime_tributario": "lucro_presumido", "preco_venda_principal_kg": 60}, "acima do limite de R$ 78 milhões"),
     ({"regime_tributario": "lucro_real", "setor": "SERVICOS"}, "Serviço paga ISS, que este cálculo não tem"),
@@ -143,3 +143,19 @@ def test_capim_dourado_nao_e_elogiado_com_ano_que_nao_paga():
     r = _calcula(**modelo)
     assert "não paga a dívida" in r["solvencia_bancaria"]["parecer_solvencia_comite"]
     assert r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 304154.75
+
+
+def test_presumido_em_servico_usa_a_base_de_32_por_cento():
+    """Lei nº 9.249/1995, arts. 15 e 20. Antes, 8% e 12%, as bases de comércio e indústria."""
+    r = _calcula(regime_tributario="lucro_presumido", setor="SERVICOS")
+    dre = r["dre_detalhada"]
+    receita = r["projecao_anual"]["rob_rs"][0]
+    assert dre["csll_rs"][0] == round(receita * 0.32 * 0.09, 2)
+    assert dre["irpj_rs"][0] == round(receita * 0.32 * 0.15 + (receita * 0.32 - 240000) * 0.10, 2)
+    assert r["analise_regime_tributario"]["irpj_csll_lucro_presumido_rs"][0] == pytest.approx(
+        dre["csll_rs"][0] + dre["irpj_rs"][0], abs=0.02)
+    for setor in ("INDUSTRIA", "COMERCIO", "AGROPECUARIA"):
+        outro = _calcula(regime_tributario="lucro_presumido", setor=setor)["dre_detalhada"]
+        assert outro["csll_rs"][0] == round(receita * 0.12 * 0.09, 2)
+    assert "escolha o setor Serviços" in " ".join(
+        _calcula(regime_tributario="lucro_presumido", setor="INOVACAO_CTI")["transparencia"]["metodo"])

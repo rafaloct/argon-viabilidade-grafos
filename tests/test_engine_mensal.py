@@ -9,8 +9,8 @@ Aceite da fila:
 - saída anual reconcilia com a soma/derivação do mensal dentro da
   tolerância contábil (linhas estruturais exatas a R$ 0,05; timing de
   juros documentado; ponte de VPL com residual de centavos);
-- Golden Master intacto (camada consultiva — VPL R$ 417.339,34 /
-  TIR 42,42% e modo legado bit a bit).
+- Golden Master intacto (camada consultiva — VPL R$ 354.310,08 /
+  TIR 40,25% e modo legado bit a bit).
 """
 
 import pytest
@@ -20,7 +20,7 @@ from src import engine_mensal
 from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs
 from src.export_xlsx import generate_viability_xlsx
 
-GOLDEN = {"vpl": 417339.34, "tir": 42.42}
+GOLDEN = {"vpl": 354310.08, "tir": 40.25}
 LEGADO = {"inv_total": 351712.47, "fin": 224900.92, "vp": 809125.53, "vpl": 457413.06}
 
 

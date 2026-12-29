@@ -145,16 +145,13 @@ def notas_do_metodo(result: Dict[str, Any], inp: Any) -> List[str]:
         "Não entram o valor de revenda dos bens nem a volta do capital de giro no fim do prazo.",
     ]
     notas = _nota_credito(result, inp) + _notas_imposto(result, inp) + notas
-    dre = result.get("dre_detalhada") or {}
-    fora = [("IRPJ", (dre.get("irpj_rs") or [0])[-1])]
-    if getattr(inp, "csll_em_caixa", False):
-        fora.append(("CSLL", (dre.get("csll_rs") or [0])[-1]))
-    fora = [(n, float(v or 0)) for n, v in fora if float(v or 0) > 0.005]
-    if fora:
+    a_vencer = float((((result.get("fluxo_caixa_detalhado") or {}).get("imposto_a_vencer_rs")) or [0])[-1] or 0)
+    if a_vencer > 0.005:
+        quais = "IRPJ e CSLL" if getattr(inp, "csll_em_caixa", False) else "IRPJ"
         notas.append(
-            "O imposto de um ano é pago no ano seguinte. O do último ano ("
-            + " e ".join(f"{n} de {_rs(v)}" for n, v in fora)
-            + ") seria pago depois do prazo analisado e não foi descontado do VPL.")
+            f"O imposto de um ano é pago no ano seguinte. O do último ano ({quais} de {_rs(a_vencer)}) vence depois do "
+            "prazo analisado e já foi descontado do VPL, no fechamento do último ano. Não entra no índice de pagamento "
+            "da dívida.")
     divida = result.get("cronograma_divida") or []
     resto = float((divida[-1].get("saldo_devedor_final_rs") if divida else 0) or 0)
     if resto > 1:

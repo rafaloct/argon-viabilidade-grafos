@@ -87,8 +87,8 @@ def _asg_completo(**overrides):
 
 def test_golden_master_intacto_apos_gap07():
     res_corr = FinancialViabilityDAG(MinimumViableProjectInputs()).evaluate()
-    assert res_corr["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == pytest.approx(417339.34, abs=0.01)
-    assert res_corr["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == pytest.approx(42.42, abs=0.01)
+    assert res_corr["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == pytest.approx(354310.08, abs=0.01)
+    assert res_corr["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == pytest.approx(40.25, abs=0.01)
     assert res_corr["solvencia_bancaria"]["invariante_usos_fontes_residuo_rs"] == pytest.approx(0.0, abs=0.01)
 
     res_leg = FinancialViabilityDAG(MinimumViableProjectInputs(corrigir_bugs_planilha_legada=False)).evaluate()
