@@ -170,7 +170,8 @@ Decisão do Rafael em 29/12/2026, 07:55 de Brasília. Bucket R2 privado `desenvo
   espera no volume de estado e segue na próxima geração. O `run_id` volta no cabeçalho `X-Arquivo-Run-Id`.
 - **Identidade:** os arquivos para IA não levam nome, CNPJ/CPF, telefone nem sócios. Planilha ou documento gerado **sem login** é
   refeito sem identidade antes de ser guardado. Os anexos do proponente no dossiê não vão para o bucket.
-- **Qualidade:** `completo`, `parcial` (falta dado, regime não escolhido ou falha de envio) ou `sem-fonte`. A equipe vê só
+- **Qualidade:** `completo`, `parcial` (falta dado, valor herdado do projeto de exemplo, regime não escolhido ou falha de envio) ou
+  `sem-fonte`. Limite: projeto salvo de charque com os valores do exemplo não é acusado, porque lá eles podem ser verdadeiros. A equipe vê só
   contagens em Gestão de Atendimento, "Qualidade dos arquivos gerados" (`GET /arquivos/qualidade`, operador ou acima).
 - **Código:** `src/arquivos.py` e `src/r2.py`. Variáveis `ARQUIVOS_R2_*`, `ARQUIVOS_AMBIENTE` e `ARQUIVOS_PENDENTES_PATH`, só no
   Dokploy. Sem elas, nada é gravado e nada muda. Staging e produção usam o mesmo bucket e se separam pelo campo `ambiente`.

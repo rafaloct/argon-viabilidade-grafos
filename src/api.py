@@ -1307,12 +1307,21 @@ _PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentati
 _TIPO_DOCUMENTO = {"carta_consulta": ("carta-consulta", "carta-consulta"), "definitivo": ("projeto-definitivo", "memorial")}
 
 
+def _o_que_falta(entradas: Any) -> List[Dict[str, Any]]:
+    """Pergunta sem resposta e valor herdado do projeto de exemplo.
+
+    Projeto salvo já vem preenchido com o exemplo: só procurar campo vazio diria que está sempre completo."""
+    entradas = entradas if isinstance(entradas, dict) else {}
+    herdados = detect_template_default_inheritance(entradas)["campos_suspeitos"]
+    return [*detect_missing_human_inputs(entradas), *({"node_id": c["campo"]} for c in herdados)]
+
+
 def _guarda_arquivo(row: dict, tipo: str, nome: str, mime: str, conteudo: Any, kpis: dict, inp: Any) -> Dict[str, str]:
     """Guarda o que acabou de ser gerado, em segundo plano. Devolve o cabeçalho com o ``run_id``."""
     run_id = arquivos.registra(
         tipo, nome, mime, conteudo.encode("utf-8") if isinstance(conteudo, str) else conteudo, kpis, inp,
         project_id=str(row["id"]) if row.get("id") else None,
-        faltantes=detect_missing_human_inputs(row.get("mvps_inputs") or {}), calculado_em=row.get("updated_at"))
+        faltantes=_o_que_falta(row.get("mvps_inputs")), calculado_em=row.get("updated_at"))
     return {"X-Arquivo-Run-Id": run_id} if run_id else {}
 
 
@@ -1368,6 +1377,18 @@ def project_documents(
         row, tipo, f"{arquivo}.html", "text/html; charset=utf-8", html_text, kpis, inp))
 
 
+_NOME_DO_CAMPO = {
+    "capacidade_instalada_anual_kg": "produção máxima por ano", "subproduto_nome": "nome do subproduto",
+    "preco_venda_subproduto_kg": "preço do subproduto", "coef_materia_prima_por_kg": "matéria-prima por unidade",
+    "preco_materia_prima_kg": "preço da matéria-prima", "coef_mat_secundario_por_kg": "material secundário por unidade",
+    "preco_mat_secundario_kg": "preço do material secundário", "consumo_energia_cap_plena_kwh": "consumo de energia",
+    "tarifa_energia_kwh": "tarifa de energia", "terreno_realizado_rs": "valor do terreno", "obras_civis_m2": "área das obras",
+    "obras_civis_total_rs": "valor das obras", "maquinas_equipamentos_total_rs": "valor das máquinas",
+    "moveis_utensilios_total_rs": "valor dos móveis", "folha_direta_anual_rs": "folha da produção por ano",
+    "folha_indireta_anual_rs": "folha administrativa por ano", "pro_labore_mensal_total_rs": "pró-labore por mês",
+}
+
+
 @app.get("/arquivos/qualidade")
 def qualidade_dos_arquivos(_: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
     """Painel interno: contagens dos arquivos gerados. Não identifica projeto nenhum."""
@@ -1376,7 +1397,7 @@ def qualidade_dos_arquivos(_: auth.AuthCtx = Depends(auth.require_role("operador
     except (arquivos.r2.FalhaR2, ValueError, KeyError):
         raise HTTPException(status_code=502, detail="Não foi possível ler o registro dos arquivos agora.")
     for c in p.get("campos_faltantes", []):
-        c["nome"] = _short_label(c["campo"])
+        c["nome"] = _NOME_DO_CAMPO.get(c["campo"]) or _short_label(c["campo"])
     return p
 
 
@@ -3913,7 +3934,7 @@ def projects_export_xlsx_direct(body: EvaluateRequest):
     run_id = arquivos.registra_sem_login(
         "planilha", "planilha.xlsx", _XLSX, lambda r, i: export_xlsx.generate_viability_xlsx(r, i).getvalue(),
         {**result, "regime_tributario": regimes.bloco(inp, body.inputs)}, inp,
-        detect_missing_human_inputs(body.inputs if isinstance(body.inputs, dict) else {}))
+        _o_que_falta(body.inputs))
     return Response(
         content=output.getvalue(),
         media_type=_XLSX,
@@ -3966,7 +3987,7 @@ def projects_export_google_doc_direct(
         f"google-doc-{_TIPO_DOCUMENTO[kind][0]}", f"{_TIPO_DOCUMENTO[kind][1]}.html", "text/html; charset=utf-8",
         lambda r, i: _gdoc_html_and_titulo(r, i, kind)[0].encode("utf-8"),
         {**result, "regime_tributario": regimes.bloco(inp, body.inputs)}, inp,
-        detect_missing_human_inputs(body.inputs if isinstance(body.inputs, dict) else {}))
+        _o_que_falta(body.inputs))
     exp["kind"] = kind
     exp["titulo"] = titulo
     return exp

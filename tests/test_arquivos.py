@@ -242,3 +242,26 @@ def test_le_sem_compressao_para_a_troca_condicional_valer():
     b = r2.R2("https://x.example", "b", "A", "S", httpx.Client(transport=httpx.MockTransport(servidor)))
     _, etag, _ = b.le("index/manifest.json")
     b.grava("index/manifest.json", b"{}", "application/json", se_etag=etag)
+
+
+def test_valor_herdado_do_exemplo_nao_sai_completo(balde, projeto):
+    """O projeto salvo vem preenchido com o exemplo; número que ninguém informou tem de aparecer como falta."""
+    cliente.get(f"/projects/{PID}/documents?kind=definitivo&format=pdf")
+    _espera()
+    entrada, = balde.manifesto
+    assert entrada["qualidade"] == "parcial" and "preco_venda_principal_kg" in entrada["campos_faltantes"]
+
+
+def test_projeto_todo_informado_sai_completo(balde, projeto):
+    from src.engine import _TEMPLATE_SENSITIVE_FIELDS
+    for i, campo in enumerate(_TEMPLATE_SENSITIVE_FIELDS):
+        projeto["mvps_inputs"][campo] = "Soro" if campo == "subproduto_nome" else 1.5 + i
+    cliente.get(f"/projects/{PID}/documents?kind=definitivo&format=pdf")
+    _espera()
+    entrada, = balde.manifesto
+    assert (entrada["qualidade"], entrada["campos_faltantes"]) == ("completo", [])
+
+
+def test_painel_fala_o_nome_de_todo_campo_herdado():
+    from src.engine import _TEMPLATE_SENSITIVE_FIELDS
+    assert set(_TEMPLATE_SENSITIVE_FIELDS) <= set(api._NOME_DO_CAMPO) | set(api._NODE_SHORT_LABELS)
