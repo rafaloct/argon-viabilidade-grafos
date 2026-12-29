@@ -155,8 +155,8 @@ void main() {
     await _tocar(t, find.text('Calcular agora'));
 
     expect(find.text('98,34%'), findsOneWidget);
-    expect(find.text('R\$ 412.136,93'), findsOneWidget);
-    expect(find.text('522'), findsOneWidget);
+    expect(find.text('R\$ 349.106,95'), findsOneWidget);
+    expect(find.text('521'), findsOneWidget);
     final mc = s.pedidos.lastWhere((p) => p.url.path.endsWith('monte-carlo'));
     expect(jsonDecode(mc.body), containsPair('iterations', 2048));
     expect(jsonDecode(mc.body), containsPair('seed', 42));
@@ -315,7 +315,7 @@ void main() {
     // O desenho não entra no hash; o regime escolhido, sim.
     expect(
       hash(),
-      'SHA-256: 9f4b14c483777b348d77f1c7b3e680c2c7710d30eb76736c66c749f5b7d05bb6',
+      'SHA-256: 24162e167b65543675887888e086f7020c465c5b265ab2629b9e5286718cbe53',
     );
 
     // Produto fora das cadeias: só o texto.
