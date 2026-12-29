@@ -9,7 +9,7 @@
       "hypothesis_random": 4105,
       "jqwik_random": 1000
     },
-    "sha256": "cc03be7a0b454322e9088c4f6f7e87f698b181fa603813ff37a15331bb214f9b"
+    "sha256": "a880f05ed133eb216eea629b266c35ac4e35c23f9a89d890235b17e4f86b274b"
   },
   "engines": {
     "python": "src.engine.FinancialViabilityDAG (referência golden)",
@@ -17,532 +17,47 @@
   },
   "java_runtime": {
     "mode": "mvn",
-    "latency_s": 495.6,
-    "log_tail": "strangler harness: 3705 casos ok, 1445 erros -> /tmp/strangler_java_metrics_m5mdumew.jsonl",
-    "out": "/tmp/strangler_java_metrics_m5mdumew.jsonl",
-    "errors": 1445,
-    "error_reasons": {
-      "IndexOutOfBoundsException: Index 6 out of bounds for length 6": 1445
-    },
+    "latency_s": 987.16,
+    "log_tail": "strangler harness: 5150 casos ok, 0 erros -> /tmp/strangler_java_metrics_6la5_j_a.jsonl",
+    "out": "/tmp/strangler_java_metrics_6la5_j_a.jsonl",
+    "errors": 0,
+    "error_reasons": {},
     "cases_emitted": 5150
   },
   "cases": {
     "total": 5150,
-    "evaluated_java": 3705,
-    "java_errors": 1445,
-    "java_error_ids": [
-      "hypo_0008_farinha_mandioca",
-      "hypo_0010_charque_bovino",
-      "hypo_0011_charque_bovino",
-      "hypo_0012_charque_bovino",
-      "hypo_0013_charque_bovino",
-      "hypo_0014_charque_bovino",
-      "hypo_0015_charque_bovino",
-      "hypo_0016_charque_bovino",
-      "hypo_0018_bovinocultura_corte",
-      "hypo_0019_bovinocultura_corte",
-      "hypo_0020_bovinocultura_corte",
-      "hypo_0021_bovinocultura_corte",
-      "hypo_0022_bovinocultura_corte",
-      "hypo_0023_bovinocultura_corte",
-      "hypo_0024_bovinocultura_corte",
-      "hypo_0042_energia_solar_rural",
-      "hypo_0043_energia_solar_rural",
-      "hypo_0044_energia_solar_rural",
-      "hypo_0045_energia_solar_rural",
-      "hypo_0046_energia_solar_rural",
-      "hypo_0047_energia_solar_rural",
-      "hypo_0048_energia_solar_rural",
-      "hypo_0073_farinha_mandioca",
-      "hypo_0074_farinha_mandioca",
-      "hypo_0075_farinha_mandioca",
-      "hypo_0076_farinha_mandioca",
-      "hypo_0077_farinha_mandioca",
-      "hypo_0078_farinha_mandioca",
-      "hypo_0079_farinha_mandioca",
-      "hypo_0092_energia_solar_rural",
-      "hypo_0093_energia_solar_rural",
-      "hypo_0094_energia_solar_rural",
-      "hypo_0095_energia_solar_rural",
-      "hypo_0096_energia_solar_rural",
-      "hypo_0097_energia_solar_rural",
-      "hypo_0098_energia_solar_rural",
-      "hypo_0099_polpa_frutas",
-      "hypo_0100_polpa_frutas",
-      "hypo_0101_polpa_frutas",
-      "hypo_0102_polpa_frutas",
-      "hypo_0103_polpa_frutas",
-      "hypo_0104_polpa_frutas",
-      "hypo_0105_polpa_frutas",
-      "hypo_0112_energia_solar_rural",
-      "hypo_0113_energia_solar_rural",
-      "hypo_0114_energia_solar_rural",
-      "hypo_0115_energia_solar_rural",
-      "hypo_0116_energia_solar_rural",
-      "hypo_0117_energia_solar_rural",
-      "hypo_0118_energia_solar_rural"
-    ],
-    "clean": 0,
-    "with_diffs": 5150
+    "evaluated_java": 5150,
+    "java_errors": 0,
+    "java_error_ids": [],
+    "clean": 1081,
+    "with_diffs": 4069
   },
   "financial": {
     "comparisons": 149350,
-    "matched": 79440,
-    "parity_pct": "53.1905",
+    "matched": 109914,
+    "parity_pct": "73.5949",
     "gate_pct": "100",
     "gate_passed": false
   },
   "general": {
     "comparisons": 92700,
-    "matched": 46450,
-    "parity_pct": "50.1079",
+    "matched": 75015,
+    "parity_pct": "80.9223",
     "gate_pct": "99.99",
     "gate_passed": false
   },
   "diff_taxonomy": {
-    "tie_drift": 1361,
+    "tie_drift": 1517,
     "sub_centavo_drift": 0,
-    "centavo_drift": 1337,
-    "material_diff": 37883,
+    "centavo_drift": 1725,
+    "material_diff": 51858,
     "beyond_f64_range": 0,
-    "missing_field": 1445,
-    "indefinido_mismatch": 5411,
+    "missing_field": 0,
+    "indefinido_mismatch": 46,
     "type_mismatch": 0,
-    "string_mismatch": 2253
+    "string_mismatch": 1975
   },
   "diffs": [
-    {
-      "case": "preset_charque_bovino",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "preset_queijo_coalho",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "preset_polpa_frutas",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "preset_farinha_mandioca",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "preset_mel_abelhas",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "preset_piscicultura_tilapia",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "preset_ceramica_tijolo",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "preset_capim_dourado_artesanato",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "preset_bovinocultura_corte",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "preset_energia_solar_rural",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p0005",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p0005",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p0015",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p0015",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p0025",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p0025",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p0045",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p0045",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p1005",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p1005",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p2675",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p10005",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p12345",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_preco_p99995",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_coef_mp_c0335",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_coef_mp_c1005",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_coef_mp_c0125",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_coef_mp_c0005",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_1",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_1",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_3",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_3",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_7",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_7",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_999",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_999",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_1001",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_1001",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_3333",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_capacidade_3333",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_tarifa_0665",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_aliquota_icms_0005",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_aliquota_pis_0015",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_prazos_zero",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_prazos_teto",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_prazos_teto",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_prazos_teto",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "edge_curva_tercos",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_prejuizo_profundo",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_prejuizo_profundo",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_preco_abaixo_custo",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_preco_abaixo_custo",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_tma_negativa",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_tma_negativa_min",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
     {
       "case": "sign_sem_fomento",
       "path": "solvencia_bancaria.parecer_solvencia_comite",
@@ -552,115 +67,11 @@
       "gate": "general"
     },
     {
-      "case": "sign_fomento_total",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_sem_subproduto",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_terreno_zero",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_curva_ano1_zero",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "6.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_curva_ano1_zero",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "72.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_curva_ano1_zero",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "sign_giro_negativo",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "0.00",
-      "actual": "6.00",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
-      "case": "sign_giro_negativo",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "0.00",
-      "actual": "72.00",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
-      "case": "sign_giro_negativo",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.30) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0000_charque_bovino",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "0.00",
-      "actual": "2.00",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0000_charque_bovino",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "0.00",
-      "actual": "24.00",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
       "case": "hypo_0000_charque_bovino",
       "path": "solvencia_bancaria.parecer_solvencia_comite",
       "expected": "Check_up BASA OK (comprometimento 0.0% ≤ teto 70.0%), porém abaixo do piso da política interna (ICSD 1.00x) — Em Análise de Risco pelo Comitê",
       "actual": "Em Análise de Risco pelo Comitê",
       "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0001_energia_solar_rural",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "0.00",
-      "actual": "2.00",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0001_energia_solar_rural",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "0.00",
-      "actual": "24.00",
-      "class": "material_diff",
       "gate": "general"
     },
     {
@@ -722,72 +133,72 @@
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "fluxo_caixa_detalhado.pagamentos_totais_fc_rs[-1]",
-      "expected": "5962413.40",
-      "actual": "6579339.09",
+      "expected": "52993753.57",
+      "actual": "52657929.29",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
-      "expected": "181231986.02",
-      "actual": "181366737.38",
+      "expected": "197553547.80",
+      "actual": "197688299.16",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
-      "expected": "391764963.48",
-      "actual": "388722063.34",
+      "expected": "403337958.24",
+      "actual": "401009640.22",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "indicadores_viabilidade.tir_acionista_fcfe_pct",
-      "expected": "1462.45",
-      "actual": "1445.01",
+      "expected": "1610.89",
+      "actual": "1591.77",
       "class": "material_diff",
       "gate": "general"
     },
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "indicadores_viabilidade.tir_interna_6_anos_pct",
-      "expected": "1044.16",
-      "actual": "1035.10",
+      "expected": "1152.07",
+      "actual": "1142.14",
       "class": "material_diff",
       "gate": "general"
     },
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "indicadores_viabilidade.tir_modificada_6_anos_pct",
-      "expected": "-10.97",
-      "actual": "-11.27",
+      "expected": "-14.53",
+      "actual": "-14.81",
       "class": "material_diff",
       "gate": "general"
     },
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "indicadores_viabilidade.tir_projeto_fcff_pct",
-      "expected": "1034.51",
-      "actual": "1025.13",
+      "expected": "1157.22",
+      "actual": "1147.26",
       "class": "material_diff",
       "gate": "general"
     },
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
-      "expected": "2274750604.06",
-      "actual": "2223470711.12",
+      "expected": "1781582398.55",
+      "actual": "1742494676.81",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
-      "expected": "2258966408.93",
-      "actual": "2207551764.63",
+      "expected": "1765798203.42",
+      "actual": "1726575730.32",
       "class": "material_diff",
       "gate": "financial"
     },
@@ -810,24 +221,24 @@
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "solvencia_bancaria.media_icsd",
-      "expected": "162.89",
-      "actual": "162.30",
+      "expected": "87.69",
+      "actual": "87.10",
       "class": "material_diff",
       "gate": "general"
     },
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "solvencia_bancaria.media_icsd_cfads",
-      "expected": "155.76",
-      "actual": "154.94",
+      "expected": "83.98",
+      "actual": "83.22",
       "class": "material_diff",
       "gate": "general"
     },
     {
       "case": "hypo_0002_energia_solar_rural",
       "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.11) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
+      "expected": "No pior ano, o caixa não paga a dívida (índice -30.27; mínimo 1.11). A média dos anos, de 87.69, não muda isso",
+      "actual": "No pior ano, o caixa não paga a dívida (índice -30.27; mínimo 1.11). A média dos anos, de 87.10, não muda isso",
       "class": "string_mismatch",
       "gate": "general"
     },
@@ -846,22 +257,6 @@
       "actual": "40326008.92",
       "class": "material_diff",
       "gate": "financial"
-    },
-    {
-      "case": "hypo_0003_queijo_coalho",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "0.00",
-      "actual": "2.00",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0003_queijo_coalho",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "0.00",
-      "actual": "24.00",
-      "class": "material_diff",
-      "gate": "general"
     },
     {
       "case": "hypo_0003_queijo_coalho",
@@ -906,72 +301,56 @@
     {
       "case": "hypo_0004_queijo_coalho",
       "path": "dre_detalhada.lucro_liquido_rs[0]",
-      "expected": "7241213.81",
-      "actual": "7228359.05",
+      "expected": "7150584.14",
+      "actual": "7121735.92",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0004_queijo_coalho",
       "path": "fluxo_caixa_detalhado.pagamentos_totais_fc_rs[-1]",
-      "expected": "1498704.02",
-      "actual": "1492145.04",
+      "expected": "2900670.14",
+      "actual": "2890831.67",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0004_queijo_coalho",
       "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
-      "expected": "-52662647.17",
-      "actual": "-52681011.10",
+      "expected": "-51770718.46",
+      "actual": "-51816050.93",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0004_queijo_coalho",
       "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
-      "expected": "-154189661.08",
-      "actual": "-154294400.27",
+      "expected": "-154389410.81",
+      "actual": "-154555794.64",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0004_queijo_coalho",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "0.00",
-      "actual": "6.00",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0004_queijo_coalho",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "0.00",
-      "actual": "72.00",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0004_queijo_coalho",
       "path": "indicadores_viabilidade.tir_modificada_6_anos_pct",
-      "expected": "-12.66",
-      "actual": "-12.67",
-      "class": "tie_drift",
+      "expected": "-12.74",
+      "actual": "-12.76",
+      "class": "centavo_drift",
       "gate": "general"
     },
     {
       "case": "hypo_0004_queijo_coalho",
       "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
-      "expected": "-154209609.90",
-      "actual": "-154314364.67",
+      "expected": "-154409630.93",
+      "actual": "-154576039.11",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0004_queijo_coalho",
       "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
-      "expected": "-92035449.49",
-      "actual": "-92140204.25",
+      "expected": "-92235470.51",
+      "actual": "-92401878.69",
       "class": "material_diff",
       "gate": "financial"
     },
@@ -986,24 +365,24 @@
     {
       "case": "hypo_0004_queijo_coalho",
       "path": "solvencia_bancaria.media_icsd",
-      "expected": "22.13",
-      "actual": "19.32",
+      "expected": "12.24",
+      "actual": "10.89",
       "class": "material_diff",
       "gate": "general"
     },
     {
       "case": "hypo_0004_queijo_coalho",
       "path": "solvencia_bancaria.media_icsd_cfads",
-      "expected": "1.40",
-      "actual": "-0.55",
+      "expected": "-8.49",
+      "actual": "-8.98",
       "class": "material_diff",
       "gate": "general"
     },
     {
       "case": "hypo_0004_queijo_coalho",
       "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.32) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
+      "expected": "No pior ano, o caixa não paga a dívida (índice -77.08; mínimo 1.32). A média dos anos, de 12.24, não muda isso",
+      "actual": "No pior ano, o caixa não paga a dívida (índice -73.91; mínimo 1.32). A média dos anos, de 10.89, não muda isso",
       "class": "string_mismatch",
       "gate": "general"
     },
@@ -1012,22 +391,6 @@
       "path": "solvencia_bancaria.politica.dscr_minimo_observado",
       "expected": "-77.08",
       "actual": "-73.91",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0005_queijo_coalho",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "0.00",
-      "actual": "2.00",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0005_queijo_coalho",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "0.00",
-      "actual": "24.00",
       "class": "material_diff",
       "gate": "general"
     },
@@ -1050,64 +413,48 @@
     {
       "case": "hypo_0006_queijo_coalho",
       "path": "dre_detalhada.lucro_liquido_rs[0]",
-      "expected": "2179822235.37",
-      "actual": "2179820016.24",
+      "expected": "2179817893.74",
+      "actual": "2179814908.43",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0006_queijo_coalho",
       "path": "fluxo_caixa_detalhado.pagamentos_totais_fc_rs[-1]",
-      "expected": "1359812741.53",
-      "actual": "1359811769.48",
+      "expected": "2279326116.07",
+      "actual": "2279324415.00",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0006_queijo_coalho",
       "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
-      "expected": "22526371059.84",
-      "actual": "22526367889.64",
+      "expected": "22837733159.81",
+      "actual": "22837728468.66",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0006_queijo_coalho",
       "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
-      "expected": "-14339437136.82",
-      "actual": "-14339446255.05",
+      "expected": "-14368474095.30",
+      "actual": "-14368484648.68",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0006_queijo_coalho",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "4.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0006_queijo_coalho",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "48.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0006_queijo_coalho",
       "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
-      "expected": "-19562638491.47",
-      "actual": "-19562649375.72",
+      "expected": "-19766944391.19",
+      "actual": "-19766956735.13",
       "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0006_queijo_coalho",
       "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
-      "expected": "-38975145917.10",
-      "actual": "-38975156801.35",
+      "expected": "-39179451816.83",
+      "actual": "-39179464160.76",
       "class": "material_diff",
       "gate": "financial"
     },
@@ -1122,48 +469,32 @@
     {
       "case": "hypo_0006_queijo_coalho",
       "path": "solvencia_bancaria.media_icsd",
-      "expected": "66666.84",
-      "actual": "59138.17",
+      "expected": "55512.68",
+      "actual": "49657.14",
       "class": "material_diff",
       "gate": "general"
     },
     {
       "case": "hypo_0006_queijo_coalho",
       "path": "solvencia_bancaria.media_icsd_cfads",
-      "expected": "-270817.45",
-      "actual": "-237325.10",
+      "expected": "-218944.41",
+      "actual": "-193233.02",
       "class": "material_diff",
       "gate": "general"
     },
     {
       "case": "hypo_0006_queijo_coalho",
       "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.29) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
+      "expected": "No pior ano, o caixa não paga a dívida (índice -600979.50; mínimo 1.29). A média dos anos, de 55512.68, não muda isso",
+      "actual": "No pior ano, o caixa não paga a dívida (índice -510832.58; mínimo 1.29). A média dos anos, de 49657.14, não muda isso",
       "class": "string_mismatch",
       "gate": "general"
     },
     {
       "case": "hypo_0006_queijo_coalho",
       "path": "solvencia_bancaria.politica.dscr_minimo_observado",
-      "expected": "-808471.65",
-      "actual": "-687200.90",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0007_farinha_mandioca",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "0.00",
-      "actual": "2.00",
-      "class": "material_diff",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0007_farinha_mandioca",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "0.00",
-      "actual": "24.00",
+      "expected": "-600979.50",
+      "actual": "-510832.58",
       "class": "material_diff",
       "gate": "general"
     },
@@ -1177,27 +508,51 @@
     },
     {
       "case": "hypo_0008_farinha_mandioca",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
+      "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
+      "expected": "3080188723.83",
+      "actual": "3080179029.42",
+      "class": "material_diff",
       "gate": "financial"
     },
     {
-      "case": "hypo_0009_charque_bovino",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "0.00",
-      "actual": "2.00",
+      "case": "hypo_0008_farinha_mandioca",
+      "path": "usos_e_fontes.fontes_total_rs",
+      "expected": "2706395175.28",
+      "actual": "2706385480.87",
       "class": "material_diff",
-      "gate": "general"
+      "gate": "financial"
     },
     {
-      "case": "hypo_0009_charque_bovino",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "0.00",
-      "actual": "24.00",
+      "case": "hypo_0008_farinha_mandioca",
+      "path": "usos_e_fontes.recursos_proprios_rs",
+      "expected": "2679514076.15",
+      "actual": "2679504381.74",
       "class": "material_diff",
-      "gate": "general"
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0008_farinha_mandioca",
+      "path": "usos_e_fontes.usos_total_rs",
+      "expected": "2706395175.28",
+      "actual": "2706385480.87",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0008_farinha_mandioca",
+      "path": "usos_fontes_split_realizado.fontes_a_realizar_rs",
+      "expected": "2705625496.78",
+      "actual": "2705615802.37",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0008_farinha_mandioca",
+      "path": "usos_fontes_split_realizado.usos_a_realizar_rs",
+      "expected": "2705625496.78",
+      "actual": "2705615802.37",
+      "class": "material_diff",
+      "gate": "financial"
     },
     {
       "case": "hypo_0009_charque_bovino",
@@ -1209,75 +564,787 @@
     },
     {
       "case": "hypo_0010_charque_bovino",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
+      "path": "dre_detalhada.lucro_liquido_rs[0]",
+      "expected": "-16662019.73",
+      "actual": "-16674573.83",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
+      "expected": "-5190196.74",
+      "actual": "-5227837.66",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
+      "expected": "-133639176.18",
+      "actual": "-133704449.41",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
+      "expected": "-80454559.30",
+      "actual": "-80255820.53",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
+      "expected": "-91927396.31",
+      "actual": "-91728657.54",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "solvencia_bancaria.margem_liquida_media_pct",
+      "expected": "-1399883.70",
+      "actual": "-1400491.80",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd",
+      "expected": "-70.15",
+      "actual": "-63.47",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd_cfads",
+      "expected": "-88.09",
+      "actual": "-78.72",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "solvencia_bancaria.politica.dscr_minimo_observado",
+      "expected": "-340.84",
+      "actual": "-289.71",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "usos_e_fontes.fontes_total_rs",
+      "expected": "11497940.55",
+      "actual": "11472853.74",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "usos_e_fontes.recursos_proprios_rs",
+      "expected": "9490978.80",
+      "actual": "9465891.99",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "usos_e_fontes.usos_total_rs",
+      "expected": "11497940.55",
+      "actual": "11472853.74",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "usos_fontes_split_realizado.fontes_a_realizar_rs",
+      "expected": "11497940.55",
+      "actual": "11472853.74",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0010_charque_bovino",
+      "path": "usos_fontes_split_realizado.usos_a_realizar_rs",
+      "expected": "11497940.55",
+      "actual": "11472853.74",
+      "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0011_charque_bovino",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
+      "path": "dre_detalhada.lucro_liquido_rs[0]",
+      "expected": "-7141819.58",
+      "actual": "-7154373.69",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
+      "expected": "-232271.69",
+      "actual": "-269912.61",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
+      "expected": "-57477574.98",
+      "actual": "-57542848.21",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
+      "expected": "-36323394.78",
+      "actual": "-36189126.75",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
+      "expected": "-43233956.69",
+      "actual": "-43099688.65",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "solvencia_bancaria.margem_liquida_media_pct",
+      "expected": "-598579.00",
+      "actual": "-599187.00",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd",
+      "expected": "-29.90",
+      "actual": "-27.05",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd_cfads",
+      "expected": "-37.14",
+      "actual": "-33.21",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "solvencia_bancaria.politica.dscr_minimo_observado",
+      "expected": "-142.89",
+      "actual": "-121.45",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "usos_e_fontes.fontes_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "usos_e_fontes.recursos_proprios_rs",
+      "expected": "4928703.70",
+      "actual": "4903616.89",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "usos_e_fontes.usos_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "usos_fontes_split_realizado.fontes_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0011_charque_bovino",
+      "path": "usos_fontes_split_realizado.usos_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0012_charque_bovino",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
+      "path": "dre_detalhada.lucro_liquido_rs[0]",
+      "expected": "-7141819.58",
+      "actual": "-7154373.69",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
+      "expected": "-232271.69",
+      "actual": "-269912.61",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
+      "expected": "-57477579.01",
+      "actual": "-57542852.23",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
+      "expected": "-36323300.26",
+      "actual": "-36189032.01",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
+      "expected": "-43233862.16",
+      "actual": "-43099593.91",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "solvencia_bancaria.margem_liquida_media_pct",
+      "expected": "-624869.10",
+      "actual": "-625477.10",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd",
+      "expected": "-29.90",
+      "actual": "-27.05",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd_cfads",
+      "expected": "-37.14",
+      "actual": "-33.21",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "solvencia_bancaria.politica.dscr_minimo_observado",
+      "expected": "-142.89",
+      "actual": "-121.45",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "usos_e_fontes.fontes_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "usos_e_fontes.recursos_proprios_rs",
+      "expected": "4928703.70",
+      "actual": "4903616.89",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "usos_e_fontes.usos_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "usos_fontes_split_realizado.fontes_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0012_charque_bovino",
+      "path": "usos_fontes_split_realizado.usos_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0013_charque_bovino",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
+      "path": "dre_detalhada.lucro_liquido_rs[0]",
+      "expected": "-7141819.58",
+      "actual": "-7154373.69",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
+      "expected": "-232271.69",
+      "actual": "-269912.61",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
+      "expected": "-57481527.77",
+      "actual": "-57546801.00",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
+      "expected": "-36325875.51",
+      "actual": "-36191594.40",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
+      "expected": "-43236437.41",
+      "actual": "-43102156.30",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "solvencia_bancaria.margem_liquida_media_pct",
+      "expected": "-774672.40",
+      "actual": "-775585.60",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd",
+      "expected": "-29.90",
+      "actual": "-27.05",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd_cfads",
+      "expected": "-37.15",
+      "actual": "-33.21",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "solvencia_bancaria.politica.dscr_minimo_observado",
+      "expected": "-142.89",
+      "actual": "-121.45",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "usos_e_fontes.fontes_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "usos_e_fontes.recursos_proprios_rs",
+      "expected": "4928703.70",
+      "actual": "4903616.89",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "usos_e_fontes.usos_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "usos_fontes_split_realizado.fontes_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0013_charque_bovino",
+      "path": "usos_fontes_split_realizado.usos_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0014_charque_bovino",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
+      "path": "dre_detalhada.lucro_liquido_rs[0]",
+      "expected": "-7141819.58",
+      "actual": "-7154373.69",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
+      "expected": "-232271.69",
+      "actual": "-269912.61",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
+      "expected": "-57481527.77",
+      "actual": "-57546801.00",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
+      "expected": "-36325875.51",
+      "actual": "-36191594.40",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
+      "expected": "-43236437.41",
+      "actual": "-43102156.30",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "solvencia_bancaria.margem_liquida_media_pct",
+      "expected": "-774672.40",
+      "actual": "-775585.60",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd",
+      "expected": "-29.90",
+      "actual": "-27.05",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd_cfads",
+      "expected": "-37.15",
+      "actual": "-33.21",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "solvencia_bancaria.politica.dscr_minimo_observado",
+      "expected": "-142.89",
+      "actual": "-121.45",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "usos_e_fontes.fontes_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "usos_e_fontes.recursos_proprios_rs",
+      "expected": "4928703.70",
+      "actual": "4903616.89",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "usos_e_fontes.usos_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "usos_fontes_split_realizado.fontes_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0014_charque_bovino",
+      "path": "usos_fontes_split_realizado.usos_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0015_charque_bovino",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
+      "path": "dre_detalhada.lucro_liquido_rs[0]",
+      "expected": "-7141819.58",
+      "actual": "-7154373.69",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
+      "expected": "-232271.69",
+      "actual": "-269912.61",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
+      "expected": "-57481527.77",
+      "actual": "-57546801.00",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
+      "expected": "-36325875.51",
+      "actual": "-36191594.40",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
+      "expected": "-43236437.41",
+      "actual": "-43102156.30",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "solvencia_bancaria.margem_liquida_media_pct",
+      "expected": "-774672.40",
+      "actual": "-775585.60",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd",
+      "expected": "-29.90",
+      "actual": "-27.05",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd_cfads",
+      "expected": "-37.15",
+      "actual": "-33.21",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "solvencia_bancaria.politica.dscr_minimo_observado",
+      "expected": "-142.89",
+      "actual": "-121.45",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "usos_e_fontes.fontes_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "usos_e_fontes.recursos_proprios_rs",
+      "expected": "4928703.70",
+      "actual": "4903616.89",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "usos_e_fontes.usos_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "usos_fontes_split_realizado.fontes_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0015_charque_bovino",
+      "path": "usos_fontes_split_realizado.usos_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0016_charque_bovino",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
+      "path": "dre_detalhada.lucro_liquido_rs[0]",
+      "expected": "-7141819.58",
+      "actual": "-7154373.69",
+      "class": "material_diff",
       "gate": "financial"
     },
     {
-      "case": "hypo_0017_bovinocultura_corte",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "0.00",
-      "actual": "2.00",
+      "case": "hypo_0016_charque_bovino",
+      "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
+      "expected": "-232271.69",
+      "actual": "-269912.61",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0016_charque_bovino",
+      "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
+      "expected": "-57481527.77",
+      "actual": "-57546801.00",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0016_charque_bovino",
+      "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
+      "expected": "-36325875.51",
+      "actual": "-36191594.40",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0016_charque_bovino",
+      "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
+      "expected": "-43236437.41",
+      "actual": "-43102156.30",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0016_charque_bovino",
+      "path": "solvencia_bancaria.margem_liquida_media_pct",
+      "expected": "-774672.40",
+      "actual": "-775585.60",
       "class": "material_diff",
       "gate": "general"
     },
     {
-      "case": "hypo_0017_bovinocultura_corte",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "0.00",
-      "actual": "24.00",
+      "case": "hypo_0016_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd",
+      "expected": "-29.90",
+      "actual": "-27.05",
       "class": "material_diff",
       "gate": "general"
+    },
+    {
+      "case": "hypo_0016_charque_bovino",
+      "path": "solvencia_bancaria.media_icsd_cfads",
+      "expected": "-37.15",
+      "actual": "-33.21",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0016_charque_bovino",
+      "path": "solvencia_bancaria.politica.dscr_minimo_observado",
+      "expected": "-142.89",
+      "actual": "-121.45",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0016_charque_bovino",
+      "path": "usos_e_fontes.fontes_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0016_charque_bovino",
+      "path": "usos_e_fontes.recursos_proprios_rs",
+      "expected": "4928703.70",
+      "actual": "4903616.89",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0016_charque_bovino",
+      "path": "usos_e_fontes.usos_total_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0016_charque_bovino",
+      "path": "usos_fontes_split_realizado.fontes_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0016_charque_bovino",
+      "path": "usos_fontes_split_realizado.usos_a_realizar_rs",
+      "expected": "6935665.45",
+      "actual": "6910578.64",
+      "class": "material_diff",
+      "gate": "financial"
     },
     {
       "case": "hypo_0017_bovinocultura_corte",
@@ -1289,458 +1356,338 @@
     },
     {
       "case": "hypo_0018_bovinocultura_corte",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
+      "path": "analise_vertical.custos_fixos_pct_rob[-1]",
+      "expected": "114844186.04",
+      "actual": "144997498.14",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "analise_vertical.custos_variaveis_pct_rob[-1]",
+      "expected": "188235783.77",
+      "actual": "188537316.89",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "analise_vertical.lucro_operacional_pct_rob[-1]",
+      "expected": "-303079869.82",
+      "actual": "-333534715.03",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "analise_vertical.margem_contribuicao_pct_rob[-1]",
+      "expected": "-188235683.77",
+      "actual": "-188537216.89",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "capital_giro_detalhado.capital_giro_proprio_rs[-1]",
+      "expected": "195235.53",
+      "actual": "195478.55",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "dre_detalhada.ebitda_lajida_rs[-1]",
+      "expected": "-660567.80",
+      "actual": "-726944.66",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "dre_detalhada.lucro_liquido_rs[-1]",
+      "expected": "-660567.80",
+      "actual": "-726944.66",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "dre_detalhada.lucro_liquido_rs[0]",
+      "expected": "-1001483.42",
+      "actual": "-994502.96",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
+      "expected": "-16189.82",
+      "actual": "-16146.26",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
+      "expected": "-10650411.57",
+      "actual": "-10650602.47",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
+      "expected": "-10650411.57",
+      "actual": "-10650602.47",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
+      "expected": "-11634068.43",
+      "actual": "-11634233.78",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "projecao_anual.lucro_liquido_rs[-1]",
+      "expected": "-660567.80",
+      "actual": "-726944.66",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "projecao_anual.necessidade_giro_rs[-1]",
+      "expected": "197162.16",
+      "actual": "197405.18",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "resumo_investimento.inv_total_empreendimento_rs",
+      "expected": "983656.86",
+      "actual": "983631.31",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "solvencia_bancaria.margem_ebitda_media_pct",
+      "expected": "-2797542969.10",
+      "actual": "-2526718761.50",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "solvencia_bancaria.margem_liquida_media_pct",
+      "expected": "-2797542969.10",
+      "actual": "-2526718761.50",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "solvencia_bancaria.media_icsd",
+      "expected": "-33.97",
+      "actual": "-33.64",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "solvencia_bancaria.media_icsd_cfads",
+      "expected": "-35.52",
+      "actual": "-35.18",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "solvencia_bancaria.politica.dscr_minimo_observado",
+      "expected": "-56.06",
+      "actual": "-56.24",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "usos_e_fontes.fontes_total_rs",
+      "expected": "1337389.64",
+      "actual": "1337364.09",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "usos_e_fontes.recursos_proprios_rs",
+      "expected": "728362.23",
+      "actual": "728336.67",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "usos_e_fontes.usos_total_rs",
+      "expected": "1337389.64",
+      "actual": "1337364.09",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "usos_fontes_split_realizado.fontes_a_realizar_rs",
+      "expected": "1337389.55",
+      "actual": "1337364.00",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0018_bovinocultura_corte",
+      "path": "usos_fontes_split_realizado.usos_a_realizar_rs",
+      "expected": "1337389.55",
+      "actual": "1337364.00",
+      "class": "material_diff",
       "gate": "financial"
     },
     {
       "case": "hypo_0019_bovinocultura_corte",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0020_bovinocultura_corte",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0021_bovinocultura_corte",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0022_bovinocultura_corte",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0023_bovinocultura_corte",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0024_bovinocultura_corte",
-      "path": "*",
-      "expected": "*",
-      "actual": null,
-      "class": "missing_field",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0025_ceramica_tijolo",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "0.00",
-      "actual": "2.00",
+      "path": "analise_vertical.custos_fixos_pct_rob[-1]",
+      "expected": "114844186.04",
+      "actual": "144997498.14",
       "class": "material_diff",
       "gate": "general"
     },
     {
-      "case": "hypo_0025_ceramica_tijolo",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "0.00",
-      "actual": "24.00",
+      "case": "hypo_0019_bovinocultura_corte",
+      "path": "analise_vertical.custos_variaveis_pct_rob[-1]",
+      "expected": "188235783.77",
+      "actual": "188537316.89",
       "class": "material_diff",
       "gate": "general"
     },
     {
-      "case": "hypo_0025_ceramica_tijolo",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Check_up BASA OK (comprometimento 0.0% ≤ teto 70.0%), porém abaixo do piso da política interna (ICSD 1.00x) — Em Análise de Risco pelo Comitê",
-      "actual": "Em Análise de Risco pelo Comitê",
-      "class": "string_mismatch",
+      "case": "hypo_0019_bovinocultura_corte",
+      "path": "analise_vertical.lucro_operacional_pct_rob[-1]",
+      "expected": "-303079869.82",
+      "actual": "-333534715.03",
+      "class": "material_diff",
       "gate": "general"
     },
     {
-      "case": "hypo_0026_ceramica_tijolo",
+      "case": "hypo_0019_bovinocultura_corte",
+      "path": "analise_vertical.margem_contribuicao_pct_rob[-1]",
+      "expected": "-188235683.77",
+      "actual": "-188537216.89",
+      "class": "material_diff",
+      "gate": "general"
+    },
+    {
+      "case": "hypo_0019_bovinocultura_corte",
+      "path": "capital_giro_detalhado.capital_giro_proprio_rs[-1]",
+      "expected": "195235.53",
+      "actual": "195478.55",
+      "class": "material_diff",
+      "gate": "financial"
+    },
+    {
+      "case": "hypo_0019_bovinocultura_corte",
       "path": "dre_detalhada.ebitda_lajida_rs[-1]",
-      "expected": "23950574.57",
-      "actual": "23950570.81",
+      "expected": "-660567.80",
+      "actual": "-726944.66",
       "class": "material_diff",
       "gate": "financial"
     },
     {
-      "case": "hypo_0026_ceramica_tijolo",
+      "case": "hypo_0019_bovinocultura_corte",
       "path": "dre_detalhada.lucro_liquido_rs[-1]",
-      "expected": "15141139.17",
-      "actual": "15141136.78",
+      "expected": "-660567.80",
+      "actual": "-726944.66",
       "class": "material_diff",
       "gate": "financial"
     },
     {
-      "case": "hypo_0026_ceramica_tijolo",
+      "case": "hypo_0019_bovinocultura_corte",
       "path": "dre_detalhada.lucro_liquido_rs[0]",
-      "expected": "19544660.92",
-      "actual": "19544657.84",
+      "expected": "-1001483.42",
+      "actual": "-994502.96",
       "class": "material_diff",
       "gate": "financial"
     },
     {
-      "case": "hypo_0026_ceramica_tijolo",
+      "case": "hypo_0019_bovinocultura_corte",
       "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
-      "expected": "391681520.87",
-      "actual": "391596563.19",
+      "expected": "-16189.82",
+      "actual": "-16146.26",
       "class": "material_diff",
       "gate": "financial"
     },
     {
-      "case": "hypo_0026_ceramica_tijolo",
+      "case": "hypo_0019_bovinocultura_corte",
       "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
-      "expected": "-243950212.36",
-      "actual": "-243950219.07",
+      "expected": "-9428754.88",
+      "actual": "-9429051.91",
       "class": "material_diff",
       "gate": "financial"
     },
     {
-      "case": "hypo_0026_ceramica_tijolo",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "4.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0026_ceramica_tijolo",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "48.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0026_ceramica_tijolo",
+      "case": "hypo_0019_bovinocultura_corte",
       "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
-      "expected": "-877075533.93",
-      "actual": "-877075549.54",
+      "expected": "-9428754.88",
+      "actual": "-9429051.91",
       "class": "material_diff",
       "gate": "financial"
     },
     {
-      "case": "hypo_0026_ceramica_tijolo",
+      "case": "hypo_0019_bovinocultura_corte",
       "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
-      "expected": "-1243995288.54",
-      "actual": "-1243995304.15",
+      "expected": "-10412411.74",
+      "actual": "-10412683.22",
       "class": "material_diff",
       "gate": "financial"
     },
     {
-      "case": "hypo_0026_ceramica_tijolo",
+      "case": "hypo_0019_bovinocultura_corte",
       "path": "projecao_anual.lucro_liquido_rs[-1]",
-      "expected": "15141139.17",
-      "actual": "15141136.78",
+      "expected": "-660567.80",
+      "actual": "-726944.66",
       "class": "material_diff",
       "gate": "financial"
-    },
-    {
-      "case": "hypo_0026_ceramica_tijolo",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.39) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0026_ceramica_tijolo",
-      "path": "usos_e_fontes.fontes_total_rs",
-      "expected": "367549212.22",
-      "actual": "367464258.94",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0026_ceramica_tijolo",
-      "path": "usos_e_fontes.recursos_proprios_rs",
-      "expected": "360208445.54",
-      "actual": "360123492.26",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0026_ceramica_tijolo",
-      "path": "usos_e_fontes.usos_total_rs",
-      "expected": "367549212.22",
-      "actual": "367464258.94",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0026_ceramica_tijolo",
-      "path": "usos_fontes_split_realizado.fontes_a_realizar_rs",
-      "expected": "366785367.18",
-      "actual": "366700413.90",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0026_ceramica_tijolo",
-      "path": "usos_fontes_split_realizado.usos_a_realizar_rs",
-      "expected": "366785367.18",
-      "actual": "366700413.90",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "dre_detalhada.ebitda_lajida_rs[-1]",
-      "expected": "23950574.57",
-      "actual": "23950570.81",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "dre_detalhada.lucro_liquido_rs[-1]",
-      "expected": "15141139.17",
-      "actual": "15141136.78",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "dre_detalhada.lucro_liquido_rs[0]",
-      "expected": "19544660.92",
-      "actual": "19544657.84",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
-      "expected": "391681520.87",
-      "actual": "391596563.19",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
-      "expected": "-243950212.36",
-      "actual": "-243950219.07",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "4.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "48.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
-      "expected": "-877075533.93",
-      "actual": "-877075549.54",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
-      "expected": "-1243995288.54",
-      "actual": "-1243995304.15",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "projecao_anual.lucro_liquido_rs[-1]",
-      "expected": "15141139.17",
-      "actual": "15141136.78",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.39) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "usos_e_fontes.fontes_total_rs",
-      "expected": "367549212.22",
-      "actual": "367464258.94",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "usos_e_fontes.recursos_proprios_rs",
-      "expected": "360208445.54",
-      "actual": "360123492.26",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "usos_e_fontes.usos_total_rs",
-      "expected": "367549212.22",
-      "actual": "367464258.94",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "usos_fontes_split_realizado.fontes_a_realizar_rs",
-      "expected": "366785367.18",
-      "actual": "366700413.90",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0027_ceramica_tijolo",
-      "path": "usos_fontes_split_realizado.usos_a_realizar_rs",
-      "expected": "366785367.18",
-      "actual": "366700413.90",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0028_ceramica_tijolo",
-      "path": "dre_detalhada.ebitda_lajida_rs[-1]",
-      "expected": "23950574.57",
-      "actual": "23950570.81",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0028_ceramica_tijolo",
-      "path": "dre_detalhada.lucro_liquido_rs[-1]",
-      "expected": "15141139.17",
-      "actual": "15141136.78",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0028_ceramica_tijolo",
-      "path": "dre_detalhada.lucro_liquido_rs[0]",
-      "expected": "19544660.92",
-      "actual": "19544657.84",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0028_ceramica_tijolo",
-      "path": "fluxo_caixa_detalhado.recebimentos_totais_fc_rs[0]",
-      "expected": "391596567.59",
-      "actual": "391596563.19",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0028_ceramica_tijolo",
-      "path": "fluxo_caixa_detalhado.saldo_caixa_acumulado_rs[-1]",
-      "expected": "-243950212.36",
-      "actual": "-243950219.07",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0028_ceramica_tijolo",
-      "path": "indicadores_viabilidade.payback_descontado_anos",
-      "expected": "INDEFINIDO",
-      "actual": "4.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0028_ceramica_tijolo",
-      "path": "indicadores_viabilidade.payback_descontado_meses",
-      "expected": "INDEFINIDO",
-      "actual": "48.00",
-      "class": "indefinido_mismatch",
-      "gate": "general"
-    },
-    {
-      "case": "hypo_0028_ceramica_tijolo",
-      "path": "indicadores_viabilidade.vp_fluxos_descontados_rs",
-      "expected": "-877075533.93",
-      "actual": "-877075549.54",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0028_ceramica_tijolo",
-      "path": "indicadores_viabilidade.vpl_liquido_12aa_rs",
-      "expected": "-1243995288.54",
-      "actual": "-1243995304.15",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0028_ceramica_tijolo",
-      "path": "projecao_anual.lucro_liquido_rs[-1]",
-      "expected": "15141139.17",
-      "actual": "15141136.78",
-      "class": "material_diff",
-      "gate": "financial"
-    },
-    {
-      "case": "hypo_0028_ceramica_tijolo",
-      "path": "solvencia_bancaria.parecer_solvencia_comite",
-      "expected": "Alta Solvência (ICSD > 1.39) — sinal positivo para a análise de crédito",
-      "actual": "Aprovado / Alta Solvência (ICSD > 1.30)",
-      "class": "string_mismatch",
-      "gate": "general"
     }
   ],
-  "diffs_total": 49690,
+  "diffs_total": 57121,
   "per_kind": {
     "preset": {
       "cases": 10,
-      "clean": 0,
-      "diffs": 10
+      "clean": 10,
+      "diffs": 0
     },
     "boundary_edge": {
       "cases": 25,
-      "clean": 0,
-      "diffs": 38
+      "clean": 25,
+      "diffs": 0
     },
     "sign_inversion": {
       "cases": 10,
-      "clean": 0,
-      "diffs": 16
+      "clean": 9,
+      "diffs": 1
     },
     "hypothesis_random": {
       "cases": 4105,
-      "clean": 0,
-      "diffs": 36956
+      "clean": 885,
+      "diffs": 42866
     },
     "jqwik_random": {
       "cases": 1000,
-      "clean": 0,
-      "diffs": 12670
+      "clean": 152,
+      "diffs": 14254
     }
   },
-  "generated_at": "2026-12-07T06:26:51+00:00",
+  "generated_at": "2026-12-29T13:56:44+00:00",
   "gate": {
     "financial_100": false,
     "general_gte_99_99": false,
@@ -1749,26 +1696,26 @@
     "window_target_days": 14,
     "cutover_ready": false,
     "reasons": [
-      "paridade financeira 53.1905% < 100% (69910 diffs)",
-      "paridade geral 50.1079% < 99.99% (46250 diffs)",
-      "janela sustentada 0d < 7d (evidência acumulada de 0 dias verdes em 10 runs)"
+      "paridade financeira 73.5949% < 100% (39436 diffs)",
+      "paridade geral 80.9223% < 99.99% (17685 diffs)",
+      "janela sustentada 0d < 7d (evidência acumulada de 0 dias verdes em 11 runs)"
     ],
     "history_span": {
-      "runs": 10,
-      "days_covered": 10,
+      "runs": 11,
+      "days_covered": 11,
       "green_days": 0,
       "first_run": "2026-11-27",
-      "last_run": "2026-12-07"
+      "last_run": "2026-12-29"
     }
   },
   "history_entry": {
-    "run_at": "2026-12-07T06:26:51+00:00",
-    "date": "2026-12-07",
-    "cases": 3705,
-    "financial_pct": "53.1905",
-    "general_pct": "50.1079",
-    "diffs_total": 49690,
+    "run_at": "2026-12-29T13:56:44+00:00",
+    "date": "2026-12-29",
+    "cases": 5150,
+    "financial_pct": "73.5949",
+    "general_pct": "80.9223",
+    "diffs_total": 57121,
     "gate_passed": false,
-    "corpus_sha256": "cc03be7a0b454322e9088c4f6f7e87f698b181fa603813ff37a15331bb214f9b"
+    "corpus_sha256": "a880f05ed133eb216eea629b266c35ac4e35c23f9a89d890235b17e4f86b274b"
   }
 }
