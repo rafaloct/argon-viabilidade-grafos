@@ -1,6 +1,7 @@
 # Fontes primárias e fila de PRs do Desenvolve TO
 
-Acesso a todas as fontes: 26/12/2026. Só entram fontes oficiais ou o artigo original.
+Acesso a todas as fontes: 26/12/2026, salvo a seção "Bases antigas ou migradas", de 29/12/2026.
+Só entram fontes oficiais ou o artigo original.
 "Não verificado" quer dizer que a página não abriu ou não trouxe a informação; não usar como prova.
 
 ## 1. Matriz de fontes
@@ -46,6 +47,66 @@ Por valor, mandioca (R$ 494,2 milhões) e abacaxi (R$ 258,8 milhões) entram na 
 
 **Como usar o NotebookLM aqui:** só para organizar perguntas sobre documentos já baixados. Toda resposta
 volta ao documento original, e é ele que se cita. Não subir dado pessoal, de cliente nem segredo.
+
+### Bases antigas ou migradas (29/12/2026)
+
+Ponto de partida: relatório do Gemini trazido pelo Rafael em 29/12/2026. Cada item foi conferido de novo na fonte.
+**[CONFIRMAR]** marca o que o relatório deixou em aberto ou o que não conseguimos ler daqui. Nada mudou no sistema.
+
+#### Três armadilhas
+
+**1. INCRA: endereços antigos fora do ar**
+- **Conferido:** `acervofundiario.incra.gov.br` e `certificacao.incra.gov.br` não existem no DNS público. O
+  [Geoportal](https://geoportal.incra.gov.br/) responde, com dados do SIGEF. O serviço de mapas dele (WFS) publica **uma** camada,
+  `geonode:sigef_geo`: sem SNCI, assentamento ou quilombola. O INCRA encerrou o Sipra em 18/08/2026 e
+  [passou os processos à PGT](https://www.gov.br/incra/pt-br/assuntos/noticias/plataforma-de-governanca-territorial-passa-a-reunir-servicos-da-reforma-agraria).
+- **Caminho seguro:** parcela certificada no SIGEF, pelo Geoportal; assentamento e processo quilombola, pela PGT. Ausência em
+  `sigef_geo` não prova falta de certificação, porque o SNCI (anterior a novembro de 2013) não está lá. Não usar arquivo de 2013.
+- **No sistema:** os assentamentos vêm da cópia do IBAMA, cujo registro mais novo é de 08/2013. A tela já avisa que a base é antiga.
+- **[CONFIRMAR]:** se e quando SNCI, assentamentos e quilombolas voltam ao WFS. O INCRA não diz que o Geoportal substitui o acervo
+  inteiro; "substituído" é leitura do relatório.
+
+**2. FUNAI: serviço de mapas instável**
+- **Conferido:** a [página da CGGEO](https://www.gov.br/funai/pt-br/atuacao/terras-indigenas/geoprocessamento-e-mapas) foi modificada em
+  16/12/2026. Dos 61 downloads dela, **54 apontam para o mesmo `geoserver.funai.gov.br`**: baixar "pela página" falha junto com ele.
+  Os outros 7 são planilhas ODS em `mapas2.funai.gov.br`. **Abrem e estão em dia:** três testadas, geradas em 29/12/2026.
+- **Caminho seguro:** as planilhas ODS, com nome, fase, município e data de cada terra. Para o contorno no mapa, esperar o serviço voltar.
+  O IBGE serve de complemento, não de troca: localidade indígena não é terra indígena.
+- **No sistema:** as terras indígenas vêm da cópia do IBAMA, com registros de 12/2018 a 04/2022. A tela já avisa que a base é antiga. Ela tem
+  11 das 12 terras do Tocantins na planilha da FUNAI: **falta Crim Patehi** (fase "Encaminhada RI"). Também não traz as 2 em estudo.
+  Trocar a fonte muda dado na tela: PR próprio, com aprovação do Rafael.
+- **[CONFIRMAR]:** o erro 503 de 29/12/2026 é do relatório. Daqui a conexão nem se completou; em 27/12 a resposta foi 403.
+
+**3. INPE: o Tocantins está em dois biomas, e as camadas têm nomes parecidos**
+
+| PRODES no Tocantins, área publicada | 2024 | 2025 |
+|---|---|---|
+| Cerrado (`prodes-cerrado-nb`) | 2.019,3 km² | 1.488,7 km² |
+| Bioma Amazônia (`prodes-amazon-nb`) | 7,2 km² | 3,5 km² |
+| Amazônia Legal (`prodes-legal-amz`) | 33,7 km² | 27,6 km² |
+| Repetido entre Cerrado e **Amazônia Legal** | **26,1 km²** | **24,2 km²** |
+| Repetido entre Cerrado e **bioma Amazônia** | 0 | 0 |
+
+- **Caminho seguro no PRODES:** somar Cerrado e **bioma** Amazônia. Somar a camada Amazônia Legal conta a mesma área duas vezes.
+- **Outra pegadinha:** no PRODES Cerrado, o campo `state` mistura `TOCANTINS` e `TO`. Filtrar só `TO` perde quase tudo.
+- **DETER:** `deter_cerrado` e `deter_amz` não se repetem no estado. De 12/2025 a 11/2026: 1.127,8 e 9,4 km², zero de sobreposição.
+- **No sistema:** só o DETER é usado, com essas duas camadas. O total na tela está certo. O PRODES não é usado.
+- **[CONFIRMAR]:** se a consulta ao WFS tem limite para baixar a base inteira.
+
+#### Fontes acrescentadas
+
+| Fonte | O que foi conferido na fonte | Limite e pendência |
+|---|---|---|
+| [FCP: SNIQPT](https://sniqpt.palmares.gov.br/) | [Lançado em 20/11/2026](https://www.gov.br/palmares/pt-br/assuntos/noticias/fundacao-cultural-palmares-lanca-sistema-nacional-de-informacoes-quilombolas-na-serra-da-barriga), aberto ao público, começando pelas comunidades quilombolas | **[CONFIRMAR]:** exportação ou API sem login e total do Tocantins |
+| [IBGE: localidades quilombolas, Censo 2022](https://geoftp.ibge.gov.br/organizacao_do_territorio/estrutura_territorial/localidades/localidades_quilombolas_2022/) | **88 localidades** e 79 comunidades declaradas no Tocantins, na tabela 1 e no arquivo do estado | **O relatório diz 80; não achamos esse número. [CONFIRMAR]** a origem. Não é certificação da FCP nem título do INCRA |
+| [IBGE: localidades indígenas, Censo 2022](https://geoftp.ibge.gov.br/organizacao_do_territorio/estrutura_territorial/localidades/localidades_indigenas_2022/) | No arquivo da errata, de 19/09/2025: **248 localidades** no Tocantins, em 269 ocorrências. O IBGE conta só a primeira ocorrência. A tabela 1, de 19/12/2024, ainda diz 240 | **O relatório diz 254; não achamos esse número. [CONFIRMAR]** a origem. Usar o arquivo da errata, não a tabela |
+| [ICMBio: unidades federais](https://www.gov.br/icmbio/pt-br/dados-icmbio/dados_geoespaciais/mapa-tematico-e-dados-geoestatisticos-das-unidades-de-conservacao-federais) | Arquivo de limites de 22/12/2026 | RPPN em camada separada **[CONFIRMAR]**. A planilha de embargos pode ter nome e CPF: não ler. O sistema usa a camada "Dez/2026" da INDE |
+| [MMA: CNUC](https://dados.mma.gov.br/dataset/unidadesdeconservacao) | `CNUC_2026_07`, publicado em 21/08/2026, Creative Commons Atribuição. Federais, estaduais e municipais | Meses atrás do ICMBio: para as federais, vale o ICMBio |
+| IBAMA: embargos | O serviço PAMGIA, que o sistema usa, tinha alteração até 24/12/2026: é mais novo que o arquivo de polígonos | **[CONFIRMAR]:** tabela diária e polígonos com metadado de 28/03/2024 são do relatório; `dadosabertos.ibama.gov.br` recusou a leitura (403). A base tem nome e CPF: só totais |
+| [BCB: SICOR, API OData](https://dadosabertos.bcb.gov.br/dataset/matrizdadoscreditorural) | Responde sem chave; atualização mensal; último mês com dado: 11/2026 | Município sem linha não teve contrato no recorte. Não é erro nem falta de dado |
+| IBGE: [PAM 5457](https://sidra.ibge.gov.br/tabela/5457) e [PPM 3939](https://sidra.ibge.gov.br/tabela/3939) | As duas vão até 2025 e descem a município | Licença exata **[CONFIRMAR]** |
+| MAPA: ZARC | Não abriu daqui em 29/12/2026 | **[CONFIRMAR]:** atualização semanal e data de 26/12/2026 são do relatório e valem para as cultivares, não para as janelas de plantio |
+| [MIDR: tipologia da PNDR](https://www.gov.br/mdr/pt-br/assuntos/desenvolvimento-regional/politica-nacional-de-desenvolvimento-regional/tipologia-referencial-da-pndr/terceira-tipologia-referencial) | [Portaria 3.934, de 30/12/2025](https://www.gov.br/mdr/pt-br/assuntos/desenvolvimento-regional/politica-nacional-de-desenvolvimento-regional/tipologia-referencial-da-pndr/DOU_PORT_3934_E_RESOLUCAO.pdf): vale desde 01/01/2026 e revoga a Portaria 34/2018. **Os 139 municípios do sistema batem com a lista oficial** | A portaria se apoia no Decreto 11.962/2024, mas textos do sistema ainda citam o Decreto 9.810/2019. Trocar a citação muda documento gerado: PR próprio |
 
 ### Não verificado
 
