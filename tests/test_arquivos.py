@@ -171,6 +171,11 @@ def test_corrida_no_manifesto_nao_perde_registro(balde, projeto):
     assert len(balde.manifesto) == 1
 
 
+def test_projeto_que_nao_se_paga_diz_o_mesmo_que_a_tela():
+    textos = {i["codigo"]: i["texto"] for i in arquivos.indicadores({"indicadores_viabilidade": {"vpl_liquido_12aa_rs": -10.5}})}
+    assert textos["payback"] == "não recupera" and textos["vpl"] == "-R$ 10,50"
+
+
 def test_qualidade():
     assert arquivos.qualidade_de([], ["f"], []) == "completo"
     assert arquivos.qualidade_de(["x"], ["f"], []) == arquivos.qualidade_de([], ["f"], ["y"]) == "parcial"
