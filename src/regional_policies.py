@@ -1,7 +1,7 @@
 """Módulo de Políticas de Desenvolvimento Regional e Incentivos Fiscais (Tocantins 2045 / PNDR / FNO).
 
 Implementa a avaliação algorítmica de:
-- Enquadramento na PNDR III (Decreto Federal nº 9.810/2019) e diretrizes FNO/BASA;
+- Enquadramento na PNDR III (Decreto Federal nº 11.962/2024; Portaria MIDR nº 3.934/2025) e diretrizes FNO/BASA;
 - Catálogo oficial das 7 leis estaduais de incentivos fiscais de ICMS do Tocantins (SICS-TO):
   1. PROINDÚSTRIA — Lei Estadual nº 1.385/2003 (Indústria: isenções + crédito presumido de 75% do ICMS apurado);
   2. Comércio via Internet / Correspondência — Lei Estadual nº 1.641/2005 (ICMS efetivo de 1% interestadual; 5 anos);
@@ -635,7 +635,7 @@ def evaluate_regional_policy_benefits(
 
     parecer_texto = (
         f"O empreendimento em {inputs.municipio}/{uf} enquadra-se na tipologia '{tipologia}' da PNDR "
-        f"(Decreto nº 9.810/2019 / PNDR III), e o FNO pode financiar {limite['texto']} ({limite['fonte']}). "
+        f"(Decreto nº 11.962/2024 / PNDR III), e o FNO pode financiar {limite['texto']} ({limite['fonte']}). "
         f"{trecho_giro}"
         f"O Fator de Localização aplicável aos encargos é {fator_localizacao:.1f} "
         f"({'município prioritário' if prioritario_fno else 'município não prioritário'}). "
