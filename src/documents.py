@@ -921,7 +921,7 @@ def _politica_regional_html(inp: Any, result: Dict[str, Any]) -> str:
     tabela = _table(
         ["Dimensão da Política Regional", "Diagnóstico e Benefício Aplicável"],
         [
-            ["Tipologia PNDR (Decreto nº 9.810/2019)", f"{pol.get('tipologia_pndr')} ({pol.get('microrregiao')})"],
+            ["Tipologia PNDR (Decreto nº 11.962/2024)", f"{pol.get('tipologia_pndr')} ({pol.get('microrregiao')})"],
             ["Prioridade Legal FNO (Art. 159 CF/88)", fno_info.get("prioridade_legal_art159")],
             ["Teto Financiável de Itens Fixos", f"{fno_info.get('teto_financiamento_texto')} ({fno_info.get('teto_financiamento_fonte')})"],
             ["Teto do Giro Associado", f"1/3 do financiamento total, nas linhas empresariais ({fno2026.FONTE_GIRO})"],
