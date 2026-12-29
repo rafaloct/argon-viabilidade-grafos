@@ -43,8 +43,9 @@ Nenhum passo ou campo foi acrescentado. As 15 incluem as garantias padrão e qua
 **Fato, aberto**
 - O regime padrão não existe na lei. Acima de R$ 180 mil de lucro, cobra 30% sobre todo o lucro, em degrau.
 - O IRPJ do último ano, de R$ 124.408,58, fica fora do VPL. Dentro do prazo, o VPL seria R$ 354.310,08.
-- O giro padrão é 30%; a política regional do próprio sistema cita teto de 25% em Palmas. **[confirmar]** o teto no
-  regulamento do FNO.
+  Corrigido (#284).
+- O giro padrão é 30% dos itens fixos, ou 22,7% do financiamento. O FNO 2026 permite até 1/3. O teto de 25% em Palmas,
+  citado pela política regional do sistema, não tem fonte.
 
 **Convenção, não erro:** o VPL desconta o investimento inteiro e usa o saldo já sem a dívida. Só do projeto, seria
 R$ 611.660,06; só do sócio, R$ 642.240,26. A tela diz isso agora.
@@ -145,8 +146,10 @@ negativo; nenhum foi alterado.
 
 | Tema | Hoje | Depois |
 |---|---|---|
-| Giro no teto de 25% em Palmas | R$ 417.339 | R$ 425.041 |
-| IRPJ do último ano dentro do prazo | R$ 417.339 | R$ 354.310 |
+| Tetos de giro da tela (25%, 35% e 50%) trocados por 1/3, a regra do FNO 2026 | sem fonte | VPL da referência não muda |
+
+Decididos em 28/12/2026, às 20:49 de Brasília: imposto do último ano dentro do VPL (#284), Presumido de serviço em 32%
+(#283) e memória de cálculo em CSV sem login (#279). As tabelas deste relatório trazem os valores de antes dessas três.
 
 **Regime tributário:** nenhum é sempre melhor, então trocar o padrão só muda o erro de lugar.
 

@@ -1,16 +1,16 @@
 # Handoff: onde o trabalho está
 
-Atualizado em 28/12/2026, 20:45 de Brasília. Quem continuar começa por aqui e atualiza este arquivo ao
+Atualizado em 28/12/2026, 22:00 de Brasília. Quem continuar começa por aqui e atualiza este arquivo ao
 fim de cada item. Sem segredo e sem dado de pessoa: o repositório é público.
 
 ## Estado
 
 | Ambiente | Commit | Observação |
 |---|---|---|
-| Produção | `a410554` ou mais novo (`main`) | Publica a cada merge, em cerca de 1 min |
-| Staging | `08077a0` (`develop`) | Mesmo código. Banco próprio desde 28/12. Publica em 25 a 40 min; envio novo cancela o anterior |
+| Produção | `d14c5f7` ou mais novo (`main`) | Publica a cada merge, em cerca de 1 min |
+| Staging | `5c070b9` ou mais novo (`develop`) | Mesmo código. Banco próprio desde 28/12. Publica em 25 a 40 min; envio novo cancela o anterior |
 
-Caso de referência, que não pode mudar sem decisão: VPL R$ 417.339,34, TIR 42,42%, financiamento
+Caso de referência, que não pode mudar sem decisão: VPL R$ 354.310,08, TIR 40,25%, financiamento
 R$ 224.900,92. Issues abertas: 18. Fila e histórico: issue #176.
 
 **Esteira do staging:** um executor só. Cada envio, em qualquer ramo, cria uma sincronização que disputa com ele.
@@ -46,7 +46,7 @@ seria a maquiagem que a auditoria mandou corrigir.
 | #269 | Juros do 1º ano pela taxa do contrato (15% ao ano) | R$ 395.663 | R$ 388.818 |
 | #270 | Modelo inteiro na conta, no aplicativo e na equipe (capim-dourado) | R$ 1.039.089 | R$ 304.155 |
 
-A referência continua em R$ 417.339,34. Tabela completa em `docs/audit/2026-12-28-auditoria-cientifica.md`. As gravações
+A referência não mudou nesses três. Tabela completa em `docs/audit/2026-12-28-auditoria-cientifica.md`. As gravações
 de paridade foram refeitas com as mesmas entradas, e cada PR diz quantas mudaram. Projeto já salvo guarda o resultado da
 época até alguém recalcular.
 
@@ -62,16 +62,38 @@ já digitado.
   o regime não foi escolhido.
 - Nenhuma conta mudou. Só a frase de solvência, que olhava a média e agora olha o pior ano.
 
-**O motor não tem, e a tela avisa:** ISS; Anexos I, III, IV e V do Simples; base de 32% do Presumido para serviço; e o
-aumento de 10% na base do Presumido acima de R$ 5 milhões por ano, que vale desde 2026. Incluir muda valor e depende de
-decisão.
+**O motor não tem, e a tela avisa:** ISS; Anexos I, III, IV e V do Simples; base menor de alguns serviços no Presumido; e
+o aumento de 10% na base do Presumido acima de R$ 5 milhões por ano, que vale desde 2026. Incluir muda valor e depende
+de decisão.
 
-### Ainda dependem do Rafael
-| Tema | Hoje | Depois |
-|---|---|---|
-| IRPJ do último ano pago dentro do prazo | R$ 417.339 | R$ 354.310 |
-| Giro no teto regional de Palmas (25% em vez de 30%) | R$ 417.339 | R$ 425.041 |
-| Memória de cálculo em CSV, sem login (#279) | não existe | pronta e testada |
+### Decisões de 28/12, às 20:49 de Brasília
+**Fundamento:** corrigir erro e aplicar regra oficial, sem maquiagem e sem esconder imposto. Especificação comercial para
+e volta para decisão.
+
+| PR | O que muda | Antes | Depois |
+|---|---|---|---|
+| #279 | Memória de cálculo em CSV, sem login | não existia | só o cálculo da tela, com marca de pré-protocolo e regime |
+| #283 | Presumido em serviço: 32% da receita (Lei nº 9.249/1995, arts. 15 e 20), modelo solar | R$ 628.446 | R$ 134.061 |
+| #284 | Imposto do último ano, que vence depois do prazo, sai do VPL (referência) | R$ 417.339 | R$ 354.310 |
+
+Prova no staging e em produção: 26 cálculos pela API (os dez modelos, quatro regimes, Serviços, prejuízo, juros e CSLL
+adiada) e o CSV baixado em três regimes. Os 628 projetos salvos não foram tocados.
+
+- **CSV:** não lê projeto salvo, não chama rota com login e não leva CPF nem CNPJ. Os números foram comparados com a tela.
+- **Presumido:** só muda o setor Serviços. Com o #284 por cima, o modelo solar fica em R$ 35.329. Confirmar com o
+  contador: base menor de alguns serviços, limites de receita e o aumento de 10%.
+- **Imposto do último ano:** sai no fechamento, no valor cheio, também quando a CSLL é adiada. Não entra no índice de
+  pagamento da dívida. No Lucro Real, o modelo de cerâmica passa de R$ 62.916 para −R$ 9.035. O modo que reproduz a
+  planilha original não mudou.
+
+### Giro associado: parado, porque a regra de 25% não existe na fonte
+- O Plano de Aplicação do FNO 2026 limita o giro associado a **1/3 do financiamento total** nas linhas empresariais, sem
+  diferença por município (itens "Limites de financiamento", como o 5.3.2.6). No custeio rural são 30%; no Amazônia Pra
+  Elas, 40%.
+- O caso de referência usa 22,7% e já cumpre a regra. Aplicar 25% levaria o VPL a cerca de R$ 362 mil sem base oficial.
+- Os 25% (alta renda) e 35% (demais) de `src/regional_policies.py` entraram em 11/2026 sem fonte. Aparecem no texto da
+  política regional e no Projeto Definitivo. O check-up usa 50%, de uma planilha do banco de 2018.
+- **Falta decidir:** trocar os três tetos por 1/3, com a fonte na tela. Não muda o VPL da referência.
 
 Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produção; autoria e termos dos desenhos
 (`docs/PROCEDENCIA_DESENHOS.md`); datas e oferta comercial dos milestones.
@@ -83,7 +105,7 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
 | P0.1 Carta × total | Não era erro de conta; o rótulo enganava. Corrigido (#264) |
 | P0.2 Juros | Dois métodos; a nota fecha a diferença. O bônus de 15% está desligado: era coincidência. Os R$ 0,08 são arredondamento |
 | P0.3 Troca de modelo | Confirmado e corrigido (#265, #270) |
-| P0.4 CSLL fora do caixa | **Refutado.** A CSLL sai do caixa no próprio ano. Ligar "CSLL no caixa" só adia o pagamento e **sobe** o VPL para R$ 449.129 |
+| P0.4 CSLL fora do caixa | **Refutado.** A CSLL sai do caixa no próprio ano. Ligar "CSLL no caixa" só adia o pagamento e **sobe** o VPL (hoje, de R$ 354.310 para R$ 365.093) |
 | P0.4 ICMS reduzido a 4,25% | **Refutado.** É texto da política regional; o cálculo usa 17% |
 | P0.4 regime da planilha | Confirmado: não é regime da lei e cobra 30% sobre todo o lucro acima de R$ 180 mil, em degrau. Deixou de ser padrão (#280) |
 | P0.4 serviço com ICMS e sem ISS | Confirmado e declarado na tela; calcular ISS é especificação nova |
@@ -91,7 +113,7 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
 | P1 solar | Rótulo corrigido para Wp (#262) |
 | P1 `?ver=fontes` negado | **Não reproduz**: `?aba=municipios&ver=fontes` abre sem login |
 | P1 FNO R$ 2,1 bi | Já saía como "Região Norte", com aviso de que a parte do Tocantins não foi publicada |
-| P1 exportação pública | Não existe: PDF e planilha exigem login da equipe. Abrir é decisão de produto |
+| P1 exportação pública | A memória de cálculo sai em CSV sem login (#279). PDF e planilha continuam com login da equipe |
 | P2 Ano 6 cortado, emendas de Palmas | Confirmados; #271 |
 
 ## Conferido e certo
@@ -110,6 +132,7 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
    pessoal.
 4. Zero digitado vira o padrão em seis campos. O aplicativo avisa; a equipe, não.
 5. Diferença Java × Python nos casos sorteados: causa não isolada.
+6. A "TIR do projeto" (sem a dívida) não desconta IRPJ nenhum, nem o dos outros anos. É anterior a esta frente.
 
 ## Como trabalhar aqui
 - `main` publica produção: merge por squash, um de cada vez. Regra em `VERSIONING.md`; esteira em `docs/ENTREGA_CI_CD.md`.
@@ -118,7 +141,7 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
 - Banco: a migration entra primeiro no staging, com prova, e depois na produção.
 
 ## Próximo passo exato
-1. Decisões da tabela acima.
+1. Decidir o teto do giro (acima).
 2. Lacuna 1: reabrir no formulário um projeto salvo.
 3. Rodar `scripts/run_strangler_harness.py` inteiro (cerca de 20 min) para renovar o relatório do Java com os valores
    novos; hoje o manifesto foi atualizado só nos casos da amostra do CI.
