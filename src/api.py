@@ -74,6 +74,7 @@ from src import (
     opportunities_feed,
     oportunidades_copia,
     plain_language,
+    pontos_mapa,
     precos_base_to as precos_base_to_lib,
     premissas,
     regimes,
@@ -158,6 +159,7 @@ app.include_router(api_agro.router)
 app.include_router(ficha_unica.router)
 app.include_router(tesouro_capag.router)
 app.include_router(fontes_oficiais.router)
+app.include_router(pontos_mapa.router)
 from src import schema_inputs  # noqa: E402
 app.include_router(schema_inputs.router)
 
