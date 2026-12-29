@@ -3344,6 +3344,32 @@
               </div>
               <div class="wiz-cond-hint" data-cond-hint="semBom" style="grid-column: 1 / -1; margin-top: 0;">Comércio e serviços não transformam matéria-prima — o coeficiente técnico não se aplica e foi ocultado.</div>
             </div>
+            <fieldset style="border: 0; padding: 0; margin: 1.25rem 0 0;">
+              <legend style="font-weight: 700; padding: 0;">Custos do ano e ritmo de venda</legend>
+              <p style="font-size: var(--text-sm); color: var(--text-muted); margin: 0.25rem 0 0.75rem;">Começa com os valores do modelo escolhido, ou os do exemplo. Troque pelos do projeto. O quadro de pessoal, se preenchido, vale no lugar da folha.</p>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label for="folhaProducao">Folha da produção, por ano (R$)</label>
+                  <input type="text" inputmode="decimal" data-numero id="folhaProducao" value="29900">
+                  <small>Soma de 13 salários, sem encargos.</small>
+                </div>
+                <div class="form-group">
+                  <label for="folhaAdm">Folha da administração, por ano (R$)</label>
+                  <input type="text" inputmode="decimal" data-numero id="folhaAdm" value="3406">
+                  <small>Soma de 13 salários, sem encargos e sem os sócios.</small>
+                </div>
+                <div class="form-group">
+                  <label for="energiaKwh">Energia por ano, na quantidade cheia (kWh)</label>
+                  <input type="text" inputmode="decimal" data-numero id="energiaKwh" value="57440">
+                </div>
+                <div class="form-group">
+                  <label for="energiaTarifa">Preço da energia (R$ por kWh, sem ICMS)</label>
+                  <input type="text" inputmode="decimal" data-numero id="energiaTarifa" value="0,05236">
+                </div>
+              </div>
+              <p style="font-size: var(--text-sm); margin: 0.75rem 0 0.4rem;"><b>Quanto da quantidade cheia é vendido em cada ano (%)</b></p>
+              <div id="ritmoCampos" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 0.6rem;"></div>
+            </fieldset>
           </div>
 
           <!-- MÓDULO 5: VENDAS PROJETADAS, PREÇOS & DEDUÇÕES FISCAIS (Etapa 4 do wizard) -->
@@ -6835,6 +6861,45 @@
       return (v || padrao) / 100.0;
     }
 
+    document.addEventListener('DOMContentLoaded', () => _preencheCustos());
+    // Folha, energia e ritmo de venda: campo, dado do motor e valor do motor quando ninguém informa.
+    const _CUSTOS = [['folhaProducao', 'folha_direta_anual_rs', 29900], ['folhaAdm', 'folha_indireta_anual_rs', 3406],
+      ['energiaKwh', 'consumo_energia_cap_plena_kwh', 57440], ['energiaTarifa', 'tarifa_energia_kwh', 0.05236]];
+    const _RITMO = [0.5, 0.6, 0.7, 0.8, 0.9, 0.9];
+    const _ritmoDoModelo = () => { const r = _doModelo.curva_ocupacao_capacidade; return Array.isArray(r) && r.length ? r : _RITMO; };
+    function _custoDoModelo(chave, padrao) {
+      const tipo = { folha_direta_anual_rs: 'MOD', folha_indireta_anual_rs: 'MOI' }[chave];
+      // Folha do quadro que veio com o modelo: 13 salários, como no motor.
+      const doQuadro = tipo ? (_doModelo.quadro_pessoal || []).filter(p => String(p.tipo).toUpperCase() === tipo)
+        .reduce((t, p) => t + (Number(p.quantidade) || 0) * (Number(p.salario_mensal) || 0) * 13, 0) : 0;
+      return doQuadro || (typeof _doModelo[chave] === 'number' ? _doModelo[chave] : padrao);
+    }
+    function _preencheCustos() {
+      for (const [id, chave, padrao] of _CUSTOS) document.getElementById(id).value = numeroNoCampo(_custoDoModelo(chave, padrao));
+      document.getElementById('ritmoCampos').innerHTML = _ritmoDoModelo().map(x => numeroNoCampo(Number((x * 100).toFixed(4)))).map((v, k) =>
+        html`<label style="font-size: var(--text-sm);">Ano ${k + 1}<input type="text" inputmode="decimal" data-numero class="ritmo-ano" value="${v}"></label>`).join('');
+    }
+    // Só vai no pedido o que a pessoa mudou: sem mudança, o cálculo é o mesmo.
+    function _custosEditados(inputs) {
+      const mudou = (el, antes) => { const v = lerNumero(el.value); return !isNaN(v) && Math.abs(v - antes) > 1e-9; };
+      for (const [id, chave, padrao] of _CUSTOS) {
+        const el = document.getElementById(id);
+        if (!mudou(el, _custoDoModelo(chave, padrao))) continue;
+        if (chave.startsWith('folha_')) {
+          // A folha digitada vale no lugar da equipe do modelo, inteira.
+          delete inputs.quadro_pessoal;
+          for (const [idF, chaveF, padraoF] of _CUSTOS.slice(0, 2)) {
+            const v = lerNumero(document.getElementById(idF).value);
+            inputs[chaveF] = isNaN(v) ? _custoDoModelo(chaveF, padraoF) : v;
+          }
+        } else inputs[chave] = lerNumero(el.value);
+      }
+      const antes = _ritmoDoModelo(), campos = Array.from(document.querySelectorAll('#ritmoCampos .ritmo-ano'));
+      if (campos.length === antes.length && campos.some((el, k) => mudou(el, Number((antes[k] * 100).toFixed(4))))) {
+        inputs.curva_ocupacao_capacidade = campos.map((el, k) => { const v = lerNumero(el.value); return isNaN(v) ? antes[k] : v / 100; });
+      }
+    }
+
     function getSimulatorInputs() {
       const inputs = {
         ..._doModelo,
@@ -6855,6 +6920,7 @@
         preco_venda_principal_kg: lerNumero(document.getElementById('precoVenda').value) || 0,
         preco_materia_prima_kg: lerNumero(document.getElementById('precoMP').value) || 0,
       };
+      _custosEditados(inputs);
 
       const pctFinEl = document.getElementById('pctFinanciamento');
       if (pctFinEl) inputs.pct_financiamento_fomento = _pctCampo(pctFinEl, 80, 'pct_financiamento_fomento');
@@ -12768,6 +12834,7 @@
       campo('regimeConsumo', (i && i.regime_consumo) || 'legado');
       delete _doModelo.regime_tributario;
       delete _doModelo.regime_consumo;
+      _preencheCustos();
     }
 
     function applyTrilhaPreset() {

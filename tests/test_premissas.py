@@ -26,7 +26,7 @@ def test_api_lista_o_que_nao_veio_no_pedido():
     assert nomes["Quanto da quantidade anual é vendido em cada ano"]["valor"] == "50%, 60%, 70%, 80%, 90%, 90%"
     assert "Embalagem" in nomes and nomes["Transporte"]["onde_mudar"] == "fixa no cálculo"
     # Informado, mesmo igual ao padrão, não é do sistema; sem campo na tela, continua à vista.
-    assert nomes["Retirada mensal dos sócios"]["origem"].startswith("enviado")
+    assert nomes["Retirada mensal dos sócios"]["origem"].startswith("informado")
     assert nomes["Energia elétrica"]["origem"] == "padrão do sistema"
     assert r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 354310.08
 
@@ -227,3 +227,22 @@ def test_juros_do_primeiro_ano_seguem_a_taxa_do_contrato(taxa, juros):
     mensal = sum(x["juros_rs"] for x in r["cronograma_mensal_divida"] if x["mes"] <= 12)
     assert mensal == pytest.approx(juros, abs=0.1)
     assert r["projecao_mensal"]["parametros"]["taxa_implantacao_mes"] == round((1 + taxa) ** (1 / 12) - 1, 5)
+
+
+def test_folha_energia_e_ritmo_tem_campo_nas_duas_telas_com_os_valores_do_motor():
+    """O valor inicial dos campos é o do motor: sem editar, o cálculo é o mesmo."""
+    from pathlib import Path
+    raiz = Path(__file__).resolve().parents[1]
+    dart = (raiz / "apps/desenvolve_to_flutter/lib/analises/insumos.dart").read_text(encoding="utf-8")
+    html = (raiz / "src/static_index.html").read_text(encoding="utf-8")
+    base = Insumos()
+    for campo, chave in (("folhaProducao", "folha_direta_anual_rs"), ("folhaAdm", "folha_indireta_anual_rs"),
+                         ("energiaKwh", "consumo_energia_cap_plena_kwh"), ("energiaTarifa", "tarifa_energia_kwh")):
+        valor = f"{getattr(base, chave):g}"
+        assert f"('{campo}', '{chave}', {valor})" in dart and f"['{campo}', '{chave}', {valor}]" in html
+        assert f"'{campo}': '{valor.replace('.', ',')}'" in dart and f'id="{campo}" value="{valor.replace(".", ",")}"' in html
+    ritmo = ", ".join(f"{x:g}" for x in base.curva_ocupacao_capacidade)
+    assert f"ritmoPadrao = <double>[{ritmo}]" in dart and f"_RITMO = [{ritmo}]" in html
+    listadas = {p["nome"]: p for p in premissas.premissas_do_modelo(base, {"tarifa_energia_kwh": 0.9})}
+    for nome in ("Folha de pagamento por ano, sem encargos", "Energia elétrica", "Quanto da quantidade anual é vendido em cada ano"):
+        assert "Custos do ano" in listadas[nome]["onde_mudar"]

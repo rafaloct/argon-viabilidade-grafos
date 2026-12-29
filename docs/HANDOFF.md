@@ -122,6 +122,10 @@ calendário do fluxo do projeto. VPL, TIR principal e índice da dívida não mu
   financiado**, 33% para MEI. O código media 30% dos itens fixos. Projeto fora do Tocantins deixou de citar regra do FNO.
 - **Confirmar com o banco:** o plano não cita micro e pequena na ressalva das linhas que não são verdes em Alta Renda.
 
+**Folha, energia e ritmo de venda na Etapa 1.** Campos em "Custos do ano e ritmo de venda", no aplicativo e no formulário
+técnico da equipe. Começam com os valores do modelo, ou os do exemplo. Só vai no pedido o que a pessoa muda: sem editar, o
+pedido e o resultado são os de antes. A lista de pessoal, se preenchida, vale no lugar da folha.
+
 Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produção; autoria e termos dos desenhos
 (`docs/PROCEDENCIA_DESENHOS.md`); datas e oferta comercial dos milestones.
 
@@ -153,8 +157,7 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
 ## Lacunas conhecidas, sem PR
 1. **Equipe não reabre no formulário um projeto salvo em outra visita.** Desenho: botão no processo; rota que devolve os
    dados e a base; o formulário envia o que estava salvo mais o que a pessoa mudou, sem perder campo que não aparece.
-2. Premissas sem campo na tela: ritmo de venda, energia, prazos, retirada dos sócios. Efeito no VPL de referência:
-   energia a R$ 0,60 por kWh, −R$ 73.470; folha em dobro, −R$ 157.455; ritmo de 40% a 80%, −R$ 149.368.
+2. Premissas ainda sem campo na tela: encargos, retirada dos sócios, insumo secundário, vendas a prazo e prazos do giro.
 3. O aviso "valores do modelo Charque" mostra nome de variável e acusa a folha como não informada quando há quadro de
    pessoal.
 4. Zero digitado vira o padrão em seis campos. O aplicativo avisa; a equipe, não.
