@@ -111,6 +111,17 @@ calendário do fluxo do projeto. VPL, TIR principal e índice da dívida não mu
 | Presumido | 52,81% | 47,01% | 54,67% | **58,14%** |
 | Simples (imposto já no DAS) | 38,64% | 38,64% | 45,74% | **49,38%** |
 
+**Percentuais sem fonte: os dois têm regra oficial, e as telas estavam erradas.**
+- **FNO, participação:** Quadro 3 do Plano de 2026, página 21. Baixa e Média Renda: 100% dos itens, 95% para grande empresa.
+  Alta Renda (só Palmas): 100% para micro e pequena; nas maiores, 80%, 75% e 60%, ou de 100% a 70% em linha verde. Antes,
+  64 municípios de Média Renda e Palmas apareciam com 80%. O erro era usar "prioritário", que muda os juros, como limite.
+- **Nenhum valor mudou.** Ao escolher o município, a equipe continua vendo 100% nos prioritários e 80% nos outros, como
+  ponto de partida editável. Preencher 100% nos 64 levaria a referência de R$ 354.310 para R$ 307.701: é escolha
+  comercial, fica para decisão. O aplicativo não preenche por município.
+- **FCO, giro:** Programação do FCO 2026, Sudeco, 14ª edição, de 23/11/2026, página 52, Tabela 26: 30% do **valor
+  financiado**, 33% para MEI. O código media 30% dos itens fixos. Projeto fora do Tocantins deixou de citar regra do FNO.
+- **Confirmar com o banco:** o plano não cita micro e pequena na ressalva das linhas que não são verdes em Alta Renda.
+
 Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produção; autoria e termos dos desenhos
 (`docs/PROCEDENCIA_DESENHOS.md`); datas e oferta comercial dos milestones.
 
@@ -148,8 +159,6 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
    pessoal.
 4. Zero digitado vira o padrão em seis campos. O aplicativo avisa; a equipe, não.
 5. Diferença Java × Python nos casos sorteados: causa não isolada.
-6. Outros percentuais sem fonte conferida: 80% de participação em Palmas (`src/regional_policies.py`), que o Quadro 3 do
-   plano abre por porte e linha; e 30% de giro no FCO (`src/api_fco.py`).
 
 ## Como trabalhar aqui
 - `main` publica produção: merge por squash, um de cada vez. Regra em `VERSIONING.md`; esteira em `docs/ENTREGA_CI_CD.md`.

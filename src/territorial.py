@@ -16,7 +16,7 @@ from typing import Optional, Union
 
 import httpx
 
-from src import db
+from src import db, fno2026
 
 
 FALLBACK_VECTORS: list[dict] = [
@@ -612,6 +612,9 @@ def _municipalities_base() -> list[dict]:
         cache["atualizado_em"] = ts_iso
     # falha de fetch com cache anterior: preserva base, fonte e timestamp já cacheados
     cache["expires_at"] = now + _MUNICIPIOS_CACHE_TTL_S
+    for m in cache["base"]:
+        # Quanto o FNO financia vem da tipologia; "prioritário" muda os juros, não este limite.
+        m["teto_fno"] = None if m.get("dados_parciais") else fno2026.participacao(m.get("tipologia_pndr"))
     return cache["base"]
 
 

@@ -97,6 +97,15 @@ BONUS_ADIMPLENCIA_FNO_PCT = 0.15
 # linhas empresariais, de infraestrutura e de MEI do Plano de Aplicação do FNO 2026.
 TETO_GIRO_FNO = (1, 3)
 
+# Quadro 3 do mesmo Plano (p. 21): quanto dos itens o FNO financia, por porte e tipologia do município.
+QUADRO3_FNO = {
+    "micro_pequeno_e_pequeno_medio": {"baixa_media_renda_florestal_cti": 100.0, "alta_renda": 100.0},
+    "medio_i": {"baixa_media_renda_florestal_cti": 100.0, "alta_renda": 90.0},
+    "medio_ii": {"baixa_media_renda_florestal_cti": 100.0, "alta_renda": 85.0},
+    "grande": {"baixa_media_renda_florestal_cti": 95.0, "alta_renda": 70.0},
+    "demais_linhas": {"pequeno_medio": 80.0, "medio_i": 75.0, "medio_ii": 60.0, "grande": 60.0},
+}
+
 # Fator de Programa (FP) da TFC por porte/finalidade — Programação Financeira
 # FNO 2026 (Tabela de fatores, Res. CMN): a taxa efetiva do contrato é a taxa
 # de referência × FP × Fator de Localização (0,9 prioritário / 1,1 demais).

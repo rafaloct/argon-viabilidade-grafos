@@ -2913,7 +2913,7 @@ class FinancialViabilityDAG:
                 "fontes_realizado_rs": mq(inp.terreno_realizado_rs, 2),
                 "fontes_a_realizar_rs": mq(fin_total + rec_terceiros_giro + aporte_proprio_total - inp.terreno_realizado_rs, 2),
             },
-            "enquadramento_e_financiadores": legal.match_financing_lines(
+            "enquadramento_e_financiadores": fno2026.linhas_com_teto_oficial(legal.match_financing_lines(
                 uf=inp.uf,
                 setor=inp.setor,
                 possui_inovacao_pdi=inp.possui_inovacao_pdi,
@@ -2931,7 +2931,7 @@ class FinancialViabilityDAG:
                 tipo_entidade_rural=inp.tipo_entidade_rural,
                 condominos_rba_rs=inp.condominos_rba_rs,
                 quadro_associados_portes=inp.quadro_associados_portes,
-            ),
+            ), inp),
             "auditoria_grafo": {
                 "modo_corrigido": inp.corrigir_bugs_planilha_legada,
                 "regime_tributario_efetivo": inp.regime_tributario,

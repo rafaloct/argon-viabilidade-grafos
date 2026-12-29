@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- FNO: quanto ele financia segue a regra oficial (Quadro 3 do Plano de 2026), por município e porte. Antes, 64 municípios de Média Renda e Palmas apareciam com 80%, sem fonte; o certo é 100% nos primeiros, e depende do porte em Palmas. No FCO, o giro é medido sobre o valor financiado, como na regra da Sudeco.
 - TIR do projeto sem a dívida: agora desconta o imposto do regime em todos os anos. Também deixou de tirar os juros que diz não considerar e de contar duas vezes o giro do primeiro ano. O VPL e a TIR principal não mudaram.
 - Giro associado: um limite só, o do Plano do FNO 2026, de 1/3 do financiamento total nas linhas empresariais, com a fonte. Antes, apareciam 25%, 35% e 50%, sem fonte. Quem passa do limite vê quanto passa e até quanto baixar o campo. Nenhum cálculo mudou.
 - O imposto do último ano, que vence depois do prazo analisado, sai do VPL e da TIR. Antes, ele era só avisado. O valor aparece no "como foi calculado", no fluxo de caixa e na planilha. O índice de pagamento da dívida não mudou.
