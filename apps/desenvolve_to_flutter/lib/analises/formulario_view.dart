@@ -385,7 +385,14 @@ class FormularioViewState extends State<FormularioView> {
       _escolha('produtoCestaBasica', 'Cesta Básica Nacional'),
       _escolha('metodoTma', 'Custo de capital (TMA)'),
       _escolha('proLaboreClassificacao', 'Classificação do pró-labore'),
-      _texto('pctGiroAssociado', 'Capital de giro associado financiado (%)'),
+      _texto(
+        'pctGiroAssociado',
+        'Capital de giro associado financiado (%)',
+        porque:
+            'a conta é sobre os itens fixos financiados. O FNO 2026 aceita giro de até '
+            '1/3 do financiamento total nas linhas empresariais: neste campo, '
+            'cerca de 50%.',
+      ),
       _texto('utilidadesAdicionais', 'Utilidades adicionais (R\$/ano)'),
     ]),
     const SizedBox(height: 10),

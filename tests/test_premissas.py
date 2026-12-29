@@ -175,13 +175,40 @@ def test_valores_apos_a_correcao_do_imposto():
     assert vpl(preco_venda_principal_kg=1.8) == -953274.33
 
 
-def test_giro_acima_do_teto_regional_e_dito():
+def test_giro_dentro_do_teto_do_fno_e_dito_com_a_fonte():
     from src import regional_policies
-    def texto(**k):
-        r, inp = _roda(**k)
-        return regional_policies.evaluate_regional_policy_benefits(inp, r)["parecer_socioeconomico_formal"]
-    assert "usa 30% de giro, acima desse teto" in texto(municipio="Palmas")
-    assert "acima desse teto" not in texto(municipio="Palmas", pct_capital_giro_associado=0.25)
+    r, inp = _roda()
+    nota = premissas.notas_do_metodo(r, inp)[1]
+    assert "R$ 51.082,89 (22,7% do financiamento)" in nota and "até 1/3 do financiamento total" in nota
+    assert "está dentro" in nota and "Plano de Aplicação do FNO 2026, Banco da Amazônia, janeiro de 2026" in nota
+    assert nota in regional_policies.evaluate_regional_policy_benefits(inp, r)["parecer_socioeconomico_formal"]
+    assert not [a for a in r["indicadores_viabilidade"]["alertas_viabilidade"] if "Giro" in a]
+
+
+def test_giro_acima_do_teto_diz_quanto_passa_e_o_que_ajustar_sem_cortar():
+    from src import fno2026
+    r, inp = _roda(pct_capital_giro_associado=0.8)
+    g = fno2026.giro_do_resultado(r, inp)
+    giro, total = r["capital_giro_detalhado"]["fco_capital_giro_associado_rs"][0], r["usos_e_fontes"]["financiamento_fomento_rs"]
+    assert giro == pytest.approx(136221.03, abs=0.01)  # 80% de 170.276,29: o cálculo não cortou
+    assert g["acima_do_teto"] and g["excede_rs"] == pytest.approx(giro - total / 3, abs=0.02)
+    assert "O cálculo não foi cortado" in g["texto"] and "de 80% para até 51%" in g["texto"]
+    assert g["alerta"] in r["indicadores_viabilidade"]["alertas_viabilidade"]
+    # O ajuste sugerido resolve, e um ponto a mais não.
+    for campo, acima in ((g["campo_max_pct"], False), (g["campo_max_pct"] + 1, True)):
+        r2, inp2 = _roda(pct_capital_giro_associado=campo / 100)
+        assert fno2026.giro_do_resultado(r2, inp2)["acima_do_teto"] is acima
+        trava = r2["checkup_basa"]["travas_por_codigo"]["capital_giro_financiamento"]
+        assert trava["status"] == ("NAO_CONFORME" if acima else "OK") and "1/3" in trava["criterio_oficial"]
+
+
+def test_teto_do_giro_nao_depende_do_municipio_e_a_linha_rural_e_ressalvada():
+    from src import fno2026
+    tetos = {fno2026.giro_do_resultado(*_roda(municipio=m))["teto_pct"] for m in ("Palmas", "Araguatins", "Gurupi")}
+    assert tetos == {33.33}
+    assert "Em linha rural a regra é outra" in fno2026.giro_do_resultado(*_roda(setor="AGROPECUARIA"))["texto"]
+    assert fno2026.giro_do_resultado(*_roda(programa_fomento="BNDES FINAME")) is None
+
 
 
 def test_garantia_padrao_nao_passa_por_informada():

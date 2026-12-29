@@ -1,7 +1,7 @@
 {
   "schema": "desenvolveto.rules/v1",
   "rule_id": "fno.programacao_financeira_2026",
-  "versao_regra": 1,
+  "versao_regra": 2,
   "titulo": "Programação Financeira FNO 2026 — faixas de porte, fatores de programa e limites de financiamento",
   "effective_from": "2026-01-01",
   "effective_to": "2027-01-01",
@@ -88,6 +88,13 @@
       "medio_ii": {"baixa_media_renda_florestal_cti": 100.0, "faixa_fronteira": 95.0, "alta_renda": 85.0},
       "grande": {"baixa_media_renda_florestal_cti": 95.0, "faixa_fronteira": 90.0, "alta_renda": 70.0},
       "demais_linhas": {"pequeno_medio": 80.0, "medio_i": 75.0, "medio_ii": 60.0, "grande": 60.0}
+    },
+    "giro_associado": {
+      "descricao": "Investimento misto — a parcela de capital de giro é limitada a 1/3 do financiamento total, em todos os portes e tipologias",
+      "teto_numerador": 1,
+      "teto_denominador": 3,
+      "itens_do_ato": ["5.3.2.6 (p. 79)", "5.3.3.6 (p. 83)", "5.3.4.7 (p. 87)", "5.4.8 (p. 93)", "5.5.3.4 (p. 97)", "5.5.4.4 (p. 99)"],
+      "fora_desta_regra": "linhas rurais: custeio associado de 30% ou 40% do financiamento total, conforme a linha; Amazônia Pra Elas: Tabela 13"
     },
     "tac_microcredito_pct": 0.03,
     "limite_meit_rs": 81000.0,

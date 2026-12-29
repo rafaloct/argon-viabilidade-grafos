@@ -23,7 +23,7 @@ def test_evaluate_regional_policy_baixa_renda():
     assert "Baixa" in res["tipologia_pndr"]
     fno = res["diretrizes_fno_basa"]
     assert fno["teto_financiamento_fixos_pct"] == 100.0
-    assert fno["teto_giro_associado_pct"] == 35.0
+    assert fno["teto_giro_associado_pct"] == 33.33
     assert fno["carencia_recomendada_meses"] == 48
     assert fno["prioritario_fno"] is True
     assert fno["fator_localizacao"] == 0.9
@@ -62,7 +62,7 @@ def test_evaluate_regional_policy_alta_renda_polo():
     assert "Alta" in res["tipologia_pndr"]
     fno = res["diretrizes_fno_basa"]
     assert fno["teto_financiamento_fixos_pct"] == 80.0
-    assert fno["teto_giro_associado_pct"] == 25.0
+    assert fno["teto_giro_associado_pct"] == 33.33  # o mesmo teto em todo município
     assert fno["prioritario_fno"] is False
     assert fno["fator_localizacao"] == 1.1
 

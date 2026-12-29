@@ -93,6 +93,10 @@ LIMITE_NP411_MEDIO_RS = 3_000_000.0
 # e a economia de juros E_t = D_t − D_t(c/ bônus) em FORMA_PAGTO).
 BONUS_ADIMPLENCIA_FNO_PCT = 0.15
 
+# Giro associado ao investimento: até 1/3 do financiamento total, sem diferença por município, nas
+# linhas empresariais, de infraestrutura e de MEI do Plano de Aplicação do FNO 2026.
+TETO_GIRO_FNO = (1, 3)
+
 # Fator de Programa (FP) da TFC por porte/finalidade — Programação Financeira
 # FNO 2026 (Tabela de fatores, Res. CMN): a taxa efetiva do contrato é a taxa
 # de referência × FP × Fator de Localização (0,9 prioritário / 1,1 demais).

@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Giro associado: um limite só, o do Plano do FNO 2026, de 1/3 do financiamento total nas linhas empresariais, com a fonte. Antes, apareciam 25%, 35% e 50%, sem fonte. Quem passa do limite vê quanto passa e até quanto baixar o campo. Nenhum cálculo mudou.
 - O imposto do último ano, que vence depois do prazo analisado, sai do VPL e da TIR. Antes, ele era só avisado. O valor aparece no "como foi calculado", no fluxo de caixa e na planilha. O índice de pagamento da dívida não mudou.
 - Regime tributário: a pessoa escolhe antes de calcular, e nem o exemplo tem um padrão. Cada regime diz para quem costuma servir, sem recomendação. O resultado, o memorial e a Carta Consulta dizem qual foi escolhido. A frase de solvência olha o pior ano, e não só a média.
 - Modelo de referência vai inteiro para o cálculo: folha, energia, prazos, imposto e juros do próprio modelo. Antes, valiam os do charque, e nove dos dez saíam de 1,5 a 5,4 vezes melhores do que são. Juros do 1º ano seguem a taxa do contrato, e ano de prejuízo não gera imposto a favor.

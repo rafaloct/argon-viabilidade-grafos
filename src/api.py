@@ -45,6 +45,7 @@ from src import (
     pncp_compras,
     pncp_detalhe,
     conab_referencias,
+    fno2026,
     fontes_oficiais,
     contextual_help,
     cost_reference,
@@ -939,6 +940,7 @@ def _com_avisos(body: EvaluateRequest, inp: MinimumViableProjectInputs, result: 
             body.inputs if isinstance(body.inputs, dict) else dataclasses.asdict(inp)),
         # O que o cálculo usou sem a pessoa informar, e como o VPL é feito.
         "transparencia": premissas.bloco(result, inp, body.inputs if isinstance(body.inputs, dict) else None),
+        "giro_fno": fno2026.giro_do_resultado(result, inp),
     }
     return result
 

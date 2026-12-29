@@ -1,6 +1,6 @@
 # Handoff: onde o trabalho está
 
-Atualizado em 28/12/2026, 22:00 de Brasília. Quem continuar começa por aqui e atualiza este arquivo ao
+Atualizado em 28/12/2026, 23:00 de Brasília. Quem continuar começa por aqui e atualiza este arquivo ao
 fim de cada item. Sem segredo e sem dado de pessoa: o repositório é público.
 
 ## Estado
@@ -86,14 +86,18 @@ adiada) e o CSV baixado em três regimes. Os 628 projetos salvos não foram toca
   pagamento da dívida. No Lucro Real, o modelo de cerâmica passa de R$ 62.916 para −R$ 9.035. O modo que reproduz a
   planilha original não mudou.
 
-### Giro associado: parado, porque a regra de 25% não existe na fonte
-- O Plano de Aplicação do FNO 2026 limita o giro associado a **1/3 do financiamento total** nas linhas empresariais, sem
-  diferença por município (itens "Limites de financiamento", como o 5.3.2.6). No custeio rural são 30%; no Amazônia Pra
-  Elas, 40%.
-- O caso de referência usa 22,7% e já cumpre a regra. Aplicar 25% levaria o VPL a cerca de R$ 362 mil sem base oficial.
-- Os 25% (alta renda) e 35% (demais) de `src/regional_policies.py` entraram em 11/2026 sem fonte. Aparecem no texto da
-  política regional e no Projeto Definitivo. O check-up usa 50%, de uma planilha do banco de 2018.
-- **Falta decidir:** trocar os três tetos por 1/3, com a fonte na tela. Não muda o VPL da referência.
+### Teto do giro associado: decidido em 28/12, às 22:16 de Brasília
+**Decisão do Rafael:** trocar os tetos sem fonte (25%, 35% e 50%) pela regra oficial, com a fonte citada.
+
+- **Regra:** giro de até **1/3 do financiamento total** nas linhas empresariais, igual em todo município. Fonte: Plano de
+  Aplicação do FNO 2026, Banco da Amazônia, janeiro de 2026, páginas 79, 83 e 87. Fica em `rules/fno/`, com o PDF
+  oficial guardado; a leitura e a frase da tela estão em `src/fno2026.py`.
+- **Onde aparece:** resultado, memorial, CSV, Carta Consulta, Projeto Definitivo, planilha, check-up, revisão de crédito e
+  política regional. O campo do giro explica o limite.
+- **Acima do limite:** diz quanto passa e até quanto baixar o campo (cerca de 51%). O cálculo não corta o giro.
+- **Nenhum valor mudou:** os 5.174 casos gravados deram o mesmo resultado. A referência usa 22,7% e segue em R$ 354.310,08.
+- **Linha rural:** o plano tem outra regra, de custeio (30% ou 40%, conforme a linha). A tela avisa e manda confirmar.
+- **Vence em 01/01/2027:** o plano é anual. Conferir o de 2027 e atualizar o cadastro; até lá vale o mesmo 1/3.
 
 Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produção; autoria e termos dos desenhos
 (`docs/PROCEDENCIA_DESENHOS.md`); datas e oferta comercial dos milestones.
@@ -133,6 +137,8 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
 4. Zero digitado vira o padrão em seis campos. O aplicativo avisa; a equipe, não.
 5. Diferença Java × Python nos casos sorteados: causa não isolada.
 6. A "TIR do projeto" (sem a dívida) não desconta IRPJ nenhum, nem o dos outros anos. É anterior a esta frente.
+7. Outros percentuais sem fonte conferida: 80% de participação em Palmas (`src/regional_policies.py`), que o Quadro 3 do
+   plano abre por porte e linha; e 30% de giro no FCO (`src/api_fco.py`).
 
 ## Como trabalhar aqui
 - `main` publica produção: merge por squash, um de cada vez. Regra em `VERSIONING.md`; esteira em `docs/ENTREGA_CI_CD.md`.
@@ -141,7 +147,7 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
 - Banco: a migration entra primeiro no staging, com prova, e depois na produção.
 
 ## Próximo passo exato
-1. Decidir o teto do giro (acima).
+1. Conferir o Plano do FNO 2027 quando sair e atualizar `rules/fno/`.
 2. Lacuna 1: reabrir no formulário um projeto salvo.
 3. Rodar `scripts/run_strangler_harness.py` inteiro (cerca de 20 min) para renovar o relatório do Java com os valores
    novos; hoje o manifesto foi atualizado só nos casos da amostra do CI.
