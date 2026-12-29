@@ -265,3 +265,15 @@ def test_projeto_todo_informado_sai_completo(balde, projeto):
 def test_painel_fala_o_nome_de_todo_campo_herdado():
     from src.engine import _TEMPLATE_SENSITIVE_FIELDS
     assert set(_TEMPLATE_SENSITIVE_FIELDS) <= set(api._NOME_DO_CAMPO) | set(api._NODE_SHORT_LABELS)
+
+
+def test_quadro_de_pessoal_conta_como_folha_informada(balde, projeto):
+    """Sem cargo administrativo, a folha administrativa continua vindo do exemplo e continua sendo falta."""
+    projeto["mvps_inputs"]["quadro_pessoal"] = [{"funcao": "Queijeiro", "quantidade": 3, "salario_mensal": 2200, "tipo": "MOD"}]
+    run = cliente.get(f"/projects/{PID}/documents?kind=definitivo&format=pdf").headers["X-Arquivo-Run-Id"]
+    _espera()
+    entrada, = balde.manifesto
+    assert "folha_direta_anual_rs" not in entrada["campos_faltantes"] and "folha_indireta_anual_rs" in entrada["campos_faltantes"]
+    pasta = f"projetos/{PID}/{run}/"
+    assert json.loads(balde.objetos[pasta + "premissas.json"])["entradas"]["folha_direta_anual_rs"] == 3 * 2200 * 13
+    assert b"folha_direta_anual_rs;85800,0" in balde.objetos[pasta + "memoria-calculo.csv"]
