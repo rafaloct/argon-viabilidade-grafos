@@ -379,6 +379,9 @@ void main() {
   ) async {
     await _abrir(t);
     await t.enterText(_campo('Como se chama o projeto ou a empresa?'), 'Teste');
+    // Em foco, o campo puxa a página de volta e o botão sai da tela.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await t.pumpAndSettle();
     await _tocar(t, find.text('139 Municípios'));
     // As gravações não têm o Radar: a tela diz isso e a volta funciona.
     expect(find.text('O Radar não respondeu.'), findsOneWidget);

@@ -256,8 +256,8 @@ class FormularioViewState extends State<FormularioView> {
               'capacidade',
               'Quanto consegue vender por ano? (kg ou unidades)',
               porque:
-                  'é a quantidade cheia. A conta começa vendendo 50% dela no '
-                  '1º ano e chega a 90% no 5º.',
+                  'é a quantidade cheia. Quanto dela é vendido em cada ano está '
+                  'em custos do ano e ritmo de venda, logo abaixo.',
             ),
             _texto(
               'precoVenda',
@@ -299,6 +299,53 @@ class FormularioViewState extends State<FormularioView> {
               },
             ),
           ],
+          _secao('Custos do ano e ritmo de venda'),
+          Text(
+            'Começa com os valores do modelo escolhido, ou os do exemplo. '
+            'Troque pelos seus.',
+            style: sans(15, cor: Cerrado.textoSuave, altura: 1.4),
+          ),
+          const SizedBox(height: 12),
+          grade([
+            _texto(
+              'folhaProducao',
+              'Folha da produção, por ano (R\$)',
+              porque: _f.pessoal.isEmpty
+                  ? 'soma de 13 salários, sem encargos. O cálculo põe os '
+                        'encargos por cima.'
+                  : 'a lista de pessoal dos ajustes técnicos vale no lugar '
+                        'deste valor.',
+            ),
+            _texto(
+              'folhaAdm',
+              'Folha da administração, por ano (R\$)',
+              porque: 'soma de 13 salários, sem encargos e sem os sócios.',
+            ),
+            _texto(
+              'energiaKwh',
+              'Energia por ano, na quantidade cheia (kWh)',
+              porque: 'em cada ano, o gasto acompanha o ritmo de venda.',
+            ),
+            _texto(
+              'energiaTarifa',
+              'Preço da energia (R\$ por kWh, sem ICMS)',
+              porque: 'está na conta de luz. O cálculo soma o ICMS.',
+            ),
+          ]),
+          const SizedBox(height: 16),
+          Text(
+            'Quanto da quantidade cheia é vendido em cada ano (%)',
+            style: sans(15, cor: Cerrado.texto, peso: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (var k = 1; k <= 6; k++)
+                SizedBox(width: 104, child: _texto('ritmo$k', 'Ano $k')),
+            ],
+          ),
           _secao('Investimento e financiamento'),
           grade([
             _texto(

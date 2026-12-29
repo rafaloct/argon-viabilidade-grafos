@@ -206,3 +206,30 @@ def test_imposto_do_ultimo_ano_sai_do_vpl_e_nao_do_icsd():
     # Prejuízo não gera imposto a vencer.
     ruim = FinancialViabilityDAG(MinimumViableProjectInputs(preco_venda_principal_kg=1.8)).evaluate()
     assert ruim["fluxo_caixa_detalhado"]["imposto_a_vencer_rs"] == [0.0] * 6
+
+
+@pytest.mark.parametrize("regime,esperado", [
+    ("legado", 51.19), ("lucro_real", 57.71), ("lucro_presumido", 58.14), ("simples_anexo_ii", 49.38)])
+def test_tir_do_projeto_sem_a_divida_desconta_o_imposto_do_regime(regime, esperado):
+    """Antes: ignorava o IRPJ, tirava os juros da dívida e contava duas vezes o giro do 1º ano."""
+    r = FinancialViabilityDAG(MinimumViableProjectInputs(regime_tributario=regime)).evaluate(include_stress=False)
+    assert r["indicadores_viabilidade"]["tir_projeto_fcff_pct"] == esperado
+    dre, fc = r["dre_detalhada"], r["fluxo_caixa_detalhado"]
+    juros = [a["juros_fno_rs"] for a in r["cronograma_divida"]]
+    lucro = [ll + ir + cs + j for ll, ir, cs, j in zip(
+        dre["lucro_liquido_rs"], dre["irpj_rs"], dre["csll_rs"], juros)]
+    if regime == "legado":  # refeito por fora, com a regra escrita aqui
+        csll = [max(0, x) * 0.0909 for x in lucro]
+        irpj = [(x - c) * (0.30 if x - c > 179999.99 else 0.25) for x, c in zip(lucro, csll)]
+        dep, giro = fc["depreciacao_fc_rs"], fc["var_cap_giro_aplicacao_fc_rs"]
+        caixa = [lucro[t] + dep[t] - csll[t] - (irpj[t - 1] if t else 0) - (giro[t] if t else 0) for t in range(6)]
+        caixa[-1] -= irpj[-1]
+        inv = r["resumo_investimento"]["inv_total_empreendimento_rs"]
+        assert sum(c / (1 + esperado / 100) ** (t + 1) for t, c in enumerate(caixa)) == pytest.approx(inv, rel=2e-4)
+
+
+def test_tir_do_projeto_sem_a_divida_nao_depende_dos_juros():
+    def tir(**k):
+        return FinancialViabilityDAG(MinimumViableProjectInputs(regime_tributario="lucro_real", **k)).evaluate(
+            include_stress=False)["indicadores_viabilidade"]["tir_projeto_fcff_pct"]
+    assert tir(taxa_juros_anual_pos_carencia=0.05) == tir(taxa_juros_anual_pos_carencia=0.15) == 57.71

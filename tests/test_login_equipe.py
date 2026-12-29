@@ -270,7 +270,7 @@ def test_abertura_nao_troca_o_percentual_ja_digitado():
         const document = {getElementById: id => id === 'pctFinanciamento' ? campo : id === 'trilhaMunicipio' ? {value: 'Palmas'} : caixa};
         const html = () => '', rawHtml = x => x; let trilhaMunProfile, _doModelo = {};
         const fetch = async () => ({ok: true}), parseJsonResponse = async () => ({municipio: {prioritario_fno: false}, oportunidades: []});
-        """.replace("VALOR", json.dumps(valor)) + _funcao("onTrilhaMunicipioChange")
+        """.replace("VALOR", json.dumps(valor)) + _funcao("_tetoFno") + _funcao("onTrilhaMunicipioChange")
                         + f"onTrilhaMunicipioChange({json.dumps(abertura)}).then(() => console.log(JSON.stringify(campo.value)));")
     assert pct("100", True) == "100"
     # Trocar o município depois continua aplicando o teto dele.

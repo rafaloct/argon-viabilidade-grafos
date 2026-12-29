@@ -1,6 +1,9 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- Etapa 1: folha, energia e ritmo de venda têm campo. Começam com os valores do modelo escolhido, ou os do exemplo; sem editar, o resultado é o mesmo de antes.
+- FNO: quanto ele financia segue a regra oficial (Quadro 3 do Plano de 2026), por município e porte. Antes, 64 municípios de Média Renda e Palmas apareciam com 80%, sem fonte; o certo é 100% nos primeiros, e depende do porte em Palmas. No FCO, o giro é medido sobre o valor financiado, como na regra da Sudeco.
+- TIR do projeto sem a dívida: agora desconta o imposto do regime em todos os anos. Também deixou de tirar os juros que diz não considerar e de contar duas vezes o giro do primeiro ano. O VPL e a TIR principal não mudaram.
 - Giro associado: um limite só, o do Plano do FNO 2026, de 1/3 do financiamento total nas linhas empresariais, com a fonte. Antes, apareciam 25%, 35% e 50%, sem fonte. Quem passa do limite vê quanto passa e até quanto baixar o campo. Nenhum cálculo mudou.
 - O imposto do último ano, que vence depois do prazo analisado, sai do VPL e da TIR. Antes, ele era só avisado. O valor aparece no "como foi calculado", no fluxo de caixa e na planilha. O índice de pagamento da dívida não mudou.
 - Regime tributário: a pessoa escolhe antes de calcular, e nem o exemplo tem um padrão. Cada regime diz para quem costuma servir, sem recomendação. O resultado, o memorial e a Carta Consulta dizem qual foi escolhido. A frase de solvência olha o pior ano, e não só a média.

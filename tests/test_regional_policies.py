@@ -61,7 +61,9 @@ def test_evaluate_regional_policy_alta_renda_polo():
     assert res["municipio"] == "Palmas"
     assert "Alta" in res["tipologia_pndr"]
     fno = res["diretrizes_fno_basa"]
-    assert fno["teto_financiamento_fixos_pct"] == 80.0
+    # Quadro 3 do Plano do FNO 2026: em Alta Renda, depende do porte. Antes, 80% fixo e sem fonte.
+    assert fno["teto_financiamento_fixos_pct"] == 100.0
+    assert "micro e pequena" in fno["teto_financiamento_texto"] and "Quadro 3" in fno["teto_financiamento_fonte"]
     assert fno["teto_giro_associado_pct"] == 33.33  # o mesmo teto em todo município
     assert fno["prioritario_fno"] is False
     assert fno["fator_localizacao"] == 1.1
@@ -309,3 +311,41 @@ def test_bovino_nao_dispara_falso_positivo_ovino_lei_1695():
     assert codigos == ["PROINDUSTRIA"]
     assert res["programa_principal"] == "PROINDÚSTRIA"
     assert res["aliquota_efetiva_recomendada_pct"] == 4.25
+
+
+def test_participacao_do_fno_segue_o_quadro_3():
+    from src import fno2026
+    p = fno2026.participacao
+    for porte in ("MINI_MICRO", "PEQUENO", "PEQUENO_MEDIO", "MEDIO_I", "MEDIO_II"):
+        assert p("Média Renda e Alto Dinamismo", porte)["pct"] == 100.0
+    assert p("Baixa Renda", "GRANDE")["pct"] == 95.0
+    alta = {k: (p("Alta Renda", k)["pct"], p("Alta Renda", k)["pct_linha_verde"]) for k in fno2026._QUADRO3}
+    assert alta == {"MINI_MICRO": (100, 100), "PEQUENO": (100, 100), "PEQUENO_MEDIO": (80, 100), "MEDIO_I": (75, 90),
+                    "MEDIO_II": (60, 85), "GRANDE": (60, 70)}
+    assert p("Alta Renda", "GRANDE", "INOVACAO_CTI")["pct"] == 95.0
+    assert p(None) is None
+
+
+def test_limite_do_municipio_nao_depende_de_ser_prioritario():
+    """Prioritário muda os juros. Antes, 64 municípios de Média Renda apareciam com 80%."""
+    from src import territorial
+    base = [m for m in territorial.get_municipalities() if not m.get("dados_parciais")]
+    assert {m["teto_fno"]["curto"] for m in base if m["nome"] != "Palmas"} == {"100%"}
+    assert next(m for m in base if m["nome"] == "Gurupi")["prioritario_fno"] is False
+    assert next(m for m in base if m["nome"] == "Palmas")["teto_fno"]["curto"] == "60% a 100%"
+
+
+def test_giro_no_fco_e_30_por_cento_do_valor_financiado():
+    from src import fno2026
+    from src.engine import FinancialViabilityDAG
+    def giro(**k):
+        i = MinimumViableProjectInputs(uf="GO", **k)
+        return fno2026.giro_do_resultado(FinancialViabilityDAG(i).evaluate(include_stress=False), i)
+    ok, alto = giro(), giro(pct_capital_giro_associado=0.6)
+    assert ok["teto_pct"] == 30.0 and not ok["acima_do_teto"] and "Tabela 26" in ok["texto"] and "FNO" not in ok["texto"]
+    assert alto["acima_do_teto"] and "FCO 2026, de 30% do financiamento" in alto["alerta"]
+    assert not giro(pct_capital_giro_associado=alto["campo_max_pct"] / 100)["acima_do_teto"]
+    r = FinancialViabilityDAG(MinimumViableProjectInputs(uf="GO")).evaluate(include_stress=False)
+    assert "30% do valor financiado (FCO" in r["checkup_basa"]["travas_por_codigo"]["capital_giro_financiamento"]["criterio_oficial"]
+    i = MinimumViableProjectInputs(uf="BA")
+    assert fno2026.giro_do_resultado(FinancialViabilityDAG(i).evaluate(include_stress=False), i) is None

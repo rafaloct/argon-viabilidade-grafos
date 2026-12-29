@@ -102,6 +102,16 @@ class Formulario {
     'obras': '134221,86',
     'moveis': '8064',
     'terrenoRealizado': '18000',
+    'folhaProducao': '29900',
+    'folhaAdm': '3406',
+    'energiaKwh': '57440',
+    'energiaTarifa': '0,05236',
+    'ritmo1': '50',
+    'ritmo2': '60',
+    'ritmo3': '70',
+    'ritmo4': '80',
+    'ritmo5': '90',
+    'ritmo6': '90',
     'pctFinanciamento': '80',
     'taxaJuros': '8',
     'pctGiroAssociado': '30',
@@ -132,6 +142,82 @@ class Formulario {
   /// O que o modelo informa e o formulário não mostra: folha, energia, prazos,
   /// imposto. Sem isto, valiam os números do charque para qualquer produto.
   final Map<String, dynamic> doModelo = {};
+
+  /// Folha, energia e ritmo de venda: campo da Etapa 1, dado do motor e valor
+  /// do motor quando ninguém informa (o do charque).
+  static const custosDoAno = <(String, String, double)>[
+    ('folhaProducao', 'folha_direta_anual_rs', 29900),
+    ('folhaAdm', 'folha_indireta_anual_rs', 3406),
+    ('energiaKwh', 'consumo_energia_cap_plena_kwh', 57440),
+    ('energiaTarifa', 'tarifa_energia_kwh', 0.05236),
+  ];
+  static const ritmoPadrao = <double>[0.5, 0.6, 0.7, 0.8, 0.9, 0.9];
+
+  List<double> get _ritmoDoModelo {
+    final r = lista(doModelo['curva_ocupacao_capacidade']);
+    return r.length == ritmoPadrao.length
+        ? [for (final x in r) numero(x) ?? 0]
+        : ritmoPadrao;
+  }
+
+  /// Folha do quadro que veio com o modelo: 13 salários, como no motor.
+  double? _folhaDoQuadro(String tipo) {
+    final total = lista(doModelo['quadro_pessoal'])
+        .map(mapa)
+        .where((p) => texto(p['tipo']).toUpperCase() == tipo)
+        .fold(
+          0.0,
+          (t, p) =>
+              t +
+              (numero(p['quantidade']) ?? 0) *
+                  (numero(p['salario_mensal']) ?? 0) *
+                  13,
+        );
+    return total > 0 ? total : null;
+  }
+
+  double _custoDoModelo(String chave, double padrao) =>
+      switch (chave) {
+        'folha_direta_anual_rs' => _folhaDoQuadro('MOD'),
+        'folha_indireta_anual_rs' => _folhaDoQuadro('MOI'),
+        _ => null,
+      } ??
+      numero(doModelo[chave]) ??
+      padrao;
+
+  bool _mudou(String id, double doModelo) {
+    final v = lerNumero(this[id]);
+    return v != null && (v - doModelo).abs() > 1e-9;
+  }
+
+  /// Só vai no pedido o que a pessoa mudou: sem mudança, o cálculo é o mesmo.
+  void _custosEditados(Map<String, dynamic> i) {
+    for (final (id, chave, padrao) in custosDoAno) {
+      if (!_mudou(id, _custoDoModelo(chave, padrao))) continue;
+      if (chave.startsWith('folha_')) {
+        // A folha digitada vale no lugar da equipe do modelo, inteira.
+        i.remove('quadro_pessoal');
+        for (final (idF, chaveF, _) in custosDoAno.take(2)) {
+          i[chaveF] = lerNumero(this[idF]) ?? 0;
+        }
+      } else {
+        i[chave] = lerNumero(this[id]);
+      }
+    }
+    final ritmo = _ritmoDoModelo;
+    if ([
+      for (var k = 0; k < ritmo.length; k++)
+        _mudou(
+          'ritmo${k + 1}',
+          double.parse((ritmo[k] * 100).toStringAsFixed(4)),
+        ),
+    ].contains(true)) {
+      i['curva_ocupacao_capacidade'] = [
+        for (var k = 0; k < ritmo.length; k++)
+          (lerNumero(this['ritmo${k + 1}']) ?? 0) / 100,
+      ];
+    }
+  }
 
   String operator [](String id) => campos[id] ?? '';
   void operator []=(String id, String valor) => campos[id] = valor;
@@ -199,6 +285,8 @@ class Formulario {
         'aliquota_pis_cofins_vendas',
       ),
     };
+
+    _custosEditados(i);
 
     // Opcionais: só viajam quando diferem do padrão do motor.
     void seDiferente(String id, String padrao, String chave) {
@@ -297,7 +385,7 @@ class Formulario {
     if (this['produtoPrincipal'].trim().isEmpty) {
       return 'Informe o que você produz.';
     }
-    for (final (id, nome) in const [
+    for (final (id, nome) in [
       ('capacidade', 'a quantidade vendida por ano'),
       ('precoVenda', 'o preço de venda'),
       ('precoMP', 'o custo da matéria-prima'),
@@ -307,6 +395,11 @@ class Formulario {
       ('maquinas', 'o custo das máquinas'),
       ('moveis', 'o custo dos móveis'),
       ('terrenoRealizado', 'o valor do terreno'),
+      ('folhaProducao', 'a folha da produção'),
+      ('folhaAdm', 'a folha da administração'),
+      ('energiaKwh', 'o consumo de energia'),
+      ('energiaTarifa', 'o preço da energia'),
+      for (var k = 1; k <= 6; k++) ('ritmo$k', 'o ritmo de venda do ano $k'),
       ('pctFinanciamento', 'o percentual financiado'),
       ('taxaJuros', 'os juros'),
       ('pctGiroAssociado', 'o giro associado'),
@@ -318,6 +411,20 @@ class Formulario {
       final v = lerNumero(t);
       if (v == null) return 'Confira $nome: "$t" não é um número.';
       if (v < 0) return 'Confira $nome: o valor não pode ser negativo.';
+    }
+    for (final id in [
+      for (final c in custosDoAno) c.$1,
+      for (var k = 1; k <= 6; k++) 'ritmo$k',
+    ]) {
+      if (this[id].trim().isEmpty) {
+        return 'Preencha a folha, a energia e o ritmo de venda. Se não há '
+            'gasto, digite 0.';
+      }
+    }
+    for (var k = 1; k <= 6; k++) {
+      if ((lerNumero(this['ritmo$k']) ?? 0) > 100) {
+        return 'O ritmo de venda do ano $k passa de 100%.';
+      }
     }
     if (_n('capacidade') <= 0) {
       return 'Informe a quantidade vendida por ano (maior que zero).';
@@ -404,6 +511,12 @@ class Formulario {
     v('maquinas', 'maquinas_equipamentos_total_rs');
     v('moveis', 'moveis_utensilios_total_rs');
     v('terrenoRealizado', 'terreno_realizado_rs');
+    for (final (id, chave, padrao) in custosDoAno) {
+      this[id] = cru(_custoDoModelo(chave, padrao));
+    }
+    for (final (k, x) in _ritmoDoModelo.indexed) {
+      this['ritmo${k + 1}'] = cru(double.parse((x * 100).toStringAsFixed(4)));
+    }
     this['subprodutoNome'] = texto(i['subproduto_nome']);
     this['precoVendaSubproduto'] = this['subprodutoNome'].isEmpty
         ? '0'

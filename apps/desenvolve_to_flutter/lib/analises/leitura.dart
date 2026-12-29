@@ -375,7 +375,7 @@ List<Bloco> _politicaRegional(Map<String, dynamic> p) {
       [
         'Tipologia PNDR: ${texto(p['tipologia_pndr'])} '
             '(${texto(p['microrregiao'])})',
-        'Teto FNO: até ${cru(fno['teto_financiamento_fixos_pct'])}% dos fixos',
+        'O FNO financia ${texto(fno['teto_financiamento_texto'], 'conforme o porte')}',
         'Bônus de adimplência: ${cru(fno['taxa_nominal_anual_pct'])}% → '
             '${cru(fno['taxa_com_bonus_adimplencia_pct'])}% a.a.',
         programas.isEmpty
@@ -782,7 +782,7 @@ List<Bloco> retornoAvancado(Map<String, dynamic> r) {
         Cartao(
           'TIR do Projeto — desalavancada (FCFF)',
           pct(ind['tir_projeto_fcff_pct']),
-          'retorno do empreendimento antes do serviço da dívida',
+          'retorno do empreendimento sem a dívida, já com o imposto',
           Tom.info,
         ),
         Cartao(

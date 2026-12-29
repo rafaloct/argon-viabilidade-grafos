@@ -1395,18 +1395,14 @@ class _RadarPageState extends State<RadarPage> {
             ),
             ColunaRadar<Map<String, dynamic>>(
               'FNO até',
-              (m) => m['dados_parciais'] == true
-                  ? '—'
-                  : m['prioritario_fno'] == true
-                  ? '100%'
-                  : '80%',
+              (m) => m['dados_parciais'] == true ? '—' : fnoCurto(m),
               peso: 2,
               direita: true,
               ordem: (m) => m['dados_parciais'] == true
                   ? null
-                  : m['prioritario_fno'] == true
+                  : fnoCurto(m) == '100%'
                   ? 100
-                  : 80,
+                  : 60,
             ),
             if (_capag case final c?)
               ColunaRadar<Map<String, dynamic>>(
@@ -1951,11 +1947,7 @@ class _RadarPageState extends State<RadarPage> {
               ('Região', texto(m['regiao'], 'Não informada')),
               (
                 'FNO financia até',
-                parcial
-                    ? 'Não auditado'
-                    : m['prioritario_fno'] == true
-                    ? '100% dos itens'
-                    : '80% dos itens',
+                parcial ? 'Não auditado' : '${fnoCurto(m)} dos itens',
               ),
               (
                 'PNDR',

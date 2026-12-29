@@ -529,17 +529,17 @@ def evaluate_regional_policy_benefits(
     is_alta_renda = "Alta" in tipologia
 
     # 1. Parâmetros Oficiais de Financiamento FNO (PNDR III + Plano de Aplicação)
-    #    Limite de participação: até 100% dos itens financiáveis para municípios
-    #    de baixa e média renda (e faixa de fronteira); até 80% para alta renda.
+    #    Limite de participação: Quadro 3 do Plano, por porte e tipologia (fno2026.participacao).
     #    Fator de Localização 0,9 (prioritários: baixa renda em qualquer
     #    dinamismo, ou média renda e baixo/médio dinamismo) ou 1,1 (demais),
     #    multiplicando os encargos da operação.
+    enq = (evaluated_result or {}).get("enquadramento_e_financiadores") or {}
+    limite = fno2026.participacao(tipologia, enq.get("porte_fno_codigo"), inputs.setor) or fno2026.participacao("Média Renda")
+    teto_fixos_pct = limite["pct"]
     prioritario_fno = bool(mun_profile.get("prioritario_fno", True))
     if is_alta_renda:
-        teto_fixos_pct = 80.0
         carencia_recomendada_meses = 24
     else:  # baixa ou média renda — mesmo teto oficial de participação
-        teto_fixos_pct = 100.0
         carencia_recomendada_meses = 48 if is_baixa_renda else 36
     if prioritario_fno:
         fator_localizacao = 0.9
@@ -635,8 +635,7 @@ def evaluate_regional_policy_benefits(
 
     parecer_texto = (
         f"O empreendimento em {inputs.municipio}/{uf} enquadra-se na tipologia '{tipologia}' da PNDR "
-        f"(Decreto nº 9.810/2019 / PNDR III), conferindo elegibilidade a teto de financiamento de até {teto_fixos_pct:.0f}% "
-        f"das inversões fixas pelo FNO. "
+        f"(Decreto nº 9.810/2019 / PNDR III), e o FNO pode financiar {limite['texto']} ({limite['fonte']}). "
         f"{trecho_giro}"
         f"O Fator de Localização aplicável aos encargos é {fator_localizacao:.1f} "
         f"({'município prioritário' if prioritario_fno else 'município não prioritário'}). "
@@ -655,6 +654,8 @@ def evaluate_regional_policy_benefits(
             "prioritario_fno": prioritario_fno,
             "fator_localizacao": fator_localizacao,
             "teto_financiamento_fixos_pct": teto_fixos_pct,
+            "teto_financiamento_texto": limite["texto"],
+            "teto_financiamento_fonte": limite["fonte"],
             "teto_giro_associado_pct": round(fno2026.teto_giro() * 100.0, 2),
             "teto_giro_associado_base": "financiamento total, nas linhas empresariais",
             "teto_giro_associado_fonte": fno2026.FONTE_GIRO,

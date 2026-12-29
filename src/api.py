@@ -1130,6 +1130,58 @@ def _mudancas(antes: Dict[str, Any], depois: Dict[str, Any]) -> List[Dict[str, A
     ]
 
 
+@app.get("/projects")
+def projetos_salvos(
+    busca: str = Query("", max_length=80), limite: int = Query(20, ge=1, le=100),
+    ctx: auth.AuthCtx = Depends(auth.require_role("leitor")),
+) -> dict:
+    """Projetos salvos que a pessoa pode abrir, do mais novo para o mais antigo.
+
+    A leitura usa a sessão dela: quem decide o que aparece é a policy
+    ``projects_le_por_acesso`` (migration 021), a mesma da posse por projeto.
+    """
+    filtro = {"select": "id,razao_social,municipio,updated_at,vpl:calculated_kpis->indicadores_viabilidade->vpl_liquido_12aa_rs",
+              "order": "updated_at.desc", "limit": str(limite)}
+    nome = re.sub(r"[^\w\s.&-]", " ", busca).strip()
+    if nome:
+        filtro["razao_social"] = f"ilike.*{nome}*"
+    try:
+        linhas = ctx.client.select("projects", filtro)
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    return {"projetos": [{"project_id": x["id"], "razao_social": x.get("razao_social"), "municipio": x.get("municipio"),
+                          "atualizado_em": x.get("updated_at"), "vpl_rs": x.get("vpl")} for x in linhas]}
+
+
+@app.get("/projects/{project_id}/formulario")
+def projeto_no_formulario(
+    project_id: str, ctx: auth.AuthCtx = Depends(auth.require_project("leitor")),
+) -> dict:
+    """Dados e resultado guardados, para reabrir no formulário. Não recalcula nem grava nada."""
+    client = db.get_service_role_client()
+    if client is None:
+        raise HTTPException(status_code=503, detail=_PERSIST_503)
+    try:
+        linhas = client.select("projects", {
+            "id": f"eq.{project_id}", "select": "razao_social,updated_at,mvps_inputs,calculated_kpis"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=502, detail=f"Falha ao consultar o Supabase: {exc}")
+    if not linhas:
+        raise HTTPException(status_code=404, detail="Projeto não encontrado.")
+    guardado, resultado = linhas[0].get("mvps_inputs") or {}, linhas[0].get("calculated_kpis") or {}
+    return {
+        "project_id": project_id,
+        "razao_social": linhas[0].get("razao_social"),
+        "atualizado_em": linhas[0].get("updated_at"),
+        "base": _digital(guardado),
+        "inputs": {c: v for c, v in guardado.items() if c in _INPUT_FIELDS | _PASSTHROUGH_INPUT_KEYS},
+        # Sem a escolha registrada, o regime guardado era um padrão que ninguém viu.
+        "regime_escolhido": bool((resultado.get("regime_tributario") or {}).get("escolhido")),
+        "resultado": resultado if resultado.get("indicadores_viabilidade") else None,
+        "pode_atualizar": _atualizar_projeto_ligado() and auth.ROLE_LEVEL.get(ctx.papel, 0) >= auth.ROLE_LEVEL["operador"],
+    }
+
+
 @app.get("/projects/{project_id}/versoes")
 def versoes_do_projeto(
     project_id: str, ctx: auth.AuthCtx = Depends(auth.require_project("leitor")),

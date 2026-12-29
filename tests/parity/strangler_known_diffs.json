@@ -241043,6 +241043,12 @@
     "expected": "-3.32",
     "gate": "general"
    },
+   "indicadores_viabilidade.tir_projeto_fcff_pct": {
+    "actual": "-19.36",
+    "class": "tie_drift",
+    "expected": "-19.35",
+    "gate": "general"
+   },
    "indicadores_viabilidade.vp_fluxos_descontados_rs": {
     "actual": "297988597.24",
     "class": "material_diff",

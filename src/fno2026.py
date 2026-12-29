@@ -263,21 +263,25 @@ def teto_giro(on_date=None, rules_dir=None) -> float:
     return _p("teto_numerador", legal.TETO_GIRO_FNO[0]) / _p("teto_denominador", legal.TETO_GIRO_FNO[1])
 
 
-def giro_no_financiamento(giro: float, total: float, pct_campo: float) -> Optional[Dict[str, Any]]:
-    """Quanto do financiamento é giro, contra o teto do FNO. Só informa: não corta o giro do cálculo.
+def giro_no_financiamento(giro: float, total: float, pct_campo: float, fundo: str = "FNO") -> Optional[Dict[str, Any]]:
+    """Quanto do financiamento é giro, contra o teto do fundo. Só informa: não corta o giro do cálculo.
 
     ``pct_campo`` é o que a pessoa digita, sobre os itens fixos financiados. O máximo do campo sai da
     mesma conta: baixar o giro também baixa o financiamento total.
     """
     if not total or total <= 0.01:
         return None
-    teto, parte = teto_giro(), giro / total
+    fno = fundo == "FNO"
+    teto, parte = teto_giro() if fno else TETO_GIRO_FCO, giro / total
+    limite = "de 1/3 do financiamento total" if fno else "de 30% do financiamento"
+    fonte = FONTE_GIRO if fno else FONTE_GIRO_FCO
     acima = parte > teto + 1e-6
     saida = {"giro_rs": round(giro, 2), "financiamento_rs": round(total, 2), "giro_pct": round(parte * 100, 2),
              "teto_pct": round(teto * 100, 2), "acima_do_teto": acima, "excede_rs": 0.0, "campo_max_pct": None,
-             "fonte": FONTE_GIRO}
-    frase = (f"O giro associado é de {_rs(giro)} ({_n(parte * 100, 1)}% do financiamento). O FNO aceita até 1/3 do "
-             "financiamento total nas linhas empresariais")
+             "fonte": fonte, "fundo": fundo}
+    frase = (f"O giro associado é de {_rs(giro)} ({_n(parte * 100, 1)}% do financiamento). " + (
+        "O FNO aceita até 1/3 do financiamento total nas linhas empresariais" if fno else
+        "O FCO aceita até 30% do valor financiado nas linhas empresariais, ou 33% para MEI"))
     if acima:
         saida["excede_rs"] = round(giro - teto * total, 2)
         if pct_campo > 0:
@@ -289,9 +293,9 @@ def giro_no_financiamento(giro: float, total: float, pct_campo: float) -> Option
     else:
         frase += ", e o projeto está dentro"
     if acima:
-        saida["alerta"] = (f"O giro associado passa do limite do FNO 2026, de 1/3 do financiamento total, em "
+        saida["alerta"] = (f"O giro associado passa do limite do {fundo} 2026, {limite}, em "
                            f"{_rs(saida['excede_rs'])}. Baixe o campo de giro associado para até {saida['campo_max_pct']}% e calcule de novo.")
-    saida["texto"] = f"{frase} ({FONTE_GIRO})."
+    saida["texto"] = f"{frase} ({fonte})."
     return saida
 
 
@@ -303,16 +307,72 @@ def _rs(v: float) -> str:
     return f"R$ {_n(v)}"
 
 
+# Programação do FCO 2026, 14ª edição (Sudeco), Tabela 26: até 30% do valor financiado; MEI, 33%.
+TETO_GIRO_FCO = 0.30
+FONTE_GIRO_FCO = "Programação do FCO 2026, Sudeco, 14ª edição, de 23/11/2026, página 52, Tabela 26"
+
+
 def giro_do_resultado(result: Dict[str, Any], inp: Any) -> Optional[Dict[str, Any]]:
-    """O mesmo, a partir do resultado do motor. FINAME é do BNDES e tem regra própria."""
+    """Giro do projeto contra o teto do fundo da região dele. FINAME é do BNDES e tem regra própria."""
     if "FINAME" in str(getattr(inp, "programa_fomento", "") or "").upper():
         return None
+    fundo = legal.UF_TO_CONSTITUTIONAL_FUND.get(str(getattr(inp, "uf", "TO") or "TO").strip().upper(), ("",))[0]
+    if fundo not in ("FNO", "FCO"):
+        return None  # do FNE não há teto conferido aqui
     serie = (result.get("capital_giro_detalhado") or {}).get("fco_capital_giro_associado_rs") or [0]
     total = (result.get("usos_e_fontes") or {}).get("financiamento_fomento_rs") or 0
-    g = giro_no_financiamento(float(serie[0] or 0), float(total), float(getattr(inp, "pct_capital_giro_associado", 0) or 0))
+    g = giro_no_financiamento(float(serie[0] or 0), float(total),
+                              float(getattr(inp, "pct_capital_giro_associado", 0) or 0), fundo)
     rural = str(getattr(inp, "setor", "") or "").upper() == "AGROPECUARIA" or "PRONAF" in str(
         getattr(inp, "programa_fomento", "") or "").upper()
     if g and rural:
         g["texto"] += (" Em linha rural a regra é outra: o custeio vai até 30% ou 40% do financiamento, conforme a linha. "
-                       "Confirme com o banco.")
+                       "Confirme com o banco." if fundo == "FNO" else
+                       " Em linha rural a regra é outra: confirme com o banco.")
     return g
+
+
+# Quadro 3 do Plano: sem ressalva, vale para linha verde. As demais linhas têm limite menor em Alta Renda.
+FONTE_PARTICIPACAO = "Plano de Aplicação do FNO 2026, Banco da Amazônia, janeiro de 2026, página 21, Quadro 3"
+_QUADRO3 = {"MINI_MICRO": "micro_pequeno_e_pequeno_medio", "PEQUENO": "micro_pequeno_e_pequeno_medio",
+            "PEQUENO_MEDIO": "micro_pequeno_e_pequeno_medio", "MEDIO_I": "medio_i", "MEDIO_II": "medio_ii",
+            "GRANDE": "grande"}
+
+
+def participacao(tipologia: Any, porte: Optional[str] = None, setor: Any = None) -> Optional[Dict[str, Any]]:
+    """Quanto dos itens o FNO pode financiar, pela tipologia do município e pelo porte.
+
+    Sem o porte, ``pct`` é o maior limite e o texto diz como ele cai. Não tem relação com município
+    prioritário, que muda os juros (Fator de Localização).
+    """
+    nome = str(tipologia or "")
+    if not any(x in nome for x in ("Baixa", "Média", "Alta")):
+        return None
+    alta = "Alta Renda" in nome and str(setor or "").upper() != "INOVACAO_CTI"
+    q = _param_ruleset(_RULE_PROGRAMACAO, "parametros.limite_financiavel_investimento_quadro3", None) or legal.QUADRO3_FNO
+    if porte not in _QUADRO3:
+        if alta:
+            return {"pct": 100.0, "curto": "60% a 100%", "fonte": FONTE_PARTICIPACAO,
+                    "texto": "até 100% dos itens para micro e pequena empresa e, nas maiores, de 60% a 80%, ou de 70% a "
+                             "100% em linha verde"}
+        return {"pct": 100.0, "curto": "100%", "fonte": FONTE_PARTICIPACAO,
+                "texto": "até 100% dos itens (95% para grande empresa)"}
+    verde = float(q[_QUADRO3[porte]]["alta_renda" if alta else "baixa_media_renda_florestal_cti"])
+    comum = float(q["demais_linhas"].get(porte.lower(), verde)) if alta else verde
+    texto = f"até {comum:.0f}% dos itens"
+    if comum != verde:
+        texto += f", ou {verde:.0f}% em linha verde"
+    return {"pct": comum, "pct_linha_verde": verde, "curto": f"{comum:.0f}%", "texto": texto, "fonte": FONTE_PARTICIPACAO}
+
+
+def linhas_com_teto_oficial(enquadramento: Dict[str, Any], inp: Any) -> Dict[str, Any]:
+    """Põe na linha do FNO o limite do Quadro 3. No Tocantins, só Palmas é Alta Renda."""
+    if enquadramento.get("fundo_constitucional_competente") != "FNO":
+        return enquadramento
+    palmas = str(getattr(inp, "uf", "")).upper() == "TO" and str(getattr(inp, "municipio", "")).strip().lower() == "palmas"
+    limite = participacao("Alta Renda" if palmas else "Média Renda", enquadramento.get("porte_fno_codigo"),
+                          getattr(inp, "setor", None))
+    for linha in enquadramento.get("linhas_elegiveis") or []:
+        if str(linha.get("linha", "")).startswith("FNO"):
+            linha["teto_financiavel_pct"] = limite["pct"]
+    return enquadramento

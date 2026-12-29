@@ -196,8 +196,8 @@ class PinturaMapa {
           ('Não auditado', Luz.semRegistro),
         ],
         'fno' => [
-          ('Prioritário FNO (até 100%)', Luz.faixas[4]),
-          ('Polo FNO (80%)', Luz.faixas[2]),
+          ('Prioritário (juros com fator 0,9)', Luz.faixas[4]),
+          ('Não prioritário (fator 1,1)', Luz.faixas[2]),
           ('Apenas IBGE', Luz.semRegistro),
         ],
         _ => [
@@ -223,7 +223,8 @@ class PinturaMapa {
               '(PNDR), por renda e crescimento.',
         'fno' =>
           'Cor: prioridade no Fundo Constitucional de Financiamento do Norte '
-              '(FNO).',
+              '(FNO), que muda os juros. Quanto ele financia está na lista de '
+              'municípios.',
         _ =>
           'Cor: quantas oportunidades da lista citam o município. '
               'As que valem para todo o Tocantins não entram.',

@@ -99,6 +99,39 @@ adiada) e o CSV baixado em três regimes. Os 628 projetos salvos não foram toca
 - **Linha rural:** o plano tem outra regra, de custeio (30% ou 40%, conforme a linha). A tela avisa e manda confirmar.
 - **Vence em 01/01/2027:** o plano é anual. Conferir o de 2027 e atualizar o cadastro; até lá vale o mesmo 1/3.
 
+### Lote de 28/12, 23:11 de Brasília: "caminho natural", só o que não exige pessoa
+**TIR do projeto sem a dívida.** Correção de erro, não de especificação. A conta ignorava o IRPJ, tirava os juros que dizia
+não considerar e contava duas vezes o giro do 1º ano. Agora o imposto é o do regime, sobre o lucro sem juros, no mesmo
+calendário do fluxo do projeto. VPL, TIR principal e índice da dívida não mudaram.
+
+| Referência | Antes | Só com o IRPJ | E sem repetir o giro | Final, sem os juros |
+|---|---|---|---|---|
+| Convenção da planilha | 53,98% | 41,15% | 49,08% | **51,19%** |
+| Lucro Real | 54,04% | 47,02% | 54,87% | **57,71%** |
+| Presumido | 52,81% | 47,01% | 54,67% | **58,14%** |
+| Simples (imposto já no DAS) | 38,64% | 38,64% | 45,74% | **49,38%** |
+
+**Percentuais sem fonte: os dois têm regra oficial, e as telas estavam erradas.**
+- **FNO, participação:** Quadro 3 do Plano de 2026, página 21. Baixa e Média Renda: 100% dos itens, 95% para grande empresa.
+  Alta Renda (só Palmas): 100% para micro e pequena; nas maiores, 80%, 75% e 60%, ou de 100% a 70% em linha verde. Antes,
+  64 municípios de Média Renda e Palmas apareciam com 80%. O erro era usar "prioritário", que muda os juros, como limite.
+- **Nenhum valor mudou.** Ao escolher o município, a equipe continua vendo 100% nos prioritários e 80% nos outros, como
+  ponto de partida editável. Preencher 100% nos 64 levaria a referência de R$ 354.310 para R$ 307.701: é escolha
+  comercial, fica para decisão. O aplicativo não preenche por município.
+- **FCO, giro:** Programação do FCO 2026, Sudeco, 14ª edição, de 23/11/2026, página 52, Tabela 26: 30% do **valor
+  financiado**, 33% para MEI. O código media 30% dos itens fixos. Projeto fora do Tocantins deixou de citar regra do FNO.
+- **Confirmar com o banco:** o plano não cita micro e pequena na ressalva das linhas que não são verdes em Alta Renda.
+
+**Folha, energia e ritmo de venda na Etapa 1.** Campos em "Custos do ano e ritmo de venda", no aplicativo e no formulário
+técnico da equipe. Começam com os valores do modelo, ou os do exemplo. Só vai no pedido o que a pessoa muda: sem editar, o
+pedido e o resultado são os de antes. A lista de pessoal, se preenchida, vale no lugar da folha.
+
+**Reabrir projeto salvo no formulário (equipe).** Em Gestão de Atendimento, "Projetos salvos" lista os que a pessoa pode ver
+(quem decide é a policy do banco, com a sessão dela), e o processo tem o mesmo botão. O formulário abre com regime e
+premissas guardados, e o resultado é o guardado: nada recalcula nem grava. O pedido sai do que foi salvo, até o que não tem
+campo; só muda o que a pessoa mexer. Atualizar continua perguntando antes e guardando a versão anterior. Projeto sem regime
+escolhido pede a escolha antes de recalcular. Rotas: `GET /projects` e `GET /projects/{id}/formulario`.
+
 Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produção; autoria e termos dos desenhos
 (`docs/PROCEDENCIA_DESENHOS.md`); datas e oferta comercial dos milestones.
 
@@ -128,17 +161,11 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
   valores (eram 53,2% em 27/11) e nenhum erro do Java. O Java não responde a ninguém: roda só em comparação.
 
 ## Lacunas conhecidas, sem PR
-1. **Equipe não reabre no formulário um projeto salvo em outra visita.** Desenho: botão no processo; rota que devolve os
-   dados e a base; o formulário envia o que estava salvo mais o que a pessoa mudou, sem perder campo que não aparece.
-2. Premissas sem campo na tela: ritmo de venda, energia, prazos, retirada dos sócios. Efeito no VPL de referência:
-   energia a R$ 0,60 por kWh, −R$ 73.470; folha em dobro, −R$ 157.455; ritmo de 40% a 80%, −R$ 149.368.
-3. O aviso "valores do modelo Charque" mostra nome de variável e acusa a folha como não informada quando há quadro de
+1. Premissas ainda sem campo na tela: encargos, retirada dos sócios, insumo secundário, vendas a prazo e prazos do giro.
+2. O aviso "valores do modelo Charque" mostra nome de variável e acusa a folha como não informada quando há quadro de
    pessoal.
-4. Zero digitado vira o padrão em seis campos. O aplicativo avisa; a equipe, não.
-5. Diferença Java × Python nos casos sorteados: causa não isolada.
-6. A "TIR do projeto" (sem a dívida) não desconta IRPJ nenhum, nem o dos outros anos. É anterior a esta frente.
-7. Outros percentuais sem fonte conferida: 80% de participação em Palmas (`src/regional_policies.py`), que o Quadro 3 do
-   plano abre por porte e linha; e 30% de giro no FCO (`src/api_fco.py`).
+3. Zero digitado vira o padrão em seis campos. O aplicativo avisa; a equipe, não.
+4. Diferença Java × Python nos casos sorteados: causa não isolada.
 
 ## Como trabalhar aqui
 - `main` publica produção: merge por squash, um de cada vez. Regra em `VERSIONING.md`; esteira em `docs/ENTREGA_CI_CD.md`.
@@ -148,6 +175,6 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
 
 ## Próximo passo exato
 1. Conferir o Plano do FNO 2027 quando sair e atualizar `rules/fno/`.
-2. Lacuna 1: reabrir no formulário um projeto salvo.
+2. Lacunas acima, na ordem.
 3. Rodar `scripts/run_strangler_harness.py` inteiro (cerca de 20 min) para renovar o relatório do Java com os valores
    novos; hoje o manifesto foi atualizado só nos casos da amostra do CI.
