@@ -773,9 +773,9 @@ public class FcoCalculationEngineService {
 
         // --- M68: modos de cálculo efetivos (M28) — pré-cálculo das alíquotas ---
         String regimeTributario = in.regimeTributario();
-        boolean servico = "SERVICOS".equalsIgnoreCase(in.setor().trim());
-        BigDecimal basePresumidaIrpj = new BigDecimal(servico ? "0.32" : "0.08");
-        BigDecimal basePresumidaCsll = new BigDecimal(servico ? "0.32" : "0.12");
+        boolean setorServico = "SERVICOS".equalsIgnoreCase(in.setor().trim());
+        BigDecimal basePresumidaIrpj = new BigDecimal(setorServico ? "0.32" : "0.08");
+        BigDecimal basePresumidaCsll = new BigDecimal(setorServico ? "0.32" : "0.12");
         String regimeConsumo = in.regimeConsumo();
         boolean cestaBasica = resolveCestaBasica(in);
         BigDecimal aliqIvaDual = cestaBasica ? BigDecimal.ZERO : in.aliquotaReferenciaIva();
