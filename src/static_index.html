@@ -6996,6 +6996,11 @@
       _reaberto = { id: d.project_id, salvo: i, foto: _lerFormulario() };
     }
 
+    // O banco guarda em UTC: às 23h daqui, o dia lá já é o seguinte.
+    function _diaLocal(iso) {
+      return iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Araguaina' }) : 'data não registrada';
+    }
+
     async function carregarProjetosSalvos() {
       const alvo = document.getElementById('projetosLista');
       if (!_auth()) { alvo.textContent = 'Entre com o login da equipe para ver os projetos salvos.'; return; }
@@ -7006,7 +7011,7 @@
         alvo.innerHTML = d.projetos.length ? html`<table class="disc-table" style="width: 100%;">
           <thead><tr><th>Projeto</th><th>Município</th><th class="num">VPL guardado</th><th>Atualizado</th><th></th></tr></thead>
           <tbody>${rawHtml(d.projetos.map(p => html`<tr><td>${p.razao_social || 'sem nome'}</td><td>${p.municipio || '—'}</td>
-            <td class="num">${typeof p.vpl_rs === 'number' ? fmtBRL(p.vpl_rs) : 'não calculado'}</td><td>${(p.atualizado_em || '').slice(0, 10).split('-').reverse().join('/')}</td>
+            <td class="num">${typeof p.vpl_rs === 'number' ? fmtBRL(p.vpl_rs) : 'não calculado'}</td><td>${_diaLocal(p.atualizado_em)}</td>
             <td><button type="button" class="btn btn-secondary" onclick="reabrirProjeto(${JSON.stringify(p.project_id)})">Abrir no formulário</button></td></tr>`).join(''))}</tbody></table>
           <p style="font-size: var(--text-sm);">Mostra os 20 mais recentes que você pode abrir. Use a busca para achar os outros.</p>`
           : 'Nenhum projeto encontrado.';
@@ -7019,7 +7024,7 @@
       try {
         const d = await parseJsonResponse(await authFetch('/projects/' + id + '/formulario'));
         _abreNoFormulario(d);
-        const dia = (d.atualizado_em || '').slice(0, 10).split('-').reverse().join('/');
+        const dia = _diaLocal(d.atualizado_em);
         const regime = d.regime_escolhido ? '' : ' O regime tributário não tinha sido escolhido: escolha antes de recalcular.';
         switchTab('simulador');
         if (!d.resultado) {
@@ -7031,6 +7036,7 @@
         }
         await evaluateProject({ salvo: { ...d.resultado, project_id: d.project_id, atualizacao: d.pode_atualizar ? { base: d.base } : null },
           avisoSalvo: 'Projeto aberto com o resultado guardado em ' + dia + '. Ele só muda se você recalcular e atualizar.' + regime });
+        document.getElementById('resultsPanel').scrollIntoView();
       } catch (e) { alert('Não foi possível abrir o projeto: ' + e.message); }
     }
 
@@ -7362,7 +7368,8 @@
         }
 
         // Trilha de recálculo & memória de cálculo
-        displayAuditLog(data.trilha_auditoria);
+        // Projeto aberto: nada foi calculado agora, então não há registro de cálculo a mostrar.
+        if (salvo) document.getElementById('auditLogBox').style.display = 'none'; else displayAuditLog(data.trilha_auditoria);
         renderFinancialStatements(data);
 
         // Consulta de Políticas Regionais & Score 2045
