@@ -53,7 +53,7 @@ R$ 611.660,06; só do sócio, R$ 642.240,26. A tela diz isso agora.
 72,7% dos valores (eram 53,2% em 27/11). Inferência: a diferença está nas opções avançadas (reforma tributária, bônus,
 ICMS-ST). O Java não responde a ninguém.
 
-**Fato, aberto:** a frase da solvência usa a média. No modelo de capim-dourado, a tela diz "Alta Solvência" (média de
+**Fato, corrigido (#280):** a frase da solvência usava a média. No modelo de capim-dourado, a tela dizia "Alta Solvência" (média de
 3,96) ao lado de "projeto não paga a dívida" (pior ano abaixo de 1,00).
 
 ## Frente 2: preenchimento
@@ -157,4 +157,4 @@ negativo; nenhum foi alterado.
 | Polpa de frutas | −315.229 | −234.444 | −213.568 | 318.761 |
 | Energia solar | 422.572 | 512.089 | 628.446 | 446.402 |
 
-Recomendação: a pessoa escolhe o regime antes de calcular, sem padrão escondido.
+Decisão do Rafael em 28/12/2026, 19:32 de Brasília: a pessoa escolhe o regime antes de calcular, sem padrão. No ar (#280).
