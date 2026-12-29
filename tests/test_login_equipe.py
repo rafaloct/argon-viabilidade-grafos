@@ -275,3 +275,8 @@ def test_abertura_nao_troca_o_percentual_ja_digitado():
     assert pct("100", True) == "100"
     # Trocar o município depois continua aplicando o teto dele.
     assert pct("100", False) == 80 and pct("80", True) == 80
+
+
+def test_dia_do_projeto_salvo_e_o_do_tocantins():
+    r = _roda_js(_funcao("_diaLocal") + "console.log(JSON.stringify([_diaLocal('2026-12-29T02:10:00+00:00'), _diaLocal('2026-12-29T03:10:00+00:00'), _diaLocal(null)]));")
+    assert r == ["28/12/2026", "29/12/2026", "data não registrada"]

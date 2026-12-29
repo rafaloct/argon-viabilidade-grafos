@@ -126,6 +126,12 @@ calendário do fluxo do projeto. VPL, TIR principal e índice da dívida não mu
 técnico da equipe. Começam com os valores do modelo, ou os do exemplo. Só vai no pedido o que a pessoa muda: sem editar, o
 pedido e o resultado são os de antes. A lista de pessoal, se preenchida, vale no lugar da folha.
 
+**Reabrir projeto salvo no formulário (equipe).** Em Gestão de Atendimento, "Projetos salvos" lista os que a pessoa pode ver
+(quem decide é a policy do banco, com a sessão dela), e o processo tem o mesmo botão. O formulário abre com regime e
+premissas guardados, e o resultado é o guardado: nada recalcula nem grava. O pedido sai do que foi salvo, até o que não tem
+campo; só muda o que a pessoa mexer. Atualizar continua perguntando antes e guardando a versão anterior. Projeto sem regime
+escolhido pede a escolha antes de recalcular. Rotas: `GET /projects` e `GET /projects/{id}/formulario`.
+
 Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produção; autoria e termos dos desenhos
 (`docs/PROCEDENCIA_DESENHOS.md`); datas e oferta comercial dos milestones.
 
@@ -155,13 +161,11 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
   valores (eram 53,2% em 27/11) e nenhum erro do Java. O Java não responde a ninguém: roda só em comparação.
 
 ## Lacunas conhecidas, sem PR
-1. **Equipe não reabre no formulário um projeto salvo em outra visita.** Desenho: botão no processo; rota que devolve os
-   dados e a base; o formulário envia o que estava salvo mais o que a pessoa mudou, sem perder campo que não aparece.
-2. Premissas ainda sem campo na tela: encargos, retirada dos sócios, insumo secundário, vendas a prazo e prazos do giro.
-3. O aviso "valores do modelo Charque" mostra nome de variável e acusa a folha como não informada quando há quadro de
+1. Premissas ainda sem campo na tela: encargos, retirada dos sócios, insumo secundário, vendas a prazo e prazos do giro.
+2. O aviso "valores do modelo Charque" mostra nome de variável e acusa a folha como não informada quando há quadro de
    pessoal.
-4. Zero digitado vira o padrão em seis campos. O aplicativo avisa; a equipe, não.
-5. Diferença Java × Python nos casos sorteados: causa não isolada.
+3. Zero digitado vira o padrão em seis campos. O aplicativo avisa; a equipe, não.
+4. Diferença Java × Python nos casos sorteados: causa não isolada.
 
 ## Como trabalhar aqui
 - `main` publica produção: merge por squash, um de cada vez. Regra em `VERSIONING.md`; esteira em `docs/ENTREGA_CI_CD.md`.
@@ -171,6 +175,6 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
 
 ## Próximo passo exato
 1. Conferir o Plano do FNO 2027 quando sair e atualizar `rules/fno/`.
-2. Lacuna 1: reabrir no formulário um projeto salvo.
+2. Lacunas acima, na ordem.
 3. Rodar `scripts/run_strangler_harness.py` inteiro (cerca de 20 min) para renovar o relatório do Java com os valores
    novos; hoje o manifesto foi atualizado só nos casos da amostra do CI.

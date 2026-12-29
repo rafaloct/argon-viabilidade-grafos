@@ -152,3 +152,45 @@ def test_projeto_com_historico_nao_e_apagado(monkeypatch):
     monkeypatch.setattr(db, "get_client", lambda: _Recusa(_salvo()))
     r = cliente.delete(f"/projects/{PID}")
     assert r.status_code == 409 and "versões anteriores" in r.json()["detail"]
+
+
+def test_reabrir_e_listar_exigem_login():
+    assert cliente.get(f"/projects/{PID}/formulario").status_code in (401, 503)
+    assert cliente.get("/projects").status_code in (401, 503)
+
+
+@pytest.mark.parametrize("papel, pode", [("leitor", False), ("operador", True)])
+def test_reabrir_devolve_o_guardado_sem_recalcular_nem_gravar(monkeypatch, papel, pode):
+    guardado = {"indicadores_viabilidade": {"vpl_liquido_12aa_rs": 123.45}, "regime_tributario": {"escolhido": True}}
+    projeto = {**_salvo(_respostas_coletadas={"x": 1}, socioambiental={"possui_car": True}, campo_que_nao_existe_mais=1),
+               "razao_social": "SINTETICO", "updated_at": "2026-12-20T10:00:00Z", "calculated_kpis": guardado}
+    banco = _Banco(projeto)
+    ctx = auth.AuthCtx(user={}, operador={"papel": papel}, token="t", client=None)
+    monkeypatch.setitem(api.app.dependency_overrides, auth.require_project("leitor"), lambda: ctx)
+    monkeypatch.setattr(db, "get_service_role_client", lambda *a, **k: banco)
+    monkeypatch.setattr(api, "_avaliar", lambda *a, **k: pytest.fail("reabrir não recalcula"))
+    r = cliente.get(f"/projects/{PID}/formulario").json()
+    assert r["resultado"] == guardado and r["regime_escolhido"] is True and r["pode_atualizar"] is pode
+    assert r["base"] == api._digital(projeto["mvps_inputs"]) and banco.chamadas == []
+    # Vai o que o cálculo aceita de volta; a coleta fica só no banco.
+    assert not {"_respostas_coletadas", "campo_que_nao_existe_mais"} & set(r["inputs"])
+    api._parse_inputs(r["inputs"])
+    projeto["calculated_kpis"] = {}
+    vazio = cliente.get(f"/projects/{PID}/formulario").json()
+    assert vazio["resultado"] is None and vazio["regime_escolhido"] is False
+
+
+def test_lista_usa_a_sessao_da_pessoa_e_limpa_a_busca(monkeypatch):
+    """Quem decide o que aparece é a policy do banco, com a sessão dela, nunca a chave de serviço."""
+    pedidos = []
+
+    class _Sessao:
+        def select(self, tabela, params=None):
+            pedidos.append((tabela, params))
+            return [{"id": PID, "razao_social": "SINTETICO", "municipio": "Palmas", "updated_at": "x", "vpl": 1.5}]
+    ctx = auth.AuthCtx(user={}, operador={"papel": "leitor"}, token="t", client=_Sessao())
+    monkeypatch.setitem(api.app.dependency_overrides, auth.require_role("leitor"), lambda: ctx)
+    monkeypatch.setattr(db, "get_service_role_client", lambda *a, **k: pytest.fail("não usa a chave de serviço"))
+    r = cliente.get("/projects", params={"busca": "Queijo*,id.eq.1)&Cia"}).json()
+    assert r["projetos"] == [{"project_id": PID, "razao_social": "SINTETICO", "municipio": "Palmas", "atualizado_em": "x", "vpl_rs": 1.5}]
+    assert pedidos[0][0] == "projects" and pedidos[0][1]["razao_social"] == "ilike.*Queijo  id.eq.1 &Cia*"
