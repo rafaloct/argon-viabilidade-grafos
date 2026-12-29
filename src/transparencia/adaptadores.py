@@ -108,8 +108,8 @@ class NucleoGov(Adaptador):
         if isinstance(dados, dict) and dados.get("error"):
             raise FalhaPortal("o sistema por trás do portal falhou")
         if isinstance(dados, list):
-            # Lista solta não traz total. Vazia não prova que não exista registro.
-            return {"total": len(dados) if dados and recurso == "estrutura" else None, "origem": origem,
+            # Lista solta: o total é o que veio. Vazia não prova que não exista registro.
+            return {"total": len(dados) or None, "origem": origem,
                     "registros": [recortar(recurso, x) for x in dados[(pagina - 1) * por_pagina:pagina * por_pagina]],
                     "aviso": "" if dados else "O portal respondeu sem registros. Não prova que não existam."}
         return {"total": int(dados["total"]), "registros": [recortar(recurso, x) for x in dados["dados"]], "origem": origem, "aviso": ""}

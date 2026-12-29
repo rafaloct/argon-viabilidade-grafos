@@ -101,6 +101,8 @@ def test_filtro_que_o_portal_nao_descreve_e_recusado_e_vazio_nao_vira_zero():
     assert r["situacao"] == "falha_no_portal" and not pedidos
     r, _ = consultar(lambda _: httpx.Response(200, json=[]), "Alvorada", "licitacoes")
     assert r["situacao"] == "ok" and r["total"] is None and "Não prova" in r["aviso"]
+    r, _ = consultar(lambda _: httpx.Response(200, json=[{"numero": "1"}, {"numero": "2"}]), "Alvorada", "licitacoes")
+    assert r["total"] == 2 and r["aviso"] == ""
 
 
 def test_barco_digital_acha_a_situacao_aberta_pelo_nome():
