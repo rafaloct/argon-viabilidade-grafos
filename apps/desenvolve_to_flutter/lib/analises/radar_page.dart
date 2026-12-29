@@ -29,10 +29,12 @@ import 'mapa_to.dart';
 import 'marcas_mapa.dart';
 import 'navegador.dart';
 import 'painel.dart';
+import 'painel_fontes.dart';
 import 'parlamentares.dart';
 import 'pauta.dart';
 import 'pauta_view.dart';
 import 'perguntas.dart';
+import 'pontos_mapa.dart';
 import 'radar.dart';
 import 'radar_ferramentas.dart';
 import 'radar_pecas.dart';
@@ -137,6 +139,11 @@ class _RadarPageState extends State<RadarPage> {
   List<OpcaoCamada> _opcoesCamada = const [];
   CamadaFonte? _camadaFonte;
   var _camadaFalhou = false;
+
+  /// Pontos das fontes, só do município aberto; vazio enquanto desligadas.
+  List<CamadaPontos> _pontos = const [];
+  var _pontosDe = '';
+  var _pontoAtivo = '';
   MalhaMapa _malha = MalhaMapa(const []);
   _Base? _base;
 
@@ -230,6 +237,31 @@ class _RadarPageState extends State<RadarPage> {
     });
   }
 
+  /// Desligada, em falha ou sem dado, a ficha segue como era.
+  Future<void> _carregarPontos() async {
+    final nome = _v.municipio;
+    final m = nome.isEmpty ? null : _base?.municipio(nome);
+    if (nome == _pontosDe || (nome.isNotEmpty && m == null)) return;
+    _pontosDe = nome;
+    if (_pontos.isNotEmpty) setState(() => _pontos = const []);
+    if (m == null) return;
+    final rota = rotaPontos(m['codigo_ibge']);
+    var lidos = const <CamadaPontos>[];
+    try {
+      lidos = CamadaPontos.de(await widget.ler(rota));
+    } on Object {
+      widget.esquecer(rota);
+    }
+    if (!mounted || _pontosDe != nome) return;
+    setState(() {
+      _pontos = lidos;
+      // Começa pelo que pode travar; sem nada para desenhar, o mapa fica limpo.
+      _pontoAtivo =
+          lidos.where((c) => c.trava && c.itens.isNotEmpty).firstOrNull?.id ??
+          '';
+    });
+  }
+
   static String _rota(String base, Map<String, String> filtros) {
     final f = {
       for (final e in filtros.entries)
@@ -272,6 +304,7 @@ class _RadarPageState extends State<RadarPage> {
         );
         _recortar();
       });
+      unawaited(_carregarPontos());
     } on Object catch (e) {
       for (final rota in {_rotaOpps, _rotaMuns, opps, muns}) {
         widget.esquecer(rota);
@@ -305,6 +338,7 @@ class _RadarPageState extends State<RadarPage> {
       _recortar();
     });
     widget.navegador.gravarConsulta(v.endereco);
+    unawaited(_carregarPontos());
     if (v.fonteDoMapa != antes.fonteDoMapa) {
       _camadaFalhou = false;
       unawaited(_carregarCamada());
@@ -477,12 +511,7 @@ class _RadarPageState extends State<RadarPage> {
         ),
         if (!_larga && !_v.fontes) ...[
           if (_pintura case final p? when !_semCor && tela.width < 1360)
-            Positioned(
-              right: 32,
-              bottom: 96,
-              width: 250,
-              child: ReguaLuz(p.legenda, nota: p.nota),
-            ),
+            Positioned(right: 32, bottom: 96, width: 250, child: _regua(p)),
           Positioned(right: 32, top: 28, width: 264, child: _numero(56)),
           Positioned(
             left: 494,
@@ -494,10 +523,7 @@ class _RadarPageState extends State<RadarPage> {
                 Flexible(child: _camadas()),
                 const SizedBox(width: 24),
                 if (_pintura case final p? when !_semCor && tela.width >= 1360)
-                  SizedBox(
-                    width: 280,
-                    child: ReguaLuz(p.legenda, nota: p.nota),
-                  ),
+                  SizedBox(width: 280, child: _regua(p)),
               ],
             ),
           ),
@@ -720,6 +746,18 @@ class _RadarPageState extends State<RadarPage> {
       ? null
       : _base?.opps.where((o) => texto(o['id']) == _v.oportunidade).firstOrNull;
 
+  /// A camada de pontos escolhida, quando há o que desenhar.
+  CamadaPontos? get _pontosNoMapa => _v.municipio.isEmpty
+      ? null
+      : _pontos
+            .where((c) => c.id == _pontoAtivo && c.itens.isNotEmpty)
+            .firstOrNull;
+
+  /// Com pontos no mapa, a legenda explica os pontos, não a cor de fundo.
+  Widget _regua(PinturaMapa p) => _pontosNoMapa == null
+      ? ReguaLuz(p.legenda, nota: p.nota)
+      : LegendaPontos(_pontosNoMapa!);
+
   Widget _mapa(EdgeInsets margem) {
     final b = _base;
     final pronto = b != null && _erro == null;
@@ -758,6 +796,7 @@ class _RadarPageState extends State<RadarPage> {
       aberto: aberto,
       pares: _autoresNoMapa ? pares : const [],
       forca: _semCor ? 0 : _forca,
+      pontos: _pontosNoMapa,
       aoTocar: (n) => _abrir(municipio: n),
     );
   }
@@ -1577,17 +1616,25 @@ class _RadarPageState extends State<RadarPage> {
       style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
     ),
     const SizedBox(height: 8),
-    // O motor diz aqui se a leitura da CONAB está ligada.
-    Carregando(
-      pedir: () => widget.ler('/presets/to'),
-      esquecer: () => widget.esquecer('/presets/to'),
-      enquanto: _linhasFontes(b, conabLida: false),
-      construir: (d) =>
-          _linhasFontes(b, conabLida: d['referencias_conab'] == true),
+    ComPainelFontes(
+      ler: widget.ler,
+      esquecer: widget.esquecer,
+      // O motor diz aqui se a leitura da CONAB está ligada.
+      construir: (painel) => Carregando(
+        pedir: () => widget.ler('/presets/to'),
+        esquecer: () => widget.esquecer('/presets/to'),
+        enquanto: _linhasFontes(b, painel, conabLida: false),
+        construir: (d) =>
+            _linhasFontes(b, painel, conabLida: d['referencias_conab'] == true),
+      ),
     ),
   ];
 
-  Widget _linhasFontes(_Base b, {required bool conabLida}) => Column(
+  Widget _linhasFontes(
+    _Base b,
+    PainelFontes? painel, {
+    required bool conabLida,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       FontesPorPergunta(
@@ -1597,6 +1644,7 @@ class _RadarPageState extends State<RadarPage> {
           oficiais: _oficiais,
           conabLida: conabLida,
         ),
+        painel: painel,
       ),
       if (_oficiais == null)
         Text(
@@ -1942,6 +1990,19 @@ class _RadarPageState extends State<RadarPage> {
                 lido: 'Copiar link desta tela',
               ),
             ]),
+            if (_pontos.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              PontosView(
+                _pontos,
+                nome,
+                ativa: _pontoAtivo,
+                aoEscolher: (id) => setState(() => _pontoAtivo = id),
+                // No celular, a ficha cobre o mapa: ele vem para dentro dela.
+                mapa: MediaQuery.sizeOf(context).width >= larguraFlutuante
+                    ? null
+                    : _mapa(const EdgeInsets.all(8)),
+              ),
+            ],
             const SizedBox(height: 14),
             GradeDados([
               ('Região', texto(m['regiao'], 'Não informada')),

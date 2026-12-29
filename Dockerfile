@@ -37,6 +37,9 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src/
+# Leitores das fontes públicas, usados por src/captacao.py. Desligado por padrão.
+COPY scripts/__init__.py ./scripts/
+COPY scripts/fontes/ ./scripts/fontes/
 COPY --from=flutter-build /build/build/web/ ./flutter_web/
 ENV FLUTTER_WEB_DIR=/app/flutter_web
 COPY static/ ./static/

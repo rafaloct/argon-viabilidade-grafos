@@ -11,6 +11,7 @@ import 'radar_ferramentas.dart';
 import 'formato.dart';
 import 'investimento.dart';
 import 'marcas_mapa.dart';
+import 'pontos_mapa.dart';
 
 /// Contorno de um município, já projetado (y para baixo, em graus).
 class AreaMapa {
@@ -253,6 +254,7 @@ class MapaTocantins extends StatefulWidget {
     this.aberto = '',
     this.pares = const [],
     this.forca = 1,
+    this.pontos,
   });
 
   final MalhaMapa malha;
@@ -273,6 +275,9 @@ class MapaTocantins extends StatefulWidget {
 
   /// De 0 (sem cor) a 1.
   final double forca;
+
+  /// Pontos ou quadrados de uma fonte, sobre o município aberto.
+  final CamadaPontos? pontos;
 
   @override
   State<MapaTocantins> createState() => _MapaTocantinsState();
@@ -295,7 +300,12 @@ class _MapaTocantinsState extends State<MapaTocantins> {
       width: math.max(r.width * vezes, minimo),
       height: math.max(r.height * vezes, minimo),
     );
-    if (m.de(widget.aberto) case final a?) return folgada(a.caixa, 3, 1.8);
+    if (m.de(widget.aberto) case final a?) {
+      // Com pontos, o que importa é o município, não a vizinhança.
+      return widget.pontos == null
+          ? folgada(a.caixa, 3, 1.8)
+          : folgada(a.caixa, 1.25, 0.5);
+    }
     final perto = [for (final n in _perto) ?m.de(n)?.centro];
     if (perto.isEmpty) return m.caixa;
     return folgada(
@@ -393,6 +403,7 @@ class _MapaTocantinsState extends State<MapaTocantins> {
                         widget.cores,
                         widget.acesos,
                         widget.aberto,
+                        widget.pontos != null,
                         luz * widget.forca,
                         escala,
                         util.center,
@@ -405,6 +416,21 @@ class _MapaTocantinsState extends State<MapaTocantins> {
             ),
           ),
         ),
+        if ((widget.pontos, widget.malha.de(widget.aberto)) case (
+          final c?,
+          final a?,
+        ))
+          Positioned.fill(
+            child: IgnorePointer(
+              child: ExcludeSemantics(
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: PontosPainter(c, a, naTela, escala),
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (parado && widget.pares.isNotEmpty)
           Positioned.fill(
             child: CamadaMarcas(
@@ -434,6 +460,7 @@ class _TerritorioPainter extends CustomPainter {
     this.cores,
     this.acesos,
     this.aberto,
+    this.comPontos,
     this.luz,
     this.escala,
     this.naTela,
@@ -444,6 +471,9 @@ class _TerritorioPainter extends CustomPainter {
   final Map<String, Color> cores;
   final Set<String>? acesos;
   final String aberto;
+
+  /// Com pontos por cima, o município aberto fica claro e só o contorno marca.
+  final bool comPontos;
   final double luz;
   final double escala;
   final Offset naTela;
@@ -464,7 +494,7 @@ class _TerritorioPainter extends CustomPainter {
     for (final a in malha.areas) {
       final aceso = acesos?.contains(semAcento(a.nome)) ?? true;
       final cor = a == alvo
-          ? Cerrado.cobreMarca
+          ? (comPontos ? Cerrado.papel : Cerrado.cobreMarca)
           : cores[a.codigo] ?? Luz.semRegistro;
       canvas
         ..drawPath(
@@ -478,6 +508,15 @@ class _TerritorioPainter extends CustomPainter {
         )
         ..drawPath(a.forma, divisa);
     }
+    if (comPontos && alvo != null) {
+      canvas.drawPath(
+        alvo.forma,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3 / escala
+          ..color = Cerrado.cobreMarca,
+      );
+    }
   }
 
   @override
@@ -488,7 +527,8 @@ class _TerritorioPainter extends CustomPainter {
       old.naTela != naTela ||
       old.cores != cores ||
       old.acesos != acesos ||
-      old.aberto != aberto;
+      old.aberto != aberto ||
+      old.comPontos != comPontos;
 }
 
 /// Régua de cor com os dois extremos escritos; a legenda completa fica no
@@ -620,12 +660,12 @@ class SeletorCamadas extends StatelessWidget {
         for (final (i, c) in camadasBarra.indexed) (i, _longo[c.$1] ?? c.$1),
         (-1, 'Sem cor'),
       ])
-        _opcao(nome, i == ativa && fonteAtiva.isEmpty, () => aoEscolher(i)),
+        OpcaoUnica(nome, i == ativa && fonteAtiva.isEmpty, () => aoEscolher(i)),
       if (fontes.isNotEmpty) ...[
         const SizedBox(height: 12),
         Text('Fontes oficiais', style: rotulo()),
         for (final f in fontes)
-          _opcao(f.titulo, f.id == fonteAtiva, () => aoFonte?.call(f.id)),
+          OpcaoUnica(f.titulo, f.id == fonteAtiva, () => aoFonte?.call(f.id)),
       ],
       ?detalhe,
       if (ativa >= 0 || fonteAtiva.isNotEmpty) ...[
@@ -706,8 +746,18 @@ class SeletorCamadas extends StatelessWidget {
     s,
     style: sans(14, cor: Cerrado.texto, peso: FontWeight.w700, altura: 1.4),
   );
+}
 
-  Widget _opcao(String nome, bool sim, VoidCallback aoTocar) {
+/// Uma escolha entre várias, com alvo de toque inteiro.
+class OpcaoUnica extends StatelessWidget {
+  const OpcaoUnica(this.nome, this.sim, this.aoTocar, {super.key});
+
+  final String nome;
+  final bool sim;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: sim,
@@ -738,9 +788,15 @@ class SeletorCamadas extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: sim
-                  ? _nome(nome)
-                  : Text(nome, style: sans(14, cor: Cerrado.texto)),
+              child: Text(
+                nome,
+                style: sans(
+                  14,
+                  cor: Cerrado.texto,
+                  peso: sim ? FontWeight.w700 : FontWeight.w400,
+                  altura: sim ? 1.4 : 1.6,
+                ),
+              ),
             ),
           ],
         ),

@@ -5,9 +5,11 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../cerrado.dart';
+import 'blocos_view.dart';
 import 'fontes.dart';
 import 'fontes_oficiais.dart';
 import 'formato.dart';
+import 'painel_fontes.dart';
 
 /// Pergunta e as fontes dela, pelo nome ou pelo começo do nome.
 const _perguntas = {
@@ -102,22 +104,46 @@ List<Fonte> todasFontes(
 }
 
 class FontesPorPergunta extends StatelessWidget {
-  const FontesPorPergunta(this.fontes, {super.key});
+  const FontesPorPergunta(this.fontes, {super.key, this.painel});
 
   final List<Fonte> fontes;
+
+  /// Nulo quando o servidor não acompanha as leituras.
+  final PainelFontes? painel;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      for (final (pergunta, dela) in fontesPorPergunta(fontes)) ...[
+      for (final (pergunta, dela) in fontesPorPergunta([
+        ...fontes,
+        ...?painel?.faltam(fontes),
+      ])) ...[
         const SizedBox(height: 20),
         Semantics(
           header: true,
           child: Text(pergunta, style: titulo(17, altura: 1.35)),
         ),
-        for (final f in dela) LinhaFonte(f),
+        for (final f in dela) _linha(f),
       ],
+      if (painel case final p?)
+        Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Text(p.historicoDesde, style: rotulo()),
+        ),
     ],
   );
+
+  Widget _linha(Fonte f) {
+    final leituras = painel?.de(f) ?? const [];
+    if (leituras.isEmpty) return LinhaFonte(f);
+    final pior = piorDe(leituras);
+    return LinhaFonte(
+      f,
+      selo: Selo(pior.nome, pior.tom),
+      prova: leituras.any((l) => l.temProva)
+          ? ProvaLeitura(f.nome, leituras)
+          : null,
+    );
+  }
 }

@@ -156,7 +156,7 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
 ## Conferido e certo
 - VPL, TIR e Usos = Fontes refeitos por fora em 400 cenários. Tela, PDF, página e planilha batem em quatro casos.
 - Projeto salvo: salvar, atualizar, restaurar, documentos e acesso de quem criou, com operador comum.
-- Fontes da ficha: todo número traz órgão, data e unidade; ANA 2021, FUNAI 2022 e INCRA 2013 saem como "base antiga".
+- Fontes da ficha: todo número traz órgão, data e unidade; ANA 2021 e INCRA 2013 saem como "base antiga"; a FUNAI vem da planilha dela.
 - Paridade Java × Python em 5.150 casos: modelos (10 de 10) e bordas (25 de 25) idênticos; sorteados, 72,7% nos
   valores (eram 53,2% em 27/11) e nenhum erro do Java. O Java não responde a ninguém: roda só em comparação.
 

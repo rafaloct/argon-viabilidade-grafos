@@ -30,6 +30,7 @@ class CopiaLocal:
         self._trava = threading.Lock()
         self.coletando = False
         self.falhou_em: Optional[float] = None
+        self.motivo = ""
         COPIAS.append(self)
 
     def ativa(self) -> bool:
@@ -60,12 +61,13 @@ class CopiaLocal:
     def atualizar(self) -> bool:
         try:
             self.gravar(self._coletar())
-            self.falhou_em = None
+            self.falhou_em, self.motivo = None, ""
             return True
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError) as exc:
             self.falhou_em = time.time()
             motivo = (f"HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError)
                       else type(exc).__name__)
+            self.motivo = motivo
             logger.warning("%s: coleta falhou (%s)", self.nome, motivo)
             return False
         finally:

@@ -7,6 +7,8 @@ import re
 import sys
 import time
 import unicodedata
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -24,6 +26,17 @@ GRAFIAS = {
     "pau darco": "pau d arco",
     "sao valerio da natividade": "sao valerio",
 }
+
+
+@dataclass
+class Captura:
+    """O que uma leitura baixou e montou. Com ela ligada, ``gravar`` não toca no arquivo do projeto."""
+
+    brutos: list[bytes] = field(default_factory=list)
+    dados: dict | None = None
+
+
+captura: ContextVar[Captura | None] = ContextVar("captura", default=None)
 
 
 def norm(nome: object) -> str:
@@ -55,6 +68,8 @@ def pedir(url: str, params: dict | None = None, tentativas: int = 3) -> dict:
             d = r.json()
             if isinstance(d, dict) and d.get("error"):
                 raise ValueError(f"a fonte devolveu erro: {d['error']}")
+            if c := captura.get():
+                c.brutos.append(r.content)
             return d
         except (httpx.HTTPError, ValueError):
             if n == tentativas - 1:
@@ -74,6 +89,9 @@ def agora() -> str:
 def gravar(d: dict) -> Path:
     """Confere o contrato e grava. Arquivo inválido não substitui o anterior."""
     fontes_oficiais.conferir(d)
+    if c := captura.get():
+        c.dados = d
+        return Path(f"{d['id']}.json")
     destino = fontes_oficiais.PASTA / f"{d['id']}.json"
     provisorio = destino.with_suffix(".novo")
     provisorio.write_text(json.dumps(d, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")

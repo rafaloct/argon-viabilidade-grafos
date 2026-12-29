@@ -72,9 +72,8 @@ Ponto de partida: relatório do Gemini trazido pelo Rafael em 29/12/2026. Confer
   Os outros 7 são planilhas ODS em `mapas2.funai.gov.br`. **Abrem e estão em dia:** três testadas, geradas em 29/12/2026.
 - **Caminho seguro:** as planilhas ODS, com nome, fase, município e data de cada terra. Para o contorno no mapa, esperar o serviço voltar.
   O IBGE serve de complemento, não de troca: localidade indígena não é terra indígena.
-- **No sistema:** as terras indígenas vêm da cópia do IBAMA, com registros de 12/2018 a 04/2022. A tela já avisa que a base é antiga. Ela tem
-  11 das 12 terras do Tocantins na planilha da FUNAI: **falta Crim Patehi** (fase "Encaminhada RI"). Também não traz as 2 em estudo.
-  Trocar a fonte muda dado na tela: PR próprio, com aprovação do Rafael.
+- **No sistema:** as terras indígenas vêm da planilha da FUNAI (`tis_poligonais.ods`), com as 12 terras do Tocantins. Antes vinham de
+  uma cópia do IBAMA de até 04/2022, sem Crim Patehi. As 2 terras em estudo ficam em outra planilha e não entram; a tela diz isso.
 - **[CONFIRMAR]:** o erro 503 de 29/12/2026 é do relatório. Daqui a conexão nem se completou; em 27/12 a resposta foi 403.
 
 **3. INPE: o Tocantins está em dois biomas, e as camadas têm nomes parecidos**
@@ -106,7 +105,7 @@ Ponto de partida: relatório do Gemini trazido pelo Rafael em 29/12/2026. Confer
 | [BCB: SICOR, API OData](https://dadosabertos.bcb.gov.br/dataset/matrizdadoscreditorural) | Responde sem chave; atualização mensal; último mês com dado: 11/2026 | Município sem linha não teve contrato no recorte. Não é erro nem falta de dado |
 | IBGE: [PAM 5457](https://sidra.ibge.gov.br/tabela/5457) e [PPM 3939](https://sidra.ibge.gov.br/tabela/3939) | As duas vão até 2025 e descem a município | Licença exata **[CONFIRMAR]** |
 | MAPA: ZARC | Não abriu daqui em 29/12/2026 | **[CONFIRMAR]:** atualização semanal e data de 26/12/2026 são do relatório e valem para as cultivares, não para as janelas de plantio |
-| [MIDR: tipologia da PNDR](https://www.gov.br/mdr/pt-br/assuntos/desenvolvimento-regional/politica-nacional-de-desenvolvimento-regional/tipologia-referencial-da-pndr/terceira-tipologia-referencial) | [Portaria 3.934, de 30/12/2025](https://www.gov.br/mdr/pt-br/assuntos/desenvolvimento-regional/politica-nacional-de-desenvolvimento-regional/tipologia-referencial-da-pndr/DOU_PORT_3934_E_RESOLUCAO.pdf): vale desde 01/01/2026 e revoga a Portaria 34/2018. **Os 139 municípios do sistema batem com a lista oficial** | A portaria se apoia no Decreto 11.962/2024, mas textos do sistema ainda citam o Decreto 9.810/2019. Trocar a citação muda documento gerado: PR próprio |
+| [MIDR: tipologia da PNDR](https://www.gov.br/mdr/pt-br/assuntos/desenvolvimento-regional/politica-nacional-de-desenvolvimento-regional/tipologia-referencial-da-pndr/terceira-tipologia-referencial) | [Portaria 3.934, de 30/12/2025](https://www.gov.br/mdr/pt-br/assuntos/desenvolvimento-regional/politica-nacional-de-desenvolvimento-regional/tipologia-referencial-da-pndr/DOU_PORT_3934_E_RESOLUCAO.pdf): vale desde 01/01/2026 e revoga a Portaria 34/2018. **Os 139 municípios do sistema batem com a lista oficial** | A portaria se apoia no Decreto 11.962/2024, que [revogou o 9.810/2019](https://www2.camara.leg.br/legin/fed/decret/2024/decreto-11962-22-marco-2024-795421-publicacaooriginal-171338-pe.html) (art. 21). O sistema cita o decreto em vigor |
 
 ### Não verificado
 
