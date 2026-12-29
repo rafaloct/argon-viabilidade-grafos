@@ -30,6 +30,7 @@ from src import (
     __version__,
     ai_flows,
     anexo_analise,
+    arquivos,
     api_agro,
     api_fco,
     audio_transcribe,
@@ -1301,6 +1302,20 @@ def delete_project(project_id: str) -> dict:
     return {"deleted": True, "project_id": project_id}
 
 
+_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+_PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+_TIPO_DOCUMENTO = {"carta_consulta": ("carta-consulta", "carta-consulta"), "definitivo": ("projeto-definitivo", "memorial")}
+
+
+def _guarda_arquivo(row: dict, tipo: str, nome: str, mime: str, conteudo: Any, kpis: dict, inp: Any) -> Dict[str, str]:
+    """Guarda o que acabou de ser gerado, em segundo plano. Devolve o cabeçalho com o ``run_id``."""
+    run_id = arquivos.registra(
+        tipo, nome, mime, conteudo.encode("utf-8") if isinstance(conteudo, str) else conteudo, kpis, inp,
+        project_id=str(row["id"]) if row.get("id") else None,
+        faltantes=detect_missing_human_inputs(row.get("mvps_inputs") or {}), calculado_em=row.get("updated_at"))
+    return {"X-Arquivo-Run-Id": run_id} if run_id else {}
+
+
 @app.get("/projects/{project_id}/documents", dependencies=[Depends(auth.require_project("leitor"))])
 def project_documents(
     project_id: str,
@@ -1334,19 +1349,35 @@ def project_documents(
         return Response(
             content=content,
             media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
-            headers={"Content-Disposition": f'inline; filename="apresentacao_{project_id[:8]}.pptx"'},
+            headers={"Content-Disposition": f'inline; filename="apresentacao_{project_id[:8]}.pptx"',
+                     **_guarda_arquivo(row, "apresentacao", "apresentacao.pptx", _PPTX, content, kpis, inp)},
         )
     if format == "pptx":
         raise HTTPException(status_code=422, detail="pptx aceito apenas com kind 'apresentacao'")
+    tipo, arquivo = _TIPO_DOCUMENTO[kind]
     if format == "pdf":
         content = documents.render_pdf(kpis, inp, definitivo=definitivo)
-        return Response(content=content, media_type="application/pdf")
+        return Response(content=content, media_type="application/pdf", headers=_guarda_arquivo(
+            row, tipo, f"{arquivo}.pdf", "application/pdf", content, kpis, inp))
     html_text = (
         documents.render_projeto_definitivo(kpis, inp)
         if definitivo
         else documents.render_carta_consulta(kpis, inp)
     )
-    return HTMLResponse(html_text)
+    return HTMLResponse(html_text, headers=_guarda_arquivo(
+        row, tipo, f"{arquivo}.html", "text/html; charset=utf-8", html_text, kpis, inp))
+
+
+@app.get("/arquivos/qualidade")
+def qualidade_dos_arquivos(_: auth.AuthCtx = Depends(auth.require_role("operador"))) -> dict:
+    """Painel interno: contagens dos arquivos gerados. Não identifica projeto nenhum."""
+    try:
+        p = arquivos.painel()
+    except (arquivos.r2.FalhaR2, ValueError, KeyError):
+        raise HTTPException(status_code=502, detail="Não foi possível ler o registro dos arquivos agora.")
+    for c in p.get("campos_faltantes", []):
+        c["nome"] = _short_label(c["campo"])
+    return p
 
 
 def _documentacao_payload(project_id: str, row: dict) -> dict:
@@ -2020,6 +2051,13 @@ def processo_zip(processo_id: str,
             )["minuta_despacho_agencia_md"].encode("utf-8"))
     except Exception:
         pass
+    # O dossiê leva anexos do proponente, que não vão para o bucket: só o que a plataforma gerou.
+    for nome, tipo, mime in (("carta_consulta.pdf", "carta-consulta", "application/pdf"),
+                             ("projeto_definitivo.pdf", "projeto-definitivo", "application/pdf"),
+                             ("workbook_bancario.xlsx", "planilha", _XLSX), ("deck_executivo.pptx", "apresentacao", _PPTX)):
+        if nome in gerados:
+            _guarda_arquivo(proj, tipo, {"projeto_definitivo.pdf": "memorial.pdf"}.get(nome, nome.replace("_", "-")),
+                            mime, gerados[nome], kpis, inp)
     try:
         blob = processos.gerar_zip_despacho(ctx.client, processo_id, gerados,
                                             token=ctx.token)
@@ -3812,8 +3850,9 @@ def project_export_xlsx(project_id: str):
     filename = f"Viabilidade_{re.sub(r'[^a-zA-Z0-9_-]', '_', inp.razao_social or 'Projeto')}_{project_id[:8]}.xlsx"
     return Response(
         content=output.getvalue(),
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        media_type=_XLSX,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"',
+                 **_guarda_arquivo(row, "planilha", "planilha.xlsx", _XLSX, output.getvalue(), kpis, inp)},
     )
 
 
@@ -3857,7 +3896,8 @@ def project_export_pacote(project_id: str):
     filename = f"Dossie_Eletronico_{safe_name}_{project_id[:8]}.zip"
     return Response(
         content=blob, media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": f'attachment; filename="{filename}"',
+                 **_guarda_arquivo(row, "pacote", "pacote.zip", "application/zip", blob, kpis, inp)},
     )
 
 
@@ -3870,10 +3910,14 @@ def projects_export_xlsx_direct(body: EvaluateRequest):
     output = export_xlsx.generate_viability_xlsx(result, inp)
     safe_name = re.sub(r'[^a-zA-Z0-9_-]', '_', inp.razao_social or "Projeto")
     filename = f"Viabilidade_DesenvolveTO_{safe_name}.xlsx"
+    run_id = arquivos.registra_sem_login(
+        "planilha", "planilha.xlsx", _XLSX, lambda r, i: export_xlsx.generate_viability_xlsx(r, i).getvalue(),
+        {**result, "regime_tributario": regimes.bloco(inp, body.inputs)}, inp,
+        detect_missing_human_inputs(body.inputs if isinstance(body.inputs, dict) else {}))
     return Response(
         content=output.getvalue(),
-        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        media_type=_XLSX,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"', **({"X-Arquivo-Run-Id": run_id} if run_id else {})},
     )
 
 
@@ -3918,6 +3962,11 @@ def projects_export_google_doc_direct(
     exp = gdocs_export.export_html_to_google_doc(titulo, html, share=share)
     if not exp.get("ok"):
         raise HTTPException(status_code=int(exp.get("status") or 502), detail=exp.get("erro"))
+    arquivos.registra_sem_login(
+        f"google-doc-{_TIPO_DOCUMENTO[kind][0]}", f"{_TIPO_DOCUMENTO[kind][1]}.html", "text/html; charset=utf-8",
+        lambda r, i: _gdoc_html_and_titulo(r, i, kind)[0].encode("utf-8"),
+        {**result, "regime_tributario": regimes.bloco(inp, body.inputs)}, inp,
+        detect_missing_human_inputs(body.inputs if isinstance(body.inputs, dict) else {}))
     exp["kind"] = kind
     exp["titulo"] = titulo
     return exp
@@ -3952,6 +4001,8 @@ def project_export_google_doc(
     exp["kind"] = kind
     exp["titulo"] = titulo
     exp["project_id"] = project_id
+    _guarda_arquivo(row, f"google-doc-{_TIPO_DOCUMENTO[kind][0]}", f"{_TIPO_DOCUMENTO[kind][1]}.html",
+                    "text/html; charset=utf-8", html, kpis, inp)
     try:
         procs = client.select("processos", {"project_id": f"eq.{project_id}",
                                             "order": "updated_at.desc", "limit": "5"})
