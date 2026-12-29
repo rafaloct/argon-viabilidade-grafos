@@ -782,7 +782,7 @@ List<Bloco> retornoAvancado(Map<String, dynamic> r) {
         Cartao(
           'TIR do Projeto — desalavancada (FCFF)',
           pct(ind['tir_projeto_fcff_pct']),
-          'retorno do empreendimento antes do serviço da dívida',
+          'retorno do empreendimento sem a dívida, já com o imposto',
           Tom.info,
         ),
         Cartao(
