@@ -33,22 +33,23 @@ def _dias(v: float) -> str:
 _PESSOAL = "Ajustes técnicos, quadro de pessoal"
 _FIXA = "fixa no cálculo"
 _SEM_CAMPO = "ainda sem campo na tela"
+_ETAPA1 = "Custos do ano e ritmo de venda, no formulário"
 _PADRAO = "padrão do sistema"
-_ENVIADO = "enviado com o projeto ou pelo modelo escolhido"
+_ENVIADO = "informado na tela ou vindo do modelo escolhido"
 _FORMULA = "fórmula do cálculo"
 
 # (campos do motor, nome, texto do valor, onde se muda)
 _PREMISSAS = (
     (("curva_ocupacao_capacidade",), "Quanto da quantidade anual é vendido em cada ano",
-     lambda i: ", ".join(_pct(x) for x in i.curva_ocupacao_capacidade), _SEM_CAMPO),
+     lambda i: ", ".join(_pct(x) for x in i.curva_ocupacao_capacidade), _ETAPA1),
     (("folha_direta_anual_rs", "folha_indireta_anual_rs"), "Folha de pagamento por ano, sem encargos",
-     lambda i: _rs(i.folha_direta_anual_rs + i.folha_indireta_anual_rs), _PESSOAL),
+     lambda i: _rs(i.folha_direta_anual_rs + i.folha_indireta_anual_rs), _ETAPA1),
     (("encargos_sociais_pct",), "Encargos sobre a folha", lambda i: _pct(i.encargos_sociais_pct), _SEM_CAMPO),
     (("pro_labore_mensal_total_rs",), "Retirada mensal dos sócios",
      lambda i: _rs(i.pro_labore_mensal_total_rs), _SEM_CAMPO),
     (("consumo_energia_cap_plena_kwh", "tarifa_energia_kwh", "aliquota_icms_energia"), "Energia elétrica",
      lambda i: f"{_n(i.consumo_energia_cap_plena_kwh, 0)} kWh por ano na quantidade cheia, a "
-               f"{_rs(i.tarifa_energia_kwh, 5)} por kWh mais {_pct(i.aliquota_icms_energia)} de ICMS", _SEM_CAMPO),
+               f"{_rs(i.tarifa_energia_kwh, 5)} por kWh mais {_pct(i.aliquota_icms_energia)} de ICMS", _ETAPA1),
     (("coef_mat_secundario_por_kg", "preco_mat_secundario_kg"), "Insumo secundário (no charque, sal)",
      lambda i: f"{_n(i.coef_mat_secundario_por_kg)} kg por kg de produto, a "
                f"{_rs(i.preco_mat_secundario_kg)} o quilo", _SEM_CAMPO),
@@ -93,15 +94,15 @@ def premissas_do_modelo(inp: Any, inputs: Optional[Dict[str, Any]] = None) -> Li
     quadro = getattr(inp, "quadro_pessoal", None) or []
     saida = []
     for campos, nome, valor, onde in _PREMISSAS:
-        if onde == _PESSOAL and quadro:
+        if campos[0] == "folha_direta_anual_rs" and quadro:
             mes = sum(float(q.get("quantidade") or 0) * float(q.get("salario_mensal") or 0) for q in quadro)
             gente = sum(float(q.get("quantidade") or 0) for q in quadro)
             saida.append({"nome": "Equipe, sem encargos", "valor": f"{_n(gente, 0)} {'pessoa' if gente == 1 else 'pessoas'}, {_rs(mes)} por mês",
-                          "origem": _ENVIADO, "onde_mudar": onde})
+                          "origem": _ENVIADO, "onde_mudar": f"{onde}; ou {_PESSOAL}"})
             continue
         padrao = any(_do_modelo(c, inputs, inp) for c in campos)
         # Veio com o projeto (do modelo escolhido, por exemplo) mas a tela não mostra: também é dito.
-        if padrao or onde == _SEM_CAMPO:
+        if padrao or onde in (_SEM_CAMPO, _ETAPA1):
             saida.append({"nome": nome, "valor": valor(inp), "origem": _PADRAO if padrao else _ENVIADO, "onde_mudar": onde})
     return saida + [{"nome": n, "valor": v, "origem": _FORMULA, "onde_mudar": _FIXA} for n, v in _FIXAS]
 
