@@ -2,7 +2,7 @@
 
 Que portal cada uma das 139 prefeituras usa, e o que dá para ler dele por API pública. O registro está em
 `src/transparencia/municipios.json` e sai da leitura dos próprios portais, com a evidência de cada um.
-**Nenhuma tela usa isto ainda**, e o servidor do aplicativo não consulta portal nenhum.
+A ficha do município mostra um retrato gravado dessa leitura, **desligado por padrão**.
 
 ## Cobertura, lida em 29/12/2026
 
@@ -52,6 +52,29 @@ Por que valem 31 e 20, com a prova de cada município: `docs/TRANSPARENCIA_RECON
 
 Limites do cliente: 2 pedidos por portal e 8 no total ao mesmo tempo, prazo de 20 s, três tentativas espaçadas, memória de 15 minutos.
 
+## Na ficha do município
+
+| Variável | Efeito |
+|---|---|
+| `TRANSPARENCIA_MUNICIPAL` vazia | Nada muda na tela |
+| `TRANSPARENCIA_MUNICIPAL=true` | A ficha ganha “Portal da prefeitura”, com o retrato que vem no projeto |
+| `TRANSPARENCIA_ATUALIZAR=true` | O servidor relê os portais uma vez por dia, em segundo plano, e guarda no volume |
+
+- **Abrir a ficha nunca consulta portal.** Ela lê `src/transparencia/leituras.json` ou a cópia do volume, a que for mais nova.
+- Mostra as licitações do ano, quantas o portal marca como abertas, até cinco com data pela frente e o total de cada recurso.
+- Recurso que falha fica com a última leitura boa, a hora dela e o erro. Depois de 7 dias aparece “base antiga”.
+- Data que já passou some sozinha, mesmo sem leitura nova.
+- Portal sem leitura diz o sistema e o motivo, sem número e com o link.
+
+No retrato de 29/12/2026, **25 dos 51** municípios têm licitação de 2026 na API. Nos outros o portal respondeu vazio, falhou ou não documenta a rota.
+
+| Antes | Depois |
+|---|---|
+| ![Antes](evidence/transparencia/ficha/antes_pc.jpg) | ![Depois](evidence/transparencia/ficha/depois_pc.jpg) |
+| ![Antes, no celular](evidence/transparencia/ficha/antes_cel.jpg) | ![Depois, no celular](evidence/transparencia/ficha/depois_cel.jpg) |
+
+Linha aberta: [Brejinho de Nazaré](evidence/transparencia/ficha/aberta_pc.jpg). Sem leitura possível: [Almas](evidence/transparencia/ficha/pendente_pc.jpg).
+
 ## Prova com município real, em 29/12/2026
 
 Feita pelo servidor MCP. O resultado inteiro está em `docs/evidence/transparencia/pilotos.json`.
@@ -82,6 +105,7 @@ O adaptador de Swagger genérico lê `url_api_swagger` quando o portal publica o
 
 `python -m scripts.transparencia.descobrir` refaz o registro em cerca de um minuto e avisa o que mudou. Município fora do ar fica
 com o que já tinha. A mudança entra por PR.
+`python -m scripts.transparencia.ler` refaz o retrato da ficha em menos de um minuto.
 
 ## O que destravaria mais municípios
 

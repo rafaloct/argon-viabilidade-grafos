@@ -10,7 +10,8 @@ from src.api import app
 cliente = TestClient(app)
 
 
-@pytest.mark.parametrize("rota", ["/equipe", "/territorial/municipalities", "/territorial/municipalities/Palmas", "/presets/to"])
+@pytest.mark.parametrize("rota", ["/equipe", "/territorial/municipalities", "/territorial/municipalities/Palmas", "/territorial/municipalities/Palmas/transparencia",
+                                  "/presets/to"])
 def test_sem_mudanca_volta_304_sem_corpo(rota):
     r = cliente.get(rota)
     assert r.status_code == 200 and r.headers["cache-control"] == "no-cache" and r.headers["etag"].startswith('W/"')

@@ -41,6 +41,7 @@ import 'radar_pecas.dart';
 import 'radar_view.dart';
 import 'recorte.dart';
 import 'territorio.dart';
+import 'transparencia.dart';
 import 'visao.dart';
 
 const _categorias = {
@@ -2065,6 +2066,14 @@ class _RadarPageState extends State<RadarPage> {
               (d) => ConveniosView(d, comAssunto: _capag == null),
               'Convênios da prefeitura',
               ler: (r) => lerConvenios(widget.ler, widget.esquecer, r),
+            ),
+            // Desligado ou fora do ar, não ocupa a tela.
+            Carregando(
+              key: ValueKey('$rota/transparencia'),
+              pedir: () => widget.ler('$rota/transparencia'),
+              esquecer: () => widget.esquecer('$rota/transparencia'),
+              enquanto: const SizedBox.shrink(),
+              construir: TransparenciaView.new,
             ),
             _pedir(
               '$rota/credito-rural',

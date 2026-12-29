@@ -1,0 +1,1642 @@
+{
+ "lido_em": "2026-12-29T16:31:22+00:00",
+ "municipios": {
+  "1700707": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 17,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 25,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   }
+  },
+  "1701101": {
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 5,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:51+00:00",
+    "erro": "",
+    "abertas": 4,
+    "sessoes": []
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:51+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 1,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:53+00:00",
+    "erro": ""
+   }
+  },
+  "1702000": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 18,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   }
+  },
+  "1702109": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:51+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:51+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "lida",
+    "total": 187,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 1458,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   }
+  },
+  "1703008": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:52+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:53+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:53+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:53+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 217,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:54+00:00",
+    "erro": ""
+   }
+  },
+  "1703701": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 16,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:53+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 27,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:53+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 59,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:53+00:00",
+    "erro": "",
+    "abertas": 6,
+    "sessoes": [
+     {
+      "data": "2027-01-06",
+      "numero": "2",
+      "modalidade": "CONCORRÊNCIA ELETRÔNICA",
+      "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA, EM REGIME DE EMPREITADA POR PREÇO GLOBAL, PARA EXECUÇÃO DE OBRAS E SERVIÇOS DE ENGENHARIA COM VISTAS À AMPLIAÇÃO DE UNIDADE DE ATENÇÃO ESPECIALIZADA EM SAÚDE (HOSPITAL E MATERNIDADE FRANCISCO OLIVEIRA…"
+     },
+     {
+      "data": "2027-01-08",
+      "numero": "2",
+      "modalidade": "CONCORRÊNCIA ELETRÔNICA",
+      "objeto": "CONTRATAÇÃO DE EMPRESA EM REGIME DE EMPREITADA POR PREÇO GLOBAL PARA EXECUÇÃO DE OBRAS E SERVIÇOS DE ENGENHARIA COM VISTAS A CONCLUSÃO DA CONSTRUÇÃO DA ESCOLA 6 SALAS, ÁREA QUILOMBOLA, ZONA RURAL DO MUNICÍPIO DE BREJINHO DE NAZARÉ - TO.…"
+     },
+     {
+      "data": "2027-01-18",
+      "numero": "3",
+      "modalidade": "CONCORRÊNCIA ELETRÔNICA",
+      "objeto": "REGISTRO DE PREÇOS PARA EVENTUAL E FUTURA CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA EXECUÇÃO DE OBRAS E SERVIÇOS DE ENGENHARIA DE IMPLANTAÇÃO DE ILUMINAÇÃO COM MODERNIZAÇÃO TECNOLÓGICA E DE MANUTENÇÃO DA ILUMINAÇÃO PÚBLICA NO MUNICÍPIO DE…"
+     },
+     {
+      "data": "2027-07-21",
+      "numero": "4",
+      "modalidade": "CHAMAMENTO/CREDENCIAMENTO PÚBLICO",
+      "objeto": "CREDENCIAMENTO DE PROFISSIONAIS DA SAÚDE COMO PESSOAS FÍSICAS E OU JURÍDICAS PARA A PRESTAÇÃO DE SERVIÇOS TEMPORÁRIO NA ÁREA DE SAÚDE, PARA ANTEDER AS DEMANDAS DO FUNDO MUNICIPAL DE SAÚDE DE BREJINHO DE NAZARÉ-TO."
+     },
+     {
+      "data": "2027-10-08",
+      "numero": "1",
+      "modalidade": "PRÉ-QUALIFICAÇÃO",
+      "objeto": "PRÉ-QUALIFICAÇÃO PARA A FUTURA E EVENTUAL CONTRATAÇÃO DE EMPRESA ESPECIALIZADA NA MANUTENÇÃO E AMPLIAÇÃO DO PARQUE DE ILUMINAÇÃO PÚBLICA DO MUNICÍPIO DE BREJINHO DE NAZARÉ - TO."
+     }
+    ]
+   }
+  },
+  "1703867": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 14,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:53+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 5,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:53+00:00",
+    "erro": ""
+   }
+  },
+  "1703883": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:53+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:53+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:54+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:54+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 156,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:55+00:00",
+    "erro": ""
+   }
+  },
+  "1704105": {
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 47,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:54+00:00",
+    "erro": "",
+    "abertas": 5,
+    "sessoes": []
+   },
+   "contratos": {
+    "situacao": "lida",
+    "total": 28,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:54+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "lida",
+    "total": 29,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:54+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:55+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 452,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:55+00:00",
+    "erro": ""
+   }
+  },
+  "1707108": {
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 52,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:54+00:00",
+    "erro": "",
+    "abertas": 7,
+    "sessoes": []
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:54+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "lida",
+    "total": 29,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:55+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:55+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 229,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:56+00:00",
+    "erro": ""
+   }
+  },
+  "1707306": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 10,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:55+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 5,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:56+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:56+00:00",
+    "erro": ""
+   }
+  },
+  "1707702": {
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 30,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:55+00:00",
+    "erro": "",
+    "abertas": 7,
+    "sessoes": []
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:55+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "lida",
+    "total": 22,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:56+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:56+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 167,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:57+00:00",
+    "erro": ""
+   }
+  },
+  "1708205": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 14,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:55+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 45,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:56+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 43,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:56+00:00",
+    "erro": "",
+    "abertas": 16,
+    "sessoes": [
+     {
+      "data": "2026-12-31",
+      "numero": "12",
+      "modalidade": "CHAMAMENTO/CREDENCIAMENTO PÚBLICO",
+      "objeto": "Credenciamento de empresas para prestação de serviços de coffee break e fornecimento de marmitas para atender as necessidades das secretarias e fundos municipais de Formoso do Araguaia."
+     },
+     {
+      "data": "2026-12-31",
+      "numero": "2",
+      "modalidade": "CHAMAMENTO/CREDENCIAMENTO PÚBLICO",
+      "objeto": "CONTRATAÇÃO DE PESSOAS JURÍDICAS PARA A PRESTAÇÃO DE SERVIÇOS ESPECIALIZADOS EM EXAMES DE ULTRASSONOGRAFIA COM EMISSÃO DE LAUDO, PARA ATENDER AS NECESSIDADES DA SECRETARIA MUNICIPAL DE SAÚDE DE FORMOSO DO ARAGUAIA TO."
+     },
+     {
+      "data": "2026-12-31",
+      "numero": "1",
+      "modalidade": "CHAMAMENTO/CREDENCIAMENTO PÚBLICO",
+      "objeto": "CHAMAMENTO PÚBLICO-FMDCA Visando a captação de recursos para ações de promoção e prevenção em saúde de crianças indígenas e suas famílias."
+     },
+     {
+      "data": "2027-07-08",
+      "numero": "8",
+      "modalidade": "CHAMAMENTO/CREDENCIAMENTO PÚBLICO",
+      "objeto": "Credenciamento de leiloeiros oficiais, regularmente matriculados perante Junta Comercial competente, para eventual prestação de serviços de preparação, organização e condução de leilões públicos destinados à alienação de bens móveis…"
+     },
+     {
+      "data": "2028-05-26",
+      "numero": "6",
+      "modalidade": "CHAMAMENTO/CREDENCIAMENTO PÚBLICO",
+      "objeto": "Contratação de pessoa jurídica especializada na prestação de serviços oftalmológicos de média complexidade, compreendendo consultas, exames, procedimentos clínicos e procedimentos cirúrgicos eletivos, incluindo assistência pré e pós-…"
+     }
+    ]
+   }
+  },
+  "1709005": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 12,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:57+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:57+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 60,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:57+00:00",
+    "erro": "",
+    "abertas": 2,
+    "sessoes": []
+   }
+  },
+  "1709807": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 8,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:56+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 10,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:57+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:56+00:00",
+    "erro": ""
+   }
+  },
+  "1710904": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 15,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:56+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 3,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:58+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 21,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:57+00:00",
+    "erro": "",
+    "abertas": 3,
+    "sessoes": [
+     {
+      "data": "2029-01-05",
+      "numero": "20",
+      "modalidade": "CHAMAMENTO/CREDENCIAMENTO PÚBLICO",
+      "objeto": "CREDENCIAMENTO DE PESSOAS JURÍDICAS ESPECIALIZADAS NA PRESTAÇÃO DE SERVIÇOS DE FORNECIMENTO DE COFFEE BREAK, HOSPEDAGEM E REFEIÇÕES, PARA ATENDER ÀS NECESSIDADES DA PREFEITURA MUNICIPAL DE ITAPIRATINS COMO ORGÃO GERENCIADOR, E FUNDO…"
+     }
+    ]
+   }
+  },
+  "1711506": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 15,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:57+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 5,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:57+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:57+00:00",
+    "erro": ""
+   }
+  },
+  "1711803": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 14,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:57+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 3,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:58+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 29,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:58+00:00",
+    "erro": "",
+    "abertas": 4,
+    "sessoes": [
+     {
+      "data": "2027-01-08",
+      "numero": "3",
+      "modalidade": "PREGÃO ELETRÔNICO",
+      "objeto": "CONTRATAÇÃO DE EMPRESA PARA AQUISIÇÃO DE GÊNEROS ALIMENTÍCIOS PARA SUPRIR AS NECESSIDADES DA ESCOLA MUNICIPAL EM TEMPO INTEGRAL PINGO DE GENTE, DO CENTRO MUNICIPAL DE EDUCAÇÃO INFANTIL EM TEMPO INTEGRAL JOÃO BATISTA DE JESUS RIBEIRO E DA…"
+     },
+     {
+      "data": "2027-11-23",
+      "numero": "1",
+      "modalidade": "CHAMAMENTO/CREDENCIAMENTO PÚBLICO",
+      "objeto": "CREDENCIAMENTO PERMANENTE DE PESSOAS JURÍDICAS INTERESSADAS EM INTEGRAR O SISTEMA DE COMPRAS EXPRESSAS – SICX PARA FORNECIMENTO DE MATERIAIS E EQUIPAMENTOS DE TECNOLOGIA DA INFORMAÇÃO (TI) E INFORMÁTICA"
+     }
+    ]
+   }
+  },
+  "1711902": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:57+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:58+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:58+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   }
+  },
+  "1712009": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:58+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:58+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 38,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   }
+  },
+  "1712702": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:58+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:29:44+00:00",
+    "erro": "o portal respondeu com erro (500)"
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:12+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 37,
+    "ano": null,
+    "lido_em": "2026-12-29T16:29:46+00:00",
+    "erro": "o portal respondeu com erro (500)"
+   }
+  },
+  "1712801": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 13,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 5,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 12,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": "",
+    "abertas": 0,
+    "sessoes": []
+   }
+  },
+  "1713205": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 14,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 82,
+    "ano": null,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 47,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": "",
+    "abertas": 24,
+    "sessoes": [
+     {
+      "data": "2027-06-24",
+      "numero": "2",
+      "modalidade": "CHAMAMENTO/CREDENCIAMENTO PÚBLICO",
+      "objeto": "CREDENCIAMENTO DE PESSOAS FISICAS E JURIDICAS PARA PRESTAÇÃO DE SERVIÇOS MEDICOS ESPECIALIZADOS DESTINADOS A COMPOSIÇÃO E ATUAÇÃO JUNTO A JUNTA MEDICA DO MUNICIPIO DE MIRACEMA DO TOCANTINS / TO."
+     }
+    ]
+   }
+  },
+  "1713304": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:30:59+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:00+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:00+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": ""
+   }
+  },
+  "1713601": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:00+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:10+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:29:47+00:00",
+    "erro": "o portal respondeu com erro (500)"
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 11,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:10+00:00",
+    "erro": ""
+   }
+  },
+  "1713700": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 13,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:00+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 4,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:00+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 29,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:00+00:00",
+    "erro": "",
+    "abertas": 4,
+    "sessoes": []
+   }
+  },
+  "1714203": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 13,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:00+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 38,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 19,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:00+00:00",
+    "erro": "",
+    "abertas": 3,
+    "sessoes": []
+   }
+  },
+  "1714302": {
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 1,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": "",
+    "abertas": 1,
+    "sessoes": []
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:02+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:02+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 255,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:02+00:00",
+    "erro": ""
+   }
+  },
+  "1715754": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 9,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 9,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 43,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": "",
+    "abertas": 3,
+    "sessoes": [
+     {
+      "data": "2027-01-08",
+      "numero": "2",
+      "modalidade": "PREGÃO ELETRÔNICO",
+      "objeto": "SOLICITAÇÃO DE ABERTURA DE PROCESSO LICITATÓRIO PARA AQUISIÇÃO DE GÊNEROS ALIMENTÍCIOS HORTIFRÚTI E FRIOS QUE SERÃO UTILIZADOS PARA PREPARAÇÃO DA ALIMENTAÇÃO ESCOLAR EM NOSSAS INSTITUIÇÕES EDUCACIONAIS MUNICIPAL DE PALMEIRÓPOLIS TOCANTINS,…"
+     }
+    ]
+   }
+  },
+  "1716109": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 17,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 217,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 39,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": "",
+    "abertas": 8,
+    "sessoes": []
+   }
+  },
+  "1716208": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 16,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:02+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 20,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:02+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:02+00:00",
+    "erro": ""
+   }
+  },
+  "1716307": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 11,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 1,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:02+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:01+00:00",
+    "erro": ""
+   }
+  },
+  "1717008": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 13,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:22+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 7,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:02+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:02+00:00",
+    "erro": ""
+   }
+  },
+  "1718451": {
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 110,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:02+00:00",
+    "erro": "",
+    "abertas": 9,
+    "sessoes": []
+   },
+   "contratos": {
+    "situacao": "lida",
+    "total": 98,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:02+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "lida",
+    "total": 92,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:03+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:03+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 432,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": ""
+   }
+  },
+  "1718501": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:03+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:03+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 4,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": ""
+   }
+  },
+  "1718840": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 11,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:03+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 8,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:03+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:03+00:00",
+    "erro": ""
+   }
+  },
+  "1718865": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:03+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:03+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 1,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": ""
+   }
+  },
+  "1718881": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 2,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:06+00:00",
+    "erro": ""
+   }
+  },
+  "1718899": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 15,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 16,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 26,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": "",
+    "abertas": 2,
+    "sessoes": []
+   }
+  },
+  "1720150": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 12,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 7,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 33,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": "",
+    "abertas": 4,
+    "sessoes": [
+     {
+      "data": "2027-01-05",
+      "numero": "15",
+      "modalidade": "PREGÃO PRESENCIAL",
+      "objeto": "Contratação de empresa especializada na prestação de serviços técnicos de cartografia, geoprocessamento e georreferenciamento, para atender às necessidades da Secretaria Municipal de Agricultura, Transporte e Serviços Públicos – SMIATSP,…"
+     },
+     {
+      "data": "2027-01-05",
+      "numero": "14",
+      "modalidade": "PREGÃO PRESENCIAL",
+      "objeto": "Contratação de empresa especializada para a prestação de serviços técnicos especializados de orientação, acompanhamento e elaboração dos dados e informações do Sistema Nacional, eSocial, SIETAM e SICAP/AP, junto ao Tribunal de Contas do…"
+     },
+     {
+      "data": "2027-01-05",
+      "numero": "10",
+      "modalidade": "PREGÃO PRESENCIAL",
+      "objeto": "Contratação de empresa especializada na prestação de serviços técnicos de assessoria e consultoria em gestão da saúde pública, para prestar suporte técnico e administrativo ao Fundo Municipal de Saúde de São Félix do Tocantins/TO,…"
+     },
+     {
+      "data": "2027-01-28",
+      "numero": "8",
+      "modalidade": "CONCORRÊNCIA PARA OBRAS E SERVIÇOS DE ENGENHARIA",
+      "objeto": "Contratação de pessoa jurídica especializada na prestação continuada de serviços técnicos de Engenharia Civil ou Arquitetura e Urbanismo, compreendendo a elaboração, o desenvolvimento, a revisão, a adequação e o acompanhamento de projetos,…"
+     }
+    ]
+   }
+  },
+  "1720200": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 13,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 13,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:04+00:00",
+    "erro": ""
+   }
+  },
+  "1720259": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 13,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 10,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 28,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": "",
+    "abertas": 2,
+    "sessoes": []
+   }
+  },
+  "1720499": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 10,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 16,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:06+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 16,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:05+00:00",
+    "erro": "",
+    "abertas": 3,
+    "sessoes": [
+     {
+      "data": "2027-01-04",
+      "numero": "5",
+      "modalidade": "CONCORRÊNCIA ELETRÔNICA",
+      "objeto": "CONTRATAÇÃO DE EMPRESA DE ENGENHARIA ESPECIALIZADA, SOB O REGIME DE EMPREITADA POR PREÇO GLOBAL, PARA EXECUÇÃO DE OBRAS DE MELHORIAS SANITÁRIAS DOMICILIARES, COMPREENDENDO A CONSTRUÇÃO DE 37 (TRINTA E SETE) UNIDADES SANITÁRIAS – BANHEIROS…"
+     }
+    ]
+   }
+  },
+  "1720655": {
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 5,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:06+00:00",
+    "erro": "",
+    "abertas": 5,
+    "sessoes": []
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:06+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:07+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:07+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 16,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:08+00:00",
+    "erro": ""
+   }
+  },
+  "1720853": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 10,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:06+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 7,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:06+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:06+00:00",
+    "erro": ""
+   }
+  },
+  "1721000": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 30,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:07+00:00",
+    "erro": ""
+   }
+  },
+  "1721208": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:06+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:06+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:07+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:07+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 73,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:08+00:00",
+    "erro": ""
+   }
+  },
+  "1721257": {
+   "licitacoes": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:07+00:00",
+    "erro": ""
+   },
+   "contratos": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:07+00:00",
+    "erro": ""
+   },
+   "dispensas": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:08+00:00",
+    "erro": ""
+   },
+   "convenios": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:08+00:00",
+    "erro": ""
+   },
+   "leis": {
+    "situacao": "lida",
+    "total": 443,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:09+00:00",
+    "erro": ""
+   }
+  },
+  "1721307": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 12,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:07+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 5,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:07+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 30,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:07+00:00",
+    "erro": "",
+    "abertas": 2,
+    "sessoes": [
+     {
+      "data": "2026-12-30",
+      "numero": "15",
+      "modalidade": "PREGÃO ELETRÔNICO",
+      "objeto": "AQUISIÇÃO DE COMBUSTÍVEIS, LUBRIFICANTES, GRAXAS, FLUIDOS E DEMAIS DERIVADOS DE PETRÓLEO, DESTINADOS A SUPRIR AS NECESSIDADES DA PREFEITURA MUNICIPAL DE TUPIRATINS – TO E DE SUAS DEMAIS SECRETARIAS MUNICIPAIS VINCULADAS."
+     }
+    ]
+   }
+  },
+  "1722081": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 16,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:08+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "lida",
+    "total": 10,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:08+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 21,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:08+00:00",
+    "erro": "",
+    "abertas": 6,
+    "sessoes": [
+     {
+      "data": "2027-01-11",
+      "numero": "7",
+      "modalidade": "CONCORRÊNCIA ELETRÔNICA",
+      "objeto": "Registro de preços para futura e eventual contratação de empresa especializada na recuperação de estradas vicinais no Município de Wanderlândia/TO, em 15 trechos, com extensão total de 97,738 km"
+     }
+    ]
+   }
+  },
+  "1722107": {
+   "estrutura": {
+    "situacao": "lida",
+    "total": 20,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:08+00:00",
+    "erro": ""
+   },
+   "ouvidoria": {
+    "situacao": "vazia",
+    "total": null,
+    "ano": null,
+    "lido_em": "2026-12-29T16:31:08+00:00",
+    "erro": ""
+   },
+   "licitacoes": {
+    "situacao": "lida",
+    "total": 60,
+    "ano": 2026,
+    "lido_em": "2026-12-29T16:31:08+00:00",
+    "erro": "",
+    "abertas": 3,
+    "sessoes": [
+     {
+      "data": "2026-12-29",
+      "numero": "37",
+      "modalidade": "PREGÃO ELETRÔNICO",
+      "objeto": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA O FORNECIMENTO DE MEDICAMENTO E INSUMOS HOSPITALARES PARA A ATENDER A DEMANDA EXISTENTE DO FUNDO MUNICIPAL DE SAÚDE EM XAMBIOÁ/TO."
+     },
+     {
+      "data": "2026-12-31",
+      "numero": "40",
+      "modalidade": "PREGÃO ELETRÔNICO",
+      "objeto": "CONTRATAÇÃO DE EMPRESA PARA FORNECIMENTO DE COMBUSTÍVEL (GASOLINA COMUM, DIESEL COMUM E S-10 E ARLA 32), PARA ATENDER AS NECESSIDADES DA PREFEITURA MUNICIPAL E SUAS SECRETARIAS E FUNDO DE EDUCAÇÃO, SAÚDE E ASSISTÊNCIA SOCIAL DE XAMBIOÁ/TO."
+     }
+    ]
+   }
+  }
+ }
+}

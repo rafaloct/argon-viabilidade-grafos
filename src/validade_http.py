@@ -13,7 +13,7 @@ from fastapi import Request, Response
 
 # Só leitura pública, igual para todo mundo. Rota com login, de estado ou de ação fica fora.
 _ROTAS = re.compile(
-    r"/(equipe|legado|manual|presets/to|costs/references|territorial/(municipalities(/[^/]+(/(opportunities|convenios|credito-rural|conab|ficha))?)?"
+    r"/(equipe|legado|manual|presets/to|costs/references|territorial/(municipalities(/[^/]+(/(opportunities|convenios|credito-rural|conab|ficha|transparencia))?)?"
     r"|opportunities|capag|fomento|codevasf|fontes-oficiais(/.+)?|pontos/\d+))")
 LIMITE = 4 * 1024 * 1024
 
