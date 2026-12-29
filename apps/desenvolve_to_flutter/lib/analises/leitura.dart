@@ -315,6 +315,19 @@ List<Bloco> enquadramento(
   ];
 }
 
+/// Giro acima do limite do FNO: quanto passa e o que ajustar. Vem pronto da API.
+List<Bloco> avisoDoGiro(Map<String, dynamic> r) {
+  final alerta = texto(mapa(r['giro_fno'])['alerta']);
+  return [
+    if (alerta.isNotEmpty)
+      Paragrafo(
+        alerta,
+        titulo: 'Giro acima do limite do FNO',
+        tom: Tom.atencao,
+      ),
+  ];
+}
+
 /// O que o motor usou sem a pessoa informar, e como a conta é feita. Vem
 /// pronto da API, igual ao PDF e à planilha; servidor antigo não manda.
 List<Bloco> transparencia(Map<String, dynamic> r) {
@@ -761,8 +774,9 @@ List<Bloco> retornoAvancado(Map<String, dynamic> r) {
     'rampup_atrasado': 'Ramp-up atrasado (1 ano)',
   };
   return [
+    // O do giro já está no alto do resultado.
     for (final a in lista(ind['alertas_viabilidade']))
-      Paragrafo('$a', tom: Tom.atencao),
+      if (a != mapa(r['giro_fno'])['alerta']) Paragrafo('$a', tom: Tom.atencao),
     Cartoes([
       if (ind['tir_projeto_fcff_pct'] != null) ...[
         Cartao(

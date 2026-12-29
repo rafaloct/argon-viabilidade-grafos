@@ -251,3 +251,68 @@ def bloco_tarifas_basa(
             "adicional no demonstrativo de usos e fontes."
         ),
     }
+
+
+FONTE_GIRO = "Plano de Aplicação do FNO 2026, Banco da Amazônia, janeiro de 2026, páginas 79, 83 e 87"
+
+
+def teto_giro(on_date=None, rules_dir=None) -> float:
+    """Parte do financiamento total que pode ser giro associado, nas linhas empresariais do FNO."""
+    def _p(campo: str, padrao: int) -> float:
+        return float(_param_ruleset(_RULE_PROGRAMACAO, f"parametros.giro_associado.{campo}", padrao, on_date, rules_dir))
+    return _p("teto_numerador", legal.TETO_GIRO_FNO[0]) / _p("teto_denominador", legal.TETO_GIRO_FNO[1])
+
+
+def giro_no_financiamento(giro: float, total: float, pct_campo: float) -> Optional[Dict[str, Any]]:
+    """Quanto do financiamento é giro, contra o teto do FNO. Só informa: não corta o giro do cálculo.
+
+    ``pct_campo`` é o que a pessoa digita, sobre os itens fixos financiados. O máximo do campo sai da
+    mesma conta: baixar o giro também baixa o financiamento total.
+    """
+    if not total or total <= 0.01:
+        return None
+    teto, parte = teto_giro(), giro / total
+    acima = parte > teto + 1e-6
+    saida = {"giro_rs": round(giro, 2), "financiamento_rs": round(total, 2), "giro_pct": round(parte * 100, 2),
+             "teto_pct": round(teto * 100, 2), "acima_do_teto": acima, "excede_rs": 0.0, "campo_max_pct": None,
+             "fonte": FONTE_GIRO}
+    frase = (f"O giro associado é de {_rs(giro)} ({_n(parte * 100, 1)}% do financiamento). O FNO aceita até 1/3 do "
+             "financiamento total nas linhas empresariais")
+    if acima:
+        saida["excede_rs"] = round(giro - teto * total, 2)
+        if pct_campo > 0:
+            k = total / (giro + giro / pct_campo)
+            saida["campo_max_pct"] = int(teto * k / (1 - teto * k) * 100 + 1e-9)
+        frase += (f": passa {_rs(saida['excede_rs'])} do limite. O cálculo não foi cortado. Antes do protocolo, baixe o "
+                  f"campo de giro associado de {_n(pct_campo * 100, 1).removesuffix(',0')}% para até "
+                  f"{saida['campo_max_pct']}% e calcule de novo")
+    else:
+        frase += ", e o projeto está dentro"
+    if acima:
+        saida["alerta"] = (f"O giro associado passa do limite do FNO 2026, de 1/3 do financiamento total, em "
+                           f"{_rs(saida['excede_rs'])}. Baixe o campo de giro associado para até {saida['campo_max_pct']}% e calcule de novo.")
+    saida["texto"] = f"{frase} ({FONTE_GIRO})."
+    return saida
+
+
+def _n(v: float, casas: int = 2) -> str:
+    return f"{v:,.{casas}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _rs(v: float) -> str:
+    return f"R$ {_n(v)}"
+
+
+def giro_do_resultado(result: Dict[str, Any], inp: Any) -> Optional[Dict[str, Any]]:
+    """O mesmo, a partir do resultado do motor. FINAME é do BNDES e tem regra própria."""
+    if "FINAME" in str(getattr(inp, "programa_fomento", "") or "").upper():
+        return None
+    serie = (result.get("capital_giro_detalhado") or {}).get("fco_capital_giro_associado_rs") or [0]
+    total = (result.get("usos_e_fontes") or {}).get("financiamento_fomento_rs") or 0
+    g = giro_no_financiamento(float(serie[0] or 0), float(total), float(getattr(inp, "pct_capital_giro_associado", 0) or 0))
+    rural = str(getattr(inp, "setor", "") or "").upper() == "AGROPECUARIA" or "PRONAF" in str(
+        getattr(inp, "programa_fomento", "") or "").upper()
+    if g and rural:
+        g["texto"] += (" Em linha rural a regra é outra: o custeio vai até 30% ou 40% do financiamento, conforme a linha. "
+                       "Confirme com o banco.")
+    return g

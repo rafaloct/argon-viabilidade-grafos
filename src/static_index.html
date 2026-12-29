@@ -3262,7 +3262,7 @@
               <p>É o contrato do empréstimo: quanto o banco empresta, quanto o empresário banca do próprio bolso, o prazo de carência (tempo sem pagar parcela até a fábrica faturar) e a taxa de juros subsidiada.</p>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este dado (rastreabilidade do cálculo):</span>
-                <p>O FNO financia <strong>80% dos itens fixos</strong> (R$ 176.727,49). Conforme a Resolução do FNO, acrescenta-se <strong>30% de capital de giro associado</strong> (R$ 53.018,25) e <strong>2% para custo de elaboração do projeto</strong> (R$ 4.498,02). O valor total financiado no contrato é a célula <strong>T7 da planilha: R$ 224.900,92</strong>, com taxa de 8,0% a.a. (6,8% com bônus de pontualidade).</p>
+                <p>O FNO financia <strong>80% dos itens fixos</strong> (R$ 176.727,49). Sobre eles, acrescenta-se <strong>30% de capital de giro associado</strong> (R$ 53.018,25) e <strong>2% para custo de elaboração do projeto</strong> (R$ 4.498,02). O valor total financiado no contrato é a célula <strong>T7 da planilha: R$ 224.900,92</strong>, com taxa de 8,0% a.a. (6,8% com bônus de pontualidade).</p>
               </div>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M3 10l9-7 9 7M5 10v9m14-9v9M2 19h20M9 12v4m6-4v4"/></svg> O que a análise de crédito costuma avaliar:</span>
@@ -3286,7 +3286,8 @@
               </div>
               <div class="form-group">
                 <label>% Capital de Giro Associado Financiado</label>
-                <input type="text" inputmode="decimal" data-numero id="pctGiroAssociado" value="30" title="Até 30% dos itens fixos financiados pelo fundo">
+                <input type="text" inputmode="decimal" data-numero id="pctGiroAssociado" value="30" title="Percentual sobre os itens fixos financiados">
+                <small>O FNO 2026 aceita giro de até 1/3 do financiamento total nas linhas empresariais. Neste campo, isso dá cerca de 50%.</small>
               </div>
               <div class="form-group">
                 <label>Cronograma de Amortização (Meses)</label>
@@ -13105,6 +13106,7 @@
           : 'Resumo executivo recalculado pelo motor de viabilidade — minuta para conferência, sem valor oficial.';
         const regime = data.regime_tributario || {};
         if (regime.nome) sub.innerHTML += html`<br><b>Regime tributário:</b> ${regime.nome}${regime.escolhido ? '' : ' (não foi escolhido)'}.`;
+        if ((data.giro_fno || {}).texto) sub.innerHTML += html`<br><b>Giro:</b> ${data.giro_fno.texto}`;
       }
       const ind = data.indicadores_viabilidade || {};
       const uf = data.usos_e_fontes || {};

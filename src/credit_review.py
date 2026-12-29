@@ -605,7 +605,7 @@ def _build_verificacoes(
             ),
         ))
 
-    # GAP-02: Trava #3 (Capital de Giro / Financiamento > 50% FNO / > 30% FINAME)
+    # GAP-02: Trava #3 (Capital de Giro / Financiamento > 1/3 FNO / > 30% FINAME)
     trava_giro = _as_dict(travas_map.get("capital_giro_financiamento"))
     if trava_giro.get("status") == "NAO_CONFORME":
         itens.append(_achado(
@@ -615,7 +615,8 @@ def _build_verificacoes(
             ),
             por_que_importa=(
                 "A trava #3 da aba Check_up BASA limita o capital de giro "
-                "associado ao teto normativo da linha (50% no FNO; 30% no FINAME)."
+                "associado ao teto da linha: 1/3 do financiamento total no FNO 2026; "
+                "30% no FINAME."
             ),
             como_resolver=(
                 "Reduzir a parcela de giro financiada ou recompor com capital "

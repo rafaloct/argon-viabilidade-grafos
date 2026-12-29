@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Tuple
 
 from fpdf import FPDF
 
-from src import checklist_documental, checkup_basa, datas, despacho_agencia, documento_fiscal, endividamento_scr, guia_banco, opportunities, participantes_societario, premissas, regimes, regional_policies, socioambiental
+from src import checklist_documental, checkup_basa, datas, despacho_agencia, documento_fiscal, endividamento_scr, fno2026, guia_banco, opportunities, participantes_societario, premissas, regimes, regional_policies, socioambiental
 
 
 
@@ -526,6 +526,9 @@ def _financiamento_html(result: Dict[str, Any], inp: Any) -> str:
         f"não há necessidade de inversões próprias em giro na empresa, atendida pelo capital de giro "
         f"associado de até {giro_pct:.0f}% dos investimentos fixos financiados."
     )
+    giro = fno2026.giro_do_resultado(result, inp)
+    if giro:
+        intro += _narrativa(_esc(giro["texto"]))
     return intro + _money_table([
         ("Investimento fixo total", resumo.get("inv_fixo_total_rs")),
         ("Investimento total do empreendimento", resumo.get("inv_total_empreendimento_rs")),
@@ -920,7 +923,8 @@ def _politica_regional_html(inp: Any, result: Dict[str, Any]) -> str:
         [
             ["Tipologia PNDR (Decreto nº 9.810/2019)", f"{pol.get('tipologia_pndr')} ({pol.get('microrregiao')})"],
             ["Prioridade Legal FNO (Art. 159 CF/88)", fno_info.get("prioridade_legal_art159")],
-            ["Teto Financiável de Itens Fixos", f"{fno_info.get('teto_financiamento_fixos_pct')}% (Giro Associado: até {fno_info.get('teto_giro_associado_pct')}%)"],
+            ["Teto Financiável de Itens Fixos", f"{fno_info.get('teto_financiamento_fixos_pct')}%"],
+            ["Teto do Giro Associado", f"1/3 do financiamento total, nas linhas empresariais ({fno2026.FONTE_GIRO})"],
             ["Bônus de Adimplência FNO", f"Taxa cai de {fno_info.get('taxa_nominal_anual_pct')}% para {fno_info.get('taxa_com_bonus_adimplencia_pct')}% a.a."],
             ["Incentivos Fiscais Estaduais (TO — 7 Leis SICS-TO)", est_desc],
             ["Incentivo Federal FINAM / SUDAM (Lei nº 9.532/1997)", finam_desc],

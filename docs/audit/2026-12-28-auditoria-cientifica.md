@@ -146,9 +146,12 @@ negativo; nenhum foi alterado.
 
 | Tema | Hoje | Depois |
 |---|---|---|
-| Tetos de giro da tela (25%, 35% e 50%) trocados por 1/3, a regra do FNO 2026 | sem fonte | VPL da referência não muda |
+| Nenhuma | — | — |
 
-Decididos em 28/12/2026, às 20:49 de Brasília: imposto do último ano dentro do VPL (#284), Presumido de serviço em 32%
+Decidido em 28/12/2026, às 22:16 de Brasília: os tetos de giro da tela (25%, 35% e 50%) deram lugar a 1/3 do
+financiamento, a regra do FNO 2026. Nenhum valor mudou.
+
+Decididos às 20:49: imposto do último ano dentro do VPL (#284), Presumido de serviço em 32%
 (#283) e memória de cálculo em CSV sem login (#279). As tabelas deste relatório trazem os valores de antes dessas três.
 
 **Regime tributário:** nenhum é sempre melhor, então trocar o padrão só muda o erro de lugar.

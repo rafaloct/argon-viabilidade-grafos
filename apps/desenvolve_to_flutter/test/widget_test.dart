@@ -312,10 +312,10 @@ void main() {
       findsOneWidget,
     );
     expect(noMemorial(find.text('VPL R\$ 354.310,08')), findsOneWidget);
-    // O desenho não entra no hash; o regime escolhido, sim.
+    // O desenho não entra no hash; o regime escolhido e o limite do giro, sim.
     expect(
       hash(),
-      'SHA-256: 24162e167b65543675887888e086f7020c465c5b265ab2629b9e5286718cbe53',
+      'SHA-256: fffdeb0219beb0f6f8daae7f419923a782ac559a7fd34f9ad7287b63afd73776',
     );
 
     // Produto fora das cadeias: só o texto.
