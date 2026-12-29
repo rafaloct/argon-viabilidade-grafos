@@ -4510,6 +4510,15 @@
           <button class="btn btn-secondary" onclick="loadFilaProcessos()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#ico-sync"/></svg> Atualizar</button>
         </div>
         <div id="filaTabela" style="margin-top:0.6rem;"></div>
+        <details id="projetosSalvos" style="margin-top: 1rem;" ontoggle="if (this.open) carregarProjetosSalvos()">
+          <summary style="cursor: pointer; padding: 0.6rem 0; font-weight: 700;">Projetos salvos: abrir no formulário</summary>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end; margin-bottom: 0.6rem;">
+            <label for="projetosBusca" style="flex: 1; min-width: 200px;">Nome do projeto ou da empresa
+              <input type="search" id="projetosBusca" onkeydown="if (event.key === 'Enter') carregarProjetosSalvos()"></label>
+            <button type="button" class="btn btn-secondary" onclick="carregarProjetosSalvos()">Buscar</button>
+          </div>
+          <div id="projetosLista" role="status"></div>
+        </details>
       </div>
       <div id="filaDetail"></div>
     </div>
@@ -6900,7 +6909,132 @@
       }
     }
 
+    // Projeto salvo aberto de novo: o que a pessoa não mexeu continua como foi guardado, até o que
+    // não tem campo. `foto` é o que o formulário dizia logo depois de preenchido.
+    let _reaberto = null; // {id, salvo, foto}
     function getSimulatorInputs() {
+      const lidos = _lerFormulario();
+      if (!_reaberto) return lidos;
+      const { salvo, foto } = _reaberto, igual = (a, b) => JSON.stringify(a) === JSON.stringify(b), inputs = { ...salvo };
+      for (const k of new Set([...Object.keys(foto), ...Object.keys(lidos)])) {
+        if (igual(lidos[k], foto[k])) continue;
+        if (lidos[k] === undefined) delete inputs[k]; else inputs[k] = lidos[k];
+      }
+      // Tirou a equipe toda: passa a valer a folha que está na tela.
+      if (foto.quadro_pessoal && !lidos.quadro_pessoal) for (const [, k] of _CUSTOS.slice(0, 2)) inputs[k] = lidos[k];
+      return inputs;
+    }
+
+    // Dados com campo próprio, que só vão no pedido quando a pessoa escolhe.
+    const _COM_CAMPO = ['regime_tributario', 'regime_consumo', 'produto_cesta_basica', 'metodo_tma', 'pro_labore_classificacao',
+      'csll_em_caixa', 'icms_credito_detalhado', 'outros_indiretos_adicionais_anual_rs', 'aplicar_icms_st', 'pct_vendas_interestaduais',
+      'mva_ajustada_pct', 'aliquota_icms_interna_destino', 'aliquota_icms_interestadual', 'cnae_principal', 'programa_fomento',
+      'data_documento', 'garantias_oferecidas', 'itens_investimento', 'quadro_pessoal', 'socioambiental'];
+
+    function _abreNoFormulario(d) {
+      const i = d.inputs || {}, el = id => document.getElementById(id);
+      const poe = (id, v) => {
+        const c = el(id);
+        if (!c) return;
+        const valor = v === null || v === undefined ? '' : String(numeroNoCampo(v));
+        if (c.tagName === 'SELECT' && valor && !Array.from(c.options).some(o => o.value === valor)) c.add(new Option(valor, valor));
+        c.value = valor;
+      };
+      const pct = v => typeof v === 'number' ? Number((v * 100).toFixed(4)) : '';
+      _reaberto = null;
+      _doModelo = { ...i };
+      const quadro = i.quadro_pessoal || [];
+      if (quadro.length) for (const [, chave, padrao] of _CUSTOS.slice(0, 2)) _doModelo[chave] = _custoDoModelo(chave, padrao);
+      for (const k of _COM_CAMPO) delete _doModelo[k];
+      for (const [id, k] of [['razaoSocial', 'razao_social'], ['cnpjCpf', 'cnpj_ou_cpf'], ['produtoPrincipal', 'produto_principal'],
+        ['subprodutoNome', 'subproduto_nome'], ['precoVendaSubproduto', 'preco_venda_subproduto_kg'], ['municipio', 'municipio'],
+        ['setor', 'setor'], ['vetor2045', 'vetor_tocantins_2045_code'], ['maquinas', 'maquinas_equipamentos_total_rs'],
+        ['obras', 'obras_civis_total_rs'], ['moveis', 'moveis_utensilios_total_rs'], ['terrenoRealizado', 'terreno_realizado_rs'],
+        ['capacidade', 'capacidade_instalada_anual_kg'], ['precoVenda', 'preco_venda_principal_kg'], ['precoMP', 'preco_materia_prima_kg'],
+        ['coefMP', 'coef_materia_prima_por_kg'], ['cnaePrincipal', 'cnae_principal'], ['dataDocumento', 'data_documento'],
+        ['trilhaNome', 'razao_social'], ['trilhaDoc', 'cnpj_ou_cpf'], ['trilhaMunicipio', 'municipio'], ['trilhaSetor', 'setor'],
+        ['trilhaProduto', 'produto_principal'], ['trilhaSubproduto', 'subproduto_nome'], ['trilhaPrecoSubproduto', 'preco_venda_subproduto_kg'],
+        ['trilhaTerreno', 'terreno_realizado_rs'], ['trilhaObras', 'obras_civis_total_rs'], ['trilhaMaquinas', 'maquinas_equipamentos_total_rs'],
+        ['trilhaMoveis', 'moveis_utensilios_total_rs'], ['trilhaCapacidade', 'capacidade_instalada_anual_kg'],
+        ['trilhaPreco', 'preco_venda_principal_kg'], ['trilhaCustoMP', 'preco_materia_prima_kg'], ['trilhaCoef', 'coef_materia_prima_por_kg']]) poe(id, i[k]);
+      for (const [id, k] of [['pctFinanciamento', 'pct_financiamento_fomento'], ['taxaJuros', 'taxa_juros_anual_pos_carencia'],
+        ['pctGiroAssociado', 'pct_capital_giro_associado'], ['aliquotaICMS', 'aliquota_icms_vendas'], ['aliquotaPIS', 'aliquota_pis_cofins_vendas'],
+        ['pctVendasInterestaduais', 'pct_vendas_interestaduais'], ['mvaAjustadaPct', 'mva_ajustada_pct'],
+        ['aliquotaIcmsInternaDestino', 'aliquota_icms_interna_destino'], ['aliquotaIcmsInterestadual', 'aliquota_icms_interestadual']]) poe(id, pct(i[k]));
+      poe('regimeConsumo', i.regime_consumo || 'legado');
+      poe('produtoCestaBasica', i.produto_cesta_basica === true ? 'sim' : i.produto_cesta_basica === false ? 'nao' : 'auto');
+      poe('metodoTma', i.metodo_tma || 'fixo');
+      poe('proLaboreClassificacao', i.pro_labore_classificacao || 'variavel');
+      poe('programaFomento', i.programa_fomento || 'FNO');
+      poe('utilidadesAdicionais', i.outros_indiretos_adicionais_anual_rs || '');
+      poe('garantiasBancarias', (i.garantias_oferecidas || []).join('; '));
+      for (const [id, k] of [['csllEmCaixa', 'csll_em_caixa'], ['icmsCreditoDetalhado', 'icms_credito_detalhado'], ['aplicarIcmsSt', 'aplicar_icms_st']]) {
+        if (el(id)) el(id).checked = !!i[k];
+      }
+      const socio = i.socioambiental || {}, sn = v => v === true ? 'sim' : v === false ? 'nao' : '';
+      poe('socioTipoImovel', socio.tipo_imovel);
+      poe('socioPossuiCar', sn(socio.possui_car));
+      poe('socioEmbargos', sn(socio.embargos_conhecidos));
+      poe('socioLicenca', sn(socio.possui_licenca_ambiental));
+      const linhas = (corpo, nova, lista, campos) => {
+        el(corpo).innerHTML = '';
+        for (const x of lista) {
+          nova();
+          const tr = el(corpo).lastElementChild;
+          for (const [classe, k] of campos) tr.querySelector('.' + classe).value = numeroNoCampo(x[k] === null || x[k] === undefined ? '' : x[k]);
+        }
+      };
+      linhas('tbodyTrilhaItens', addTrilhaItem, i.itens_investimento || [],
+        [['item-descricao', 'descricao'], ['item-categoria', 'categoria'], ['item-quantidade', 'quantidade'], ['item-valor', 'valor_unitario']]);
+      linhas('tbodyQuadroPessoal', addQuadroPessoal, quadro,
+        [['pessoal-funcao', 'funcao'], ['pessoal-quantidade', 'quantidade'], ['pessoal-salario', 'salario_mensal'], ['pessoal-tipo', 'tipo']]);
+      if (el('trilhaPreset')) el('trilhaPreset').value = '';
+      _preencheCustos();
+      _escolheRegime(d.regime_escolhido ? i.regime_tributario : '');
+      wizApplyConditionals();
+      onTrilhaMunicipioChange(true); // só o texto do município; os valores são os do projeto
+      _reaberto = { id: d.project_id, salvo: i, foto: _lerFormulario() };
+    }
+
+    async function carregarProjetosSalvos() {
+      const alvo = document.getElementById('projetosLista');
+      if (!_auth()) { alvo.textContent = 'Entre com o login da equipe para ver os projetos salvos.'; return; }
+      alvo.textContent = 'Carregando...';
+      try {
+        const busca = document.getElementById('projetosBusca').value.trim();
+        const d = await parseJsonResponse(await authFetch('/projects?busca=' + encodeURIComponent(busca)));
+        alvo.innerHTML = d.projetos.length ? html`<table class="disc-table" style="width: 100%;">
+          <thead><tr><th>Projeto</th><th>Município</th><th class="num">VPL guardado</th><th>Atualizado</th><th></th></tr></thead>
+          <tbody>${rawHtml(d.projetos.map(p => html`<tr><td>${p.razao_social || 'sem nome'}</td><td>${p.municipio || '—'}</td>
+            <td class="num">${typeof p.vpl_rs === 'number' ? fmtBRL(p.vpl_rs) : 'não calculado'}</td><td>${(p.atualizado_em || '').slice(0, 10).split('-').reverse().join('/')}</td>
+            <td><button type="button" class="btn btn-secondary" onclick="reabrirProjeto(${JSON.stringify(p.project_id)})">Abrir no formulário</button></td></tr>`).join(''))}</tbody></table>
+          <p style="font-size: var(--text-sm);">Mostra os 20 mais recentes que você pode abrir. Use a busca para achar os outros.</p>`
+          : 'Nenhum projeto encontrado.';
+      } catch (e) { alvo.textContent = 'Não foi possível carregar os projetos: ' + e.message; }
+    }
+
+    // Abre um projeto salvo em outra visita. Mostra o resultado guardado; nada é recalculado nem gravado.
+    async function reabrirProjeto(id) {
+      if (lastEvaluatedResult && !activeProjectId && !confirm('Os números que estão no formulário não foram salvos e serão trocados pelos do projeto. Continuar?')) return;
+      try {
+        const d = await parseJsonResponse(await authFetch('/projects/' + id + '/formulario'));
+        _abreNoFormulario(d);
+        const dia = (d.atualizado_em || '').slice(0, 10).split('-').reverse().join('/');
+        const regime = d.regime_escolhido ? '' : ' O regime tributário não tinha sido escolhido: escolha antes de recalcular.';
+        switchTab('simulador');
+        if (!d.resultado) {
+          activeProjectId = null; _inputsSalvos = null; lastEvaluatedResult = null;
+          _projetoSalvo = d.pode_atualizar ? { id: d.project_id, base: d.base, nome: d.razao_social || 'sem nome', vpl: null } : null;
+          document.getElementById('resultsPanel').style.display = 'none';
+          alert('O projeto foi aberto, mas não tem resultado guardado. Confira os dados e calcule.' + regime);
+          return;
+        }
+        await evaluateProject({ salvo: { ...d.resultado, project_id: d.project_id, atualizacao: d.pode_atualizar ? { base: d.base } : null },
+          avisoSalvo: 'Projeto aberto com o resultado guardado em ' + dia + '. Ele só muda se você recalcular e atualizar.' + regime });
+      } catch (e) { alert('Não foi possível abrir o projeto: ' + e.message); }
+    }
+
+    function _lerFormulario() {
       const inputs = {
         ..._doModelo,
         razao_social: document.getElementById('razaoSocial').value,
@@ -7118,8 +7252,8 @@
     // com o que está no formulário e guarda o mesmo resultado que mostra.
     // Resposta atrasada de um cálculo antigo não pode cobrir a do mais novo.
     let _vezCalculo = 0;
-    async function evaluateProject({ persist = false, atualizar = null } = {}) {
-      if (_recusaNumeroIlegivel() || _recusaSemRegime()) return;
+    async function evaluateProject({ persist = false, atualizar = null, salvo = null, avisoSalvo = '' } = {}) {
+      if (!salvo && (_recusaNumeroIlegivel() || _recusaSemRegime())) return;
       const btn = document.getElementById('btnSubmit');
       btn.disabled = true;
       const sessao = persist ? _auth() : null;
@@ -7128,7 +7262,7 @@
         const b = document.getElementById(id);
         if (b) b.disabled = true;
       }
-      let aviso = '';
+      let aviso = avisoSalvo;
 
       graphDataCache = null; // invalida o grafo cacheado — inputs mudaram
       const payload = { inputs: getSimulatorInputs() };
@@ -7157,7 +7291,7 @@
             if (recusou) _projetoSalvo = null; // só resta salvar como novo
           }
         }
-        if (!data) data = await calcular(false);
+        if (!data) data = salvo || await calcular(false); // projeto aberto mostra o guardado, sem recalcular
         if (vez !== _vezCalculo && !data.project_id) return;
         lastEvaluatedResult = data;
         // O projeto salvo só vale enquanto os números forem os mesmos.
@@ -7165,7 +7299,8 @@
         _inputsCalculados = inputsAgora;
         if (data.project_id) {
           activeProjectId = data.project_id;
-          _inputsSalvos = inputsAgora;
+          // Recalcular um projeto aberto pode dar outro número: aí ele deixa de ser o guardado.
+          _inputsSalvos = salvo ? null : inputsAgora;
           _projetoSalvo = data.atualizacao ? { id: data.project_id, base: data.atualizacao.base, nome: payload.inputs.razao_social || 'sem nome',
             vpl: (data.indicadores_viabilidade || {}).vpl_liquido_12aa_rs } : null;
         }
@@ -7173,7 +7308,7 @@
 
         // M91 — revisão pré-protocolo ("leitura interna pré-protocolo"): dispara em
         // paralelo, sem bloquear o fluxo; falha deixa o painel oculto.
-        requestCredReview(payload.inputs);
+        if (salvo) document.getElementById('credReviewPanel').hidden = true; else requestCredReview(payload.inputs);
 
         const ind = data.indicadores_viabilidade || {};
         const uf = data.usos_e_fontes || {};
@@ -7232,11 +7367,16 @@
 
         // Consulta de Políticas Regionais & Score 2045
         try {
-          const polData = await fetchJsonWithRetry('/projects/regional-policy', {
+          if (salvo) {
+            document.getElementById('policyScoreBadge').innerText = 'Não recalculado';
+            document.getElementById('policyDetailsText').textContent = 'Recalcule para ver a política regional com as regras de hoje.';
+          }
+          const polData = salvo ? null : await fetchJsonWithRetry('/projects/regional-policy', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
+          if (polData) {
           if (vez !== _vezCalculo) return;
           const score = polData.score_tocantins_2045 || {};
           const fno = polData.diretrizes_fno_basa || {};
@@ -7255,6 +7395,7 @@
             <strong>Incentivo Estadual:</strong> ${progsTxt}${finamTxt}<br/>
             <em>"${polData.parecer_socioeconomico_formal}"</em>
           `;
+          }
         } catch (e) {
           console.warn('Falha ao carregar políticas regionais:', e);
         }
@@ -8307,6 +8448,7 @@
         ${rawHtml(editForm)}
         ${rawHtml(despachoForm)}
         ${rawHtml(andamentoForm)}
+        <button type="button" class="btn btn-secondary" onclick="reabrirProjeto(${JSON.stringify(p.project_id)})">Abrir o projeto no formulário</button>
         ${rawHtml(_versoesCaixa(p.project_id))}
         <div class="proc-grid">
           <div>
@@ -12821,6 +12963,7 @@
     function _usaDadosDoModelo(i) {
       const tinha = Object.keys(_doModelo).length > 0;
       _doModelo = Object.assign({}, i || {});
+      _reaberto = null; // projeto novo
       if (!i && !tinha) return;
       const campo = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null) el.value = v; };
       const pct = (id, chave, padrao) => campo(id, numeroNoCampo(Number(((i && i[chave] !== undefined ? i[chave] : padrao) * 100).toFixed(4))));
