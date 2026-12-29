@@ -7036,6 +7036,7 @@
         }
         await evaluateProject({ salvo: { ...d.resultado, project_id: d.project_id, atualizacao: d.pode_atualizar ? { base: d.base } : null },
           avisoSalvo: 'Projeto aberto com o resultado guardado em ' + dia + '. Ele só muda se você recalcular e atualizar.' + regime });
+        document.getElementById('resultsPanel').scrollIntoView();
       } catch (e) { alert('Não foi possível abrir o projeto: ' + e.message); }
     }
 
@@ -7367,7 +7368,8 @@
         }
 
         // Trilha de recálculo & memória de cálculo
-        displayAuditLog(data.trilha_auditoria);
+        // Projeto aberto: nada foi calculado agora, então não há registro de cálculo a mostrar.
+        if (salvo) document.getElementById('auditLogBox').style.display = 'none'; else displayAuditLog(data.trilha_auditoria);
         renderFinancialStatements(data);
 
         // Consulta de Políticas Regionais & Score 2045
