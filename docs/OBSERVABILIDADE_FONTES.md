@@ -63,7 +63,7 @@ letras do SHA-256), o que houve em português e as cinco últimas mudanças.
 | Na tela | Quando |
 |---|---|
 | Em dia | Lida dentro da validade |
-| Desatualizada | Passou da validade, ou a própria base é antiga (ANA irrigação, FUNAI e INCRA) |
+| Desatualizada | Passou da validade, ou a própria base é antiga (hoje, ANA irrigação e INCRA) |
 | Falhando | A última tentativa falhou. A data mostrada é a da última leitura **boa**, nunca a da tentativa |
 | Sem leitura | Ligada e nunca lida |
 | Sem pedido ainda | Lê só quando alguém abre a ficha, e ninguém abriu desde que o app subiu |

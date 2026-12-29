@@ -1,0 +1,4945 @@
+{
+ "conferido_em": "2026-12-29T16:21:02+00:00",
+ "municipios": {
+  "1700251": {
+   "nome": "Abreulândia",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://abreulandia.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://abreulandia.megasofttransparencia.com.br responde como Abreulândia, TO"
+   ],
+   "api": null
+  },
+  "1700301": {
+   "nome": "Aguiarnópolis",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://aguiarnopolis.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://aguiarnopolis.to.gov.br usa o tema GovWeb",
+    "https://aguiarnopolis.megasofttransparencia.com.br responde como Aguiarnópolis, TO"
+   ],
+   "api": null
+  },
+  "1700350": {
+   "nome": "Aliança do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "portal": "https://alianca.to.gov.br",
+   "sistemas": [
+    "7focus"
+   ],
+   "evidencias": [
+    "https://alianca.to.gov.br aponta para alianca.7focus.inf.br"
+   ],
+   "api": null
+  },
+  "1700400": {
+   "nome": "Almas",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://almas.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://almas.megasofttransparencia.com.br responde como Almas, TO"
+   ],
+   "api": null
+  },
+  "1700707": {
+   "nome": "Alvorada",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.alvorada.to.gov.br",
+   "sistemas": [
+    "7focus",
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://alvorada.to.gov.br aponta para alvorada.7focus.inf.br",
+    "https://acessoainformacao.alvorada.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.alvorada.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.alvorada.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes",
+      "metodo": "GET",
+      "fixos": {},
+      "parametros": []
+     }
+    }
+   }
+  },
+  "1701002": {
+   "nome": "Ananás",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://ananas.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://ananas.to.gov.br usa o tema GovWeb",
+    "https://ananas.megasofttransparencia.com.br responde como Ananás, TO"
+   ],
+   "api": null
+  },
+  "1701051": {
+   "nome": "Angico",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://angico.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://angico.to.gov.br usa o tema GovWeb",
+    "https://angico.megasofttransparencia.com.br responde como Angico, TO"
+   ],
+   "api": null
+  },
+  "1701101": {
+   "nome": "Aparecida do Rio Negro",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://aparecidadorionegro.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://aparecidadorionegro.to.gov.br se apresenta como “Prefeitura Municipal de Aparecida do Rio Negro - TO” na Barco Digital",
+    "https://aparecidadorionegro.megasofttransparencia.com.br responde como Aparecida do Rio Negro, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-pmaparecida.barcodigital.com.br/api",
+    "documentacao": "https://aparecidadorionegro.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1701309": {
+   "nome": "Aragominas",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://aragominas.to.gov.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://aragominas.to.gov.br aponta para aragominas.megasofttransparencia.com.br"
+   ],
+   "api": null
+  },
+  "1701903": {
+   "nome": "Araguacema",
+   "situacao": "sem_adaptador",
+   "motivo": "Não reconhecemos o sistema deste portal.",
+   "portal": "https://araguacema.to.gov.br",
+   "sistemas": [],
+   "evidencias": [],
+   "api": null
+  },
+  "1702000": {
+   "nome": "Araguaçu",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.araguacu.to.gov.br",
+   "sistemas": [
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.araguacu.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.araguacu.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.araguacu.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes",
+      "metodo": "GET",
+      "fixos": {},
+      "parametros": []
+     }
+    }
+   }
+  },
+  "1702109": {
+   "nome": "Araguaína",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://transparencia.araguaina.to.gov.br",
+   "sistemas": [
+    "prodata",
+    "barco_digital"
+   ],
+   "evidencias": [
+    "https://araguaina.to.gov.br aponta para araguaina.prodataweb.inf.br",
+    "https://transparencia.araguaina.to.gov.br se apresenta como “Prefeitura Municipal de Araguaína - TO” na Barco Digital"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-araguaina.barcodigital.com.br/api",
+    "documentacao": "https://transparencia.araguaina.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1702158": {
+   "nome": "Araguanã",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://araguana.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://araguana.to.gov.br usa o tema GovWeb",
+    "https://araguana.megasofttransparencia.com.br responde como Araguanã, TO"
+   ],
+   "api": null
+  },
+  "1702208": {
+   "nome": "Araguatins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://araguatins.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://araguatins.to.gov.br usa o tema GovWeb",
+    "https://araguatins.megasofttransparencia.com.br responde como Araguatins, TO"
+   ],
+   "api": null
+  },
+  "1702307": {
+   "nome": "Arapoema",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://arapoema.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://arapoema.to.gov.br usa o tema GovWeb",
+    "https://arapoema.megasofttransparencia.com.br responde como Arapoema, TO"
+   ],
+   "api": null
+  },
+  "1702406": {
+   "nome": "Arraias",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://arraias.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://arraias.megasofttransparencia.com.br responde como Arraias, TO"
+   ],
+   "api": null
+  },
+  "1702554": {
+   "nome": "Augustinópolis",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://augustinopolis.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://augustinopolis.megasofttransparencia.com.br responde como Augustinópolis, TO"
+   ],
+   "api": null
+  },
+  "1702703": {
+   "nome": "Aurora do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "portal": "https://auroradotocantins.to.gov.br",
+   "sistemas": [
+    "7focus"
+   ],
+   "evidencias": [
+    "https://auroradotocantins.to.gov.br aponta para aurora.7focus.inf.br"
+   ],
+   "api": null
+  },
+  "1702901": {
+   "nome": "Axixá do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "portal": "https://axixa.to.gov.br",
+   "sistemas": [
+    "7focus"
+   ],
+   "evidencias": [
+    "https://axixa.to.gov.br aponta para axixa.7focus.inf.br"
+   ],
+   "api": null
+  },
+  "1703008": {
+   "nome": "Babaçulândia",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://babaculandia.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://babaculandia.to.gov.br se apresenta como “Prefeitura Municipal de Babaçulândia - TO” na Barco Digital",
+    "https://babaculandia.megasofttransparencia.com.br responde como Babaçulândia, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-babaculandia.barcodigital.com.br/api",
+    "documentacao": "https://babaculandia.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1703057": {
+   "nome": "Bandeirantes do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://bandeirantesdotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://bandeirantes.to.gov.br usa o tema GovWeb",
+    "https://bandeirantesdotocantins.megasofttransparencia.com.br responde como Bandeirantes do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1703073": {
+   "nome": "Barra do Ouro",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://barradoouro.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://barradoouro.to.gov.br usa o tema GovWeb",
+    "https://barradoouro.megasofttransparencia.com.br responde como Barra do Ouro, TO"
+   ],
+   "api": null
+  },
+  "1703107": {
+   "nome": "Barrolândia",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://barrolandia.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://barrolandia.megasofttransparencia.com.br responde como Barrolândia, TO"
+   ],
+   "api": null
+  },
+  "1703206": {
+   "nome": "Bernardo Sayão",
+   "situacao": "sem_adaptador",
+   "motivo": "Não reconhecemos o sistema deste portal.",
+   "portal": "https://bernardosayao.to.gov.br",
+   "sistemas": [],
+   "evidencias": [],
+   "api": null
+  },
+  "1703305": {
+   "nome": "Bom Jesus do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://bomjesusdotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://bomjesus.to.gov.br usa o tema GovWeb",
+    "https://bomjesusdotocantins.megasofttransparencia.com.br responde como Bom Jesus do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1703602": {
+   "nome": "Brasilândia do Tocantins",
+   "situacao": "sem_adaptador",
+   "motivo": "Não reconhecemos o sistema deste portal.",
+   "portal": "https://brasilandiadotocantins.to.gov.br",
+   "sistemas": [],
+   "evidencias": [],
+   "api": null
+  },
+  "1703701": {
+   "nome": "Brejinho de Nazaré",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.brejinhodenazare.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.brejinhodenazare.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://brejinhodenazare.megasofttransparencia.com.br responde como Brejinho de Nazaré, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.brejinhodenazare.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.brejinhodenazare.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1703800": {
+   "nome": "Buriti do Tocantins",
+   "situacao": "sem_adaptador",
+   "motivo": "Não reconhecemos o sistema deste portal.",
+   "portal": "https://buritidotocantins.to.gov.br",
+   "sistemas": [],
+   "evidencias": [],
+   "api": null
+  },
+  "1703826": {
+   "nome": "Cachoeirinha",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://cachoeirinha.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://cachoeirinha.megasofttransparencia.com.br responde como Cachoeirinha, TO"
+   ],
+   "api": null
+  },
+  "1703842": {
+   "nome": "Campos Lindos",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://camposlindos.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://camposlindos.to.gov.br usa o tema GovWeb",
+    "https://camposlindos.megasofttransparencia.com.br responde como Campos Lindos, TO"
+   ],
+   "api": null
+  },
+  "1703867": {
+   "nome": "Cariri do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.cariri.to.gov.br",
+   "sistemas": [
+    "prodata",
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://cariri.to.gov.br aponta para cariri.prodataweb.inf.br",
+    "https://acessoainformacao.cariri.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.cariri.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.cariri.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     }
+    }
+   }
+  },
+  "1703883": {
+   "nome": "Carmolândia",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://carmolandia.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://carmolandia.to.gov.br se apresenta como “Prefeitura Municipal de Carmolândia - TO” na Barco Digital",
+    "https://carmolandia.megasofttransparencia.com.br responde como Carmolândia, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-carmolandia.barcodigital.com.br/api",
+    "documentacao": "https://carmolandia.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1703891": {
+   "nome": "Carrasco Bonito",
+   "situacao": "sem_adaptador",
+   "motivo": "Não reconhecemos o sistema deste portal.",
+   "portal": "https://carrascobonito.to.gov.br",
+   "sistemas": [],
+   "evidencias": [],
+   "api": null
+  },
+  "1703909": {
+   "nome": "Caseara",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://caseara.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://caseara.megasofttransparencia.com.br responde como Caseara, TO"
+   ],
+   "api": null
+  },
+  "1704105": {
+   "nome": "Centenário",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://centenario.to.gov.br",
+   "sistemas": [
+    "barco_digital"
+   ],
+   "evidencias": [
+    "https://centenario.to.gov.br se apresenta como “Prefeitura Municipal de Centenário - TO” na Barco Digital"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-centenario.barcodigital.com.br/api",
+    "documentacao": "https://centenario.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1704600": {
+   "nome": "Chapada de Areia",
+   "situacao": "api_pendente",
+   "motivo": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "portal": "https://chapadadeareia.to.gov.br",
+   "sistemas": [
+    "7focus"
+   ],
+   "evidencias": [
+    "https://chapadadeareia.to.gov.br aponta para chapadadeareia.7focus.inf.br"
+   ],
+   "api": null
+  },
+  "1705102": {
+   "nome": "Chapada da Natividade",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://chapadadanatividade.megasofttransparencia.com.br",
+   "sistemas": [
+    "7focus",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://chapadadanatividade.to.gov.br aponta para chapadadanatividade.7focus.inf.br",
+    "https://chapadadanatividade.megasofttransparencia.com.br responde como Chapada da Natividade, TO"
+   ],
+   "api": null
+  },
+  "1705508": {
+   "nome": "Colinas do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://colinasdotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://colinasdotocantins.megasofttransparencia.com.br responde como Colinas do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1705557": {
+   "nome": "Combinado",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://combinado.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://combinado.megasofttransparencia.com.br responde como Combinado, TO"
+   ],
+   "api": null
+  },
+  "1705607": {
+   "nome": "Conceição do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://conceicaodotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://conceicaodotocantins.megasofttransparencia.com.br responde como Conceição do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1706001": {
+   "nome": "Couto Magalhães",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://coutomagalhaes.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://coutomagalhaes.to.gov.br usa o tema GovWeb",
+    "https://coutomagalhaes.megasofttransparencia.com.br responde como Couto Magalhães, TO"
+   ],
+   "api": null
+  },
+  "1706100": {
+   "nome": "Cristalândia",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://cristalandia.megasofttransparencia.com.br",
+   "sistemas": [
+    "7focus",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://cristalandia.to.gov.br aponta para cristalandia.7focus.inf.br",
+    "https://cristalandia.megasofttransparencia.com.br responde como Cristalândia, TO"
+   ],
+   "api": null
+  },
+  "1706258": {
+   "nome": "Crixás do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "portal": "https://crixas.to.gov.br",
+   "sistemas": [
+    "7focus"
+   ],
+   "evidencias": [
+    "https://crixas.to.gov.br aponta para crixas.7focus.inf.br"
+   ],
+   "api": null
+  },
+  "1706506": {
+   "nome": "Darcinópolis",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://darcinopolis.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://darcinopolis.to.gov.br usa o tema GovWeb",
+    "https://darcinopolis.megasofttransparencia.com.br responde como Darcinópolis, TO"
+   ],
+   "api": null
+  },
+  "1707009": {
+   "nome": "Dianópolis",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://dianopolis.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://dianopolis.to.gov.br usa o tema GovWeb",
+    "https://dianopolis.megasofttransparencia.com.br responde como Dianópolis, TO"
+   ],
+   "api": null
+  },
+  "1707108": {
+   "nome": "Divinópolis do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://divinopolisdotocantins.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://divinopolisdotocantins.to.gov.br se apresenta como “Prefeitura Municipal de Divinópolis do Tocantins - TO” na Barco Digital",
+    "https://divinopolisdotocantins.megasofttransparencia.com.br responde como Divinópolis do Tocantins, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-divinopolis.barcodigital.com.br/api",
+    "documentacao": "https://divinopolisdotocantins.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1707207": {
+   "nome": "Dois Irmãos do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://doisirmaosdotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://doisirmaosdotocantins.megasofttransparencia.com.br responde como Dois Irmãos do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1707306": {
+   "nome": "Dueré",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.duere.to.gov.br",
+   "sistemas": [
+    "7focus",
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://duere.to.gov.br aponta para duere.7focus.inf.br",
+    "https://acessoainformacao.duere.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.duere.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.duere.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes",
+      "metodo": "GET",
+      "fixos": {},
+      "parametros": []
+     }
+    }
+   }
+  },
+  "1707405": {
+   "nome": "Esperantina",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://esperantina.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://esperantina.megasofttransparencia.com.br responde como Esperantina, TO"
+   ],
+   "api": null
+  },
+  "1707553": {
+   "nome": "Fátima",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://fatima.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://fatima.megasofttransparencia.com.br responde como Fátima, TO"
+   ],
+   "api": null
+  },
+  "1707652": {
+   "nome": "Figueirópolis",
+   "situacao": "sem_adaptador",
+   "motivo": "Não reconhecemos o sistema deste portal.",
+   "portal": "https://figueiropolis.to.gov.br",
+   "sistemas": [],
+   "evidencias": [],
+   "api": null
+  },
+  "1707702": {
+   "nome": "Filadélfia",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://filadelfia.to.gov.br",
+   "sistemas": [
+    "barco_digital"
+   ],
+   "evidencias": [
+    "https://filadelfia.to.gov.br se apresenta como “Prefeitura Municipal de Filadelfia” na Barco Digital"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-filadelfia.barcodigital.com.br/api",
+    "documentacao": "https://filadelfia.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1708205": {
+   "nome": "Formoso do Araguaia",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.formosodoaraguaia.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.formosodoaraguaia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://formosodoaraguaia.megasofttransparencia.com.br responde como Formoso do Araguaia, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.formosodoaraguaia.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.formosodoaraguaia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1708254": {
+   "nome": "Tabocão",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://tabocao.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://tabocao.megasofttransparencia.com.br responde como Tabocão, TO"
+   ],
+   "api": null
+  },
+  "1708304": {
+   "nome": "Goianorte",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://goianorte.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://goianorte.to.gov.br usa o tema GovWeb",
+    "https://goianorte.megasofttransparencia.com.br responde como Goianorte, TO"
+   ],
+   "api": null
+  },
+  "1709005": {
+   "nome": "Goiatins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.goiatins.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.goiatins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://goiatins.megasofttransparencia.com.br responde como Goiatins, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.goiatins.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.goiatins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1709302": {
+   "nome": "Guaraí",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://guarai.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://guarai.megasofttransparencia.com.br responde como Guaraí, TO"
+   ],
+   "api": null
+  },
+  "1709500": {
+   "nome": "Gurupi",
+   "situacao": "sem_adaptador",
+   "motivo": "Não reconhecemos o sistema deste portal.",
+   "portal": "https://gurupi.to.gov.br",
+   "sistemas": [],
+   "evidencias": [],
+   "api": null
+  },
+  "1709807": {
+   "nome": "Ipueiras",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.ipueiras.to.gov.br",
+   "sistemas": [
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.ipueiras.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.ipueiras.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.ipueiras.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes",
+      "metodo": "GET",
+      "fixos": {},
+      "parametros": []
+     }
+    }
+   }
+  },
+  "1710508": {
+   "nome": "Itacajá",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://itacaja.to.gov.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://itacaja.to.gov.br aponta para itacaja.megasofttransparencia.com.br"
+   ],
+   "api": null
+  },
+  "1710706": {
+   "nome": "Itaguatins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://itaguatins.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://itaguatins.to.gov.br usa o tema GovWeb",
+    "https://itaguatins.megasofttransparencia.com.br responde como Itaguatins, TO"
+   ],
+   "api": null
+  },
+  "1710904": {
+   "nome": "Itapiratins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.itapiratins.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.itapiratins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://itapiratins.megasofttransparencia.com.br responde como Itapiratins, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.itapiratins.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.itapiratins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1711100": {
+   "nome": "Itaporã do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://itaporadotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://itapora.to.gov.br usa o tema GovWeb",
+    "https://itaporadotocantins.megasofttransparencia.com.br responde como Itaporã do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1711506": {
+   "nome": "Jaú do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.jau.to.gov.br",
+   "sistemas": [
+    "7focus",
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://jau.to.gov.br aponta para jau.7focus.inf.br",
+    "https://acessoainformacao.jau.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.jau.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.jau.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes",
+      "metodo": "GET",
+      "fixos": {},
+      "parametros": []
+     }
+    }
+   }
+  },
+  "1711803": {
+   "nome": "Juarina",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.juarina.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.juarina.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://juarina.megasofttransparencia.com.br responde como Juarina, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.juarina.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.juarina.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     },
+     "modulos_personalizados": {
+      "rota": "modulos_personalizados",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_linhas_modulo"
+      },
+      "parametros": [
+       "modulo",
+       "limit",
+       "search",
+       "periodo",
+       "periodo_inicial",
+       "periodo_final"
+      ]
+     }
+    }
+   }
+  },
+  "1711902": {
+   "nome": "Lagoa da Confusão",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://lagoadaconfusao.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://lagoadaconfusao.to.gov.br se apresenta como “Prefeitura Municipal de Lagoa da Confusão - TO” na Barco Digital",
+    "https://lagoadaconfusao.megasofttransparencia.com.br responde como Lagoa da Confusão, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-lagoadac.barcodigital.com.br/api",
+    "documentacao": "https://lagoadaconfusao.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1711951": {
+   "nome": "Lagoa do Tocantins",
+   "situacao": "sem_adaptador",
+   "motivo": "Não reconhecemos o sistema deste portal.",
+   "portal": "https://lagoadotocantins.to.gov.br",
+   "sistemas": [],
+   "evidencias": [],
+   "api": null
+  },
+  "1712009": {
+   "nome": "Lajeado",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://lajeado.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://lajeado.to.gov.br se apresenta como “Prefeitura Municipal de Lajeado - TO” na Barco Digital",
+    "https://lajeado.megasofttransparencia.com.br responde como Lajeado, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-lajeado.barcodigital.com.br/api",
+    "documentacao": "https://lajeado.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1712157": {
+   "nome": "Lavandeira",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://lavandeira.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://lavandeira.megasofttransparencia.com.br responde como Lavandeira, TO"
+   ],
+   "api": null
+  },
+  "1712405": {
+   "nome": "Lizarda",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://lizarda.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://lizarda.to.gov.br usa o tema GovWeb",
+    "https://lizarda.megasofttransparencia.com.br responde como Lizarda, TO"
+   ],
+   "api": null
+  },
+  "1712454": {
+   "nome": "Luzinópolis",
+   "situacao": "api_pendente",
+   "motivo": "O portal publica a documentação da API, mas ela exige e-mail e senha de um cadastro.",
+   "portal": "https://luzinopolis.to.gov.br",
+   "sistemas": [
+    "7focus",
+    "govweb"
+   ],
+   "evidencias": [
+    "https://luzinopolis.to.gov.br aponta para luzinopolis.7focus.inf.br",
+    "https://luzinopolis.to.gov.br usa o tema GovWeb"
+   ],
+   "api": null
+  },
+  "1712504": {
+   "nome": "Marianópolis do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://marianopolisdotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://marianopolisdotocantins.megasofttransparencia.com.br responde como Marianópolis do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1712702": {
+   "nome": "Mateiros",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://mateiros.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://mateiros.to.gov.br se apresenta como “Prefeitura Municipal de Mateiros - TO” na Barco Digital",
+    "https://mateiros.megasofttransparencia.com.br responde como Mateiros, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-pmmateiros.barcodigital.com.br/api",
+    "documentacao": "https://mateiros.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1712801": {
+   "nome": "Maurilândia do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.maurilandia.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.maurilandia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://maurilandiadotocantins.megasofttransparencia.com.br responde como Maurilândia do Tocantins, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.maurilandia.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.maurilandia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1713205": {
+   "nome": "Miracema do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.miracema.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.miracema.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://miracemadotocantins.megasofttransparencia.com.br responde como Miracema do Tocantins, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.miracema.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.miracema.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1713304": {
+   "nome": "Miranorte",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://miranorte.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://miranorte.to.gov.br se apresenta como “Prefeitura Municipal de Miranorte - TO” na Barco Digital",
+    "https://miranorte.megasofttransparencia.com.br responde como Miranorte, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-miranorte.barcodigital.com.br/api",
+    "documentacao": "https://miranorte.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1713601": {
+   "nome": "Monte do Carmo",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://montedocarmo.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://montedocarmo.to.gov.br se apresenta como “Prefeitura Municipal de Monte do Carmo - TO” na Barco Digital",
+    "https://montedocarmo.megasofttransparencia.com.br responde como Monte do Carmo, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-montedocarmo.barcodigital.com.br/api",
+    "documentacao": "https://montedocarmo.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1713700": {
+   "nome": "Monte Santo do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.montesanto.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.montesanto.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://montesantodotocantins.megasofttransparencia.com.br responde como Monte Santo do Tocantins, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.montesanto.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.montesanto.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1713809": {
+   "nome": "Palmeiras do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://palmeirasdotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://palmeirasdotocantins.megasofttransparencia.com.br responde como Palmeiras do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1713957": {
+   "nome": "Muricilândia",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://muricilandia.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://muricilandia.to.gov.br usa o tema GovWeb",
+    "https://muricilandia.megasofttransparencia.com.br responde como Muricilândia, TO"
+   ],
+   "api": null
+  },
+  "1714203": {
+   "nome": "Natividade",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.natividade.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.natividade.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://natividade.megasofttransparencia.com.br responde como Natividade, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.natividade.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.natividade.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1714302": {
+   "nome": "Nazaré",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://nazare.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://nazare.to.gov.br se apresenta como “Prefeitura Municipal de Nazaré - TO” na Barco Digital",
+    "https://nazare.megasofttransparencia.com.br responde como Nazaré, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-nazare.barcodigital.com.br/api",
+    "documentacao": "https://nazare.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1714880": {
+   "nome": "Nova Olinda",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://novaolinda.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://novaolinda.to.gov.br usa o tema GovWeb",
+    "https://novaolinda.megasofttransparencia.com.br responde como Nova Olinda, TO"
+   ],
+   "api": null
+  },
+  "1715002": {
+   "nome": "Nova Rosalândia",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://novarosalandia.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://novarosalandia.megasofttransparencia.com.br responde como Nova Rosalândia, TO"
+   ],
+   "api": null
+  },
+  "1715101": {
+   "nome": "Novo Acordo",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://novoacordo.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://novoacordo.megasofttransparencia.com.br responde como Novo Acordo, TO"
+   ],
+   "api": null
+  },
+  "1715150": {
+   "nome": "Novo Alegre",
+   "situacao": "api_pendente",
+   "motivo": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "portal": "https://novoalegre.to.gov.br",
+   "sistemas": [
+    "7focus"
+   ],
+   "evidencias": [
+    "https://novoalegre.to.gov.br aponta para novoalegre.7focus.inf.br"
+   ],
+   "api": null
+  },
+  "1715259": {
+   "nome": "Novo Jardim",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://novojardim.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://novojardim.megasofttransparencia.com.br responde como Novo Jardim, TO"
+   ],
+   "api": null
+  },
+  "1715507": {
+   "nome": "Oliveira de Fátima",
+   "situacao": "api_pendente",
+   "motivo": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "portal": "https://oliveiradefatima.to.gov.br",
+   "sistemas": [
+    "7focus"
+   ],
+   "evidencias": [
+    "https://oliveiradefatima.to.gov.br aponta para oliveiradefatima.7focus.inf.br"
+   ],
+   "api": null
+  },
+  "1715705": {
+   "nome": "Palmeirante",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://palmeirante.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://palmeirante.to.gov.br usa o tema GovWeb",
+    "https://palmeirante.megasofttransparencia.com.br responde como Palmeirante, TO"
+   ],
+   "api": null
+  },
+  "1715754": {
+   "nome": "Palmeirópolis",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.palmeiropolis.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.palmeiropolis.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://palmeiropolis.megasofttransparencia.com.br responde como Palmeirópolis, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.palmeiropolis.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.palmeiropolis.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1716109": {
+   "nome": "Paraíso do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.paraiso.to.gov.br",
+   "sistemas": [
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.paraiso.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.paraiso.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.paraiso.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_cnt",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "objeto",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valmin",
+       "valmax",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas",
+       "registro_preco"
+      ]
+     }
+    }
+   }
+  },
+  "1716208": {
+   "nome": "Paranã",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.parana.to.gov.br",
+   "sistemas": [
+    "7focus",
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://parana.to.gov.br aponta para parana.7focus.inf.br",
+    "https://acessoainformacao.parana.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.parana.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.parana.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes",
+      "metodo": "GET",
+      "fixos": {},
+      "parametros": []
+     }
+    }
+   }
+  },
+  "1716307": {
+   "nome": "Pau D'Arco",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.paudarco.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.paudarco.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://paudarco.megasofttransparencia.com.br responde como Pau D'Arco, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.paudarco.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.paudarco.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes",
+      "metodo": "GET",
+      "fixos": {},
+      "parametros": []
+     }
+    }
+   }
+  },
+  "1716505": {
+   "nome": "Pedro Afonso",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://pedroafonso.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://pedroafonso.megasofttransparencia.com.br responde como Pedro Afonso, TO"
+   ],
+   "api": null
+  },
+  "1716604": {
+   "nome": "Peixe",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://peixe.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://peixe.to.gov.br usa o tema GovWeb",
+    "https://peixe.megasofttransparencia.com.br responde como Peixe, TO"
+   ],
+   "api": null
+  },
+  "1716653": {
+   "nome": "Pequizeiro",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://pequizeiro.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://pequizeiro.to.gov.br usa o tema GovWeb",
+    "https://pequizeiro.megasofttransparencia.com.br responde como Pequizeiro, TO"
+   ],
+   "api": null
+  },
+  "1716703": {
+   "nome": "Colméia",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://colmeia.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://colmeia.to.gov.br usa o tema GovWeb",
+    "https://colmeia.megasofttransparencia.com.br responde como Colméia, TO"
+   ],
+   "api": null
+  },
+  "1717008": {
+   "nome": "Pindorama do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.pindoramadotocantins.to.gov.br",
+   "sistemas": [
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.pindoramadotocantins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.pindoramadotocantins.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.pindoramadotocantins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes",
+      "metodo": "GET",
+      "fixos": {},
+      "parametros": []
+     }
+    }
+   }
+  },
+  "1717206": {
+   "nome": "Piraquê",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://piraque.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://piraque.to.gov.br usa o tema GovWeb",
+    "https://piraque.megasofttransparencia.com.br responde como Piraquê, TO"
+   ],
+   "api": null
+  },
+  "1717503": {
+   "nome": "Pium",
+   "situacao": "api_pendente",
+   "motivo": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "portal": "https://pium.to.gov.br",
+   "sistemas": [
+    "7focus"
+   ],
+   "evidencias": [
+    "https://pium.to.gov.br aponta para pium.7focus.inf.br"
+   ],
+   "api": null
+  },
+  "1717800": {
+   "nome": "Ponte Alta do Bom Jesus",
+   "situacao": "sem_adaptador",
+   "motivo": "Não reconhecemos o sistema deste portal.",
+   "portal": "https://pontealtadobomjesus.to.gov.br",
+   "sistemas": [],
+   "evidencias": [],
+   "api": null
+  },
+  "1717909": {
+   "nome": "Ponte Alta do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://pontealtadotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://pontealtadotocantins.megasofttransparencia.com.br responde como Ponte Alta do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1718006": {
+   "nome": "Porto Alegre do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://portoalegredotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://portoalegredotocantins.megasofttransparencia.com.br responde como Porto Alegre do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1718204": {
+   "nome": "Porto Nacional",
+   "situacao": "api_pendente",
+   "motivo": "Não achamos documentação pública de API da Prodata neste portal.",
+   "portal": "https://portonacional.to.gov.br",
+   "sistemas": [
+    "prodata"
+   ],
+   "evidencias": [
+    "https://portonacional.to.gov.br aponta para portonacional.prodataweb.inf.br"
+   ],
+   "api": null
+  },
+  "1718303": {
+   "nome": "Praia Norte",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://praianorte.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://praianorte.megasofttransparencia.com.br responde como Praia Norte, TO"
+   ],
+   "api": null
+  },
+  "1718402": {
+   "nome": "Presidente Kennedy",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://presidentekennedy.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://presidentekennedy.megasofttransparencia.com.br responde como Presidente Kennedy, TO"
+   ],
+   "api": null
+  },
+  "1718451": {
+   "nome": "Pugmil",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://pugmil.to.gov.br",
+   "sistemas": [
+    "barco_digital"
+   ],
+   "evidencias": [
+    "https://pugmil.to.gov.br se apresenta como “Prefeitura Municipal de Pugmil - TO” na Barco Digital"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-pugmil.barcodigital.com.br/api",
+    "documentacao": "https://pugmil.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1718501": {
+   "nome": "Recursolândia",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://recursolandia.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://recursolandia.to.gov.br se apresenta como “Prefeitura Municipal de Recursolândia - TO” na Barco Digital",
+    "https://recursolandia.megasofttransparencia.com.br responde como Recursolândia, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-recursolandia.barcodigital.com.br/api",
+    "documentacao": "https://recursolandia.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1718550": {
+   "nome": "Riachinho",
+   "situacao": "sem_adaptador",
+   "motivo": "Não reconhecemos o sistema deste portal.",
+   "portal": "https://riachinho.to.gov.br",
+   "sistemas": [],
+   "evidencias": [],
+   "api": null
+  },
+  "1718659": {
+   "nome": "Rio da Conceição",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://riodaconceicao.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://riodaconceicao.megasofttransparencia.com.br responde como Rio da Conceição, TO"
+   ],
+   "api": null
+  },
+  "1718709": {
+   "nome": "Rio dos Bois",
+   "situacao": "api_pendente",
+   "motivo": "O portal publica a documentação da API, mas ela exige e-mail e senha de um cadastro.",
+   "portal": "https://riodosbois.to.gov.br",
+   "sistemas": [
+    "govweb"
+   ],
+   "evidencias": [
+    "https://riodosbois.to.gov.br usa o tema GovWeb"
+   ],
+   "api": null
+  },
+  "1718758": {
+   "nome": "Rio Sono",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://riosono.megasofttransparencia.com.br",
+   "sistemas": [
+    "7focus",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://riosono.to.gov.br aponta para riosono.7focus.inf.br",
+    "https://riosono.megasofttransparencia.com.br responde como Rio Sono, TO"
+   ],
+   "api": null
+  },
+  "1718808": {
+   "nome": "Sampaio",
+   "situacao": "sem_adaptador",
+   "motivo": "Não reconhecemos o sistema deste portal.",
+   "portal": "https://sampaio.to.gov.br",
+   "sistemas": [],
+   "evidencias": [],
+   "api": null
+  },
+  "1718840": {
+   "nome": "Sandolândia",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.sandolandia.to.gov.br",
+   "sistemas": [
+    "7focus",
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://sandolandia.to.gov.br aponta para sandolandia.7focus.inf.br",
+    "https://acessoainformacao.sandolandia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.sandolandia.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.sandolandia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes",
+      "metodo": "GET",
+      "fixos": {},
+      "parametros": []
+     }
+    }
+   }
+  },
+  "1718865": {
+   "nome": "Santa Fé do Araguaia",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://santafedoaraguaia.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://santafedoaraguaia.to.gov.br se apresenta como “Prefeitura Municipal de Santa Fe do Araguaia” na Barco Digital",
+    "https://santafedoaraguaia.megasofttransparencia.com.br responde como Santa Fé do Araguaia, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-santafe.barcodigital.com.br/api",
+    "documentacao": "https://santafedoaraguaia.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1718881": {
+   "nome": "Santa Maria do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://santamariadotocantins.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://santamariadotocantins.to.gov.br se apresenta como “Prefeitura Municipal de Santa Maria” na Barco Digital",
+    "https://santamariadotocantins.megasofttransparencia.com.br responde como Santa Maria do Tocantins, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-santamaria.barcodigital.com.br/api",
+    "documentacao": "https://santamariadotocantins.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1718899": {
+   "nome": "Santa Rita do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.santaritadotocantins.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.santaritadotocantins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://santaritadotocantins.megasofttransparencia.com.br responde como Santa Rita do Tocantins, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.santaritadotocantins.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.santaritadotocantins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1718907": {
+   "nome": "Santa Rosa do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://santarosadotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://santarosadotocantins.megasofttransparencia.com.br responde como Santa Rosa do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1719004": {
+   "nome": "Santa Tereza do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "portal": "https://santaterezadotocantins.to.gov.br",
+   "sistemas": [
+    "7focus"
+   ],
+   "evidencias": [
+    "https://santaterezadotocantins.to.gov.br aponta para santatereza.7focus.inf.br"
+   ],
+   "api": null
+  },
+  "1720002": {
+   "nome": "Santa Terezinha do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://santaterezinhadotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://santaterezinha.to.gov.br usa o tema GovWeb",
+    "https://santaterezinhadotocantins.megasofttransparencia.com.br responde como Santa Terezinha do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1720101": {
+   "nome": "São Bento do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "portal": "https://saobentodotocantins.to.gov.br",
+   "sistemas": [
+    "7focus"
+   ],
+   "evidencias": [
+    "https://saobentodotocantins.to.gov.br aponta para saobento.7focus.inf.br"
+   ],
+   "api": null
+  },
+  "1720150": {
+   "nome": "São Félix do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.saofelix.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.saofelix.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://saofelixdotocantins.megasofttransparencia.com.br responde como São Félix do Tocantins, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.saofelix.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.saofelix.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1720200": {
+   "nome": "São Miguel do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.saomigueldotocantins.to.gov.br",
+   "sistemas": [
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.saomigueldotocantins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.saomigueldotocantins.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.saomigueldotocantins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes",
+      "metodo": "GET",
+      "fixos": {},
+      "parametros": []
+     }
+    }
+   }
+  },
+  "1720259": {
+   "nome": "São Salvador do Tocantins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.saosalvador.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.saosalvador.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://saosalvadordotocantins.megasofttransparencia.com.br responde como São Salvador do Tocantins, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.saosalvador.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.saosalvador.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1720309": {
+   "nome": "São Sebastião do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://saosebastiaodotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://saosebastiaodotocantins.megasofttransparencia.com.br responde como São Sebastião do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1720499": {
+   "nome": "São Valério",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.saovalerio.to.gov.br",
+   "sistemas": [
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.saovalerio.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.saovalerio.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.saovalerio.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1720655": {
+   "nome": "Silvanópolis",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://silvanopolis.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://silvanopolis.to.gov.br se apresenta como “Prefeitura Municipal de Silvanópolis - TO” na Barco Digital",
+    "https://silvanopolis.megasofttransparencia.com.br responde como Silvanópolis, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-silvanopolis.barcodigital.com.br/api",
+    "documentacao": "https://silvanopolis.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1720804": {
+   "nome": "Sítio Novo do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "portal": "https://sitionovodotocantins.to.gov.br",
+   "sistemas": [
+    "7focus"
+   ],
+   "evidencias": [
+    "https://sitionovodotocantins.to.gov.br aponta para sitionovo.7focus.inf.br"
+   ],
+   "api": null
+  },
+  "1720853": {
+   "nome": "Sucupira",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.sucupira.to.gov.br",
+   "sistemas": [
+    "7focus",
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://sucupira.to.gov.br aponta para sucupira.7focus.inf.br",
+    "https://acessoainformacao.sucupira.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.sucupira.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.sucupira.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes",
+      "metodo": "GET",
+      "fixos": {},
+      "parametros": []
+     }
+    }
+   }
+  },
+  "1720903": {
+   "nome": "Taguatinga",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://taguatinga.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://taguatinga.megasofttransparencia.com.br responde como Taguatinga, TO"
+   ],
+   "api": null
+  },
+  "1720937": {
+   "nome": "Taipas do Tocantins",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://taipasdotocantins.megasofttransparencia.com.br",
+   "sistemas": [
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://taipasdotocantins.megasofttransparencia.com.br responde como Taipas do Tocantins, TO"
+   ],
+   "api": null
+  },
+  "1720978": {
+   "nome": "Talismã",
+   "situacao": "api_pendente",
+   "motivo": "O portal publica a documentação da API, mas ela exige e-mail e senha de um cadastro.",
+   "portal": "https://talisma.to.gov.br",
+   "sistemas": [
+    "7focus",
+    "govweb"
+   ],
+   "evidencias": [
+    "https://talisma.to.gov.br aponta para talisma.7focus.inf.br",
+    "https://talisma.to.gov.br usa o tema GovWeb"
+   ],
+   "api": null
+  },
+  "1721000": {
+   "nome": "Palmas",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.palmas.to.gov.br",
+   "sistemas": [
+    "nucleogov"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.palmas.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.palmas.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.palmas.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     }
+    }
+   }
+  },
+  "1721109": {
+   "nome": "Tocantínia",
+   "situacao": "api_pendente",
+   "motivo": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "portal": "https://tocantinia.megasofttransparencia.com.br",
+   "sistemas": [
+    "govweb",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://tocantinia.to.gov.br usa o tema GovWeb",
+    "https://tocantinia.megasofttransparencia.com.br responde como Tocantínia, TO"
+   ],
+   "api": null
+  },
+  "1721208": {
+   "nome": "Tocantinópolis",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://tocantinopolis.to.gov.br",
+   "sistemas": [
+    "barco_digital",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://tocantinopolis.to.gov.br se apresenta como “Prefeitura Municipal de Tocantinópolis - TO” na Barco Digital",
+    "https://tocantinopolis.megasofttransparencia.com.br responde como Tocantinópolis, TO"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-tocantinopolis.barcodigital.com.br/api",
+    "documentacao": "https://tocantinopolis.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1721257": {
+   "nome": "Tupirama",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://tupirama.to.gov.br",
+   "sistemas": [
+    "barco_digital"
+   ],
+   "evidencias": [
+    "https://tupirama.to.gov.br se apresenta como “Prefeitura Municipal de Tupirama - TO” na Barco Digital"
+   ],
+   "api": {
+    "adaptador": "barco_digital",
+    "base": "https://api-tupirama.barcodigital.com.br/api",
+    "documentacao": "https://tupirama.to.gov.br/cidadao/acesso_automatizado",
+    "rotas": {
+     "licitacoes": {
+      "rota": "publico/transparencia/licitacao",
+      "metodo": "POST",
+      "parametros": [
+       "ano",
+       "situacao_id",
+       "page",
+       "per_page"
+      ]
+     },
+     "contratos": {
+      "rota": "publico/transparencia/contratos",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "dispensas": {
+      "rota": "publico/transparencia/dispensa",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "convenios": {
+      "rota": "publico/transparencia/convenios",
+      "metodo": "GET",
+      "parametros": [
+       "page",
+       "per_page"
+      ]
+     },
+     "leis": {
+      "rota": "publico/transparencia/lei",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "page",
+       "per_page"
+      ]
+     },
+     "licitacoes_situacoes": {
+      "rota": "publico/transparencia/licitacao/situacoes",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "licitacoes_modalidades": {
+      "rota": "publico/transparencia/licitacao/modalidades",
+      "metodo": "GET",
+      "parametros": []
+     },
+     "siconfi_rgf": {
+      "rota": "publico/transparencia/siconfi/rgf",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     },
+     "siconfi_rreo": {
+      "rota": "publico/transparencia/siconfi/rreo",
+      "metodo": "GET",
+      "parametros": [
+       "ano",
+       "periodo"
+      ]
+     }
+    }
+   }
+  },
+  "1721307": {
+   "nome": "Tupiratins",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.tupiratins.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.tupiratins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://tupiratins.megasofttransparencia.com.br responde como Tupiratins, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.tupiratins.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.tupiratins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1722081": {
+   "nome": "Wanderlândia",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.wanderlandia.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.wanderlandia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://wanderlandia.megasofttransparencia.com.br responde como Wanderlândia, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.wanderlandia.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.wanderlandia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  },
+  "1722107": {
+   "nome": "Xambioá",
+   "situacao": "confirmada",
+   "motivo": "",
+   "portal": "https://acessoainformacao.xambioa.to.gov.br",
+   "sistemas": [
+    "nucleogov",
+    "megasoft"
+   ],
+   "evidencias": [
+    "https://acessoainformacao.xambioa.to.gov.br/cidadao/outras_informacoes/acesso_automatizado descreve a API",
+    "https://xambioa.megasofttransparencia.com.br responde como Xambioá, TO"
+   ],
+   "api": {
+    "adaptador": "nucleogov",
+    "base": "https://acessoainformacao.xambioa.to.gov.br/api",
+    "documentacao": "https://acessoainformacao.xambioa.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "rotas": {
+     "estrutura": {
+      "rota": "estrutura_organizacional",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_relacao"
+      },
+      "parametros": [
+       "unidade_id",
+       "search"
+      ]
+     },
+     "ouvidoria": {
+      "rota": "ouvidoria",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "relatorio"
+      },
+      "parametros": [
+       "data_inicial",
+       "data_final"
+      ]
+     },
+     "licitacoes": {
+      "rota": "licitacoes_mg",
+      "metodo": "GET",
+      "fixos": {
+       "acao": "listar_cidadao"
+      },
+      "parametros": [
+       "limit",
+       "chave",
+       "txtbusca",
+       "numero",
+       "ano",
+       "descricao",
+       "orgao",
+       "situacao",
+       "modalidade",
+       "datapub_min",
+       "datapub_max",
+       "dataaber_min",
+       "dataaber_max",
+       "valor_estimado_min",
+       "valor_estimado_max",
+       "valor_vencedor_min",
+       "valor_vencedor_max",
+       "periodo_inicial",
+       "periodo_final",
+       "periodo",
+       "abertas",
+       "fracassadas_desertas"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

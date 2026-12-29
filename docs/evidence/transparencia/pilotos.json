@@ -1,0 +1,287 @@
+{
+ "gerado_em": "2026-12-29T16:25:09+00:00",
+ "como": "chamadas reais pelo servidor MCP (stdio)",
+ "pilotos": [
+  {
+   "municipio": "Miracema do Tocantins",
+   "sistemas": [
+    "NucleoGov",
+    "Megasoft"
+   ],
+   "portal": "https://acessoainformacao.miracema.to.gov.br",
+   "pedido": {
+    "recurso": "licitacoes",
+    "ano": 2026,
+    "abertas": true
+   },
+   "situacao": "ok",
+   "total": 24,
+   "motivo_ou_aviso": "",
+   "primeiro_registro": {
+    "numero": "1862",
+    "ano": 2026,
+    "modalidade": "CONCORRÊNCIA ELETRÔNICA",
+    "situacao": "Aberta",
+    "orgao": "PREFEITURA DE MIRACEMA DO TOCANTINS",
+    "data_publicacao": "24/09/2026",
+    "data_julgamento": "13/10/2026",
+    "descricao": "CONTRATAÇÃO DE EMPRESA P/ FORNECIMENTO DE MATERIAIS DE CONSTRUÇÃO"
+   },
+   "origem": {
+    "sistema": "NucleoGov",
+    "url": "https://acessoainformacao.miracema.to.gov.br/api/licitacoes_mg",
+    "documentacao": "https://acessoainformacao.miracema.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "lido_em": "2026-12-29T16:24:59+00:00",
+    "da_memoria": false
+   }
+  },
+  {
+   "municipio": "Paraíso do Tocantins",
+   "sistemas": [
+    "NucleoGov"
+   ],
+   "portal": "https://acessoainformacao.paraiso.to.gov.br",
+   "pedido": {
+    "recurso": "licitacoes",
+    "ano": 2026
+   },
+   "situacao": "ok",
+   "total": 39,
+   "motivo_ou_aviso": "",
+   "primeiro_registro": {
+    "numero": "42026",
+    "ano": 2026,
+    "modalidade": "Pregão Eletrônico",
+    "situacao": "Iniciada",
+    "orgao": "SECRETARIA MUNICIPAL DE INFRAESTRUTURA, OBRAS E MOBILIDADE URBANA",
+    "data_publicacao": "05/02/2026",
+    "data_abertura": "07/08/2026 11:30",
+    "descricao": "BONES E UNIFORMES PARA AGENTES DE TRANSITO"
+   },
+   "origem": {
+    "sistema": "NucleoGov",
+    "url": "https://acessoainformacao.paraiso.to.gov.br/api/licitacoes_cnt",
+    "documentacao": "https://acessoainformacao.paraiso.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "lido_em": "2026-12-29T16:25:00+00:00",
+    "da_memoria": false
+   }
+  },
+  {
+   "municipio": "Alvorada",
+   "sistemas": [
+    "7Focus",
+    "NucleoGov"
+   ],
+   "portal": "https://acessoainformacao.alvorada.to.gov.br",
+   "pedido": {
+    "recurso": "estrutura"
+   },
+   "situacao": "ok",
+   "total": 17,
+   "motivo_ou_aviso": "",
+   "primeiro_registro": {
+    "unidade_nome": "Gabinete da Prefeita",
+    "horario": "Segunda a Sexta das 08h às 12h e das 14h às 18h",
+    "base_juridica_nome": "Lei 01/1990"
+   },
+   "origem": {
+    "sistema": "NucleoGov",
+    "url": "https://acessoainformacao.alvorada.to.gov.br/api/estrutura_organizacional",
+    "documentacao": "https://acessoainformacao.alvorada.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "lido_em": "2026-12-29T16:25:01+00:00",
+    "da_memoria": false
+   }
+  },
+  {
+   "municipio": "Alvorada",
+   "sistemas": [
+    "7Focus",
+    "NucleoGov"
+   ],
+   "portal": "https://acessoainformacao.alvorada.to.gov.br",
+   "pedido": {
+    "recurso": "licitacoes"
+   },
+   "situacao": "ok",
+   "total": null,
+   "motivo_ou_aviso": "O portal respondeu sem registros. Não prova que não existam.",
+   "primeiro_registro": null,
+   "origem": {
+    "sistema": "NucleoGov",
+    "url": "https://acessoainformacao.alvorada.to.gov.br/api/licitacoes",
+    "documentacao": "https://acessoainformacao.alvorada.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "lido_em": "2026-12-29T16:25:02+00:00",
+    "da_memoria": false
+   }
+  },
+  {
+   "municipio": "Palmas",
+   "sistemas": [
+    "NucleoGov"
+   ],
+   "portal": "https://acessoainformacao.palmas.to.gov.br",
+   "pedido": {
+    "recurso": "estrutura"
+   },
+   "situacao": "ok",
+   "total": 30,
+   "motivo_ou_aviso": "",
+   "primeiro_registro": {
+    "unidade_nome": "Gabinete do Prefeito",
+    "horario": "Segunda a sexta, das 13 às 19 horas",
+    "base_juridica_nome": "Lei 001/1990"
+   },
+   "origem": {
+    "sistema": "NucleoGov",
+    "url": "https://acessoainformacao.palmas.to.gov.br/api/estrutura_organizacional",
+    "documentacao": "https://acessoainformacao.palmas.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+    "lido_em": "2026-12-29T16:25:04+00:00",
+    "da_memoria": false
+   }
+  },
+  {
+   "municipio": "Araguaína",
+   "sistemas": [
+    "Prodata",
+    "Barco Digital"
+   ],
+   "portal": "https://transparencia.araguaina.to.gov.br",
+   "pedido": {
+    "recurso": "convenios"
+   },
+   "situacao": "ok",
+   "total": 187,
+   "motivo_ou_aviso": "",
+   "primeiro_registro": {
+    "numero_convenio": "CAF",
+    "ano": "2019",
+    "orgao": "CONFEDERAÇÃO ANDINA DE FOMENTO",
+    "objeto": "PROJETO DE SANEAMENTO INTEGRADO \"ÁGUAS DE ARAGUAÍNA\".",
+    "tipo_vinculo": "OPERAÇÃO DE CRÉDITO",
+    "situacao": "EM EXECUÇÃO",
+    "vigencia": "2026-01-10",
+    "valor_global_estimado": "212737500",
+    "valor_repasse": "170190000",
+    "valor_creditado": "150977564.6",
+    "porcentagem_execucao": "6.64"
+   },
+   "origem": {
+    "sistema": "Barco Digital",
+    "url": "https://api-araguaina.barcodigital.com.br/api/publico/transparencia/convenios",
+    "documentacao": "https://transparencia.araguaina.to.gov.br/cidadao/acesso_automatizado",
+    "lido_em": "2026-12-29T16:25:05+00:00",
+    "da_memoria": false
+   }
+  },
+  {
+   "municipio": "Tupirama",
+   "sistemas": [
+    "Barco Digital"
+   ],
+   "portal": "https://tupirama.to.gov.br",
+   "pedido": {
+    "recurso": "dispensas",
+    "ano": 2026
+   },
+   "situacao": "ok",
+   "total": 0,
+   "motivo_ou_aviso": "O portal respondeu sem registros. Não prova que não existam.",
+   "primeiro_registro": null,
+   "origem": {
+    "sistema": "Barco Digital",
+    "url": "https://api-tupirama.barcodigital.com.br/api/publico/transparencia/dispensa",
+    "documentacao": "https://tupirama.to.gov.br/cidadao/acesso_automatizado",
+    "lido_em": "2026-12-29T16:25:07+00:00",
+    "da_memoria": false
+   }
+  },
+  {
+   "municipio": "Pugmil",
+   "sistemas": [
+    "Barco Digital"
+   ],
+   "portal": "https://pugmil.to.gov.br",
+   "pedido": {
+    "recurso": "contratos",
+    "ano": 2026
+   },
+   "situacao": "ok",
+   "total": 98,
+   "motivo_ou_aviso": "",
+   "primeiro_registro": {
+    "ano": 2026,
+    "tipo": "contrato",
+    "orgao": "SECRETARIA MUNICIPAL DE EDUCACAO",
+    "data_inicio": "2026-03-20",
+    "data_fim": "2026-12-31",
+    "valor": "49870"
+   },
+   "origem": {
+    "sistema": "Barco Digital",
+    "url": "https://api-pugmil.barcodigital.com.br/api/publico/transparencia/contratos",
+    "documentacao": "https://pugmil.to.gov.br/cidadao/acesso_automatizado",
+    "lido_em": "2026-12-29T16:25:08+00:00",
+    "da_memoria": false
+   }
+  },
+  {
+   "municipio": "Almas",
+   "sistemas": [
+    "Megasoft"
+   ],
+   "portal": "https://almas.megasofttransparencia.com.br",
+   "pedido": {
+    "recurso": "licitacoes"
+   },
+   "situacao": "api_pendente",
+   "total": null,
+   "motivo_ou_aviso": "A API da Megasoft responde que o acesso externo exige um token pedido ao gestor do órgão. Sem essa autorização, nada é lido.",
+   "primeiro_registro": null,
+   "origem": null
+  },
+  {
+   "municipio": "Santa Tereza do Tocantins",
+   "sistemas": [
+    "7Focus"
+   ],
+   "portal": "https://santaterezadotocantins.to.gov.br",
+   "pedido": {
+    "recurso": "licitacoes"
+   },
+   "situacao": "api_pendente",
+   "total": null,
+   "motivo_ou_aviso": "A 7Focus não publica documentação de API. Os dados ficam só na tela do portal.",
+   "primeiro_registro": null,
+   "origem": null
+  },
+  {
+   "municipio": "Talismã",
+   "sistemas": [
+    "7Focus",
+    "GovWeb"
+   ],
+   "portal": "https://talisma.to.gov.br",
+   "pedido": {
+    "recurso": "licitacoes"
+   },
+   "situacao": "api_pendente",
+   "total": null,
+   "motivo_ou_aviso": "O portal publica a documentação da API, mas ela exige e-mail e senha de um cadastro.",
+   "primeiro_registro": null,
+   "origem": null
+  },
+  {
+   "municipio": "Gurupi",
+   "sistemas": [],
+   "portal": "https://gurupi.to.gov.br",
+   "pedido": {
+    "recurso": "licitacoes"
+   },
+   "situacao": "sem_adaptador",
+   "total": null,
+   "motivo_ou_aviso": "Não reconhecemos o sistema deste portal.",
+   "primeiro_registro": null,
+   "origem": null
+  }
+ ]
+}
