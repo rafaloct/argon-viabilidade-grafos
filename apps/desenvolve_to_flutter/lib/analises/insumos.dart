@@ -63,8 +63,9 @@ String avisoDoRegime(String setor, String regime) => switch ((setor, regime)) {
     'Serviços: o cálculo não tem ISS nem os Anexos III, IV e V do Simples, '
         'usados por serviço.',
   ('SERVICOS', 'lucro_presumido') =>
-    'Serviços: o cálculo não tem ISS e usa no Presumido as bases de comércio '
-        'e indústria (8% e 12%). Serviço, em geral, usa 32%.',
+    'Serviços: o cálculo não tem ISS e usa no Presumido a base de 32% da '
+        'receita, a dos serviços em geral. Alguns têm base menor: confirme com '
+        'o contador.',
   ('SERVICOS', _) => 'Serviços: o cálculo não tem ISS.',
   ('COMERCIO', 'simples_anexo_ii') =>
     'Comércio: o cálculo só tem o Anexo II do Simples, o da indústria. '

@@ -28,6 +28,7 @@ from src import irr_solvers
 from src import legal
 from src import participantes_societario as _participantes_societario
 from src import qmc as _qmc
+from src import regimes
 from src import rtc_fonte as _rtc_fonte
 from src import rtc_tables
 from src import rules_fno
@@ -1542,11 +1543,11 @@ class FinancialViabilityDAG:
                 for val in llair
             ]
         elif inp.regime_tributario == "lucro_presumido":
-            # Presunção industrial: base IRPJ 8% da ROB; base CSLL 12% da ROB
-            csll = [r * 0.12 * 0.09 for r in rob]
+            base_irpj, base_csll = regimes.bases_do_presumido(inp.setor)
+            csll = [r * base_csll * 0.09 for r in rob]
             llair = [lucro_op_liquido[t] - csll[t] for t in range(n_years)]
             irpj = [
-                r * 0.08 * 0.15 + max(0.0, r * 0.08 - 240_000.0) * 0.10
+                r * base_irpj * 0.15 + max(0.0, r * base_irpj - 240_000.0) * 0.10
                 for r in rob
             ]
         elif inp.regime_tributario == "simples_anexo_ii":
@@ -2211,6 +2212,7 @@ class FinancialViabilityDAG:
             "projecao_mensal_meses", "curva_ocupacao_mensal",
         ])
 
+        _bp_irpj, _bp_csll = regimes.bases_do_presumido(inp.setor)
         # Análise comparativa de regimes tributários — consultiva; exibe as três
         # alternativas estatutárias lado a lado com o regime efetivo selecionado.
         ir_legado_ref = [
@@ -2227,7 +2229,7 @@ class FinancialViabilityDAG:
         ]
         # Lucro Presumido (indústria): presunção 8% (IRPJ) e 12% (CSLL) sobre a receita
         ir_lucro_presumido = [
-            (r * 0.08 * 0.15 + max(0.0, r * 0.08 - 240_000.0) * 0.10) + (r * 0.12 * 0.09)
+            (r * _bp_irpj * 0.15 + max(0.0, r * _bp_irpj - 240_000.0) * 0.10) + (r * _bp_csll * 0.09)
             for r in rob
         ]
         analise_regime_tributario = {

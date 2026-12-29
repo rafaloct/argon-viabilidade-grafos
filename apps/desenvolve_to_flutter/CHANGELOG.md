@@ -7,6 +7,7 @@
 - Memorial com hash: o cabeçalho mostra o desenho da cadeia do projeto, com o produto e o VPL. O texto do memorial e o hash não mudaram.
 - Número com ponto de milhar e sem centavos (18.000) é lido como dezoito mil. Antes, virava 18. Quando o número tem ponto e não tem vírgula, o campo mostra como ele foi lido ("Lido como 18.000.").
 - Trocar o modelo de referência limpa o que era do projeto anterior: documento, garantias, ajustes, orçamento e equipe. O resultado mostra as premissas que não foram informadas, com o valor usado e onde se muda, e como a conta foi feita.
+- Lucro Presumido em serviço usa a base de 32% da receita, como na lei. Antes, usava a de comércio e indústria, e o imposto saía menor.
 - Memorial: botão que baixa a memória de cálculo em CSV, sem login. Traz só a simulação da tela, com a marca de pré-protocolo, o regime escolhido, resultado, dados, premissas, método e as séries ano a ano.
 - Os passos (Dados, Análises, Memorial) ficam no topo da tela ao rolar, e o destaque acompanha a seção que está sendo lida.
 - Abertura: aviso de carregamento no lugar da tela em branco, e o motor gráfico (2 MB) não é baixado de novo a cada publicação.

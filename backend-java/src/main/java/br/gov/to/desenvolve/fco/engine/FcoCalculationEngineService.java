@@ -773,6 +773,9 @@ public class FcoCalculationEngineService {
 
         // --- M68: modos de cálculo efetivos (M28) — pré-cálculo das alíquotas ---
         String regimeTributario = in.regimeTributario();
+        boolean setorServico = "SERVICOS".equalsIgnoreCase(in.setor().trim());
+        BigDecimal basePresumidaIrpj = new BigDecimal(setorServico ? "0.32" : "0.08");
+        BigDecimal basePresumidaCsll = new BigDecimal(setorServico ? "0.32" : "0.12");
         String regimeConsumo = in.regimeConsumo();
         boolean cestaBasica = resolveCestaBasica(in);
         BigDecimal aliqIvaDual = cestaBasica ? BigDecimal.ZERO : in.aliquotaReferenciaIva();
@@ -940,8 +943,8 @@ public class FcoCalculationEngineService {
             // IRPJ/CSLL conforme o regime efetivo (M28):
             // - lucro_real: CSLL 9% sobre LOL positivo; IRPJ 15% + adicional
             //   10% sobre excedente de R$ 240 mil/ano
-            // - lucro_presumido: presunção industrial — base CSLL 12% e base
-            //   IRPJ 8% da ROB (adicional 10% sobre base presumida > R$ 240 mil)
+            // - lucro_presumido: base IRPJ 8% e CSLL 12% da ROB; 32% em serviços
+            //   (Lei nº 9.249/1995, arts. 15 e 20; adicional 10% sobre base presumida > R$ 240 mil)
             // - simples_anexo_ii: DAS unificado já recolhe IRPJ/CSLL
             // - legado: convenção da planilha auditada (CSLL 9,09%; IRPJ 25%/30%)
             BigDecimal csllAno;
@@ -956,10 +959,10 @@ public class FcoCalculationEngineService {
                                     .multiply(new BigDecimal("0.10"), MC), MC);
                 }
                 case "lucro_presumido" -> {
-                    csllAno = robAno.multiply(new BigDecimal("0.12"), MC)
+                    csllAno = robAno.multiply(basePresumidaCsll, MC)
                             .multiply(new BigDecimal("0.09"), MC);
                     lairAno = lolAno.subtract(csllAno, MC);
-                    BigDecimal basePresumida = robAno.multiply(new BigDecimal("0.08"), MC);
+                    BigDecimal basePresumida = robAno.multiply(basePresumidaIrpj, MC);
                     irpjAno = basePresumida.multiply(new BigDecimal("0.15"), MC)
                             .add(basePresumida.subtract(BD_240K, MC).max(BigDecimal.ZERO)
                                     .multiply(new BigDecimal("0.10"), MC), MC);
@@ -1753,11 +1756,11 @@ public class FcoCalculationEngineService {
                             .multiply(new BigDecimal("0.10"), MC), MC)
                     .add(lolPos.multiply(new BigDecimal("0.09"), MC), MC));
             BigDecimal r = rob.get(i);
-            BigDecimal basePresumida = r.multiply(new BigDecimal("0.08"), MC);
+            BigDecimal basePresumida = r.multiply(basePresumidaIrpj, MC);
             irLucroPresumido.add(basePresumida.multiply(new BigDecimal("0.15"), MC)
                     .add(basePresumida.subtract(BD_240K, MC).max(BigDecimal.ZERO)
                             .multiply(new BigDecimal("0.10"), MC), MC)
-                    .add(r.multiply(new BigDecimal("0.12"), MC)
+                    .add(r.multiply(basePresumidaCsll, MC)
                             .multiply(new BigDecimal("0.09"), MC), MC));
             irCsllEfetivo.add(csllList.get(i).add(irpjList.get(i), MC));
             simplesEfetivaPct.add(simplesEfetivaList.get(i).multiply(BigDecimal.valueOf(100), MC));
