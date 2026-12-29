@@ -4519,6 +4519,10 @@
           </div>
           <div id="projetosLista" role="status"></div>
         </details>
+        <details id="qualidadeArquivos" style="margin-top: 0.4rem;" ontoggle="if (this.open) carregarQualidadeArquivos()">
+          <summary style="cursor: pointer; padding: 0.6rem 0; font-weight: 700;">Qualidade dos arquivos gerados</summary>
+          <div id="qualidadeCorpo" role="status"></div>
+        </details>
       </div>
       <div id="filaDetail"></div>
     </div>
@@ -6994,6 +6998,33 @@
       wizApplyConditionals();
       onTrilhaMunicipioChange(true); // só o texto do município; os valores são os do projeto
       _reaberto = { id: d.project_id, salvo: i, foto: _lerFormulario() };
+    }
+
+    // Só contagens: a API não manda nome, projeto nem endereço de arquivo.
+    async function carregarQualidadeArquivos() {
+      const alvo = document.getElementById('qualidadeCorpo');
+      if (!_auth()) { alvo.textContent = 'Entre com o login da equipe para ver a qualidade dos arquivos.'; return; }
+      alvo.textContent = 'Carregando...';
+      try {
+        alvo.innerHTML = _qualidadeHtml(await parseJsonResponse(await authFetch('/arquivos/qualidade')));
+      } catch (e) { alvo.textContent = 'Não foi possível carregar a qualidade dos arquivos: ' + e.message; }
+    }
+
+    function _qualidadeHtml(d) {
+      if (!d.ligado) return 'O arquivo dos documentos gerados está desligado neste ambiente.';
+      if (!d.total) return 'Nenhum arquivo gerado ainda.';
+      const q = d.por_qualidade, parte = n => (n / d.total * 100).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + '%';
+      const quadro = (titulo, colunas, linhas) => html`<h4 style="margin: 1rem 0 0.3rem;">${titulo}</h4>
+        <table class="disc-table" style="width: 100%;"><thead><tr>${rawHtml(colunas.map((c, i) => html`<th scope="col" class="${i ? 'num' : ''}">${c}</th>`).join(''))}</tr></thead>
+        <tbody>${rawHtml(linhas.map(l => html`<tr>${rawHtml(l.map((c, i) => html`<td class="${i ? 'num' : ''}">${c}</td>`).join(''))}</tr>`).join(''))}</tbody></table>`;
+      return html`<p><b>${d.total}</b> ${d.total === 1 ? 'arquivo gerado' : 'arquivos gerados'}. O último foi em ${new Date(d.ultimo_em).toLocaleString('pt-BR', { timeZone: 'America/Araguaina', dateStyle: 'short', timeStyle: 'short' })}.</p>
+        ${rawHtml(quadro('Por qualidade', ['Qualidade', 'Arquivos', 'Parte'], [
+          ['Completo: dados, fontes e versão legível por IA', q.completo, parte(q.completo)],
+          ['Parcial: falta dado ou houve falha de envio', q.parcial, parte(q.parcial)],
+          ['Sem fonte oficial registrada', q['sem-fonte'], parte(q['sem-fonte'])]]))}
+        ${rawHtml(d.campos_faltantes.length ? quadro('O que mais falta', ['Dado', 'Arquivos'], d.campos_faltantes.map(c => [c.nome, c.vezes])) : '')}
+        ${rawHtml(quadro('Por tipo', ['Tipo', 'Arquivos', 'Completos'], d.por_tipo.map(t => [t.tipo.replace(/-/g, ' ').replace('apresentacao', 'apresentação'), t.total, t.completos])))}
+        <p><b>${d.sem_gemeo}</b> sem versão legível por IA. <b>${d.esperando_envio}</b> esperando envio.</p>`;
     }
 
     // O banco guarda em UTC: às 23h daqui, o dia lá já é o seguinte.

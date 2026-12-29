@@ -160,6 +160,24 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
 - Paridade Java × Python em 5.150 casos: modelos (10 de 10) e bordas (25 de 25) idênticos; sorteados, 72,7% nos
   valores (eram 53,2% em 27/11) e nenhum erro do Java. O Java não responde a ninguém: roda só em comparação.
 
+## Arquivos gerados: bucket privado com par legível por IA
+Decisão do Rafael em 29/12/2026, 07:55 de Brasília. Bucket R2 privado `desenvolveto-arquivos`, sem domínio público.
+
+- **O que grava:** PDF e página da Carta Consulta e do Projeto Definitivo, apresentação, planilha, pacote e Google Doc. Cada um vai
+  com `resultado.json`, `premissas.json`, `fontes.json`, `memoria-calculo.csv` e `metadados.json`, ligados pelo `run_id`, em
+  `projetos/<project_id>/<run_id>/` ou `documentos/<tipo>/<run_id>/`. Tudo entra em `index/manifest.json`.
+- **Quem gera não espera:** o envio roda depois da resposta. Falha vira registro `parcial`; com o bucket fora do ar, o registro
+  espera no volume de estado e segue na próxima geração. O `run_id` volta no cabeçalho `X-Arquivo-Run-Id`.
+- **Identidade:** os arquivos para IA não levam nome, CNPJ/CPF, telefone nem sócios. Planilha ou documento gerado **sem login** é
+  refeito sem identidade antes de ser guardado. Os anexos do proponente no dossiê não vão para o bucket.
+- **Qualidade:** `completo`, `parcial` (falta dado, valor herdado do projeto de exemplo, regime não escolhido ou falha de envio) ou
+  `sem-fonte`. Limite: projeto salvo de charque com os valores do exemplo não é acusado, porque lá eles podem ser verdadeiros. A equipe vê só
+  contagens em Gestão de Atendimento, "Qualidade dos arquivos gerados" (`GET /arquivos/qualidade`, operador ou acima).
+- **Código:** `src/arquivos.py` e `src/r2.py`. Variáveis `ARQUIVOS_R2_*`, `ARQUIVOS_AMBIENTE` e `ARQUIVOS_PENDENTES_PATH`, só no
+  Dokploy. Sem elas, nada é gravado e nada muda. Staging e produção usam o mesmo bucket e se separam pelo campo `ambiente`.
+- **Fora, por enquanto:** `radar/` está vazio, porque a plataforma ainda não gera ficha em PDF; o CSV do aplicativo é feito no
+  navegador e não passa pelo servidor.
+
 ## Cópia de segurança da produção
 Tirada em 28/12/2026, às 08:27 de Brasília, só com leitura, e cifrada com `age`. Guardada fora da sessão em 29/12.
 
