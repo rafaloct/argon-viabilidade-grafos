@@ -1,14 +1,14 @@
 # Handoff: onde o trabalho está
 
-Atualizado em 29/12/2026, 07:30 de Brasília. Quem continuar começa por aqui e atualiza este arquivo ao
+Atualizado em 29/12/2026, 10:00 de Brasília. Quem continuar começa por aqui e atualiza este arquivo ao
 fim de cada item. Sem segredo e sem dado de pessoa: o repositório é público.
 
 ## Estado
 
 | Ambiente | Commit | Observação |
 |---|---|---|
-| Produção | `1dd37b8` ou mais novo (`main`) | Publica a cada merge, em cerca de 1 min |
-| Staging | `d4ad3dd` ou mais novo (`develop`) | Mesmo código. Banco próprio desde 28/12. Publica em 25 a 40 min; envio novo cancela o anterior |
+| Produção | `0bdb9fd` ou mais novo (`main`) | Publica a cada merge, em cerca de 1 min |
+| Staging | `dbe5d89` ou mais novo (`develop`) | Mesmo código. Banco próprio desde 28/12. Publica em 25 a 40 min; envio novo cancela o anterior |
 
 Caso de referência, que não pode mudar sem decisão: VPL R$ 354.310,08, TIR 40,25%, financiamento
 R$ 224.900,92. Issues abertas: 18. Fila e histórico: issue #176.
@@ -175,6 +175,10 @@ Decisão do Rafael em 29/12/2026, 07:55 de Brasília. Bucket R2 privado `desenvo
   contagens em Gestão de Atendimento, "Qualidade dos arquivos gerados" (`GET /arquivos/qualidade`, operador ou acima).
 - **Código:** `src/arquivos.py` e `src/r2.py`. Variáveis `ARQUIVOS_R2_*`, `ARQUIVOS_AMBIENTE` e `ARQUIVOS_PENDENTES_PATH`, só no
   Dokploy. Sem elas, nada é gravado e nada muda. Staging e produção usam o mesmo bucket e se separam pelo campo `ambiente`.
+- **Provado em 29/12 (#292):** seis formatos de projeto salvo no staging e a planilha sem login no staging e em produção. Hash igual no
+  arquivo, no par e no manifesto; números do `resultado.json` iguais aos da tela. A página HTML baixada difere da guardada porque a
+  Cloudflare insere o script de estatística dela no caminho. Os primeiros sete registros `completo` do staging são de antes da regra
+  do valor de exemplo (commit `f2a4438`): não usar.
 - **Fora, por enquanto:** `radar/` está vazio, porque a plataforma ainda não gera ficha em PDF; o CSV do aplicativo é feito no
   navegador e não passa pelo servidor.
 
@@ -184,13 +188,14 @@ Tirada em 28/12/2026, às 08:27 de Brasília, só com leitura, e cifrada com `ag
 | O quê | Onde | Tamanho |
 |---|---|---|
 | Cópia cifrada, `desenvolveto-producao-2026-12-28.tar` | Computador do Rafael, área de agentes, pasta `copias-desenvolveto` | 23.818.240 bytes |
+| A mesma cópia, desde 29/12 | Bucket privado, `copias/2026-12-28/`, com `manifesto.json` legível | 23.818.240 bytes |
 | Chave, separada da cópia | Cofre do Google (Secret Manager) do Rafael, segredo `desenvolveto-copia-producao-2026-12-28-chave`, versão 1 | 183 bytes |
 
-- **SHA-256 da cópia:** `17cc0a5a3cc751ec8427d20b9da09d780f851778598a7662ddaecae674f46c91`, igual na origem e no destino.
+- **SHA-256 da cópia:** `17cc0a5a3cc751ec8427d20b9da09d780f851778598a7662ddaecae674f46c91`, igual na origem, no computador e relida do bucket.
 - **Prova:** a chave relida do cofre abriu a cópia relida do computador. Os 21 arquivos conferem por hash; as 18 tabelas também
   batem em número de linhas com o manifesto da coleta (628 projetos). O texto claro só passou pela memória.
 - **Para restaurar:** ler o segredo no cofre, abrir cada `.age` com `age -d` e carregar as tabelas a partir dos `.jsonl.gz`.
-- **Limites:** é uma foto de 28/12, em um computador só, e não há rotina que a repita. As senhas das contas não entram nela.
+- **Limites:** é uma foto de 28/12, em dois lugares, e não há rotina que a repita. As senhas das contas não entram nela.
 
 ## Lacunas conhecidas, sem PR
 1. Premissas ainda sem campo na tela: encargos, retirada dos sócios, insumo secundário, vendas a prazo e prazos do giro.
