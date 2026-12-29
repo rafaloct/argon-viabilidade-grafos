@@ -39,7 +39,7 @@ def test_aviso_desfaz_a_duvida(texto, trecho):
 def test_todo_campo_de_numero_usa_a_leitura_nova():
     assert 'type="number"' not in HTML
     campos = re.findall(r"<input[^>]*data-numero[^>]*>", HTML)
-    assert len(campos) == 34 and all('inputmode="decimal"' in c for c in campos)
+    assert len(campos) == 39 and all('inputmode="decimal"' in c for c in campos)
     # O valor inicial de cada campo é lido como foi escrito, com vírgula.
     assert not [c for c in campos if re.search(r'value="[^"]*\.', c)]
     # parseFloat leria 18.000 como 18: só sobra onde não há digitação de número.

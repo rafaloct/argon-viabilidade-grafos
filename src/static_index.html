@@ -6876,8 +6876,8 @@
     }
     function _preencheCustos() {
       for (const [id, chave, padrao] of _CUSTOS) document.getElementById(id).value = numeroNoCampo(_custoDoModelo(chave, padrao));
-      document.getElementById('ritmoCampos').innerHTML = _ritmoDoModelo().map((x, k) =>
-        html`<label style="font-size: var(--text-sm);">Ano ${k + 1}<input type="text" inputmode="decimal" data-numero class="ritmo-ano" value="${numeroNoCampo(Number((x * 100).toFixed(4)))}"></label>`).join('');
+      document.getElementById('ritmoCampos').innerHTML = _ritmoDoModelo().map(x => numeroNoCampo(Number((x * 100).toFixed(4)))).map((v, k) =>
+        html`<label style="font-size: var(--text-sm);">Ano ${k + 1}<input type="text" inputmode="decimal" data-numero class="ritmo-ano" value="${v}"></label>`).join('');
     }
     // Só vai no pedido o que a pessoa mudou: sem mudança, o cálculo é o mesmo.
     function _custosEditados(inputs) {
