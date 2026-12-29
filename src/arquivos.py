@@ -29,6 +29,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from src import __version__, commit_publicado, datas, premissas, r2, regimes, rules_fno
+from src.engine import FinancialViabilityDAG
 
 logger = logging.getLogger("desenvolveto.arquivos")
 
@@ -137,6 +138,11 @@ def memoria_csv(result: Dict[str, Any], entradas: Dict[str, Any], transparencia:
     return b"\xef\xbb\xbf" + saida.getvalue().encode("utf-8")
 
 
+def entradas_usadas(inp: Any) -> Dict[str, Any]:
+    """As entradas como o motor as usa: a lista de itens e o quadro de pessoal substituem os totais avulsos."""
+    return dataclasses.asdict(FinancialViabilityDAG(inp)._resolve_itemized_inputs(inp))
+
+
 def fontes_do_calculo() -> List[Dict[str, Any]]:
     """Atos oficiais vigentes no cadastro de regras, com data e endereço."""
     try:
@@ -199,7 +205,7 @@ def _anota(bucket: r2.R2, novas: List[dict]) -> None:
 
 def _envia(bucket: r2.R2, run_id: str, tipo: str, nome: str, mime: str, conteudo: bytes, result: Dict[str, Any], inp: Any,
            project_id: Optional[str], faltantes: List[str], calculado_em: Optional[str]) -> dict:
-    entradas = dataclasses.asdict(inp)
+    entradas = entradas_usadas(inp)
     empresa = str(entradas.get("razao_social") or "")
     regime_codigo, regime_nome = regimes.codigo(inp), regimes.declaracao(result, inp)
     if not (result.get("regime_tributario") or {}).get("escolhido"):

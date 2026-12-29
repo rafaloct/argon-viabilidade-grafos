@@ -1307,13 +1307,15 @@ _PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentati
 _TIPO_DOCUMENTO = {"carta_consulta": ("carta-consulta", "carta-consulta"), "definitivo": ("projeto-definitivo", "memorial")}
 
 
-def _o_que_falta(entradas: Any) -> List[Dict[str, Any]]:
+def _o_que_falta(entradas: Any, inp: MinimumViableProjectInputs) -> List[Dict[str, Any]]:
     """Pergunta sem resposta e valor herdado do projeto de exemplo.
 
     Projeto salvo já vem preenchido com o exemplo: só procurar campo vazio diria que está sempre completo."""
     entradas = entradas if isinstance(entradas, dict) else {}
-    herdados = detect_template_default_inheritance(entradas)["campos_suspeitos"]
-    return [*detect_missing_human_inputs(entradas), *({"node_id": c["campo"]} for c in herdados)]
+    herdados = [c["campo"] for c in detect_template_default_inheritance(entradas)["campos_suspeitos"]]
+    # Máquinas, obras e folha saem da lista de itens e do quadro de pessoal, quando há: aí o campo avulso não entra na conta.
+    contado = arquivos.entradas_usadas(dataclasses.replace(inp, **{c: None for c in herdados}))
+    return [*detect_missing_human_inputs(entradas), *({"node_id": c} for c in herdados if contado[c] is None)]
 
 
 def _guarda_arquivo(row: dict, tipo: str, nome: str, mime: str, conteudo: Any, kpis: dict, inp: Any) -> Dict[str, str]:
@@ -1321,7 +1323,7 @@ def _guarda_arquivo(row: dict, tipo: str, nome: str, mime: str, conteudo: Any, k
     run_id = arquivos.registra(
         tipo, nome, mime, conteudo.encode("utf-8") if isinstance(conteudo, str) else conteudo, kpis, inp,
         project_id=str(row["id"]) if row.get("id") else None,
-        faltantes=_o_que_falta(row.get("mvps_inputs")), calculado_em=row.get("updated_at"))
+        faltantes=_o_que_falta(row.get("mvps_inputs"), inp), calculado_em=row.get("updated_at"))
     return {"X-Arquivo-Run-Id": run_id} if run_id else {}
 
 
@@ -3934,7 +3936,7 @@ def projects_export_xlsx_direct(body: EvaluateRequest):
     run_id = arquivos.registra_sem_login(
         "planilha", "planilha.xlsx", _XLSX, lambda r, i: export_xlsx.generate_viability_xlsx(r, i).getvalue(),
         {**result, "regime_tributario": regimes.bloco(inp, body.inputs)}, inp,
-        _o_que_falta(body.inputs))
+        _o_que_falta(body.inputs, inp))
     return Response(
         content=output.getvalue(),
         media_type=_XLSX,
@@ -3987,7 +3989,7 @@ def projects_export_google_doc_direct(
         f"google-doc-{_TIPO_DOCUMENTO[kind][0]}", f"{_TIPO_DOCUMENTO[kind][1]}.html", "text/html; charset=utf-8",
         lambda r, i: _gdoc_html_and_titulo(r, i, kind)[0].encode("utf-8"),
         {**result, "regime_tributario": regimes.bloco(inp, body.inputs)}, inp,
-        _o_que_falta(body.inputs))
+        _o_que_falta(body.inputs, inp))
     exp["kind"] = kind
     exp["titulo"] = titulo
     return exp
