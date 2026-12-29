@@ -1,12 +1,11 @@
 {
- "base": "Registros de 12/2018 a 04/2022",
- "base_antiga": true,
+ "base": "Registros atualizados de 04/2020 a 12/2026",
  "definicao": "Nome oficial e fase do processo de cada terra indígena que a base liga ao município.",
  "id": "funai",
- "intermediario": "cópia publicada pelo IBAMA",
+ "intermediario": "",
  "licenca": "reprodução permitida pela FUNAI, com citação da fonte",
- "lido_em": "2026-12-27T04:08:43+00:00",
- "limite": "Não mostra o limite e não diz se um imóvel está dentro ou encosta em terra indígena. Quem responde é a FUNAI.",
+ "lido_em": "2026-12-29T15:02:47+00:00",
+ "limite": "Terra em estudo não entra. Não mostra o limite e não diz se um imóvel está dentro ou encosta em terra indígena. Quem responde é a FUNAI.",
  "motivo": "",
  "municipios": {
   "1701903": [
@@ -55,7 +54,7 @@
    {
     "rotulo": "Terras indígenas",
     "unidade": "texto",
-    "valor": "Inawebohona (regularizada); Krahó-Kanela (regularizada); Parque do Araguaia (regularizada)"
+    "valor": "Crim Patehi (encaminhada como reserva indígena); Inawebohona (regularizada); Krahó-Kanela (regularizada); Parque do Araguaia (regularizada)"
    }
   ],
   "1712801": [
@@ -106,5 +105,5 @@
  "situacao": "lida",
  "titulo": "Terras indígenas",
  "validade_dias": 90,
- "vazio": "Sem terra indígena ligada a este município nesta base, que é antiga."
+ "vazio": "Sem terra indígena ligada a este município na planilha da FUNAI. Pode haver terra em estudo."
 }
