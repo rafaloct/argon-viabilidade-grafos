@@ -209,12 +209,12 @@ def test_zero_fetch_live_em_runtime_e_endpoints(monkeypatch):
     r_geo = client.get("/static/geo/to_municipios.geojson")
     assert r_geo.status_code == 200
     assert r_geo.headers["content-type"].startswith("application/geo+json")
-    assert "immutable" in r_geo.headers.get("cache-control", "")
+    assert "max-age=86400" in r_geo.headers.get("cache-control", "")
     assert len(r_geo.json()["features"]) == 139
 
     r_cent = client.get("/static/geo/to_centroides.json")
     assert r_cent.status_code == 200
-    assert "immutable" in r_cent.headers.get("cache-control", "")
+    assert "max-age=86400" in r_cent.headers.get("cache-control", "")
     assert len(r_cent.json()["municipios"]) == 139
 
     territorial.reset_municipios_cache()
