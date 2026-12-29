@@ -28,6 +28,8 @@ import 'leitura.dart' show nomeDoRegime;
     'VPL (${cru(double.parse(tma.toStringAsFixed(2)))}% a.a.): ${brl(ind['vpl_liquido_12aa_rs'])} · TIR: '
         '${pct(ind['tir_interna_6_anos_pct'])} · ICSD médio: '
         '${dec(solv['media_icsd'])}x',
+    if (texto(mapa(r['giro_fno'])['texto']).isNotEmpty)
+      texto(mapa(r['giro_fno'])['texto']),
     'Apoio à análise; não promete aprovação de crédito.',
   ].join('\n');
   return (

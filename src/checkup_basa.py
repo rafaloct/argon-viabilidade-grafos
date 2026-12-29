@@ -20,6 +20,7 @@ import dataclasses
 import math
 from typing import Any, Dict, List, Optional
 
+from src import fno2026 as _fno2026
 from src import rules_fno as _rules_fno
 from src.legal import (
     DSCR_MINIMO_EQUIVALENTE_FNO,
@@ -36,7 +37,6 @@ from src.legal import (
 _RULE_GARANTIA_PISOS = "fno.garantia_pisos_comprometimento_basa"
 
 # Limiares normativos oficiais (BASA / Planilha Projeto Econômico / PRONAF V1.1)
-TETO_GIRO_FNO_PCT = 50.0
 TETO_GIRO_FINAME_PCT = 30.0
 PISO_CAPITAL_SOCIAL_ENDIV_PCT = 30.0
 PISO_REDITO_RECEITA_PCT = 10.0
@@ -206,7 +206,9 @@ def build_checkup_basa(
     is_pronaf = modalidade == "PRONAF"
     is_finame = modalidade == "FINAME"
 
-    teto_giro_pct = TETO_GIRO_FINAME_PCT if is_finame else TETO_GIRO_FNO_PCT
+    teto_giro_pct = TETO_GIRO_FINAME_PCT if is_finame else _fno2026.teto_giro(on_date, rules_dir) * 100.0
+    fonte_giro = "Regra do BNDES FINAME." if is_finame else f"Fonte: {_fno2026.FONTE_GIRO}."
+    criterio_giro = f"≤ {teto_giro_pct:.0f}% (FINAME)" if is_finame else "≤ 1/3 do financiamento total (FNO 2026)"
     _comp_key = "pronaf" if is_pronaf else "fno"
     teto_comp_pct = _rules_fno.parametro_num(
         _RULE_GARANTIA_PISOS,
@@ -318,7 +320,7 @@ def build_checkup_basa(
         )
 
     # ------------------------------------------------------------------
-    # Trava 3 — Capital de Giro / Financiamento (≤ 50% FNO / ≤ 30% FINAME)
+    # Trava 3 — Capital de Giro / Financiamento (≤ 1/3 FNO / ≤ 30% FINAME)
     # ------------------------------------------------------------------
     giro_serie = _as_list(cap_giro.get("fco_capital_giro_associado_rs"))
     giro_assoc = float(giro_serie[0]) if giro_serie and _num(giro_serie[0]) else None
@@ -330,7 +332,7 @@ def build_checkup_basa(
         trava_3 = _make_trava(
             3, "capital_giro_financiamento", "Capital de Giro / Financiamento",
             None, "—",
-            f"≤ {teto_giro_pct:.0f}% ({'FINAME' if is_finame else 'FNO'})",
+            criterio_giro,
             "Prejudicado", "PREJUDICADO",
             "Financiamento ausente para aferir proporção de capital de giro.",
         )
@@ -338,28 +340,29 @@ def build_checkup_basa(
         trava_3 = _make_trava(
             3, "capital_giro_financiamento", "Capital de Giro / Financiamento",
             0.0, _pct(0.0),
-            f"≤ {teto_giro_pct:.0f}% ({'FINAME' if is_finame else 'FNO'})",
+            criterio_giro,
             "OK", "OK",
             "Sem demanda de financiamento de fomento.",
         )
     else:
         giro_pct = round((float(giro_assoc or 0.0) / fin_total) * 100.0, 2)
-        if giro_pct <= teto_giro_pct:
+        if giro_assoc / fin_total * 100.0 <= teto_giro_pct + 1e-4:
             trava_3 = _make_trava(
                 3, "capital_giro_financiamento", "Capital de Giro / Financiamento",
                 giro_pct, _pct(giro_pct),
-                f"≤ {teto_giro_pct:.0f}% ({'FINAME' if is_finame else 'FNO'})",
+                criterio_giro,
                 "OK", "OK",
-                f"Giro associado de {_brl(giro_assoc)} dentro do limite normativo de {teto_giro_pct:.0f}%.",
+                f"Giro associado de {_brl(giro_assoc)} dentro do limite. {fonte_giro}",
             )
         else:
             veredito_giro = "Acima Limite FINAME" if is_finame else "Acima Limite FNO"
             trava_3 = _make_trava(
                 3, "capital_giro_financiamento", "Capital de Giro / Financiamento",
                 giro_pct, _pct(giro_pct),
-                f"≤ {teto_giro_pct:.0f}% ({'FINAME' if is_finame else 'FNO'})",
+                criterio_giro,
                 veredito_giro, "NAO_CONFORME",
-                f"Giro associado de {_brl(giro_assoc)} ({_pct(giro_pct)}) excede o teto de {teto_giro_pct:.0f}% sobre o financiamento.",
+                f"Giro associado de {_brl(giro_assoc)} ({_pct(giro_pct)}) passa "
+                f"{_brl(giro_assoc - teto_giro_pct / 100.0 * fin_total)} do limite. {fonte_giro}",
             )
 
     # ------------------------------------------------------------------

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-from src import regimes
+from src import fno2026, regimes
 from src.engine import MinimumViableProjectInputs
 
 _BASE = MinimumViableProjectInputs()
@@ -144,7 +144,8 @@ def notas_do_metodo(result: Dict[str, Any], inp: Any) -> List[str]:
         "projeto e que o VPL só do sócio.",
         "Não entram o valor de revenda dos bens nem a volta do capital de giro no fim do prazo.",
     ]
-    notas = _nota_credito(result, inp) + _notas_imposto(result, inp) + notas
+    giro = fno2026.giro_do_resultado(result, inp)
+    notas = _nota_credito(result, inp) + ([giro["texto"]] if giro else []) + _notas_imposto(result, inp) + notas
     a_vencer = float((((result.get("fluxo_caixa_detalhado") or {}).get("imposto_a_vencer_rs")) or [0])[-1] or 0)
     if a_vencer > 0.005:
         quais = "IRPJ e CSLL" if getattr(inp, "csll_em_caixa", False) else "IRPJ"

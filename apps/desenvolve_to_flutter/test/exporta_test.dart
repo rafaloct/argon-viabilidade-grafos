@@ -69,4 +69,19 @@ void main() {
       expect(csv, isNot(contains('11144477735')));
     }
   });
+
+  test('giro acima do limite do FNO vira aviso; dentro, não', () {
+    const alerta = 'O giro associado passa do limite do FNO 2026.';
+    final aviso = avisoDoGiro({
+      'giro_fno': {'alerta': alerta},
+    });
+    expect((aviso.single as Paragrafo).textos, contains(alerta));
+    expect(
+      avisoDoGiro({
+        'giro_fno': {'acima_do_teto': false},
+      }),
+      isEmpty,
+    );
+    expect(avisoDoGiro({}), isEmpty, reason: 'projeto antigo não traz');
+  });
 }

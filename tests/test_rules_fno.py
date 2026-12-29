@@ -402,3 +402,11 @@ def test_env_rules_fno_dir_override(tmp_path, monkeypatch):
     monkeypatch.setenv(rules_fno.RULES_FNO_DIR_ENV, str(tmp_path / "nada"))
     with pytest.raises(rules_fno.RulesNotAvailableError):
         rules_fno.load_rules()
+
+
+def test_teto_do_giro_vem_do_ruleset_e_cai_no_baseline_quando_expira():
+    from src import fno2026
+    assert fno2026.teto_giro(on_date="2026-12-28") == pytest.approx(1 / 3)
+    assert fno2026.teto_giro(on_date="2027-06-01") == pytest.approx(1 / 3)  # legal.TETO_GIRO_FNO
+    assert rules_fno.parametro("fno.programacao_financeira_2026", "parametros.giro_associado.teto_denominador",
+                               on_date="2026-12-28") == legal.TETO_GIRO_FNO[1]

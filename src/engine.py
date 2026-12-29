@@ -2728,6 +2728,11 @@ class FinancialViabilityDAG:
         # em cenários com ST < 0 e ΔNCG > ΔCDG — o baseline certificado da
         # planilha não dispara (lista vazia → Golden Master intacto).
         alertas_viabilidade.extend(fleuriet_mensal["alertas"])
+        giro_fno = fno2026.giro_do_resultado({
+            "capital_giro_detalhado": {"fco_capital_giro_associado_rs": [mq(fin_giro_assoc, 2)]},
+            "usos_e_fontes": {"financiamento_fomento_rs": mq(fin_total, 2)}}, inp)
+        if giro_fno and giro_fno["acima_do_teto"]:
+            alertas_viabilidade.append(giro_fno["alerta"])
 
         # Cenários de estresse determinísticos (M-aditivo): recalcula o DAG
         # completo com choques pontuais de receita, CAPEX, insumo e ramp-up.

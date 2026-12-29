@@ -51,6 +51,8 @@ def test_evaluate_defaults_match_engine(client):
     missing = body.pop("missing_human_nodes")
     # Também aditivo: descreve premissas e método, sem mexer em valor.
     assert set(body.pop("transparencia")) == {"premissas", "metodo"}
+    # Só informa o limite do FNO.
+    assert body.pop("giro_fno")["acima_do_teto"] is False
     # Sem regime no pedido, o cálculo diz que ninguém escolheu.
     assert body.pop("regime_tributario")["escolhido"] is False
     assert body == expected

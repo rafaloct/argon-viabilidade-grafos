@@ -21,6 +21,7 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional
 
+from src import fno2026
 from src.engine import MinimumViableProjectInputs
 from src.territorial import get_municipality_profile
 
@@ -536,11 +537,9 @@ def evaluate_regional_policy_benefits(
     prioritario_fno = bool(mun_profile.get("prioritario_fno", True))
     if is_alta_renda:
         teto_fixos_pct = 80.0
-        teto_giro_associado_pct = 25.0
         carencia_recomendada_meses = 24
     else:  # baixa ou média renda — mesmo teto oficial de participação
         teto_fixos_pct = 100.0
-        teto_giro_associado_pct = 35.0
         carencia_recomendada_meses = 48 if is_baixa_renda else 36
     if prioritario_fno:
         fator_localizacao = 0.9
@@ -630,16 +629,14 @@ def evaluate_regional_policy_benefits(
         trecho_finam = ""
 
     # O cálculo aceita qualquer giro: sem dizer, o texto citava um teto que a conta não seguia.
-    giro_pct = float(getattr(inputs, "pct_capital_giro_associado", 0.0) or 0.0) * 100.0
-    trecho_giro = (
-        f"O cálculo deste projeto usa {giro_pct:.0f}% de giro, acima desse teto: ajuste o percentual antes do protocolo. "
-        if giro_pct > teto_giro_associado_pct + 1e-9 else ""
-    )
+    giro = fno2026.giro_do_resultado(evaluated_result or {}, inputs)
+    trecho_giro = f"{giro['texto']} " if giro else (
+        f"O giro associado vai até 1/3 do financiamento total nas linhas empresariais ({fno2026.FONTE_GIRO}). ")
 
     parecer_texto = (
         f"O empreendimento em {inputs.municipio}/{uf} enquadra-se na tipologia '{tipologia}' da PNDR "
         f"(Decreto nº 9.810/2019 / PNDR III), conferindo elegibilidade a teto de financiamento de até {teto_fixos_pct:.0f}% "
-        f"das inversões fixas pelo FNO e capital de giro associado de até {teto_giro_associado_pct:.0f}%. "
+        f"das inversões fixas pelo FNO. "
         f"{trecho_giro}"
         f"O Fator de Localização aplicável aos encargos é {fator_localizacao:.1f} "
         f"({'município prioritário' if prioritario_fno else 'município não prioritário'}). "
@@ -658,7 +655,9 @@ def evaluate_regional_policy_benefits(
             "prioritario_fno": prioritario_fno,
             "fator_localizacao": fator_localizacao,
             "teto_financiamento_fixos_pct": teto_fixos_pct,
-            "teto_giro_associado_pct": teto_giro_associado_pct,
+            "teto_giro_associado_pct": round(fno2026.teto_giro() * 100.0, 2),
+            "teto_giro_associado_base": "financiamento total, nas linhas empresariais",
+            "teto_giro_associado_fonte": fno2026.FONTE_GIRO,
             "carencia_recomendada_meses": carencia_recomendada_meses,
             "taxa_nominal_anual_pct": round(taxa_nominal_pct, 2),
             "taxa_com_bonus_adimplencia_pct": round(taxa_com_bonus_pct, 2),

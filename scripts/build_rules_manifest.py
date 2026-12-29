@@ -25,7 +25,7 @@ RULES_DIR_DEFAULT = Path(__file__).resolve().parent.parent / "rules" / "fno"
 MANIFEST_NAME = "manifest.json"
 SCHEMA_MANIFEST = "desenvolveto.rules-manifest/v1"
 RULESET = "fno"
-VERSAO = "2026.11.27-rules01"
+VERSAO = "2026.12.28-rules02"
 
 
 def sha256_file(path: Path) -> str:

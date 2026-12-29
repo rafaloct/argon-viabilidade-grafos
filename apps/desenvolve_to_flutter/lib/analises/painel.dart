@@ -228,6 +228,7 @@ class _PainelAnalisesState extends State<PainelAnalises> {
               tom: Tom.atencao,
             ),
           ]),
+        if (avisoDoGiro(r).isNotEmpty) BlocosView(avisoDoGiro(r)),
         BlocosView([
           // Número acima do piso não é conclusão: quem conclui é a situação.
           Paragrafo(
