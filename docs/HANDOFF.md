@@ -95,7 +95,7 @@ adiada) e o CSV baixado em três regimes. Os 628 projetos salvos não foram toca
 - **Onde aparece:** resultado, memorial, CSV, Carta Consulta, Projeto Definitivo, planilha, check-up, revisão de crédito e
   política regional. O campo do giro explica o limite.
 - **Acima do limite:** diz quanto passa e até quanto baixar o campo (cerca de 51%). O cálculo não corta o giro.
-- **Nenhum valor mudou:** os 5.174 casos gravados deram o mesmo resultado. A referência usa 22,7% e segue em R$ 354.310,08.
+- **Nenhum valor mudou:** os 5.150 casos gravados deram o mesmo resultado. A referência usa 22,7% e segue em R$ 354.310,08.
 - **Linha rural:** o plano tem outra regra, de custeio (30% ou 40%, conforme a linha). A tela avisa e manda confirmar.
 - **Vence em 01/01/2027:** o plano é anual. Conferir o de 2027 e atualizar o cadastro; até lá vale o mesmo 1/3.
 

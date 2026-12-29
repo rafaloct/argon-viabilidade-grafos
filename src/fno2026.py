@@ -289,8 +289,8 @@ def giro_no_financiamento(giro: float, total: float, pct_campo: float) -> Option
     else:
         frase += ", e o projeto está dentro"
     if acima:
-        saida["alerta"] = (f"Giro associado acima do limite do FNO 2026, de 1/3 do financiamento total: passa "
-                           f"{_rs(saida['excede_rs'])}. Baixe o campo para até {saida['campo_max_pct']}% e calcule de novo.")
+        saida["alerta"] = (f"O giro associado passa do limite do FNO 2026, de 1/3 do financiamento total, em "
+                           f"{_rs(saida['excede_rs'])}. Baixe o campo de giro associado para até {saida['campo_max_pct']}% e calcule de novo.")
     saida["texto"] = f"{frase} ({FONTE_GIRO})."
     return saida
 
