@@ -50,7 +50,7 @@ volta ao documento original, e é ele que se cita. Não subir dado pessoal, de c
 
 ### Bases antigas ou migradas (29/12/2026)
 
-Ponto de partida: relatório do Gemini trazido pelo Rafael em 29/12/2026. Cada item foi conferido de novo na fonte.
+Ponto de partida: relatório do Gemini trazido pelo Rafael em 29/12/2026. Conferimos cada item na fonte, quando ela abriu.
 **[CONFIRMAR]** marca o que o relatório deixou em aberto ou o que não conseguimos ler daqui. Nada mudou no sistema.
 
 #### Três armadilhas
