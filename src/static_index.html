@@ -7023,7 +7023,7 @@
           ['Parcial: falta dado ou houve falha de envio', q.parcial, parte(q.parcial)],
           ['Sem fonte oficial registrada', q['sem-fonte'], parte(q['sem-fonte'])]]))}
         ${rawHtml(d.campos_faltantes.length ? quadro('O que mais falta', ['Dado', 'Arquivos'], d.campos_faltantes.map(c => [c.nome, c.vezes])) : '')}
-        ${rawHtml(quadro('Por tipo', ['Tipo', 'Arquivos', 'Completos'], d.por_tipo.map(t => [t.tipo.replace(/-/g, ' '), t.total, t.completos])))}
+        ${rawHtml(quadro('Por tipo', ['Tipo', 'Arquivos', 'Completos'], d.por_tipo.map(t => [t.tipo.replace(/-/g, ' ').replace('apresentacao', 'apresentação'), t.total, t.completos])))}
         <p><b>${d.sem_gemeo}</b> sem versão legível por IA. <b>${d.esperando_envio}</b> esperando envio.</p>`;
     }
 
