@@ -1,0 +1,643 @@
+[
+ {
+  "municipio": "Aparecida do Rio Negro",
+  "codigo_ibge": 1701101,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Aparecida do Rio Negro - TO",
+  "nome_confere": true,
+  "endereco": "https://aparecidadorionegro.to.gov.br",
+  "api": "https://api-pmaparecida.barcodigital.com.br/api",
+  "prova": "1 leis"
+ },
+ {
+  "municipio": "Araguaína",
+  "codigo_ibge": 1702109,
+  "sistema": "Barco Digital",
+  "outros": [
+   "prodata"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Araguaína - TO",
+  "nome_confere": true,
+  "endereco": "https://transparencia.araguaina.to.gov.br",
+  "api": "https://api-araguaina.barcodigital.com.br/api",
+  "prova": "1458 leis"
+ },
+ {
+  "municipio": "Babaçulândia",
+  "codigo_ibge": 1703008,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Babaçulândia - TO",
+  "nome_confere": true,
+  "endereco": "https://babaculandia.to.gov.br",
+  "api": "https://api-babaculandia.barcodigital.com.br/api",
+  "prova": "217 leis"
+ },
+ {
+  "municipio": "Carmolândia",
+  "codigo_ibge": 1703883,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Carmolândia - TO",
+  "nome_confere": true,
+  "endereco": "https://carmolandia.to.gov.br",
+  "api": "https://api-carmolandia.barcodigital.com.br/api",
+  "prova": "156 leis"
+ },
+ {
+  "municipio": "Centenário",
+  "codigo_ibge": 1704105,
+  "sistema": "Barco Digital",
+  "outros": [],
+  "titulo_do_portal": "Prefeitura Municipal de Centenário - TO",
+  "nome_confere": true,
+  "endereco": "https://centenario.to.gov.br",
+  "api": "https://api-centenario.barcodigital.com.br/api",
+  "prova": "452 leis"
+ },
+ {
+  "municipio": "Divinópolis do Tocantins",
+  "codigo_ibge": 1707108,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Divinópolis do Tocantins - TO",
+  "nome_confere": true,
+  "endereco": "https://divinopolisdotocantins.to.gov.br",
+  "api": "https://api-divinopolis.barcodigital.com.br/api",
+  "prova": "229 leis"
+ },
+ {
+  "municipio": "Filadélfia",
+  "codigo_ibge": 1707702,
+  "sistema": "Barco Digital",
+  "outros": [],
+  "titulo_do_portal": "Prefeitura Municipal de Filadelfia",
+  "nome_confere": true,
+  "endereco": "https://filadelfia.to.gov.br",
+  "api": "https://api-filadelfia.barcodigital.com.br/api",
+  "prova": "167 leis"
+ },
+ {
+  "municipio": "Lagoa da Confusão",
+  "codigo_ibge": 1711902,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Lagoa da Confusão - TO",
+  "nome_confere": true,
+  "endereco": "https://lagoadaconfusao.to.gov.br",
+  "api": "https://api-lagoadac.barcodigital.com.br/api",
+  "prova": "0 leis"
+ },
+ {
+  "municipio": "Lajeado",
+  "codigo_ibge": 1712009,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Lajeado - TO",
+  "nome_confere": true,
+  "endereco": "https://lajeado.to.gov.br",
+  "api": "https://api-lajeado.barcodigital.com.br/api",
+  "prova": "38 leis"
+ },
+ {
+  "municipio": "Mateiros",
+  "codigo_ibge": 1712702,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Mateiros - TO",
+  "nome_confere": true,
+  "endereco": "https://mateiros.to.gov.br",
+  "api": "https://api-pmmateiros.barcodigital.com.br/api",
+  "prova": "37 leis"
+ },
+ {
+  "municipio": "Miranorte",
+  "codigo_ibge": 1713304,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Miranorte - TO",
+  "nome_confere": true,
+  "endereco": "https://miranorte.to.gov.br",
+  "api": "https://api-miranorte.barcodigital.com.br/api",
+  "prova": "0 leis"
+ },
+ {
+  "municipio": "Monte do Carmo",
+  "codigo_ibge": 1713601,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Monte do Carmo - TO",
+  "nome_confere": true,
+  "endereco": "https://montedocarmo.to.gov.br",
+  "api": "https://api-montedocarmo.barcodigital.com.br/api",
+  "prova": "11 leis"
+ },
+ {
+  "municipio": "Nazaré",
+  "codigo_ibge": 1714302,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Nazaré - TO",
+  "nome_confere": true,
+  "endereco": "https://nazare.to.gov.br",
+  "api": "https://api-nazare.barcodigital.com.br/api",
+  "prova": "255 leis"
+ },
+ {
+  "municipio": "Pugmil",
+  "codigo_ibge": 1718451,
+  "sistema": "Barco Digital",
+  "outros": [],
+  "titulo_do_portal": "Prefeitura Municipal de Pugmil - TO",
+  "nome_confere": true,
+  "endereco": "https://pugmil.to.gov.br",
+  "api": "https://api-pugmil.barcodigital.com.br/api",
+  "prova": "432 leis"
+ },
+ {
+  "municipio": "Recursolândia",
+  "codigo_ibge": 1718501,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Recursolândia - TO",
+  "nome_confere": true,
+  "endereco": "https://recursolandia.to.gov.br",
+  "api": "https://api-recursolandia.barcodigital.com.br/api",
+  "prova": "4 leis"
+ },
+ {
+  "municipio": "Santa Fé do Araguaia",
+  "codigo_ibge": 1718865,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Santa Fe do Araguaia",
+  "nome_confere": true,
+  "endereco": "https://santafedoaraguaia.to.gov.br",
+  "api": "https://api-santafe.barcodigital.com.br/api",
+  "prova": "1 leis"
+ },
+ {
+  "municipio": "Santa Maria do Tocantins",
+  "codigo_ibge": 1718881,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Santa Maria",
+  "nome_confere": true,
+  "endereco": "https://santamariadotocantins.to.gov.br",
+  "api": "https://api-santamaria.barcodigital.com.br/api",
+  "prova": "2 leis"
+ },
+ {
+  "municipio": "Silvanópolis",
+  "codigo_ibge": 1720655,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Silvanópolis - TO",
+  "nome_confere": true,
+  "endereco": "https://silvanopolis.to.gov.br",
+  "api": "https://api-silvanopolis.barcodigital.com.br/api",
+  "prova": "16 leis"
+ },
+ {
+  "municipio": "Tocantinópolis",
+  "codigo_ibge": 1721208,
+  "sistema": "Barco Digital",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Prefeitura Municipal de Tocantinópolis - TO",
+  "nome_confere": true,
+  "endereco": "https://tocantinopolis.to.gov.br",
+  "api": "https://api-tocantinopolis.barcodigital.com.br/api",
+  "prova": "73 leis"
+ },
+ {
+  "municipio": "Tupirama",
+  "codigo_ibge": 1721257,
+  "sistema": "Barco Digital",
+  "outros": [],
+  "titulo_do_portal": "Prefeitura Municipal de Tupirama - TO",
+  "nome_confere": true,
+  "endereco": "https://tupirama.to.gov.br",
+  "api": "https://api-tupirama.barcodigital.com.br/api",
+  "prova": "443 leis"
+ },
+ {
+  "municipio": "Alvorada",
+  "codigo_ibge": 1700707,
+  "sistema": "NucleoGov",
+  "outros": [
+   "7focus"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Alvorada - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.alvorada.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.alvorada.to.gov.br/api",
+  "prova": "17 unidades"
+ },
+ {
+  "municipio": "Araguaçu",
+  "codigo_ibge": 1702000,
+  "sistema": "NucleoGov",
+  "outros": [],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Araguaçu  - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.araguacu.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.araguacu.to.gov.br/api",
+  "prova": "18 unidades"
+ },
+ {
+  "municipio": "Brejinho de Nazaré",
+  "codigo_ibge": 1703701,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Brejinho de Nazaré - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.brejinhodenazare.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.brejinhodenazare.to.gov.br/api",
+  "prova": "16 unidades"
+ },
+ {
+  "municipio": "Cariri do Tocantins",
+  "codigo_ibge": 1703867,
+  "sistema": "NucleoGov",
+  "outros": [
+   "prodata"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Cariri do Tocantins - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.cariri.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.cariri.to.gov.br/api",
+  "prova": "14 unidades"
+ },
+ {
+  "municipio": "Dueré",
+  "codigo_ibge": 1707306,
+  "sistema": "NucleoGov",
+  "outros": [
+   "7focus"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Dueré - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.duere.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.duere.to.gov.br/api",
+  "prova": "10 unidades"
+ },
+ {
+  "municipio": "Formoso do Araguaia",
+  "codigo_ibge": 1708205,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Formoso do Araguaia - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.formosodoaraguaia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.formosodoaraguaia.to.gov.br/api",
+  "prova": "14 unidades"
+ },
+ {
+  "municipio": "Goiatins",
+  "codigo_ibge": 1709005,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Goiatins - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.goiatins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.goiatins.to.gov.br/api",
+  "prova": "12 unidades"
+ },
+ {
+  "municipio": "Ipueiras",
+  "codigo_ibge": 1709807,
+  "sistema": "NucleoGov",
+  "outros": [],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Ipueiras - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.ipueiras.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.ipueiras.to.gov.br/api",
+  "prova": "8 unidades"
+ },
+ {
+  "municipio": "Itapiratins",
+  "codigo_ibge": 1710904,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Itapiratins - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.itapiratins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.itapiratins.to.gov.br/api",
+  "prova": "15 unidades"
+ },
+ {
+  "municipio": "Jaú do Tocantins",
+  "codigo_ibge": 1711506,
+  "sistema": "NucleoGov",
+  "outros": [
+   "7focus"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Jaú do Tocantins - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.jau.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.jau.to.gov.br/api",
+  "prova": "15 unidades"
+ },
+ {
+  "municipio": "Juarina",
+  "codigo_ibge": 1711803,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Juarina - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.juarina.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.juarina.to.gov.br/api",
+  "prova": "14 unidades"
+ },
+ {
+  "municipio": "Maurilândia do Tocantins",
+  "codigo_ibge": 1712801,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Maurilândia do Tocantins - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.maurilandia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.maurilandia.to.gov.br/api",
+  "prova": "13 unidades"
+ },
+ {
+  "municipio": "Miracema do Tocantins",
+  "codigo_ibge": 1713205,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Miracema - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.miracema.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.miracema.to.gov.br/api",
+  "prova": "14 unidades"
+ },
+ {
+  "municipio": "Monte Santo do Tocantins",
+  "codigo_ibge": 1713700,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Monte Santo - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.montesanto.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.montesanto.to.gov.br/api",
+  "prova": "13 unidades"
+ },
+ {
+  "municipio": "Natividade",
+  "codigo_ibge": 1714203,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Natividade - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.natividade.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.natividade.to.gov.br/api",
+  "prova": "13 unidades"
+ },
+ {
+  "municipio": "Palmas",
+  "codigo_ibge": 1721000,
+  "sistema": "NucleoGov",
+  "outros": [],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Palmas - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.palmas.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.palmas.to.gov.br/api",
+  "prova": "30 unidades"
+ },
+ {
+  "municipio": "Palmeirópolis",
+  "codigo_ibge": 1715754,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Palmeirópolis - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.palmeiropolis.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.palmeiropolis.to.gov.br/api",
+  "prova": "9 unidades"
+ },
+ {
+  "municipio": "Paraíso do Tocantins",
+  "codigo_ibge": 1716109,
+  "sistema": "NucleoGov",
+  "outros": [],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Paraíso do Tocantins - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.paraiso.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.paraiso.to.gov.br/api",
+  "prova": "17 unidades"
+ },
+ {
+  "municipio": "Paranã",
+  "codigo_ibge": 1716208,
+  "sistema": "NucleoGov",
+  "outros": [
+   "7focus"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Paranã - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.parana.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.parana.to.gov.br/api",
+  "prova": "16 unidades"
+ },
+ {
+  "municipio": "Pau D'Arco",
+  "codigo_ibge": 1716307,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Pau D'Arco - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.paudarco.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.paudarco.to.gov.br/api",
+  "prova": "11 unidades"
+ },
+ {
+  "municipio": "Pindorama do Tocantins",
+  "codigo_ibge": 1717008,
+  "sistema": "NucleoGov",
+  "outros": [],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Pindorama do Tocantins - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.pindoramadotocantins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.pindoramadotocantins.to.gov.br/api",
+  "prova": "13 unidades"
+ },
+ {
+  "municipio": "Sandolândia",
+  "codigo_ibge": 1718840,
+  "sistema": "NucleoGov",
+  "outros": [
+   "7focus"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Sandolândia - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.sandolandia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.sandolandia.to.gov.br/api",
+  "prova": "11 unidades"
+ },
+ {
+  "municipio": "Santa Rita do Tocantins",
+  "codigo_ibge": 1718899,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Santa Rita do Tocantins - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.santaritadotocantins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.santaritadotocantins.to.gov.br/api",
+  "prova": "15 unidades"
+ },
+ {
+  "municipio": "São Félix do Tocantins",
+  "codigo_ibge": 1720150,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de São Félix do Tocantins - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.saofelix.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.saofelix.to.gov.br/api",
+  "prova": "12 unidades"
+ },
+ {
+  "municipio": "São Miguel do Tocantins",
+  "codigo_ibge": 1720200,
+  "sistema": "NucleoGov",
+  "outros": [],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de São Miguel do Tocantins  - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.saomigueldotocantins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.saomigueldotocantins.to.gov.br/api",
+  "prova": "13 unidades"
+ },
+ {
+  "municipio": "São Salvador do Tocantins",
+  "codigo_ibge": 1720259,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de São Salvador do Tocantins - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.saosalvador.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.saosalvador.to.gov.br/api",
+  "prova": "13 unidades"
+ },
+ {
+  "municipio": "São Valério",
+  "codigo_ibge": 1720499,
+  "sistema": "NucleoGov",
+  "outros": [],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de São Valério - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.saovalerio.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.saovalerio.to.gov.br/api",
+  "prova": "10 unidades"
+ },
+ {
+  "municipio": "Sucupira",
+  "codigo_ibge": 1720853,
+  "sistema": "NucleoGov",
+  "outros": [
+   "7focus"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Sucupira - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.sucupira.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.sucupira.to.gov.br/api",
+  "prova": "10 unidades"
+ },
+ {
+  "municipio": "Tupiratins",
+  "codigo_ibge": 1721307,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Tupiratins - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.tupiratins.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.tupiratins.to.gov.br/api",
+  "prova": "12 unidades"
+ },
+ {
+  "municipio": "Wanderlândia",
+  "codigo_ibge": 1722081,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Wanderlândia - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.wanderlandia.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.wanderlandia.to.gov.br/api",
+  "prova": "16 unidades"
+ },
+ {
+  "municipio": "Xambioá",
+  "codigo_ibge": 1722107,
+  "sistema": "NucleoGov",
+  "outros": [
+   "megasoft"
+  ],
+  "titulo_do_portal": "Acesso Automatizado aos Dados Abertos (API) - Prefeitura de Xambioá - TO",
+  "nome_confere": true,
+  "endereco": "https://acessoainformacao.xambioa.to.gov.br/cidadao/outras_informacoes/acesso_automatizado",
+  "api": "https://acessoainformacao.xambioa.to.gov.br/api",
+  "prova": "20 unidades"
+ }
+]

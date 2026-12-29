@@ -32,10 +32,12 @@ refeito do zero, e por isso os números mudam:
 |---|---|---|
 | Megasoft | 103 | 94, com cidade e UF conferidas no próprio portal |
 | NucleoGov | 8 | 31 |
-| Barco Digital | não citado como fornecedor | 20 |
+| Barco Digital | 16 | 20 |
 | 7Focus | 2, mais Tupirama e Crixás | 22. Tupirama usa Barco Digital |
 | Não identificados | 26 | 11 |
 | Palmas | sem adaptador | **Confirmada**, mas só para órgãos e unidades |
+
+Por que valem 31 e 20, com a prova de cada município: `docs/TRANSPARENCIA_RECONCILIACAO.md`.
 
 `crixas` e `maurilandia` na Megasoft são cidades de **Goiás** com o mesmo nome. Só vale portal que declare a cidade e a UF.
 

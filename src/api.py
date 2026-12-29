@@ -26,6 +26,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
 
 from src import (
+    captacao,
     datas,
     __version__,
     ai_flows,
@@ -71,8 +72,10 @@ from src import (
     numparse,
     opportunities,
     opportunities_feed,
+    painel_servicos,
     oportunidades_copia,
     plain_language,
+    pontos_mapa,
     precos_base_to as precos_base_to_lib,
     premissas,
     regimes,
@@ -88,6 +91,7 @@ from src import (
     tesouro_capag,
     transferegov_convenios,
     whatsapp_collection,
+    validade_http,
 )
 from src.engine import (
     FinancialViabilityDAG,
@@ -136,6 +140,7 @@ def _manter_opportunities_feed() -> None:
             opportunities.list_opportunities()
         except Exception:
             logger.exception("conferência do feed falhou — vale a base anterior")
+        painel_servicos.registrar()
 
 
 @asynccontextmanager
@@ -144,6 +149,7 @@ async def _lifespan(app: FastAPI):
     threading.Thread(target=_manter_opportunities_feed, daemon=True).start()
     conab_referencias.iniciar_agendamento()
     leituras.iniciar()
+    captacao.iniciar()
     yield
 
 
@@ -156,6 +162,7 @@ app.include_router(api_agro.router)
 app.include_router(ficha_unica.router)
 app.include_router(tesouro_capag.router)
 app.include_router(fontes_oficiais.router)
+app.include_router(pontos_mapa.router)
 from src import schema_inputs  # noqa: E402
 from src.transparencia import leituras  # noqa: E402
 app.include_router(schema_inputs.router)
@@ -167,6 +174,9 @@ app.include_router(schema_inputs.router)
 _AI_RATE_IP: Dict[str, List[float]] = {}
 _AI_RATE_LIMIT = 20
 _AI_RATE_WINDOW_S = 60 * 60
+
+
+app.middleware("http")(validade_http.etiquetar)
 
 
 @app.middleware("http")
@@ -374,6 +384,9 @@ _STATIC_MANUAL_FILE = os.path.join(os.path.dirname(__file__), "static_manual.htm
 _STATIC_ICONS_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "static", "icons.svg")
 _STATIC_GEO_DIR = os.path.join(os.path.dirname(__file__), "static", "geo")
 _STATIC_VENDOR_MAPLIBRE_DIR = os.path.join(os.path.dirname(__file__), "static", "vendor", "maplibre")
+# Endereço sem versão não pode valer um ano: o arquivo muda e quem já visitou fica com o antigo. Um dia, e a
+# cópia vencida ainda aparece enquanto o navegador busca a nova.
+_UM_DIA = {"Cache-Control": "public, max-age=86400, stale-while-revalidate=604800"}
 _MAPLIBRE_VENDOR_MIME = {
     "maplibre-gl.js": "application/javascript; charset=utf-8",
     "maplibre-gl-csp-worker.js": "application/javascript; charset=utf-8",
@@ -433,7 +446,7 @@ def static_vendor_maplibre(asset_name: str) -> Response:
             return Response(
                 content=f.read(),
                 media_type=media_type,
-                headers={"Cache-Control": "public, max-age=31536000, immutable"},
+                headers=_UM_DIA,
             )
     raise HTTPException(status_code=404, detail="Asset MapLibre ausente no servidor")
 
@@ -447,7 +460,7 @@ def static_geo_municipios() -> Response:
             return Response(
                 content=f.read(),
                 media_type="application/geo+json",
-                headers={"Cache-Control": "public, max-age=31536000, immutable"},
+                headers=_UM_DIA,
             )
     raise HTTPException(status_code=404, detail="to_municipios.geojson não encontrado")
 
@@ -461,7 +474,7 @@ def static_geo_centroides() -> Response:
             return Response(
                 content=f.read(),
                 media_type="application/json",
-                headers={"Cache-Control": "public, max-age=31536000, immutable"},
+                headers=_UM_DIA,
             )
     raise HTTPException(status_code=404, detail="to_centroides.json não encontrado")
 
@@ -4590,6 +4603,12 @@ def territorial_fontes_saude(exigir: bool = False) -> JSONResponse:
     dados = fontes_saude.saude()
     ruim = exigir and dados["ativa"] and not dados["em_ordem"]
     return JSONResponse(dados, status_code=503 if ruim else 200, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/territorial/fontes/painel")
+def territorial_fontes_painel() -> JSONResponse:
+    """Serviços e fontes, com última leitura válida, versão e histórico curto (docs/OBSERVABILIDADE_FONTES.md)."""
+    return JSONResponse(painel_servicos.painel(), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/territorial/opportunities/status")

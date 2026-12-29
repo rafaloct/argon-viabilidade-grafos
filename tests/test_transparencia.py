@@ -253,3 +253,10 @@ def test_servidor_mcp_pelo_protocolo():
 def test_a_imagem_nao_precisa_da_biblioteca_mcp():
     codigo = "import sys; sys.modules['mcp'] = None; import src.transparencia.servico"
     subprocess.run([sys.executable, "-c", codigo], check=True, cwd=transparencia.ARQUIVO.parents[2])
+
+
+def test_reconciliacao_bate_com_o_registro():
+    prova = json.loads((transparencia.ARQUIVO.parents[2] / "docs/evidence/transparencia/reconciliacao.json").read_text(encoding="utf-8"))
+    confirmados = {int(i): m["api"]["base"] for i, m in transparencia.registro()["municipios"].items() if m["api"]}
+    assert {x["codigo_ibge"]: x["api"] for x in prova} == confirmados and len(set(confirmados.values())) == len(prova)
+    assert all(x["nome_confere"] and "sem resposta" not in x["prova"] for x in prova)

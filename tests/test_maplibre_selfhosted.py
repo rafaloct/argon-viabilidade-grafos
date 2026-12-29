@@ -55,17 +55,17 @@ def test_maplibre_vendor_endpoints_and_allowlist():
     r_js = client.get("/static/vendor/maplibre/maplibre-gl.js")
     assert r_js.status_code == 200
     assert "javascript" in r_js.headers["content-type"]
-    assert "immutable" in r_js.headers.get("cache-control", "")
+    assert "max-age=86400" in r_js.headers.get("cache-control", "")
 
     r_wk = client.get("/static/vendor/maplibre/maplibre-gl-csp-worker.js")
     assert r_wk.status_code == 200
     assert "javascript" in r_wk.headers["content-type"]
-    assert "immutable" in r_wk.headers.get("cache-control", "")
+    assert "max-age=86400" in r_wk.headers.get("cache-control", "")
 
     r_css = client.get("/static/vendor/maplibre/maplibre-gl.css")
     assert r_css.status_code == 200
     assert "text/css" in r_css.headers["content-type"]
-    assert "immutable" in r_css.headers.get("cache-control", "")
+    assert "max-age=86400" in r_css.headers.get("cache-control", "")
 
     # Allowlist estrita: arquivo fora do mapa MIME deve retornar 404
     assert client.get("/static/vendor/maplibre/LICENSE.txt").status_code == 404
