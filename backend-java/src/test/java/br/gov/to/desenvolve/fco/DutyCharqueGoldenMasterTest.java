@@ -495,13 +495,13 @@ public class DutyCharqueGoldenMasterTest {
     }
 
     @Test
-    @DisplayName("M68: auditoria_grafo — 106 nós / 256 arestas corrigido, metodo_tma fixo, WACC/CAPM")
+    @DisplayName("M68: auditoria_grafo — 106 nós / 259 arestas corrigido, metodo_tma fixo, WACC/CAPM")
     void m68AuditoriaGrafo() {
         FcoCalculationResult res = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
         FcoKpiDtos.AuditoriaGrafoDto aud = res.auditoriaGrafo();
         assertThat(aud.modoCorrigido()).isTrue();
         assertThat(aud.nosCalculados()).isEqualTo(106);
-        assertThat(aud.arestasAtivas()).isEqualTo(256);
+        assertThat(aud.arestasAtivas()).isEqualTo(259);
         assertThat(aud.metodoTma()).isEqualTo("fixo");
         assertThat(aud.tmaEfetivaAa()).isEqualByComparingTo(new BigDecimal("0.1200"));
         assertThat(aud.regimeTributarioEfetivo()).isEqualTo("legado");
@@ -523,11 +523,11 @@ public class DutyCharqueGoldenMasterTest {
     }
 
     @Test
-    @DisplayName("M68: indicadores — TIR por horizonte (4), FCFF 53,98%, FCFE 112,13% (paridade Python)")
+    @DisplayName("M68: indicadores — TIR por horizonte (4), FCFF 51,19%, FCFE 112,13% (paridade Python)")
     void m68IndicadoresMultiHorizonteFcffFcfe() {
         FcoCalculationResult res = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
         FcoKpiDtos.IndicadoresViabilidadeDto ind = res.indicadoresViabilidade();
-        assertThat(ind.tirProjetoFcffPct()).isEqualByComparingTo(new BigDecimal("53.98"));
+        assertThat(ind.tirProjetoFcffPct()).isEqualByComparingTo(new BigDecimal("51.19"));
         assertThat(ind.tirAcionistaFcfePct()).isEqualByComparingTo(new BigDecimal("112.13"));
         assertThat(ind.tirPorHorizonte()).hasSize(4);
         Map<String, Object> h3 = ind.tirPorHorizonte().get(0);

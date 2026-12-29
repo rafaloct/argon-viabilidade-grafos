@@ -108,6 +108,48 @@ public class FcoCalculationEngineService {
         }
     }
 
+    /** CSLL, lucro antes do IRPJ e IRPJ de um ano, no regime do projeto. */
+    private record ImpostosDoLucro(BigDecimal csll, BigDecimal antesDoIrpj, BigDecimal irpj) {}
+
+    private static ImpostosDoLucro impostosDoLucro(
+            String regimeTributario, BigDecimal lolAno, BigDecimal robAno,
+            BigDecimal basePresumidaIrpj, BigDecimal basePresumidaCsll) {
+        BigDecimal csllAno;
+        BigDecimal lairAno;
+        BigDecimal irpjAno;
+        switch (regimeTributario) {
+            case "lucro_real" -> {
+                csllAno = lolAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.09"), MC);
+                lairAno = lolAno.subtract(csllAno, MC);
+                irpjAno = lairAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.15"), MC)
+                        .add(lairAno.subtract(BD_240K, MC).max(BigDecimal.ZERO)
+                                .multiply(new BigDecimal("0.10"), MC), MC);
+            }
+            case "lucro_presumido" -> {
+                csllAno = robAno.multiply(basePresumidaCsll, MC)
+                        .multiply(new BigDecimal("0.09"), MC);
+                lairAno = lolAno.subtract(csllAno, MC);
+                BigDecimal basePresumida = robAno.multiply(basePresumidaIrpj, MC);
+                irpjAno = basePresumida.multiply(new BigDecimal("0.15"), MC)
+                        .add(basePresumida.subtract(BD_240K, MC).max(BigDecimal.ZERO)
+                                .multiply(new BigDecimal("0.10"), MC), MC);
+            }
+            case "simples_anexo_ii" -> {
+                csllAno = BigDecimal.ZERO;
+                lairAno = lolAno;
+                irpjAno = BigDecimal.ZERO;
+            }
+            default -> {
+                csllAno = lolAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.0909"), MC); // prejuízo não gera imposto
+                lairAno = lolAno.subtract(csllAno, MC);
+                irpjAno = (lairAno.compareTo(LIMITE_ADICIONAL_IRPJ) > 0)
+                        ? lairAno.multiply(new BigDecimal("0.30"), MC)
+                        : lairAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.25"), MC);
+            }
+        }
+        return new ImpostosDoLucro(csllAno, lairAno, irpjAno);
+    }
+
     private static BigDecimal r2(BigDecimal v) {
         return v == null ? null : v.setScale(2, R2);
     }
@@ -947,39 +989,11 @@ public class FcoCalculationEngineService {
             //   (Lei nº 9.249/1995, arts. 15 e 20; adicional 10% sobre base presumida > R$ 240 mil)
             // - simples_anexo_ii: DAS unificado já recolhe IRPJ/CSLL
             // - legado: convenção da planilha auditada (CSLL 9,09%; IRPJ 25%/30%)
-            BigDecimal csllAno;
-            BigDecimal lairAno;
-            BigDecimal irpjAno;
-            switch (regimeTributario) {
-                case "lucro_real" -> {
-                    csllAno = lolAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.09"), MC);
-                    lairAno = lolAno.subtract(csllAno, MC);
-                    irpjAno = lairAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.15"), MC)
-                            .add(lairAno.subtract(BD_240K, MC).max(BigDecimal.ZERO)
-                                    .multiply(new BigDecimal("0.10"), MC), MC);
-                }
-                case "lucro_presumido" -> {
-                    csllAno = robAno.multiply(basePresumidaCsll, MC)
-                            .multiply(new BigDecimal("0.09"), MC);
-                    lairAno = lolAno.subtract(csllAno, MC);
-                    BigDecimal basePresumida = robAno.multiply(basePresumidaIrpj, MC);
-                    irpjAno = basePresumida.multiply(new BigDecimal("0.15"), MC)
-                            .add(basePresumida.subtract(BD_240K, MC).max(BigDecimal.ZERO)
-                                    .multiply(new BigDecimal("0.10"), MC), MC);
-                }
-                case "simples_anexo_ii" -> {
-                    csllAno = BigDecimal.ZERO;
-                    lairAno = lolAno;
-                    irpjAno = BigDecimal.ZERO;
-                }
-                default -> {
-                    csllAno = lolAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.0909"), MC); // prejuízo não gera imposto
-                    lairAno = lolAno.subtract(csllAno, MC);
-                    irpjAno = (lairAno.compareTo(LIMITE_ADICIONAL_IRPJ) > 0)
-                            ? lairAno.multiply(new BigDecimal("0.30"), MC)
-                            : lairAno.max(BigDecimal.ZERO).multiply(new BigDecimal("0.25"), MC);
-                }
-            }
+            ImpostosDoLucro imp = impostosDoLucro(
+                    regimeTributario, lolAno, robAno, basePresumidaIrpj, basePresumidaCsll);
+            BigDecimal csllAno = imp.csll();
+            BigDecimal lairAno = imp.antesDoIrpj();
+            BigDecimal irpjAno = imp.irpj();
             csllList.add(csllAno);
             lairList.add(lairAno);
             irpjList.add(irpjAno);
@@ -1333,9 +1347,22 @@ public class FcoCalculationEngineService {
             }
             List<BigDecimal> fcff = new ArrayList<>();
             fcff.add(fluxoAno0);
+            // Sem a dívida: o lucro não paga juros, o imposto é o do regime sobre esse lucro e sai
+            // no ano seguinte (o do último ano, no fechamento). O giro do 1º ano já está no investimento.
+            BigDecimal irpjAnterior = BigDecimal.ZERO;
+            BigDecimal csllAnterior = BigDecimal.ZERO;
             for (int i = 0; i < nYears; i++) {
-                fcff.add(autogeracaoList.get(i).subtract(
-                        varNcgList.get(i).max(BigDecimal.ZERO), MC));
+                boolean ultimo = i == nYears - 1 && !legacy;
+                BigDecimal lucro = lolList.get(i).add(jurosFco.get(i), MC);
+                ImpostosDoLucro imp = impostosDoLucro(
+                        regimeTributario, lucro, rob.get(i), basePresumidaIrpj, basePresumidaCsll);
+                BigDecimal imposto = irpjAnterior.add(ultimo ? imp.irpj() : BigDecimal.ZERO, MC);
+                imposto = imposto.add(in.csllEmCaixa()
+                        ? csllAnterior.add(ultimo ? imp.csll() : BigDecimal.ZERO, MC) : imp.csll(), MC);
+                BigDecimal giro = i == 0 ? BigDecimal.ZERO : varNcgList.get(i).max(BigDecimal.ZERO);
+                fcff.add(lucro.add(depreciacao, MC).subtract(imposto, MC).subtract(giro, MC));
+                irpjAnterior = imp.irpj();
+                csllAnterior = imp.csll();
             }
             irrSeries.put("fcff", fcff);
             boolean temFcfe = recursosPropriosTotal.compareTo(new BigDecimal("0.01")) > 0;
@@ -1649,7 +1676,7 @@ public class FcoCalculationEngineService {
         graph.add("payback_descontado_anos", paybackAnos, "fluxo_descontado", "inv_total_empreendimento");
         graph.add("tir_anual_6y", tir6AnosPct, "tir_periodo_6y");
         graph.add("carta_consulta_total", totalCartaConsulta, "inv_fixo_a_realizar", "custo_projeto_total", "fin_giro_assoc");
-        graph.add("tir_projeto_fcff", tirProjetoFcffPct, "inv_total_empreendimento", "auto_geracao_caixa", "var_cap_giro");
+        graph.add("tir_projeto_fcff", tirProjetoFcffPct, "inv_total_empreendimento", "lucro_op_liquido", "depreciacao", "irpj", "csll", "var_cap_giro");
         graph.add("tir_acionista_fcfe", tirAcionistaFcfePct, "aporte_proprio_total", "saldo_caixa");
         graph.add("icsd_cfads", icsdCfadsList, "ebitda", "ir_pago", "var_cap_giro", "servico_divida");
 

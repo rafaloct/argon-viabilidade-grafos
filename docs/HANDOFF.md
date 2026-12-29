@@ -99,6 +99,18 @@ adiada) e o CSV baixado em três regimes. Os 628 projetos salvos não foram toca
 - **Linha rural:** o plano tem outra regra, de custeio (30% ou 40%, conforme a linha). A tela avisa e manda confirmar.
 - **Vence em 01/01/2027:** o plano é anual. Conferir o de 2027 e atualizar o cadastro; até lá vale o mesmo 1/3.
 
+### Lote de 28/12, 23:11 de Brasília: "caminho natural", só o que não exige pessoa
+**TIR do projeto sem a dívida.** Correção de erro, não de especificação. A conta ignorava o IRPJ, tirava os juros que dizia
+não considerar e contava duas vezes o giro do 1º ano. Agora o imposto é o do regime, sobre o lucro sem juros, no mesmo
+calendário do fluxo do projeto. VPL, TIR principal e índice da dívida não mudaram.
+
+| Referência | Antes | Só com o IRPJ | E sem repetir o giro | Final, sem os juros |
+|---|---|---|---|---|
+| Convenção da planilha | 53,98% | 41,15% | 49,08% | **51,19%** |
+| Lucro Real | 54,04% | 47,02% | 54,87% | **57,71%** |
+| Presumido | 52,81% | 47,01% | 54,67% | **58,14%** |
+| Simples (imposto já no DAS) | 38,64% | 38,64% | 45,74% | **49,38%** |
+
 Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produção; autoria e termos dos desenhos
 (`docs/PROCEDENCIA_DESENHOS.md`); datas e oferta comercial dos milestones.
 
@@ -136,8 +148,7 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
    pessoal.
 4. Zero digitado vira o padrão em seis campos. O aplicativo avisa; a equipe, não.
 5. Diferença Java × Python nos casos sorteados: causa não isolada.
-6. A "TIR do projeto" (sem a dívida) não desconta IRPJ nenhum, nem o dos outros anos. É anterior a esta frente.
-7. Outros percentuais sem fonte conferida: 80% de participação em Palmas (`src/regional_policies.py`), que o Quadro 3 do
+6. Outros percentuais sem fonte conferida: 80% de participação em Palmas (`src/regional_policies.py`), que o Quadro 3 do
    plano abre por porte e linha; e 30% de giro no FCO (`src/api_fco.py`).
 
 ## Como trabalhar aqui

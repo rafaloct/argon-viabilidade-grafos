@@ -1536,33 +1536,29 @@ class FinancialViabilityDAG:
         desp_operacionais = [desp_comerciais[t] + desp_adm[t] + desp_fin[t] for t in range(n_years)]
 
         lucro_op_liquido = [lucro_bruto[t] - desp_operacionais[t] for t in range(n_years)]
-        if inp.regime_tributario == "lucro_real":
-            # IRPJ 15% + adicional 10% sobre excedente de R$ 240 mil/ano; CSLL 9%
-            csll = [max(0.0, lol) * 0.09 for lol in lucro_op_liquido]
-            llair = [lucro_op_liquido[t] - csll[t] for t in range(n_years)]
-            irpj = [
-                max(0.0, val) * 0.15 + max(0.0, val - 240_000.0) * 0.10
-                for val in llair
-            ]
-        elif inp.regime_tributario == "lucro_presumido":
-            base_irpj, base_csll = regimes.bases_do_presumido(inp.setor)
-            csll = [r * base_csll * 0.09 for r in rob]
-            llair = [lucro_op_liquido[t] - csll[t] for t in range(n_years)]
-            irpj = [
-                r * base_irpj * 0.15 + max(0.0, r * base_irpj - 240_000.0) * 0.10
-                for r in rob
-            ]
-        elif inp.regime_tributario == "simples_anexo_ii":
-            # DAS unificado já recolhe IRPJ/CSLL (substituídos nas deduções de vendas)
-            csll = [0.0] * n_years
-            llair = list(lucro_op_liquido)
-            irpj = [0.0] * n_years
-        else:
+
+        def _impostos_do_lucro(lol: List[float]) -> Tuple[List[float], List[float], List[float]]:
+            """(CSLL, lucro antes do IRPJ, IRPJ) de cada ano, no regime do projeto."""
+            if inp.regime_tributario == "simples_anexo_ii":
+                # DAS unificado já recolhe IRPJ/CSLL (substituídos nas deduções de vendas)
+                return [0.0] * n_years, list(lol), [0.0] * n_years
+            if inp.regime_tributario == "lucro_presumido":
+                base_irpj, base_csll = regimes.bases_do_presumido(inp.setor)
+                csll = [r * base_csll * 0.09 for r in rob]
+                return csll, [lol[t] - csll[t] for t in range(n_years)], [
+                    r * base_irpj * 0.15 + max(0.0, r * base_irpj - 240_000.0) * 0.10 for r in rob]
+            if inp.regime_tributario == "lucro_real":
+                # IRPJ 15% + adicional 10% sobre excedente de R$ 240 mil/ano; CSLL 9%
+                csll = [max(0.0, x) * 0.09 for x in lol]
+                antes = [lol[t] - csll[t] for t in range(n_years)]
+                return csll, antes, [max(0.0, x) * 0.15 + max(0.0, x - 240_000.0) * 0.10 for x in antes]
             # Convenção da planilha legada (CSLL 9,09%; IRPJ 25%/30%). Prejuízo não gera
             # imposto: a planilha devolvia dinheiro, o que a lei não faz.
-            csll = [max(0.0, lol) * 0.0909 for lol in lucro_op_liquido]
-            llair = [lucro_op_liquido[t] - csll[t] for t in range(n_years)]
-            irpj = [val * 0.30 if val > 179_999.99 else max(0.0, val) * 0.25 for val in llair]
+            csll = [max(0.0, x) * 0.0909 for x in lol]
+            antes = [lol[t] - csll[t] for t in range(n_years)]
+            return csll, antes, [x * 0.30 if x > 179_999.99 else max(0.0, x) * 0.25 for x in antes]
+
+        csll, llair, irpj = _impostos_do_lucro(lucro_op_liquido)
         lucro_liquido = [llair[t] - irpj[t] for t in range(n_years)]
 
         # 4. Necessidades de Capital de Giro (Seção 5.6)
@@ -1664,6 +1660,14 @@ class FinancialViabilityDAG:
         # O imposto do último ano vence depois do prazo analisado, mas é dívida do projeto: sai no
         # fechamento, no valor cheio. Sem isto, o VPL ignorava uma conta certa. Fora do serviço da
         # dívida: não entra no ICSD. O modo da planilha original continua sem ele.
+        def _imposto_em_caixa(imposto: List[float], no_ano_seguinte: bool) -> List[float]:
+            if not no_ano_seguinte:
+                return imposto
+            pago = [0.0] + imposto[:-1]
+            if inp.corrigir_bugs_planilha_legada:
+                pago[-1] += imposto[-1]
+            return pago
+
         imposto_a_vencer = [0.0] * n_years
         if inp.corrigir_bugs_planilha_legada:
             imposto_a_vencer[-1] = irpj[-1] + (csll[-1] if inp.csll_em_caixa else 0.0)
@@ -2137,12 +2141,20 @@ class FinancialViabilityDAG:
         # TIR do Projeto (FCFF, desalavancada) e TIR do Acionista (FCFE, alavancada) —
         # separação recomendada pela metodologia UNIDO COMFAR e pela prática de
         # avaliação bancária (a TIR do relatório legado é híbrida — vault doc 15, L5).
+        # Sem a dívida: o lucro não paga juros, o imposto é o do regime sobre esse lucro e sai no
+        # ano seguinte, com o do último ano no fechamento, como no fluxo do projeto. O giro do
+        # 1º ano já está no investimento.
+        lucro_sem_divida = [lucro_op_liquido[t] + juros_fin[t] for t in range(n_years)]
+        csll_sd, _, irpj_sd = _impostos_do_lucro(lucro_sem_divida)
         fcff = [-inv_total_empreendimento] + [
-            auto_geracao_caixa[t] - max(0.0, var_cap_giro[t]) for t in range(n_years)
+            lucro_sem_divida[t] + depreciacao[t]
+            - _imposto_em_caixa(irpj_sd, True)[t] - _imposto_em_caixa(csll_sd, inp.csll_em_caixa)[t]
+            - (max(0.0, var_cap_giro[t]) if t > 0 else 0.0)
+            for t in range(n_years)
         ]
         tir_projeto_fcff, _fcff_status, _fcff_raizes = self._irr_status(fcff)
         tir_acionista_fcfe = self._compute_irr([-aporte_proprio_total] + saldo_caixa) if aporte_proprio_total > 0.01 else None
-        self._add_node("tir_projeto_fcff", tir_projeto_fcff, ["inv_total_empreendimento", "auto_geracao_caixa", "var_cap_giro"])
+        self._add_node("tir_projeto_fcff", tir_projeto_fcff, ["inv_total_empreendimento", "lucro_op_liquido", "juros_financiamento_anual", "depreciacao", "irpj", "csll", "var_cap_giro"])
         self._add_node("tir_acionista_fcfe", tir_acionista_fcfe, ["aporte_proprio_total", "saldo_caixa"])
         self._add_node("icsd_cfads", icsd_cfads_list, ["ebitda", "ir_pago", "var_cap_giro", "servico_divida"])
         # FILA-FLEUR-01: nó terminal consultivo da dinâmica de Fleuriet
