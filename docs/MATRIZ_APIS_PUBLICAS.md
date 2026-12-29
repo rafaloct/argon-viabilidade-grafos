@@ -2,7 +2,8 @@
 
 Conferido em 26/12/2026, só em endereço oficial. “Não verificado” quer dizer que
 não conseguimos ler a fonte daqui, e não que ela não exista. A CODEVASF tem
-documento próprio: [CODEVASF_FONTES.md](CODEVASF_FONTES.md).
+documento próprio: [CODEVASF_FONTES.md](CODEVASF_FONTES.md). INCRA, FUNAI, INPE e outras dez bases foram conferidas de novo em
+29/12/2026: ver [Bases antigas ou migradas](research/MATRIZ-FONTES-E-FILA-2026-12-26.md#bases-antigas-ou-migradas-29122026).
 
 ## Acesso, licença e atualização
 
