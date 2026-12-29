@@ -89,6 +89,7 @@ Map<String, dynamic> _municipio(String nome) => {
   'regiao': 'Jalapão',
   'tipologia_pndr': 'Baixa Renda e Baixo Dinamismo',
   'prioritario_fno': true,
+  'teto_fno': {'curto': '100%'},
 };
 
 Future<Map<String, dynamic>> _servidor(String rota) async =>
@@ -354,7 +355,7 @@ void main() {
         hasTapAction: true,
         label:
             'Almas\nInvestimento: sem registro na base\nRegião: Jalapão\nPNDR: Baixa Renda e Baixo Dinamismo\n'
-            'FNO: prioritário (até 100%)\n4 oportunidades',
+            'FNO: financia até 100%\n4 oportunidades',
       ),
     );
     expect(

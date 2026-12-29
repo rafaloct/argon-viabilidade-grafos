@@ -87,6 +87,7 @@ Map<String, dynamic> _mun(String nome) => {
   'regiao': 'Jalapão',
   'tipologia_pndr': 'Baixa Renda e Baixo Dinamismo',
   'prioritario_fno': true,
+  'teto_fno': {'curto': '100%'},
 };
 
 final _muns = [

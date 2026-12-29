@@ -21,6 +21,7 @@ import math
 from typing import Any, Dict, List, Optional
 
 from src import fno2026 as _fno2026
+from src import legal as _legal
 from src import rules_fno as _rules_fno
 from src.legal import (
     DSCR_MINIMO_EQUIVALENTE_FNO,
@@ -209,6 +210,9 @@ def build_checkup_basa(
     teto_giro_pct = TETO_GIRO_FINAME_PCT if is_finame else _fno2026.teto_giro(on_date, rules_dir) * 100.0
     fonte_giro = "Regra do BNDES FINAME." if is_finame else f"Fonte: {_fno2026.FONTE_GIRO}."
     criterio_giro = f"≤ {teto_giro_pct:.0f}% (FINAME)" if is_finame else "≤ 1/3 do financiamento total (FNO 2026)"
+    if not is_finame and _legal.UF_TO_CONSTITUTIONAL_FUND.get(str(inputs_dict.get("uf") or "TO").upper(), ("",))[0] == "FCO":
+        teto_giro_pct, criterio_giro = _fno2026.TETO_GIRO_FCO * 100.0, "≤ 30% do valor financiado (FCO 2026)"
+        fonte_giro = f"Fonte: {_fno2026.FONTE_GIRO_FCO}."
     _comp_key = "pronaf" if is_pronaf else "fno"
     teto_comp_pct = _rules_fno.parametro_num(
         _RULE_GARANTIA_PISOS,

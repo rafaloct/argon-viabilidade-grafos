@@ -213,11 +213,7 @@ List<String> linhasMunicipio(
   return [
     'Região: ${texto(m['regiao'], 'não informada')}',
     'PNDR: ${parcial ? 'não auditado' : texto(m['tipologia_pndr'], 'não informada')}',
-    'FNO: ${parcial
-        ? 'apenas dados do IBGE'
-        : m['prioritario_fno'] == true
-        ? 'prioritário (até 100%)'
-        : 'polo (80%)'}',
+    'FNO: ${parcial ? 'apenas dados do IBGE' : 'financia até ${fnoCurto(m)}'}',
     switch (n) {
       0 => 'Nenhuma oportunidade própria',
       1 => '1 oportunidade',
@@ -328,3 +324,7 @@ String faixaFontes(Map<String, dynamic> fontes) {
     'FNO e programas: cadastro do Desenvolve TO',
   ].join(' · ');
 }
+
+/// Quanto o FNO financia no município (Quadro 3 do Plano). Vem pronto da API.
+String fnoCurto(Map<String, dynamic> m) =>
+    texto(mapa(m['teto_fno'])['curto'], 'não informado');

@@ -923,7 +923,7 @@ def _politica_regional_html(inp: Any, result: Dict[str, Any]) -> str:
         [
             ["Tipologia PNDR (Decreto nº 9.810/2019)", f"{pol.get('tipologia_pndr')} ({pol.get('microrregiao')})"],
             ["Prioridade Legal FNO (Art. 159 CF/88)", fno_info.get("prioridade_legal_art159")],
-            ["Teto Financiável de Itens Fixos", f"{fno_info.get('teto_financiamento_fixos_pct')}%"],
+            ["Teto Financiável de Itens Fixos", f"{fno_info.get('teto_financiamento_texto')} ({fno_info.get('teto_financiamento_fonte')})"],
             ["Teto do Giro Associado", f"1/3 do financiamento total, nas linhas empresariais ({fno2026.FONTE_GIRO})"],
             ["Bônus de Adimplência FNO", f"Taxa cai de {fno_info.get('taxa_nominal_anual_pct')}% para {fno_info.get('taxa_com_bonus_adimplencia_pct')}% a.a."],
             ["Incentivos Fiscais Estaduais (TO — 7 Leis SICS-TO)", est_desc],

@@ -616,7 +616,7 @@ def _build_verificacoes(
             por_que_importa=(
                 "A trava #3 da aba Check_up BASA limita o capital de giro "
                 "associado ao teto da linha: 1/3 do financiamento total no FNO 2026; "
-                "30% no FINAME."
+                "30% no FCO e no FINAME."
             ),
             como_resolver=(
                 "Reduzir a parcela de giro financiada ou recompor com capital "

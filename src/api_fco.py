@@ -32,7 +32,7 @@ from src.domain_fco import (
     compile_entities_to_dag_inputs,
 )
 from src.engine import FinancialViabilityDAG
-from src import auth, documents
+from src import auth, documents, fno2026
 
 router = APIRouter(prefix="/api/v1", tags=["FCO Ponta a Ponta (API v1 — Contenção Sandbox)"])
 
@@ -289,7 +289,7 @@ def calculate_project_dag(
 ) -> Dict[str, Any]:
     """
     Executa o grafo DAG em memória (< 50ms), valida travas regulamentares do FCO
-    (ex: capital de giro associado <= 30% do fixo financiado, Usos == Fontes)
+    (ex: giro associado dentro do teto do fundo, sobre o valor financiado, Usos == Fontes)
     e retorna o resultado financeiro consolidado.
     """
     entities = _PROJECTS_STORE.get(project_id) or get_duty_charque_baseline_entities(project_id=project_id)
@@ -302,18 +302,16 @@ def calculate_project_dag(
     # Validação de travas regulamentares FCO / FNO
     travas = []
     uf = results.get("usos_e_fontes", {})
-    fixos = results.get("resumo_investimento", {}).get("inv_fixo_total_rs", 0.0)
-    fin_total = uf.get("financiamento_fomento_rs", 0.0)
 
     # Invariante contábil
     diff_uf = abs(uf.get("usos_total_rs", 0.0) - uf.get("fontes_total_rs", 0.0))
     if diff_uf > 0.01:
         travas.append(f"Invariante violada: Diferença Usos e Fontes de R$ {diff_uf:.2f}")
 
-    # Giro associado máximo 30%
-    giro_assoc_est = fin_total * 0.30
-    if giro_assoc_est > (fixos * 0.35):
-        travas.append("Alerta FCO: Capital de Giro Associado ultrapassa o limite prudencial de 30% dos fixos.")
+    # Tabela 26 da Programação do FCO: percentual do valor financiado, não dos itens fixos.
+    giro = fno2026.giro_do_resultado(results, dag_inputs)
+    if giro and giro["acima_do_teto"]:
+        travas.append(f"Alerta {giro['fundo']}: {giro['alerta']} Fonte: {giro['fonte']}.")
 
     if not travas:
         entities["project"].status = ProjectStatus.VALIDATED
