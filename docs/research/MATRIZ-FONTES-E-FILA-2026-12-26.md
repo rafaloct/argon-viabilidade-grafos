@@ -72,9 +72,8 @@ Ponto de partida: relatório do Gemini trazido pelo Rafael em 29/12/2026. Confer
   Os outros 7 são planilhas ODS em `mapas2.funai.gov.br`. **Abrem e estão em dia:** três testadas, geradas em 29/12/2026.
 - **Caminho seguro:** as planilhas ODS, com nome, fase, município e data de cada terra. Para o contorno no mapa, esperar o serviço voltar.
   O IBGE serve de complemento, não de troca: localidade indígena não é terra indígena.
-- **No sistema:** as terras indígenas vêm da cópia do IBAMA, com registros de 12/2018 a 04/2022. A tela já avisa que a base é antiga. Ela tem
-  11 das 12 terras do Tocantins na planilha da FUNAI: **falta Crim Patehi** (fase "Encaminhada RI"). Também não traz as 2 em estudo.
-  Trocar a fonte muda dado na tela: PR próprio, com aprovação do Rafael.
+- **No sistema:** as terras indígenas vêm da planilha da FUNAI (`tis_poligonais.ods`), com as 12 terras do Tocantins. Antes vinham de
+  uma cópia do IBAMA de até 04/2022, sem Crim Patehi. As 2 terras em estudo ficam em outra planilha e não entram; a tela diz isso.
 - **[CONFIRMAR]:** o erro 503 de 29/12/2026 é do relatório. Daqui a conexão nem se completou; em 27/12 a resposta foi 403.
 
 **3. INPE: o Tocantins está em dois biomas, e as camadas têm nomes parecidos**
