@@ -143,6 +143,7 @@ async def _lifespan(app: FastAPI):
     aws_bedrock.assert_guardrail_policy()
     threading.Thread(target=_manter_opportunities_feed, daemon=True).start()
     conab_referencias.iniciar_agendamento()
+    leituras.iniciar()
     yield
 
 
@@ -156,6 +157,7 @@ app.include_router(ficha_unica.router)
 app.include_router(tesouro_capag.router)
 app.include_router(fontes_oficiais.router)
 from src import schema_inputs  # noqa: E402
+from src.transparencia import leituras  # noqa: E402
 app.include_router(schema_inputs.router)
 
 
@@ -4760,6 +4762,15 @@ def territorial_municipality_conab(name: str) -> dict:
     if profile is None:
         raise HTTPException(status_code=404, detail=f"Município '{name}' não encontrado no Tocantins.")
     return {"municipio": profile["nome"], **conab_referencias.consultar(profile.get("codigo_ibge"))}
+
+
+@app.get("/territorial/municipalities/{name}/transparencia")
+def territorial_municipality_transparencia(name: str) -> dict:
+    """Portal da prefeitura e o último retrato lido dele (docs/TRANSPARENCIA_MUNICIPAL.md). Não consulta portal."""
+    profile = territorial.get_municipality_profile(name)
+    if profile is None:
+        raise HTTPException(status_code=404, detail=f"Município '{name}' não encontrado no Tocantins.")
+    return {"municipio": profile["nome"], **leituras.consultar(profile.get("codigo_ibge"))}
 
 
 @app.get("/territorial/planos-acao/{id_plano_acao}/execucao")
