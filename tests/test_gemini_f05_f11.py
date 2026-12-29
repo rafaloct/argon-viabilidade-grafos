@@ -32,7 +32,7 @@ def _dag(**kw):
 
 def test_golden_master_default_intacto():
     res = _res()
-    assert abs(res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+    assert abs(res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 354310.08) < 0.01
     assert res["reforma_tributaria_consumo"]["carga_iva_dual_estimada_pct"] == 0.0
 
 

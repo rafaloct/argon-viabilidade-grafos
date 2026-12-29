@@ -281,8 +281,8 @@ public class DutyCharqueGoldenMasterTest {
     }
 
     @Test
-    @DisplayName("Modo Corrigido (corrigir_bugs=true): VPL 417.339,34 + ICSD-CFADS mín. 2,97x + blocos M67")
-    void shouldMatchCorrectedGoldenMaster_417339_34() {
+    @DisplayName("Modo Corrigido (corrigir_bugs=true): VPL 354.310,08 + ICSD-CFADS mín. 2,97x + blocos M67")
+    void shouldMatchCorrectedGoldenMaster_354310_08() {
         FcoProjectInputs inputs = FcoProjectInputs.defaultDutyCharque(false);
         FcoCalculationResult res = engine.calculate(inputs);
 
@@ -293,10 +293,10 @@ public class DutyCharqueGoldenMasterTest {
         assertRs(res.totalInvestimentos(), "377694.14");
         assertRs(res.resumoInvestimento().invTotalEmpreendimentoRs(), "377694.14");
         assertRs(res.financiamentoFcoTotal(), "224900.92");
-        assertRs(res.vplLiquido(), "417339.34");
-        assertRs(res.vplSomaFluxos1a6(), "795033.48");
-        assertRs(res.indicadoresViabilidade().vplLiquido12aaRs(), "417339.34");
-        assertRs(res.indicadoresViabilidade().vpFluxosDescontadosRs(), "795033.48");
+        assertRs(res.vplLiquido(), "354310.08");
+        assertRs(res.vplSomaFluxos1a6(), "732004.22");
+        assertRs(res.indicadoresViabilidade().vplLiquido12aaRs(), "354310.08");
+        assertRs(res.indicadoresViabilidade().vpFluxosDescontadosRs(), "732004.22");
         assertRs(res.indicadoresViabilidade().paybackDescontadoAnos(), "2.92");
         assertThat(res.indicadoresViabilidade().paybackDescontadoMeses()
             .setScale(1, RoundingMode.HALF_EVEN)).isEqualByComparingTo(new BigDecimal("35.0"));
@@ -323,7 +323,7 @@ public class DutyCharqueGoldenMasterTest {
 
         // 4. Fluxo de caixa corrigido
         assertSeries("Saldo Líquido corrigido", res.saldoLiquidoCaixa(),
-            new double[]{191794.10, 122845.18, 166516.39, 208476.31, 250602.66, 261817.91});
+            new double[]{191794.10, 122845.18, 166516.39, 208476.31, 250602.66, 137409.33});
         assertRs(res.fluxoCaixaDetalhado().irPagoRs().get(1), "44439.12");
         assertRs(res.fluxoCaixaDetalhado().aporteProprioFcRs().get(0), "152793.22");
         assertRs(res.fluxoCaixaDetalhado().recebimentosTotaisFcRs().get(0), "518405.35");
@@ -371,23 +371,23 @@ public class DutyCharqueGoldenMasterTest {
     }
 
     @Test
-    @DisplayName("TIR delegada ao sidecar Python (mock): legado 47,16% / corrigido 42,42%")
+    @DisplayName("TIR delegada ao sidecar Python (mock): legado 47,16% / corrigido 40,25%")
     void tirDelegadaAoSidecarPython() {
         FcoCalculationResult legado = engineComTir("47.16")
             .calculate(FcoProjectInputs.defaultDutyCharque(true));
         assertThat(legado.indicadoresViabilidade().tirInterna6AnosPct())
             .isEqualByComparingTo(new BigDecimal("47.16"));
 
-        FcoCalculationResult corrigido = engineComTir("42.42")
+        FcoCalculationResult corrigido = engineComTir("40.25")
             .calculate(FcoProjectInputs.defaultDutyCharque(false));
         assertThat(corrigido.indicadoresViabilidade().tirInterna6AnosPct())
-            .isEqualByComparingTo(new BigDecimal("42.42"));
+            .isEqualByComparingTo(new BigDecimal("40.25"));
 
         // Sem sidecar (M68): fallback interno Newton-Raphson + bisseção calcula
-        // a TIR — mesmo algoritmo de engine.py._compute_irr → 42,42% corrigido.
+        // a TIR — mesmo algoritmo de engine.py._compute_irr → 40,25% corrigido.
         FcoCalculationResult semTir = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
         assertThat(semTir.indicadoresViabilidade().tirInterna6AnosPct())
-            .isEqualByComparingTo(new BigDecimal("42.42"));
+            .isEqualByComparingTo(new BigDecimal("40.25"));
     }
 
     @Test
@@ -405,7 +405,7 @@ public class DutyCharqueGoldenMasterTest {
 
         FcoProjectInputs viaAliasCorrigido = om.convertValue(mvps, FcoProjectInputs.class);
         assertThat(viaAliasCorrigido.legacyExcelMode()).isFalse();
-        assertRs(engine.calculate(viaAliasCorrigido).vplLiquido(), "417339.34");
+        assertRs(engine.calculate(viaAliasCorrigido).vplLiquido(), "354310.08");
     }
 
     // =====================================================================
@@ -454,10 +454,10 @@ public class DutyCharqueGoldenMasterTest {
 
         Object[][] esperado = {
             // nome, vpl_liquido_rs, tir_pct, payback_descontado_anos (null = não recupera, BL-06), viavel
-            {"receita_-10pct", "-257129.00", "-12.52", null, false},
-            {"capex_+15pct",   "358127.13",  "36.53",  "3.30", true},
-            {"mp_+10pct",      "-114948.56", "2.32",   null, false},
-            {"rampup_atrasado","73441.94",   "16.77",  "5.43", true},
+            {"receita_-10pct", "-275136.26", "-16.79", null, false},
+            {"capex_+15pct", "295513.19", "34.18", "3.30", true},
+            {"mp_+10pct", "-146187.41", "-1.64", null, false},
+            {"rampup_atrasado", "10412.68", "12.75", "5.84", true},
         };
         for (Object[] e : esperado) {
             Object cenario = stress.get(e[0]);
@@ -474,7 +474,7 @@ public class DutyCharqueGoldenMasterTest {
         }
 
         // Coerência: estresse de custo/preço deteriora o VPL vs. baseline
-        assertRs(res.vplLiquido(), "417339.34");
+        assertRs(res.vplLiquido(), "354310.08");
         FcoKpiDtos.CenarioEstresseDto mp =
             (FcoKpiDtos.CenarioEstresseDto) stress.get("mp_+10pct");
         assertThat(mp.vplLiquidoRs()).isLessThan(res.vplLiquido());
@@ -523,20 +523,20 @@ public class DutyCharqueGoldenMasterTest {
     }
 
     @Test
-    @DisplayName("M68: indicadores — TIR por horizonte (4), FCFF 53,98%, FCFE 113,16% (paridade Python)")
+    @DisplayName("M68: indicadores — TIR por horizonte (4), FCFF 53,98%, FCFE 112,13% (paridade Python)")
     void m68IndicadoresMultiHorizonteFcffFcfe() {
         FcoCalculationResult res = engine.calculate(FcoProjectInputs.defaultDutyCharque(false));
         FcoKpiDtos.IndicadoresViabilidadeDto ind = res.indicadoresViabilidade();
         assertThat(ind.tirProjetoFcffPct()).isEqualByComparingTo(new BigDecimal("53.98"));
-        assertThat(ind.tirAcionistaFcfePct()).isEqualByComparingTo(new BigDecimal("113.16"));
+        assertThat(ind.tirAcionistaFcfePct()).isEqualByComparingTo(new BigDecimal("112.13"));
         assertThat(ind.tirPorHorizonte()).hasSize(4);
         Map<String, Object> h3 = ind.tirPorHorizonte().get(0);
         assertThat(h3.get("horizonte_anos")).isEqualTo(3);
         assertThat((BigDecimal) h3.get("tir_periodo_pct")).isEqualByComparingTo(new BigDecimal("13.59"));
         assertThat((BigDecimal) h3.get("tir_mensal_pct")).isEqualByComparingTo(new BigDecimal("1.07"));
         Map<String, Object> h6 = ind.tirPorHorizonte().get(3);
-        assertThat((BigDecimal) h6.get("tir_periodo_pct")).isEqualByComparingTo(new BigDecimal("42.42"));
-        assertThat((BigDecimal) h6.get("tir_anual_pct")).isEqualByComparingTo(new BigDecimal("42.42"));
+        assertThat((BigDecimal) h6.get("tir_periodo_pct")).isEqualByComparingTo(new BigDecimal("40.25"));
+        assertThat((BigDecimal) h6.get("tir_anual_pct")).isEqualByComparingTo(new BigDecimal("40.25"));
     }
 
     @Test
@@ -604,6 +604,7 @@ public class DutyCharqueGoldenMasterTest {
         for (int i = 0; i < 6; i++) {
             BigDecimal csllT = base.provisaoCsll().get(i);
             BigDecimal csllPagoT = (i == 0) ? BigDecimal.ZERO : base.provisaoCsll().get(i - 1);
+            if (i == 5) csllPagoT = csllPagoT.add(csllT); // a do último ano sai no fechamento
             BigDecimal deltaAutog = opt.autogeracaoCaixa().get(i).subtract(base.autogeracaoCaixa().get(i));
             BigDecimal deltaSaldo = opt.saldoLiquidoCaixa().get(i).subtract(base.saldoLiquidoCaixa().get(i));
             assertThat(deltaAutog.subtract(csllT).abs()).isLessThanOrEqualTo(new BigDecimal("0.02"));

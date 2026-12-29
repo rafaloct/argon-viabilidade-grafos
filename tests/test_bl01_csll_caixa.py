@@ -15,17 +15,17 @@ def test_bl01_csll_em_caixa_sem_dupla_contagem_anual():
     _, opt = _eval(csll_em_caixa=True)
 
     # Golden Master (default) preservado
-    assert abs(base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
-    assert abs(base["indicadores_viabilidade"]["tir_interna_6_anos_pct"] - 42.42) < 0.01
+    assert abs(base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 354310.08) < 0.01
+    assert abs(base["indicadores_viabilidade"]["tir_interna_6_anos_pct"] - 40.25) < 0.01
 
     csll_dre = base["dre_detalhada"]["csll_rs"]
     fc_b = base["fluxo_caixa_detalhado"]
     fc_o = opt["fluxo_caixa_detalhado"]
 
-    # Soma nominal: o diferimento de +1 ano desloca csll[5] para fora do horizonte (igual ao IRPJ)
+    # Soma nominal igual: adiar só muda a data. A CSLL do último ano também sai no fechamento.
     soma_saldo_b = sum(fc_b["saldo_caixa_liquido_anual_rs"])
     soma_saldo_o = sum(fc_o["saldo_caixa_liquido_anual_rs"])
-    assert abs((soma_saldo_o - soma_saldo_b) - csll_dre[-1]) < 0.05
+    assert abs(soma_saldo_o - soma_saldo_b) < 0.05
 
     # Autogeração sobe exatamente pela CSLL estornada ano a ano
     for t in range(6):
@@ -35,7 +35,7 @@ def test_bl01_csll_em_caixa_sem_dupla_contagem_anual():
         )
         assert abs(delta_autog - csll_dre[t]) < 0.02
 
-    # VPL e TIR aumentam pelo valor do dinheiro no tempo + diferimento do último ano
+    # VPL e TIR aumentam pelo valor do dinheiro no tempo
     assert opt["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] > base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
     assert opt["indicadores_viabilidade"]["tir_interna_6_anos_pct"] > base["indicadores_viabilidade"]["tir_interna_6_anos_pct"]
 

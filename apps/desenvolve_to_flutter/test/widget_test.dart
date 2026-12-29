@@ -109,8 +109,8 @@ void main() {
     expect(s.rotas, ['/presets/to'], reason: 'abrir a tela não calcula');
 
     await _calcular(t);
-    expect(find.text('R\$ 417.339,34'), findsOneWidget);
-    expect(find.text('42,4% a.a.'), findsOneWidget);
+    expect(find.text('R\$ 354.310,08'), findsOneWidget);
+    expect(find.text('40,3% a.a.'), findsOneWidget);
     // Na prévia do topo (que já rolou para fora) e na análise, o mesmo número.
     expect(find.text('7,39x', skipOffstage: false), findsNWidgets(2));
     expect(find.textContaining('SHA-256:'), findsOneWidget);
@@ -154,15 +154,15 @@ void main() {
     await _tocar(t, find.text('Convenção da planilha de origem').first);
     await _tocar(t, find.text('Calcular agora'));
 
-    expect(find.text('99,22%'), findsOneWidget);
-    expect(find.text('R\$ 412.136,93'), findsOneWidget);
-    expect(find.text('522'), findsOneWidget);
+    expect(find.text('98,34%'), findsOneWidget);
+    expect(find.text('R\$ 349.106,95'), findsOneWidget);
+    expect(find.text('521'), findsOneWidget);
     final mc = s.pedidos.lastWhere((p) => p.url.path.endsWith('monte-carlo'));
     expect(jsonDecode(mc.body), containsPair('iterations', 2048));
     expect(jsonDecode(mc.body), containsPair('seed', 42));
 
     for (final (aba, esperado) in const [
-      ('Sensibilidade', 'R\$ 2.568.489,18'),
+      ('Sensibilidade', 'R\$ 2.443.093,59'),
       ('Demonstrativos', 'Demonstração do Resultado (DRE)'),
       ('E se…?', 'Aplicar cenário'),
       (
@@ -217,7 +217,7 @@ void main() {
     final s = await _abrir(t);
     await _calcular(t);
     await _tocar(t, find.text('Sensibilidade'));
-    expect(find.text('R\$ 417.339,34'), findsOneWidget);
+    expect(find.text('R\$ 354.310,08'), findsOneWidget);
 
     await t.enterText(
       _campo('Preço de venda por quilo ou unidade (R\$)'),
@@ -228,7 +228,7 @@ void main() {
 
     await _calcular(t);
     expect(find.text('Você mudou as premissas'), findsNothing);
-    expect(find.text('R\$ 417.339,34'), findsNothing);
+    expect(find.text('R\$ 354.310,08'), findsNothing);
     final n = s.rotas.where((r) => r == '/projects/sensitivity').length;
     expect(n, 2, reason: 'a análise aberta é refeita com os novos números');
   });
@@ -274,7 +274,7 @@ void main() {
     await _tocar(t, find.text('Sensibilidade'));
     expect(find.textContaining('motor ocupado'), findsOneWidget);
     await _tocar(t, find.text('Tentar de novo'));
-    expect(find.text('R\$ 2.568.489,18'), findsOneWidget);
+    expect(find.text('R\$ 2.443.093,59'), findsOneWidget);
   });
 
   testWidgets('dado que falta é avisado sem chamar o motor', (t) async {
@@ -311,11 +311,11 @@ void main() {
       noMemorial(find.text('Cadeia do projeto: Boi de corte')),
       findsOneWidget,
     );
-    expect(noMemorial(find.text('VPL R\$ 417.339,34')), findsOneWidget);
+    expect(noMemorial(find.text('VPL R\$ 354.310,08')), findsOneWidget);
     // O desenho não entra no hash; o regime escolhido, sim.
     expect(
       hash(),
-      'SHA-256: 9f4b14c483777b348d77f1c7b3e680c2c7710d30eb76736c66c749f5b7d05bb6',
+      'SHA-256: 24162e167b65543675887888e086f7020c465c5b265ab2629b9e5286718cbe53',
     );
 
     // Produto fora das cadeias: só o texto.

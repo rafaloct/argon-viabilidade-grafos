@@ -45,8 +45,8 @@ def test_golden_master_intacto_e_checkup_com_12_travas():
     assert res_leg["solvencia_bancaria"]["invariante_usos_fontes_residuo_rs"] == 0.0
 
     inp, res = _eval()
-    assert res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 417339.34
-    assert res["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == 42.42
+    assert res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 354310.08
+    assert res["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == 40.25
     assert res["solvencia_bancaria"]["politica"]["piso_dscr"] == 1.30
     assert res["solvencia_bancaria"]["politica"]["dscr_minimo_observado"] == 2.97
     assert res["solvencia_bancaria"]["politica"]["aprovado"] is True
@@ -57,7 +57,7 @@ def test_golden_master_intacto_e_checkup_com_12_travas():
     assert [t["numero"] for t in ck["travas"]] == list(range(1, 13))
     assert ck["teto_comprometimento_pct"] == TETO_COMPROMETIMENTO_FNO_PCT == 70.0
     assert ck["dscr_minimo_basa_equivalente"] == DSCR_MINIMO_BASA_FNO == 1.43
-    # Golden Master: TIR 42,42% > 35% -> ALERTA no Check_up BASA; comprometimento ~33,67% -> OK
+    # Golden Master: TIR 40,25% > 35% -> ALERTA no Check_up BASA; comprometimento ~33,67% -> OK
     assert ck["travas_por_codigo"]["tir"]["veredito"] == "ALERTA"
     assert ck["travas_por_codigo"]["ponto_nivelamento"]["veredito"] == "OK"
     assert ck["travas_por_codigo"]["capital_giro_financiamento"]["veredito"] == "OK"
@@ -185,7 +185,7 @@ def test_travas_giro_capital_social_redito_tir_pn_historico_e_garantias():
     assert ck_red["travas_por_codigo"]["redito_receita"]["veredito"] == "Insatisfatório"
 
     # 4. Trava #6 TIR dentro [15%, 35%] -> OK; < 15% -> ALERTA; > 35% -> ALERTA
-    for tir_val, esperado in [(24.5, "OK"), (11.0, "ALERTA"), (42.42, "ALERTA")]:
+    for tir_val, esperado in [(24.5, "OK"), (11.0, "ALERTA"), (40.25, "ALERTA")]:
         m = copy.deepcopy(res_base)
         m["indicadores_viabilidade"]["tir_interna_6_anos_pct"] = tir_val
         assert build_checkup_basa(m, inp_base)["travas_por_codigo"]["tir"]["veredito"] == esperado

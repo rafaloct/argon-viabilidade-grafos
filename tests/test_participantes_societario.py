@@ -41,8 +41,8 @@ def test_golden_master_intacto_com_defaults_vazios_gap06():
     assert res_leg["estrutura_societaria"]["ativo"] is False
 
     inp_cor, res_cor = _eval()
-    assert res_cor["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 417339.34
-    assert res_cor["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == 42.42
+    assert res_cor["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 354310.08
+    assert res_cor["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == 40.25
     assert res_cor["solvencia_bancaria"]["politica"]["dscr_minimo_observado"] == 2.97
     assert res_cor["estrutura_societaria"]["ativo"] is False
     assert res_cor["estrutura_societaria"]["apto_protocolo_societario"] is True

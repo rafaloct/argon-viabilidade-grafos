@@ -18,7 +18,7 @@ import java.util.Map;
  *
  * <p><b>Dual-mode:</b> {@code legacyExcelMode=true} reproduz a planilha legada
  * (Golden Master VPL R$ 457.413,06); {@code legacyExcelMode=false} aplica as
- * correções das 7 anomalias (VPL R$ 417.339,34). O alias Python
+ * correções das 7 anomalias (VPL R$ 354.310,08). O alias Python
  * {@code corrigir_bugs_planilha_legada} (semântica invertida) também é aceito:
  * quando informado, sobrepõe {@code legacyExcelMode}.</p>
  */

@@ -146,7 +146,7 @@ class LegalFramingServiceTest {
 
         FcoCalculationResult res = engine.calculate(inputs);
         assertThat(res.indicadoresViabilidade().vplLiquido12aaRs())
-            .isEqualByComparingTo(new BigDecimal("417339.34"));
+            .isEqualByComparingTo(new BigDecimal("354310.08"));
         assertThat(res.enquadramentoEFinanciadores().porteFnoCodigo()).isEqualTo("PEQUENO_MEDIO");
         assertThat(res.enquadramentoEFinanciadores().enquadramentoSocietarioTributario())
             .contains("Pequena-Média");

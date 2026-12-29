@@ -37,8 +37,8 @@ def _evaluate(produto="Charque (kg)", **kw):
 def test_parecer_ressalvas_projeto_completo_garantia_abaixo_piso():
     """Caso-base calibrado com os 7 nós-raiz preenchidos (cnpj incluído).
 
-    Valores pinados do motor: media_icsd_cfads=6.04, vpl=417339.34,
-    tir_6_anos=42.42% > TMA 12% — nenhum bloqueador dispara, mas as travas
+    Valores pinados do motor: media_icsd_cfads=6.04, vpl=354310.08,
+    tir_6_anos=40.25% > TMA 12% — nenhum bloqueador dispara, mas as travas
     de garantia do Check_up BASA (inicial 42,96% / final 102,64% < 130%)
     são NAO_CONFORME e viram verificações prioritárias (AUD-MET-04).
     """

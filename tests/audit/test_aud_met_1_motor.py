@@ -69,8 +69,8 @@ def test_golden_master_legado_controle():
 
 def test_golden_master_corrigido_controle():
     r = FinancialViabilityDAG(MinimumViableProjectInputs()).evaluate()
-    assert abs(r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.05
-    assert abs(r["indicadores_viabilidade"]["tir_interna_6_anos_pct"] - 42.42) < 0.01
+    assert abs(r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 354310.08) < 0.05
+    assert abs(r["indicadores_viabilidade"]["tir_interna_6_anos_pct"] - 40.25) < 0.01
     uf = r["usos_e_fontes"]
     assert abs(uf["usos_total_rs"] - uf["fontes_total_rs"]) < 0.01
 

@@ -198,7 +198,7 @@ def test_invariantes_por_fora_e_golden_master():
         assert res["solvencia_bancaria"]["invariante_usos_fontes_residuo_rs"] < 0.01
     # Golden Master intacto fora do opt-in
     res0 = _res()
-    assert abs(res0["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+    assert abs(res0["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 354310.08) < 0.01
     leg = _res(corrigir_bugs_planilha_legada=False)
     assert abs(leg["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 457413.06) < 0.01
 

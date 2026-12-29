@@ -1,6 +1,7 @@
 # Changelog — Desenvolve TO
 
 ## Não lançado
+- O imposto do último ano, que vence depois do prazo analisado, sai do VPL e da TIR. Antes, ele era só avisado. O valor aparece no "como foi calculado", no fluxo de caixa e na planilha. O índice de pagamento da dívida não mudou.
 - Regime tributário: a pessoa escolhe antes de calcular, e nem o exemplo tem um padrão. Cada regime diz para quem costuma servir, sem recomendação. O resultado, o memorial e a Carta Consulta dizem qual foi escolhido. A frase de solvência olha o pior ano, e não só a média.
 - Modelo de referência vai inteiro para o cálculo: folha, energia, prazos, imposto e juros do próprio modelo. Antes, valiam os do charque, e nove dos dez saíam de 1,5 a 5,4 vezes melhores do que são. Juros do 1º ano seguem a taxa do contrato, e ano de prejuízo não gera imposto a favor.
 - Carta Consulta, investimento total e crédito pedido aparecem juntos, com o nome de cada um. A tabela da dívida explica por que os juros por ano e mês a mês somam valores diferentes. A prévia mostra a TMA usada e "indefinida" quando não há TIR. O campo com "1.540" diz que leu 1540 e como escrever o decimal. Nenhum cálculo mudou.

@@ -89,6 +89,7 @@ GRAPH_FORMULA_LABELS = {
     "usos_totais": "Investimento fixo total + necessidade de giro + custo do projeto + tarifas BASA (opt-in FNO26)",
     "aporte_proprio_total": "Usos totais - financiamento - recursos de terceiros",
     "saldo_caixa": "Recebimentos do fluxo de caixa - pagamentos do fluxo de caixa",
+    "imposto_a_vencer": "Imposto do último ano, que vence depois do prazo e sai no fechamento",
     "csll_pago": "CSLL desembolsada no caixa com diferimento de 1 ano (opt-in L2; conv. do IRPJ)",
     "custos_fixos_anual": "Transportes + MOD + MOI + encargos + manutenção + seguros + depreciação (+ pró-labore no opt-in L3)",
     "margem_contribuicao": "Receita operacional bruta - custos variáveis anuais",
@@ -311,6 +312,7 @@ _GRAPH_BLOCK_RULES: Tuple[Tuple[str, str], ...] = (
     ("dre_resultado", "ebitda"),
     ("dre_resultado", "irpj"),
     ("dre_resultado", "ir_pago"),
+    ("dre_resultado", "imposto_a_vencer"),
     ("dre_resultado", "csll"),
     ("dre_resultado", "margem"),
     ("dre_resultado", "manutencao"),
@@ -1654,14 +1656,19 @@ class FinancialViabilityDAG:
         # L2 (auditoria científica, opt-in — vault doc 15): com csll_em_caixa=True,
         # a CSLL é estornada em auto_geracao_caixa[t] e lançada como desembolso
         # explícito com a MESMA convenção temporal do IRPJ (competência→caixa +1 ano):
-        # csll_pago[t] = csll[t-1] (ano 1 = 0; a CSLL do último ano é paga fora
-        # do horizonte, idêntico ao IRPJ), sem dupla contagem.
+        # csll_pago[t] = csll[t-1] (ano 1 = 0), sem dupla contagem.
         csll_pago = [
             (csll[t - 1] if (inp.csll_em_caixa and t > 0) else 0.0)
             for t in range(n_years)
         ]
+        # O imposto do último ano vence depois do prazo analisado, mas é dívida do projeto: sai no
+        # fechamento, no valor cheio. Sem isto, o VPL ignorava uma conta certa. Fora do serviço da
+        # dívida: não entra no ICSD. O modo da planilha original continua sem ele.
+        imposto_a_vencer = [0.0] * n_years
+        if inp.corrigir_bugs_planilha_legada:
+            imposto_a_vencer[-1] = irpj[-1] + (csll[-1] if inp.csll_em_caixa else 0.0)
         pagamentos_fc = [
-            ((inv_fixo_total + custo_projeto_total + tarifas_basa_total_rs) if t == 0 else 0.0) + amortizacao[t] + ir_pago[t] + csll_pago[t] + max(0.0, var_cap_giro[t])
+            ((inv_fixo_total + custo_projeto_total + tarifas_basa_total_rs) if t == 0 else 0.0) + amortizacao[t] + ir_pago[t] + csll_pago[t] + imposto_a_vencer[t] + max(0.0, var_cap_giro[t])
             for t in range(n_years)
         ]
         saldo_caixa = [recebimentos_fc[t] - pagamentos_fc[t] for t in range(n_years)]
@@ -2003,7 +2010,8 @@ class FinancialViabilityDAG:
         self._add_node("recebimentos_fc", recebimentos_fc, ["auto_geracao_caixa", "fin_total", "fin_giro_assoc", "aporte_proprio_total"])
         self._add_node("ir_pago", ir_pago, ["irpj"])
         self._add_node("csll_pago", csll_pago, ["csll"])
-        self._add_node("pagamentos_fc", pagamentos_fc, ["inv_fixo_total", "custo_projeto_total", "tarifas_basa", "amortizacao_anual", "ir_pago", "csll_pago", "var_cap_giro"])
+        self._add_node("imposto_a_vencer", imposto_a_vencer, ["irpj", "csll"])
+        self._add_node("pagamentos_fc", pagamentos_fc, ["inv_fixo_total", "custo_projeto_total", "tarifas_basa", "amortizacao_anual", "ir_pago", "csll_pago", "imposto_a_vencer", "var_cap_giro"])
         self._add_node("saldo_caixa", saldo_caixa, ["recebimentos_fc", "pagamentos_fc"])
         self._add_node("custos_fixos_anual", custos_fixos_anual, ["transporte", "mod_anual", "moi_anual", "enc_mod_anual", "enc_moi_anual", "manutencao", "seguros", "depreciacao"] + (["pro_labore_anual"] if pro_labore_fixo else []))
         self._add_node("custos_variaveis_anual", custos_variaveis_anual, ["deducoes_vendas", "custo_mp", "custo_ms", "custo_energia", "custo_emb", "desp_operacionais", "outros_indiretos"])
@@ -2183,6 +2191,7 @@ class FinancialViabilityDAG:
             depreciacao_anual=depreciacao,
             csll_dre_anual=csll,
             ir_pago_anual=ir_pago,
+            imposto_a_vencer=imposto_a_vencer[-1],
             csll_pago_anual=csll_pago,
             var_cap_giro_anual=var_cap_giro,
             necessidades_giro_anual=necessidades_giro,
@@ -2594,6 +2603,7 @@ class FinancialViabilityDAG:
             "pagamentos_totais_fc_rs": [mq(x, 2) for x in pagamentos_fc],
             "ir_pago_rs": [mq(x, 2) for x in ir_pago],
             "csll_pago_rs": [mq(x, 2) for x in csll_pago],
+            "imposto_a_vencer_rs": [mq(x, 2) for x in imposto_a_vencer],
             "saldo_caixa_liquido_anual_rs": [mq(x, 2) for x in saldo_caixa],
             "saldo_caixa_acumulado_rs": [
                 mq(sum(saldo_caixa[: t + 1]), 2) for t in range(n_years)

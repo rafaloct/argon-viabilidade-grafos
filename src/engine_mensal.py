@@ -357,6 +357,7 @@ def build_projecao_mensal(
     vpl_anual: float,
     tir_anual: Optional[float],
     csll_em_caixa: bool = False,
+    imposto_a_vencer: float = 0.0,
 ) -> Dict[str, Any]:
     """Projeção mensal nativa + reconciliação anual↔mensal.
 
@@ -437,6 +438,9 @@ def build_projecao_mensal(
         csll_m = _ano(csll_dre_anual, y) / 12.0
         ir_m = _ano(ir_pago_anual, y) / 12.0
         csll_pago_m = _ano(csll_pago_anual, y) / 12.0
+        # Imposto do último ano, que vence depois do prazo: sai no último ano, como no fluxo anual,
+        # em 12 parcelas, como o do exercício anterior.
+        a_vencer_m = imposto_a_vencer / 12.0 if y == n_anos - 1 else 0.0
         # ΔNCG na virada do ano: o saldo de giro novo é atingido no
         # primeiro mês do ano (recomposição do giro operacional).
         vcg_m = _ano(var_cap_giro_anual, y) if (m - 1) % 12 == 0 else 0.0
@@ -452,7 +456,7 @@ def build_projecao_mensal(
         csll_competencia_caixa_m = 0.0 if csll_em_caixa else csll_m
         cf_m = (
             ebitda_m + dep_m - juros_pago_m - outras_fin_m - csll_competencia_caixa_m
-            + desemb_fin_m + aporte_m - capex_m - amort_m - ir_m - csll_pago_m
+            + desemb_fin_m + aporte_m - capex_m - amort_m - ir_m - csll_pago_m - a_vencer_m
             - max(0.0, vcg_m)
         )
         cf_mes.append(cf_m)
@@ -482,7 +486,7 @@ def build_projecao_mensal(
             "juros_pago_rs": juros_pago_m,
             "amortizacao_rs": amort_m,
             "saldo_devedor_rs": crono["saldo_devedor_rs"],
-            "ir_csll_pago_rs": ir_m + csll_pago_m,
+            "ir_csll_pago_rs": ir_m + csll_pago_m + a_vencer_m,
             "var_cap_giro_rs": vcg_m,
             "ncg_rs": ncg_m,
             "desembolso_fin_rs": desemb_fin_m,
