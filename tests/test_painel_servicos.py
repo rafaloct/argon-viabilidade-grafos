@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from src import copia_local, fomento_sources, fontes_oficiais, fontes_saude, opportunities_feed, painel_servicos as painel, r2
 from src.api import app
+from src.transparencia import leituras
 
 cliente = TestClient(app)
 ROTA = "/territorial/fontes/painel"
@@ -22,7 +23,8 @@ def _ha(**k):
 
 @pytest.fixture(autouse=True)
 def limpo(monkeypatch, tmp_path):
-    for v in ("FONTES_OFICIAIS", "CAPAG_ATIVA", "CONAB_REFERENCIAS_ATIVA", "TRANSFEREGOV_CONVENIOS_ATIVO", "CAPTACAO_ATIVA"):
+    for v in ("FONTES_OFICIAIS", "CAPAG_ATIVA", "CONAB_REFERENCIAS_ATIVA", "TRANSFEREGOV_CONVENIOS_ATIVO", "CAPTACAO_ATIVA",
+              "TRANSPARENCIA_MUNICIPAL", "TRANSPARENCIA_ATUALIZAR", "TRANSPARENCIA_COPIA_PATH"):
         monkeypatch.delenv(v, raising=False)
     monkeypatch.setenv("FONTES_SAUDE_ATIVO", "true")
     monkeypatch.setenv("PAINEL_HISTORICO_PATH", str(tmp_path / "painel.json"))
@@ -219,3 +221,27 @@ def test_uma_parte_quebrada_nao_derruba_o_painel_nem_some(monkeypatch):
     r = cliente.get(ROTA)
     assert r.status_code == 200 and "SEGREDO" not in r.text
     assert next(f for f in r.json()["fontes"] if f["nome"] == "CONAB")["estado"] == "sem_leitura"
+
+
+def test_portais_das_prefeituras_mostram_a_rodada_e_a_proxima(monkeypatch, limpo):
+    assert ver()["prefeituras"]["estado"] == "desligada"
+    monkeypatch.setenv("TRANSPARENCIA_MUNICIPAL", "true")
+    rodada = {"valor": None}
+    monkeypatch.setattr(leituras, "atual", lambda: rodada["valor"])
+
+    def ler(horas, erros=("", "o portal respondeu com erro (500)")):
+        rodada["valor"] = {"lido_em": _ha(hours=horas), "municipios": {"1721000": {"leis": {"total": 3, "erro": erros[0]}},
+                                                                       "1713205": {"leis": {"total": None, "erro": erros[1]}}}}
+        return ver()["prefeituras"]
+    f = ler(1)
+    assert (f["estado"], f["registros"], f["unidade"], f["proxima"]) == ("em_dia", 1, "de 2 municípios com dado", None)
+    assert f["erro"].startswith("1 município") and f["proxima_texto"] == painel.SEM_AGENDA and len(f["versao"]) == 12
+    monkeypatch.setenv("TRANSPARENCIA_ATUALIZAR", "true")
+    monkeypatch.setenv("TRANSPARENCIA_COPIA_PATH", str(limpo / "t.json"))
+    f = ler(1)
+    assert datetime.fromisoformat(f["proxima"]) > datetime.now(timezone.utc) + timedelta(hours=22)
+    # A releitura do dia não aconteceu: não pode continuar "em dia".
+    assert ler(27)["estado"] == "desatualizada"
+    boa = ler(2)["lida_em"]
+    f = ler(0, erros=("fora", "fora"))
+    assert f["estado"] == "falhando" and f["lida_em"] == boa

@@ -132,15 +132,25 @@ def atualizar() -> bool:
     return True
 
 
+def atualiza_sozinha() -> bool:
+    return ativa() and _ligada("TRANSPARENCIA_ATUALIZAR") and _copia() is not None
+
+
+def na_hora() -> bool:
+    """Passou um dia da última leitura, ou este servidor nunca leu: a primeira sai logo que a chave é ligada."""
+    copia, lido = _copia(), atual()["lido_em"]
+    if copia is None or not lido or not copia.exists():
+        return copia is not None
+    return (datetime.now(timezone.utc) - datetime.fromisoformat(lido)).total_seconds() >= DIA_S
+
+
 def iniciar() -> bool:
-    if not (ativa() and _ligada("TRANSPARENCIA_ATUALIZAR")):
+    if not atualiza_sozinha():
         return False
 
     def ciclo() -> None:
         while True:
-            lido = atual()["lido_em"]
-            idade = (datetime.now(timezone.utc) - datetime.fromisoformat(lido)).total_seconds() if lido else DIA_S
-            if idade >= DIA_S:
+            if na_hora():
                 try:
                     atualizar()
                 except Exception as exc:  # noqa: BLE001 - a tarefa de fundo não pode morrer

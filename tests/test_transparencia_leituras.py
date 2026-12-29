@@ -108,5 +108,19 @@ def test_atualizar_grava_no_volume_e_so_roda_ligado(ligada, monkeypatch):
     async def novo(antes):
         return {"lido_em": "2099-01-01T00:00:00+00:00", "municipios": antes["municipios"]}
     monkeypatch.setattr(leituras, "ler_todos", novo)
-    assert leituras.iniciar() is False
+    assert leituras.iniciar() is False and leituras.atualiza_sozinha() is False
+    # Nunca leu neste servidor: lê já. Depois, só quando fizer um dia.
+    assert leituras.na_hora() is True
     assert leituras.atualizar() and leituras.atual()["lido_em"].startswith("2099")
+    assert leituras.na_hora() is False
+    d = json.loads(ligada.read_text(encoding="utf-8"))
+    d["lido_em"] = (datetime.now(timezone.utc) - timedelta(hours=25)).isoformat()
+    ligada.write_text(json.dumps(d), encoding="utf-8")
+    monkeypatch.setattr(leituras, "ARQUIVO", ligada)
+    leituras._abrir.cache_clear()
+    assert leituras.na_hora() is True
+    monkeypatch.setenv("TRANSPARENCIA_ATUALIZAR", "true")
+    assert leituras.atualiza_sozinha() is True
+    # Sem volume não há onde guardar: não liga.
+    monkeypatch.setattr(leituras, "_copia", lambda: None)
+    assert leituras.atualiza_sozinha() is False and leituras.na_hora() is False
