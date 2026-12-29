@@ -2,7 +2,7 @@
 
 Invariante: aplicar_icms_st=False (default) não altera nenhum valor do
 resultado — o bloco "icms_st" nem é emitido e o Golden Master certificado
-(VPL R$ 417.339,34 / TIR 42,42% / payback 2,92) permanece intacto.
+(VPL R$ 354.310,08 / TIR 40,25% / payback 2,92) permanece intacto.
 """
 
 import pytest
@@ -12,7 +12,7 @@ from src.engine import (
     MinimumViableProjectInputs,
 )
 
-GOLDEN = {"vpl": 417339.34, "tir": 42.42, "payback": 2.92}
+GOLDEN = {"vpl": 354310.08, "tir": 40.25, "payback": 2.92}
 ROB_ANO1 = 2_227_000.0  # ROB ano 1 do caso-base (Duty Charque)
 
 

@@ -330,8 +330,8 @@ def test_golden_master_intacto_apos_gap04():
     res_leg = FinancialViabilityDAG(MinimumViableProjectInputs(corrigir_bugs_planilha_legada=False)).evaluate()
     res_cor = FinancialViabilityDAG(MinimumViableProjectInputs(corrigir_bugs_planilha_legada=True)).evaluate()
     assert res_leg["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == pytest.approx(457_413.06, abs=0.05)
-    assert res_cor["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == pytest.approx(417_339.34, abs=0.05)
-    assert res_cor["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == pytest.approx(42.42, abs=0.05)
+    assert res_cor["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == pytest.approx(354_310.08, abs=0.05)
+    assert res_cor["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == pytest.approx(40.25, abs=0.05)
     assert res_cor["enquadramento_e_financiadores"]["porte_fno_codigo"] == "PEQUENO"
     assert (
         res_cor["enquadramento_e_financiadores"]["enquadramento_societario_tributario"]

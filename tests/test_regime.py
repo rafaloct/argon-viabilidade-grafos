@@ -15,7 +15,7 @@ from src.engine import FinancialViabilityDAG, MinimumViableProjectInputs as Insu
 
 APP = (Path(__file__).resolve().parents[1] / "apps/desenvolve_to_flutter/lib/analises/opcoes.dart").read_text(encoding="utf-8")
 cliente = TestClient(api.app)
-VPL = {"legado": 417339.34, "lucro_real": 527800.83, "lucro_presumido": 538300.24, "simples_anexo_ii": 326792.65}
+VPL = {"legado": 354310.08, "lucro_real": 487383.6, "lucro_presumido": 509841.75, "simples_anexo_ii": 326792.65}
 
 
 def _calcula(**inputs):
@@ -53,7 +53,7 @@ def test_projeto_antigo_declara_o_padrao_e_mantem_o_resultado():
     inp = Insumos()
     antigo = FinancialViabilityDAG(inp).evaluate()
     pdf = "\n".join(documents._pdf_lines(antigo, api._hydrate_stored_inputs({"regime_tributario": "legado"}), False))
-    assert "o regime não foi escolhido" in pdf and "417.339,34" in pdf
+    assert "o regime não foi escolhido" in pdf and "354.310,08" in pdf
 
 
 @pytest.mark.parametrize("inputs", [{}, {"regime_tributario": ""}, {"regime_tributario": "outro"}])

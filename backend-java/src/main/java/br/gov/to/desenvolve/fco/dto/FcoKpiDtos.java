@@ -89,6 +89,7 @@ public final class FcoKpiDtos {
         @JsonProperty("pagamentos_totais_fc_rs") List<BigDecimal> pagamentosTotaisFcRs,
         @JsonProperty("ir_pago_rs") List<BigDecimal> irPagoRs,
         @JsonProperty("csll_pago_rs") List<BigDecimal> csllPagoRs,
+        @JsonProperty("imposto_a_vencer_rs") List<BigDecimal> impostoAVencerRs,
         @JsonProperty("saldo_caixa_liquido_anual_rs") List<BigDecimal> saldoCaixaLiquidoAnualRs,
         @JsonProperty("saldo_caixa_acumulado_rs") List<BigDecimal> saldoCaixaAcumuladoRs
     ) {}

@@ -24,7 +24,7 @@ def client():
 # ---- guardrails.scan_numeric_leaks -----------------------------------------
 
 def test_leak_detector_flag_money_and_pct():
-    text = "O projeto gera R$ 417.339,34 de VPL com TIR de 42,42% ao ano."
+    text = "O projeto gera R$ 354.310,08 de VPL com TIR de 40,25% ao ano."
     leaks = guardrails.scan_numeric_leaks(text)
     tipos = {l["tipo"] for l in leaks}
     assert "moeda" in tipos and "percentual" in tipos
@@ -59,14 +59,14 @@ def test_leak_detector_controles_positivos_apenas_tokens():
 # ---- guardrails.bind_tokens -------------------------------------------------
 
 def test_bind_tokens_resolves_kpi_and_node():
-    result = {"a": {"b": [{"c": 417339.34}]}}
+    result = {"a": {"b": [{"c": 354310.08}]}}
     inputs = {"produto_principal": "Charque (kg)"}
     resolver = guardrails.kpi_resolver(result, inputs)
     texto, bindings, unresolved = guardrails.bind_tokens(
         "VPL {{KPI:a.b[0].c}} do produto {{NODE:produto_principal}}.",
         resolver,
     )
-    assert "R$ 417.339,34" in texto
+    assert "R$ 354.310,08" in texto
     assert "Charque (kg)" in texto
     assert unresolved == []
     assert {b["key"] for b in bindings} == {"a.b[0].c", "produto_principal"}
@@ -140,7 +140,7 @@ def test_render_narrative_binds_real_dag_values():
     assert rendered["unresolved"] == []
     assert rendered["bindings"]
     texto = " ".join(s["texto"] for s in rendered["secoes_renderizadas"])
-    assert "417.339,34" in texto  # VPL golden master
+    assert "354.310,08" in texto  # VPL golden master
     assert "{{" not in texto
 
 
@@ -217,7 +217,7 @@ def test_ai_narrative_preview_endpoint(client):
     assert body["unresolved"] == []
     assert len(body["secoes_renderizadas"]) == 4
     texto = " ".join(s["texto"] for s in body["secoes_renderizadas"])
-    assert "417.339,34" in texto
+    assert "354.310,08" in texto
 
 
 def test_ai_narrative_preview_rejects_bad_kind(client):

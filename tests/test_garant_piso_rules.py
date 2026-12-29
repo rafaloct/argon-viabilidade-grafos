@@ -300,6 +300,6 @@ def test_e2e_scr_deduz_cfads_e_piso_130_golden_master():
     assert gar["piso_normativo_fno_basa_pct"] == 130.0
 
     # Golden Master: VPL/TIR/Usos==Fontes certificados não mudam com a dedução.
-    assert res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 417_339.34
-    assert res["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == 42.42
+    assert res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 354_310.08
+    assert res["indicadores_viabilidade"]["tir_interna_6_anos_pct"] == 40.25
     assert sol["invariante_usos_fontes_residuo_rs"] == 0.0

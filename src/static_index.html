@@ -3773,16 +3773,16 @@
               <p>Indica quanto de riqueza limpa o projeto acrescenta hoje ao bolso dos sócios, descontando a inflação e o custo de oportunidade do capital a uma taxa mínima de 12% ao ano (TMA). Se o VPL é positivo, o projeto é mais rentável do que deixar o dinheiro rendendo no banco.</p>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este valor:</span>
-                <p>Calculado pela soma dos 6 fluxos de caixa futuros trazidos a valor presente: <code>VP = Σ [Fluxo_t / (1 + 0,12)^t] = R$ 809.125,53</code> menos o Investimento Total de <code>R$ 351.712,47</code>. Resultado legado: <strong>R$ 457.413,06</strong> (modo corrigido: R$ 417.339,34).</p>
+                <p>Calculado pela soma dos 6 fluxos de caixa futuros trazidos a valor presente: <code>VP = Σ [Fluxo_t / (1 + 0,12)^t] = R$ 809.125,53</code> menos o Investimento Total de <code>R$ 351.712,47</code>. Resultado legado: <strong>R$ 457.413,06</strong> (modo corrigido, com o imposto do último ano descontado: R$ 354.310,08).</p>
               </div>
             </div>
 
             <div id="exp-kpi-tir" class="explain-panel">
               <div class="explain-title"><span><svg class="ico" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4.9 12c.8.8 1.4 1.7 1.7 3h6.4c.3-1.3.9-2.2 1.7-3A7 7 0 0 0 12 2z"/></svg></span> TIR (Taxa Interna de Retorno): O que significa?</div>
-              <p>É a taxa de rentabilidade percentual gerada pelo próprio negócio. Um projeto com TIR de 42,4% a.a. é extremamente vigoroso, pois supera em muito a taxa de juros do empréstimo bancário (8,0% a.a.) e a taxa de atratividade básica de 12% a.a.</p>
+              <p>É a taxa de rentabilidade percentual gerada pelo próprio negócio. Um projeto com TIR de 40,3% a.a. é extremamente vigoroso, pois supera em muito a taxa de juros do empréstimo bancário (8,0% a.a.) e a taxa de atratividade básica de 12% a.a.</p>
               <div class="explain-section">
                 <span class="explain-label"><svg class="ico" viewBox="0 0 24 24"><path d="M4 4v16h16M8 4v6m-4-2h6"/></svg> Como chegamos a este valor:</span>
-                <p>Pelo Teorema de Abel-Ruffini, não há fórmula matemática fechada para equações de grau 6. Utilizamos o método numérico iterativo de <strong>Newton-Raphson</strong> para encontrar a taxa exata que anula o VPL: <code>VPL(TIR) = 0</code>. Taxa do período: 671,4% &rarr; TIR Anual Equivalente: <strong>42,42% a.a.</strong></p>
+                <p>Pelo Teorema de Abel-Ruffini, não há fórmula matemática fechada para equações de grau 6. Utilizamos o método numérico iterativo de <strong>Newton-Raphson</strong> para encontrar a taxa exata que anula o VPL: <code>VPL(TIR) = 0</code>. Taxa acumulada em 6 anos: 661,1% &rarr; TIR Anual Equivalente: <strong>40,25% a.a.</strong></p>
               </div>
             </div>
 

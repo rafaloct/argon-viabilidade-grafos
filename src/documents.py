@@ -1262,6 +1262,7 @@ _FLUXO_ROWS = [
     ("amortizacao_fc_rs", "B2. (-) Amortização do financiamento"),
     ("ir_pago_rs", "B3. (-) IRPJ pago"),
     ("csll_pago_rs", "B3b. (-) CSLL paga"),
+    ("imposto_a_vencer_rs", "B3c. (-) Imposto do último ano, a vencer"),
     ("var_cap_giro_aplicacao_fc_rs", "B4. (-) Variação positiva do capital de giro"),
     ("pagamentos_totais_fc_rs", "Pagamentos totais"),
     ("saldo_caixa_liquido_anual_rs", "Saldo líquido anual"),

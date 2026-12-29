@@ -140,6 +140,18 @@ def test_output_parity_with_legacy_script(corrigido):
     for k in ("porte_fno_codigo", "porte_fno_label", "enquadramento_detalhado"):
         new_res["enquadramento_e_financiadores"].pop(k, None)
     legacy_res.pop("auditoria_grafo", None)
+    if corrigido:
+        # Única diferença: o imposto do último ano, que o script antigo deixava de fora. Desfeita
+        # aqui, para o resto continuar comparado número a número.
+        novo, antigo = new_res["indicadores_viabilidade"], legacy_res["indicadores_viabilidade"]
+        a_vencer = _dag(corrigido=True).evaluate()["fluxo_caixa_detalhado"]["imposto_a_vencer_rs"][-1]
+        for chave in ("vpl_liquido_12aa_rs", "vp_fluxos_descontados_rs"):
+            assert novo.pop(chave) == pytest.approx(antigo.pop(chave) - a_vencer / 1.12 ** 6, abs=0.02)
+        assert novo.pop("tir_interna_6_anos_pct") < antigo.pop("tir_interna_6_anos_pct")
+        saldo_novo = new_res["projecao_anual"].pop("saldo_caixa_livre_rs")
+        saldo_antigo = legacy_res["projecao_anual"].pop("saldo_caixa_livre_rs")
+        assert saldo_novo[:-1] == saldo_antigo[:-1]
+        assert saldo_novo[-1] == pytest.approx(saldo_antigo[-1] - a_vencer, abs=0.02)
     assert new_res == legacy_res
 
 
@@ -175,3 +187,22 @@ def test_bancario_financial_statements_and_audit_trail():
     assert "Passo 1" in trilha[0]
     assert "Passo 8" in trilha[7]
 
+
+
+def test_imposto_do_ultimo_ano_sai_do_vpl_e_nao_do_icsd():
+    """Vence depois do prazo, mas é dívida do projeto. Antes, o VPL ignorava essa conta."""
+    r = _dag(corrigido=True).evaluate()
+    fc, dre, ind = r["fluxo_caixa_detalhado"], r["dre_detalhada"], r["indicadores_viabilidade"]
+    assert fc["imposto_a_vencer_rs"] == [0.0] * 5 + [dre["irpj_rs"][-1]]
+    # Todo o IRPJ apurado sai do caixa, uma vez só.
+    assert sum(fc["ir_pago_rs"] + fc["imposto_a_vencer_rs"]) == pytest.approx(sum(dre["irpj_rs"]), abs=0.05)
+    assert ind["vpl_liquido_12aa_rs"] == pytest.approx(417339.34 - dre["irpj_rs"][-1] / 1.12 ** 6, abs=0.02)
+    assert r["projecao_mensal"]["kpis_mensais"]["tir_mensal_pct"] > 0
+    # O índice de pagamento da dívida é o de antes; a planilha original continua reproduzida.
+    assert r["solvencia_bancaria"]["media_icsd"] == 7.39
+    planilha = _dag(corrigido=False).evaluate()
+    assert planilha["fluxo_caixa_detalhado"]["imposto_a_vencer_rs"] == [0.0] * 6
+    assert planilha["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 457413.06
+    # Prejuízo não gera imposto a vencer.
+    ruim = FinancialViabilityDAG(MinimumViableProjectInputs(preco_venda_principal_kg=1.8)).evaluate()
+    assert ruim["fluxo_caixa_detalhado"]["imposto_a_vencer_rs"] == [0.0] * 6

@@ -28,7 +28,7 @@ def test_api_lista_o_que_nao_veio_no_pedido():
     # Informado, mesmo igual ao padrão, não é do sistema; sem campo na tela, continua à vista.
     assert nomes["Retirada mensal dos sócios"]["origem"].startswith("enviado")
     assert nomes["Energia elétrica"]["origem"] == "padrão do sistema"
-    assert r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 417339.34
+    assert r["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] == 354310.08
 
 
 def test_quadro_de_pessoal_tira_a_folha_do_modelo():
@@ -40,9 +40,9 @@ def test_quadro_de_pessoal_tira_a_folha_do_modelo():
 
 def test_notas_so_aparecem_quando_valem():
     base = " ".join(premissas.notas_do_metodo(*_roda()))
-    assert "IRPJ de R$ 124.408,58" in base and "e CSLL de R$" not in base
+    assert "IRPJ de R$ 124.408,58" in base and "já foi descontado do VPL" in base and "IRPJ e CSLL de R$" not in base
     assert "ainda por pagar" not in base
-    assert "CSLL de R$ 41.464,97" in " ".join(premissas.notas_do_metodo(*_roda(csll_em_caixa=True)))
+    assert "IRPJ e CSLL de R$ 165.873,55" in " ".join(premissas.notas_do_metodo(*_roda(csll_em_caixa=True)))
     curto = " ".join(premissas.notas_do_metodo(*_roda(curva_ocupacao_capacidade=[0.5, 0.6, 0.7, 0.8])))
     assert "ainda por pagar ao banco" in curto
 
@@ -171,7 +171,7 @@ def test_prejuizo_nao_gera_imposto_a_favor(preco):
 def test_valores_apos_a_correcao_do_imposto():
     def vpl(**k):
         return _roda(**k)[0]["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
-    assert vpl() == 417339.34
+    assert vpl() == 354310.08
     assert vpl(preco_venda_principal_kg=1.8) == -953274.33
 
 

@@ -16,7 +16,7 @@ def test_tir_fcff_fcfe_aditivas():
     # TIR do acionista supera a do projeto pela alavancagem barata do FNO (8% a.a.)
     assert ind["tir_acionista_fcfe_pct"] > ind["tir_projeto_fcff_pct"]
     # TIR legada/híbrida preservada (Golden Master)
-    assert abs(ind["tir_interna_6_anos_pct"] - 42.42) < 0.01
+    assert abs(ind["tir_interna_6_anos_pct"] - 40.25) < 0.01
 
 
 def test_icsd_cfads_completo():
@@ -51,8 +51,8 @@ def test_regime_lucro_real_efetivo():
     # IRPJ = 15% + 10% sobre excedente de R$ 240 mil
     llair_ok = all(dre["irpj_rs"][t] >= 0 for t in range(6))
     assert llair_ok
-    # Modo efetivo altera o resultado (≠ legado 42,42%)
-    assert res["indicadores_viabilidade"]["tir_interna_6_anos_pct"] != 42.42
+    # Modo efetivo altera o resultado (≠ legado 40,25%)
+    assert res["indicadores_viabilidade"]["tir_interna_6_anos_pct"] != 40.25
 
 
 def test_regime_lucro_presumido_efetivo():
@@ -124,12 +124,12 @@ def test_reforma_tributaria_nota_metodologica_simples_f3():
     rt2 = _res(regime_consumo="iva_dual_transicao")["reforma_tributaria_consumo"]
     assert rt2["nota_metodologica_simples"] == nota
     ind = _res()["indicadores_viabilidade"]
-    assert abs(ind["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+    assert abs(ind["vpl_liquido_12aa_rs"] - 354310.08) < 0.01
 
 
 def test_golden_values_preserved():
     ind = _res()["indicadores_viabilidade"]
-    assert abs(ind["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+    assert abs(ind["vpl_liquido_12aa_rs"] - 354310.08) < 0.01
     assert abs(ind["payback_descontado_anos"] - 2.92) < 0.01
 
 
@@ -169,7 +169,7 @@ def test_tma_wacc_altera_vpl_e_fixo_preserva_golden():
     # Método default "fixo" reproduz exatamente a TMA legada de 12% a.a.
     assert aud["metodo_tma"] == "fixo"
     assert aud["tma_efetiva_aa"] == 0.12
-    assert abs(base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+    assert abs(base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 354310.08) < 0.01
 
     # WACC: dívida FNO barata (8% × (1−34%)) puxa a TMA efetiva para baixo → VPL sobe
     wacc = _res(metodo_tma="wacc")
@@ -178,7 +178,7 @@ def test_tma_wacc_altera_vpl_e_fixo_preserva_golden():
     assert aud_w["tma_efetiva_aa"] < 0.12
     assert aud_w["custo_capital"]["custo_divida_pos_imposto_aa"] == round(0.08 * 0.66, 4)
     vpl_wacc = wacc["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
-    assert vpl_wacc != 417339.34
+    assert vpl_wacc != 354310.08
     assert vpl_wacc > base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"]
 
 
@@ -260,7 +260,7 @@ def test_l2_csll_em_caixa_opt_in():
 
     # Default: série de saídas sem CSLL explícita (toda zero) e golden intacto
     assert base["fluxo_caixa_detalhado"]["csll_pago_rs"] == [0.0] * 6
-    assert abs(base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+    assert abs(base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 354310.08) < 0.01
 
     # Convenção +1 ano: csll_pago[t] = csll[t-1] (ano 1 = 0)
     fc = opt["fluxo_caixa_detalhado"]
@@ -271,7 +271,8 @@ def test_l2_csll_em_caixa_opt_in():
 
     # CSLL aparece como saída em pagamentos_fc e é estornada em recebimentos_fc
     # (auto_geracao_caixa), evitando dupla contagem (BL-01):
-    # delta_saldo[t] == +csll_dre[t] - csll_pago[t]
+    # delta_saldo[t] == +csll_dre[t] - csll_pago[t] (e, no último ano, a CSLL que vence depois)
+    a_vencer = [0.0] * 5 + [csll_dre[-1]]
     for t in range(6):
         delta_rec = (
             fc["recebimentos_totais_fc_rs"][t]
@@ -286,8 +287,8 @@ def test_l2_csll_em_caixa_opt_in():
             - base["fluxo_caixa_detalhado"]["saldo_caixa_liquido_anual_rs"][t]
         )
         assert abs(delta_rec - csll_dre[t]) < 0.02
-        assert abs(delta_pag - fc["csll_pago_rs"][t]) < 0.02
-        assert abs(delta_saldo - (csll_dre[t] - fc["csll_pago_rs"][t])) < 0.02
+        assert abs(delta_pag - fc["csll_pago_rs"][t] - a_vencer[t]) < 0.02
+        assert abs(delta_saldo - (csll_dre[t] - fc["csll_pago_rs"][t] - a_vencer[t])) < 0.02
 
     # DRE/lucro intactos; diferir CSLL 1 ano melhora VPL e TIR (sem dupla contagem)
     assert opt["dre_detalhada"] == base["dre_detalhada"]
@@ -332,7 +333,7 @@ def test_l3_pro_labore_fixo_opt_in():
     assert ind_f["vpl_liquido_12aa_rs"] == ind_b["vpl_liquido_12aa_rs"]
     assert ind_f["tir_interna_6_anos_pct"] == ind_b["tir_interna_6_anos_pct"]
     assert ind_f["payback_descontado_anos"] == ind_b["payback_descontado_anos"]
-    assert abs(ind_b["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+    assert abs(ind_b["vpl_liquido_12aa_rs"] - 354310.08) < 0.01
 
 
 def test_l7_icms_credito_detalhado_opt_in():
@@ -358,7 +359,7 @@ def test_l7_icms_credito_detalhado_opt_in():
             det_b["recolher_rs"][t]
             - (det_b["debito_vendas_rs"][t] - det_b["credito_entradas_rs"][t])
         ) < 0.05
-    assert abs(base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+    assert abs(base["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 354310.08) < 0.01
 
     # Opt-in: CIAP = base_ciap × alíquota compras / 48 × 12 por ano (anos 1-4)
     det_o = opt["analise_regime_tributario"]["icms_detalhado"]
@@ -432,7 +433,7 @@ def test_tma_selic_metodo(monkeypatch):
     connectors_bcb._selic_cache.update({"valor": None, "timestamp": 0.0})
     res = _res(metodo_tma="selic")
     assert res["auditoria_grafo"]["tma_efetiva_aa"] == 0.12
-    assert abs(res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+    assert abs(res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 354310.08) < 0.01
     # com Selic mockada 10,5% + prêmio 2pp → tma 12,5% → VPL menor que golden
     class _R:
         def raise_for_status(self): pass
@@ -441,4 +442,4 @@ def test_tma_selic_metodo(monkeypatch):
     connectors_bcb._selic_cache.update({"valor": None, "timestamp": 0.0})
     res2 = _res(metodo_tma="selic")
     assert abs(res2["auditoria_grafo"]["tma_efetiva_aa"] - 0.125) < 1e-6
-    assert res2["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] < 417339.34
+    assert res2["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] < 354310.08

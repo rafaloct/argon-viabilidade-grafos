@@ -5,7 +5,7 @@ novos inputs ``ano_inicio_operacao``, ``codigo_ibge_municipio`` e
 ``cenario_aliquota_iva``.
 
 Guardrail: todos os caminhos novos são opt-in — os defaults reproduzem o
-Golden Master certificado (VPL R$ 417.339,34 corrigido / R$ 457.413,06
+Golden Master certificado (VPL R$ 354.310,08 corrigido / R$ 457.413,06
 legado) e Usos == Fontes permanece invariante.
 """
 
@@ -111,7 +111,7 @@ def test_classificar_ncm_cesta_e_reducao_parcial():
 
 def test_golden_master_intacto_defaults():
     res = _res()
-    assert abs(res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 417339.34) < 0.01
+    assert abs(res["indicadores_viabilidade"]["vpl_liquido_12aa_rs"] - 354310.08) < 0.01
     assert "transicao_iva_dual" not in res["reforma_tributaria_consumo"]
     assert res["auditoria_grafo"]["iva_transicao_ativa"] is False
     assert res["auditoria_grafo"]["fonte_aliquota_icms"] == "input_aliquota_icms_vendas"
