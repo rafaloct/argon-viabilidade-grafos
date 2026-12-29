@@ -462,44 +462,54 @@ List<Fonte> fontesDoApp(
 }
 
 class LinhaFonte extends StatelessWidget {
-  const LinhaFonte(this.f, {super.key});
+  const LinhaFonte(this.f, {super.key, this.selo, this.prova});
 
   final Fonte f;
 
+  /// O que o servidor mediu vale mais que o selo montado no app.
+  final Selo? selo;
+  final Widget? prova;
+
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Cerrado.bordaSutil)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  f.nome,
-                  style: sans(
-                    14,
-                    cor: Cerrado.texto,
-                    peso: FontWeight.w700,
-                    altura: 1.45,
-                  ),
-                ),
-                _apoio(f.mostra),
-                if (f.datas.isNotEmpty)
-                  Text(f.datas, style: rotulo(cor: Cerrado.textoApagado)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Selo(f.situacao.nome, f.situacao.tom),
-        ],
-      ),
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.only(top: 14, bottom: prova == null ? 14 : 4),
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: Cerrado.bordaSutil)),
     ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        MergeSemantics(child: _linha()),
+        ?prova,
+      ],
+    ),
+  );
+
+  Widget _linha() => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              f.nome,
+              style: sans(
+                14,
+                cor: Cerrado.texto,
+                peso: FontWeight.w700,
+                altura: 1.45,
+              ),
+            ),
+            _apoio(f.mostra),
+            if (f.datas.isNotEmpty)
+              Text(f.datas, style: rotulo(cor: Cerrado.textoApagado)),
+          ],
+        ),
+      ),
+      const SizedBox(width: 12),
+      selo ?? Selo(f.situacao.nome, f.situacao.tom),
+    ],
   );
 }
 

@@ -52,6 +52,42 @@ guardado; nunca consulta a fonte.
 Limites: a situação vive na memória, então falha anterior a uma publicação não aparece até a próxima tentativa.
 A mudança só é percebida quando alguém consulta a rota.
 
+## 2.1. Painel na página “De onde vêm os dados”
+
+`GET /territorial/fontes/painel`, aberta pela mesma chave (`FONTES_SAUDE_ATIVO=true`). Desligada, a página fica como
+era. Não há tela nova: o painel entra no topo da página de fontes, e cada fonte ganha “Ver a captação”.
+
+**De cada fonte:** estado, última leitura válida, próxima tentativa, registros, data-base, versão do conteúdo (12 primeiras
+letras do SHA-256), o que houve em português e as cinco últimas mudanças.
+
+| Na tela | Quando |
+|---|---|
+| Em dia | Lida dentro da validade |
+| Desatualizada | Passou da validade, ou a própria base é antiga (ANA irrigação, FUNAI e INCRA) |
+| Falhando | A última tentativa falhou. A data mostrada é a da última leitura **boa**, nunca a da tentativa |
+| Sem leitura | Ligada e nunca lida |
+| Sem pedido ainda | Lê só quando alguém abre a ficha, e ninguém abriu desde que o app subiu |
+| Não ligada | Desligada neste servidor. Sem número, sem data e sem versão |
+
+**Serviços:** aplicativo (versão, publicação e desde quando), banco e guarda de arquivos (uma leitura de teste, com o tempo
+de resposta) e fila de captação. A fila aparece como não ligada até a proposta de `docs/FASE_AGORA.md` ser aplicada.
+
+- Fonte gravada no projeto diz que **não tem leitura automática**: entra por atualização do sistema.
+- A versão é a do que o app usa. Só muda quando o conteúdo muda; nas da CONAB e da CAPAG, é a do arquivo original.
+- O servidor mede no máximo uma vez por minuto, com prazo de 4 segundos por serviço, e anota de hora em hora.
+- O histórico fica no volume do servidor e sobrevive à publicação. Sem volume, a tela avisa que ele recomeça.
+- Não há porcentagem de tempo no ar: ainda não temos medição própria que a sustente.
+- Endereço, nome do bucket, erro técnico, chave e dado de pessoa não saem na resposta.
+
+| Antes | Depois |
+|---|---|
+| ![Antes, no computador](evidence/painel-servicos/antes_pc.jpg) | ![Depois, no computador](evidence/painel-servicos/depois_pc.jpg) |
+| ![Antes, no celular](evidence/painel-servicos/antes_cel.jpg) | ![Depois, no celular](evidence/painel-servicos/depois_cel.jpg) |
+
+Captação aberta: [no computador](evidence/painel-servicos/prova_pc.jpg) e [no celular](evidence/painel-servicos/prova_cel.jpg).
+As fotos são de um servidor local lendo as fontes de verdade, sem banco nem bucket configurados: por isso os dois aparecem
+como não ligados.
+
 ## 3. Decreto 13.201/2026, governança de dados
 
 Texto lido no [Senado Federal](https://legis.senado.leg.br/norma/44602609/publicacao/44606699) em 27/12/2026.

@@ -29,6 +29,7 @@ import 'mapa_to.dart';
 import 'marcas_mapa.dart';
 import 'navegador.dart';
 import 'painel.dart';
+import 'painel_fontes.dart';
 import 'parlamentares.dart';
 import 'pauta.dart';
 import 'pauta_view.dart';
@@ -1577,17 +1578,25 @@ class _RadarPageState extends State<RadarPage> {
       style: sans(14, cor: Cerrado.textoSuave, altura: 1.5),
     ),
     const SizedBox(height: 8),
-    // O motor diz aqui se a leitura da CONAB está ligada.
-    Carregando(
-      pedir: () => widget.ler('/presets/to'),
-      esquecer: () => widget.esquecer('/presets/to'),
-      enquanto: _linhasFontes(b, conabLida: false),
-      construir: (d) =>
-          _linhasFontes(b, conabLida: d['referencias_conab'] == true),
+    ComPainelFontes(
+      ler: widget.ler,
+      esquecer: widget.esquecer,
+      // O motor diz aqui se a leitura da CONAB está ligada.
+      construir: (painel) => Carregando(
+        pedir: () => widget.ler('/presets/to'),
+        esquecer: () => widget.esquecer('/presets/to'),
+        enquanto: _linhasFontes(b, painel, conabLida: false),
+        construir: (d) =>
+            _linhasFontes(b, painel, conabLida: d['referencias_conab'] == true),
+      ),
     ),
   ];
 
-  Widget _linhasFontes(_Base b, {required bool conabLida}) => Column(
+  Widget _linhasFontes(
+    _Base b,
+    PainelFontes? painel, {
+    required bool conabLida,
+  }) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       FontesPorPergunta(
@@ -1597,6 +1606,7 @@ class _RadarPageState extends State<RadarPage> {
           oficiais: _oficiais,
           conabLida: conabLida,
         ),
+        painel: painel,
       ),
       if (_oficiais == null)
         Text(

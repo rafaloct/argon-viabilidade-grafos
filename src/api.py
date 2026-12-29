@@ -71,6 +71,7 @@ from src import (
     numparse,
     opportunities,
     opportunities_feed,
+    painel_servicos,
     oportunidades_copia,
     plain_language,
     precos_base_to as precos_base_to_lib,
@@ -136,6 +137,7 @@ def _manter_opportunities_feed() -> None:
             opportunities.list_opportunities()
         except Exception:
             logger.exception("conferência do feed falhou — vale a base anterior")
+        painel_servicos.registrar()
 
 
 @asynccontextmanager
@@ -4588,6 +4590,12 @@ def territorial_fontes_saude(exigir: bool = False) -> JSONResponse:
     dados = fontes_saude.saude()
     ruim = exigir and dados["ativa"] and not dados["em_ordem"]
     return JSONResponse(dados, status_code=503 if ruim else 200, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/territorial/fontes/painel")
+def territorial_fontes_painel() -> JSONResponse:
+    """Serviços e fontes, com última leitura válida, versão e histórico curto (docs/OBSERVABILIDADE_FONTES.md)."""
+    return JSONResponse(painel_servicos.painel(), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/territorial/opportunities/status")
