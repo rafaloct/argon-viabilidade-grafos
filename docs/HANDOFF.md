@@ -1,14 +1,14 @@
 # Handoff: onde o trabalho está
 
-Atualizado em 28/12/2026, 23:00 de Brasília. Quem continuar começa por aqui e atualiza este arquivo ao
+Atualizado em 29/12/2026, 07:30 de Brasília. Quem continuar começa por aqui e atualiza este arquivo ao
 fim de cada item. Sem segredo e sem dado de pessoa: o repositório é público.
 
 ## Estado
 
 | Ambiente | Commit | Observação |
 |---|---|---|
-| Produção | `d14c5f7` ou mais novo (`main`) | Publica a cada merge, em cerca de 1 min |
-| Staging | `5c070b9` ou mais novo (`develop`) | Mesmo código. Banco próprio desde 28/12. Publica em 25 a 40 min; envio novo cancela o anterior |
+| Produção | `1dd37b8` ou mais novo (`main`) | Publica a cada merge, em cerca de 1 min |
+| Staging | `d4ad3dd` ou mais novo (`develop`) | Mesmo código. Banco próprio desde 28/12. Publica em 25 a 40 min; envio novo cancela o anterior |
 
 Caso de referência, que não pode mudar sem decisão: VPL R$ 354.310,08, TIR 40,25%, financiamento
 R$ 224.900,92. Issues abertas: 18. Fila e histórico: issue #176.
@@ -159,6 +159,20 @@ Também em aberto: contrato da Embrapa (R$ 250 por mês) para ligar em produçã
 - Fontes da ficha: todo número traz órgão, data e unidade; ANA 2021, FUNAI 2022 e INCRA 2013 saem como "base antiga".
 - Paridade Java × Python em 5.150 casos: modelos (10 de 10) e bordas (25 de 25) idênticos; sorteados, 72,7% nos
   valores (eram 53,2% em 27/11) e nenhum erro do Java. O Java não responde a ninguém: roda só em comparação.
+
+## Cópia de segurança da produção
+Tirada em 28/12/2026, às 08:27 de Brasília, só com leitura, e cifrada com `age`. Guardada fora da sessão em 29/12.
+
+| O quê | Onde | Tamanho |
+|---|---|---|
+| Cópia cifrada, `desenvolveto-producao-2026-12-28.tar` | Computador do Rafael, área de agentes, pasta `copias-desenvolveto` | 23.818.240 bytes |
+| Chave, separada da cópia | Cofre do Google (Secret Manager) do Rafael, segredo `desenvolveto-copia-producao-2026-12-28-chave`, versão 1 | 183 bytes |
+
+- **SHA-256 da cópia:** `17cc0a5a3cc751ec8427d20b9da09d780f851778598a7662ddaecae674f46c91`, igual na origem e no destino.
+- **Prova:** a chave relida do cofre abriu a cópia relida do computador. Os 21 arquivos conferem por hash; as 18 tabelas também
+  batem em número de linhas com o manifesto da coleta (628 projetos). O texto claro só passou pela memória.
+- **Para restaurar:** ler o segredo no cofre, abrir cada `.age` com `age -d` e carregar as tabelas a partir dos `.jsonl.gz`.
+- **Limites:** é uma foto de 28/12, em um computador só, e não há rotina que a repita. As senhas das contas não entram nela.
 
 ## Lacunas conhecidas, sem PR
 1. Premissas ainda sem campo na tela: encargos, retirada dos sócios, insumo secundário, vendas a prazo e prazos do giro.
