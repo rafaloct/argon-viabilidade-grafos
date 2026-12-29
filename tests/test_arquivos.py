@@ -223,3 +223,17 @@ def test_tela_do_painel_mostra_as_contagens_e_escapa_o_que_vem_da_api():
     tela = _roda_js(prefixo + _funcao("_qualidadeHtml") + f"console.log(JSON.stringify([_qualidadeHtml({json.dumps(dados)}), _qualidadeHtml({{ligado: false}}), _qualidadeHtml({{ligado: true, total: 0}})]));")
     assert "75%" in tela[0] and "carta consulta" in tela[0] and "<img" not in tela[0] and "&lt;img" in tela[0]
     assert "desligado" in tela[1] and "Nenhum arquivo" in tela[2]
+
+
+def test_le_sem_compressao_para_a_troca_condicional_valer():
+    """O R2 comprime a partir de certo tamanho e devolve W/"etag", que nunca casa no If-Match."""
+    import httpx
+
+    def servidor(pedido):
+        fraca = "gzip" in pedido.headers.get("accept-encoding", "")
+        if pedido.method == "GET":
+            return httpx.Response(200, content=b"{}", headers={"etag": 'W/"abc"' if fraca else '"abc"'})
+        return httpx.Response(200 if pedido.headers.get("if-match") == '"abc"' else 412)
+    b = r2.R2("https://x.example", "b", "A", "S", httpx.Client(transport=httpx.MockTransport(servidor)))
+    _, etag, _ = b.le("index/manifest.json")
+    b.grava("index/manifest.json", b"{}", "application/json", se_etag=etag)

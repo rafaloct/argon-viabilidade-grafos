@@ -50,6 +50,8 @@ class R2:
         for parte in (dia, "auto", "s3", "aws4_request"):
             chave_dia = hmac.new(chave_dia, parte.encode(), hashlib.sha256).digest()
         assinatura = hmac.new(chave_dia, texto.encode(), hashlib.sha256).hexdigest()
+        # Resposta comprimida traz ETag fraca (W/"..."), que o If-Match recusa sempre.
+        cab["accept-encoding"] = "identity"
         cab["authorization"] = (f"AWS4-HMAC-SHA256 Credential={self._acesso}/{escopo}, SignedHeaders={nomes}, "
                                 f"Signature={assinatura}")
         try:
