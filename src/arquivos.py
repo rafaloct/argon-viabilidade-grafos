@@ -81,7 +81,8 @@ def indicadores(result: Dict[str, Any]) -> List[Dict[str, Any]]:
         ("financiamento", "Crédito de fomento estimado", uf.get("financiamento_fomento_rs"), "R$", _rs),
         ("vpl", "Dinheiro que sobra (VPL)", ind.get("vpl_liquido_12aa_rs"), "R$", _rs),
         ("tir", "Rentabilidade (TIR)", ind.get("tir_interna_6_anos_pct"), "% ao ano", lambda v: _dec(v, "% a.a.", 1)),
-        ("payback", "Tempo para recuperar (payback)", ind.get("payback_descontado_anos"), "anos", lambda v: _dec(v, " anos")),
+        ("payback", "Tempo para recuperar (payback)", ind.get("payback_descontado_anos"), "anos",
+         lambda v: "não recupera" if v is None else _dec(v, " anos")),
         ("icsd", "Folga de caixa para o banco (ICSD)", solv.get("media_icsd"), "vezes", lambda v: _dec(v, "x")),
     )
     return [{"codigo": c, "nome": n, "valor": v, "unidade": u, "texto": t(v)} for c, n, v, u, t in linhas]
