@@ -35,6 +35,7 @@ from src import (
     tesouro_capag,
     transferegov_convenios,
 )
+from src.transparencia import leituras
 
 logger = logging.getLogger(__name__)
 
@@ -230,6 +231,31 @@ def _sob_pedido() -> list[dict[str, Any]]:
         aviso="" if lidos or falhas else "Ninguém abriu uma ficha desde que o app subiu.")]
 
 
+def _prefeituras() -> dict[str, Any]:
+    """Os portais das prefeituras, como uma fonte só: o retrato mostrado na ficha e quando ele será relido."""
+    ident, nome, titulo = "prefeituras", "Portais das prefeituras", "Licitações e transparência, na ficha do município"
+    if not leituras.ativa():
+        return _fonte(ident, nome, "desligada", titulo=titulo, aviso="Não ligada neste servidor.")
+    d, sozinha = leituras.atual(), leituras.atualiza_sozinha()
+    if not d["lido_em"]:
+        return _fonte(ident, nome, "sem_leitura", titulo=titulo)
+    lido, recursos = datetime.fromisoformat(d["lido_em"]), [r for m in d["municipios"].values() for r in m.values()]
+    com_dado = sum(1 for m in d["municipios"].values() if any(r.get("total") for r in m.values()))
+    falhas = sum(1 for m in d["municipios"].values() if any(r["erro"] for r in m.values()))
+    # Um portal fora do ar não derruba os outros: só vira "falhando" se a rodada inteira falhou.
+    tudo_falhou = bool(recursos) and all(r["erro"] for r in recursos)
+    # O servidor confere de hora em hora: a leitura do dia pode sair até uma hora depois.
+    prazo = timedelta(hours=26) if sozinha else leituras.VALIDADE
+    proxima = lido + timedelta(seconds=leituras.DIA_S)
+    return _fonte(
+        ident, nome, "falhando" if tudo_falhou else "desatualizada" if _agora() - lido > prazo else "em_dia", titulo=titulo,
+        lida_em=None if tudo_falhou else d["lido_em"], registros=com_dado, unidade=f"de {len(d['municipios'])} municípios com dado",
+        versao=_sha({i: {r: [x.get("total"), x.get("abertas"), x.get("sessoes")] for r, x in m.items()} for i, m in d["municipios"].items()}),
+        proxima=_iso(max(proxima, _agora())) if sozinha else None,
+        proxima_texto="Uma vez por dia, em segundo plano." if sozinha else SEM_AGENDA,
+        erro=f"{falhas} município(s) com parte sem resposta na última leitura" if falhas else "")
+
+
 # --- Serviços ------------------------------------------------------------------
 
 def _servico(ident: str, nome: str, estado: str, detalhe: str, **mais: Any) -> dict[str, Any]:
@@ -359,7 +385,8 @@ def painel() -> dict[str, Any]:
     with _trava:
         if _pronto["dados"] is None or time.monotonic() - _pronto["em"] > GUARDA_S:
             fontes = [f for monta, nome in ((_radar, "Radar"), (_conab, "CONAB"), (_gravadas, "Fontes oficiais"), (_capag, "CAPAG"),
-                                            (_sob_pedido, "Banco Central (SICOR)"), (_copias, "Cópias da equipe")) for f in _seguro(monta, nome)]
+                                            (_sob_pedido, "Banco Central (SICOR)"),
+                                            (_prefeituras, "Portais das prefeituras"), (_copias, "Cópias da equipe")) for f in _seguro(monta, nome)]
             servicos = [_app(), *(p.result() for p in [_medidores.submit(f) for f in (_banco, _bucket, _fila)])]
             desde = _historico([*servicos, *fontes])
             contagem: dict[str, int] = {}

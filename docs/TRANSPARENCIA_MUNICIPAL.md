@@ -60,6 +60,9 @@ Limites do cliente: 2 pedidos por portal e 8 no total ao mesmo tempo, prazo de 2
 | `TRANSPARENCIA_MUNICIPAL=true` | A ficha ganha “Portal da prefeitura”, com o retrato que vem no projeto |
 | `TRANSPARENCIA_ATUALIZAR=true` | O servidor relê os portais uma vez por dia, em segundo plano, e guarda no volume |
 
+As duas estão ligadas em produção desde 29/12/2026, por decisão do Rafael. A primeira leitura sai logo que a chave é ligada. O painel de serviços
+mostra a rodada como “Portais das prefeituras”: última leitura, próxima, municípios com dado e quantos falharam.
+
 - **Abrir a ficha nunca consulta portal.** Ela lê `src/transparencia/leituras.json` ou a cópia do volume, a que for mais nova.
 - Mostra as licitações do ano, quantas o portal marca como abertas, até cinco com data pela frente e o total de cada recurso.
 - Recurso que falha fica com a última leitura boa, a hora dela e o erro. Depois de 7 dias aparece “base antiga”.

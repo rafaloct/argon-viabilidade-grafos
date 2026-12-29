@@ -22,6 +22,7 @@ const _perguntas = {
     'Portal da Transparência',
     'Obrasgov',
     'CODEVASF',
+    'Portais das prefeituras',
   ],
   'O negócio vale a pena?': [
     'CONAB',
