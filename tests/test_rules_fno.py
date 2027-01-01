@@ -165,6 +165,8 @@ def test_parametro_resolve_e_default_em_expirada_ou_ausente():
 
 def test_parametros_espelham_baseline_legal():
     """Paridade ruleset × legal.py — o que garante Golden Master intacto."""
+    # As regras de 2026 são conferidas dentro da vigência delas; em 2027 vale a reserva de legal.py, com os mesmos números.
+    em_2026 = {"on_date": "2026-12-31"}
     assert rules_fno.parametro(
         "fno.bonus_adimplencia", "parametros.percentual_reducao_encargos"
     ) == pytest.approx(legal.BONUS_ADIMPLENCIA_FNO_PCT)
@@ -176,14 +178,14 @@ def test_parametros_espelham_baseline_legal():
         ):
             val = rules_fno.parametro(
                 "fno.programacao_financeira_2026",
-                f"parametros.faixas_porte.{codigo}.{chave}",
+                f"parametros.faixas_porte.{codigo}.{chave}", **em_2026
             )
             assert val == pytest.approx(faixa[chave]), f"{codigo}.{chave}"
     assert rules_fno.parametro(
-        "fno.tarifas_basa", "parametros.taxa_analise_credito_max_pct"
+        "fno.tarifas_basa", "parametros.taxa_analise_credito_max_pct", **em_2026
     ) == pytest.approx(legal.TAXA_ANALISE_CREDITO_BASA_MAX_PCT)
     assert rules_fno.parametro(
-        "fno.tarifas_basa", "parametros.teto_taxa_avaliacao_rs"
+        "fno.tarifas_basa", "parametros.teto_taxa_avaliacao_rs", **em_2026
     ) == pytest.approx(legal.TETO_TAXA_AVALIACAO_GARANTIAS_BASA_RS)
     assert rules_fno.parametro(
         "fundos_constitucionais.uf_fundo_agente", "parametros.uf_fundo_agente.TO.fundo"
@@ -410,3 +412,14 @@ def test_teto_do_giro_vem_do_ruleset_e_cai_no_baseline_quando_expira():
     assert fno2026.teto_giro(on_date="2027-06-01") == pytest.approx(1 / 3)  # legal.TETO_GIRO_FNO
     assert rules_fno.parametro("fno.programacao_financeira_2026", "parametros.giro_associado.teto_denominador",
                                on_date="2026-12-28") == legal.TETO_GIRO_FNO[1]
+
+
+def test_virada_de_2026_para_2027_nao_muda_numero():
+    """A regra de 2026 vence, e quem calcula passa para a reserva. O plano de 2027 entra como regra nova."""
+    vencidas = {i["rule_id"]: i["motivo"] for i in rules_fno.load_rules(on_date="2027-01-01")["ignoradas"]}
+    assert vencidas == {"fno.programacao_financeira_2026": "expirada", "fno.tarifas_basa": "expirada"}
+    for codigo, faixa in legal.FAIXAS_PORTE_POR_CODIGO.items():
+        caminho = f"parametros.faixas_porte.{codigo}.limite_fomento_pct"
+        antes, depois = (rules_fno.parametro("fno.programacao_financeira_2026", caminho, default=faixa["limite_fomento_pct"], on_date=d)
+                         for d in ("2026-12-31", "2027-01-01"))
+        assert antes == depois

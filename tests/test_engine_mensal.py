@@ -247,9 +247,10 @@ def test_capitalize_custa_mais_juros_que_pay_interest():
 # -----------------------------------------------------------------------------
 
 def test_convencoes_produzem_juros_distintos():
-    s_30 = _evaluate()["projecao_mensal"]["serie_mensal"]
-    s_act = _evaluate(convencao_contagem="ACT/365")["projecao_mensal"]["serie_mensal"]
-    s_bus = _evaluate(convencao_contagem="BUS/252")["projecao_mensal"]["serie_mensal"]
+    # Ano fixo: janeiro de 2028 tem 21 dias úteis, e 21/252 é igual a 1/12 por coincidência do calendário.
+    s_30 = _evaluate(ano_inicio_operacao=2026)["projecao_mensal"]["serie_mensal"]
+    s_act = _evaluate(convencao_contagem="ACT/365", ano_inicio_operacao=2026)["projecao_mensal"]["serie_mensal"]
+    s_bus = _evaluate(convencao_contagem="BUS/252", ano_inicio_operacao=2026)["projecao_mensal"]["serie_mensal"]
     # a convenção governa a alocação intra-anual do accrual — o serviço
     # mensal da dívida difere claramente entre convenções (meses ≥ 13).
     j13_30 = s_30[12]["juros_pago_rs"]

@@ -67,6 +67,7 @@ mostra a rodada como “Portais das prefeituras”: última leitura, próxima, m
 - Mostra as licitações do ano, quantas o portal marca como abertas, até cinco com data pela frente e o total de cada recurso.
 - Recurso que falha fica com a última leitura boa, a hora dela e o erro. Depois de 7 dias aparece “base antiga”.
 - Data que já passou some sozinha, mesmo sem leitura nova.
+- **Virada do ano:** sem registro no ano corrente, mostra o anterior, com o ano escrito. As próximas datas vêm dos dois anos.
 - Portal sem leitura diz o sistema e o motivo, sem número e com o link.
 
 No retrato de 29/12/2026, **25 dos 51** municípios têm licitação de 2026 na API. Nos outros o portal respondeu vazio, falhou ou não documenta a rota.

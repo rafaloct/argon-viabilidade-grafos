@@ -124,3 +124,22 @@ def test_atualizar_grava_no_volume_e_so_roda_ligado(ligada, monkeypatch):
     # Sem volume não há onde guardar: não liga.
     monkeypatch.setattr(leituras, "_copia", lambda: None)
     assert leituras.atualiza_sozinha() is False and leituras.na_hora() is False
+
+
+@pytest.mark.parametrize("no_ano,esperado", [(0, (47, 2026, 24)), (2, (2, 2027, 2))])
+def test_virada_do_ano_nao_apaga_as_licitacoes_do_ano_que_acabou(no_ano, esperado):
+    def janeiro(p):
+        if not p.url.path.endswith("licitacoes_mg"):
+            return portal(p)
+        if p.url.params["ano"] == "2026":
+            return portal(p)
+        linhas = [{"numero": "9", "data_julgamento": "20/01/2027", "descricao": "NOVA"}] if no_ano else []
+        return httpx.Response(200, json={"total": no_ano, "dados": linhas})
+
+    async def corre():
+        async with Cliente(httpx.MockTransport(janeiro), espera_s=0) as c:
+            return (await leituras.ler_municipio(c, MIRACEMA, ["licitacoes"], {}, date(2027, 1, 1)))["licitacoes"]
+    r = asyncio.run(corre())
+    assert (r["total"], r["ano"], r["abertas"]) == esperado
+    # A sessão de fevereiro é de licitação de 2026 e continua aparecendo nos dois casos.
+    assert [s["numero"] for s in r["sessoes"]] == (["9", "3"] if no_ano else ["3"])

@@ -45,17 +45,24 @@ def hoje_brasilia() -> date:
 
 
 async def _licitacoes_abertas(c: Cliente, ibge: str, ano: int, hoje: date) -> dict[str, Any]:
-    """Quantas o portal marca como abertas e as próximas sessões. Vazio se o portal não documenta o filtro."""
-    r = await consultar_dados_abertos(c, ibge, "licitacoes", ano, 1, 50, True)
+    """Quantas do ano mostrado o portal marca como abertas, e as próximas datas. Vazio se o portal não documenta o filtro.
+
+    Licitação numerada em um ano tem sessão no seguinte: as datas vêm do ano corrente e do anterior.
+    """
+    lidas = dict(zip((hoje.year, hoje.year - 1), await asyncio.gather(*[
+        consultar_dados_abertos(c, ibge, "licitacoes", a, 1, 50, True) for a in (hoje.year, hoje.year - 1)])))
+    r = lidas[ano]
     if r["situacao"] != "ok" or r["total"] is None:
         return {}
     sessoes = []
-    for x in r["registros"]:
+    for x in [x for lida in lidas.values() if lida["situacao"] == "ok" for x in lida["registros"]]:
         quando = max((d for k in ("data_abertura", "data_julgamento") if (d := dia(x.get(k)))), default=None)
         if quando and quando >= hoje:
             sessoes.append({"data": quando.isoformat(), "numero": str(x.get("numero") or ""), "modalidade": str(x.get("modalidade") or ""),
                             "objeto": textwrap.shorten(str(x.get("descricao") or x.get("objeto") or ""), 240, placeholder="…")})
-    return {"abertas": r["total"], "sessoes": sorted(sessoes, key=lambda s: s["data"])[:SESSOES]}
+    # Portal que ignore o filtro de ano devolveria a mesma licitação nas duas leituras.
+    unicas = {tuple(s.values()): s for s in sessoes}.values()
+    return {"abertas": r["total"], "sessoes": sorted(unicas, key=lambda s: s["data"])[:SESSOES]}
 
 
 async def ler_municipio(c: Cliente, ibge: str, recursos: list[str], antes: dict, hoje: date) -> dict[str, Any]:
@@ -64,6 +71,11 @@ async def ler_municipio(c: Cliente, ibge: str, recursos: list[str], antes: dict,
         r = await consultar_dados_abertos(c, ibge, recurso, ano, 1, 1)
         if r["situacao"] == "falha_no_portal" and "filtro" in r["motivo"]:
             ano, r = None, await consultar_dados_abertos(c, ibge, recurso, None, 1, 1)
+        elif ano and r["situacao"] == "ok" and not r["total"]:
+            # Começo de ano: sem nada no corrente, vale o anterior, com o ano escrito na tela.
+            passado = await consultar_dados_abertos(c, ibge, recurso, ano - 1, 1, 1)
+            if passado["situacao"] == "ok" and passado["total"]:
+                ano, r = ano - 1, passado
         if r["situacao"] != "ok":
             velho = antes.get(recurso) or {}
             return recurso, {**velho, "situacao": velho.get("situacao", "falha"), "erro": r["motivo"]}
